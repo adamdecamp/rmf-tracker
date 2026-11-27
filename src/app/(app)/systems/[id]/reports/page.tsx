@@ -15,6 +15,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["OSCAL Assessment Results (JSON)", `${api}/oscal/ar`, "OSCAL 1.1 assessment-results for every assessment."],
     ["Control status (CSV / SCTM)", `${api}/export/controls.csv`, "One row per control: status, type, inheritance, assessment, statement."],
     ["POA&M (CSV)", `${api}/export/poam.csv`, "POA&M items with milestones, for spreadsheet tracking."],
+    ["STIG findings (CSV)", `${api}/export/stigs.csv`, "Current STIG rule results by host with CAT, status, CCIs and mapped controls."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
   ];
   return (

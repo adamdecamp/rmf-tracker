@@ -330,6 +330,49 @@ CREATE TABLE IF NOT EXISTS raptor_imports (
   UNIQUE (system_id, sha256)
 );
 
+-- DISA STIG checklists (.ckl / .cklb). One row per host per STIG benchmark per import.
+CREATE TABLE IF NOT EXISTS stig_checklists (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  host_name TEXT NOT NULL DEFAULT '',
+  host_ip TEXT NOT NULL DEFAULT '',
+  host_fqdn TEXT NOT NULL DEFAULT '',
+  host_role TEXT NOT NULL DEFAULT '',
+  stig_id TEXT NOT NULL,
+  stig_title TEXT NOT NULL,
+  stig_version TEXT NOT NULL DEFAULT '',
+  stig_release TEXT NOT NULL DEFAULT '',
+  format TEXT NOT NULL,
+  filename TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  open_cat1 INTEGER NOT NULL DEFAULT 0, open_cat2 INTEGER NOT NULL DEFAULT 0, open_cat3 INTEGER NOT NULL DEFAULT 0,
+  naf INTEGER NOT NULL DEFAULT 0, na INTEGER NOT NULL DEFAULT 0, not_reviewed INTEGER NOT NULL DEFAULT 0,
+  superseded INTEGER NOT NULL DEFAULT 0,
+  imported_by INTEGER,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (system_id, sha256, stig_id)
+);
+CREATE INDEX IF NOT EXISTS stig_cl_system ON stig_checklists(system_id, superseded);
+CREATE TABLE IF NOT EXISTS stig_findings (
+  id INTEGER PRIMARY KEY,
+  checklist_id INTEGER NOT NULL REFERENCES stig_checklists(id) ON DELETE CASCADE,
+  vuln_id TEXT NOT NULL,
+  rule_id TEXT NOT NULL DEFAULT '',
+  rule_ver TEXT NOT NULL DEFAULT '',
+  rule_title TEXT NOT NULL DEFAULT '',
+  severity TEXT NOT NULL,
+  severity_override TEXT NOT NULL DEFAULT '',
+  severity_justification TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL,
+  finding_details TEXT NOT NULL DEFAULT '',
+  comments TEXT NOT NULL DEFAULT '',
+  fix_text TEXT NOT NULL DEFAULT '',
+  ccis TEXT NOT NULL DEFAULT '[]',
+  controls TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS stig_f_cl ON stig_findings(checklist_id, status);
+
 CREATE TABLE IF NOT EXISTS components (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -343,7 +386,7 @@ CREATE TABLE IF NOT EXISTS components (
 );
 `;
 
-type G = typeof globalThis & { __rmfDb?: DatabaseSync };
+type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
 
 function open(): DatabaseSync {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -368,7 +411,11 @@ function migrate(db: DatabaseSync) {
 
 export function db(): DatabaseSync {
   const g = globalThis as G;
-  if (!g.__rmfDb) g.__rmfDb = open();
+  if (!g.__rmfDb) { g.__rmfDb = open(); g.__rmfSchema = SCHEMA; }
+  else if (g.__rmfSchema !== SCHEMA) {
+    // Hot reload in development brought a newer schema: apply it to the open connection.
+    g.__rmfDb.exec(SCHEMA); migrate(g.__rmfDb); g.__rmfSchema = SCHEMA;
+  }
   return g.__rmfDb;
 }
 

@@ -3,7 +3,8 @@ import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
 import { ztData, ztSourceIsOverride } from "@/lib/zt";
-import { saveSettings, importCatalog, updateCatalogOnline, installZt } from "@/app/actions";
+import { saveSettings, importCatalog, updateCatalogOnline, installZt, installCci } from "@/app/actions";
+import { cciMap, cciIsOverride } from "@/lib/stig";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 
@@ -59,6 +60,16 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             ) : <p className="small mut">Unavailable in air-gapped mode. Import the file instead.</p>}
           </form>
         </div>
+      </div>
+
+      <div className="card">
+        <h2>DISA CCI list</h2>
+        <p className="small">In use: <b>{cciIsOverride() ? "uploaded list" : "bundled list"}</b> · version {cciMap().version} · {Object.keys(cciMap().items).length} CCIs. Maps STIG rules to SP 800-53 Rev. 4 and Rev. 5 controls.</p>
+        <form action={installCci} className="row">
+          <Back to={back} />
+          <label className="f" style={{ flex: 3 }}>Install a newer U_CCI_List.xml (from the DISA CCI list ZIP)<input type="file" name="file" accept=".xml" required /></label>
+          <button className="auto" style={{ marginBottom: 10 }}>Install</button>
+        </form>
       </div>
 
       <div className="card">

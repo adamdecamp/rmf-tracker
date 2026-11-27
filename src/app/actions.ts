@@ -17,6 +17,7 @@ import { parseRaptorSnapshot, evaluateUser, controlEvidence } from "@/lib/raptor
 import { raptorEvidence } from "@/lib/raptor";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
+import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -969,5 +970,114 @@ export async function pkiFiles(fd: FormData) {
     }
     audit(a, op === "ca" ? "Imported trusted CAs" : "Imported CRLs", { details: notes });
     return notes.join("; ");
+  });
+}
+
+/* ---------- DISA STIG checklists ---------- */
+
+export async function importStigs(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import STIG checklists");
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose .ckl, .cklb or .zip files.");
+    const raw: { name: string; data: Buffer }[] = [];
+    for (const f of files) {
+      if (!/\.(ckl|cklb|zip)$/i.test(f.name)) throw new Error(`${f.name}: only .ckl, .cklb and .zip files are accepted.`);
+      if (f.size > 200 * 1024 * 1024) throw new Error(`${f.name} is larger than 200 MB.`);
+      raw.push({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+    }
+    const parsed = readUploads(raw);
+    const results = parsed.flatMap((p) => importChecklist(id, revFor(id), p.name, p.data, p.cl, u.id, !!fd.get("link_components")));
+    const fresh = results.filter((r) => !r.duplicate);
+    audit(u, "Imported STIG checklists", { system: id, entity: "stig", details: results.map((r) => `${r.host}: ${r.stig}${r.duplicate ? " (already imported)" : `, ${r.open} open`}`) });
+    setTask(id, "I-2", "In Progress", u.id);
+    const dup = results.length - fresh.length;
+    return `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.`;
+  });
+}
+
+export async function deleteChecklist(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete STIG checklists");
+    const c = get<{ host_name: string; stig_id: string; superseded: number }>("SELECT host_name, stig_id, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
+    if (!c) throw new Error("Checklist not found.");
+    tx(() => {
+      run("DELETE FROM stig_checklists WHERE id = ?", n(fd, "checklist_id"));
+      // Restore the previous import for that host and STIG, if any.
+      if (!c.superseded) run("UPDATE stig_checklists SET superseded = 0 WHERE id = (SELECT id FROM stig_checklists WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? ORDER BY imported_at DESC, id DESC LIMIT 1)", id, c.host_name, c.stig_id);
+    });
+    audit(u, "Deleted STIG checklist", { system: id, entity: "stig", details: c });
+  });
+}
+
+const CAT_SEVERITY: Record<string, string> = { high: "High", medium: "Moderate", low: "Low" };
+const CAT_DAYS: Record<string, string> = { high: "+30 days", medium: "+90 days", low: "+180 days" };
+
+export async function stigPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const minSev = s(fd, "min") || "low";
+    const rank: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    const open = currentFindings(id, { status: "Open" }).filter((f) => rank[effSeverity(f)] >= rank[minSev]);
+    const byRule = new Map<string, typeof open>();
+    for (const f of open) { const k = `${f.stig_title}|${f.vuln_id}`; byRule.set(k, [...(byRule.get(k) ?? []), f]); }
+    const rev = revFor(id);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const list of byRule.values()) {
+        const f = list[0], sev = effSeverity(f), hosts = [...new Set(list.map((x) => x.host_name))];
+        const weak = `${catOf(sev)} ${f.vuln_id} ${f.rule_ver}: ${f.rule_title}`.slice(0, 300);
+        const controls: string[] = JSON.parse(f.controls);
+        const ccis = (JSON.parse(f.ccis) as string[]).join(", ") || "none";
+        const desc = [`STIG: ${f.stig_title}`, `Affected hosts (${hosts.length}): ${hosts.join(", ")}`, `CCIs: ${ccis}`, `Controls: ${controls.map((c) => c.toUpperCase()).join(", ") || "unmapped"}`, f.finding_details ? `Finding details: ${f.finding_details.slice(0, 1500)}` : ""].filter(Boolean).join("\n");
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND weakness = ? AND status IN ('Open','Ongoing')", id, weak);
+        if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?, date('now', ?), ?)",
+          id, controls[0] ? withRev(rev, controls[0]) : null, weak, desc, "STIG / SCAP", CAT_SEVERITY[sev] ?? "Moderate", CAT_DAYS[sev] ?? "+90 days", f.fix_text.slice(0, 4000));
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items from STIG findings", { system: id, details: { created: made, updated, min: minSev } });
+    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per STIG rule, hosts listed).`;
+  });
+}
+
+export async function stigToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record STIG results as an assessment");
+    const rev = revFor(id);
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const rows = stigControlResults(id).map((r) => ({ ...r, cid: withRev(rev, r.control) })).filter((r) => r.result && selected.has(r.cid));
+    if (!rows.length) throw new Error("No selected control has reviewed STIG results yet (controls with only Not Reviewed findings are skipped).");
+    const sum = stigSummary(id);
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `STIG compliance review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        `${sum.checklists} current checklist(s) on ${sum.hosts} host(s).`,
+        "Automated roll-up of DISA STIG checklist results to SP 800-53 controls through the DISA CCI list. A control is Other Than Satisfied when any mapped STIG rule is Open.",
+        JSON.stringify(rows.map((r) => r.cid))).lastInsertRowid);
+      for (const r of rows) {
+        const lines = r.open.slice(0, 25).map((o) => `${catOf(o.severity)} ${o.f.vuln_id} ${o.f.rule_title} (${o.f.host_name})`);
+        const ots = r.result === "Other Than Satisfied";
+        run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+          a, r.cid, "", r.result!, "Test", `STIG checklists: ${r.total} mapped rule result(s), ${r.open.length} open, ${r.notReviewed} not reviewed.`,
+          ots ? `${r.open.length} open STIG finding(s):\n${lines.join("\n")}${r.open.length > 25 ? `\n…and ${r.open.length - 25} more` : ""}` : "",
+          ots ? (r.cat1 ? "High" : r.open.some((o) => o.severity === "medium") ? "Moderate" : "Low") : null, u.id);
+      }
+      return a;
+    });
+    audit(u, "Recorded STIG results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("STIG results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+export async function installCci(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose U_CCI_List.xml.");
+    const r = installCciList(await f.text());
+    audit(a, "Installed CCI list", { details: r });
+    return `CCI list ${r.version} installed (${r.count} CCIs). Re-import checklists to remap existing findings.`;
   });
 }

@@ -9,6 +9,7 @@ import { ztForControl } from "@/lib/zt";
 import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
+import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -29,6 +30,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
     "SELECT r.*, a.name FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.control_id = ? ORDER BY r.assessed_at DESC", sys.id, cid);
   const poams = all<{ id: number; weakness: string; status: string; severity: string; scheduled_completion: string | null }>("SELECT * FROM poam_items WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
   const arts = all<{ id: number; title: string; filename: string; uploaded_at: string; sha256: string }>("SELECT * FROM artifacts WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
+  const stig = currentFindings(sys.id, { control: cid });
+  const stigOpen = stig.filter((f) => f.status === "Open");
   const zt = ztForControl(cid);
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
@@ -136,6 +139,16 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
                 {rap.gaps.length > 8 && <div className="small mut">…and {rap.gaps.length - 8} more</div>}
               </> : <p className="small mut">No RAPTOR snapshot imported.</p>}
               <Link className="small" href={`/systems/${sys.id}/raptor`}>RAPTOR snapshots →</Link>
+            </div>
+          )}
+
+          {stig.length > 0 && (
+            <div className="card">
+              <h2>STIG results</h2>
+              <p className="small">{stig.length} rule result(s) mapped through CCIs: <b>{stigOpen.length}</b> open, {stig.filter((f) => f.status === "NotAFinding").length} not a finding, {stig.filter((f) => f.status === "Not_Reviewed").length} not reviewed.</p>
+              {stigOpen.slice(0, 8).map((f) => <div key={f.id} className="small"><Chip v={catOf(effSeverity(f))} tone={effSeverity(f) === "high" ? "bad" : effSeverity(f) === "medium" ? "warn" : "info"} /> <span className="mono">{f.vuln_id}</span> {f.rule_title.slice(0, 70)} <span className="mut">({f.host_name})</span></div>)}
+              {stigOpen.length > 8 && <div className="small mut">…and {stigOpen.length - 8} more</div>}
+              <Link className="small" href={`/systems/${sys.id}/stigs`}>All STIG findings →</Link>
             </div>
           )}
 

@@ -35,6 +35,14 @@ Each system picks its revision when it is registered (it can change only while n
 
 From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. No changes to RAPTOR are needed. `tests/raptor.test.ts` builds snapshots with RAPTOR's own export code to prove compatibility.
 
+**DISA STIG checklists.** On a system's **STIGs** tab, import STIG Viewer 2 `.ckl`, STIG Viewer 3 `.cklb`, or `.zip` archives of them (Evaluate-STIG and SCC output included). Each rule maps to SP 800-53 controls through the DISA CCI list (bundled; admins can install newer `U_CCI_List.xml` releases), using the system's own revision. The tab shows CAT I/II/III open counts, STIG compliance and per-host checklists. A newer checklist for the same host and STIG replaces the previous one in the roll-up, with history kept. From there you can:
+- create POA&M items, one per STIG rule with every affected host listed and due dates of 30/90/180 days for CAT I/II/III; re-running refreshes host lists instead of duplicating items;
+- record the results as a continuous monitoring assessment, where a control is Other Than Satisfied if any mapped rule is open;
+- add each host to the component inventory;
+- export the findings as CSV.
+
+Rules whose CCIs DISA maps only to the other revision are counted and flagged rather than guessed.
+
 **Zero Trust** (ZT Control Compliance Mapper). The mapper's dataset (DoD ZT Overlays v1.1, 152 activities in 7 pillars, NSA ZIG phases, predecessors, CNSSI 1253 and CSfC cross-references) is bundled in `data/zt/`. Each system's **Zero Trust** tab rolls the system's own control status up to activity, capability, pillar and Target/Advanced readiness, using the mapper's standard, strict or threshold rules. Assessment results override implementation status, and inherited controls use the provider's status. It also lists Advanced activities blocked by unfinished Target predecessors and can open POA&M items for gaps. Administrators can install a newer mapper `.html` or `.json` under **Settings & data**.
 
 ## Running it

@@ -1,0 +1,118 @@
+import "server-only";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { all, get, run, tx, APP_ROOT, DATA_DIR } from "./db";
+import { parseChecklist, unzipChecklists, parseCciList, controlsForCcis, controlStigResult, catOf, type CciMap, type Checklist } from "./stig-core";
+import { bareId, type Rev } from "./rev";
+export * from "./stig-core";
+
+const BUNDLED = path.join(APP_ROOT, "data", "cci", "cci-map.json");
+const OVERRIDE = () => path.join(DATA_DIR, "cci-map.json");
+type G = typeof globalThis & { __cci?: { file: string; mtime: number; map: CciMap } };
+
+export function cciMap(): CciMap {
+  const file = fs.existsSync(OVERRIDE()) ? OVERRIDE() : BUNDLED;
+  const mtime = fs.statSync(file).mtimeMs;
+  const g = globalThis as G;
+  if (!g.__cci || g.__cci.file !== file || g.__cci.mtime !== mtime) g.__cci = { file, mtime, map: JSON.parse(fs.readFileSync(file, "utf8")) };
+  return g.__cci.map;
+}
+export const cciIsOverride = () => fs.existsSync(OVERRIDE());
+export function installCciList(xml: string) {
+  const map = parseCciList(xml);
+  fs.writeFileSync(OVERRIDE(), JSON.stringify(map));
+  return { version: map.version, count: Object.keys(map.items).length };
+}
+
+/** Expand uploads (.ckl, .cklb, .zip) into parsed checklists. */
+export function readUploads(files: { name: string; data: Buffer }[]) {
+  const out: { name: string; data: Buffer; cl: Checklist }[] = [];
+  for (const f of files) {
+    const entries = /\.zip$/i.test(f.name) ? unzipChecklists(f.data) : [f];
+    for (const e of entries) out.push({ ...e, cl: parseChecklist(e.name, e.data) });
+  }
+  return out;
+}
+
+/** Store a checklist. A newer import for the same host and STIG supersedes the older one. */
+export function importChecklist(systemId: number, rev: Rev, name: string, data: Buffer, cl: Checklist, userId: number, linkComponents: boolean) {
+  const sha = crypto.createHash("sha256").update(data).digest("hex");
+  const map = cciMap();
+  const host = cl.host.name || cl.host.fqdn || cl.host.ip || (cl.host.webOrDb ? `${cl.host.webDbSite} ${cl.host.webDbInstance}`.trim() : "") || "(no host)";
+  const results: { stig: string; host: string; open: number; duplicate: boolean }[] = [];
+  tx(() => {
+    let componentId: number | null = null;
+    if (linkComponents && host !== "(no host)") {
+      const c = get<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND (lower(name) = lower(?) OR (ip_or_fqdn <> '' AND (ip_or_fqdn = ? OR ip_or_fqdn = ?)))", systemId, host, cl.host.ip, cl.host.fqdn);
+      componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)", systemId, host, cl.host.webOrDb ? "Software" : "Hardware", cl.host.fqdn || cl.host.ip, `Created from STIG checklist ${name}${cl.host.role ? `; role ${cl.host.role}` : ""}`).lastInsertRowid);
+    }
+    for (const s of cl.stigs) {
+      if (get("SELECT 1 AS x FROM stig_checklists WHERE system_id = ? AND sha256 = ? AND stig_id = ?", systemId, sha, s.stigId)) { results.push({ stig: s.title, host, open: 0, duplicate: true }); continue; }
+      const eff = (f: (typeof s.findings)[number]) => (f.severityOverride ? f.severityOverride.toLowerCase() : f.severity);
+      const open = s.findings.filter((f) => f.status === "Open");
+      const cnt = (st: string) => s.findings.filter((f) => f.status === st).length;
+      run("UPDATE stig_checklists SET superseded = 1 WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND superseded = 0", systemId, host, s.stigId);
+      const id = Number(run(
+        `INSERT INTO stig_checklists(system_id, component_id, host_name, host_ip, host_fqdn, host_role, stig_id, stig_title, stig_version, stig_release, format, filename, sha256,
+           open_cat1, open_cat2, open_cat3, naf, na, not_reviewed, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        systemId, componentId, host, cl.host.ip, cl.host.fqdn, cl.host.role, s.stigId || s.title, s.title, s.version, s.release, cl.format, name, sha,
+        open.filter((f) => eff(f) === "high").length, open.filter((f) => eff(f) === "medium").length, open.filter((f) => eff(f) === "low").length,
+        cnt("NotAFinding"), cnt("Not_Applicable"), cnt("Not_Reviewed"), userId).lastInsertRowid);
+      for (const f of s.findings) {
+        run(`INSERT INTO stig_findings(checklist_id, vuln_id, rule_id, rule_ver, rule_title, severity, severity_override, severity_justification, status, finding_details, comments, fix_text, ccis, controls)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          id, f.vulnId, f.ruleId, f.ruleVer, f.ruleTitle, f.severity, f.severityOverride, f.severityJustification, f.status, f.findingDetails.slice(0, 20000), f.comments.slice(0, 20000), f.fixText.slice(0, 20000),
+          JSON.stringify(f.ccis), JSON.stringify(controlsForCcis(f.ccis, map, rev)));
+      }
+      results.push({ stig: s.title, host, open: open.length, duplicate: false });
+    }
+  });
+  return results;
+}
+
+export type ChecklistRow = { id: number; host_name: string; host_ip: string; host_role: string; stig_id: string; stig_title: string; stig_version: string; stig_release: string; format: string; filename: string; open_cat1: number; open_cat2: number; open_cat3: number; naf: number; na: number; not_reviewed: number; superseded: number; imported_at: string; component_id: number | null; total: number };
+
+export const checklists = (systemId: number, includeSuperseded = false) => all<ChecklistRow>(
+  `SELECT c.*, (SELECT COUNT(*) FROM stig_findings f WHERE f.checklist_id = c.id) total FROM stig_checklists c WHERE c.system_id = ? ${includeSuperseded ? "" : "AND c.superseded = 0"} ORDER BY c.host_name, c.stig_title, c.imported_at DESC`, systemId);
+
+export type FindingRow2 = { id: number; checklist_id: number; host_name: string; stig_title: string; vuln_id: string; rule_id: string; rule_ver: string; rule_title: string; severity: string; severity_override: string; severity_justification: string; status: string; finding_details: string; comments: string; fix_text: string; ccis: string; controls: string };
+
+/** Current (non-superseded) findings for a system, optionally limited to one control. */
+export function currentFindings(systemId: number, opts: { control?: string; status?: string } = {}) {
+  const where = ["c.system_id = ?", "c.superseded = 0"], args: (string | number)[] = [systemId];
+  if (opts.control) { where.push("EXISTS (SELECT 1 FROM json_each(f.controls) j WHERE j.value = ?)"); args.push(bareId(opts.control)); }
+  if (opts.status) { where.push("f.status = ?"); args.push(opts.status); }
+  return all<FindingRow2>(`SELECT f.*, c.host_name, c.stig_title FROM stig_findings f JOIN stig_checklists c ON c.id = f.checklist_id WHERE ${where.join(" AND ")} ORDER BY CASE COALESCE(NULLIF(f.severity_override,''), f.severity) WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, f.vuln_id, c.host_name`, ...args);
+}
+
+export const effSeverity = (f: { severity: string; severity_override: string }) => (f.severity_override || f.severity).toLowerCase();
+
+/** Per-control results derived from current STIG findings (bare control IDs). */
+export function stigControlResults(systemId: number) {
+  const rows = currentFindings(systemId);
+  const by = new Map<string, { status: string; severity: string; ccis: string[]; f: FindingRow2 }[]>();
+  for (const f of rows) for (const c of JSON.parse(f.controls) as string[]) {
+    const list = by.get(c) ?? []; list.push({ status: f.status, severity: effSeverity(f), ccis: JSON.parse(f.ccis), f }); by.set(c, list);
+  }
+  return [...by.entries()].map(([control, list]) => ({
+    control, result: controlStigResult(list), total: list.length,
+    open: list.filter((x) => x.status === "Open"), cat1: list.filter((x) => x.status === "Open" && x.severity === "high").length,
+    notReviewed: list.filter((x) => x.status === "Not_Reviewed").length,
+  }));
+}
+
+export function stigSummary(systemId: number) {
+  const cls = checklists(systemId);
+  const sum = (k: keyof ChecklistRow) => cls.reduce((a, c) => a + Number(c[k]), 0);
+  const total = sum("total"), reviewed = total - sum("not_reviewed");
+  const open = sum("open_cat1") + sum("open_cat2") + sum("open_cat3");
+  return {
+    checklists: cls.length, hosts: new Set(cls.map((c) => c.host_name.toLowerCase())).size, total, cat1: sum("open_cat1"), cat2: sum("open_cat2"), cat3: sum("open_cat3"),
+    open, naf: sum("naf"), na: sum("na"), notReviewed: sum("not_reviewed"),
+    compliance: reviewed - sum("na") > 0 ? Math.round((sum("naf") / (reviewed - sum("na"))) * 1000) / 10 : null,
+    oldest: cls.reduce<string | null>((m, c) => (!m || c.imported_at < m ? c.imported_at : m), null),
+  };
+}
+
+export { catOf };
