@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { loadSystem } from "@/lib/page";
+import { all, get } from "@/lib/db";
+import { ASSESS_RESULTS, SEVERITIES } from "@/lib/rmf";
+import { renderProse, type Objective, type Param, type Method } from "@/lib/catalog";
+import { updateAssessment, recordResult, generatePoams, uploadArtifact } from "@/app/actions";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
+import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+
+type Res = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null };
+
+function ResultForm({ aid, sysId, cid, objective, cur, back, disabled }: { aid: number; sysId: number; cid: string; objective: string; cur?: Res; back: string; disabled: boolean }) {
+  return (
+    <form action={recordResult}>
+      <Back to={back} /><Hidden name="assessment_id" value={aid} /><Hidden name="control_id" value={cid} /><Hidden name="objective_id" value={objective} /><Hidden name="system_id" value={sysId} />
+      <div className="row">
+        <label className="f auto" style={{ width: 190 }}>Result<Select name="result" value={cur?.result} options={ASSESS_RESULTS} /></label>
+        <div className="auto" style={{ marginBottom: 10 }}>{["Examine", "Interview", "Test"].map((m) => <label key={m} className="chk" style={{ display: "inline-flex", marginRight: 8, marginBottom: 0 }}><input type="checkbox" name="methods" value={m} defaultChecked={cur?.methods.includes(m)} disabled={disabled} />{m}</label>)}</div>
+        <label className="f auto" style={{ width: 130 }}>Severity<Select name="severity" value={cur?.severity} options={SEVERITIES} /></label>
+      </div>
+      <div className="row">
+        <label className="f">Evidence examined<textarea name="evidence" defaultValue={cur?.evidence} style={{ minHeight: 40 }} disabled={disabled} /></label>
+        <label className="f">Finding (required if other than satisfied)<textarea name="finding" defaultValue={cur?.finding} style={{ minHeight: 40 }} disabled={disabled} /></label>
+        {!disabled && <button className="auto sm" style={{ marginBottom: 10 }}>Save</button>}
+      </div>
+    </form>
+  );
+}
+
+export default async function AssessmentPage({ params, searchParams }: { params: Promise<{ id: string; aid: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { aid } = await params;
+  const { u, sys, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const a = get<{ id: number; system_id: number; name: string; kind: string; status: string; assessor_id: number | null; independent: number; start_date: string | null; end_date: string | null; scope: string; methodology: string; summary: string; control_ids: string }>("SELECT * FROM assessments WHERE id = ? AND system_id = ?", Number(aid), sys.id);
+  if (!a) notFound();
+  const back = `/systems/${sys.id}/assess/${a.id}`;
+  const ids: string[] = JSON.parse(a.control_ids);
+  const ctrls = ids.length ? all<{ id: string; label: string; title: string; objectives: string; params: string; methods: string }>(`SELECT id, label, title, objectives, params, methods FROM controls WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY family_id, sort_id`, ...ids) : [];
+  const res = all<Res>("SELECT * FROM assessment_results WHERE assessment_id = ?", a.id);
+  const byCtl = new Map<string, Res[]>();
+  for (const r of res) (byCtl.get(r.control_id) ?? byCtl.set(r.control_id, []).get(r.control_id)!).push(r);
+  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  const isSca = can(["SCA"]);
+  const locked = a.status === "Complete" || !isSca;
+  const done = ctrls.filter((c) => byCtl.has(c.id)).length;
+  const ots = res.filter((r) => r.result === "Other Than Satisfied").length;
+  const open = sp.c;
+  const filter = sp.f ?? "all";
+  const shown = ctrls.filter((c) => filter === "all" || (filter === "todo" ? !byCtl.has(c.id) : filter === "ots" ? byCtl.get(c.id)?.some((r) => r.result === "Other Than Satisfied") : true));
+  return (
+    <>
+      <Flash sp={sp} />
+      <p className="small"><Link href={`/systems/${sys.id}/assess`}>← Assessments</Link></p>
+      <div className="grid g-21">
+        <form action={updateAssessment} className="card">
+          <Back to={back} /><Hidden name="assessment_id" value={a.id} />
+          <h2>{a.name} <Chip v={a.status} /></h2>
+          <div className="row">
+            <label className="f" style={{ flex: 2 }}>Name<input name="name" defaultValue={a.name} /></label>
+            <label className="f">Type<Select name="kind" required value={a.kind} options={["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"]} /></label>
+            <label className="f">Status<Select name="status" required value={a.status} options={["Planned", "In Progress", "Complete"]} /></label>
+          </div>
+          <div className="row">
+            <label className="f">Assessor<Select name="assessor_id" value={a.assessor_id} options={scas.map((s) => ({ v: s.id, l: s.display_name }))} /></label>
+            <label className="f">Start<input type="date" name="start_date" defaultValue={a.start_date ?? ""} /></label>
+            <label className="f">End<input type="date" name="end_date" defaultValue={a.end_date ?? ""} /></label>
+          </div>
+          <label className="f">Scope<textarea name="scope" defaultValue={a.scope} style={{ minHeight: 50 }} /></label>
+          <label className="f">Methodology<textarea name="methodology" defaultValue={a.methodology} style={{ minHeight: 50 }} /></label>
+          <label className="f">Executive summary (security assessment report, A-4)<textarea name="summary" defaultValue={a.summary} /></label>
+          {can(["SCA", "ISSM"]) && <div className="actions"><button className="pri">Save</button><span className="small mut">Setting status to Complete rolls results up to each control's assessment status.</span></div>}
+        </form>
+        <div>
+          <div className="card">
+            <h2>Progress</h2>
+            <p><b>{done}</b> of {ctrls.length} controls have results · <b>{ots}</b> other than satisfied</p>
+            <div className="actions">
+              <Link className="btn sm" href={`/systems/${sys.id}/reports/sar?a=${a.id}`}>Assessment report (SAR)</Link>
+              {ots > 0 && can(["SCA", "ISSM", "ISSO", "SO"]) && <form action={generatePoams}><Back to={back} /><Hidden name="assessment_id" value={a.id} /><button className="sm">Create POA&amp;M items from findings</button></form>}
+            </div>
+          </div>
+          <WorkflowPanel u={u} systemId={sys.id} kind="sap" back={back} refId={a.id} note="Route the assessment plan to the AO (or designee) for approval before testing begins (A-2)." />
+          <form action={uploadArtifact} className="card">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="assessment_id" value={a.id} /><Hidden name="category" value="Assessment" />
+            <h2>Attach assessment artifacts</h2>
+            <input type="file" name="file" multiple required style={{ marginBottom: 6 }} />
+            <button className="sm">Upload</button>
+          </form>
+        </div>
+      </div>
+
+      <div className="card tight">
+        <div className="actions" style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0, flex: 1 }}>Controls in scope</h2>
+          {[["all", "All"], ["todo", "Not yet assessed"], ["ots", "Other than satisfied"]].map(([k, l]) => <Link key={k} className={`btn sm ${filter === k ? "pri" : ""}`} href={`${back}?f=${k}`}>{l}</Link>)}
+        </div>
+        {!isSca && <p className="small mut" style={{ padding: "8px 16px 0" }}>Only users with the SCA role on this system can record results.</p>}
+        <table>
+          <tbody>{shown.map((c) => {
+            const rs = byCtl.get(c.id) ?? [];
+            const whole = rs.find((r) => !r.objective_id);
+            const objs: Objective[] = JSON.parse(c.objectives);
+            const ps: Param[] = JSON.parse(c.params);
+            const methods: Method[] = JSON.parse(c.methods);
+            const expanded = open === c.id;
+            return (
+              <tr key={c.id} id={c.id}>
+                <td>
+                  <div className="actions" style={{ marginBottom: 6 }}>
+                    <b className="mono">{c.label}</b> {c.title}
+                    {whole ? <Chip v={whole.result} /> : rs.length ? <Chip v={`${rs.length} objective result(s)`} tone="info" /> : <Chip v="Not assessed" />}
+                    <Link className="small" href={`/systems/${sys.id}/controls/${c.id}`}>control</Link>
+                    {objs.length > 0 && <Link className="small" href={expanded ? `${back}?f=${filter}#${c.id}` : `${back}?f=${filter}&c=${c.id}#${c.id}`}>{expanded ? "hide objectives" : `assess by objective (${objs.filter((o) => o.prose).length})`}</Link>}
+                  </div>
+                  <ResultForm aid={a.id} sysId={sys.id} cid={c.id} objective="" cur={whole} back={`${back}?f=${filter}#${c.id}`} disabled={locked} />
+                  {expanded && (
+                    <div style={{ borderLeft: "3px solid var(--line)", paddingLeft: 12, marginTop: 6 }}>
+                      {methods.map((m) => <details key={m.method}><summary className="small">{m.method} — assessment objects</summary><p className="small" style={{ whiteSpace: "pre-wrap" }}>{m.objects}</p></details>)}
+                      {objs.filter((o) => o.prose).map((o) => (
+                        <div key={o.id} style={{ marginBottom: 8, paddingLeft: o.depth * 12 }}>
+                          <div className="small"><b className="mono">{o.label}</b> {renderProse(o.prose, ps)} {rs.find((r) => r.objective_id === o.id) && <Chip v={rs.find((r) => r.objective_id === o.id)!.result} />}</div>
+                          <ResultForm aid={a.id} sysId={sys.id} cid={c.id} objective={o.id} cur={rs.find((r) => r.objective_id === o.id)} back={`${back}?f=${filter}&c=${c.id}#${c.id}`} disabled={locked} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}

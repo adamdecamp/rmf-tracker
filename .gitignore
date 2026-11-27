@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+data/runtime/
+*.db
+*.db-wal
+*.db-shm
+next-env.d.ts
+*.tsbuildinfo
+.env*
+tests/fixtures/dev-accounts.json
+dist/

@@ -1,0 +1,32 @@
+import { loadSystem } from "@/lib/page";
+import { STEPS, roleName } from "@/lib/rmf";
+import { stepProgress, overallImpact, baselineName } from "@/lib/systems";
+import { SystemNav } from "@/components/SystemNav";
+import { Chip } from "@/components/ui";
+import { daysUntil } from "@/lib/rmf";
+import { revName } from "@/lib/rev";
+
+export default async function SystemLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  const { sys, roles } = await loadSystem(params);
+  const prog = stepProgress(sys.id);
+  const impact = overallImpact(sys);
+  const d = daysUntil(sys.ato_expiration);
+  return (
+    <>
+      <div className="head">
+        <div>
+          <h1>{sys.name}{sys.acronym && <span className="mut" style={{ fontWeight: 400 }}> ({sys.acronym})</span>}</h1>
+          <div className="sub actions">
+            <span>{sys.system_type}</span>·<span>Impact <Chip v={impact ?? "Not categorized"} /></span>·<span>{revName(sys.control_rev)}</span>·<span>{baselineName(sys.baseline)}</span>·
+            <span>Authorization <Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} /></span>
+            {!!sys.is_ccp && <Chip v="Common Control Provider" tone="info" />}
+            {sys.disposed_at && <Chip v="Decommissioned" tone="bad" />}
+          </div>
+        </div>
+        <div className="small mut" style={{ textAlign: "right" }}>Your roles: {roles.length ? roles.map(roleName).join(", ") : "Administrator (no system role)"}</div>
+      </div>
+      <SystemNav id={sys.id} current={sys.current_step} steps={STEPS.map((s) => ({ id: s.id, name: s.name, short: s.short, ...(prog[s.id] ?? { done: 0, total: 0 }) }))} />
+      {children}
+    </>
+  );
+}

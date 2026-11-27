@@ -1,0 +1,54 @@
+import { requireUser } from "@/lib/auth";
+import { getSetting } from "@/lib/db";
+import { networkMode } from "@/lib/network";
+import { ensureReady, myQueue } from "@/lib/systems";
+import { logoutAction } from "@/app/actions";
+import { NavLink } from "@/components/NavLink";
+
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const u = await requireUser();
+  ensureReady();
+  const queue = myQueue(u.id, !!u.is_admin).length;
+  const mode = networkMode();
+  const banner = getSetting("classification_banner");
+  return (
+    <>
+      {banner && <div className="banner">{banner}</div>}
+      <div className="shell">
+        <aside className="side">
+          <a href="/" className="brand">RMF Tracker<small>{getSetting("org_name")}</small></a>
+          <span className={`mode ${mode === "airgapped" ? "air" : "con"}`} title="Network mode">{mode === "airgapped" ? "Air-gapped" : "Connected"}</span>
+          <nav>
+            <div className="sec">Work</div>
+            <NavLink href="/" exact>Dashboard</NavLink>
+            <NavLink href="/systems">Systems</NavLink>
+            <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
+            <div className="sec">Reference</div>
+            <NavLink href="/organization">Organization (Prepare)</NavLink>
+            <NavLink href="/catalog">800-53 catalog</NavLink>
+            <NavLink href="/zero-trust">Zero Trust reference</NavLink>
+            {!!u.is_admin && (
+              <>
+                <div className="sec">Administration</div>
+                <NavLink href="/admin/users">Users</NavLink>
+                <NavLink href="/admin/settings">Settings &amp; data</NavLink>
+                <NavLink href="/admin/audit">Audit log</NavLink>
+              </>
+            )}
+          </nav>
+          <div className="me">
+            <div><b>{u.display_name}</b></div>
+            <div className="mut" style={{ color: "#93a3b8" }}>{u.username}{u.is_admin ? " · admin" : ""}</div>
+            <div className="actions">
+              <a href="/account" style={{ color: "#cfd8e4", fontSize: 12 }}>Account</a>
+              <form action={logoutAction}><button type="submit">Sign out</button></form>
+            </div>
+          </div>
+        </aside>
+        <main>{children}</main>
+      </div>
+    </>
+  );
+}

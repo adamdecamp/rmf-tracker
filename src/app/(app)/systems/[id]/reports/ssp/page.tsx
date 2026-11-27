@@ -1,0 +1,59 @@
+import { loadSystem } from "@/lib/page";
+import { all, getSetting } from "@/lib/db";
+import { getControl, statementText, type Param, type StatementItem } from "@/lib/catalog";
+import { systemControls, overallImpact, baselineName, effImpl } from "@/lib/systems";
+import { roleName } from "@/lib/rmf";
+import { revName } from "@/lib/rev";
+import { PrintButton } from "@/components/PrintButton";
+
+export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
+  const { sys } = await loadSystem(params);
+  const roles = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
+  const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
+  const ctrls = systemControls(sys.id);
+  const ident: [string, string][] = [
+    ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
+    ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
+  ];
+  const desc: [string, string][] = [["Description", sys.description], ["Mission and business functions", sys.mission], ["Authorization boundary", sys.boundary], ["Operating environment", sys.environment], ["Interconnections", sys.interconnections], ["Users", sys.users_description]];
+  return (
+    <div style={{ maxWidth: 960 }}>
+      <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
+      <h1>System Security and Privacy Plan</h1>
+      <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {getSetting("org_name")} · generated {new Date().toISOString().slice(0, 10)}</p>
+      <h2>1. System identification</h2>
+      <table className="small"><tbody>{ident.map(([k, v]) => <tr key={k}><th style={{ width: 220 }}>{k}</th><td>{v}</td></tr>)}</tbody></table>
+      <h2>2. Roles</h2>
+      <table className="small"><tbody>{roles.map((r, i) => <tr key={i}><th style={{ width: 280 }}>{roleName(r.role)}</th><td>{r.display_name}{r.email ? ` (${r.email})` : ""}</td></tr>)}</tbody></table>
+      <h2>3. System description</h2>
+      {desc.map(([k, v]) => <div key={k}><h3>{k}</h3><p style={{ whiteSpace: "pre-wrap" }}>{v || "Not documented."}</p></div>)}
+      <h2>4. Security categorization (FIPS 199)</h2>
+      <p>Confidentiality <b>{sys.conf ?? "—"}</b>, integrity <b>{sys.integ ?? "—"}</b>, availability <b>{sys.avail ?? "—"}</b>; overall <b>{overallImpact(sys) ?? "—"}</b> (status: {sys.categorization_status}).</p>
+      <table className="small"><thead><tr><th>Information type</th><th>C</th><th>I</th><th>A</th><th>Rationale</th></tr></thead><tbody>{types.map((t) => <tr key={t.code}><td>{t.code} {t.name}</td><td>{t.conf}</td><td>{t.integ}</td><td>{t.avail}</td><td>{t.justification}</td></tr>)}</tbody></table>
+      {sys.categorization_justification && <p style={{ whiteSpace: "pre-wrap" }}>{sys.categorization_justification}</p>}
+      <h2>5. Components</h2>
+      <table className="small"><tbody>{comps.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td></tr>)}</tbody></table>
+      <h2>6. Continuous monitoring strategy</h2>
+      <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
+      <h2>7. Control implementations ({ctrls.filter((c) => c.included).length})</h2>
+      {ctrls.map((r) => {
+        const c = getControl(r.control_id)!;
+        const ps: Param[] = JSON.parse(c.params);
+        const state = r.included ? `${effImpl(r)} · ${r.control_type}${r.provider_name ? ` (inherited from ${r.provider_name})` : ""}` : `Tailored out: ${r.tailoring_justification}`;
+        return (
+          <div key={r.control_id} style={{ breakInside: "avoid", borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
+            <h3>{c.label} {c.title} <span className="mut small">— {state}</span></h3>
+            <div className="stmt small">{statementText(JSON.parse(c.statement) as StatementItem, ps, JSON.parse(r.param_values))}</div>
+            {!!r.included && (
+              <p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>
+                <b>Implementation:</b> {r.impl_statement || "Not documented."}
+                {r.responsible_role && <><br /><b>Responsible:</b> {r.responsible_role}</>}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

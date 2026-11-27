@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { systemStats, activeWorkflow, stageRole } from "@/lib/systems";
+import { DECISIONS, daysUntil } from "@/lib/rmf";
+import { recordDecision } from "@/app/actions";
+import { TaskList } from "@/components/TaskList";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
+import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+
+export default async function Authorize({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { u, sys, can, edit } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/authorize`;
+  const st = systemStats(sys.id);
+  const hist = all<{ id: number; decision: string; risk_level: string; decision_date: string; termination_date: string | null; conditions: string; rationale: string; ao: string }>(
+    "SELECT a.*, u.display_name AS ao FROM authorizations a LEFT JOIN users u ON u.id = a.decided_by WHERE a.system_id = ? ORDER BY a.id DESC", sys.id);
+  const w = activeWorkflow(sys.id, "authorization");
+  const atAo = w && stageRole(w) === "AO";
+  const d = daysUntil(sys.ato_expiration);
+  const pkg = [
+    ["System security & privacy plan", `/systems/${sys.id}/reports/ssp`],
+    ["Security assessment report", `/systems/${sys.id}/reports/sar`],
+    ["Plan of action & milestones", `/systems/${sys.id}/reports/poam`],
+    ["Zero Trust readiness", `/systems/${sys.id}/zero-trust`],
+    ["RAPTOR personnel evidence", `/systems/${sys.id}/raptor`],
+    ["OSCAL SSP / POA&M / assessment results", `/systems/${sys.id}/reports`],
+  ];
+  const defaultEnd = new Date(Date.now() + 3 * 365 * 86400000).toISOString().slice(0, 10);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Current authorization" v={<Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} />} h={sys.ato_date ? `Granted ${fmtDate(sys.ato_date)}` : undefined} />
+        <Kpi l="Termination date" v={<span style={{ fontSize: 18 }}>{fmtDate(sys.ato_expiration)}</span>} h={d != null ? (d < 0 ? `${-d} days ago` : `${d} days remaining`) : undefined} />
+        <Kpi l="Residual findings" v={st.ots} h={`${st.poamOpen} open POA&M · ${st.poamHigh} high`} />
+        <Kpi l="Assessed satisfied" v={`${st.assessPct}%`} h={`${st.notAssessed} not assessed`} />
+      </div>
+      <div className="grid g2">
+        <div>
+          <div className="card">
+            <h2>Authorization package (R-1)</h2>
+            <ul style={{ paddingLeft: 18, margin: 0 }}>{pkg.map(([l, h]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
+          </div>
+          <WorkflowPanel u={u} systemId={sys.id} kind="authorization" back={back} note="The package routes ISSM, then SCA (risk recommendation), then AO. The AO renders the decision with the form on this page." />
+        </div>
+        <div>
+          {atAo && can(["AO"]) ? (
+            <form action={recordDecision} className="card">
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <h2>Authorization decision (R-2 to R-4)</h2>
+              <div className="row">
+                <label className="f">Decision<Select name="decision" required value="ATO" options={DECISIONS} /></label>
+                <label className="f">Risk determination<Select name="risk_level" required value="Moderate" options={["Very Low", "Low", "Moderate", "High", "Very High"]} /></label>
+              </div>
+              <div className="row">
+                <label className="f">Decision date<input type="date" name="decision_date" defaultValue={new Date().toISOString().slice(0, 10)} /></label>
+                <label className="f">Authorization termination date<input type="date" name="termination_date" defaultValue={defaultEnd} /></label>
+              </div>
+              <label className="f">Terms and conditions<textarea name="conditions" placeholder="Required for ATO with conditions, for example: close POA&M items 12 and 14 within 90 days." /></label>
+              <label className="f">Risk determination rationale and risk response (R-3)<textarea name="rationale" /></label>
+              <button className="pri">Sign authorization decision</button>
+            </form>
+          ) : (
+            <div className="card">
+              <h2>Authorization decision</h2>
+              <p className="mut small">{atAo ? "Waiting on the Authorizing Official." : "The decision form opens for the AO once the package clears ISSM and SCA review."}</p>
+            </div>
+          )}
+          <div className="card tight">
+            <h2>Decision history (R-5)</h2>
+            <table><tbody>{hist.map((h) => (
+              <tr key={h.id}><td><Chip v={h.decision} /><div className="small mut">{h.ao}</div></td><td className="small">{fmtDate(h.decision_date)} to {fmtDate(h.termination_date)}<div>Risk: {h.risk_level}</div></td><td className="small">{h.conditions && <div><b>Conditions:</b> {h.conditions}</div>}{h.rationale}</td></tr>
+            ))}</tbody></table>
+            {!hist.length && <div className="empty">No decisions recorded.</div>}
+          </div>
+        </div>
+      </div>
+      <TaskList systemId={sys.id} step="authorize" back={back} canEdit={edit || can(["AO", "AODR"])} />
+    </>
+  );
+}

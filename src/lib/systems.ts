@@ -1,0 +1,198 @@
+import "server-only";
+import { all, get, run, tx } from "./db";
+import { TASKS, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
+import { ensureCatalog } from "./catalog";
+import { cnssiBaseline, overlayControls } from "./zt";
+import { revName, type Rev } from "./rev";
+
+export function ensureReady() {
+  ensureCatalog();
+  if (!get("SELECT 1 AS x FROM info_types LIMIT 1")) {
+    tx(() => {
+      for (const [code, name, cat, c, i, a] of INFO_TYPES_SEED) run("INSERT INTO info_types(code, name, category, conf, integ, avail) VALUES (?,?,?,?,?,?)", code, name, cat, c, i, a);
+    });
+  }
+}
+
+export type System = {
+  id: number; name: string; acronym: string | null; description: string; mission: string; system_type: string; lifecycle: string;
+  environment: string; boundary: string; interconnections: string; users_description: string; is_ccp: number; privacy_pii: number;
+  control_rev: Rev; current_step: string; conf: string | null; integ: string | null; avail: string | null; categorization_justification: string;
+  categorization_status: string; baseline: string | null; include_privacy: number; conmon_strategy: string; ato_status: string;
+  ato_date: string | null; ato_expiration: string | null; registered_at: string | null; disposed_at: string | null; created_at: string; updated_at: string;
+};
+
+export const getSystem = (id: number) => get<System>("SELECT * FROM systems WHERE id = ?", id);
+
+export function overallImpact(s: Pick<System, "conf" | "integ" | "avail">) {
+  return highWater(s.conf, s.integ, s.avail);
+}
+
+/** Recompute C/I/A from the system's information types (high-water mark per objective). */
+export function recomputeCategorization(systemId: number) {
+  const rows = all<{ conf: string; integ: string; avail: string }>("SELECT conf, integ, avail FROM system_info_types WHERE system_id = ?", systemId);
+  const c = highWater(...rows.map((r) => r.conf)), i = highWater(...rows.map((r) => r.integ)), a = highWater(...rows.map((r) => r.avail));
+  run("UPDATE systems SET conf = ?, integ = ?, avail = ?, updated_at = datetime('now') WHERE id = ?", c, i, a, systemId);
+}
+
+export const BASELINES = [
+  { id: "nist-low", name: "NIST SP 800-53B Low", revs: ["rev5"] },
+  { id: "nist-moderate", name: "NIST SP 800-53B Moderate", revs: ["rev5"] },
+  { id: "nist-high", name: "NIST SP 800-53B High", revs: ["rev5"] },
+  { id: "rev4-low", name: "NIST SP 800-53 Rev. 4 Low", revs: ["rev4"] },
+  { id: "rev4-moderate", name: "NIST SP 800-53 Rev. 4 Moderate", revs: ["rev4"] },
+  { id: "rev4-high", name: "NIST SP 800-53 Rev. 4 High", revs: ["rev4"] },
+  { id: "cnssi-low", name: "CNSSI 1253 Low (NSS)", revs: ["rev5"] },
+  { id: "cnssi-moderate", name: "CNSSI 1253 Moderate (NSS)", revs: ["rev5"] },
+  { id: "cnssi-high", name: "CNSSI 1253 High (NSS)", revs: ["rev5"] },
+] as const;
+export const OVERLAYS = [
+  { id: "privacy", name: "NIST SP 800-53B Privacy Baseline", note: "For systems that process PII.", revs: ["rev5"] },
+  { id: "zt-target", name: "DoD Zero Trust Overlay — Target", note: "Controls mapped to the 91 Target-level ZT activities (DoD ZT Overlays v1.1).", revs: ["rev5"] },
+  { id: "zt-advanced", name: "DoD Zero Trust Overlay — Target + Advanced", note: "All controls mapped to any of the 152 ZT activities.", revs: ["rev5"] },
+  { id: "classified", name: "CNSSI 1253E Att. 5 Classified System Overlay", note: "Controls selected by the Classified System Overlay.", revs: ["rev5"] },
+] as const;
+export const baselineName = (id: string | null) => BASELINES.find((b) => b.id === id)?.name ?? "None selected";
+const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5");
+
+function baselineIds(id: string, rev: Rev): string[] {
+  const b = BASELINES.find((x) => x.id === id);
+  if (!b) throw new Error("Unknown baseline.");
+  if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
+  const [src, lvl] = id.split("-");
+  if (src === "cnssi") return cnssiBaseline((lvl[0].toUpperCase() + lvl.slice(1)) as "Low" | "Moderate" | "High");
+  const col = { low: "base_low", moderate: "base_moderate", high: "base_high" }[lvl];
+  if (!col) throw new Error("Unknown baseline.");
+  return all<{ id: string }>(`SELECT id FROM controls WHERE rev = ? AND ${col} = 1 AND withdrawn = 0`, rev).map((r) => r.id);
+}
+function overlayIds(id: string, rev: Rev): string[] {
+  const o = OVERLAYS.find((x) => x.id === id);
+  if (!o) throw new Error("Unknown overlay.");
+  if (!(o.revs as readonly string[]).includes(rev)) throw new Error(`${o.name} is published for SP 800-53 Rev. 5 and cannot be applied to a ${revName(rev)} system.`);
+  if (id === "privacy") return all<{ id: string }>("SELECT id FROM controls WHERE rev = 'rev5' AND base_privacy = 1 AND withdrawn = 0").map((r) => r.id);
+  return overlayControls(id as "zt-target" | "zt-advanced" | "classified");
+}
+
+/** Add controls to a system without overwriting existing implementation data. Unknown/withdrawn IDs are skipped. */
+function addControls(systemId: number, ids: string[], origin: string) {
+  const known = new Set(all<{ id: string }>("SELECT id FROM controls WHERE rev = ? AND withdrawn = 0", sysRev(systemId)).map((r) => r.id));
+  let added = 0, skipped = 0;
+  for (const id of new Set(ids)) {
+    if (!known.has(id)) { skipped++; continue; }
+    const r = run("INSERT INTO system_controls(system_id, control_id, origin) VALUES (?,?,?) ON CONFLICT DO NOTHING", systemId, id, origin);
+    added += Number(r.changes);
+  }
+  return { added, skipped };
+}
+
+export function applyBaseline(systemId: number, baseline: string) {
+  return tx(() => {
+    const ids = baselineIds(baseline, sysRev(systemId));
+    run("UPDATE systems SET baseline = ?, updated_at = datetime('now') WHERE id = ?", baseline, systemId);
+    return addControls(systemId, ids, "baseline");
+  });
+}
+export function applyOverlay(systemId: number, overlay: string) {
+  return tx(() => {
+    const ids = overlayIds(overlay, sysRev(systemId));
+    if (overlay === "privacy") run("UPDATE systems SET include_privacy = 1 WHERE id = ?", systemId);
+    return addControls(systemId, ids, overlay === "privacy" ? "privacy" : `overlay:${overlay}`);
+  });
+}
+
+export type SysControlRow = {
+  system_id: number; control_id: string; origin: string; included: number; tailoring_justification: string; control_type: string;
+  inherited_from: number | null; offered_as_common: number; impl_status: string; impl_statement: string; responsible_role: string;
+  param_values: string; planned_date: string | null; assess_status: string; last_assessed: string | null; assess_frequency_days: number;
+  updated_at: string; label: string; title: string; family_id: string; sort_id: string; parent_id: string | null;
+  inherited_status: string | null; inherited_assess: string | null; provider_name: string | null;
+};
+
+/** System controls joined to the catalog, resolving status from the common control provider when inherited. */
+export function systemControls(systemId: number, where = "", ...params: (string | number)[]) {
+  return all<SysControlRow>(
+    `SELECT sc.*, c.label, c.title, c.family_id, c.sort_id, c.parent_id,
+       CASE WHEN sc.control_type = 'Common' THEN p.impl_status END AS inherited_status,
+       CASE WHEN sc.control_type = 'Common' THEN p.assess_status END AS inherited_assess,
+       ps.name AS provider_name
+     FROM system_controls sc JOIN controls c ON c.id = sc.control_id
+     LEFT JOIN system_controls p ON p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+     LEFT JOIN systems ps ON ps.id = sc.inherited_from
+     WHERE sc.system_id = ? ${where}
+     ORDER BY c.family_id, c.sort_id`,
+    systemId, ...params,
+  );
+}
+
+export const effImpl = (r: SysControlRow) => (r.control_type === "Common" && r.inherited_status) || r.impl_status;
+export const effAssess = (r: SysControlRow) => (r.control_type === "Common" && r.inherited_assess) || r.assess_status;
+
+export function systemStats(systemId: number) {
+  const rows = systemControls(systemId).filter((r) => r.included);
+  const by = (f: (r: SysControlRow) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
+  const impl = by(effImpl), assess = by(effAssess);
+  const done = (impl["Implemented"] ?? 0) + (impl["Alternative Implementation"] ?? 0) + (impl["Not Applicable"] ?? 0);
+  const now = Date.now();
+  const overdue = rows.filter((r) => r.last_assessed && new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < now).length;
+  const poam = get<{ open: number; late: number; high: number }>(
+    `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
+       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
+  return {
+    total: rows.length, impl, assess, implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
+    satisfied: assess["Satisfied"] ?? 0, ots: assess["Other Than Satisfied"] ?? 0, notAssessed: assess["Not Assessed"] ?? 0,
+    assessPct: rows.length ? Math.round((((assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0)) / rows.length) * 100) : 0,
+    overdueAssessments: overdue, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
+  };
+}
+
+export function taskStatuses(systemId: number) {
+  const m = new Map(all<{ task_id: string; status: string; notes: string; updated_at: string | null }>("SELECT * FROM task_status WHERE system_id = ?", systemId).map((r) => [r.task_id, r]));
+  return m;
+}
+export function setTask(systemId: number, taskId: string, status: string, userId: number, notes?: string) {
+  if (!TASKS.some((t) => t.id === taskId)) throw new Error("Unknown task");
+  run(
+    `INSERT INTO task_status(system_id, task_id, status, notes, updated_by, updated_at) VALUES (?,?,?,?,?,datetime('now'))
+     ON CONFLICT(system_id, task_id) DO UPDATE SET status = excluded.status, notes = COALESCE(?, notes), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    systemId, taskId, status, notes ?? "", userId, notes ?? null,
+  );
+}
+
+export function stepProgress(systemId: number) {
+  const st = taskStatuses(systemId);
+  const out: Record<string, { done: number; total: number }> = {};
+  for (const t of TASKS.filter((x) => x.level === "system")) {
+    const o = (out[t.step] ??= { done: 0, total: 0 });
+    o.total++;
+    const s = st.get(t.id)?.status;
+    if (s === "Complete" || s === "Not Applicable") o.done++;
+  }
+  return out;
+}
+
+/* ---------- Workflows ---------- */
+
+export type Workflow = { id: number; system_id: number; kind: string; stage: number; status: string; submitted_by: number; submitted_at: string; closed_at: string | null; ref_id: number | null };
+
+export const activeWorkflow = (systemId: number, kind: string) =>
+  get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? AND status = 'In Review' ORDER BY id DESC LIMIT 1", systemId, kind);
+export const lastWorkflow = (systemId: number, kind: string) =>
+  get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", systemId, kind);
+
+export function workflowEvents(id: number) {
+  return all<{ stage: number; role: string; action: string; comment: string; at: string; display_name: string }>(
+    "SELECT e.*, u.display_name FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE workflow_id = ? ORDER BY e.id", id);
+}
+
+/** Workflows waiting on a stage role this user holds. */
+export function myQueue(userId: number, isAdmin: boolean) {
+  const open = all<Workflow & { system_name: string }>("SELECT w.*, s.name AS system_name FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review' ORDER BY w.submitted_at");
+  return open.filter((w) => {
+    const role = WORKFLOWS[w.kind]?.stages[w.stage];
+    if (!role) return false;
+    if (isAdmin) return true;
+    return !!get("SELECT 1 AS x FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ?", w.system_id, userId, role);
+  });
+}
+
+export const stageRole = (w: Workflow): RoleId | undefined => WORKFLOWS[w.kind]?.stages[w.stage];

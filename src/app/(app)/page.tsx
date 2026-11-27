@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { portfolio } from "@/lib/portfolio";
+import { myQueue } from "@/lib/systems";
+import { STEPS, WORKFLOWS } from "@/lib/rmf";
+import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
+
+export default async function Dashboard() {
+  const u = await requireUser();
+  const rows = portfolio(u);
+  const live = rows.filter((r) => !r.s.disposed_at);
+  const queue = myQueue(u.id, !!u.is_admin);
+  const authorized = live.filter((r) => ["ATO", "ATO with Conditions", "IATT"].includes(r.s.ato_status) && (r.atoDays ?? 1) >= 0).length;
+  const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
+  const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
+  return (
+    <>
+      <div className="head">
+        <div><h1>Dashboard</h1><div className="sub">Authorization posture across your systems</div></div>
+        <Link className="btn pri" href="/systems/new">Register a system</Link>
+      </div>
+      <div className="grid g4">
+        <Kpi l="Systems" v={live.length} h={`${rows.length - live.length} decommissioned`} />
+        <Kpi l="Authorized" v={authorized} h={`${live.length - authorized} not currently authorized`} />
+        <Kpi l="ATOs expiring ≤ 90 days" v={expiring.length} h={expiring.slice(0, 3).map((r) => r.s.acronym || r.s.name).join(", ") || "None"} />
+        <Kpi l="Open POA&M items" v={poamOpen} h={`${poamLate} past scheduled completion`} />
+      </div>
+      {queue.length > 0 && (
+        <div className="card">
+          <h2>Waiting on you</h2>
+          <table><tbody>{queue.map((w) => (
+            <tr key={w.id}><td><Link href={`/systems/${w.system_id}/approvals#w${w.id}`}>{WORKFLOWS[w.kind]?.name}</Link></td><td>{w.system_name}</td><td className="mut">submitted {fmtDate(w.submitted_at)}</td><td><Chip v={WORKFLOWS[w.kind]?.stages[w.stage]} tone="info" /></td></tr>
+          ))}</tbody></table>
+        </div>
+      )}
+      <div className="card tight">
+        <h2>Systems</h2>
+        {rows.length === 0 ? <div className="empty">No systems yet. <Link href="/systems/new">Register the first system</Link> to start the RMF.</div> : (
+          <div className="tw"><table>
+            <thead><tr><th>System</th><th>RMF step</th><th>Impact</th><th>Authorization</th><th>Expires</th><th>Implemented</th><th>Assessed</th><th className="num">Open POA&amp;M</th><th className="num">ZT Target</th><th className="num">RAPTOR</th></tr></thead>
+            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, raptorPct, raptorAge }) => (
+              <tr key={s.id}>
+                <td><Link href={`/systems/${s.id}`}><b>{s.name}</b></Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}{!!s.is_ccp && <> <Chip v="CCP" tone="info" /></>}</td>
+                <td>{s.disposed_at ? <Chip v="Disposed" /> : STEPS.find((x) => x.id === s.current_step)?.name}</td>
+                <td><Chip v={impact ?? "Not categorized"} tone={impact ? undefined : ""} /></td>
+                <td><Chip v={atoDays != null && atoDays < 0 ? "Expired" : s.ato_status} /></td>
+                <td className="nowrap">{fmtDate(s.ato_expiration)}{atoDays != null && atoDays >= 0 && atoDays <= 90 && <span className="chip warn" style={{ marginLeft: 6 }}>{atoDays}d</span>}</td>
+                <td style={{ minWidth: 110 }}>{st.total ? <>{st.implPct}%<Bar parts={[{ v: st.implPct, cls: "ok" }, { v: 100 - st.implPct }]} /></> : <span className="mut">No baseline</span>}</td>
+                <td style={{ minWidth: 110 }}>{st.total ? <>{st.assessPct}%<Bar parts={[{ v: st.satisfied, cls: "ok" }, { v: st.ots, cls: "bad" }, { v: st.notAssessed }]} /></> : "—"}</td>
+                <td className="num">{st.poamOpen}{st.poamLate > 0 && <span className="chip bad" style={{ marginLeft: 6 }}>{st.poamLate} late</span>}</td>
+                <td className="num">{ztTarget == null ? "—" : `${ztTarget}%`}</td>
+                <td className="num">{raptorPct == null ? "—" : <span title={`Oldest snapshot ${raptorAge} days old`}>{raptorPct}%{raptorAge != null && raptorAge > 30 && <span className="chip warn" style={{ marginLeft: 6 }}>stale</span>}</span>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </div>
+    </>
+  );
+}

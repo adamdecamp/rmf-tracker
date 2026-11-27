@@ -1,0 +1,394 @@
+import "server-only";
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+
+export const APP_ROOT = path.resolve(process.env.RMF_APP_ROOT ?? process.cwd());
+export const DATA_DIR = path.resolve(process.env.RMF_DATA_DIR ?? path.join(APP_ROOT, "data", "runtime"));
+export const UPLOAD_DIR = path.join(DATA_DIR, "artifacts");
+export const OSCAL_DIR = path.resolve(process.env.RMF_OSCAL_DIR ?? path.join(APP_ROOT, "data", "oscal"));
+
+const SCHEMA_VERSION = 1;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  display_name TEXT NOT NULL,
+  email TEXT,
+  password_hash TEXT NOT NULL,
+  is_admin INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  failed_logins INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_login_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id INTEGER,
+  username TEXT,
+  system_id INTEGER,
+  action TEXT NOT NULL,
+  entity TEXT,
+  entity_id TEXT,
+  details TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_system ON audit_log(system_id, at);
+
+-- 800-53 catalog (loaded from OSCAL)
+CREATE TABLE IF NOT EXISTS catalog_meta (rev TEXT PRIMARY KEY, title TEXT, version TEXT, last_modified TEXT, loaded_at TEXT, source TEXT);
+CREATE TABLE IF NOT EXISTS control_families (id TEXT PRIMARY KEY, title TEXT NOT NULL, sort INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS controls (
+  id TEXT PRIMARY KEY,                 -- rev5: ac-2.1 · rev4: r4_ac-2.1
+  rev TEXT NOT NULL DEFAULT 'rev5',
+  family_id TEXT NOT NULL,
+  parent_id TEXT,                      -- base control for enhancements
+  label TEXT NOT NULL,                 -- AC-2(1)
+  title TEXT NOT NULL,
+  sort_id TEXT NOT NULL,
+  statement TEXT NOT NULL DEFAULT '',  -- JSON tree of statement items
+  guidance TEXT NOT NULL DEFAULT '',
+  params TEXT NOT NULL DEFAULT '[]',   -- JSON
+  objectives TEXT NOT NULL DEFAULT '[]', -- JSON flat list of 800-53A objectives
+  methods TEXT NOT NULL DEFAULT '[]',  -- JSON examine/interview/test objects
+  related TEXT NOT NULL DEFAULT '[]',
+  withdrawn INTEGER NOT NULL DEFAULT 0,
+  withdrawn_to TEXT,
+  impl_level TEXT,
+  base_low INTEGER NOT NULL DEFAULT 0,
+  base_moderate INTEGER NOT NULL DEFAULT 0,
+  base_high INTEGER NOT NULL DEFAULT 0,
+  base_privacy INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS controls_family ON controls(rev, family_id, sort_id);
+
+-- FIPS 199 / SP 800-60 information types
+CREATE TABLE IF NOT EXISTS info_types (
+  id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  category TEXT,
+  conf TEXT NOT NULL, integ TEXT NOT NULL, avail TEXT NOT NULL,
+  custom INTEGER NOT NULL DEFAULT 0
+);
+
+-- Systems (authorization boundaries)
+CREATE TABLE IF NOT EXISTS systems (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  acronym TEXT,
+  description TEXT NOT NULL DEFAULT '',
+  mission TEXT NOT NULL DEFAULT '',
+  system_type TEXT NOT NULL DEFAULT 'Major Application',
+  lifecycle TEXT NOT NULL DEFAULT 'Development',
+  environment TEXT NOT NULL DEFAULT '',
+  boundary TEXT NOT NULL DEFAULT '',
+  interconnections TEXT NOT NULL DEFAULT '',
+  users_description TEXT NOT NULL DEFAULT '',
+  is_ccp INTEGER NOT NULL DEFAULT 0,
+  privacy_pii INTEGER NOT NULL DEFAULT 0,
+  control_rev TEXT NOT NULL DEFAULT 'rev5',      -- rev4 | rev5
+  current_step TEXT NOT NULL DEFAULT 'prepare',
+  conf TEXT, integ TEXT, avail TEXT,
+  categorization_justification TEXT NOT NULL DEFAULT '',
+  categorization_status TEXT NOT NULL DEFAULT 'draft',
+  baseline TEXT,
+  include_privacy INTEGER NOT NULL DEFAULT 0,
+  conmon_strategy TEXT NOT NULL DEFAULT '',
+  ato_status TEXT NOT NULL DEFAULT 'Not Authorized',
+  ato_date TEXT,
+  ato_expiration TEXT,
+  registered_at TEXT,
+  disposed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS system_roles (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  PRIMARY KEY (system_id, user_id, role)
+);
+
+CREATE TABLE IF NOT EXISTS system_info_types (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  info_type_id INTEGER NOT NULL REFERENCES info_types(id),
+  conf TEXT NOT NULL, integ TEXT NOT NULL, avail TEXT NOT NULL,
+  justification TEXT NOT NULL DEFAULT '',
+  UNIQUE (system_id, info_type_id)
+);
+
+-- 800-37 task tracking (org-level tasks use system_id = 0)
+CREATE TABLE IF NOT EXISTS task_status (
+  system_id INTEGER NOT NULL,
+  task_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Not Started',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, task_id)
+);
+
+CREATE TABLE IF NOT EXISTS system_controls (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  control_id TEXT NOT NULL REFERENCES controls(id),
+  origin TEXT NOT NULL DEFAULT 'baseline',          -- baseline | added | overlay
+  included INTEGER NOT NULL DEFAULT 1,              -- 0 = tailored out
+  tailoring_justification TEXT NOT NULL DEFAULT '',
+  control_type TEXT NOT NULL DEFAULT 'System-Specific', -- System-Specific | Hybrid | Common (inherited)
+  inherited_from INTEGER REFERENCES systems(id),
+  offered_as_common INTEGER NOT NULL DEFAULT 0,     -- for CCP systems
+  impl_status TEXT NOT NULL DEFAULT 'Planned',
+  impl_statement TEXT NOT NULL DEFAULT '',
+  responsible_role TEXT NOT NULL DEFAULT '',
+  param_values TEXT NOT NULL DEFAULT '{}',
+  planned_date TEXT,
+  assess_status TEXT NOT NULL DEFAULT 'Not Assessed',
+  last_assessed TEXT,
+  assess_frequency_days INTEGER NOT NULL DEFAULT 365,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (system_id, control_id)
+);
+
+CREATE TABLE IF NOT EXISTS assessments (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'Initial',       -- Initial | Annual | Continuous Monitoring | Change-Driven
+  status TEXT NOT NULL DEFAULT 'Planned',     -- Planned | In Progress | Complete
+  assessor_id INTEGER REFERENCES users(id),
+  independent INTEGER NOT NULL DEFAULT 1,
+  start_date TEXT, end_date TEXT,
+  scope TEXT NOT NULL DEFAULT '',
+  methodology TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  control_ids TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS assessment_results (
+  id INTEGER PRIMARY KEY,
+  assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+  control_id TEXT NOT NULL,
+  objective_id TEXT NOT NULL DEFAULT '',       -- '' = whole control
+  result TEXT NOT NULL,                        -- Satisfied | Other Than Satisfied | Not Applicable
+  methods TEXT NOT NULL DEFAULT '',
+  evidence TEXT NOT NULL DEFAULT '',
+  finding TEXT NOT NULL DEFAULT '',
+  severity TEXT,
+  assessed_by INTEGER,
+  assessed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (assessment_id, control_id, objective_id)
+);
+
+CREATE TABLE IF NOT EXISTS poam_items (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  control_id TEXT,
+  assessment_id INTEGER,
+  weakness TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'Assessment',
+  severity TEXT NOT NULL DEFAULT 'Moderate',  -- Very Low .. Very High
+  likelihood TEXT, impact TEXT,
+  status TEXT NOT NULL DEFAULT 'Open',        -- Open | Ongoing | Risk Accepted | Completed | Closed
+  poc TEXT NOT NULL DEFAULT '',
+  resources TEXT NOT NULL DEFAULT '',
+  scheduled_completion TEXT,
+  remediation_plan TEXT NOT NULL DEFAULT '',
+  risk_acceptance TEXT NOT NULL DEFAULT '',
+  completed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS poam_milestones (
+  id INTEGER PRIMARY KEY,
+  poam_id INTEGER NOT NULL REFERENCES poam_items(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  due_date TEXT,
+  status TEXT NOT NULL DEFAULT 'Pending',
+  completed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS artifacts (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  control_id TEXT,
+  poam_id INTEGER,
+  assessment_id INTEGER,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Evidence',
+  filename TEXT NOT NULL,
+  stored_name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  uploaded_by INTEGER,
+  uploaded_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT
+);
+
+-- Approval workflows (categorization, SSP, SAP, authorization package)
+CREATE TABLE IF NOT EXISTS workflows (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  stage INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'In Review',    -- In Review | Approved | Returned | Cancelled
+  submitted_by INTEGER,
+  submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+  closed_at TEXT,
+  ref_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS workflow_events (
+  id INTEGER PRIMARY KEY,
+  workflow_id INTEGER NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+  stage INTEGER NOT NULL,
+  role TEXT,
+  action TEXT NOT NULL,          -- Submitted | Approved | Returned | Cancelled
+  user_id INTEGER,
+  comment TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS authorizations (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  decision TEXT NOT NULL,        -- ATO | ATO with Conditions | IATT | DATO
+  risk_level TEXT NOT NULL,
+  decision_date TEXT NOT NULL,
+  termination_date TEXT,
+  conditions TEXT NOT NULL DEFAULT '',
+  rationale TEXT NOT NULL DEFAULT '',
+  decided_by INTEGER,
+  workflow_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS risk_assessments (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL,            -- 0 = organization-level
+  title TEXT NOT NULL,
+  threat TEXT NOT NULL DEFAULT '',
+  vulnerability TEXT NOT NULL DEFAULT '',
+  likelihood TEXT NOT NULL DEFAULT 'Moderate',
+  impact TEXT NOT NULL DEFAULT 'Moderate',
+  risk TEXT NOT NULL DEFAULT 'Moderate',
+  response TEXT NOT NULL DEFAULT 'Mitigate',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS change_requests (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  security_impact TEXT NOT NULL DEFAULT 'Not Analyzed', -- Not Analyzed | None | Low | Moderate | High
+  analysis TEXT NOT NULL DEFAULT '',
+  affected_controls TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Proposed',             -- Proposed | Approved | Implemented | Rejected
+  reauth_required INTEGER NOT NULL DEFAULT 0,
+  requested_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- R.A.P.T.O.R. organization status snapshots (personnel access/training evidence)
+CREATE TABLE IF NOT EXISTS raptor_imports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  raptor_system_id TEXT NOT NULL,
+  raptor_system_name TEXT NOT NULL,
+  organization TEXT NOT NULL,
+  generated_at TEXT NOT NULL,
+  app_version TEXT NOT NULL DEFAULT '',
+  rule_set TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL,
+  encrypted INTEGER NOT NULL DEFAULT 0,
+  users_total INTEGER NOT NULL,
+  users_active INTEGER NOT NULL,
+  users_compliant INTEGER NOT NULL,
+  imported_by INTEGER,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  payload TEXT NOT NULL,
+  UNIQUE (system_id, sha256)
+);
+
+CREATE TABLE IF NOT EXISTS components (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'Hardware',  -- Hardware | Software | Service | Interconnection
+  vendor TEXT NOT NULL DEFAULT '',
+  version TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  ip_or_fqdn TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT ''
+);
+`;
+
+type G = typeof globalThis & { __rmfDb?: DatabaseSync };
+
+function open(): DatabaseSync {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const db = new DatabaseSync(path.join(DATA_DIR, "rmf.db"));
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+  db.exec(SCHEMA);
+  db.prepare("INSERT OR IGNORE INTO settings(key, value) VALUES ('schema_version', ?)").run(String(SCHEMA_VERSION));
+  return db;
+}
+
+export function db(): DatabaseSync {
+  const g = globalThis as G;
+  if (!g.__rmfDb) g.__rmfDb = open();
+  return g.__rmfDb;
+}
+
+type Param = string | number | null | bigint | Uint8Array;
+export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+export function all<T = Row>(sql: string, ...params: Param[]): T[] {
+  return db().prepare(sql).all(...params) as T[];
+}
+export function get<T = Row>(sql: string, ...params: Param[]): T | undefined {
+  return db().prepare(sql).get(...params) as T | undefined;
+}
+export function run(sql: string, ...params: Param[]) {
+  return db().prepare(sql).run(...params);
+}
+export function tx<T>(fn: () => T): T {
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    const r = fn();
+    d.exec("COMMIT");
+    return r;
+  } catch (e) {
+    d.exec("ROLLBACK");
+    throw e;
+  }
+}
+
+export function getSetting(key: string): string | undefined {
+  return get<{ value: string }>("SELECT value FROM settings WHERE key = ?", key)?.value;
+}
+export function setSetting(key: string, value: string) {
+  run("INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
+}

@@ -1,0 +1,35 @@
+import { SEVERITIES, POAM_STATUSES } from "@/lib/rmf";
+import { bareId } from "@/lib/rev";
+import { savePoam } from "@/app/actions";
+import { Back, Hidden, Select } from "./ui";
+
+export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
+
+export function PoamForm({ sysId, p, back, control, canAccept }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean }) {
+  return (
+    <form action={savePoam}>
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}
+      <div className="row">
+        <label className="f" style={{ flex: 3 }}>Weakness<input name="weakness" required defaultValue={p?.weakness} /></label>
+        <label className="f">Control<input name="control_id" defaultValue={p?.control_id ? bareId(p.control_id).toUpperCase().replace(/\.(\d+)/, "($1)") : control ?? ""} placeholder="AC-2(7)" /></label>
+      </div>
+      <label className="f">Description<textarea name="description" defaultValue={p?.description} /></label>
+      <div className="row">
+        <label className="f">Source<Select name="source" required value={p?.source ?? "Self-Identified"} options={["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "STIG / SCAP", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection"]} /></label>
+        <label className="f">Severity<Select name="severity" required value={p?.severity ?? "Moderate"} options={SEVERITIES} /></label>
+        <label className="f">Likelihood<Select name="likelihood" value={p?.likelihood} options={SEVERITIES} /></label>
+        <label className="f">Impact<Select name="impact" value={p?.impact} options={SEVERITIES} /></label>
+      </div>
+      <div className="row">
+        <label className="f">Status<Select name="status" required value={p?.status ?? "Open"} options={canAccept ? POAM_STATUSES : POAM_STATUSES.filter((s) => s !== "Risk Accepted" || p?.status === "Risk Accepted")} /></label>
+        <label className="f">Point of contact<input name="poc" defaultValue={p?.poc} /></label>
+        <label className="f">Resources required<input name="resources" defaultValue={p?.resources} /></label>
+        <label className="f">Scheduled completion<input type="date" name="scheduled_completion" defaultValue={p?.scheduled_completion ?? ""} /></label>
+      </div>
+      <label className="f">Remediation plan<textarea name="remediation_plan" defaultValue={p?.remediation_plan} /></label>
+      {canAccept && <label className="f">Risk acceptance rationale (AO)<textarea name="risk_acceptance" defaultValue={p?.risk_acceptance} style={{ minHeight: 50 }} /></label>}
+      <button className="pri">{p?.id ? "Save item" : "Create POA&M item"}</button>
+    </form>
+  );
+}
+

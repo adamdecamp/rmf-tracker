@@ -1,0 +1,178 @@
+import "server-only";
+import crypto from "node:crypto";
+import { all, getSetting } from "./db";
+import { systemControls, overallImpact, effImpl, effAssess, type System } from "./systems";
+import { bareId } from "./rev";
+import { roleName } from "./rmf";
+
+const OSCAL_VERSION = "1.1.2";
+/** Stable UUIDs (RFC 4122 v5-style) so repeated exports keep identifiers. */
+export function uuidFor(...parts: (string | number)[]) {
+  const h = crypto.createHash("sha1").update("rmf-tracker:" + parts.join(":")).digest();
+  h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString("hex");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
+}
+const now = () => new Date().toISOString();
+const fips = (v: string | null) => (v ? `fips-199-${v.toLowerCase()}` : "fips-199-low");
+const IMPL: Record<string, string> = { Implemented: "implemented", "Partially Implemented": "partial", Planned: "planned", "Alternative Implementation": "alternative", "Not Applicable": "not-applicable", "Not Implemented": "planned" };
+const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
+  ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`
+  : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`;
+
+function metadata(s: System, title: string) {
+  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
+  const parties = [...new Map(roles.map((r) => [r.user_id, r])).values()].map((r) => ({ uuid: uuidFor("party", r.user_id), type: "person", name: r.display_name, ...(r.email ? { "email-addresses": [r.email] } : {}) }));
+  const roleIds = [...new Set(roles.map((r) => r.role))];
+  return {
+    title, "last-modified": now(), version: now().slice(0, 10), "oscal-version": OSCAL_VERSION,
+    roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })),
+    parties: [{ uuid: uuidFor("org"), type: "organization", name: getSetting("org_name") ?? "Organization" }, ...parties],
+    "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })),
+  };
+}
+
+export function oscalSsp(s: System) {
+  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string }>(
+    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
+  const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; notes: string }>("SELECT * FROM components WHERE system_id = ?", s.id);
+  const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM system_roles WHERE system_id = ?", s.id);
+  const thisSystem = uuidFor("component", s.id, "this-system");
+  const ctrls = systemControls(s.id).filter((r) => r.included);
+  return {
+    "system-security-plan": {
+      uuid: uuidFor("ssp", s.id, now()),
+      metadata: metadata(s, `${s.name} System Security Plan`),
+      "import-profile": { href: PROFILE_HREF(s) },
+      "system-characteristics": {
+        "system-ids": [{ "identifier-type": "https://ietf.org/rfc/rfc4122", id: uuidFor("system", s.id) }],
+        "system-name": s.name, ...(s.acronym ? { "system-name-short": s.acronym } : {}),
+        description: s.description || s.name,
+        "security-sensitivity-level": fips(overallImpact(s)),
+        "system-information": {
+          "information-types": (types.length ? types : [{ id: 0, code: "", name: "Uncategorized", conf: "Low", integ: "Low", avail: "Low", pc: "Low", pi: "Low", pa: "Low", justification: "" }]).map((t) => ({
+            uuid: uuidFor("infotype", s.id, t.id), title: t.name, description: t.justification || t.name,
+            ...(t.code ? { categorizations: [{ system: "https://doi.org/10.6028/NIST.SP.800-60v2r1", "information-type-ids": [t.code] }] } : {}),
+            "confidentiality-impact": { base: fips(t.pc), selected: fips(t.conf) },
+            "integrity-impact": { base: fips(t.pi), selected: fips(t.integ) },
+            "availability-impact": { base: fips(t.pa), selected: fips(t.avail) },
+          })),
+        },
+        "security-impact-level": { "security-objective-confidentiality": fips(s.conf), "security-objective-integrity": fips(s.integ), "security-objective-availability": fips(s.avail) },
+        status: { state: s.disposed_at ? "disposition" : s.lifecycle === "Operations & Maintenance" ? "operational" : "under-development" },
+        "authorization-boundary": { description: s.boundary || "Not documented." },
+        ...(s.ato_date ? { "date-authorized": s.ato_date } : {}),
+      },
+      "system-implementation": {
+        users: (users.length ? users : [{ user_id: 0, role: "SO" }]).map((u) => ({ uuid: uuidFor("user", s.id, u.user_id, u.role), title: roleName(u.role), "role-ids": [u.role.toLowerCase()] })),
+        components: [
+          { uuid: thisSystem, type: "this-system", title: s.name, description: s.description || s.name, status: { state: "operational" } },
+          ...comps.map((c) => ({ uuid: uuidFor("component", s.id, c.id), type: c.kind === "Software" ? "software" : c.kind === "Service" ? "service" : c.kind === "Interconnection" ? "interconnection" : "hardware", title: c.name, description: [c.vendor, c.version, c.notes].filter(Boolean).join(" ") || c.name, status: { state: "operational" } })),
+        ],
+      },
+      "control-implementation": {
+        description: `Controls selected from ${s.control_rev === "rev4" ? "NIST SP 800-53 Rev. 4" : "NIST SP 800-53 Rev. 5"} (${s.baseline ?? "no baseline"}) and tailored for this system.`,
+        "implemented-requirements": ctrls.map((r) => {
+          const pv: Record<string, string> = JSON.parse(r.param_values);
+          return {
+            uuid: uuidFor("ir", s.id, r.control_id), "control-id": bareId(r.control_id),
+            ...(Object.keys(pv).length ? { "set-parameters": Object.entries(pv).map(([k, v]) => ({ "param-id": k, values: [v] })) } : {}),
+            props: [{ name: "control-origination", ns: "https://fedramp.gov/ns/oscal", value: r.control_type === "Common" ? "inherited" : r.control_type === "Hybrid" ? "hybrid" : "sp-system" }],
+            ...(r.responsible_role ? { remarks: `Responsible role: ${r.responsible_role}` } : {}),
+            "by-components": [{
+              "component-uuid": thisSystem, uuid: uuidFor("bc", s.id, r.control_id),
+              description: r.impl_statement || "Implementation not yet documented.",
+              "implementation-status": { state: IMPL[effImpl(r)] ?? "planned" },
+              ...(r.control_type === "Common" && r.provider_name ? { inherited: [{ uuid: uuidFor("inh", s.id, r.control_id), description: `Inherited from common control provider ${r.provider_name}.` }] } : {}),
+            }],
+          };
+        }),
+      },
+    },
+  };
+}
+
+const RISK_STATUS: Record<string, string> = { Open: "open", Ongoing: "remediating", "Risk Accepted": "deviation-approved", Completed: "closed", Closed: "closed" };
+
+export function oscalPoam(s: System) {
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
+  const ms = all<{ poam_id: number; id: number; description: string; due_date: string | null; status: string }>("SELECT m.* FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ?", s.id);
+  return {
+    "plan-of-action-and-milestones": {
+      uuid: uuidFor("poam", s.id, now()),
+      metadata: metadata(s, `${s.name} Plan of Action and Milestones`),
+      "system-id": { "identifier-type": "https://ietf.org/rfc/rfc4122", id: uuidFor("system", s.id) },
+      observations: items.map((p) => ({ uuid: uuidFor("obs", p.id), description: p.description || p.weakness, methods: ["EXAMINE"], collected: p.created_at.replace(" ", "T") + "Z", ...(p.source ? { origins: [{ actors: [{ type: "party", "actor-uuid": uuidFor("org") }] }] } : {}) })),
+      risks: items.map((p) => ({
+        uuid: uuidFor("risk", p.id), title: p.weakness, description: p.description || p.weakness, statement: p.description || p.weakness,
+        props: [{ name: "severity", value: p.severity }, ...(p.control_id ? [{ name: "control-id", value: bareId(p.control_id) }] : [])],
+        status: RISK_STATUS[p.status] ?? "open",
+        ...(p.scheduled_completion ? { deadline: `${p.scheduled_completion}T00:00:00Z` } : {}),
+        ...(p.remediation_plan ? { remediations: [{ uuid: uuidFor("rem", p.id), lifecycle: "planned", title: "Remediation plan", description: p.remediation_plan,
+          tasks: ms.filter((m) => m.poam_id === p.id).map((m) => ({ uuid: uuidFor("ms", m.id), type: "milestone", title: m.description, ...(m.due_date ? { timing: { "on-date": { date: `${m.due_date}T00:00:00Z` } } } : {}) })) }] } : {}),
+      })),
+      "poam-items": items.map((p) => ({
+        uuid: uuidFor("poam-item", p.id), title: p.weakness, description: p.description || p.weakness,
+        props: [{ name: "POAM-ID", ns: "https://fedramp.gov/ns/oscal", value: String(p.id) }],
+        "related-observations": [{ "observation-uuid": uuidFor("obs", p.id) }],
+        "related-risks": [{ "risk-uuid": uuidFor("risk", p.id) }],
+        ...(p.risk_acceptance ? { remarks: `Risk acceptance: ${p.risk_acceptance}` } : {}),
+      })),
+    },
+  };
+}
+
+export function oscalAssessmentResults(s: System) {
+  const as = all<{ id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; summary: string; control_ids: string; created_at: string }>("SELECT * FROM assessments WHERE system_id = ? ORDER BY id", s.id);
+  const res = all<{ assessment_id: number; id: number; control_id: string; objective_id: string; result: string; finding: string; evidence: string; methods: string; assessed_at: string }>("SELECT r.* FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ?", s.id);
+  return {
+    "assessment-results": {
+      uuid: uuidFor("ar", s.id, now()),
+      metadata: metadata(s, `${s.name} Assessment Results`),
+      "import-ap": { href: `#${uuidFor("ap", s.id)}` },
+      results: as.map((a) => {
+        const rs = res.filter((r) => r.assessment_id === a.id);
+        return {
+          uuid: uuidFor("result", a.id), title: a.name, description: a.summary || `${a.kind} assessment`,
+          start: (a.start_date ?? a.created_at.slice(0, 10)) + "T00:00:00Z", ...(a.end_date && a.status === "Complete" ? { end: a.end_date + "T23:59:59Z" } : {}),
+          "reviewed-controls": { "control-selections": [{ "include-controls": (JSON.parse(a.control_ids) as string[]).map((c) => ({ "control-id": bareId(c) })) }] },
+          observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })),
+          findings: rs.map((r) => ({
+            uuid: uuidFor("finding", r.id), title: `${bareId(r.control_id).toUpperCase()}${r.objective_id ? " " + r.objective_id : ""}: ${r.result}`, description: r.finding || r.result,
+            target: { type: "objective-id", "target-id": r.objective_id || `${bareId(r.control_id)}_obj`, status: { state: r.result === "Satisfied" ? "satisfied" : "not-satisfied", ...(r.result === "Not Applicable" ? { reason: "not-applicable" } : {}) } },
+            "related-observations": [{ "observation-uuid": uuidFor("ar-obs", r.id) }],
+          })),
+        };
+      }),
+    },
+  };
+}
+
+/* ---------- CSV ---------- */
+
+/** RFC 4180 CSV with spreadsheet formula injection neutralized. */
+export function csv(rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    let s = v == null ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
+
+export function controlsCsv(s: System) {
+  const rows = systemControls(s.id);
+  return csv([
+    ["Control ID", "Title", "Family", "Included", "Origin", "Control Type", "Inherited From", "Implementation Status", "Assessment Result", "Last Assessed", "Responsible Role", "Implementation Statement", "Tailoring Justification"],
+    ...rows.map((r) => [r.label, r.title, r.family_id.toUpperCase(), r.included ? "Yes" : "No", r.origin, r.control_type, r.provider_name, effImpl(r), effAssess(r), r.last_assessed, r.responsible_role, r.impl_statement, r.tailoring_justification]),
+  ]);
+}
+
+export function poamCsv(s: System) {
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string; completed_at: string | null; milestones: string | null }>(
+    "SELECT p.*, (SELECT group_concat(COALESCE(m.due_date,'') || ' ' || m.description || ' [' || m.status || ']', '; ') FROM poam_milestones m WHERE m.poam_id = p.id) milestones FROM poam_items p WHERE p.system_id = ? ORDER BY p.id", s.id);
+  return csv([
+    ["POA&M ID", "Control", "Weakness", "Description", "Source", "Severity", "Status", "POC", "Resources", "Scheduled Completion", "Milestones", "Remediation Plan", "Risk Acceptance", "Created", "Completed"],
+    ...items.map((p) => [p.id, p.control_id ? bareId(p.control_id).toUpperCase() : "", p.weakness, p.description, p.source, p.severity, p.status, p.poc, p.resources, p.scheduled_completion, p.milestones, p.remediation_plan, p.risk_acceptance, p.created_at, p.completed_at]),
+  ]);
+}

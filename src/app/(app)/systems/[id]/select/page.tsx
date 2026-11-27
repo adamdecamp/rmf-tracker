@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName } from "@/lib/systems";
+import { selectBaseline, selectOverlay, addControl, updateSystem } from "@/app/actions";
+import { TaskList } from "@/components/TaskList";
+import { revName } from "@/lib/rev";
+import { WorkflowPanel } from "@/components/WorkflowPanel";
+import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+
+export default async function Select({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { u, sys, edit, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/select`;
+  const rows = systemControls(sys.id);
+  const impact = overallImpact(sys);
+  const rev = sys.control_rev;
+  const suggested = impact ? `${rev === "rev4" ? "rev4" : "nist"}-${impact.toLowerCase()}` : null;
+  const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev));
+  const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev));
+  const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
+  const origins = by((r) => r.origin), types = by((r) => (r.included ? r.control_type : "Tailored out"));
+  const providers = all<{ id: number; name: string; n: number }>("SELECT s.id, s.name, COUNT(c.control_id) n FROM systems s LEFT JOIN system_controls c ON c.system_id = s.id AND c.offered_as_common = 1 WHERE s.is_ccp = 1 AND s.id <> ? GROUP BY s.id", sys.id);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Baseline" v={<span style={{ fontSize: 16 }}>{baselineName(sys.baseline)}</span>} h={impact ? `System impact: ${impact}` : "Not yet categorized"} />
+        <Kpi l="Selected controls" v={rows.filter((r) => r.included).length} h={`${rows.length - rows.filter((r) => r.included).length} tailored out`} />
+        <Kpi l="By origin" v={<span style={{ fontSize: 14 }}>{Object.entries(origins).map(([k, v]) => <div key={k}>{k.replace("overlay:", "overlay ")}: {v}</div>)}</span>} />
+        <Kpi l="Allocation (S-3)" v={<span style={{ fontSize: 14 }}>{Object.entries(types).map(([k, v]) => <div key={k}>{k}: {v}</div>)}</span>} />
+      </div>
+      <div className="grid g2">
+        <div className="card">
+          <h2>Control baseline (S-1)</h2>
+          {sys.categorization_status !== "approved" && <div className="note">The categorization has not been approved yet (C-3). You can still select a provisional baseline.</div>}
+          {edit ? (
+            <form action={selectBaseline}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <p className="small mut">Baselines for <b>{revName(rev)}</b>. Change the revision under Prepare while no controls are selected.</p>
+              {baselines.map((b) => (
+                <label key={b.id} className="chk"><input type="radio" name="baseline" value={b.id} defaultChecked={(sys.baseline ?? suggested) === b.id} required /> {b.name}{b.id === suggested && <Chip v="matches categorization" tone="ok" />}</label>
+              ))}
+              {sys.categorization_status !== "approved" && <label className="chk"><input type="checkbox" name="force" /> Proceed anyway before categorization approval</label>}
+              <button className="pri">Apply baseline</button>
+              <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from the ZT Control Compliance Mapper dataset (Table D-1, highest of C/I/A).</p>
+            </form>
+          ) : <p>{baselineName(sys.baseline)}</p>}
+        </div>
+        <div className="card">
+          <h2>Overlays &amp; tailoring (S-2)</h2>
+          {rev === "rev4" && <div className="note">The privacy baseline, CNSSI 1253, DoD Zero Trust and classified overlays are published against Rev. 5 and are not offered for Rev. 4 systems. Add individual controls below instead.</div>}
+          {edit && overlays.map((o) => (
+            <form key={o.id} action={selectOverlay} className="row" style={{ alignItems: "center", marginBottom: 6 }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="overlay" value={o.id} />
+              <div style={{ flex: 4 }}><b>{o.name}</b><div className="small mut">{o.note}</div></div>
+              <button className="auto sm">Apply</button>
+            </form>
+          ))}
+          {edit && (
+            <form action={addControl} style={{ marginTop: 12 }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <div className="row">
+                <label className="f" style={{ flex: 2 }}>Add controls (IDs, comma separated)<input name="control_ids" placeholder="AC-2(5), SC-7(18), SI-4(2)" required /></label>
+                <label className="f" style={{ flex: 2 }}>Justification<input name="justification" placeholder="Supplemented due to…" /></label>
+                <button className="auto" style={{ marginBottom: 10 }}>Add</button>
+              </div>
+            </form>
+          )}
+          <p className="small">To tailor a control out (scoping, compensating controls), open it from the <Link href={`/systems/${sys.id}/controls`}>Controls</Link> list.</p>
+        </div>
+      </div>
+      <div className="grid g2">
+        <div className="card">
+          <h2>Control allocation &amp; inheritance (S-3)</h2>
+          <p className="small">Mark each control System-Specific, Hybrid or Common on its control page. Common and hybrid controls can be inherited from a common control provider:</p>
+          {providers.length ? <table><tbody>{providers.map((p) => <tr key={p.id}><td><Link href={`/systems/${p.id}`}>{p.name}</Link></td><td className="num">{p.n} controls offered</td></tr>)}</tbody></table> : <p className="mut small">No other common control providers are registered.</p>}
+        </div>
+        <form action={updateSystem} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <h2>Continuous monitoring strategy (S-5)</h2>
+          <textarea name="conmon_strategy" defaultValue={sys.conmon_strategy} disabled={!edit} style={{ minHeight: 140 }} placeholder="Monitoring frequency by control type, automated tools (ACAS, HBSS, SIEM), RAPTOR personnel snapshot cadence, reporting to AO…" />
+          <p className="small mut">Per-control assessment frequency is set on each control page (default 365 days).</p>
+          {edit && <button>Save strategy</button>}
+        </form>
+      </div>
+      <WorkflowPanel u={u} systemId={sys.id} kind="ssp" back={back} note="Submitting routes the security and privacy plan (selected controls and planned implementations) to the ISSM and AO for approval (S-6)." />
+      <TaskList systemId={sys.id} step="select" back={back} canEdit={edit || can(["AO", "AODR"])} />
+    </>
+  );
+}

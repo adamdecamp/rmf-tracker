@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { loadSystem } from "@/lib/page";
+import { all, get } from "@/lib/db";
+import { getControl, statementText, renderProse, type Param, type StatementItem, type Objective } from "@/lib/catalog";
+import { systemControls } from "@/lib/systems";
+import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
+import { ztForControl } from "@/lib/zt";
+import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
+import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
+import { bareId, revName } from "@/lib/rev";
+import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
+
+export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { cid } = await params;
+  const { sys, edit } = await loadSystem(params);
+  const sp = await searchParams;
+  const c = getControl(cid);
+  const row = systemControls(sys.id, "AND sc.control_id = ?", cid)[0];
+  if (!c || !row) notFound();
+  const back = `/systems/${sys.id}/controls/${cid}`;
+  const ps: Param[] = JSON.parse(c.params);
+  const values: Record<string, string> = JSON.parse(row.param_values);
+  const smt: StatementItem | null = JSON.parse(c.statement);
+  const objectives: Objective[] = JSON.parse(c.objectives);
+  const providers = all<{ id: number; name: string; impl_status: string; assess_status: string }>(
+    "SELECT s.id, s.name, sc.impl_status, sc.assess_status FROM systems s JOIN system_controls sc ON sc.system_id = s.id WHERE s.is_ccp = 1 AND s.id <> ? AND sc.control_id = ? AND sc.offered_as_common = 1", sys.id, cid);
+  const results = all<{ assessment_id: number; name: string; objective_id: string; result: string; finding: string; assessed_at: string }>(
+    "SELECT r.*, a.name FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.control_id = ? ORDER BY r.assessed_at DESC", sys.id, cid);
+  const poams = all<{ id: number; weakness: string; status: string; severity: string; scheduled_completion: string | null }>("SELECT * FROM poam_items WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
+  const arts = all<{ id: number; title: string; filename: string; uploaded_at: string; sha256: string }>("SELECT * FROM artifacts WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
+  const zt = ztForControl(cid);
+  const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
+  const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
+  const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
+  return (
+    <>
+      <Flash sp={sp} />
+      <p className="small"><Link href={`/systems/${sys.id}/controls`}>← Controls</Link></p>
+      <div className="head">
+        <div>
+          <h1><span className="mono">{c.label}</span> {c.title}</h1>
+          <div className="sub actions">
+            <Chip v={row.included ? row.control_type : "Tailored out"} tone="info" /><Chip v={row.inherited_status ?? row.impl_status} /><Chip v={row.inherited_assess ?? row.assess_status} />
+            <span className="small">Origin: {row.origin}</span>{c.parent_id && <Link className="small" href={`/systems/${sys.id}/controls/${c.parent_id}`}>Base control {c.parent_id.toUpperCase()}</Link>}
+            {c.impl_level && <span className="small mut">Implementation level: {c.impl_level}</span>}
+            <span className="small mut">{revName(c.rev)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="grid g-21">
+        <div>
+          <div className="card">
+            <h2>Control statement</h2>
+            <div className="stmt">{statementText(smt, ps, values)}</div>
+            {c.guidance && <details style={{ marginTop: 10 }}><summary className="small">Discussion</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{renderProse(c.guidance, ps)}</p></details>}
+          </div>
+
+          <form action={updateControl} className="card">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} />
+            <h2>Implementation (S-4, I-1, I-2)</h2>
+            <div className="row">
+              <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>
+              <label className="f">Control type<Select name="control_type" required value={row.control_type} options={CONTROL_TYPES} /></label>
+              <label className="f">Inherited from (common/hybrid)<Select name="inherited_from" value={row.inherited_from} options={providers.map((p) => ({ v: p.id, l: `${p.name} (${p.impl_status})` }))} /></label>
+            </div>
+            {row.control_type === "Common" && row.provider_name && <div className="note">Inherited from <b>{row.provider_name}</b>: provider reports <b>{row.inherited_status}</b> / <b>{row.inherited_assess}</b>. Those values drive this system's status.</div>}
+            {ps.length > 0 && (
+              <details open={ps.some((p) => !values[p.id])}>
+                <summary>Organization-defined parameters ({ps.filter((p) => values[p.id]).length}/{ps.length} set)</summary>
+                <div style={{ marginTop: 8 }}>{ps.map((p) => (
+                  <label key={p.id} className="f">
+                    <span><span className="mono">{p.id}</span> — {p.label}</span>
+                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={`Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
+                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={p.guideline ?? p.label} disabled={!edit} />}
+                    {p.choices && <datalist id={`dl-${p.id}`}>{p.choices.map((x) => <option key={x} value={x} />)}</datalist>}
+                  </label>
+                ))}</div>
+              </details>
+            )}
+            <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
+            <div className="row">
+              <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
+              <label className="f">Planned completion<input type="date" name="planned_date" defaultValue={row.planned_date ?? ""} disabled={!edit} /></label>
+              <label className="f">Assessment frequency (days)<input type="number" min={1} name="assess_frequency_days" defaultValue={row.assess_frequency_days} disabled={!edit} /></label>
+            </div>
+            {!!sys.is_ccp && <label className="chk"><input type="checkbox" name="offered_as_common" defaultChecked={!!row.offered_as_common} disabled={!edit} /> Offer this control as a common control for other systems to inherit {inheritors > 0 && <span className="mut">({inheritors} system(s) inherit it)</span>}</label>}
+            {edit && <button className="pri">Save implementation</button>}
+          </form>
+
+          {objectives.length > 0 && (
+            <div className="card">
+              <h2>Assessment objectives (SP 800-53A)</h2>
+              <table className="small"><tbody>{objectives.filter((o) => o.prose).map((o) => (
+                <tr key={o.id}><td className="mono nowrap" style={{ paddingLeft: 10 + o.depth * 14 }}>{o.label}</td><td>{renderProse(o.prose, ps, values)}</td>
+                  <td>{(() => { const r = results.find((x) => x.objective_id === o.id); return r ? <Chip v={r.result} /> : null; })()}</td></tr>
+              ))}</tbody></table>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <form action={tailorControl} className="card">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} />
+            <h2>Tailoring (S-2)</h2>
+            <label className="f">Justification<textarea name="tailoring_justification" defaultValue={row.tailoring_justification} disabled={!edit} style={{ minHeight: 60 }} /></label>
+            {edit && <div className="actions">
+              {row.included ? <button name="included" value="0" className="danger">Tailor out</button> : <button name="included" value="1">Tailor back in</button>}
+              {row.origin !== "baseline" && <><Hidden name="included" value={row.included} /><button name="op" value="delete" className="danger sm">Remove from system</button></>}
+            </div>}
+          </form>
+
+          {(zt.info || zt.nss) && (
+            <div className="card">
+              <h2>Zero Trust &amp; NSS</h2>
+              {c.rev === "rev4" && <div className="note small">Mappings are published against Rev. 5. Matched by control number; the Rev. 4 control text may differ.</div>}
+              {zt.info ? <>
+                <p className="small"><b>Pillars:</b> {zt.info.pillars.join(", ")}</p>
+                <p className="small"><b>Supports {zt.acts.length} activities:</b></p>
+                <ul className="small" style={{ paddingLeft: 18, margin: "0 0 8px" }}>{zt.acts.map((a) => <li key={a.id}><span className="mono">{a.id}</span> {a.name} <Chip v={a.level} tone={a.level === "Target" ? "info" : ""} /> <span className="mut">ZIG {a.phase === "D" ? "Discovery" : "Phase " + a.phase}</span></li>)}</ul>
+                {zt.info.clsOv && <p className="small"><b>Classified Overlay:</b> {zt.info.clsOv}</p>}
+                {zt.info.csfc > 0 && <p className="small"><b>CSfC:</b> {zt.info.csfc} requirement(s) map here</p>}
+              </> : <p className="small mut">Not allocated by the DoD ZT Overlays.</p>}
+              {zt.nss && <p className="small"><b>CNSSI 1253:</b> baseline from {({ L: "Low", M: "Moderate", H: "High" } as Record<string, string>)[zt.nss[0]]}{zt.nss[1] ? " (NSS + addition)" : ""} · p. {zt.nss[2]}</p>}
+              <Link className="small" href={`/systems/${sys.id}/zero-trust`}>System ZT readiness →</Link>
+            </div>
+          )}
+
+          {rapMap && (
+            <div className="card">
+              <h2>RAPTOR personnel evidence</h2>
+              <p className="small mut">{rapMap.rationale}</p>
+              {rap && rap.applicable ? <>
+                <p><b>{rap.compliant}/{rap.applicable}</b> applicable active users current ({rap.pct}%)</p>
+                {rap.gaps.slice(0, 8).map((g) => <div key={g.user.id} className="small">{g.user.last}, {g.user.first}: {rapMap.kinds.filter((k) => g.required.includes(k)).map((k) => `${k} ${g.status[k].status}`).join(", ")}</div>)}
+                {rap.gaps.length > 8 && <div className="small mut">…and {rap.gaps.length - 8} more</div>}
+              </> : <p className="small mut">No RAPTOR snapshot imported.</p>}
+              <Link className="small" href={`/systems/${sys.id}/raptor`}>RAPTOR snapshots →</Link>
+            </div>
+          )}
+
+          <div className="card">
+            <h2>Assessment history</h2>
+            {results.length ? results.map((r, i) => <div key={i} className="small" style={{ marginBottom: 6 }}><Chip v={r.result} /> <Link href={`/systems/${sys.id}/assess/${r.assessment_id}`}>{r.name}</Link>{r.objective_id && <span className="mono"> {r.objective_id}</span>} <span className="mut">{fmtDate(r.assessed_at)}</span>{r.finding && <div className="mut">{r.finding.slice(0, 160)}</div>}</div>) : <p className="small mut">Not assessed.</p>}
+          </div>
+
+          <div className="card">
+            <h2>POA&amp;M</h2>
+            {poams.map((p) => <div key={p.id} className="small"><Link href={`/systems/${sys.id}/poam/${p.id}`}>#{p.id} {p.weakness.slice(0, 80)}</Link> <Chip v={p.status} /> <Chip v={p.severity} /></div>)}
+            {!poams.length && <p className="small mut">None.</p>}
+            {edit && <Link className="small" href={`/systems/${sys.id}/poam?new=1&control=${cid}`}>+ New POA&amp;M item</Link>}
+          </div>
+
+          <div className="card">
+            <h2>Evidence</h2>
+            {arts.map((a) => <div key={a.id} className="small"><a href={`/api/artifacts/${a.id}`}>{a.title}</a> <span className="mut">{fmtDate(a.uploaded_at)}</span></div>)}
+            {edit && (
+              <form action={uploadArtifact} style={{ marginTop: 8 }}>
+                <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="category" value="Evidence" />
+                <input type="file" name="file" multiple required style={{ marginBottom: 6 }} />
+                <button className="sm">Upload evidence</button>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

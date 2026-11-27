@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { systemStats, stepProgress, lastWorkflow, systemControls } from "@/lib/systems";
+import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
+import { all } from "@/lib/db";
+import { ztReadiness } from "@/lib/zt";
+import { raptorEvidence } from "@/lib/raptor";
+import { setStep } from "@/app/actions";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+
+export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const st = systemStats(sys.id);
+  const prog = stepProgress(sys.id);
+  const zt = st.total ? ztReadiness(systemControls(sys.id)) : null;
+  const rap = raptorEvidence(sys.id);
+  const active = rap.evals.filter((e) => !e.user.disabled);
+  const d = daysUntil(sys.ato_expiration);
+  const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
+  const base = `/systems/${sys.id}`;
+  const next: [string, string][] = [];
+  if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
+  if (!sys.conf) next.push([`${base}/categorize`, "Add information types to categorize the system (C-2)."]);
+  else if (sys.categorization_status !== "approved") next.push([`${base}/categorize`, "Submit the categorization for ISSM/AO approval (C-3)."]);
+  if (!st.total) next.push([`${base}/select`, "Select a control baseline and overlays (S-1, S-2)."]);
+  else if (st.implPct < 100) next.push([`${base}/controls`, `Document implementation for ${st.total - Math.round((st.implPct * st.total) / 100)} remaining controls (S-4, I-1).`]);
+  if (st.total && st.notAssessed) next.push([`${base}/assess`, `${st.notAssessed} controls have not been assessed (A-3).`]);
+  if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
+  if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
+  if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/raptor`, "RAPTOR personnel snapshot is more than 30 days old."]);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Controls selected" v={st.total} h={`${st.implPct}% implemented`} />
+        <Kpi l="Assessed satisfied" v={`${st.assessPct}%`} h={`${st.ots} other than satisfied · ${st.overdueAssessments} overdue`} />
+        <Kpi l="Open POA&M" v={st.poamOpen} h={`${st.poamHigh} high/very high · ${st.poamLate} late`} />
+        <Kpi l="Authorization" v={<Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} />} h={sys.ato_expiration ? `Expires ${fmtDate(sys.ato_expiration)}` : "No termination date"} />
+      </div>
+      <div className="grid g-21">
+        <div>
+          <div className="card">
+            <h2>Next actions</h2>
+            {next.length ? <ul style={{ margin: 0, paddingLeft: 18 }}>{next.map(([h, t]) => <li key={t}><Link href={h}>{t}</Link></li>)}</ul> : <p className="mut">Nothing outstanding.</p>}
+          </div>
+          <div className="card">
+            <h2>RMF progress</h2>
+            <table><tbody>{STEPS.map((s) => {
+              const p = prog[s.id] ?? { done: 0, total: 0 };
+              return <tr key={s.id}><td style={{ width: 130 }}><Link href={`${base}/${s.id}`}><b>{s.name}</b></Link></td><td className="small mut">{s.purpose}</td><td style={{ width: 140 }}>{p.done}/{p.total}<Bar parts={[{ v: p.done, cls: "ok" }, { v: p.total - p.done }]} /></td></tr>;
+            })}</tbody></table>
+            {can(["SO", "ISSM", "AO"]) && (
+              <form action={setStep} className="row" style={{ marginTop: 12 }}>
+                <Back to={base} /><Hidden name="system_id" value={sys.id} />
+                <label className="f">Current RMF step<select name="step" defaultValue={sys.current_step}>{STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                <button className="auto">Update</button>
+              </form>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="card">
+            <h2>Reviews</h2>
+            <table><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {
+              const l = lastWorkflow(sys.id, k);
+              return <tr key={k}><td>{w.name}</td><td>{l ? <Chip v={l.status} /> : <span className="mut small">Not submitted</span>}</td></tr>;
+            })}</tbody></table>
+          </div>
+          <div className="card">
+            <h2>Integrations</h2>
+            <p className="small"><b>Zero Trust:</b> {zt ? <>Target {zt.levels["Target"]?.ready ?? 0}% · Advanced {zt.levels["Advanced"]?.ready ?? 0}% <Link href={`${base}/zero-trust`}>details</Link></> : "Select controls first."}</p>
+            <p className="small"><b>RAPTOR:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/raptor`}>details</Link></> : <>No snapshots. <Link href={`${base}/raptor`}>Import one</Link></>}</p>
+          </div>
+          <div className="card">
+            <h2>Recent activity</h2>
+            {recent.map((r, i) => <div key={i} className="small"><span className="mut">{r.at.slice(0, 16)}</span> {r.username}: {r.action}</div>)}
+            <Link className="small" href={`${base}/audit`}>Full history</Link>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

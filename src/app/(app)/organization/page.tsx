@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { all, getSetting } from "@/lib/db";
+import { TASKS, TASK_STATUSES, SEVERITIES } from "@/lib/rmf";
+import { taskStatuses } from "@/lib/systems";
+import { setOrgTask, saveOrgText, addRisk, deleteRisk } from "@/app/actions";
+import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+
+export default async function Organization({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const back = "/organization";
+  const admin = !!u.is_admin;
+  const st = taskStatuses(0);
+  const ccps = all<{ id: number; name: string; offered: number }>("SELECT s.id, s.name, (SELECT COUNT(*) FROM system_controls c WHERE c.system_id = s.id AND c.offered_as_common = 1) offered FROM systems s WHERE s.is_ccp = 1 AND s.disposed_at IS NULL ORDER BY s.name");
+  const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = 0 ORDER BY id DESC");
+  return (
+    <>
+      <div className="head"><div><h1>Organization — Prepare (P-1 to P-7)</h1><div className="sub">Organization-wide risk management activities that every system builds on</div></div></div>
+      <Flash sp={sp} />
+      <div className="card tight">
+        <h2>Organization-level tasks</h2>
+        <table>
+          <thead><tr><th>Task</th><th>Outcome</th><th>Responsibility</th><th>Status</th></tr></thead>
+          <tbody>{TASKS.filter((t) => t.level === "org").map((t) => {
+            const cur = st.get(t.id);
+            return (
+              <tr key={t.id}>
+                <td className="nowrap"><b className="mono">{t.id}</b> {t.title}{t.optional && <span className="small mut"> (optional)</span>}</td>
+                <td className="small">{t.outcome}{cur?.notes && <div className="mut">{cur.notes}</div>}</td>
+                <td className="small mut">{t.roles}</td>
+                <td>{admin ? (
+                  <form action={setOrgTask} className="actions"><Back to={back} /><Hidden name="task_id" value={t.id} />
+                    <select name="status" defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    <input name="notes" defaultValue={cur?.notes} placeholder="Notes / document reference" style={{ width: 200 }} />
+                    <button className="sm">Set</button></form>
+                ) : <Chip v={cur?.status ?? "Not Started"} />}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <form action={saveOrgText} className="card">
+        <Back to={back} />
+        <h2>Risk management strategy (P-2) and organization ConMon strategy (P-7)</h2>
+        <div className="grid g3">
+          <label className="f">Risk management strategy<textarea name="risk_strategy" defaultValue={getSetting("risk_strategy")} disabled={!admin} style={{ minHeight: 140 }} /></label>
+          <label className="f">Risk tolerance<textarea name="risk_tolerance" defaultValue={getSetting("risk_tolerance")} disabled={!admin} style={{ minHeight: 140 }} /></label>
+          <label className="f">Continuous monitoring strategy<textarea name="conmon_org" defaultValue={getSetting("conmon_org")} disabled={!admin} style={{ minHeight: 140 }} /></label>
+        </div>
+        {admin && <button>Save</button>}
+      </form>
+      <div className="grid g2">
+        <div className="card tight">
+          <h2>Common control providers (P-5)</h2>
+          <table><tbody>{ccps.map((c) => <tr key={c.id}><td><Link href={`/systems/${c.id}`}>{c.name}</Link></td><td className="num">{c.offered} controls offered</td></tr>)}</tbody></table>
+          {!ccps.length && <div className="empty">No common control providers. Register a system and mark it as a CCP.</div>}
+        </div>
+        <div className="card tight">
+          <h2>Organization risk register (P-3)</h2>
+          <table><tbody>{risks.map((r) => (
+            <tr key={r.id}><td>{r.title}<div className="small mut">{r.threat}</div></td><td><Chip v={r.risk} /></td><td className="small">{r.response}</td>
+              <td>{admin && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+          ))}</tbody></table>
+          {admin && (
+            <form action={addRisk} style={{ padding: 16 }}>
+              <Back to={back} /><Hidden name="system_id" value={0} />
+              <div className="row"><label className="f">Risk<input name="title" required /></label><label className="f">Threat<input name="threat" /></label></div>
+              <div className="row">
+                <label className="f">Likelihood<Select name="likelihood" required value="Moderate" options={SEVERITIES} /></label>
+                <label className="f">Impact<Select name="impact" required value="Moderate" options={SEVERITIES} /></label>
+                <label className="f">Response<Select name="response" required value="Mitigate" options={["Accept", "Avoid", "Mitigate", "Share", "Transfer"]} /></label>
+                <button className="auto" style={{ marginBottom: 10 }}>Add</button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

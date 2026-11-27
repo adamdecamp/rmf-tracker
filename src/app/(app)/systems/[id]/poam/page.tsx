@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { bareId } from "@/lib/rev";
+import { PoamForm, type PoamRow } from "@/components/PoamForm";
+import { Chip, Flash, Kpi, fmtDate } from "@/components/ui";
+
+export default async function Poam({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/poam`;
+  const show = sp.show ?? "open";
+  const rows = all<PoamRow>(
+    `SELECT p.*, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id) milestones, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status = 'Complete') ms_done
+     FROM poam_items p WHERE p.system_id = ? ${show === "open" ? "AND p.status IN ('Open','Ongoing')" : show === "closed" ? "AND p.status NOT IN ('Open','Ongoing')" : ""}
+     ORDER BY CASE p.severity WHEN 'Very High' THEN 0 WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, p.scheduled_completion`, sys.id);
+  const counts = all<{ status: string; n: number }>("SELECT status, COUNT(*) n FROM poam_items WHERE system_id = ? GROUP BY status", sys.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const editable = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">{["Open", "Ongoing", "Risk Accepted", "Completed"].map((s) => <Kpi key={s} l={s} v={counts.find((c) => c.status === s)?.n ?? 0} />)}</div>
+      <div className="card tight">
+        <div className="actions" style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0, flex: 1 }}>Plan of action &amp; milestones</h2>
+          {[["open", "Open"], ["closed", "Closed / accepted"], ["all", "All"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}`}>{l}</Link>)}
+          <a className="btn sm" href={`/api/systems/${sys.id}/export/poam.csv`}>CSV</a>
+          <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a>
+        </div>
+        <div className="tw"><table>
+          <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>Scheduled</th><th>Milestones</th><th>POC</th><th>Source</th></tr></thead>
+          <tbody>{rows.map((p) => (
+            <tr key={p.id}>
+              <td>{p.id}</td>
+              <td><Link href={`${back}/${p.id}`}>{p.weakness}</Link></td>
+              <td className="mono nowrap">{p.control_id ? <Link href={`/systems/${sys.id}/controls/${p.control_id}`}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}</td>
+              <td><Chip v={p.severity} /></td><td><Chip v={p.status} /></td>
+              <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}</td>
+              <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.poc}</td><td className="small mut">{p.source}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+        {!rows.length && <div className="empty">No POA&amp;M items in this view.</div>}
+      </div>
+      {editable && (
+        <details className="card" open={sp.new === "1"}>
+          <summary>New POA&amp;M item</summary>
+          <div style={{ marginTop: 10 }}><PoamForm sysId={sys.id} back={back} control={sp.control ? bareId(sp.control).toUpperCase().replace(/\.(\d+)/, "($1)") : undefined} canAccept={can(["AO", "AODR"])} /></div>
+        </details>
+      )}
+    </>
+  );
+}

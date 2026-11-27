@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+
+export function Flash({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+  const ok = typeof sp.ok === "string" ? sp.ok : undefined, err = typeof sp.err === "string" ? sp.err : undefined;
+  return (
+    <>
+      {ok && <div className="flash ok" role="status">{ok}</div>}
+      {err && <div className="flash err" role="alert">{err}</div>}
+    </>
+  );
+}
+
+const TONE: Record<string, string> = {
+  Implemented: "ok", Satisfied: "ok", Complete: "ok", Completed: "ok", Closed: "ok", Approved: "ok", ATO: "ok", Current: "ok", Present: "ok", Compliant: "ok", approved: "ok", "Alternative Implementation": "ok",
+  "Partially Implemented": "warn", Planned: "warn", "In Progress": "warn", "In Review": "warn", Ongoing: "warn", "ATO with Conditions": "warn", IATT: "warn", "Due Soon": "warn", Partial: "warn", "Risk Accepted": "warn", Exception: "warn", "in review": "warn", Moderate: "warn",
+  "Not Implemented": "bad", "Other Than Satisfied": "bad", Open: "bad", Returned: "bad", DATO: "bad", Denied: "bad", Overdue: "bad", Missing: "bad", "Non-compliant": "bad", Expired: "bad", "Not Authorized": "bad", returned: "bad", High: "bad", "Very High": "bad",
+  Low: "info", "Very Low": "info",
+};
+export function Chip({ v, tone }: { v: string | null | undefined; tone?: string }) {
+  if (!v) return <span className="chip">—</span>;
+  return <span className={`chip ${tone ?? TONE[v] ?? ""}`}>{v}</span>;
+}
+
+export function Back({ to }: { to: string }) {
+  return <input type="hidden" name="_back" value={to} />;
+}
+export function Hidden({ name, value }: { name: string; value: string | number }) {
+  return <input type="hidden" name={name} value={String(value)} />;
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="f">
+      {label}
+      {children}
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  );
+}
+
+export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string })[]; value?: string | number | null; required?: boolean }) {
+  return (
+    <select name={name} defaultValue={value ?? ""} required={required}>
+      {!required && <option value="">—</option>}
+      {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>))}
+    </select>
+  );
+}
+
+export function Bar({ parts }: { parts: { v: number; cls?: string }[] }) {
+  const total = parts.reduce((a, p) => a + p.v, 0) || 1;
+  return <div className="bar">{parts.map((p, i) => <span key={i} className={p.cls} style={{ width: `${(p.v / total) * 100}%` }} />)}</div>;
+}
+
+export function Kpi({ l, v, h }: { l: string; v: ReactNode; h?: ReactNode }) {
+  return <div className="card kpi"><div className="l">{l}</div><div className="v">{v}</div>{h && <div className="h">{h}</div>}</div>;
+}
+
+export const fmtDate = (d: string | null | undefined) => (d ? d.slice(0, 10) : "—");

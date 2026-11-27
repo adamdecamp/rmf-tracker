@@ -1,0 +1,35 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+type Step = { id: string; name: string; short: string; done: number; total: number };
+
+export function SystemNav({ id, steps, current }: { id: number; steps: Step[]; current: string }) {
+  const p = usePathname();
+  const base = `/systems/${id}`;
+  const tabs: [string, string][] = [["", "Overview"], ["/controls", "Controls"], ["/poam", "POA&M"], ["/artifacts", "Artifacts"], ["/zero-trust", "Zero Trust"], ["/raptor", "RAPTOR"], ["/approvals", "Approvals"], ["/reports", "Reports & export"], ["/audit", "History"]];
+  return (
+    <>
+      <div className="steps">
+        {steps.map((s, i) => {
+          const href = `${base}/${s.id}`;
+          return (
+            <Link key={s.id} href={href} className={[p.startsWith(href) ? "on" : "", current === s.id ? "cur" : ""].join(" ")}>
+              <div className="n">STEP {i}{i === 0 ? "" : ""} · {s.short}</div>
+              <div className="t">{s.name}</div>
+              <div className="bar"><span className="ok" style={{ width: `${s.total ? (s.done / s.total) * 100 : 0}%` }} /></div>
+              <div className="small mut">{s.done}/{s.total} tasks</div>
+            </Link>
+          );
+        })}
+      </div>
+      <div className="tabs">
+        {tabs.map(([t, l]) => {
+          const href = base + t;
+          const on = t === "" ? p === base : p.startsWith(href);
+          return <Link key={t} href={href} className={on ? "on" : undefined}>{l}</Link>;
+        })}
+      </div>
+    </>
+  );
+}

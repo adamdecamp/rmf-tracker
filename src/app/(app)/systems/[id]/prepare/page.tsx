@@ -1,0 +1,135 @@
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
+import { updateSystem, assignRole, removeRole, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk } from "@/app/actions";
+import { TaskList } from "@/components/TaskList";
+import { REVS } from "@/lib/rev";
+import { get } from "@/lib/db";
+import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+
+export default async function Prepare({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, edit, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/prepare`;
+  const roles = all<{ user_id: number; role: string; display_name: string; username: string }>("SELECT r.user_id, r.role, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
+  const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
+  const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
+  const ro = !edit;
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g-21">
+        <form action={updateSystem} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <h2>System description (P-8, P-11, P-13, P-16, C-1)</h2>
+          <div className="row">
+            <label className="f" style={{ flex: 3 }}>Name<input name="name" defaultValue={sys.name} disabled={ro} /></label>
+            <label className="f">Acronym<input name="acronym" defaultValue={sys.acronym ?? ""} disabled={ro} /></label>
+          </div>
+          <div className="row">
+            <label className="f">Type<Select name="system_type" required value={sys.system_type} options={["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"]} /></label>
+            <label className="f">SP 800-53 revision<Select name="control_rev" required value={sys.control_rev} options={REVS.map((r) => ({ v: r.id, l: r.name }))} />{!!get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", sys.id) && <span className="hint">Locked: controls are selected</span>}</label>
+            <label className="f">Life cycle phase<Select name="lifecycle" required value={sys.lifecycle} options={["Initiation", "Development", "Implementation", "Operations & Maintenance", "Disposed"]} /></label>
+          </div>
+          <label className="f">Description<textarea name="description" defaultValue={sys.description} disabled={ro} /></label>
+          <label className="f">Mission / business functions supported (P-8)<textarea name="mission" defaultValue={sys.mission} disabled={ro} /></label>
+          <label className="f">Authorization boundary (P-11)<textarea name="boundary" defaultValue={sys.boundary} disabled={ro} /></label>
+          <label className="f">Operating environment &amp; enterprise architecture placement (P-16)<textarea name="environment" defaultValue={sys.environment} disabled={ro} /></label>
+          <label className="f">Interconnections / external services<textarea name="interconnections" defaultValue={sys.interconnections} disabled={ro} /></label>
+          <label className="f">Users and access (types of users, privileged roles)<textarea name="users_description" defaultValue={sys.users_description} disabled={ro} /></label>
+          <Hidden name="is_ccp_present" value="1" /><Hidden name="privacy_pii_present" value="1" />
+          <label className="chk"><input type="checkbox" name="is_ccp" defaultChecked={!!sys.is_ccp} disabled={ro} /> Common control provider</label>
+          <label className="chk"><input type="checkbox" name="privacy_pii" defaultChecked={!!sys.privacy_pii} disabled={ro} /> Processes PII (privacy controls apply; see the privacy baseline overlay)</label>
+          {edit && <button className="pri">Save description</button>}
+        </form>
+        <div>
+          <div className="card">
+            <h2>Registration (P-18)</h2>
+            {sys.registered_at ? <p><Chip v="Registered" tone="ok" /> {sys.registered_at.slice(0, 10)}</p> : (
+              <>
+                <p className="small mut">Registering records the system in the organization's inventory for management and oversight.</p>
+                {can(["SO", "ISSM"]) && <form action={registerSystem}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="pri">Register system</button></form>}
+              </>
+            )}
+          </div>
+          <div className="card">
+            <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
+            <table><tbody>{roles.map((r) => (
+              <tr key={r.role + r.user_id}>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}</div></td>
+                <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger">Remove</button></form>}</td>
+              </tr>
+            ))}</tbody></table>
+            {can(["SO", "ISSM"]) && (
+              <form action={assignRole} style={{ marginTop: 10 }}>
+                <Back to={back} /><Hidden name="system_id" value={sys.id} />
+                <div className="row">
+                  <label className="f">User<Select name="user_id" required options={users.map((x) => ({ v: x.id, l: `${x.display_name} (${x.username})` }))} /></label>
+                  <label className="f">Role<Select name="role" required options={SYSTEM_ROLES.map((r) => ({ v: r.id, l: `${r.id} — ${r.name}` }))} /></label>
+                </div>
+                <button>Assign role</button>
+              </form>
+            )}
+            <p className="small mut" style={{ marginTop: 10 }}>The SCA should be independent of the system's developers and operators. The AO should not hold other roles on the system.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="card tight">
+        <h2>Assets &amp; components (P-10)</h2>
+        <div className="tw"><table>
+          <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th></th></tr></thead>
+          <tbody>{comps.map((c) => (
+            <tr key={c.id}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td><td className="mono">{c.ip_or_fqdn}</td>
+              <td>{edit && <form action={deleteComponent}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+          ))}</tbody>
+        </table></div>
+        {edit && (
+          <form action={addComponent} style={{ padding: 16 }}>
+            <Back to={back} /><Hidden name="system_id" value={sys.id} />
+            <div className="row">
+              <label className="f">Name<input name="name" required /></label>
+              <label className="f">Type<Select name="kind" required value="Hardware" options={["Hardware", "Software", "Service", "Interconnection", "Data store"]} /></label>
+              <label className="f">Vendor<input name="vendor" /></label>
+              <label className="f">Version<input name="version" /></label>
+              <label className="f">Location<input name="location" /></label>
+              <label className="f">IP / FQDN<input name="ip_or_fqdn" /></label>
+              <button className="auto">Add</button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      <div className="card tight">
+        <h2>System risk assessment (P-14)</h2>
+        <table>
+          <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th></th></tr></thead>
+          <tbody>{risks.map((r) => (
+            <tr key={r.id}><td>{r.title}</td><td className="small">{r.threat}</td><td>{r.likelihood}</td><td>{r.impact}</td><td><Chip v={r.risk} /></td><td>{r.response}</td>
+              <td>{edit && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+          ))}</tbody>
+        </table>
+        {edit && (
+          <form action={addRisk} style={{ padding: 16 }}>
+            <Back to={back} /><Hidden name="system_id" value={sys.id} />
+            <div className="row">
+              <label className="f">Risk title<input name="title" required /></label>
+              <label className="f">Threat source / event<input name="threat" /></label>
+              <label className="f">Vulnerability / predisposing condition<input name="vulnerability" /></label>
+            </div>
+            <div className="row">
+              <label className="f">Likelihood<Select name="likelihood" required value="Moderate" options={SEVERITIES} /></label>
+              <label className="f">Impact<Select name="impact" required value="Moderate" options={SEVERITIES} /></label>
+              <label className="f">Response<Select name="response" required value="Mitigate" options={["Accept", "Avoid", "Mitigate", "Share", "Transfer"]} /></label>
+              <button className="auto">Add risk</button>
+            </div>
+            <p className="small mut">Risk level is derived from likelihood × impact using the SP 800-30 qualitative matrix.</p>
+          </form>
+        )}
+      </div>
+
+      <TaskList systemId={sys.id} step="prepare" back={back} canEdit={edit || can(["AO"])} />
+    </>
+  );
+}

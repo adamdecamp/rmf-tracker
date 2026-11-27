@@ -1,0 +1,884 @@
+"use server";
+
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
+import {
+  audit, assertRole, createSession, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+} from "@/lib/auth";
+import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
+import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
+import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
+import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
+import { parseRaptorSnapshot, evaluateUser, controlEvidence } from "@/lib/raptor";
+import { raptorEvidence } from "@/lib/raptor";
+import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
+import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
+
+/* ---------- helpers ---------- */
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const n = (fd: FormData, k: string) => Number(fd.get(k));
+const opt = (fd: FormData, k: string) => s(fd, k) || null;
+
+function msg(e: unknown) {
+  return e instanceof Error ? e.message : String(e);
+}
+function withParam(url: string, k: string, v: string) {
+  const u = new URL(url, "http://x");
+  u.searchParams.delete("ok"); u.searchParams.delete("err");
+  u.searchParams.set(k, v);
+  return u.pathname + u.search + u.hash;
+}
+
+/** Run a mutation and send the user back with a flash message. */
+async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void) {
+  const back = s(fd, "_back") || "/";
+  let dest: string;
+  try {
+    const u = await requireUser();
+    const r = await fn(u);
+    dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
+    dest = withParam(back, "err", msg(e));
+  }
+  revalidatePath("/", "layout");
+  redirect(dest);
+}
+
+function sysId(fd: FormData) {
+  const id = n(fd, "system_id");
+  if (!getSystem(id)) throw new Error("System not found.");
+  return id;
+}
+const revFor = (id: number): Rev => getSystem(id)!.control_rev;
+/** Parse a typed control ID for this system's 800-53 revision. */
+const cidFor = (id: number, raw: string) => parseControlId(raw, revFor(id));
+const editor = (u: User, id: number, what?: string) => assertRole(u, id, EDITOR_ROLES, what);
+
+/* ---------- first run, login ---------- */
+
+export async function setupAction(fd: FormData) {
+  if (get("SELECT 1 AS x FROM users LIMIT 1")) redirect("/login");
+  const username = s(fd, "username"), pw = s(fd, "password"), name = s(fd, "display_name") || username;
+  const mode = s(fd, "network_mode") === "connected" ? "connected" : "airgapped";
+  const problem = !/^[A-Za-z0-9._-]{3,64}$/.test(username) ? "Username must be 3–64 letters, digits, dot, dash or underscore." : passwordProblem(pw) ?? (pw !== s(fd, "confirm") ? "Passwords do not match." : null);
+  if (problem) redirect("/setup?err=" + encodeURIComponent(problem));
+  ensureReady();
+  const r = run("INSERT INTO users(username, display_name, email, password_hash, is_admin) VALUES (?,?,?,?,1)", username, name, opt(fd, "email"), hashPassword(pw));
+  setSetting("network_mode", mode);
+  setSetting("org_name", s(fd, "org_name") || "Organization");
+  const u = get<User>("SELECT * FROM users WHERE id = ?", Number(r.lastInsertRowid))!;
+  audit(u, "Initial setup", { details: { network_mode: mode } });
+  await createSession(u.id);
+  redirect("/");
+}
+
+export async function loginAction(fd: FormData) {
+  const r = login(s(fd, "username"), String(fd.get("password") ?? ""));
+  if (!r.user) {
+    audit(null, "Login failed", { details: { username: s(fd, "username").slice(0, 64) } });
+    redirect("/login?err=" + encodeURIComponent(r.error!));
+  }
+  await createSession(r.user.id);
+  audit(r.user, "Login");
+  redirect("/");
+}
+
+export async function logoutAction() {
+  const u = await requireUser().catch(() => null);
+  if (u) audit(u, "Logout");
+  await destroySession();
+  redirect("/login");
+}
+
+export async function changePassword(fd: FormData) {
+  await handle(fd, (u) => {
+    const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
+    if (!verifyPassword(String(fd.get("current") ?? ""), row.password_hash)) throw new Error("Current password is incorrect.");
+    const pw = String(fd.get("password") ?? "");
+    const p = passwordProblem(pw) ?? (pw !== String(fd.get("confirm") ?? "") ? "Passwords do not match." : null);
+    if (p) throw new Error(p);
+    run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(pw), u.id);
+    audit(u, "Changed own password");
+    return "Password changed.";
+  });
+}
+
+/* ---------- administration ---------- */
+
+export async function createUser(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const username = s(fd, "username"), pw = String(fd.get("password") ?? "");
+    if (!/^[A-Za-z0-9._-]{3,64}$/.test(username)) throw new Error("Username must be 3–64 letters, digits, dot, dash or underscore.");
+    const p = passwordProblem(pw); if (p) throw new Error(p);
+    if (get("SELECT 1 AS x FROM users WHERE username = ?", username)) throw new Error("That username already exists.");
+    run("INSERT INTO users(username, display_name, email, password_hash, is_admin) VALUES (?,?,?,?,?)", username, s(fd, "display_name") || username, opt(fd, "email"), hashPassword(pw), fd.get("is_admin") ? 1 : 0);
+    audit(a, "Created user", { entity: "user", id: username, details: { admin: !!fd.get("is_admin") } });
+    return `User ${username} created.`;
+  });
+}
+
+export async function updateUser(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const id = n(fd, "user_id"), op = s(fd, "op");
+    const target = get<User>("SELECT * FROM users WHERE id = ?", id);
+    if (!target) throw new Error("User not found.");
+    if (id === a.id && (op === "disable" || op === "revoke_admin")) throw new Error("You cannot disable or demote your own account.");
+    if (op === "disable" || op === "enable") { run("UPDATE users SET active = ? WHERE id = ?", op === "enable" ? 1 : 0, id); if (op === "disable") run("DELETE FROM sessions WHERE user_id = ?", id); }
+    else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, id);
+    else if (op === "unlock") run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE id = ?", id);
+    else if (op === "reset") {
+      const pw = String(fd.get("password") ?? ""); const p = passwordProblem(pw); if (p) throw new Error(p);
+      run("UPDATE users SET password_hash = ?, locked_until = NULL, failed_logins = 0 WHERE id = ?", hashPassword(pw), id);
+      run("DELETE FROM sessions WHERE user_id = ?", id);
+    } else throw new Error("Unknown operation.");
+    audit(a, `User ${op}`, { entity: "user", id: target.username });
+  });
+}
+
+export async function saveSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const mode = s(fd, "network_mode") === "connected" ? "connected" : "airgapped";
+    const before = getSetting("network_mode");
+    setSetting("network_mode", mode);
+    setSetting("org_name", s(fd, "org_name") || "Organization");
+    const hosts = s(fd, "allowed_hosts").split(/[\s,]+/).filter((h) => /^[a-z0-9.-]+$/i.test(h));
+    setSetting("allowed_hosts", hosts.join(",") || "raw.githubusercontent.com");
+    setSetting("classification_banner", s(fd, "classification_banner"));
+    audit(a, "Updated settings", { details: { network_mode: `${before} -> ${mode}`, allowed_hosts: hosts } });
+    return "Settings saved.";
+  });
+}
+
+export async function importCatalog(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose an OSCAL catalog JSON file.");
+    const forced = s(fd, "rev") === "rev4" || s(fd, "rev") === "rev5" ? (s(fd, "rev") as Rev) : undefined;
+    const r = loadCatalog(await f.text(), `Uploaded file ${f.name}`, forced);
+    audit(a, "Imported 800-53 catalog", { details: { file: f.name, ...r } });
+    return `Loaded ${r.count} ${r.rev === "rev4" ? "Rev. 4" : "Rev. 5"} controls (version ${r.version}).`;
+  });
+}
+
+export async function updateCatalogOnline(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const rev: Rev = s(fd, "rev") === "rev4" ? "rev4" : "rev5";
+    const res = await outboundFetch(NIST_OSCAL_BASE.replace("/rev5/", `/${rev}/`) + CATALOG_FILES[rev]);
+    const text = await res.text();
+    const r = loadCatalog(text, `NIST GitHub (${new Date().toISOString().slice(0, 10)})`, rev);
+    audit(a, "Updated 800-53 catalog from NIST", { details: r });
+    return `Loaded ${r.count} controls (version ${r.version}) from NIST.`;
+  });
+}
+
+export async function installZt(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "reset") { resetZtDataset(); audit(a, "Reset ZT dataset to bundled copy"); return "Using the bundled ZT dataset."; }
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a ZT Control Compliance Mapper .html or .json file.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("File is larger than 20 MB.");
+    const r = installZtDataset(await f.text());
+    audit(a, "Installed ZT dataset", { details: { file: f.name, ...r } });
+    return `ZT dataset installed: ${r.activities} activities, ${r.controls} controls (built ${r.built}).`;
+  });
+}
+
+/* ---------- organization (Prepare P-1..P-7) ---------- */
+
+export async function setOrgTask(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const t = s(fd, "task_id");
+    if (!TASKS.some((x) => x.id === t && x.level === "org")) throw new Error("Unknown organization task.");
+    setTask(0, t, s(fd, "status"), a.id, s(fd, "notes"));
+    audit(a, "Updated organization task", { entity: "task", id: t, details: { status: s(fd, "status") } });
+  });
+}
+
+export async function saveOrgText(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    for (const k of ["risk_strategy", "risk_tolerance", "conmon_org"]) if (fd.has(k)) setSetting(k, s(fd, k));
+    audit(a, "Updated organization risk strategy");
+  });
+}
+
+export async function addRisk(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = n(fd, "system_id");
+    if (id === 0) await requireAdmin(); else editor(u, sysId(fd), "record risks");
+    const lk = s(fd, "likelihood"), im = s(fd, "impact");
+    run("INSERT INTO risk_assessments(system_id, title, threat, vulnerability, likelihood, impact, risk, response, notes) VALUES (?,?,?,?,?,?,?,?,?)",
+      id, s(fd, "title"), s(fd, "threat"), s(fd, "vulnerability"), lk, im, riskLevel(lk, im), s(fd, "response"), s(fd, "notes"));
+    audit(u, "Added risk", { system: id || null, entity: "risk", details: { title: s(fd, "title") } });
+  });
+}
+export async function deleteRisk(fd: FormData) {
+  await handle(fd, async (u) => {
+    const r = get<{ system_id: number }>("SELECT system_id FROM risk_assessments WHERE id = ?", n(fd, "id"));
+    if (!r) throw new Error("Not found");
+    if (r.system_id === 0) await requireAdmin(); else editor(u, r.system_id);
+    run("DELETE FROM risk_assessments WHERE id = ?", n(fd, "id"));
+    audit(u, "Deleted risk", { system: r.system_id || null, entity: "risk", id: n(fd, "id") });
+  });
+}
+
+/* ---------- systems (Prepare) ---------- */
+
+export async function createSystem(fd: FormData) {
+  await handle(fd, (u) => {
+    const name = s(fd, "name");
+    if (!name) throw new Error("System name is required.");
+    const id = tx(() => {
+      const rev = s(fd, "control_rev") === "rev4" ? "rev4" : "rev5";
+      const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), s(fd, "system_type") || "Major Application", fd.get("is_ccp") ? 1 : 0, rev);
+      const id = Number(r.lastInsertRowid);
+      const role = (s(fd, "my_role") || "SO") as RoleId;
+      run("INSERT INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, u.id, role);
+      return id;
+    });
+    audit(u, "Created system", { system: id, entity: "system", id, details: { name } });
+    return `/systems/${id}`;
+  });
+}
+
+const SYSTEM_TEXT = ["name", "acronym", "description", "mission", "system_type", "lifecycle", "environment", "boundary", "interconnections", "users_description", "conmon_strategy"] as const;
+
+export async function updateSystem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit system details");
+    const sets: string[] = [], vals: (string | number | null)[] = [];
+    for (const k of SYSTEM_TEXT) if (fd.has(k)) { sets.push(`${k} = ?`); vals.push(s(fd, k)); }
+    for (const k of ["is_ccp", "privacy_pii"]) if (fd.has(`${k}_present`)) { sets.push(`${k} = ?`); vals.push(fd.get(k) ? 1 : 0); }
+    const rev = s(fd, "control_rev");
+    if ((rev === "rev4" || rev === "rev5") && rev !== revFor(id)) {
+      if (get("SELECT 1 AS x FROM system_controls WHERE system_id = ? LIMIT 1", id)) throw new Error("The 800-53 revision cannot change after controls are selected. Remove the selected controls first, or register a new system for the other revision.");
+      sets.push("control_rev = ?", "baseline = ?"); vals.push(rev, null);
+    }
+    if (!sets.length) return;
+    run(`UPDATE systems SET ${sets.join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...vals, id);
+    audit(u, "Updated system details", { system: id, entity: "system", id, details: { ...Object.fromEntries(SYSTEM_TEXT.filter((k) => fd.has(k)).map((k) => [k, s(fd, k).slice(0, 200)])), ...(rev ? { control_rev: rev } : {}) } });
+  });
+}
+
+export async function registerSystem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "register the system");
+    run("UPDATE systems SET registered_at = datetime('now') WHERE id = ?", id);
+    setTask(id, "P-18", "Complete", u.id);
+    audit(u, "Registered system (P-18)", { system: id });
+    return "System registered.";
+  });
+}
+
+export async function setStep(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "AO"], "change the current RMF step");
+    run("UPDATE systems SET current_step = ? WHERE id = ?", s(fd, "step"), id);
+    audit(u, "Changed RMF step", { system: id, details: { step: s(fd, "step") } });
+  });
+}
+
+export async function assignRole(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "assign roles");
+    const role = s(fd, "role");
+    if (!SYSTEM_ROLES.some((r) => r.id === role)) throw new Error("Unknown role.");
+    const target = get<User>("SELECT * FROM users WHERE id = ?", n(fd, "user_id"));
+    if (!target) throw new Error("User not found.");
+    run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, target.id, role);
+    audit(u, "Assigned role", { system: id, details: { user: target.username, role } });
+  });
+}
+export async function removeRole(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "remove roles");
+    run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ?", id, n(fd, "user_id"), s(fd, "role"));
+    audit(u, "Removed role", { system: id, details: { user_id: n(fd, "user_id"), role: s(fd, "role") } });
+  });
+}
+
+export async function setTaskStatus(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "AO", "AODR", "SCA"], "update RMF tasks");
+    setTask(id, s(fd, "task_id"), s(fd, "status"), u.id, fd.has("notes") ? s(fd, "notes") : undefined);
+    audit(u, "Updated RMF task", { system: id, entity: "task", id: s(fd, "task_id"), details: { status: s(fd, "status") } });
+  });
+}
+
+export async function addComponent(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id);
+    run("INSERT INTO components(system_id, name, kind, vendor, version, location, ip_or_fqdn, notes) VALUES (?,?,?,?,?,?,?,?)", id, s(fd, "name"), s(fd, "kind"), s(fd, "vendor"), s(fd, "version"), s(fd, "location"), s(fd, "ip_or_fqdn"), s(fd, "notes"));
+    audit(u, "Added component", { system: id, details: { name: s(fd, "name") } });
+  });
+}
+export async function deleteComponent(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id);
+    run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
+    audit(u, "Deleted component", { system: id, id: n(fd, "id") });
+  });
+}
+
+/* ---------- Categorize ---------- */
+
+export async function addInfoType(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit categorization");
+    let typeId = n(fd, "info_type_id");
+    if (s(fd, "custom_name")) {
+      const r = run("INSERT INTO info_types(code, name, category, conf, integ, avail, custom) VALUES (?,?,?,?,?,?,1)", s(fd, "custom_code") || "Custom", s(fd, "custom_name"), "Organization-defined", s(fd, "conf") || "Low", s(fd, "integ") || "Low", s(fd, "avail") || "Low");
+      typeId = Number(r.lastInsertRowid);
+    }
+    const t = get<{ conf: string; integ: string; avail: string; name: string }>("SELECT * FROM info_types WHERE id = ?", typeId);
+    if (!t) throw new Error("Choose an information type.");
+    run("INSERT OR IGNORE INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?,?,?,?,?)", id, typeId, t.conf, t.integ, t.avail);
+    recomputeCategorization(id);
+    run("UPDATE systems SET categorization_status = 'draft' WHERE id = ?", id);
+    audit(u, "Added information type", { system: id, details: { type: t.name } });
+  });
+}
+
+export async function updateInfoType(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit categorization");
+    const rid = n(fd, "id");
+    if (s(fd, "op") === "remove") run("DELETE FROM system_info_types WHERE id = ? AND system_id = ?", rid, id);
+    else {
+      for (const k of ["conf", "integ", "avail"]) if (!IMPACT.includes(s(fd, k) as never)) throw new Error("Impact must be Low, Moderate or High.");
+      run("UPDATE system_info_types SET conf = ?, integ = ?, avail = ?, justification = ? WHERE id = ? AND system_id = ?", s(fd, "conf"), s(fd, "integ"), s(fd, "avail"), s(fd, "justification"), rid, id);
+    }
+    recomputeCategorization(id);
+    run("UPDATE systems SET categorization_status = 'draft' WHERE id = ?", id);
+    audit(u, s(fd, "op") === "remove" ? "Removed information type" : "Adjusted information type impact", { system: id, id: rid });
+  });
+}
+
+export async function saveCategorization(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit categorization");
+    const sys = getSystem(id)!;
+    const pick = (k: "conf" | "integ" | "avail") => { const v = s(fd, k); return IMPACT.includes(v as never) ? v : sys[k]; };
+    run("UPDATE systems SET conf = ?, integ = ?, avail = ?, categorization_justification = ?, categorization_status = 'draft', updated_at = datetime('now') WHERE id = ?", pick("conf"), pick("integ"), pick("avail"), s(fd, "categorization_justification"), id);
+    setTask(id, "C-2", "In Progress", u.id);
+    audit(u, "Updated security categorization", { system: id, details: { conf: pick("conf"), integ: pick("integ"), avail: pick("avail") } });
+  });
+}
+
+/* ---------- Workflows ---------- */
+
+export async function submitWorkflow(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), kind = s(fd, "kind");
+    const def = WORKFLOWS[kind];
+    if (!def) throw new Error("Unknown workflow.");
+    assertRole(u, id, def.submitRoles, `submit the ${def.name}`);
+    if (activeWorkflow(id, kind)) throw new Error(`A ${def.name} review is already in progress.`);
+    const sys = getSystem(id)!;
+    if (kind === "categorization" && !(sys.conf && sys.integ && sys.avail)) throw new Error("Set confidentiality, integrity and availability impact first.");
+    if (kind === "ssp" && !get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", id)) throw new Error("Select a control baseline first.");
+    const wid = tx(() => {
+      const r = run("INSERT INTO workflows(system_id, kind, submitted_by, ref_id) VALUES (?,?,?,?)", id, kind, u.id, fd.has("ref_id") ? n(fd, "ref_id") : null);
+      const wid = Number(r.lastInsertRowid);
+      run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", wid, -1, null, "Submitted", u.id, s(fd, "comment"));
+      if (kind === "categorization") run("UPDATE systems SET categorization_status = 'in review' WHERE id = ?", id);
+      setTask(id, def.task, "In Progress", u.id);
+      return wid;
+    });
+    audit(u, `Submitted ${def.name} for review`, { system: id, entity: "workflow", id: wid });
+    return `${def.name} submitted to ${def.stages[0]} for review.`;
+  });
+}
+
+export async function decideWorkflow(fd: FormData) {
+  await handle(fd, (u) => {
+    const w = get<{ id: number; system_id: number; kind: string; stage: number; status: string; ref_id: number | null }>("SELECT * FROM workflows WHERE id = ?", n(fd, "workflow_id"));
+    if (!w || w.status !== "In Review") throw new Error("This review is not open.");
+    const def = WORKFLOWS[w.kind];
+    const role = stageRole(w as never)!;
+    assertRole(u, w.system_id, [role], `act on the ${role} review stage`);
+    const action = s(fd, "decision");
+    if (w.kind === "authorization" && role === "AO" && action === "approve") throw new Error("Use the authorization decision form to approve the package.");
+    tx(() => {
+      if (action === "return") {
+        run("UPDATE workflows SET status = 'Returned', closed_at = datetime('now') WHERE id = ?", w.id);
+        if (w.kind === "categorization") run("UPDATE systems SET categorization_status = 'returned' WHERE id = ?", w.system_id);
+      } else if (action === "approve") {
+        const last = w.stage >= def.stages.length - 1;
+        if (last) {
+          run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
+          setTask(w.system_id, def.task, "Complete", u.id);
+          if (w.kind === "categorization") { run("UPDATE systems SET categorization_status = 'approved' WHERE id = ?", w.system_id); setTask(w.system_id, "C-2", "Complete", u.id); }
+          if (w.kind === "sap" && w.ref_id) run("UPDATE assessments SET status = CASE WHEN status = 'Planned' THEN 'Planned' ELSE status END WHERE id = ?", w.ref_id);
+        } else run("UPDATE workflows SET stage = stage + 1 WHERE id = ?", w.id);
+      } else throw new Error("Choose approve or return.");
+      run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", w.id, w.stage, role, action === "approve" ? "Approved" : "Returned", u.id, s(fd, "comment"));
+    });
+    audit(u, `${action === "approve" ? "Approved" : "Returned"} ${def.name} (${role})`, { system: w.system_id, entity: "workflow", id: w.id, details: { comment: s(fd, "comment") } });
+    return action === "approve" ? "Approved." : "Returned to submitter.";
+  });
+}
+
+export async function cancelWorkflow(fd: FormData) {
+  await handle(fd, (u) => {
+    const w = get<{ id: number; system_id: number; kind: string; status: string; submitted_by: number }>("SELECT * FROM workflows WHERE id = ?", n(fd, "workflow_id"));
+    if (!w || w.status !== "In Review") throw new Error("This review is not open.");
+    if (w.submitted_by !== u.id) assertRole(u, w.system_id, ["ISSM", "SO"], "cancel this review");
+    run("UPDATE workflows SET status = 'Cancelled', closed_at = datetime('now') WHERE id = ?", w.id);
+    run("INSERT INTO workflow_events(workflow_id, stage, action, user_id, comment) VALUES (?,?,?,?,?)", w.id, -1, "Cancelled", u.id, s(fd, "comment"));
+    if (w.kind === "categorization") run("UPDATE systems SET categorization_status = 'draft' WHERE id = ?", w.system_id);
+    audit(u, "Cancelled review", { system: w.system_id, entity: "workflow", id: w.id });
+  });
+}
+
+/* ---------- Select ---------- */
+
+export async function selectBaseline(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "select controls");
+    const sys = getSystem(id)!;
+    if (sys.categorization_status !== "approved" && !fd.get("force")) throw new Error("The security categorization has not been approved (C-3). Tick 'proceed anyway' to select a baseline before approval.");
+    const r = applyBaseline(id, s(fd, "baseline"));
+    setTask(id, "S-1", "Complete", u.id);
+    audit(u, "Applied control baseline", { system: id, details: { baseline: s(fd, "baseline"), ...r } });
+    return `Baseline applied: ${r.added} controls added${r.skipped ? `, ${r.skipped} not in catalog` : ""}.`;
+  });
+}
+
+export async function selectOverlay(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "apply overlays");
+    const r = applyOverlay(id, s(fd, "overlay"));
+    setTask(id, "S-2", "In Progress", u.id);
+    audit(u, "Applied overlay", { system: id, details: { overlay: s(fd, "overlay"), ...r } });
+    return `Overlay applied: ${r.added} controls added${r.skipped ? `, ${r.skipped} skipped (withdrawn or not in catalog)` : ""}.`;
+  });
+}
+
+export async function addControl(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "add controls");
+    const ids = s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x));
+    let added = 0; const missing: string[] = [];
+    for (const c of ids) {
+      if (!get("SELECT 1 AS x FROM controls WHERE id = ? AND rev = ? AND withdrawn = 0", c, revFor(id))) { missing.push(bareId(c).toUpperCase()); continue; }
+      added += Number(run("INSERT INTO system_controls(system_id, control_id, origin, tailoring_justification) VALUES (?,?, 'added', ?) ON CONFLICT DO NOTHING", id, c, s(fd, "justification")).changes);
+    }
+    audit(u, "Added controls (tailoring)", { system: id, details: { ids, added } });
+    return `${added} control(s) added.${missing.length ? ` Not found or withdrawn: ${missing.join(", ")}` : ""}`;
+  });
+}
+
+export async function tailorControl(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "tailor controls");
+    const c = s(fd, "control_id"), include = s(fd, "included") === "1";
+    if (!include && !s(fd, "tailoring_justification")) throw new Error("A justification is required to tailor out a control (S-2).");
+    if (s(fd, "op") === "delete") {
+      const row = get<{ origin: string }>("SELECT origin FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+      if (row?.origin === "baseline") throw new Error("Baseline controls cannot be deleted; tailor them out with a justification instead.");
+      run("DELETE FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    } else run("UPDATE system_controls SET included = ?, tailoring_justification = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?", include ? 1 : 0, s(fd, "tailoring_justification"), id, c);
+    audit(u, include ? "Tailored control in" : "Tailored control out", { system: id, entity: "control", id: c, details: { justification: s(fd, "tailoring_justification") } });
+  });
+}
+
+/* ---------- Implement ---------- */
+
+export async function updateControl(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), c = s(fd, "control_id");
+    editor(u, id, "document control implementation");
+    const cur = get<{ control_type: string }>("SELECT control_type FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    if (!cur) throw new Error("Control is not selected for this system.");
+    const params: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("param:") && String(v).trim()) params[k.slice(6)] = String(v).trim();
+    const type = s(fd, "control_type") || cur.control_type;
+    let from: number | null = type === "System-Specific" ? null : n(fd, "inherited_from") || null;
+    if (type === "Common" && !from) throw new Error("Choose the common control provider this control is inherited from.");
+    if (from) {
+      const p = get<{ is_ccp: number }>("SELECT is_ccp FROM systems WHERE id = ?", from);
+      if (!p?.is_ccp) throw new Error("The selected provider is not a common control provider.");
+      if (!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ? AND offered_as_common = 1", from, c)) throw new Error("That provider does not offer this control as common.");
+      if (from === id) from = null;
+    }
+    run(
+      `UPDATE system_controls SET impl_status = ?, impl_statement = ?, responsible_role = ?, param_values = ?, planned_date = ?, control_type = ?, inherited_from = ?,
+         offered_as_common = ?, assess_frequency_days = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
+      s(fd, "impl_status"), s(fd, "impl_statement"), s(fd, "responsible_role"), JSON.stringify(params), opt(fd, "planned_date"), type, from,
+      fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), id, c,
+    );
+    audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type } });
+  });
+}
+
+/** Import an SCTM / control-status CSV (Control ID, Implementation Status, Assessment Result, Implementation Statement). */
+export async function importSctm(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "import an SCTM");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
+    const rows = parseCsv(await f.text());
+    const hi = rows.findIndex((r) => r.some((c) => /control.?(id|number|identifier)|^control$/i.test(c.trim())));
+    if (hi < 0) throw new Error("No header row with a Control ID column was found.");
+    const h = rows[hi].map((x) => x.trim().toLowerCase());
+    const col = (re: RegExp) => h.findIndex((x) => re.test(x));
+    const ci = col(/control.?(id|number|identifier)|^control$/), si = col(/implementation.?status|^status$|compliance/), ri = col(/assessment.?result|test.?result|^result$/), ti = col(/implementation.?(statement|narrative|description)|narrative/);
+    const map: Record<string, string> = { implemented: "Implemented", "partially implemented": "Partially Implemented", partial: "Partially Implemented", planned: "Planned", "not implemented": "Not Implemented", "not applicable": "Not Applicable", "n/a": "Not Applicable", inherited: "Implemented", "alternative implementation": "Alternative Implementation" };
+    const rmap: Record<string, string> = { satisfied: "Satisfied", compliant: "Satisfied", pass: "Satisfied", "other than satisfied": "Other Than Satisfied", "non-compliant": "Other Than Satisfied", fail: "Other Than Satisfied", "not satisfied": "Other Than Satisfied", "not applicable": "Not Applicable", "n/a": "Not Applicable" };
+    let updated = 0, unknown = 0;
+    tx(() => {
+      for (const r of rows.slice(hi + 1)) {
+        const raw = r[ci]?.trim(); if (!raw) continue;
+        const cid = cidFor(id, raw);
+        if (!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ?", id, cid)) { unknown++; continue; }
+        const st = si >= 0 ? map[r[si]?.trim().toLowerCase() ?? ""] : undefined;
+        const rs = ri >= 0 ? rmap[r[ri]?.trim().toLowerCase() ?? ""] : undefined;
+        const tx_ = ti >= 0 ? r[ti]?.trim() : "";
+        run(`UPDATE system_controls SET impl_status = COALESCE(?, impl_status), assess_status = COALESCE(?, assess_status), impl_statement = CASE WHEN ? <> '' THEN ? ELSE impl_statement END, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
+          st ?? null, rs ?? null, tx_ ?? "", tx_ ?? "", id, cid);
+        updated++;
+      }
+    });
+    audit(u, "Imported SCTM", { system: id, details: { file: f.name, updated, unknown } });
+    return `SCTM imported: ${updated} controls updated, ${unknown} rows skipped (not selected for this system).`;
+  });
+}
+
+function parseCsv(text: string): string[][] {
+  const out: string[][] = []; let row: string[] = [], cell = "", q = false;
+  const delim = (text.split("\n")[0].match(/\t/g)?.length ?? 0) > (text.split("\n")[0].match(/,/g)?.length ?? 0) ? "\t" : ",";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); out.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out.filter((r) => r.some((c) => c.trim()));
+}
+
+/* ---------- Assess ---------- */
+
+export async function createAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM", "SO", "AO"], "plan an assessment");
+    const scope = s(fd, "scope_mode");
+    const ids = scope === "all" ? systemControls(id).filter((r) => r.included).map((r) => r.control_id)
+      : scope === "unassessed" ? systemControls(id).filter((r) => r.included && r.assess_status === "Not Assessed").map((r) => r.control_id)
+      : scope === "ots" ? systemControls(id).filter((r) => r.included && r.assess_status === "Other Than Satisfied").map((r) => r.control_id)
+      : scope === "due" ? systemControls(id).filter((r) => r.included && (!r.last_assessed || new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < Date.now() + 30 * 86400000)).map((r) => r.control_id)
+      : s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x));
+    const r = run("INSERT INTO assessments(system_id, name, kind, assessor_id, independent, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      id, s(fd, "name") || "Security Control Assessment", s(fd, "kind") || "Initial", n(fd, "assessor_id") || null, fd.get("independent") ? 1 : 0, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), JSON.stringify(ids));
+    setTask(id, "A-1", n(fd, "assessor_id") ? "Complete" : "In Progress", u.id);
+    setTask(id, "A-2", "In Progress", u.id);
+    audit(u, "Created assessment plan", { system: id, entity: "assessment", id: Number(r.lastInsertRowid), details: { controls: ids.length } });
+    return `/systems/${id}/assess/${r.lastInsertRowid}`;
+  });
+}
+
+export async function updateAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = get<{ id: number; system_id: number; control_ids: string }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
+    if (!a) throw new Error("Assessment not found.");
+    assertRole(u, a.system_id, ["SCA", "ISSM"], "edit the assessment");
+    const status = s(fd, "status");
+    run("UPDATE assessments SET name = ?, kind = ?, status = ?, assessor_id = ?, start_date = ?, end_date = ?, scope = ?, methodology = ?, summary = ? WHERE id = ?",
+      s(fd, "name"), s(fd, "kind"), status, n(fd, "assessor_id") || null, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), s(fd, "summary"), a.id);
+    if (status === "In Progress") setTask(a.system_id, "A-3", "In Progress", u.id);
+    if (status === "Complete") finalizeAssessment(a.id, a.system_id, u);
+    audit(u, "Updated assessment", { system: a.system_id, entity: "assessment", id: a.id, details: { status } });
+  });
+}
+
+/** Roll objective/control results up to the system's control assessment status. */
+function finalizeAssessment(aid: number, systemId: number, u: User) {
+  const res = all<{ control_id: string; objective_id: string; result: string; assessed_at: string }>("SELECT control_id, objective_id, result, assessed_at FROM assessment_results WHERE assessment_id = ?", aid);
+  const by = new Map<string, string[]>();
+  for (const r of res) (by.get(r.control_id) ?? by.set(r.control_id, []).get(r.control_id)!).push(r.result);
+  tx(() => {
+    for (const [c, list] of by) {
+      const st = list.includes("Other Than Satisfied") ? "Other Than Satisfied" : list.every((x) => x === "Not Applicable") ? "Not Applicable" : "Satisfied";
+      run("UPDATE system_controls SET assess_status = ?, last_assessed = date('now') WHERE system_id = ? AND control_id = ?", st, systemId, c);
+    }
+  });
+  setTask(systemId, "A-3", "Complete", u.id);
+  setTask(systemId, "A-4", "In Progress", u.id);
+}
+
+export async function recordResult(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = get<{ id: number; system_id: number; status: string }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
+    if (!a) throw new Error("Assessment not found.");
+    assertRole(u, a.system_id, ["SCA"], "record assessment results");
+    if (a.status === "Complete") throw new Error("This assessment is complete; reopen it to change results.");
+    const c = s(fd, "control_id"), objective = s(fd, "objective_id");
+    const result = s(fd, "result");
+    if (!result) { run("DELETE FROM assessment_results WHERE assessment_id = ? AND control_id = ? AND objective_id = ?", a.id, c, objective); return "Result cleared."; }
+    if (result === "Other Than Satisfied" && !s(fd, "finding")) throw new Error("Describe the finding for an Other Than Satisfied result.");
+    run(`INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(assessment_id, control_id, objective_id) DO UPDATE SET result = excluded.result, methods = excluded.methods, evidence = excluded.evidence, finding = excluded.finding, severity = excluded.severity, assessed_by = excluded.assessed_by, assessed_at = datetime('now')`,
+      a.id, c, objective, result, fd.getAll("methods").map(String).join(", "), s(fd, "evidence"), s(fd, "finding"), opt(fd, "severity"), u.id);
+    if (a.status === "Planned") run("UPDATE assessments SET status = 'In Progress' WHERE id = ?", a.id);
+    audit(u, "Recorded assessment result", { system: a.system_id, entity: "control", id: c + (objective ? `/${objective}` : ""), details: { result } });
+    return `Result saved for ${c.toUpperCase()}${objective ? " " + objective : ""}.`;
+  });
+}
+
+export async function generatePoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = get<{ id: number; system_id: number }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
+    if (!a) throw new Error("Assessment not found.");
+    assertRole(u, a.system_id, ["SCA", "ISSM", "ISSO", "SO"], "generate POA&M items");
+    const findings = all<{ control_id: string; objective_id: string; finding: string; severity: string | null }>("SELECT * FROM assessment_results WHERE assessment_id = ? AND result = 'Other Than Satisfied'", a.id);
+    let made = 0;
+    tx(() => {
+      for (const f of findings) {
+        const weak = `${f.control_id.toUpperCase()}${f.objective_id ? " " + f.objective_id : ""}: ${f.finding.split("\n")[0].slice(0, 180)}`;
+        if (get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND assessment_id = ? AND weakness = ?", a.system_id, a.id, weak)) continue;
+        run("INSERT INTO poam_items(system_id, control_id, assessment_id, weakness, description, source, severity, scheduled_completion) VALUES (?,?,?,?,?,?,?, date('now', ?))",
+          a.system_id, f.control_id, a.id, weak, f.finding, "Security Control Assessment", f.severity ?? "Moderate", f.severity === "Very High" || f.severity === "High" ? "+30 days" : f.severity === "Moderate" ? "+90 days" : "+180 days");
+        made++;
+      }
+    });
+    setTask(a.system_id, "A-6", "In Progress", u.id);
+    audit(u, "Generated POA&M items from assessment", { system: a.system_id, entity: "assessment", id: a.id, details: { created: made } });
+    return `${made} POA&M item(s) created from ${findings.length} finding(s).`;
+  });
+}
+
+/* ---------- POA&M ---------- */
+
+export async function savePoam(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "edit POA&M items");
+    const pid = n(fd, "poam_id");
+    const status = s(fd, "status") || "Open";
+    if (status === "Risk Accepted") assertRole(u, id, ["AO", "AODR"], "accept risk on a POA&M item");
+    if (status === "Risk Accepted" && !s(fd, "risk_acceptance")) throw new Error("Document the AO's risk acceptance rationale.");
+    const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
+    const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", s(fd, "severity") || "Moderate", opt(fd, "likelihood"), opt(fd, "impact"), status, s(fd, "poc"), s(fd, "resources"), opt(fd, "scheduled_completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
+    if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
+    let poam = pid;
+    if (pid) {
+      run(`UPDATE poam_items SET control_id = ?, weakness = ?, description = ?, source = ?, severity = ?, likelihood = ?, impact = ?, status = ?, poc = ?, resources = ?, scheduled_completion = ?, remediation_plan = ?, risk_acceptance = ?,
+           completed_at = CASE WHEN ? IN ('Completed','Closed') AND completed_at IS NULL THEN datetime('now') WHEN ? NOT IN ('Completed','Closed') THEN NULL ELSE completed_at END, updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, status, status, pid, id);
+    } else poam = Number(run("INSERT INTO poam_items(control_id, weakness, description, source, severity, likelihood, impact, status, poc, resources, scheduled_completion, remediation_plan, risk_acceptance, system_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", ...vals, id).lastInsertRowid);
+    audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status, severity: s(fd, "severity") } });
+    return pid ? "POA&M item saved." : `/systems/${id}/poam/${poam}`;
+  });
+}
+
+export async function saveMilestone(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, EDITOR_ROLES, "edit milestones");
+    const p = get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id);
+    if (!p) throw new Error("POA&M item not found.");
+    if (s(fd, "op") === "add") run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?,?,?)", n(fd, "poam_id"), s(fd, "description"), opt(fd, "due_date"));
+    else if (s(fd, "op") === "complete") run("UPDATE poam_milestones SET status = 'Complete', completed_at = datetime('now') WHERE id = ? AND poam_id = ?", n(fd, "milestone_id"), n(fd, "poam_id"));
+    else if (s(fd, "op") === "delete") run("DELETE FROM poam_milestones WHERE id = ? AND poam_id = ?", n(fd, "milestone_id"), n(fd, "poam_id"));
+    audit(u, `Milestone ${s(fd, "op")}`, { system: id, entity: "poam", id: n(fd, "poam_id") });
+  });
+}
+
+/* ---------- Artifacts ---------- */
+
+const ALLOWED_EXT = new Set([".pdf", ".docx", ".xlsx", ".pptx", ".csv", ".txt", ".json", ".xml", ".png", ".jpg", ".jpeg", ".zip", ".md", ".nessus", ".ckl", ".cklb", ".html"]);
+
+export async function uploadArtifact(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose a file to upload.");
+    for (const f of files) {
+      const ext = path.extname(f.name).toLowerCase();
+      if (!ALLOWED_EXT.has(ext)) throw new Error(`File type ${ext || "(none)"} is not allowed.`);
+      if (f.size > 50 * 1024 * 1024) throw new Error(`${f.name} is larger than 50 MB.`);
+      const buf = Buffer.from(await f.arrayBuffer());
+      const sha = crypto.createHash("sha256").update(buf).digest("hex");
+      const stored = `${id}-${crypto.randomUUID()}${ext}`;
+      fs.writeFileSync(path.join(UPLOAD_DIR, stored), buf, { flag: "wx" });
+      const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
+      run("INSERT INTO artifacts(system_id, control_id, poam_id, assessment_id, title, category, filename, stored_name, mime, size, sha256, uploaded_by, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        id, cid, n(fd, "poam_id") || null, n(fd, "assessment_id") || null, s(fd, "title") || f.name, s(fd, "category") || "Evidence", path.basename(f.name).slice(0, 200), stored, f.type || "application/octet-stream", f.size, sha, u.id, opt(fd, "expires_at"));
+      audit(u, "Uploaded artifact", { system: id, entity: "artifact", details: { file: f.name, sha256: sha, control: cid } });
+    }
+    return `${files.length} file(s) uploaded.`;
+  });
+}
+
+export async function deleteArtifact(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete artifacts");
+    const a = get<{ stored_name: string; filename: string; sha256: string }>("SELECT * FROM artifacts WHERE id = ? AND system_id = ?", n(fd, "artifact_id"), id);
+    if (!a) throw new Error("Artifact not found.");
+    run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
+    fs.rmSync(path.join(UPLOAD_DIR, path.basename(a.stored_name)), { force: true });
+    audit(u, "Deleted artifact", { system: id, entity: "artifact", details: { file: a.filename, sha256: a.sha256 } });
+  });
+}
+
+/* ---------- Authorize ---------- */
+
+export async function recordDecision(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["AO"], "render an authorization decision");
+    const decision = s(fd, "decision");
+    if (!DECISIONS.includes(decision as never)) throw new Error("Choose a decision.");
+    const w = activeWorkflow(id, "authorization");
+    if (!w || stageRole(w) !== "AO") throw new Error("The authorization package must complete ISSM and SCA review before the AO decision (R-1).");
+    if (decision !== "DATO" && !opt(fd, "termination_date")) throw new Error("Set an authorization termination date.");
+    if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
+    tx(() => {
+      run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
+        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id);
+      run("UPDATE systems SET ato_status = ?, ato_date = ?, ato_expiration = ?, current_step = CASE WHEN ? = 'DATO' THEN current_step ELSE 'monitor' END WHERE id = ?",
+        decision === "DATO" ? "Denied" : decision, s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), decision, id);
+      run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
+      run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", w.id, w.stage, "AO", decision === "DATO" ? "Denied" : "Approved", u.id, `${decision}: ${s(fd, "rationale")}`);
+      for (const t of ["R-1", "R-2", "R-3", "R-4"]) setTask(id, t, "Complete", u.id);
+    });
+    audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level") } });
+    return `Decision recorded: ${decision}.`;
+  });
+}
+
+/* ---------- Monitor ---------- */
+
+export async function saveChange(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "manage change requests");
+    const cid = n(fd, "change_id");
+    const vals = [s(fd, "title"), s(fd, "description"), s(fd, "security_impact") || "Not Analyzed", s(fd, "analysis"), s(fd, "affected_controls"), s(fd, "status") || "Proposed", fd.get("reauth_required") ? 1 : 0];
+    if (!s(fd, "title")) throw new Error("Title is required.");
+    if (cid) run("UPDATE change_requests SET title = ?, description = ?, security_impact = ?, analysis = ?, affected_controls = ?, status = ?, reauth_required = ?, updated_at = datetime('now') WHERE id = ? AND system_id = ?", ...vals, cid, id);
+    else run("INSERT INTO change_requests(title, description, security_impact, analysis, affected_controls, status, reauth_required, system_id, requested_by) VALUES (?,?,?,?,?,?,?,?,?)", ...vals, id, u.id);
+    setTask(id, "M-1", "In Progress", u.id);
+    audit(u, cid ? "Updated change request" : "Created change request", { system: id, entity: "change", id: cid || undefined, details: { impact: s(fd, "security_impact"), status: s(fd, "status") } });
+  });
+}
+
+export async function disposeSystem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "AO"], "decommission the system");
+    if (s(fd, "confirm") !== getSystem(id)!.name) throw new Error("Type the system name exactly to confirm decommissioning.");
+    run("UPDATE systems SET disposed_at = datetime('now'), lifecycle = 'Disposed', ato_status = 'Decommissioned' WHERE id = ?", id);
+    setTask(id, "M-7", "Complete", u.id, s(fd, "notes"));
+    audit(u, "Decommissioned system (M-7)", { system: id, details: { notes: s(fd, "notes") } });
+  });
+}
+
+/* ---------- RAPTOR integration ---------- */
+
+export async function importRaptor(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import RAPTOR snapshots");
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose one or more .raptor-status.json files.");
+    const pass = String(fd.get("passphrase") ?? "");
+    const notes: string[] = [];
+    for (const f of files) {
+      const pkg = await parseRaptorSnapshot(await f.text(), pass);
+      const p = pkg.payload;
+      const evals = p.users.map((x) => evaluateUser(x));
+      const r = run(
+        `INSERT INTO raptor_imports(system_id, raptor_system_id, raptor_system_name, organization, generated_at, app_version, rule_set, sha256, encrypted, users_total, users_active, users_compliant, imported_by, payload)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(system_id, sha256) DO NOTHING`,
+        id, p.system.id, p.system.name, p.organization, p.generatedAtUtc, p.applicationVersion, p.ruleSetVersion, pkg.contentSha256, pkg.encrypted ? 1 : 0,
+        p.users.length, evals.filter((e) => !e.user.disabled).length, evals.filter((e) => e.compliant).length, u.id, JSON.stringify(p),
+      );
+      notes.push(r.changes ? `${p.organization} (${p.users.length} users)` : `${p.organization}: already imported`);
+      audit(u, "Imported RAPTOR snapshot", { system: id, entity: "raptor", details: { file: f.name, organization: p.organization, raptor_system: p.system.name, generated: p.generatedAtUtc, sha256: pkg.contentSha256, encrypted: pkg.encrypted } });
+    }
+    setTask(id, "M-2", "In Progress", u.id);
+    return `Imported: ${notes.join("; ")}.`;
+  });
+}
+
+export async function deleteRaptorImport(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "remove RAPTOR snapshots");
+    const r = get<{ organization: string; sha256: string }>("SELECT organization, sha256 FROM raptor_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
+    if (!r) throw new Error("Snapshot not found.");
+    run("DELETE FROM raptor_imports WHERE id = ?", n(fd, "import_id"));
+    audit(u, "Removed RAPTOR snapshot", { system: id, entity: "raptor", details: r });
+  });
+}
+
+/** Record the latest RAPTOR snapshots as a continuous monitoring assessment (M-2) and optionally open POA&Ms. */
+export async function raptorToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record RAPTOR results as an assessment");
+    const ev = raptorEvidence(id);
+    if (!ev.snaps.length) throw new Error("Import a RAPTOR snapshot first.");
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const threshold = Math.min(100, Math.max(0, n(fd, "threshold") || 100));
+    const rev = revFor(id);
+    const rows = controlEvidence(ev.evals).map((c) => ({ ...c, control: withRev(rev, c.control) })).filter((c) => selected.has(c.control) && c.applicable > 0);
+    if (!rows.length) throw new Error("None of the RAPTOR-mapped controls (AC-2, AC-2(7), PS-6, PL-4, AT-2, AT-3, AT-4, PM-13) are selected for this system.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids, summary) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?,?)",
+        id, `RAPTOR personnel evidence review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        `Organizations: ${ev.snaps.map((x) => `${x.organization} (snapshot ${x.generated_at.slice(0, 10)})`).join(", ")}`,
+        `Automated review of R.A.P.T.O.R. organization status snapshots (rule set ${ev.snaps[0].rule_set}). A control is Satisfied when at least ${threshold}% of applicable active users have current evidence.`,
+        JSON.stringify(rows.map((r) => r.control)), "").lastInsertRowid);
+      for (const c of rows) {
+        const ok = (c.pct ?? 0) >= threshold;
+        const gapSummary = c.gaps.slice(0, 25).map((g) => `${g.user.last}, ${g.user.first} (${(g as typeof g & { organization?: string }).organization ?? ""}): ${c.kinds.filter((k) => g.required.includes(k)).map((k) => `${k} ${g.status[k].status}`).join(", ")}`).join("\n");
+        run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+          a, c.control, "", ok ? "Satisfied" : "Other Than Satisfied", "Examine",
+          `RAPTOR: ${c.compliant}/${c.applicable} applicable active users current (${c.pct}%). ${c.rationale}`,
+          ok ? "" : `${c.applicable - c.compliant} of ${c.applicable} users lack current ${c.kinds.join(" / ")} evidence.\n${gapSummary}${c.gaps.length > 25 ? `\n…and ${c.gaps.length - 25} more` : ""}`,
+          ok ? null : (c.pct ?? 0) < 50 ? "High" : (c.pct ?? 0) < 90 ? "Moderate" : "Low", u.id);
+      }
+      return a;
+    });
+    audit(u, "Recorded RAPTOR snapshot as ConMon assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length, threshold } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("RAPTOR results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Zero Trust ---------- */
+
+export async function ztPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const level = s(fd, "level") === "Advanced" ? "Advanced" : "Target";
+    const rows = systemControls(id);
+    const R = ztReadiness(rows);
+    const d = ztData();
+    const sel = new Map(rows.map((r) => [r.control_id, r]));
+    let made = 0;
+    tx(() => {
+      for (const a of d.acts.filter((x) => x.level === level || (level === "Advanced" && x.level === "Target"))) {
+        const st = R.acts[a.id]?.st;
+        if (st !== "N" && st !== "P") continue;
+        const weak = `ZT ${a.level} activity ${a.id} ${a.name} not achieved (${a.pillar})`;
+        if (get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND weakness = ? AND status IN ('Open','Ongoing')", id, weak)) continue;
+        const gaps = a.controls.filter((c) => { const r = sel.get(withRev(revFor(id), toOscalId(c))); return !r || !["Implemented", "Alternative Implementation", "Not Applicable"].includes(r.inherited_status ?? r.impl_status) || r.assess_status === "Other Than Satisfied"; });
+        run("INSERT INTO poam_items(system_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?)",
+          id, weak, `Mapped controls not yet compliant: ${gaps.join(", ")}.\nZIG: ${a.zig} — ${a.zigAct}. Source: ${a.cite}.`, "Zero Trust Gap Analysis",
+          a.level === "Target" ? "Moderate" : "Low", a.level === "Target" ? "2027-09-30" : null, `Implement and assess: ${gaps.join(", ")}`);
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items from ZT gaps", { system: id, details: { level, created: made } });
+    return `${made} ZT POA&M item(s) created.`;
+  });
+}

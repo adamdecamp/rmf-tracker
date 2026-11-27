@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { systemStats } from "@/lib/systems";
+import { createAssessment } from "@/app/actions";
+import { TaskList } from "@/components/TaskList";
+import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+
+export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, can, edit } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/assess`;
+  const st = systemStats(sys.id);
+  const list = all<{ id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; control_ids: string; assessor: string | null; results: number; ots: number }>(
+    `SELECT a.*, u.display_name AS assessor, (SELECT COUNT(DISTINCT control_id) FROM assessment_results r WHERE r.assessment_id = a.id) AS results,
+       (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id AND r.result = 'Other Than Satisfied') AS ots
+     FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.system_id = ? ORDER BY a.id DESC`, sys.id);
+  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Satisfied" v={st.satisfied} h={`${st.assessPct}% of selected controls`} />
+        <Kpi l="Other than satisfied" v={st.ots} />
+        <Kpi l="Not assessed" v={st.notAssessed} />
+        <Kpi l="Assessments overdue" v={st.overdueAssessments} h="Past their assessment frequency" />
+      </div>
+      <div className="card tight">
+        <h2>Assessments</h2>
+        <table>
+          <thead><tr><th>Assessment</th><th>Type</th><th>Assessor</th><th>Window</th><th>Progress</th><th>Findings</th><th>Status</th></tr></thead>
+          <tbody>{list.map((a) => (
+            <tr key={a.id}>
+              <td><Link href={`/systems/${sys.id}/assess/${a.id}`}><b>{a.name}</b></Link></td><td>{a.kind}</td><td>{a.assessor ?? <span className="mut">Unassigned</span>}</td>
+              <td className="small nowrap">{fmtDate(a.start_date)} – {fmtDate(a.end_date)}</td>
+              <td className="small">{a.results}/{JSON.parse(a.control_ids).length} controls</td><td>{a.ots}</td><td><Chip v={a.status} /></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!list.length && <div className="empty">No assessments planned yet.</div>}
+      </div>
+      {can(["SCA", "ISSM", "SO", "AO"]) && (
+        <form action={createAssessment} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <h2>Plan an assessment (A-1, A-2)</h2>
+          <div className="row">
+            <label className="f" style={{ flex: 2 }}>Name<input name="name" defaultValue={`${sys.acronym || sys.name} Security Control Assessment ${new Date().getFullYear()}`} /></label>
+            <label className="f">Type<Select name="kind" required value="Initial" options={["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"]} /></label>
+            <label className="f">Assessor (SCA)<Select name="assessor_id" options={scas.map((s) => ({ v: s.id, l: s.display_name }))} /></label>
+          </div>
+          <div className="row">
+            <label className="f">Start<input type="date" name="start_date" /></label>
+            <label className="f">End<input type="date" name="end_date" /></label>
+            <label className="f" style={{ flex: 2 }}>Scope<Select name="scope_mode" required value="all" options={[{ v: "all", l: "All selected controls" }, { v: "unassessed", l: "Controls not yet assessed" }, { v: "due", l: "Controls due within 30 days (ConMon)" }, { v: "ots", l: "Other-than-satisfied controls (reassessment, A-5)" }, { v: "list", l: "Specific controls (list below)" }]} /></label>
+          </div>
+          <label className="f">Specific control IDs (when scope is “specific”)<input name="control_ids" placeholder="AC-2, AC-2(7), IA-2(1)" /></label>
+          <label className="f">Scope notes / rules of engagement<textarea name="scope" style={{ minHeight: 50 }} /></label>
+          <label className="f">Methodology<textarea name="methodology" style={{ minHeight: 50 }} defaultValue="Assessment per NIST SP 800-53A Rev. 5 using examine, interview and test methods." /></label>
+          <label className="chk"><input type="checkbox" name="independent" defaultChecked /> Assessor is independent of the system's development and operation</label>
+          <button className="pri">Create assessment plan</button>
+          {scas.length === 0 && <p className="small mut" style={{ marginTop: 8 }}>No SCA is assigned on this system yet. Assign one under Prepare → Roles.</p>}
+        </form>
+      )}
+      <TaskList systemId={sys.id} step="assess" back={back} canEdit={edit || can(["SCA", "AO", "AODR"])} />
+    </>
+  );
+}
