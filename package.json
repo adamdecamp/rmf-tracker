@@ -10,11 +10,13 @@
   "scripts": {
     "dev": "node scripts/next.mjs dev -p 3100",
     "build": "node scripts/next.mjs build",
-    "start": "node scripts/next.mjs start -p 3100",
+    "start": "node scripts/tls-front.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
     "package": "node scripts/package.mjs",
-    "seed:dev": "node --no-warnings scripts/seed-dev.mjs"
+    "seed:dev": "node --no-warnings scripts/seed-dev.mjs",
+    "dev:tls": "node scripts/tls-front.mjs --dev",
+    "pki:test": "node tests/pki/make-test-pki.mjs data/runtime/test-pki"
   },
   "dependencies": {
     "next": "16.4.6",

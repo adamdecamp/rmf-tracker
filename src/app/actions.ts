@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import {
-  audit, assertRole, createSession, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, createSession, userForCert, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -17,6 +17,7 @@ import { parseRaptorSnapshot, evaluateUser, controlEvidence } from "@/lib/raptor
 import { raptorEvidence } from "@/lib/raptor";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
+import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
 
@@ -880,5 +881,93 @@ export async function ztPoams(fd: FormData) {
     });
     audit(u, "Created POA&M items from ZT gaps", { system: id, details: { level, created: made } });
     return `${made} ZT POA&M item(s) created.`;
+  });
+}
+
+/* ---------- CAC / PIV ---------- */
+
+export async function certLoginAction() {
+  const p = await presentedCert();
+  const cfg = pkiConfig();
+  let dest = "/";
+  if (!cfg.enabled) dest = "/login?err=" + encodeURIComponent("CAC/PIV sign-in is not enabled.");
+  else if (!p) dest = "/login?err=" + encodeURIComponent("No certificate was presented. Insert your card, restart the browser if needed, and choose your authentication certificate when prompted.");
+  else if (!p.valid) {
+    audit(null, "CAC/PIV sign-in rejected", { details: { subject: p.id.subject, serial: p.id.serial, reason: p.error } });
+    dest = "/login?err=" + encodeURIComponent(p.error!);
+  } else {
+    const u = userForCert(p.id);
+    if (!u) {
+      audit(null, "CAC/PIV sign-in for unregistered certificate", { details: { subject: p.id.subject, edipi: p.id.edipi, upn: p.id.upn } });
+      dest = "/login?err=" + encodeURIComponent(`No account is linked to ${p.id.cn}${p.id.edipi ? ` (DoD ID ${p.id.edipi})` : ""}. Ask an administrator to create your account with this DoD ID or UPN.`);
+    } else if (!u.active) dest = "/login?err=" + encodeURIComponent("This account is disabled.");
+    else {
+      run("UPDATE users SET last_login_at = datetime('now'), failed_logins = 0, locked_until = NULL, cert_subject = ?, cert_fingerprint = ? WHERE id = ?", p.id.subject, p.id.fingerprint, u.id);
+      await createSession(u.id);
+      audit(u, "Login (CAC/PIV)", { details: { subject: p.id.subject, issuer: p.id.issuer, serial: p.id.serial } });
+    }
+  }
+  redirect(dest);
+}
+
+export async function bindMyCert(fd: FormData) {
+  await handle(fd, async (u) => {
+    const p = await presentedCert();
+    if (!p) throw new Error("No certificate was presented on this connection.");
+    if (!p.valid) throw new Error(p.error);
+    if (!p.id.edipi && !p.id.upn) throw new Error("This certificate has no DoD ID (EDIPI) or UPN to link.");
+    const other = userForCert(p.id);
+    if (other && other.id !== u.id) throw new Error("That certificate is already linked to another account.");
+    run("UPDATE users SET cert_edipi = ?, cert_upn = ?, cert_subject = ?, cert_fingerprint = ?, cert_bound_at = datetime('now') WHERE id = ?", p.id.edipi, p.id.upn, p.id.subject, p.id.fingerprint, u.id);
+    audit(u, "Linked CAC/PIV to account", { details: { subject: p.id.subject, edipi: p.id.edipi, upn: p.id.upn } });
+    return "Your CAC/PIV is linked. You can now sign in with it.";
+  });
+}
+
+export async function setUserCertIds(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const id = n(fd, "user_id"), edipi = s(fd, "cert_edipi") || null, upn = s(fd, "cert_upn").toLowerCase() || null;
+    if (edipi && !/^\d{10}$/.test(edipi)) throw new Error("A DoD ID (EDIPI) is 10 digits.");
+    if (upn && !/^[^\s@]+@[^\s@]+$/.test(upn)) throw new Error("UPN must look like 1234567890@mil or name@agency.gov.");
+    if (edipi && get("SELECT 1 AS x FROM users WHERE cert_edipi = ? AND id <> ?", edipi, id)) throw new Error("That DoD ID is already linked to another account.");
+    if (upn && get("SELECT 1 AS x FROM users WHERE cert_upn = ? COLLATE NOCASE AND id <> ?", upn, id)) throw new Error("That UPN is already linked to another account.");
+    run("UPDATE users SET cert_edipi = ?, cert_upn = ?, cert_bound_at = CASE WHEN ? IS NULL AND ? IS NULL THEN NULL ELSE datetime('now') END, cert_subject = CASE WHEN ? IS NULL AND ? IS NULL THEN NULL ELSE cert_subject END WHERE id = ?", edipi, upn, edipi, upn, edipi, upn, id);
+    audit(a, "Set CAC/PIV identifiers", { entity: "user", id, details: { edipi, upn } });
+  });
+}
+
+export async function savePkiSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const on = s(fd, "cert_login") === "on", req = !!fd.get("cert_required"), rev = s(fd, "cert_revocation") === "off" ? "off" : "require";
+    if (on && transport() === "none") throw new Error("No certificate transport is configured. Start the app with the TLS front (RMF_TLS_CERT/RMF_TLS_KEY) or set RMF_CLIENT_CERT_HEADER behind a TLS proxy. See README → CAC/PIV.");
+    if (on && !trustStore().cas.length) throw new Error("Import the DoD (or agency) root and intermediate CA certificates first.");
+    setSetting("cert_login", on ? "on" : "off");
+    setSetting("cert_required", req ? "1" : "0");
+    setSetting("cert_revocation", rev);
+    setSetting("crl_urls", s(fd, "crl_urls"));
+    audit(a, "Updated CAC/PIV settings", { details: { enabled: on, required: req, revocation: rev } });
+    return "CAC/PIV settings saved.";
+  });
+}
+
+export async function pkiFiles(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op");
+    if (op === "remove-ca") { removeTrust(s(fd, "fingerprint")); audit(a, "Removed trusted CA", { details: { fingerprint: s(fd, "fingerprint") } }); return "CA removed."; }
+    if (op === "refresh-crls") { const r = await refreshCrls(); audit(a, "Refreshed CRLs", { details: r }); return r.join("; ") || "No CRL distribution points found."; }
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose a file.");
+    const notes: string[] = [];
+    for (const f of files) {
+      if (f.size > 50 * 1024 * 1024) throw new Error(`${f.name} is larger than 50 MB.`);
+      const buf = Buffer.from(await f.arrayBuffer());
+      if (op === "ca") { const r = importTrust(f.name, buf); notes.push(`${f.name}: ${r.imported} CA certificate(s)${r.skipped ? `, ${r.skipped} non-CA skipped` : ""}`); }
+      else { const r = importCrl(f.name, buf); notes.push(`${r.file}: ${r.revoked} revoked, next update ${r.nextUpdate?.toISOString().slice(0, 10) ?? "n/a"}`); }
+    }
+    audit(a, op === "ca" ? "Imported trusted CAs" : "Imported CRLs", { details: notes });
+    return notes.join("; ");
   });
 }

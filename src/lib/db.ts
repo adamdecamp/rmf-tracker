@@ -352,7 +352,18 @@ function open(): DatabaseSync {
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
   db.prepare("INSERT OR IGNORE INTO settings(key, value) VALUES ('schema_version', ?)").run(String(SCHEMA_VERSION));
+  migrate(db);
   return db;
+}
+
+/** Additive migrations for databases created by earlier versions. Each step is idempotent. */
+function migrate(db: DatabaseSync) {
+  const cols = (t: string) => new Set((db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => c.name));
+  const add = (t: string, defs: Record<string, string>) => { const have = cols(t); for (const [c, d] of Object.entries(defs)) if (!have.has(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${d}`); };
+  // v2: CAC/PIV certificate binding
+  add("users", { cert_edipi: "TEXT", cert_upn: "TEXT", cert_subject: "TEXT", cert_fingerprint: "TEXT", cert_bound_at: "TEXT" });
+  db.exec("CREATE INDEX IF NOT EXISTS users_edipi ON users(cert_edipi); CREATE INDEX IF NOT EXISTS users_upn ON users(cert_upn COLLATE NOCASE);");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("2", 2);
 }
 
 export function db(): DatabaseSync {

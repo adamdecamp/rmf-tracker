@@ -1,13 +1,13 @@
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { createUser, updateUser } from "@/app/actions";
+import { createUser, updateUser, setUserCertIds } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
 export default async function Users({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const me = await requireAdminPage();
   const sp = await searchParams;
   const back = "/admin/users";
-  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null }>(
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null }>(
     "SELECT u.*, (SELECT group_concat(r.role || '@' || s.name, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles FROM users u ORDER BY u.display_name");
   const now = new Date().toISOString();
   return (
@@ -16,12 +16,17 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
       <Flash sp={sp} />
       <div className="card tight">
         <table>
-          <thead><tr><th>User</th><th>Status</th><th>System roles</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+          <thead><tr><th>User</th><th>Status</th><th>System roles · CAC/PIV identity</th><th>Last sign-in</th><th>Actions</th></tr></thead>
           <tbody>{users.map((u) => (
             <tr key={u.id}>
               <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div></td>
               <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!!u.is_admin && <> <Chip v="Admin" tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}</td>
-              <td className="small">{u.roles ?? <span className="mut">None</span>}</td>
+              <td className="small">{u.roles ?? <span className="mut">None</span>}
+                <form action={setUserCertIds} className="actions" style={{ marginTop: 6 }} title={u.cert_subject ?? "CAC/PIV identifiers"}><Back to={back} /><Hidden name="user_id" value={u.id} />
+                  <input name="cert_edipi" defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
+                  <input name="cert_upn" defaultValue={u.cert_upn ?? ""} placeholder="PIV UPN" style={{ width: 160 }} />
+                  <button className="sm">Save</button></form>
+              </td>
               <td className="small">{fmtDate(u.last_login_at)}</td>
               <td>
                 {u.id !== me.id && (

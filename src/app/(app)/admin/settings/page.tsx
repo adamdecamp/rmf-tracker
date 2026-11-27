@@ -5,6 +5,7 @@ import { catalogMetas } from "@/lib/catalog";
 import { ztData, ztSourceIsOverride } from "@/lib/zt";
 import { saveSettings, importCatalog, updateCatalogOnline, installZt } from "@/app/actions";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { PkiSettings } from "@/components/PkiSettings";
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAdminPage();
@@ -32,6 +33,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </fieldset>
         <button className="pri">Save settings</button>
       </form>
+
+      <PkiSettings back={back} />
 
       <div className="card">
         <h2>NIST SP 800-53 catalogs</h2>

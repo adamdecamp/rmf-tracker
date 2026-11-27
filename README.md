@@ -63,14 +63,32 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 | --- | --- | --- |
 | `PORT` / `HOSTNAME` | `3100` / `0.0.0.0` | Listen address |
 | `RMF_DATA_DIR` | `./data/runtime` | Database and uploaded artifacts; back this up |
-| `RMF_SECURE_COOKIES` | unset | Set to `1` when served over HTTPS |
+| `RMF_SECURE_COOKIES` | unset | Set to `1` when served over HTTPS by a proxy (automatic with the built-in TLS front) |
+| `RMF_TLS_CERT` / `RMF_TLS_KEY` or `RMF_TLS_PFX` | unset | Enables the built-in HTTPS front with CAC/PIV |
+| `RMF_CLIENT_CERT_HEADER` | unset | Header carrying the client certificate from a trusted reverse proxy |
+| `RMF_CRL_DIR` | `data/runtime/pki/crls` | CRL drop folder |
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
 **Network modes.** *Air-gapped* (the default): the server never opens an outbound connection, and catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## CAC / PIV sign-in
+
+Users sign in with a DoD CAC or federal PIV card. The app matches the card to an account by DoD ID (EDIPI, from the certificate CN `LAST.FIRST.MI.1234567890`) or by PIV UPN (`1234567890@mil`, `name@agency.gov`).
+
+1. **Serve over HTTPS with client certificates.** Either:
+   - *Built-in TLS front* (simplest; good for air-gapped servers): set `RMF_TLS_CERT` and `RMF_TLS_KEY` (PEM), or `RMF_TLS_PFX` and `RMF_TLS_PFX_PASSPHRASE`, then run `start.cmd` / `pnpm start`. The front asks the browser for a certificate, removes any client-supplied certificate headers, and forwards the certificate to the app with an HMAC signature using a key generated at startup.
+   - *Your reverse proxy* (IIS ARR, nginx, F5): require client certificates at the proxy, forward the certificate in a header, and set `RMF_CLIENT_CERT_HEADER` to that header name. IIS ARR sends `X-ARR-ClientCert` (base64 DER); with nginx use `proxy_set_header X-SSL-Client-Cert $ssl_client_escaped_cert;`. **Bind the app to 127.0.0.1** so only the proxy can reach it, because the app trusts that header.
+2. **Import trust anchors** under Settings & data → CAC/PIV: the DoD PKI CA bundle (`.p7b` from DoD Cyber Exchange PKE) or your agency's Federal PKI bundle. Only imported CAs are trusted; the operating-system store is not used.
+3. **Load CRLs.** Upload them, have a scheduled job copy them into `data/runtime/pki/crls` (or `RMF_CRL_DIR`), or in connected mode download them from the distribution points named in the certificates. By default the user certificate's CRL must be present and current or sign-in fails closed; CA certificates are also checked when their issuer's CRL is loaded.
+4. **Link accounts.** Admins enter each user's DoD ID or UPN (Users page), or users link their own card from the Account page after a password sign-in.
+5. **Turn it on**, and optionally **require** it for all non-administrator accounts (IA-2(12)). Administrators keep an audited password break-glass.
+
+Certificates must chain to an imported root, be within their validity period, and carry client-authentication or smart-card-logon key usage, so the card's email-signing certificate is refused. For local trials, `pnpm pki:test` generates a throwaway test PKI under `data/runtime/test-pki`.
+
 ## Security notes
 
+- CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
 - Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; 8-hour sessions with hashed tokens in HTTP-only cookies; AC-8 banner at sign-in.
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
 - Every change, export, download and sign-in is written to the audit log.
@@ -80,7 +98,7 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
-- There is no SSO, CAC/PIV or LDAP sign-in yet; accounts are local.
+- No SAML/OIDC single sign-on or LDAP directory sync yet; accounts are created locally (CAC/PIV is supported). OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).

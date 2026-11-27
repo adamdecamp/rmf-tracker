@@ -82,6 +82,8 @@ export function login(username: string, password: string): { user?: User; error?
   const generic = "Invalid username or password.";
   if (!u) { verifyPassword(password, hashPassword("timing-equalizer")); return { error: generic }; }
   if (!u.active) return { error: "This account is disabled." };
+  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
+    return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
   if (u.locked_until && u.locked_until > new Date().toISOString()) return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` };
   if (!verifyPassword(password, u.password_hash)) {
     const n = u.failed_logins + 1;
@@ -90,6 +92,14 @@ export function login(username: string, password: string): { user?: User; error?
   }
   run("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = datetime('now') WHERE id = ?", u.id);
   return { user: u };
+}
+
+/** Find the account bound to a CAC/PIV identity: EDIPI first, then UPN. */
+export function userForCert(id: { edipi: string | null; upn: string | null }) {
+  type Row = User & { failed_logins: number; locked_until: string | null };
+  if (id.edipi) { const u = get<Row>("SELECT * FROM users WHERE cert_edipi = ?", id.edipi); if (u) return u; }
+  if (id.upn) { const u = get<Row>("SELECT * FROM users WHERE cert_upn = ? COLLATE NOCASE", id.upn); if (u) return u; }
+  return undefined;
 }
 
 /* ---------- Per-system role authorization ---------- */
