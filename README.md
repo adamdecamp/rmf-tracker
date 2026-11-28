@@ -57,6 +57,13 @@ Column titles and value rules follow the eMASS REST API specification and publis
 
 Informational plugins are not stored, and policy compliance (audit file) results are counted but not imported; use STIG checklists for configuration compliance.
 
+**Hardware and software inventory.** A system's **Inventory** tab holds the hardware and software baselines (CM-8): manufacturer or vendor, model, serial number, OS or version, IP, location, approval status and date, license, public-facing, virtual and critical flags, and vendor end-of-support and extended-support dates (SA-22). Components come from manual entry, a CSV of an existing hardware or software list, or STIG and ACAS imports.
+- Each component is Supported, Ending soon (within a year), Unsupported, or Exception (past end of support but covered by extended support or a recorded waiver, risk acceptance or contract).
+- A built-in reference table gives end-of-support dates for common Windows, SQL Server, Exchange, Office, RHEL and CentOS releases. It fills blank dates only; record the vendor's or your contract's date where they differ. The table lists vendor support only, not paid extensions such as ESU or ELS.
+- Hosts in current ACAS/Nessus scans that are missing from the inventory are listed and can be added as hardware with their OS. Nessus unsupported-software (SEoL) plugins are shown against the host.
+- One SA-22 POA&M item per unsupported product. CM-8 (every scanned host inventoried) and SA-22 (nothing unsupported without an exception, no SEoL plugins) can be recorded as an assessment.
+- Hardware and software baseline CSV exports use column names that follow the eMASS API hardware and software baseline fields (API v3.22), and re-import unchanged.
+
 **PPSM registry** (DoDI 8551.01). A system's **PPSM** tab records each port, protocol and service: port or range, protocol, service, direction, the boundary it crosses, the remote end, the hosts it applies to, purpose, data type, classification, the PPSM Category Assurance List (CAL) color at that boundary, and a registration number. Entries can be added by hand or imported from a CSV of an existing PPSM spreadsheet, where a cell like "80, 443" or "TCP/UDP" becomes one entry each. Cleartext services such as Telnet, FTP and HTTP are flagged.
 - The registry is compared with the ports every plugin reported on in each host's current ACAS/Nessus scan, and lists those listening but not registered. These can be added as **Pending review** entries for the ISSO to justify, or the service can be disabled.
 - CM-7 is suggested Satisfied when every listening port is registered, nothing in use is CAL Red, and nothing is pending. It can be recorded as an assessment.

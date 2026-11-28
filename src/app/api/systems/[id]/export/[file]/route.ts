@@ -6,6 +6,7 @@ import type { System } from "@/lib/systems";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { currentVulns, dueDate, SEVERITY_NAME } from "@/lib/scan";
 import { ppsmPicture, PPS_CSV_HEAD, ppsCsvRow } from "@/lib/ppsm";
+import { components, HW_HEAD, SW_HEAD, hwRow, swRow } from "@/lib/inventory";
 
 const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
 function stigCsv(s: System) {
@@ -47,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!s || !canView(u, s.id)) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const mode = (["standard", "strict", "threshold"].includes(q.get("mode") ?? "") ? q.get("mode") : "standard") as ZtMode;
-  const body = file === "controls.csv" ? controlsCsv(s) : file === "poam.csv" ? poamCsv(s) : file === "stigs.csv" ? stigCsv(s) : file === "scans.csv" ? scanCsv(s) : file === "ppsm.csv" ? ppsmCsv(s) : file === "zt.csv" ? ztCsv(s, mode, Number(q.get("t")) || 80) : null;
+  const body = file === "controls.csv" ? controlsCsv(s) : file === "poam.csv" ? poamCsv(s) : file === "stigs.csv" ? stigCsv(s) : file === "scans.csv" ? scanCsv(s) : file === "ppsm.csv" ? ppsmCsv(s) : file === "hardware.csv" ? csv([HW_HEAD, ...components(s.id).filter((c) => c.kind === "Hardware").map(hwRow)]) : file === "software.csv" ? csv([SW_HEAD, ...components(s.id).filter((c) => c.kind === "Software").map(swRow)]) : file === "zt.csv" ? ztCsv(s, mode, Number(q.get("t")) || 80) : null;
   if (body == null) return new Response("Not found", { status: 404 });
   audit(u, `Exported ${file}`, { system: s.id });
   const name = `${(s.acronym || s.name).replace(/[^A-Za-z0-9._-]+/g, "_")}_${file}`;

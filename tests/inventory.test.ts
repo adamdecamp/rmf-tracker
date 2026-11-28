@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { eolLookup, eolStatus, isSeolPlugin, componentMatches, unmanagedHosts, inventoryControlResults, inventoryFromRows, isoDate, hwRow, swRow, HW_HEAD, SW_HEAD, type Component, type HostRef } from "../src/lib/inventory-core.ts";
+
+let nextId = 1;
+const comp = (o: Partial<Component>): Component => ({
+  id: nextId++, name: "web01", kind: "Hardware", vendor: "", version: "", location: "", ip_or_fqdn: "", notes: "", component_type: "", model: "", serial: "", os: "",
+  approval_status: "", approval_date: null, eol_date: null, extended_eol_date: null, eol_source: "", support_note: "", software_type: "", license: "",
+  public_facing: 0, virtual_asset: 0, critical_asset: 0, source: "Manual", ...o,
+});
+const host = (o: Partial<HostRef>): HostRef => ({ key: "web01.example.test", ip: "10.0.0.5", fqdn: "web01.example.test", netbios: "", name: "10.0.0.5", os: "", component_id: null, ...o });
+const today = "2026-11-27";
+
+test("end-of-support reference lookup", () => {
+  const at = (os: string) => eolLookup({ os, vendor: "", name: "", version: "" });
+  assert.equal(at("Microsoft Windows Server 2012 R2 Standard")?.product, "Windows Server 2012 R2");
+  assert.equal(at("Microsoft Windows Server 2012 Datacenter")?.product, "Windows Server 2012");
+  assert.equal(at("Microsoft Windows Server 2022 Standard")?.eol, "2031-10-14");
+  assert.equal(at("Red Hat Enterprise Linux Server release 7.9 (Maipo)")?.product, "RHEL 7");
+  assert.equal(at("Red Hat Enterprise Linux 9.4")?.product, "RHEL 9");
+  assert.equal(at("Microsoft Windows 10 Enterprise 22H2")?.eol, "2025-10-14");
+  assert.equal(at("Microsoft Windows 10 Enterprise LTSC 2021"), null, "LTSC has its own dates");
+  assert.equal(at("Cisco IOS 15.2"), null);
+  assert.equal(eolLookup({ os: "", vendor: "Microsoft", name: "SQL Server 2016", version: "SP3" })?.eol, "2026-07-14");
+});
+
+test("end-of-support status", () => {
+  assert.equal(eolStatus(comp({}), today), "Unknown");
+  assert.equal(eolStatus(comp({ eol_date: "2023-10-10" }), today), "Unsupported");
+  assert.equal(eolStatus(comp({ eol_date: "2023-10-10", extended_eol_date: "2026-10-13" }), today), "Unsupported", "expired extension");
+  assert.equal(eolStatus(comp({ eol_date: "2023-10-10", extended_eol_date: "2027-10-12" }), today), "Exception");
+  assert.equal(eolStatus(comp({ eol_date: "2023-10-10", support_note: "AO risk acceptance 2026-01" }), today), "Exception");
+  assert.equal(eolStatus(comp({ eol_date: "2027-01-12" }), today), "Ending soon");
+  assert.equal(eolStatus(comp({ eol_date: "2031-10-14" }), today), "Supported");
+  assert.ok(isSeolPlugin("Microsoft Windows Server 2012 SEoL"));
+  assert.ok(isSeolPlugin("Unsupported Windows OS (remote)"));
+  assert.ok(isSeolPlugin("Apache Tomcat End of Life"));
+  assert.ok(!isSeolPlugin("SMB Signing not required"));
+});
+
+test("matching components to scanned hosts", () => {
+  assert.ok(componentMatches(comp({ name: "web01" }), host({})), "short name vs FQDN");
+  assert.ok(componentMatches(comp({ name: "x", ip_or_fqdn: "10.0.0.5" }), host({})));
+  assert.ok(componentMatches(comp({ name: "WEB01.example.test" }), host({})));
+  assert.ok(!componentMatches(comp({ name: "web011" }), host({})));
+  const c = comp({ name: "renamed" });
+  assert.ok(componentMatches(c, host({ component_id: c.id })), "linked at import");
+  const sw = comp({ name: "web01", kind: "Software" });
+  assert.deepEqual(unmanagedHosts([sw], [host({})]).length, 1, "software does not count as the host");
+});
+
+test("CM-8 and SA-22 results", () => {
+  const comps = [comp({ name: "web01", os: "Windows Server 2012 R2", eol_date: "2023-10-10" }), comp({ name: "db01", eol_date: "2031-10-14" }), comp({ name: "Office", kind: "Software", eol_date: "2025-10-14", support_note: "Waiver W-12" })];
+  const hosts = [host({}), host({ key: "db01.example.test", fqdn: "db01.example.test", ip: "10.0.0.6" }), host({ key: "app01.example.test", fqdn: "app01.example.test", ip: "10.0.0.7" })];
+  const [cm8, sa22] = inventoryControlResults({ comps, hosts, seol: [{ host: "web01.example.test", plugin: "990200 Microsoft Windows Server 2012 SEoL" }], today });
+  assert.equal(cm8.result, "Other Than Satisfied");
+  assert.match(cm8.finding, /not in the inventory \(1\): app01\.example\.test/);
+  assert.match(cm8.evidence, /2 of 3 host/);
+  assert.equal(sa22.result, "Other Than Satisfied");
+  assert.equal(sa22.severity, "High");
+  assert.match(sa22.finding, /no exception recorded \(1\):\nweb01 \(end of support 2023-10-10\)/);
+  assert.match(sa22.finding, /SEoL/);
+  assert.match(sa22.evidence, /1 past end of support with extended support or a documented exception/);
+
+  const good = inventoryControlResults({ comps: [comp({ name: "web01", eol_date: "2031-01-01" })], hosts: [host({})], seol: [], today });
+  assert.deepEqual(good.map((r) => r.result), ["Satisfied", "Satisfied"]);
+  assert.equal(inventoryControlResults({ comps: [], hosts: [], seol: [], today })[0].finding, "The inventory is empty.");
+});
+
+test("CSV import: hardware and software lists, dates, flags, errors, round trip", () => {
+  const hw = inventoryFromRows([
+    ["Asset Name", "Component Type", "IP Address", "Manufacturer", "Model Number", "Serial Number", "OS/IOS/FW Version", "Public Facing", "Virtual Asset", "End of Support Date"],
+    ["web01", "Server", "10.0.0.5", "Dell", "R750", "SN1", "Windows Server 2022", "Yes", "no", "10/14/2031"],
+    ["", "Server", "", "", "", "", "", "", "", ""],
+    ["fw01", "Firewall", "", "Palo Alto", "PA-3220", "", "PAN-OS 10.2", "", "", "not a date"],
+  ]);
+  assert.equal(hw.comps.length, 1);
+  assert.deepEqual([hw.comps[0].kind, hw.comps[0].os, hw.comps[0].public_facing, hw.comps[0].virtual_asset, hw.comps[0].eol_date, hw.comps[0].eol_source], ["Hardware", "Windows Server 2022", 1, 0, "2031-10-14", "Imported"]);
+  assert.match(hw.errors[0], /Row 3: no name/);
+  assert.match(hw.errors[1], /Row 4: "not a date"/);
+
+  const sw = inventoryFromRows([
+    ["Software Vendor", "Software Name", "Version", "Software Type", "Approval Status", "End of Life/Support Date", "Extended End of Life/Support Date"],
+    ["Microsoft", "SQL Server 2016", "13.0", "Database", "Approved - Component list", "2026-07-14", "2029-07-10"],
+  ]);
+  assert.deepEqual([sw.comps[0].kind, sw.comps[0].vendor, sw.comps[0].software_type, sw.comps[0].eol_date, sw.comps[0].extended_eol_date], ["Software", "Microsoft", "Database", "2026-07-14", "2029-07-10"]);
+  assert.match(inventoryFromRows([["Notes"], ["x"]]).errors[0], /Asset Name/);
+
+  const c1 = comp({ name: "web01", component_type: "Server", ip_or_fqdn: "10.0.0.5", vendor: "Dell", model: "R750", serial: "SN1", os: "Windows Server 2022", public_facing: 1, eol_date: "2031-10-14", support_note: "", notes: "n" });
+  const back = inventoryFromRows([HW_HEAD, hwRow(c1).map(String)]).comps[0];
+  for (const k of ["name", "component_type", "ip_or_fqdn", "vendor", "model", "serial", "os", "public_facing", "eol_date", "notes"] as const) assert.equal(back[k], c1[k], `hardware ${k} round trips`);
+  const c2 = comp({ kind: "Software", vendor: "Microsoft", name: "SQL Server 2016", version: "13.0", software_type: "Database", eol_date: "2026-07-14", extended_eol_date: "2029-07-10", license: "EA-1", support_note: "ESU purchased" });
+  const back2 = inventoryFromRows([SW_HEAD, swRow(c2).map(String)]).comps[0];
+  for (const k of ["kind", "vendor", "name", "version", "software_type", "eol_date", "extended_eol_date", "license", "support_note"] as const) assert.equal(back2[k], c2[k], `software ${k} round trips`);
+  assert.equal(isoDate("2026-07-14T00:00:00Z"), "2026-07-14");
+  assert.equal(isoDate(""), null);
+});

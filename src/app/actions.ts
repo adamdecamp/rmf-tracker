@@ -20,6 +20,7 @@ import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
 import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
 import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
+import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -334,6 +335,7 @@ export async function deleteComponent(fd: FormData) {
     const id = sysId(fd); editor(u, id);
     run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
     audit(u, "Deleted component", { system: id, id: n(fd, "id") });
+    return "Component deleted.";
   });
 }
 
@@ -1328,5 +1330,163 @@ export async function ppsmToAssessment(fd: FormData) {
     });
     audit(u, "Recorded PPSM results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("PPSM results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Hardware / software inventory (CM-8, SA-22) ---------- */
+
+const INV_FIELDS = ["name", "kind", "vendor", "version", "location", "ip_or_fqdn", "notes", "component_type", "model", "serial", "os", "approval_status", "approval_date", "eol_date", "extended_eol_date", "eol_source", "support_note", "software_type", "license", "public_facing", "virtual_asset", "critical_asset", "source"] as const;
+
+function insertComponent(systemId: number, c: ComponentDraft) {
+  return Number(run(`INSERT INTO components(system_id, ${INV_FIELDS.join(", ")}, updated_at) VALUES (?, ${INV_FIELDS.map(() => "?").join(",")}, datetime('now'))`,
+    systemId, ...INV_FIELDS.map((k) => c[k])).lastInsertRowid);
+}
+
+function componentFromForm(fd: FormData, prev?: Component): ComponentDraft {
+  const name = s(fd, "name").slice(0, 300);
+  if (!name) throw new Error("Give the component a name.");
+  const kind = (INV_KINDS as readonly string[]).includes(s(fd, "kind")) ? s(fd, "kind") : "Hardware";
+  const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${k.replace(/_/g, " ")}: enter a date.`); } };
+  const eol = date("eol_date");
+  const ext = date("extended_eol_date");
+  if (eol && ext && ext < eol) throw new Error("Extended support must end after the end-of-support date.");
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  return {
+    name, kind, vendor: t("vendor", 200), version: t("version", 100), location: t("location"), ip_or_fqdn: t("ip_or_fqdn"), notes: t("notes", 4000),
+    component_type: kind === "Hardware" ? t("component_type", 100) : "", model: t("model", 200), serial: t("serial", 200), os: kind === "Hardware" ? t("os") : "",
+    approval_status: t("approval_status", 100), approval_date: date("approval_date"), eol_date: eol, extended_eol_date: ext,
+    eol_source: eol ? (prev && prev.eol_date === eol ? prev.eol_source : "Entered") : "", support_note: t("support_note", 2000),
+    software_type: kind === "Software" ? t("software_type", 100) : "", license: t("license"),
+    public_facing: fd.get("public_facing") ? 1 : 0, virtual_asset: fd.get("virtual_asset") ? 1 : 0, critical_asset: fd.get("critical_asset") ? 1 : 0,
+    source: prev?.source ?? "Manual",
+  };
+}
+
+export async function saveInventoryItem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the inventory");
+    const cid = n(fd, "component_id");
+    const prev = cid ? get<Component>("SELECT * FROM components WHERE id = ? AND system_id = ?", cid, id) : undefined;
+    if (cid && !prev) throw new Error("Component not found.");
+    const c = componentFromForm(fd, prev);
+    if (prev) {
+      run(`UPDATE components SET ${INV_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...INV_FIELDS.map((k) => c[k]), prev.id);
+      audit(u, "Updated component", { system: id, entity: "component", id: prev.id, details: { name: c.name, eol_date: c.eol_date } });
+      return withParam(`/systems/${id}/inventory`, "ok", `${c.name} saved.`);
+    }
+    const nid = insertComponent(id, c);
+    startTask(id, "P-10", u.id);
+    audit(u, "Added component", { system: id, entity: "component", id: nid, details: { name: c.name, kind: c.kind } });
+    return `${c.name} added.`;
+  });
+}
+
+export async function importInventoryCsv(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "import an inventory");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
+    if (!/\.(csv|txt|tsv)$/i.test(f.name)) throw new Error("Save the spreadsheet as CSV first.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+    const { comps, errors } = inventoryFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    if (!comps.length) throw new Error(errors[0] ?? "No components found.");
+    // A row matching an existing component (hardware by name; software by vendor, name and version) is skipped, so re-importing is safe.
+    const key = (c: Pick<Component, "kind" | "name" | "version" | "vendor">) => `${c.kind}|${c.name.toLowerCase()}|${c.kind === "Software" ? `${c.vendor.toLowerCase()}|${c.version.toLowerCase()}` : ""}`;
+    let added = 0, skipped = 0;
+    tx(() => {
+      const have = new Set(all<Component>("SELECT * FROM components WHERE system_id = ?", id).map(key));
+      for (const c of comps) { if (have.has(key(c))) { skipped++; continue; } have.add(key(c)); insertComponent(id, c); added++; }
+    });
+    startTask(id, "P-10", u.id);
+    audit(u, "Imported inventory", { system: id, entity: "component", details: { file: f.name, added, skipped, errors: errors.slice(0, 20) } });
+    return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+  });
+}
+
+/** Add scanned hosts that are not in the inventory as Hardware, with OS and reference end-of-support date. */
+export async function inventoryFromScans(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the inventory");
+    const { unmanaged } = inventoryPicture(id);
+    if (!unmanaged.length) throw new Error("Every scanned host is already in the inventory.");
+    const ids = tx(() => unmanaged.map((h) => {
+      const ref = h.os ? eolLookup({ os: h.os, vendor: "", name: "", version: "" }) : null;
+      const cid = insertComponent(id, {
+        name: h.fqdn || h.netbios || h.name || h.ip, kind: "Hardware", vendor: "", version: "", location: "", ip_or_fqdn: h.fqdn && h.ip ? h.ip : h.fqdn || h.ip, notes: "Added from ACAS/Nessus scan results.",
+        component_type: "", model: "", serial: "", os: h.os.slice(0, 300), approval_status: "", approval_date: null, eol_date: ref?.eol ?? null, extended_eol_date: null,
+        eol_source: ref ? `Built-in reference (${ref.product})` : "", support_note: "", software_type: "", license: "", public_facing: 0, virtual_asset: 0, critical_asset: 0, source: "ACAS scan",
+      });
+      run("UPDATE scan_hosts SET component_id = ? WHERE system_id = ? AND host_key = ? AND component_id IS NULL", cid, id, h.key);
+      return cid;
+    }));
+    startTask(id, "P-10", u.id);
+    audit(u, "Added scanned hosts to inventory", { system: id, entity: "component", details: { ids, hosts: unmanaged.map((h) => h.key) } });
+    return `${ids.length} host(s) added to the inventory as Hardware. Fill in manufacturer, model, serial number and location.`;
+  });
+}
+
+/** Fill blank end-of-support dates from the built-in reference table. Dates already entered are never changed. */
+export async function applyEolReference(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the inventory");
+    const { suggest } = inventoryPicture(id);
+    if (!suggest.size) throw new Error("No components without a date match the reference table.");
+    tx(() => { for (const [cid, r] of suggest) run("UPDATE components SET eol_date = ?, eol_source = ?, updated_at = datetime('now') WHERE id = ? AND eol_date IS NULL", r.eol, `Built-in reference (${r.product})`, cid); });
+    audit(u, "Applied end-of-support reference dates", { system: id, entity: "component", details: Object.fromEntries([...suggest].map(([k, v]) => [k, `${v.product} ${v.eol}`])) });
+    return `End-of-support dates filled for ${suggest.size} component(s) from the built-in reference (as of ${EOL_REF_AS_OF}). Check them against vendor notices.`;
+  });
+}
+
+const INV_SOURCE = "Inventory (end of support)";
+
+/** One POA&M item per unsupported product, mapped to SA-22. */
+export async function inventoryPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const { comps, status } = inventoryPicture(id);
+    const groups = new Map<string, Component[]>();
+    for (const c of comps) if (status.get(c.id) === "Unsupported") {
+      const product = (c.kind === "Hardware" ? c.os || `${c.vendor} ${c.model}` : `${c.vendor} ${c.name} ${c.version}`).trim() || c.name;
+      groups.set(product, [...(groups.get(product) ?? []), c]);
+    }
+    if (!groups.size) throw new Error("No components are past end of support without an exception.");
+    const rev = revFor(id);
+    const due = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const [product, list] of groups) {
+        const weak = `Unsupported component: ${product}`.slice(0, 300);
+        const desc = [`Source: ${INV_SOURCE}`, `End of vendor support: ${list[0].eol_date}`, `Affected components (${list.length}): ${list.map((c) => c.name).join(", ")}`].join("\n");
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness = ? AND status IN ('Open','Ongoing')", id, INV_SOURCE, weak);
+        if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
+          id, withRev(rev, "sa-22"), weak, desc, INV_SOURCE, "High", due, "Upgrade or replace with a supported version, or obtain extended vendor support and record it on the component.");
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items for unsupported components", { system: id, details: { created: made, updated } });
+    return `${made} POA&M item(s) created, ${updated} refreshed (one per unsupported product, mapped to SA-22, due in 90 days; adjust the date to your migration plan).`;
+  });
+}
+
+export async function inventoryToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record inventory results as an assessment");
+    const rev = revFor(id);
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const rows = inventoryResults(id).map((r) => ({ ...r, cid: withRev(rev, r.control) })).filter((r) => selected.has(r.cid));
+    if (!rows.length) throw new Error("Nothing to assess, or CM-8 and SA-22 are not selected for this system.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Inventory review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "System hardware and software inventory, compared with hosts in current ACAS/Nessus scans; vendor end-of-support dates.",
+        "Automated review. CM-8: the inventory is not empty and contains every host seen in current scans. SA-22: no component is past vendor end of support without extended support or a documented exception, and no scan reports unsupported software.",
+        JSON.stringify(rows.map((r) => r.cid))).lastInsertRowid);
+      for (const r of rows) run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, r.cid, "", r.result, "Examine, Test", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded inventory results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Inventory results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }

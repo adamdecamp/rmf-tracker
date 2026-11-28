@@ -451,7 +451,15 @@ CREATE TABLE IF NOT EXISTS components (
   version TEXT NOT NULL DEFAULT '',
   location TEXT NOT NULL DEFAULT '',
   ip_or_fqdn TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT ''
+  notes TEXT NOT NULL DEFAULT '',
+  -- Hardware/software baseline (CM-8) and end of support (SA-22)
+  component_type TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', serial TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+  approval_status TEXT NOT NULL DEFAULT '', approval_date TEXT,
+  eol_date TEXT, extended_eol_date TEXT, eol_source TEXT NOT NULL DEFAULT '', support_note TEXT NOT NULL DEFAULT '',
+  software_type TEXT NOT NULL DEFAULT '', license TEXT NOT NULL DEFAULT '',
+  public_facing INTEGER NOT NULL DEFAULT 0, virtual_asset INTEGER NOT NULL DEFAULT 0, critical_asset INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'Manual',
+  updated_at TEXT
 );
 `;
 
@@ -479,6 +487,14 @@ function migrate(db: DatabaseSync) {
   // v3: ports seen per scanned host, for the PPSM registry check
   add("scan_hosts", { ports: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("3", 3);
+  // v4: hardware/software baseline fields and end of support
+  add("components", {
+    component_type: "TEXT NOT NULL DEFAULT ''", model: "TEXT NOT NULL DEFAULT ''", serial: "TEXT NOT NULL DEFAULT ''", os: "TEXT NOT NULL DEFAULT ''",
+    approval_status: "TEXT NOT NULL DEFAULT ''", approval_date: "TEXT", eol_date: "TEXT", extended_eol_date: "TEXT", eol_source: "TEXT NOT NULL DEFAULT ''", support_note: "TEXT NOT NULL DEFAULT ''",
+    software_type: "TEXT NOT NULL DEFAULT ''", license: "TEXT NOT NULL DEFAULT ''", public_facing: "INTEGER NOT NULL DEFAULT 0", virtual_asset: "INTEGER NOT NULL DEFAULT 0", critical_asset: "INTEGER NOT NULL DEFAULT 0",
+    source: "TEXT NOT NULL DEFAULT 'Manual'", updated_at: "TEXT",
+  });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("4", 4);
 }
 
 export function db(): DatabaseSync {

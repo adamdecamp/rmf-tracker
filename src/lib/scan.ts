@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
 import { hostKey, dueDate, scanControlResults, type Scan, type Cat } from "./scan-core";
+import { eolLookup } from "./inventory-core";
 export * from "./scan-core";
 
 /** Hosts whose latest scan is older than this count as stale for RA-5. */
@@ -23,8 +24,10 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
         const label = h.fqdn || h.netbios || h.name || h.ip;
         const c = get<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND (lower(name) = lower(?) OR lower(name) = lower(?) OR (ip_or_fqdn <> '' AND (lower(ip_or_fqdn) = lower(?) OR ip_or_fqdn = ?)))",
           systemId, label, h.netbios || label, h.fqdn || label, h.ip);
-        componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)",
-          systemId, label, "Hardware", h.fqdn || h.ip, `Created from ACAS/Nessus scan ${name}${h.os ? `; OS ${h.os}` : ""}`).lastInsertRowid);
+        const ref = h.os ? eolLookup({ os: h.os, vendor: "", name: "", version: "" }) : null;
+        componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes, os, eol_date, eol_source, source, updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))",
+          systemId, label, "Hardware", h.fqdn || h.ip, `Created from ACAS/Nessus scan ${name}`, h.os.slice(0, 300), ref?.eol ?? null, ref ? `Built-in reference (${ref.product})` : "", "ACAS scan").lastInsertRowid);
+        if (c && h.os) run("UPDATE components SET os = ? WHERE id = ? AND os = ''", h.os.slice(0, 300), c.id);
       }
       const cur = get<{ id: number; scan_end: string | null }>("SELECT id, scan_end FROM scan_hosts WHERE system_id = ? AND host_key = ? AND superseded = 0", systemId, key);
       const isNewer = !cur || end >= (cur.scan_end ?? "");

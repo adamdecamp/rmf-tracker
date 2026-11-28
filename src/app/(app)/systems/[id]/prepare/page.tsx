@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
@@ -77,7 +78,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       </div>
 
       <div className="card tight">
-        <h2>Assets &amp; components (P-10)</h2>
+        <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Assets &amp; components (P-10)</h2><Link className="btn sm" href={`/systems/${sys.id}/inventory`}>Full inventory</Link></div>
         <div className="tw"><table>
           <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th></th></tr></thead>
           <tbody>{comps.map((c) => (
