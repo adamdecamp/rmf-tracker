@@ -588,6 +588,14 @@ CREATE TABLE IF NOT EXISTS emass_file_imports (
 );
 
 -- DISA IAVM notices (IAVA/IAVB/IAVT) with compliance dates, imported by an administrator.
+CREATE TABLE IF NOT EXISTS account_reviews (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  reviewer_id INTEGER, reviewer TEXT NOT NULL,
+  accounts INTEGER NOT NULL, kept INTEGER NOT NULL, disabled INTEGER NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  lines TEXT NOT NULL                          -- JSON: one line per active account with the decision
+);
 CREATE TABLE IF NOT EXISTS audit_archives (
   id INTEGER PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -696,6 +704,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("17", 17);
   // v18: audit_archives is created by SCHEMA (AU-11 retention)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("18", 18);
+  // v19: account management (AC-2): inactivity disabling and account reviews (account_reviews is created by SCHEMA)
+  add("users", { reenabled_at: "TEXT", inactivity_exempt: "INTEGER NOT NULL DEFAULT 0", disabled_reason: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("19", 19);
 }
 
 export function db(): DatabaseSync {

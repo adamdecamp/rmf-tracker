@@ -1,39 +1,92 @@
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { createUser, updateUser, setUserCertIds } from "@/app/actions";
+import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview } from "@/app/actions";
+import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
 export default async function Users({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const me = await requireAdminPage();
   const sp = await searchParams;
   const back = "/admin/users";
-  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; oidc_sub: string | null; oidc_iss: string | null; admin_source: string | null }>(
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; oidc_sub: string | null; oidc_iss: string | null; admin_source: string | null; disabled_reason: string | null; inactivity_exempt: number; created_at: string; reenabled_at: string | null }>(
     "SELECT u.*, (SELECT group_concat(r.role || '@' || s.name || CASE WHEN r.source = 'sso' THEN ' (SSO)' ELSE '' END, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles FROM users u ORDER BY u.display_name");
   const now = new Date().toISOString();
+  const cfg = accountSettings();
+  const status = reviewStatus();
+  const reviews = listReviews(10);
+  const toReview = accounts().filter((a) => a.active);
+  const at = new Date();
   return (
     <>
       <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page.</div></div></div>
       <Flash sp={sp} />
+      <div className="card">
+        <h2>Account management (AC-2)</h2>
+        <p className="small">
+          Account review: {status.never ? <Chip v="Never done" tone="bad" /> : status.overdue ? <Chip v="Overdue" tone="bad" /> : <Chip v="Current" tone="ok" />}{" "}
+          {status.last ? <>Last completed {status.last.slice(0, 10)} by {reviews[0]?.reviewer}. </> : null}Next due {status.due} (every {cfg.reviewMonths} month{cfg.reviewMonths === 1 ? "" : "s"}).{" "}
+          Inactive accounts: {cfg.inactiveDays ? <>disabled automatically after {cfg.inactiveDays} days without sign-in (AC-2(3)), checked daily after 02:00 server time.</> : "not disabled automatically."}
+        </p>
+        <form action={saveAccountSettings}>
+          <Back to={back} />
+          <div className="row">
+            <label className="chk auto"><input type="checkbox" name="inactive_off" defaultChecked={!cfg.inactiveDays} /> Do not disable inactive accounts</label>
+            <label className="f">Disable after (days without sign-in)<input name="inactive_days" type="number" min={1} max={365} defaultValue={cfg.inactiveDays ?? 35} /></label>
+            <label className="f">Review accounts every<select name="account_review_months" defaultValue={cfg.reviewMonths}>{REVIEW_MONTHS.map((m) => <option key={m} value={m}>{m === 1 ? "month" : m === 12 ? "year" : `${m} months`}</option>)}</select></label>
+            <button className="auto sm" style={{ marginBottom: 10 }}>Save</button>
+          </div>
+          <p className="small mut">Activity is the latest sign-in, account creation or re-enabling, so a re-enabled account gets a fresh period. Accounts marked exempt (for example an emergency account) and the last active administrator are never disabled automatically. Every disable is audited and ends the account&apos;s sessions.</p>
+        </form>
+        <details open={sp.review === "1"}>
+          <summary><b>Start an account review</b> ({toReview.length} active account{toReview.length === 1 ? "" : "s"})</summary>
+          <form action={submitAccountReview} style={{ marginTop: 8 }}>
+            <Back to={back} />
+            <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
+            <table className="small">
+              <thead><tr><th>User</th><th>System roles</th><th>Last activity (UTC)</th><th>Decision</th><th>Reason / note</th></tr></thead>
+              <tbody>{toReview.map((a) => {
+                const last = lastActivity(a); const d = daysSince(last, at);
+                return (
+                  <tr key={a.id}>
+                    <td><b>{a.display_name}</b><div className="mut">{a.username}{a.is_admin ? " · administrator" : ""}</div></td>
+                    <td>{a.roles ?? <span className="mut">None</span>}</td>
+                    <td className="nowrap">{last.slice(0, 16)}<div className={d >= (cfg.inactiveDays ?? 35) ? "" : "mut"}>{d} day{d === 1 ? "" : "s"} ago{a.last_login_at ? "" : " (never signed in)"}</div></td>
+                    <td className="nowrap"><label className="chk"><input type="radio" name={`d_${a.id}`} value="keep" required /> Keep</label><label className="chk"><input type="radio" name={`d_${a.id}`} value="disable" disabled={a.id === me.id} /> Disable</label></td>
+                    <td><input name={`n_${a.id}`} placeholder={a.id === me.id ? "Your own account" : "Required to disable"} style={{ width: 200 }} /></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+            <label className="f">Review notes<textarea name="review_notes" rows={2} placeholder="Scope, sources checked (for example the personnel roster), follow-ups" /></label>
+            <button className="pri sm">Record the review</button>
+          </form>
+        </details>
+        {reviews.length > 0 && (
+          <table className="small" style={{ marginTop: 10 }}><thead><tr><th>Completed (UTC)</th><th>Reviewer</th><th className="num">Accounts</th><th className="num">Kept</th><th className="num">Disabled</th><th>Notes</th><th></th></tr></thead>
+            <tbody>{reviews.map((r) => <tr key={r.id}><td className="nowrap">{r.at.slice(0, 16)}</td><td>{r.reviewer}</td><td className="num">{r.accounts}</td><td className="num">{r.kept}</td><td className="num">{r.disabled}</td><td>{r.notes}</td><td><a href={`/api/admin/account-review?id=${r.id}`}>CSV</a></td></tr>)}</tbody></table>
+        )}
+      </div>
       <div className="card tight">
         <table>
           <thead><tr><th>User</th><th>Status</th><th>System roles · CAC/PIV identity</th><th>Last sign-in</th><th>Actions</th></tr></thead>
           <tbody>{users.map((u) => (
             <tr key={u.id}>
               <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div></td>
-              <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
+              <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!u.active && u.disabled_reason && <div className="small mut">{u.disabled_reason}</div>}{!!u.inactivity_exempt && <> <Chip v="Exempt from inactivity" tone="info" /></>}{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
               <td className="small">{u.roles ?? <span className="mut">None</span>}
                 <form action={setUserCertIds} className="actions" style={{ marginTop: 6 }} title={u.cert_subject ?? "CAC/PIV identifiers"}><Back to={back} /><Hidden name="user_id" value={u.id} />
                   <input name="cert_edipi" defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
                   <input name="cert_upn" defaultValue={u.cert_upn ?? ""} placeholder="PIV UPN" style={{ width: 160 }} />
                   <button className="sm">Save</button></form>
               </td>
-              <td className="small">{fmtDate(u.last_login_at)}</td>
+              <td className="small">{u.last_login_at ? fmtDate(u.last_login_at) : <span className="mut">Never</span>}{u.active ? <div className="mut">{daysSince(lastActivity(u), at)} days since activity</div> : null}</td>
               <td>
                 {u.id !== me.id && (
                   <form action={updateUser} className="actions"><Back to={back} /><Hidden name="user_id" value={u.id} />
                     <button className="sm" name="op" value={u.active ? "disable" : "enable"}>{u.active ? "Disable" : "Enable"}</button>
                     <button className="sm" name="op" value={u.is_admin ? "revoke_admin" : "grant_admin"}>{u.is_admin ? "Remove admin" : "Make admin"}</button>
                     {u.locked_until && u.locked_until > now && <button className="sm" name="op" value="unlock">Unlock</button>}
+                    <button className="sm" name="op" value={u.inactivity_exempt ? "unexempt" : "exempt"} title="Exempt accounts (for example an emergency account) are never disabled for inactivity">{u.inactivity_exempt ? "Remove exemption" : "Exempt from inactivity"}</button>
                     {u.oidc_sub && <button className="sm" name="op" value="unlink_sso" title="The next SSO sign-in links the account again by the matching claim">Unlink SSO</button>}
                   </form>
                 )}

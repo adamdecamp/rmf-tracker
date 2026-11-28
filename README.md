@@ -290,6 +290,12 @@ Certificates must chain to an imported root, be within their validity period, an
 - Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; 8-hour sessions with hashed tokens in HTTP-only cookies; AC-8 banner at sign-in.
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
 - Every change, export, download and sign-in is written to the audit log, which is hash-chained and can be forwarded to a SIEM (see below).
+- Account management (AC-2), under **Admin → Users**:
+  - **Inactive accounts (AC-2(3)):** they can be disabled automatically after a set number of days without sign-in, for example 35. The check runs daily after 02:00 server time.
+  - **Activity:** an account's activity is its latest sign-in, creation or re-enabling, so a re-enabled account gets a fresh period.
+  - **Never disabled automatically:** accounts marked exempt (such as an emergency account) and the last active administrator.
+  - **Account reviews (AC-2 j):** due every 1, 3, 6 or 12 months. The reviewer marks every active account Keep or Disable, with a reason for each disable. Accounts marked Disable are disabled on submit. Each review is kept and exports as CSV for the evidence file.
+  - **Auditing:** every disable is audited and ends the account's sessions.
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
 

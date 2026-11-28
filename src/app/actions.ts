@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
 import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
@@ -152,7 +153,9 @@ export async function updateUser(fd: FormData) {
     const target = get<User>("SELECT * FROM users WHERE id = ?", id);
     if (!target) throw new Error("User not found.");
     if (id === a.id && (op === "disable" || op === "revoke_admin")) throw new Error("You cannot disable or demote your own account.");
-    if (op === "disable" || op === "enable") { run("UPDATE users SET active = ? WHERE id = ?", op === "enable" ? 1 : 0, id); if (op === "disable") run("DELETE FROM sessions WHERE user_id = ?", id); }
+    if (op === "enable") run("UPDATE users SET active = 1, reenabled_at = datetime('now'), disabled_reason = NULL, failed_logins = 0, locked_until = NULL WHERE id = ?", id);
+    else if (op === "disable") { run("UPDATE users SET active = 0, disabled_reason = ? WHERE id = ?", `Disabled by ${a.username}`, id); run("DELETE FROM sessions WHERE user_id = ?", id); }
+    else if (op === "exempt" || op === "unexempt") run("UPDATE users SET inactivity_exempt = ? WHERE id = ?", op === "exempt" ? 1 : 0, id);
     else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ?, admin_source = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, op === "grant_admin" ? "manual" : null, id);
     else if (op === "unlock") run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE id = ?", id);
     else if (op === "unlink_sso") run("UPDATE users SET oidc_iss = NULL, oidc_sub = NULL WHERE id = ?", id);
@@ -2252,5 +2255,36 @@ export async function archiveAuditNow(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     try { return runArchive("Manual", a); } catch (e) { throw new Error(`Archiving failed: ${msg(e)}`); }
+  });
+}
+
+/* ---------- Account management (AC-2) ---------- */
+
+export async function saveAccountSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const off = fd.get("inactive_off") === "on";
+    const days = Math.floor(n(fd, "inactive_days"));
+    if (!off && !(days >= INACTIVE_MIN_DAYS && days <= INACTIVE_MAX_DAYS)) throw new Error(`Disable inactive accounts after ${INACTIVE_MIN_DAYS} to ${INACTIVE_MAX_DAYS} days, or turn it off.`);
+    const months = n(fd, "account_review_months");
+    if (!(REVIEW_MONTHS as readonly number[]).includes(months)) throw new Error("Choose a review frequency.");
+    setSetting("inactive_days", off ? "" : String(days)); setSetting("account_review_months", String(months));
+    audit(a, "Updated account management settings", { details: { inactive_days: off ? "off" : days, review_months: months } });
+    if (off) return `Inactive accounts are not disabled automatically. Account reviews are due every ${months} month${months === 1 ? "" : "s"}.`;
+    const done = runInactivity("Manual", a);
+    return `Accounts with no activity for ${days} days are disabled daily.${done.length ? ` ${done.length} disabled now: ${done.map((u) => u.username).join(", ")}.` : ""} Account reviews are due every ${months} month${months === 1 ? "" : "s"}.`;
+  });
+}
+
+export async function submitAccountReview(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const decisions = new Map<number, { decision: string; note: string }>();
+    for (const [k, v] of fd.entries()) {
+      const m = /^d_(\d+)$/.exec(k);
+      if (m) decisions.set(Number(m[1]), { decision: String(v), note: s(fd, `n_${m[1]}`) });
+    }
+    const r = submitReview(a, decisions, s(fd, "review_notes"));
+    return `Account review recorded: ${r.accounts} account${r.accounts === 1 ? "" : "s"} reviewed, ${r.disabled} disabled.`;
   });
 }
