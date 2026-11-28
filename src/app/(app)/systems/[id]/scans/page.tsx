@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { scanHosts, scanImports, vulnsByPlugin, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, REMEDIATION_DAYS } from "@/lib/scan";
+import { catOf } from "@/lib/stig";
+import { importScans, deleteScanImport, scanPoams, scanClosePoams, scanToAssessment } from "@/app/actions";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+
+const CAT_TONE: Record<string, string> = { high: "bad", medium: "warn", low: "info" };
+const SEV_TONE: Record<number, string> = { 4: "bad", 3: "bad", 2: "warn", 1: "info" };
+
+export default async function Scans({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, edit, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/scans`;
+  const sum = scanSummary(sys.id);
+  const hosts = scanHosts(sys.id, sp.history === "1");
+  const imports = scanImports(sys.id);
+  const cat = ["high", "medium", "low"].includes(sp.cat) ? sp.cat : "";
+  const host = sp.host ?? "";
+  const groups = vulnsByPlugin(sys.id, { cat: cat || undefined, host: host || undefined }).filter((g) => sp.overdue !== "1" || g.overdue);
+  const now = Date.now();
+  const age = (d: string | null) => (d ? Math.floor((now - Date.parse(d)) / 86_400_000) : null);
+  const q = (o: Record<string, string>) => `${back}?${new URLSearchParams({ ...(cat ? { cat } : {}), ...(host ? { host } : {}), ...o })}`;
+  const keys = [...new Set(hosts.filter((h) => !h.superseded).map((h) => h.host_key))].sort();
+  const editor = edit || can(["SCA"]);
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Open CAT I" v={<span style={{ color: sum.cat1 ? "var(--bad)" : undefined }}>{sum.cat1}</span>} h={`CAT II ${sum.cat2} · CAT III ${sum.cat3} (instances)`} />
+        <Kpi l="Past remediation date" v={<span style={{ color: sum.overdue ? "var(--bad)" : undefined }}>{sum.overdue}</span>} h={`${sum.overdueCat1} CAT I · of ${sum.plugins} distinct vulnerabilities`} />
+        <Kpi l="Hosts" v={sum.hosts} h={`${sum.credentialed} credentialed · ${sum.stale} not scanned in ${SCAN_MAX_AGE_DAYS} days`} />
+        <Kpi l="Exploit available" v={sum.exploitable} h={sum.newest ? `Latest scan ${fmtDate(sum.newest)}` : "No scans"} />
+      </div>
+      {sum.hosts > 0 && sum.credentialed < sum.hosts && (
+        <div className="note">{sum.hosts - sum.credentialed} host(s) were scanned without credentials. Uncredentialed scans miss most missing patches and configuration flaws (RA-5(5)); DoD ACAS policy expects credentialed scans.</div>
+      )}
+      <div className="grid g2">
+        {editor && (
+          <form action={importScans} className="card">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} />
+            <h2>Import ACAS / Nessus scans</h2>
+            <p className="small mut">Export from ACAS (Tenable.sc) or Nessus in <span className="mono">.nessus</span> format, or upload a <span className="mono">.zip</span> of them. Each host&apos;s newest scan is current; older scans stay as history. Policy compliance (audit file) results are counted but not imported here; use STIG checklists for those.</p>
+            <input type="file" name="file" multiple required accept=".nessus,.zip" style={{ marginBottom: 8 }} />
+            <label className="chk"><input type="checkbox" name="link_components" defaultChecked /> Add each host to the system&apos;s component inventory (CM-8)</label>
+            <button className="pri">Import</button>
+          </form>
+        )}
+        <div className="card">
+          <h2>Use the results</h2>
+          {editor && (
+            <form action={scanPoams} className="row" style={{ alignItems: "flex-end" }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <label className="f">Create POA&amp;M items for vulnerabilities at or above<select name="min" defaultValue="medium"><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select></label>
+              <button className="auto" style={{ marginBottom: 10 }}>Create POA&amp;M items</button>
+            </form>
+          )}
+          <p className="small mut">One item per plugin, listing affected hosts, mapped to SI-2. Due {REMEDIATION_DAYS.high}/{REMEDIATION_DAYS.medium}/{REMEDIATION_DAYS.low} days after first detection for CAT I/II/III; adjust for IAVM dates. Critical and High plugins are CAT I unless DISA assigned a STIG severity.</p>
+          {can(["ISSM", "ISSO", "SO"]) && (
+            <form action={scanClosePoams} style={{ marginTop: 10 }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <button>Close POA&amp;M items fixed in rescans</button>
+              <p className="small mut" style={{ marginTop: 6 }}>Marks scan POA&amp;M items Completed when the plugin is absent from the current scan of every listed host. Items with a host that has no current scan stay open.</p>
+            </form>
+          )}
+          {can(["SCA", "ISSM"]) && (
+            <form action={scanToAssessment} style={{ marginTop: 10 }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <button>Record as a continuous monitoring assessment (M-2)</button>
+              <p className="small mut" style={{ marginTop: 6 }}>RA-5: all hosts scanned within {SCAN_MAX_AGE_DAYS} days, with credentials. RA-5(5): credentialed scanning. SI-2: nothing past its remediation date.</p>
+            </form>
+          )}
+        </div>
+      </div>
+
+      <div className="card tight">
+        <div className="actions" style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0, flex: 1 }}>Vulnerabilities <span className="small mut" style={{ fontWeight: 400 }}>{groups.length}</span></h2>
+          <Link className={`btn sm ${sp.overdue === "1" ? "pri" : ""}`} href={q(sp.overdue === "1" ? {} : { overdue: "1" })}>Past due only</Link>
+          <form method="get" className="actions">
+            <select name="cat" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
+            <select name="host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</select>
+            <button className="sm">Filter</button>
+          </form>
+        </div>
+        <div className="tw"><table>
+          <thead><tr><th>CAT</th><th>Plugin</th><th className="num">Hosts</th><th>First seen</th><th>Due</th><th>References</th><th>Solution</th></tr></thead>
+          <tbody>{groups.slice(0, 1000).map((g) => (
+            <tr key={g.plugin_id}>
+              <td className="nowrap"><Chip v={catOf(g.cat)} tone={CAT_TONE[g.cat]} /><div className="small"><Chip v={SEVERITY_NAME[g.severity]} tone={SEV_TONE[g.severity]} /></div></td>
+              <td><b className="mono small">{g.plugin_id}</b> {g.plugin_name}<div className="small mut">{g.family}{g.cvss3 != null ? ` · CVSS v3 ${g.cvss3}` : ""}{g.exploit ? " · exploit available" : ""}</div></td>
+              <td className="num" title={g.hosts.join("\n")}>{g.hosts.length}<div className="small mut" style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.hosts.slice(0, 3).join(", ")}</div></td>
+              <td className="small nowrap">{fmtDate(g.first_seen)}<div className="mut">{age(g.first_seen)} days</div></td>
+              <td className="small nowrap" style={{ color: g.overdue ? "var(--bad)" : undefined }}>{g.due}{g.overdue && <div>past due</div>}</td>
+              <td className="small mono" style={{ maxWidth: 200 }}>{g.iavm.length > 0 && <div><b>IAVM</b> {g.iavm.join(", ")}</div>}{g.cves.slice(0, 4).join(", ")}{g.cves.length > 4 && <span className="mut"> +{g.cves.length - 4}</span>}</td>
+              <td className="small" style={{ maxWidth: 360 }}>{g.solution.slice(0, 300)}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+        {groups.length > 1000 && <p className="small mut" style={{ padding: "8px 16px" }}>Showing the first 1,000. Narrow by CAT or host.</p>}
+        {!groups.length && <div className="empty">{sum.hosts ? "No vulnerabilities in this view." : "No scans imported."}</div>}
+      </div>
+
+      <div className="card tight">
+        <div className="actions" style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0, flex: 1 }}>Hosts</h2>
+          <Link className="btn sm" href={sp.history === "1" ? back : `${back}?history=1`}>{sp.history === "1" ? "Current only" : "Include older scans"}</Link>
+        </div>
+        <div className="tw" style={{ maxHeight: 420 }}><table>
+          <thead><tr><th>Host</th><th>OS</th><th>Credentialed</th><th>Scanned</th><th className="num">Critical</th><th className="num">High</th><th className="num">Medium</th><th className="num">Low</th><th>Scan file</th></tr></thead>
+          <tbody>{hosts.map((h) => {
+            const a = age(h.scan_end);
+            return (
+              <tr key={h.id} style={{ opacity: h.superseded ? 0.5 : 1 }}>
+                <td><Link href={q({ host: h.host_key })}>{h.host_key}</Link><div className="small mut">{[h.ip !== h.host_key ? h.ip : "", h.netbios].filter(Boolean).join(" · ")}</div></td>
+                <td className="small" style={{ maxWidth: 220 }}>{h.os}</td>
+                <td>{h.credentialed ? <Chip v="Yes" tone="ok" /> : <Chip v="No" tone="bad" />}</td>
+                <td className="small nowrap" style={{ color: !h.superseded && a != null && a > SCAN_MAX_AGE_DAYS ? "var(--bad)" : undefined }}>{fmtDate(h.scan_end)}<div className="mut">{a} days ago{h.superseded ? " · older" : ""}</div></td>
+                <td className="num">{h.crit ? <Chip v={String(h.crit)} tone="bad" /> : 0}</td><td className="num">{h.high}</td><td className="num">{h.med}</td><td className="num">{h.low}</td>
+                <td className="small mono">{h.filename}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+        {!hosts.length && <div className="empty">No scans imported.</div>}
+      </div>
+
+      {imports.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "14px 16px 0", margin: 0 }}>Scan files</h2>
+          <div className="tw"><table>
+            <thead><tr><th>File</th><th>Report</th><th>Policy</th><th className="num">Hosts</th><th className="num">Current</th><th>Imported</th><th></th></tr></thead>
+            <tbody>{imports.map((i) => (
+              <tr key={i.id}>
+                <td className="small mono">{i.filename}</td><td className="small">{i.report_name}</td><td className="small">{i.policy_name}</td>
+                <td className="num">{i.hosts}</td><td className="num">{i.current}</td><td className="small nowrap">{fmtDate(i.imported_at)}</td>
+                <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteScanImport}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={i.id} /><button className="sm danger">Delete</button></form>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </div>
+      )}
+    </>
+  );
+}

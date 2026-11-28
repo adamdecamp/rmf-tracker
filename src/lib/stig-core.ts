@@ -130,6 +130,13 @@ export function parseChecklist(name: string, data: Buffer): Checklist {
 
 /** Read .ckl/.cklb entries from a ZIP (stored or deflated), with size and count limits. */
 export function unzipChecklists(zip: Buffer): { name: string; data: Buffer }[] {
+  const out = unzipEntries(zip, /\.cklb?$/i);
+  if (!out.length) throw new Error("The ZIP contains no .ckl or .cklb files.");
+  return out;
+}
+
+/** Entries of a ZIP whose names match `want` (stored or deflated), with size, ratio and count limits. */
+export function unzipEntries(zip: Buffer, want: RegExp, max = MAX): { name: string; data: Buffer }[] {
   const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (eocd < 0) throw new Error("Not a ZIP file.");
   const count = zip.readUInt16LE(eocd + 10);
@@ -144,17 +151,16 @@ export function unzipChecklists(zip: Buffer): { name: string; data: Buffer }[] {
     const flags = zip.readUInt16LE(p + 8);
     const name = zip.subarray(p + 46, p + 46 + nlen).toString("utf8");
     p += 46 + nlen + elen + clen;
-    if (!/\.cklb?$/i.test(name) || name.endsWith("/")) continue;
+    if (!want.test(name) || name.endsWith("/")) continue;
     if (flags & 1) throw new Error(`${name} is encrypted; extract it first.`);
-    if (usize > MAX || (csize > 0 && usize / csize > 200)) throw new Error(`${name} exceeds the decompression safety limit.`);
+    if (usize > max || (csize > 0 && usize / csize > 200)) throw new Error(`${name} exceeds the decompression safety limit.`);
     total += usize;
-    if (total > 4 * MAX) throw new Error("The ZIP expands beyond the 400 MB safety limit.");
+    if (total > 4 * max) throw new Error(`The ZIP expands beyond the ${Math.round((4 * max) / 1048576)} MB safety limit.`);
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: MAX }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })();
+    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: max }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })();
     out.push({ name: name.split("/").pop()!, data });
   }
-  if (!out.length) throw new Error("The ZIP contains no .ckl or .cklb files.");
   return out;
 }
 

@@ -373,6 +373,50 @@ CREATE TABLE IF NOT EXISTS stig_findings (
 );
 CREATE INDEX IF NOT EXISTS stig_f_cl ON stig_findings(checklist_id, status);
 
+-- ACAS / Nessus vulnerability scans. Hosts are matched across scans by host_key; the newest scan of a host is current.
+CREATE TABLE IF NOT EXISTS scan_imports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  scanner TEXT NOT NULL DEFAULT 'Nessus',
+  report_name TEXT NOT NULL DEFAULT '',
+  policy_name TEXT NOT NULL DEFAULT '',
+  filename TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  hosts INTEGER NOT NULL DEFAULT 0,
+  imported_by INTEGER,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (system_id, sha256)
+);
+CREATE TABLE IF NOT EXISTS scan_hosts (
+  id INTEGER PRIMARY KEY,
+  import_id INTEGER NOT NULL REFERENCES scan_imports(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  host_key TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', fqdn TEXT NOT NULL DEFAULT '', netbios TEXT NOT NULL DEFAULT '', os TEXT NOT NULL DEFAULT '',
+  credentialed INTEGER NOT NULL DEFAULT 0,
+  scan_start TEXT, scan_end TEXT,
+  crit INTEGER NOT NULL DEFAULT 0, high INTEGER NOT NULL DEFAULT 0, med INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0,
+  superseded INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS scan_h_sys ON scan_hosts(system_id, superseded, host_key);
+CREATE TABLE IF NOT EXISTS scan_findings (
+  id INTEGER PRIMARY KEY,
+  host_id INTEGER NOT NULL REFERENCES scan_hosts(id) ON DELETE CASCADE,
+  plugin_id INTEGER NOT NULL,
+  plugin_name TEXT NOT NULL DEFAULT '',
+  family TEXT NOT NULL DEFAULT '',
+  severity INTEGER NOT NULL,          -- Nessus 1 Low .. 4 Critical
+  cat TEXT NOT NULL,                  -- high = CAT I, medium = CAT II, low = CAT III
+  port INTEGER NOT NULL DEFAULT 0, protocol TEXT NOT NULL DEFAULT '', service TEXT NOT NULL DEFAULT '',
+  cves TEXT NOT NULL DEFAULT '[]', iavm TEXT NOT NULL DEFAULT '[]',
+  cvss3 REAL, vpr REAL, exploit INTEGER NOT NULL DEFAULT 0,
+  synopsis TEXT NOT NULL DEFAULT '', solution TEXT NOT NULL DEFAULT '', output TEXT NOT NULL DEFAULT '',
+  patch_published TEXT NOT NULL DEFAULT '',
+  first_seen TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS scan_f_host ON scan_findings(host_id, plugin_id);
+
 CREATE TABLE IF NOT EXISTS components (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,

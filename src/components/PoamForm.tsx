@@ -15,7 +15,7 @@ export function PoamForm({ sysId, p, back, control, canAccept }: { sysId: number
       </div>
       <label className="f">Description<textarea name="description" defaultValue={p?.description} /></label>
       <div className="row">
-        <label className="f">Source<Select name="source" required value={p?.source ?? "Self-Identified"} options={["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "STIG / SCAP", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection"]} /></label>
+        <label className="f">Source<Select name="source" required value={p?.source ?? "Self-Identified"} options={["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection"]} /></label>
         <label className="f">Severity<Select name="severity" required value={p?.severity ?? "Moderate"} options={SEVERITIES} /></label>
         <label className="f">Likelihood<Select name="likelihood" value={p?.likelihood} options={SEVERITIES} /></label>
         <label className="f">Impact<Select name="impact" value={p?.impact} options={SEVERITIES} /></label>

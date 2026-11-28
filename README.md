@@ -43,6 +43,14 @@ From there you can record the snapshot as a continuous monitoring assessment (wi
 
 Rules whose CCIs DISA maps only to the other revision are counted and flagged rather than guessed.
 
+**ACAS / Nessus vulnerability scans.** On a system's **Scans** tab, import `.nessus` files exported from ACAS (Tenable.sc) or Nessus, or a `.zip` of them. Hosts are matched across scans by FQDN, NetBIOS name, then IP; each host's newest scan is current and older ones are kept as history. Findings keep their first-detection date while they stay open, so remediation clocks do not reset on every rescan. Critical and High plugins are CAT I, Medium CAT II and Low CAT III, unless the plugin carries a DISA STIG severity. The tab shows open CAT counts, vulnerabilities past their remediation date, uncredentialed and stale hosts (not scanned in 30 days), IAVM and CVE references, and exploit availability. From there you can:
+- create POA&M items, one per plugin with affected hosts listed, mapped to SI-2 and due 30/90/180 days after first detection for CAT I/II/III;
+- mark scan POA&M items Completed once the plugin is gone from the current scan of every listed host (items whose hosts were not rescanned stay open);
+- record a continuous monitoring assessment of RA-5 (all hosts scanned within 30 days, with credentials), RA-5(5) (credentialed scanning) and SI-2 (nothing past its remediation date);
+- add each host to the component inventory and export the findings as CSV.
+
+Informational plugins are not stored, and policy compliance (audit file) results are counted but not imported; use STIG checklists for configuration compliance.
+
 **Zero Trust** (ZT Control Compliance Mapper). The mapper's dataset (DoD ZT Overlays v1.1, 152 activities in 7 pillars, NSA ZIG phases, predecessors, CNSSI 1253 and CSfC cross-references) is bundled in `data/zt/`. Each system's **Zero Trust** tab rolls the system's own control status up to activity, capability, pillar and Target/Advanced readiness, using the mapper's standard, strict or threshold rules. Assessment results override implementation status, and inherited controls use the provider's status. It also lists Advanced activities blocked by unfinished Target predecessors and can open POA&M items for gaps. Administrators can install a newer mapper `.html` or `.json` under **Settings & data**.
 
 ## Running it
@@ -110,3 +118,4 @@ Certificates must chain to an imported root, be within their validity period, an
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).
+- Scan import reads `.nessus` v2 only, not Tenable.sc CSV reports. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.

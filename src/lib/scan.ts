@@ -1,0 +1,114 @@
+import "server-only";
+import crypto from "node:crypto";
+import { all, get, run, tx } from "./db";
+import { hostKey, dueDate, scanControlResults, type Scan, type Cat } from "./scan-core";
+export * from "./scan-core";
+
+/** Hosts whose latest scan is older than this count as stale for RA-5. */
+export const SCAN_MAX_AGE_DAYS = 30;
+
+/** Store a scan. Each host's newest scan (by scan end time) is current; older ones are kept as history. */
+export function importScan(systemId: number, name: string, data: Buffer, scan: Scan, userId: number, linkComponents: boolean) {
+  const sha = crypto.createHash("sha256").update(data).digest("hex");
+  if (get("SELECT 1 AS x FROM scan_imports WHERE system_id = ? AND sha256 = ?", systemId, sha)) return { duplicate: true, hosts: 0, vulns: 0, older: 0 };
+  let vulns = 0, older = 0;
+  tx(() => {
+    const imp = Number(run("INSERT INTO scan_imports(system_id, report_name, policy_name, filename, sha256, hosts, imported_by) VALUES (?,?,?,?,?,?,?)",
+      systemId, scan.reportName, scan.policyName, name, sha, scan.hosts.length, userId).lastInsertRowid);
+    const now = new Date().toISOString();
+    for (const h of scan.hosts) {
+      const key = hostKey(h), end = h.end ?? now;
+      let componentId: number | null = null;
+      if (linkComponents) {
+        const label = h.fqdn || h.netbios || h.name || h.ip;
+        const c = get<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND (lower(name) = lower(?) OR lower(name) = lower(?) OR (ip_or_fqdn <> '' AND (lower(ip_or_fqdn) = lower(?) OR ip_or_fqdn = ?)))",
+          systemId, label, h.netbios || label, h.fqdn || label, h.ip);
+        componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)",
+          systemId, label, "Hardware", h.fqdn || h.ip, `Created from ACAS/Nessus scan ${name}${h.os ? `; OS ${h.os}` : ""}`).lastInsertRowid);
+      }
+      const cur = get<{ id: number; scan_end: string | null }>("SELECT id, scan_end FROM scan_hosts WHERE system_id = ? AND host_key = ? AND superseded = 0", systemId, key);
+      const isNewer = !cur || end >= (cur.scan_end ?? "");
+      // A finding keeps its first-detection date while it stays open from one scan to the next.
+      const seen = new Map<number, string>();
+      if (cur && isNewer) for (const f of all<{ plugin_id: number; first_seen: string }>("SELECT plugin_id, MIN(first_seen) first_seen FROM scan_findings WHERE host_id = ? GROUP BY plugin_id", cur.id)) seen.set(f.plugin_id, f.first_seen);
+      if (cur && isNewer) run("UPDATE scan_hosts SET superseded = 1 WHERE id = ?", cur.id);
+      if (!isNewer) older++;
+      const n = (s: number) => h.vulns.filter((v) => v.severity === s).length;
+      const hid = Number(run(`INSERT INTO scan_hosts(import_id, system_id, component_id, host_key, name, ip, fqdn, netbios, os, credentialed, scan_start, scan_end, crit, high, med, low, superseded)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, imp, systemId, componentId, key, h.name, h.ip, h.fqdn, h.netbios, h.os, h.credentialed ? 1 : 0, h.start, end, n(4), n(3), n(2), n(1), isNewer ? 0 : 1).lastInsertRowid);
+      for (const v of h.vulns) {
+        run(`INSERT INTO scan_findings(host_id, plugin_id, plugin_name, family, severity, cat, port, protocol, service, cves, iavm, cvss3, vpr, exploit, synopsis, solution, output, patch_published, first_seen)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, hid, v.pluginId, v.pluginName, v.family, v.severity, v.cat, v.port, v.protocol, v.service,
+          JSON.stringify(v.cves), JSON.stringify(v.iavm), v.cvss3, v.vpr, v.exploit ? 1 : 0, v.synopsis.slice(0, 8000), v.solution.slice(0, 8000), v.output, v.patchPublished, seen.get(v.pluginId) ?? end);
+        vulns++;
+      }
+    }
+  });
+  return { duplicate: false, hosts: scan.hosts.length, vulns, older };
+}
+
+export type ScanHostRow = { id: number; import_id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; credentialed: number; scan_start: string | null; scan_end: string | null; crit: number; high: number; med: number; low: number; superseded: number; filename: string; report_name: string; component_id: number | null };
+
+export const scanHosts = (systemId: number, includeSuperseded = false) => all<ScanHostRow>(
+  `SELECT h.*, i.filename, i.report_name FROM scan_hosts h JOIN scan_imports i ON i.id = h.import_id WHERE h.system_id = ? ${includeSuperseded ? "" : "AND h.superseded = 0"} ORDER BY h.host_key, h.scan_end DESC`, systemId);
+
+export const scanImports = (systemId: number) => all<{ id: number; filename: string; report_name: string; policy_name: string; hosts: number; imported_at: string; current: number }>(
+  "SELECT i.*, (SELECT COUNT(*) FROM scan_hosts h WHERE h.import_id = i.id AND h.superseded = 0) current FROM scan_imports i WHERE i.system_id = ? ORDER BY i.imported_at DESC, i.id DESC", systemId);
+
+export type VulnRow = { id: number; host_id: number; host_key: string; ip: string; plugin_id: number; plugin_name: string; family: string; severity: number; cat: Cat; port: number; protocol: string; cves: string; iavm: string; cvss3: number | null; vpr: number | null; exploit: number; synopsis: string; solution: string; output: string; first_seen: string; scan_end: string };
+
+/** Vulnerabilities on each host's current scan. */
+export function currentVulns(systemId: number, opts: { cat?: string; host?: string; plugin?: number } = {}) {
+  const where = ["h.system_id = ?", "h.superseded = 0"], args: (string | number)[] = [systemId];
+  if (opts.cat) { where.push("f.cat = ?"); args.push(opts.cat); }
+  if (opts.host) { where.push("h.host_key = ?"); args.push(opts.host); }
+  if (opts.plugin) { where.push("f.plugin_id = ?"); args.push(opts.plugin); }
+  return all<VulnRow>(`SELECT f.*, h.host_key, h.ip, h.scan_end FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE ${where.join(" AND ")}
+    ORDER BY CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, f.severity DESC, f.plugin_id, h.host_key`, ...args);
+}
+
+export type PluginGroup = { plugin_id: number; plugin_name: string; cat: Cat; severity: number; hosts: string[]; first_seen: string; due: string; overdue: boolean; exploit: boolean; cves: string[]; iavm: string[]; solution: string; synopsis: string; cvss3: number | null; family: string; output: string };
+
+/** Current vulnerabilities grouped by plugin (one POA&M-ready weakness per plugin). */
+export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: string } = {}): PluginGroup[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const by = new Map<number, VulnRow[]>();
+  for (const v of currentVulns(systemId, opts)) by.set(v.plugin_id, [...(by.get(v.plugin_id) ?? []), v]);
+  return [...by.values()].map((list) => {
+    const v = list[0], first = list.reduce((m, x) => (x.first_seen < m ? x.first_seen : m), v.first_seen), cat = list.reduce<Cat>((c, x) => (x.cat === "high" || (x.cat === "medium" && c === "low") ? x.cat : c), v.cat);
+    const due = dueDate(first, cat);
+    return {
+      plugin_id: v.plugin_id, plugin_name: v.plugin_name, cat, severity: Math.max(...list.map((x) => x.severity)), hosts: [...new Set(list.map((x) => x.host_key))], first_seen: first, due, overdue: due < today,
+      exploit: list.some((x) => x.exploit), cves: [...new Set(list.flatMap((x) => JSON.parse(x.cves) as string[]))], iavm: [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))],
+      solution: v.solution, synopsis: v.synopsis, cvss3: v.cvss3, family: v.family, output: v.output,
+    };
+  });
+}
+
+export function scanSummary(systemId: number) {
+  const hosts = scanHosts(systemId);
+  const now = Date.now();
+  const groups = vulnsByPlugin(systemId);
+  const inst = currentVulns(systemId);
+  const cnt = (c: Cat) => inst.filter((v) => v.cat === c).length;
+  return {
+    hosts: hosts.length, credentialed: hosts.filter((h) => h.credentialed).length,
+    stale: hosts.filter((h) => !h.scan_end || (now - Date.parse(h.scan_end)) / 86_400_000 > SCAN_MAX_AGE_DAYS).length,
+    oldest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end < m) ? h.scan_end : m), null),
+    newest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end > m) ? h.scan_end : m), null),
+    cat1: cnt("high"), cat2: cnt("medium"), cat3: cnt("low"), instances: inst.length,
+    plugins: groups.length, overdue: groups.filter((g) => g.overdue).length, overdueCat1: groups.filter((g) => g.overdue && g.cat === "high").length,
+    exploitable: groups.filter((g) => g.exploit).length,
+    critical: hosts.reduce((a, h) => a + h.crit, 0),
+  };
+}
+
+/** RA-5, RA-5(5), SI-2 results from the current scan picture (bare control IDs). */
+export function scanResults(systemId: number) {
+  const hosts = scanHosts(systemId).map((h) => ({ key: h.host_key, credentialed: !!h.credentialed, end: h.scan_end }));
+  if (!hosts.length) return [];
+  const vulns = currentVulns(systemId).map((v) => ({ cat: v.cat, firstSeen: v.first_seen, label: `${v.cat === "high" ? "CAT I" : v.cat === "medium" ? "CAT II" : "CAT III"} plugin ${v.plugin_id} ${v.plugin_name} (${v.host_key}), first seen ${v.first_seen.slice(0, 10)}` }));
+  return scanControlResults(hosts, vulns, new Date(), SCAN_MAX_AGE_DAYS);
+}
+
+export const PLUGIN_RE = /\bPlugin (\d+):/;

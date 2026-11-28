@@ -18,6 +18,7 @@ import { raptorEvidence } from "@/lib/raptor";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
 import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
+import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -990,7 +991,7 @@ export async function importStigs(fd: FormData) {
     const results = parsed.flatMap((p) => importChecklist(id, revFor(id), p.name, p.data, p.cl, u.id, !!fd.get("link_components")));
     const fresh = results.filter((r) => !r.duplicate);
     audit(u, "Imported STIG checklists", { system: id, entity: "stig", details: results.map((r) => `${r.host}: ${r.stig}${r.duplicate ? " (already imported)" : `, ${r.open} open`}`) });
-    setTask(id, "I-2", "In Progress", u.id);
+    startTask(id, "I-2", u.id);
     const dup = results.length - fresh.length;
     return `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.`;
   });
@@ -1068,6 +1069,133 @@ export async function stigToAssessment(fd: FormData) {
     });
     audit(u, "Recorded STIG results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("STIG results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/** Mark a task In Progress only if no one has started (or finished) it yet. */
+function startTask(systemId: number, taskId: string, userId: number) {
+  if (!get("SELECT 1 AS x FROM task_status WHERE system_id = ? AND task_id = ? AND status <> 'Not Started'", systemId, taskId)) setTask(systemId, taskId, "In Progress", userId);
+}
+
+/* ---------- ACAS / Nessus vulnerability scans ---------- */
+
+const SCAN_SOURCE = "ACAS / Nessus";
+
+export async function importScans(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import vulnerability scans");
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose .nessus or .zip files.");
+    const raw: { name: string; data: Buffer }[] = [];
+    for (const f of files) {
+      if (!/\.(nessus|zip)$/i.test(f.name)) throw new Error(`${f.name}: only .nessus and .zip files are accepted.`);
+      if (f.size > 200 * 1024 * 1024) throw new Error(`${f.name} is larger than 200 MB.`);
+      raw.push({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+    }
+    const parsed = readScanUploads(raw);
+    const results = parsed.map((p) => ({ name: p.name, ...importScan(id, p.name, p.data, p.scan, u.id, !!fd.get("link_components")) }));
+    const fresh = results.filter((r) => !r.duplicate);
+    audit(u, "Imported vulnerability scans", { system: id, entity: "scan", details: results.map((r) => `${r.name}: ${r.duplicate ? "already imported" : `${r.hosts} host(s), ${r.vulns} finding(s)${r.older ? `, ${r.older} older than current` : ""}`}`) });
+    if (fresh.length) startTask(id, "M-2", u.id);
+    const dup = results.length - fresh.length, older = fresh.reduce((a, r) => a + r.older, 0);
+    return `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}.`;
+  });
+}
+
+export async function deleteScanImport(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete scans");
+    const imp = get<{ id: number; filename: string }>("SELECT id, filename FROM scan_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
+    if (!imp) throw new Error("Scan not found.");
+    tx(() => {
+      const keys = all<{ host_key: string }>("SELECT host_key FROM scan_hosts WHERE import_id = ? AND superseded = 0", imp.id).map((h) => h.host_key);
+      run("DELETE FROM scan_imports WHERE id = ?", imp.id);
+      // Restore each host's previous scan, if any.
+      for (const k of keys) run("UPDATE scan_hosts SET superseded = 0 WHERE id = (SELECT id FROM scan_hosts WHERE system_id = ? AND host_key = ? ORDER BY scan_end DESC, id DESC LIMIT 1)", id, k);
+    });
+    audit(u, "Deleted vulnerability scan", { system: id, entity: "scan", details: imp });
+  });
+}
+
+export async function scanPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const minSev = s(fd, "min") || "low";
+    const rank: Record<string, number> = { high: 3, medium: 2, low: 1 };
+    const groups = vulnsByPlugin(id).filter((g) => rank[g.cat] >= rank[minSev]);
+    const rev = revFor(id);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const g of groups) {
+        const weak = `${catOf(g.cat)} Plugin ${g.plugin_id}: ${g.plugin_name}`.slice(0, 300);
+        const desc = [
+          `Source: ${SCAN_SOURCE} (${SEVERITY_NAME[g.severity]}${g.cvss3 != null ? `, CVSS v3 ${g.cvss3}` : ""}${g.exploit ? ", exploit available" : ""})`,
+          `Affected hosts (${g.hosts.length}): ${g.hosts.join(", ")}`,
+          `First detected: ${g.first_seen.slice(0, 10)}`,
+          g.iavm.length ? `IAVM: ${g.iavm.join(", ")}` : "", g.cves.length ? `CVEs: ${g.cves.slice(0, 60).join(", ")}${g.cves.length > 60 ? ` (+${g.cves.length - 60})` : ""}` : "",
+          g.synopsis ? `Synopsis: ${g.synopsis}` : "",
+        ].filter(Boolean).join("\n");
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE, `% Plugin ${g.plugin_id}:%`);
+        if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
+          id, withRev(rev, "si-2"), weak, desc, SCAN_SOURCE, CAT_SEVERITY[g.cat] ?? "Moderate", g.due, g.solution.slice(0, 4000) || "Apply the vendor fix.");
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items from scan findings", { system: id, details: { created: made, updated, min: minSev } });
+    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per plugin, hosts listed, due ${CAT_DAYS_TEXT} from first detection).`;
+  });
+}
+
+const CAT_DAYS_TEXT = "30/90/180 days for CAT I/II/III";
+
+/** Complete scan-sourced POA&M items whose plugin is gone from the current scan of every affected host. */
+export async function scanClosePoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "close POA&M items");
+    const items = all<{ id: number; weakness: string; description: string }>("SELECT id, weakness, description FROM poam_items WHERE system_id = ? AND source = ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE);
+    const hosts = new Map(scanHosts(id).map((h) => [h.host_key, h]));
+    const open = new Set(currentVulns(id).map((v) => `${v.host_key}|${v.plugin_id}`));
+    const today = new Date().toISOString().slice(0, 10);
+    const closed: number[] = [], skipped: string[] = [];
+    tx(() => {
+      for (const it of items) {
+        const pid = Number(it.weakness.match(PLUGIN_RE)?.[1]);
+        const listed = it.description.match(/^Affected hosts \(\d+\): (.*)$/m)?.[1].split(", ").filter(Boolean) ?? [];
+        if (!pid || !listed.length) continue;
+        if (listed.some((h) => open.has(`${h}|${pid}`))) continue;
+        const missing = listed.filter((h) => !hosts.has(h));
+        if (missing.length) { skipped.push(`#${it.id} (${missing.join(", ")} not in current scans)`); continue; }
+        run("UPDATE poam_items SET status = 'Completed', completed_at = datetime('now'), updated_at = datetime('now'), description = description || ? WHERE id = ?",
+          `\nVerified closed ${today}: plugin ${pid} not detected in the current scan of ${listed.join(", ")}.`, it.id);
+        closed.push(it.id);
+      }
+    });
+    audit(u, "Closed POA&M items resolved by rescans", { system: id, details: { closed, skipped } });
+    return `${closed.length} POA&M item(s) marked Completed${skipped.length ? `; ${skipped.length} left open because a host has no current scan: ${skipped.slice(0, 5).join("; ")}` : ""}.`;
+  });
+}
+
+export async function scanToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record scan results as an assessment");
+    const rev = revFor(id);
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const rows = scanResults(id).map((r) => ({ ...r, cid: withRev(rev, r.control) })).filter((r) => selected.has(r.cid));
+    if (!rows.length) throw new Error("No scan results yet, or RA-5, RA-5(5) and SI-2 are not selected for this system.");
+    const sum = scanSummary(id);
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Vulnerability scan review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        `${sum.hosts} host(s) in current ACAS/Nessus results (${sum.credentialed} credentialed); scans from ${sum.oldest?.slice(0, 10) ?? "?"} to ${sum.newest?.slice(0, 10) ?? "?"}.`,
+        `Automated review of ACAS/Nessus results. RA-5: every host scanned within ${SCAN_MAX_AGE_DAYS} days with credentials. RA-5(5): credentialed scanning. SI-2: no vulnerability open past its remediation window (${CAT_DAYS_TEXT} from first detection).`,
+        JSON.stringify(rows.map((r) => r.cid))).lastInsertRowid);
+      for (const r of rows) run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, r.cid, "", r.result, "Test", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded scan results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Scan results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
 
