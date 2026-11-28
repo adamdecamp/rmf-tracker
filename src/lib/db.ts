@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
   failed_logins INTEGER NOT NULL DEFAULT 0,
   locked_until TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  last_login_at TEXT
+  last_login_at TEXT,
+  email_reminders INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -498,6 +499,17 @@ CREATE TABLE IF NOT EXISTS interconnections (
 );
 CREATE INDEX IF NOT EXISTS ic_sys ON interconnections(system_id);
 CREATE INDEX IF NOT EXISTS ic_partner ON interconnections(partner_system_id);
+
+-- Reminder email sends, one row per recipient per run.
+CREATE TABLE IF NOT EXISTS reminder_log (
+  id INTEGER PRIMARY KEY,
+  run_at TEXT NOT NULL DEFAULT (datetime('now')),
+  trigger TEXT NOT NULL,                       -- Scheduled | Manual
+  user_id INTEGER, email TEXT,
+  items INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL,                        -- Sent | Failed | Nothing due
+  error TEXT
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -536,6 +548,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("5", 5);
   // v6: interconnections is created by SCHEMA; nothing to alter.
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("6", 6);
+  // v7: per-user reminder opt-out; reminder_log is created by SCHEMA
+  add("users", { email_reminders: "INTEGER NOT NULL DEFAULT 1" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("7", 7);
 }
 
 export function db(): DatabaseSync {

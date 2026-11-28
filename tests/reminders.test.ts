@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import net from "node:net";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
+
+const today = "2026-11-28";
+const P = DEFAULT_POLICY;
+
+test("authorization and POA&M reminders", () => {
+  const sys = { id: 1, name: "DMA", ato_status: "ATO", ato_expiration: "2027-03-01" };
+  assert.equal(atoReminder(sys, today, P)?.urgency, "Due soon");
+  assert.match(atoReminder(sys, today, P)!.title, /in 93 days/);
+  assert.equal(atoReminder({ ...sys, ato_expiration: "2027-12-01" }, today, P), null, "outside lead time");
+  assert.equal(atoReminder({ ...sys, ato_expiration: "2026-11-01" }, today, P)?.urgency, "Overdue");
+  assert.equal(atoReminder({ ...sys, ato_status: "DATO" }, today, P), null);
+  const row = (o: Partial<PoamRow>): PoamRow => ({ id: 7, system_id: 1, system: "DMA", weakness: "Unsupported OS", control_id: "r4_sa-22", severity: "High", status: "Open", scheduled_completion: "2026-12-05", ...o });
+  const r = poamReminders([row({}), row({ id: 8, scheduled_completion: "2026-11-20" }), row({ id: 9, scheduled_completion: "2027-02-01" }), row({ id: 10, status: "Completed", scheduled_completion: "2026-01-01" }), row({ id: 11, scheduled_completion: null })], today, P);
+  assert.deepEqual(r.map((x) => [x.title.slice(0, 3), x.urgency]), [["#7 ", "Due soon"], ["#8 ", "Overdue"]]);
+  assert.match(r[0].title, /#7 High SA-22: Unsupported OS \(due in 7 days\)/);
+  assert.match(r[1].title, /8 days late/);
+});
+
+test("privacy, agreement and approval reminders", () => {
+  const s = { id: 2, name: "ECS" };
+  assert.deepEqual(privacyReminder(s, { status: "Submitted", review: "Not approved", nextReview: null, required: true, started: true })?.roles, ["PO"]);
+  assert.equal(privacyReminder(s, { status: "Approved", review: "Overdue", nextReview: "2026-10-01", required: true, started: true })?.urgency, "Overdue");
+  assert.equal(privacyReminder(s, { status: "Approved", review: "Current", nextReview: "2029-01-01", required: true, started: true }), null);
+  const a = agreementReminders([
+    { system_id: 2, system: "ECS", name: "To HR", state: "No agreement", due: null, expiration: null },
+    { system_id: 2, system: "ECS", name: "To SaaS", state: "Expiring", due: "2027-01-10", expiration: "2027-01-10" },
+    { system_id: 2, system: "ECS", name: "To DISA", state: "Current", due: "2027-06-01", expiration: "2029-01-01" },
+  ]);
+  assert.deepEqual(a.map((x) => x.urgency), ["Overdue", "Due soon"]);
+  assert.match(a[0].title, /no agreement/);
+  assert.match(approvalReminder({ system_id: 2, system: "ECS", name: "System Security & Privacy Plan", role: "AO", submitted_at: "2026-11-25 10:00:00" }, today).title, /waiting for AO review \(submitted 3 days ago\)/);
+});
+
+test("digests go to users by role, once per item", () => {
+  const items = [
+    atoReminder({ id: 1, name: "DMA", ato_status: "ATO", ato_expiration: "2027-01-01" }, today, P)!,
+    ...poamReminders([{ id: 7, system_id: 1, system: "DMA", weakness: "W", control_id: null, severity: "Low", status: "Open", scheduled_completion: "2026-11-01" }], today, P),
+    approvalReminder({ system_id: 2, system: "ECS", name: "SSP", role: "AO", submitted_at: today }, today),
+  ];
+  const roster = [
+    { user_id: 1, email: "issm@example.mil", name: "Ivy ISSM", system_id: 1, role: "ISSM" },
+    { user_id: 1, email: "issm@example.mil", name: "Ivy ISSM", system_id: 1, role: "SO" },
+    { user_id: 2, email: "ao@example.mil", name: "Al AO", system_id: 1, role: "AO" },
+    { user_id: 2, email: "ao@example.mil", name: "Al AO", system_id: 2, role: "AO" },
+    { user_id: 3, email: "sca@example.mil", name: "Sue SCA", system_id: 1, role: "SCA" },
+  ];
+  const d = buildDigests(items, roster);
+  assert.deepEqual(d.map((x) => [x.name, x.items.length]), [["Al AO", 2], ["Ivy ISSM", 2]], "SCA gets nothing; ISSM+SO not doubled");
+  const m = renderDigest(d[1], { org: "Test Org", baseUrl: "https://rmf.example.mil/", today, banner: "CUI" });
+  assert.equal(m.subject, "CUI // RMF Tracker: 2 item(s) need attention, 1 overdue");
+  assert.match(m.text, /== DMA ==\n {3}https:\/\/rmf\.example\.mil\/systems\/1\n\nAuthorization\n {2}\[Due soon\]/);
+  assert.match(m.text, /POA&M\n {2}\[Overdue\] #7 Low: W \(27 days late\)/);
+  assert.match(m.text, /https:\/\/rmf\.example\.mil\/account/);
+  assert.ok(m.text.trimEnd().endsWith("CUI"));
+});
+
+test("schedule", () => {
+  const mon9 = new Date(2026, 10, 30, 9, 5), mon6 = new Date(2026, 10, 30, 6, 0), tue9 = new Date(2026, 11, 1, 9, 0);
+  assert.equal(runDue("Daily", 7, mon9, null), true);
+  assert.equal(runDue("Daily", 7, mon9, "2026-11-30"), false, "already ran today");
+  assert.equal(runDue("Daily", 7, mon6, null), false, "before the hour");
+  assert.equal(runDue("Weekly", 7, mon9, "2026-11-23"), true);
+  assert.equal(runDue("Weekly", 7, tue9, "2026-11-23"), false, "weekly runs Mondays");
+  assert.equal(runDue("Off", 7, mon9, null), false);
+});
+
+test("message format and address checks", () => {
+  const msg = buildMessage("rmf@example.mil", { to: ["a@example.mil"], subject: "Héllo\r\nBcc: x@evil.test", text: "line1\nline2" });
+  assert.match(msg, /^Subject: =\?UTF-8\?B\?/m);
+  assert.ok(!/^Bcc:/m.test(msg), "no header injection");
+  assert.equal(Buffer.from(msg.split("\r\n\r\n")[1].replace(/\r\n/g, ""), "base64").toString(), "line1\r\nline2");
+  assert.ok(validAddress("first.last.civ@mail.mil"));
+  assert.ok(!validAddress("a@b"));
+  assert.ok(!validAddress("x@example.mil>\r\nRCPT TO:<y@evil.test"));
+});
+
+/** A scripted SMTP server: records commands and the DATA payload. */
+function fakeSmtp(opts: { auth?: boolean; rejectRcpt?: boolean } = {}) {
+  const log: string[] = [];
+  let data = "";
+  const srv = net.createServer((s) => {
+    let inData = false, buf = "";
+    s.write("220 fake ESMTP\r\n");
+    s.on("data", (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (inData) { if (line === ".") { inData = false; s.write("250 queued\r\n"); } else data += line + "\r\n"; continue; }
+        log.push(line);
+        const c = line.slice(0, 4).toUpperCase();
+        if (c === "EHLO") s.write(`250-fake\r\n${opts.auth ? "250-AUTH PLAIN LOGIN\r\n" : ""}250 8BITMIME\r\n`);
+        else if (c === "AUTH") s.write(line.endsWith(Buffer.from("\0u\0p").toString("base64")) ? "235 ok\r\n" : "535 bad\r\n");
+        else if (c === "MAIL") s.write("250 ok\r\n");
+        else if (c === "RCPT") s.write(opts.rejectRcpt ? "550 no such user\r\n" : "250 ok\r\n");
+        else if (c === "DATA") { inData = true; s.write("354 go\r\n"); }
+        else if (c === "QUIT") { s.write("221 bye\r\n"); s.end(); }
+        else s.write("502 no\r\n");
+      }
+    });
+  });
+  return new Promise<{ port: number; log: string[]; data: () => string; close: () => void }>((res) => srv.listen(0, "127.0.0.1", () => res({ port: (srv.address() as net.AddressInfo).port, log, data: () => data, close: () => srv.close() })));
+}
+
+test("SMTP conversation", async () => {
+  const f = await fakeSmtp({ auth: true });
+  try {
+    await sendMail({ host: "127.0.0.1", port: f.port, security: "none", from: "rmf@example.mil", user: "u", pass: "p", heloName: "rmf" }, { to: ["a@example.mil", "b@example.mil"], subject: "Test", text: ".dot line\nok" });
+    assert.deepEqual(f.log.map((l) => l.split(" ")[0]), ["EHLO", "AUTH", "MAIL", "RCPT", "RCPT", "DATA", "QUIT"]);
+    assert.equal(f.log[2], "MAIL FROM:<rmf@example.mil>");
+    assert.match(f.data(), /^From: rmf@example.mil\r\nTo: a@example.mil, b@example.mil\r\n/);
+  } finally { f.close(); }
+  const r = await fakeSmtp({ rejectRcpt: true });
+  try {
+    await assert.rejects(sendMail({ host: "127.0.0.1", port: r.port, security: "none", from: "rmf@example.mil" }, { to: ["a@example.mil"], subject: "x", text: "y" }), /550 no such user/);
+  } finally { r.close(); }
+  await assert.rejects(sendMail({ host: "mail.example.mil", port: 25, security: "none", from: "rmf@example.mil", user: "u", pass: "p", timeoutMs: 1 }, { to: ["a@example.mil"], subject: "x", text: "y" }));
+});

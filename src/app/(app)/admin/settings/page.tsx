@@ -1,4 +1,5 @@
 import { requireAdminPage } from "@/lib/auth";
+import { ReminderSettings } from "@/components/ReminderSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -9,7 +10,7 @@ import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 
 export default async function Settings({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   const sp = await searchParams;
   const back = "/admin/settings";
   const mode = networkMode();
@@ -28,12 +29,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </div>
         <fieldset style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>
           <legend className="small" style={{ fontWeight: 700 }}>Network environment</legend>
-          <label className="chk"><input type="radio" name="network_mode" value="airgapped" defaultChecked={mode === "airgapped"} /> <span><b>Air-gapped / disconnected.</b> The server makes no outbound connections. Reference data updates are imported as files.</span></label>
+          <label className="chk"><input type="radio" name="network_mode" value="airgapped" defaultChecked={mode === "airgapped"} /> <span><b>Air-gapped / disconnected.</b> The server makes no outbound connections, except to the mail relay if email reminders are set up. Reference data updates are imported as files.</span></label>
           <label className="chk"><input type="radio" name="network_mode" value="connected" defaultChecked={mode === "connected"} /> <span><b>Connected.</b> Administrators may pull NIST catalog updates from the allow-listed hosts below.</span></label>
           <label className="f">Allowed outbound hosts (connected mode only)<input name="allowed_hosts" defaultValue={getSetting("allowed_hosts") ?? "raw.githubusercontent.com"} /></label>
         </fieldset>
         <button className="pri">Save settings</button>
       </form>
+
+      <ReminderSettings back={back} adminEmail={admin.email} />
 
       <PkiSettings back={back} />
 

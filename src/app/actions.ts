@@ -23,6 +23,8 @@ import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, 
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
+import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
+import { validAddress } from "@/lib/smtp";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1726,5 +1728,61 @@ export async function interconnectToAssessment(fd: FormData) {
     });
     audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Email reminders ---------- */
+
+export async function saveReminderSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const host = s(fd, "smtp_host");
+    if (host && !/^[A-Za-z0-9.-]+$|^\[?[0-9a-fA-F:.]+\]?$/.test(host)) throw new Error("SMTP server: enter a host name or IP address.");
+    const from = s(fd, "smtp_from");
+    if (from && !validAddress(from)) throw new Error("From address is not valid.");
+    const base = s(fd, "app_base_url").replace(/\/+$/, "");
+    if (base && !/^https?:\/\/[^\s/]+/i.test(base)) throw new Error("Link address must start with https://.");
+    const int = (k: string, lo: number, hi: number, d: number) => { const v = Number(s(fd, k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
+    const freq = (REMINDER_FREQUENCIES as readonly string[]).includes(s(fd, "reminders_frequency")) ? s(fd, "reminders_frequency") : "Off";
+    if (freq !== "Off" && (!host || !from)) throw new Error("Set the SMTP server and From address before turning reminders on.");
+    const vals: Record<string, string> = {
+      smtp_host: host, smtp_port: String(int("smtp_port", 1, 65535, 587)), smtp_security: ["starttls", "tls", "none"].includes(s(fd, "smtp_security")) ? s(fd, "smtp_security") : "starttls",
+      smtp_user: s(fd, "smtp_user").slice(0, 200), smtp_from: from, smtp_verify: fd.get("smtp_verify") ? "1" : "0", app_base_url: base,
+      reminders_frequency: freq, reminders_hour: String(int("reminders_hour", 0, 23, 7)), reminders_ato_days: String(int("reminders_ato_days", 1, 730, 180)), reminders_poam_days: String(int("reminders_poam_days", 0, 180, 14)),
+    };
+    for (const [k, v] of Object.entries(vals)) setSetting(k, v);
+    audit(a, "Updated reminder settings", { details: { ...vals } });
+    return freq === "Off" ? "Reminder settings saved. Scheduled reminders are off." : `Reminder settings saved. ${freq} digests go out after ${vals.reminders_hour}:00 server time${freq === "Weekly" ? " on Mondays" : ""}.`;
+  });
+}
+
+export async function testReminderEmail(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const to = s(fd, "to") || a.email || "";
+    if (!validAddress(to)) throw new Error("Enter an address to send the test to.");
+    try { await sendReminderTest(to); } catch (e) { throw new Error(`Test email failed: ${msg(e)}`); }
+    audit(a, "Sent test email", { details: { to } });
+    return `Test email sent to ${to}.`;
+  });
+}
+
+export async function runRemindersNow(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = await runReminders("Manual", a);
+    if (!r.users) return "Nothing is due for anyone with an email address and a system role.";
+    return `Reminders sent to ${r.sent} of ${r.users} user(s)${r.failed ? `; ${r.failed} failed (see the log)` : ""}.`;
+  });
+}
+
+export async function saveMyNotifications(fd: FormData) {
+  await handle(fd, async (u) => {
+    const email = s(fd, "email");
+    if (email && !validAddress(email)) throw new Error("Email address is not valid.");
+    const on = fd.get("email_reminders") ? 1 : 0;
+    run("UPDATE users SET email = ?, email_reminders = ? WHERE id = ?", email || null, on, u.id);
+    audit(u, "Updated notification preferences", { details: { email: email || null, email_reminders: !!on } });
+    return on ? (email ? "Saved. You will get reminder emails." : "Saved. Add an email address to get reminders.") : "Saved. You will not get reminder emails.";
   });
 }

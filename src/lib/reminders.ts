@@ -1,0 +1,134 @@
+import "server-only";
+import { all, run, getSetting } from "./db";
+import { audit } from "./auth";
+import { WORKFLOWS } from "./rmf";
+import type { System } from "./systems";
+import { privacyPicture } from "./privacy";
+import { interconnectPicture } from "./interconnect";
+import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+export * from "./reminder-core";
+
+const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
+
+export function reminderSettings() {
+  const f = getSetting("reminders_frequency") as Frequency;
+  return {
+    frequency: FREQUENCIES.includes(f) ? f : ("Off" as Frequency),
+    hour: num("reminders_hour", 7, 0, 23),
+    atoLeadDays: num("reminders_ato_days", DEFAULT_POLICY.atoLeadDays, 1, 730),
+    poamLeadDays: num("reminders_poam_days", DEFAULT_POLICY.poamLeadDays, 0, 180),
+    baseUrl: getSetting("app_base_url") ?? "",
+    lastRun: getSetting("reminders_last_run") || null,
+  };
+}
+
+/** SMTP settings. The password is never stored in the database; it comes from RMF_SMTP_PASSWORD. */
+export function smtpConfig(): SmtpConfig {
+  const sec = getSetting("smtp_security");
+  return {
+    host: getSetting("smtp_host") ?? "", port: num("smtp_port", 587, 1, 65535),
+    security: (["starttls", "tls", "none"].includes(sec ?? "") ? sec : "starttls") as SmtpSecurity,
+    from: getSetting("smtp_from") ?? "", user: getSetting("smtp_user") || undefined, pass: process.env.RMF_SMTP_PASSWORD || undefined,
+    verifyTls: getSetting("smtp_verify") !== "0",
+  };
+}
+export const smtpPasswordSet = () => !!process.env.RMF_SMTP_PASSWORD;
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Every reminder across systems that are not disposed. */
+export function gatherReminders(day = today()): Reminder[] {
+  const cfg = reminderSettings();
+  const policy = { atoLeadDays: cfg.atoLeadDays, poamLeadDays: cfg.poamLeadDays };
+  const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");
+  const out: Reminder[] = [];
+  for (const s of systems) {
+    const a = atoReminder(s, day, policy);
+    if (a) out.push(a);
+    const pp = privacyPicture(s.id);
+    const pr = privacyReminder(s, { ...pp.summary, required: pp.det.required });
+    if (pr) out.push(pr);
+    const ic = interconnectPicture(s.id);
+    out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
+  }
+  const live = new Set(systems.map((s) => s.id));
+  out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
+  for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
+    const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];
+    if (role && live.has(w.system_id)) out.push(approvalReminder({ system_id: w.system_id, system: w.system, name: def.name, role, submitted_at: w.submitted_at }, day));
+  }
+  return out;
+}
+
+/** Active users with an email address who have not opted out, and their system roles. */
+export const reminderRoster = () => all<RosterEntry>(
+  `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN system_roles r ON r.user_id = u.id
+   WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''`);
+
+export function previewDigests() {
+  return buildDigests(gatherReminders(), reminderRoster());
+}
+
+const banner = () => getSetting("classification_banner") || undefined;
+
+export async function runReminders(trigger: "Scheduled" | "Manual", actor?: Parameters<typeof audit>[0]) {
+  const smtp = smtpConfig();
+  if (!smtp.host || !smtp.from) throw new Error("Set the SMTP server and From address first.");
+  const digests = previewDigests();
+  const day = today(), org = getSetting("org_name") ?? "Organization", baseUrl = reminderSettings().baseUrl;
+  let sent = 0, failed = 0;
+  for (const d of digests) {
+    const m = renderDigest(d, { org, baseUrl, today: day, banner: banner() });
+    try {
+      await sendMail(smtp, { to: [d.email], subject: m.subject, text: m.text });
+      run("INSERT INTO reminder_log(trigger, user_id, email, items, status) VALUES (?,?,?,?, 'Sent')", trigger, d.user_id, d.email, d.items.length);
+      sent++;
+    } catch (e) {
+      run("INSERT INTO reminder_log(trigger, user_id, email, items, status, error) VALUES (?,?,?,?, 'Failed', ?)", trigger, d.user_id, d.email, d.items.length, (e instanceof Error ? e.message : String(e)).slice(0, 500));
+      failed++;
+    }
+  }
+  if (!digests.length) run("INSERT INTO reminder_log(trigger, items, status) VALUES (?, 0, 'Nothing due')", trigger);
+  audit(actor ?? null, `Sent reminder emails (${trigger.toLowerCase()})`, { details: { sent, failed, users: digests.length } });
+  return { sent, failed, users: digests.length };
+}
+
+export async function sendTestEmail(to: string) {
+  const org = getSetting("org_name") ?? "Organization";
+  const b = banner();
+  await sendMail(smtpConfig(), { to: [to], subject: `${b ? `${b} // ` : ""}RMF Tracker test email`, text: `${b ? `${b}\n\n` : ""}This is a test from the ${org} RMF Tracker. Reminder email is working.\n${b ? `\n${b}` : ""}` });
+}
+
+export const reminderLog = (limit = 25) => all<{ id: number; run_at: string; trigger: string; email: string | null; items: number; status: string; error: string | null }>("SELECT * FROM reminder_log ORDER BY id DESC LIMIT ?", limit);
+
+/* ---------- scheduler ---------- */
+
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+async function tick() {
+  try {
+    const cfg = reminderSettings();
+    const now = new Date();
+    if (!runDue(cfg.frequency, cfg.hour, now, cfg.lastRun)) return;
+    const day = localDay(now);
+    // Claim today's run atomically, so two server processes cannot both send.
+    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('reminders_last_run', '')");
+    const claimed = run("UPDATE settings SET value = ? WHERE key = 'reminders_last_run' AND value <> ?", day, day);
+    if (!Number(claimed.changes)) return;
+    await runReminders("Scheduled");
+  } catch (e) {
+    console.error("[reminders]", e instanceof Error ? e.message : e);
+  }
+}
+
+type G = typeof globalThis & { __rmfReminderTimer?: NodeJS.Timeout };
+/** Start the background check once per server process. Called on page render; cheap after the first call. */
+export function ensureReminderScheduler() {
+  const g = globalThis as G;
+  if (g.__rmfReminderTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
+  g.__rmfReminderTimer = setInterval(tick, 10 * 60_000);
+  g.__rmfReminderTimer.unref?.();
+  setTimeout(tick, 30_000).unref?.();
+}
+

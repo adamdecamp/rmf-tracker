@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
-import { changePassword, bindMyCert } from "@/app/actions";
+import { changePassword, bindMyCert, saveMyNotifications } from "@/app/actions";
 import { get } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Flash } from "@/components/ui";
@@ -10,7 +10,7 @@ import { Back, Flash } from "@/components/ui";
 export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const me = get<{ cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; cert_bound_at: string | null }>("SELECT cert_edipi, cert_upn, cert_subject, cert_bound_at FROM users WHERE id = ?", u.id)!;
+  const me = get<{ email: string | null; email_reminders: number; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; cert_bound_at: string | null }>("SELECT email, email_reminders, cert_edipi, cert_upn, cert_subject, cert_bound_at FROM users WHERE id = ?", u.id)!;
   const certOn = pkiConfig().enabled && transport() !== "none";
   const p = certOn ? await presentedCert() : null;
   const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
@@ -29,6 +29,14 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {p?.valid && <button className="pri">Link this certificate to my account</button>}
           </form>
         )}
+        <form action={saveMyNotifications} className="card">
+          <Back to="/account" />
+          <h2>Email reminders</h2>
+          <p className="small mut">A digest of deadlines and approvals on the systems where you hold a role, when your administrator has turned reminders on.</p>
+          <label className="f">Email address<input type="email" name="email" defaultValue={me.email ?? ""} autoComplete="email" /></label>
+          <label className="chk"><input type="checkbox" name="email_reminders" defaultChecked={!!me.email_reminders} /> Email me reminders</label>
+          <button className="pri">Save</button>
+        </form>
         <form action={changePassword} className="card">
           <Back to="/account" />
           <h2>Change password</h2>

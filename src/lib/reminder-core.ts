@@ -1,0 +1,110 @@
+// Reminder digests: which deadlines are near or past, who should hear about them, and the email text.
+// Pure logic: the server module gathers the inputs from the database.
+
+export type Urgency = "Overdue" | "Due soon" | "Waiting";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval";
+export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[] };
+
+export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
+export type Frequency = (typeof FREQUENCIES)[number];
+export type ReminderPolicy = { atoLeadDays: number; poamLeadDays: number };
+export const DEFAULT_POLICY: ReminderPolicy = { atoLeadDays: 180, poamLeadDays: 14 };
+
+const days = (a: string, b: string) => Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+
+export function atoReminder(s: { id: number; name: string; ato_status: string; ato_expiration: string | null }, today: string, p: ReminderPolicy): Reminder | null {
+  if (!s.ato_expiration || !["ATO", "ATO with Conditions", "IATT"].includes(s.ato_status)) return null;
+  const d = days(today, s.ato_expiration);
+  if (d > p.atoLeadDays) return null;
+  return {
+    system_id: s.id, system: s.name, kind: "Authorization", urgency: d < 0 ? "Overdue" : "Due soon", due: s.ato_expiration, path: `/systems/${s.id}/authorize`, roles: ["SO", "ISSM", "AO", "AODR"],
+    title: d < 0 ? `${s.ato_status} expired ${s.ato_expiration} (${-d} days ago). The system is operating without authorization.` : `${s.ato_status} expires ${s.ato_expiration}, in ${d} days. Start reauthorization.`,
+  };
+}
+
+export type PoamRow = { id: number; system_id: number; system: string; weakness: string; control_id: string | null; severity: string; status: string; scheduled_completion: string | null };
+export function poamReminders(rows: PoamRow[], today: string, p: ReminderPolicy): Reminder[] {
+  return rows.filter((r) => (r.status === "Open" || r.status === "Ongoing") && r.scheduled_completion && days(today, r.scheduled_completion) <= p.poamLeadDays).map((r) => {
+    const d = days(today, r.scheduled_completion!);
+    return {
+      system_id: r.system_id, system: r.system, kind: "POA&M", urgency: d < 0 ? "Overdue" : "Due soon", due: r.scheduled_completion, path: `/systems/${r.system_id}/poam/${r.id}`, roles: ["ISSO", "ISSM", "SO"],
+      title: `#${r.id} ${r.severity}${r.control_id ? ` ${r.control_id.replace(/^r4_/, "").toUpperCase()}` : ""}: ${r.weakness.slice(0, 140)} (${d < 0 ? `${-d} days late` : d === 0 ? "due today" : `due in ${d} days`})`,
+    };
+  });
+}
+
+export function privacyReminder(s: { id: number; name: string }, pr: { status: string; review: string; nextReview: string | null; required: boolean | null; started: boolean }): Reminder | null {
+  const base = { system_id: s.id, system: s.name, kind: "Privacy" as const, path: `/systems/${s.id}/privacy` };
+  if (pr.status === "Submitted") return { ...base, urgency: "Waiting", due: null, roles: ["PO"], title: "PTA/PIA submitted and waiting for privacy officer approval." };
+  if (pr.review === "Overdue") return { ...base, urgency: "Overdue", due: pr.nextReview, roles: ["PO", "SO", "ISSM"], title: `PIA review was due ${pr.nextReview}.` };
+  if (pr.review === "Due soon") return { ...base, urgency: "Due soon", due: pr.nextReview, roles: ["PO", "SO"], title: `PIA review due ${pr.nextReview}.` };
+  return null;
+}
+
+export type AgreementRow = { system_id: number; system: string; name: string; state: string; due: string | null; expiration: string | null };
+export function agreementReminders(rows: AgreementRow[]): Reminder[] {
+  return rows.filter((r) => ["Expired", "Expiring", "Review due", "No agreement", "Unsigned"].includes(r.state)).map((r) => ({
+    system_id: r.system_id, system: r.system, kind: "Agreement", path: `/systems/${r.system_id}/interconnections`, roles: ["ISSM", "SO"],
+    urgency: r.state === "Expiring" ? "Due soon" : "Overdue", due: r.state === "Expiring" ? r.expiration : r.due,
+    title: r.state === "Expired" ? `${r.name}: agreement expired ${r.expiration}.` : r.state === "Expiring" ? `${r.name}: agreement expires ${r.expiration}.` : r.state === "Review due" ? `${r.name}: annual agreement review is overdue.` : `${r.name}: active connection with ${r.state === "Unsigned" ? "an unsigned" : "no"} agreement.`,
+  }));
+}
+
+export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
+  const d = days(w.submitted_at, today);
+  return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
+}
+
+export type RosterEntry = { user_id: number; email: string; name: string; system_id: number; role: string };
+export type Digest = { user_id: number; email: string; name: string; items: Reminder[] };
+
+/** One digest per user: every reminder on a system where the user holds one of the reminder's roles, without duplicates. */
+export function buildDigests(items: Reminder[], roster: RosterEntry[]): Digest[] {
+  const by = new Map<number, Digest>();
+  for (const r of roster) {
+    for (const it of items) {
+      if (it.system_id !== r.system_id || !it.roles.includes(r.role)) continue;
+      const d = by.get(r.user_id) ?? { user_id: r.user_id, email: r.email, name: r.name, items: [] };
+      if (!d.items.includes(it)) d.items.push(it);
+      by.set(r.user_id, d);
+    }
+  }
+  const order: Record<Urgency, number> = { Overdue: 0, Waiting: 1, "Due soon": 2 };
+  for (const d of by.values()) d.items.sort((a, b) => a.system.localeCompare(b.system) || order[a.urgency] - order[b.urgency] || (a.due ?? "").localeCompare(b.due ?? ""));
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const PER_SECTION = 25;
+
+/** Plain-text email for one digest. */
+export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
+  const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
+  const subject = `${o.banner ? `${o.banner} // ` : ""}RMF Tracker: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
+  const url = (p: string) => (o.baseUrl ? o.baseUrl.replace(/\/+$/, "") + p : p);
+  const lines = [...(o.banner ? [o.banner, ""] : []), `${d.name},`, "", `These items on systems where you hold a role need attention as of ${o.today}.`, ""];
+  const systems = [...new Set(d.items.map((i) => i.system_id))];
+  for (const sid of systems) {
+    const mine = d.items.filter((i) => i.system_id === sid);
+    lines.push(`== ${mine[0].system} ==`, `   ${url(`/systems/${sid}`)}`);
+    for (const k of ["Authorization", "Approval", "Privacy", "Agreement", "POA&M"] as ReminderKind[]) {
+      const ks = mine.filter((i) => i.kind === k);
+      if (!ks.length) continue;
+      lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);
+      for (const i of ks.slice(0, PER_SECTION)) lines.push(`  [${i.urgency}] ${i.title}`);
+      if (ks.length > PER_SECTION) lines.push(`  ...and ${ks.length - PER_SECTION} more: ${url(ks[0].path.replace(/\/\d+$/, ""))}`);
+    }
+    lines.push("");
+  }
+  lines.push("--", `${o.org} RMF Tracker. You get this because you hold a role on these systems.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
+  if (o.banner) lines.push("", o.banner);
+  return { subject, text: lines.join("\n") };
+}
+
+/** Whether a scheduled run is due now: at or after the send hour, not yet run today, and on Monday for weekly. */
+export function runDue(freq: Frequency, hour: number, now: Date, lastRun: string | null) {
+  if (freq === "Off") return false;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (lastRun === today || now.getHours() < hour) return false;
+  if (freq === "Weekly" && now.getDay() !== 1) return false;
+  return true;
+}

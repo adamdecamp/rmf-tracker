@@ -121,7 +121,23 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
-**Network modes.** *Air-gapped* (the default): the server never opens an outbound connection, and catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, if email reminders are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+
+## Email reminders
+
+Under **Settings & data → Email reminders**, an administrator sets the SMTP relay (host, port, STARTTLS, TLS or none, From address, optional username) and turns on daily or weekly (Monday) digests after a chosen hour of server time.
+- Each user gets one email covering the systems where they hold a role:
+  - ATO expiring within 180 days, or expired (SO, ISSM, AO, AODR);
+  - POA&M items due within 14 days, or late (ISSO, ISSM, SO);
+  - approvals waiting at the user's stage;
+  - PTA/PIA waiting for the privacy officer, or a PIA review due;
+  - interconnection agreements that are missing, unsigned, expiring, expired or past their annual review (ISSM, SO).
+- Both lead times are configurable. The classification banner, if set, is added to the subject and body.
+- The SMTP client is built in, with no extra dependency. It refuses to send a password over an unencrypted connection except to localhost.
+- The SMTP password is read only from the `RMF_SMTP_PASSWORD` environment variable and is never stored in the database. To trust DoD or internal CAs for the relay's certificate, point `NODE_EXTRA_CA_CERTS` at a PEM bundle.
+- Users set their own address and can opt out on the **Account** page.
+- The settings card previews who would get a digest. It can send a test email or run the reminders now, and keeps a log of sends.
+- The scheduler runs inside the server process and starts with the first page load after a restart. A run is claimed in the database, so only one server sends. Set `RMF_DISABLE_SCHEDULER=1` to turn it off on extra instances.
 
 ## CAC / PIV sign-in
 
