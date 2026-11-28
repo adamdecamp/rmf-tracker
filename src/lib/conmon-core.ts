@@ -11,6 +11,7 @@ export type Posture = {
   contingencyGaps?: number;
   prohibitedSources?: number; sbomSevereOpen?: number;
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
+  changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -68,6 +69,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.incidentReportsOverdue) red(`${p.incidentReportsOverdue} incident report${p.incidentReportsOverdue === 1 ? "" : "s"} overdue (IR-6)`);
   if (p.prohibitedSources) red(`${p.prohibitedSources} item${p.prohibitedSources === 1 ? "" : "s"} from a prohibited source (SR-3)`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
+  if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
+  if (p.changesEmergencyOverdue) red(`${p.changesEmergencyOverdue} emergency change${p.changesEmergencyOverdue === 1 ? "" : "s"} implemented without approval past the deadline`);
   if (p.poamLate) red(`${p.poamLate} POA&M item${p.poamLate === 1 ? "" : "s"} past scheduled completion`);
   if (p.scanHosts === 0) red("No current vulnerability scan results");
   else if (p.staleHosts) amber(`${p.staleHosts} host${p.staleHosts === 1 ? "" : "s"} not scanned in 30 days`);
@@ -78,6 +81,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.sbomSevereOpen) amber(`${p.sbomSevereOpen} critical or high SBOM vulnerabilit${p.sbomSevereOpen === 1 ? "y" : "ies"} open and not on a POA&M`);
   if (p.risksHigh) amber(`${p.risksHigh} open High or Very High risk${p.risksHigh === 1 ? "" : "s"} in the risk register`);
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
+  if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
   return out;
@@ -93,6 +97,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "contingencyGaps", label: "Contingency plan gaps" },
   { key: "prohibitedSources", label: "Items from prohibited sources" }, { key: "sbomSevereOpen", label: "Critical / high SBOM vulnerabilities not on a POA&M" },
   { key: "risksHigh", label: "Open High / Very High risks" }, { key: "riskAcceptancesExpired", label: "Risk acceptances expired" }, { key: "riskReviewsOverdue", label: "Risk reviews overdue" },
+  { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [

@@ -108,6 +108,7 @@ export type SysControlRow = {
   updated_at: string; label: string; title: string; family_id: string; sort_id: string; parent_id: string | null;
   inherited_status: string | null; inherited_assess: string | null; provider_name: string | null;
   provider_id: number | null; provider_statement: string; customer_responsibility: string;
+  reassess_change_id: number | null;
 };
 
 /** System controls joined to the catalog, resolving status from the common control provider when inherited. */

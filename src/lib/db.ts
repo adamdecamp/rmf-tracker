@@ -176,6 +176,7 @@ CREATE TABLE IF NOT EXISTS system_controls (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   -- v28: inherited from an external (cloud) provider, from its customer responsibility matrix
   provider_id INTEGER, provider_statement TEXT NOT NULL DEFAULT '', customer_responsibility TEXT NOT NULL DEFAULT '',
+  reassess_change_id INTEGER,                       -- v29: changed by this change; reassess (cleared by a new result)
   PRIMARY KEY (system_id, control_id)
 );
 
@@ -450,7 +451,10 @@ CREATE TABLE IF NOT EXISTS change_requests (
   reauth_required INTEGER NOT NULL DEFAULT 0,
   requested_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- v29 change control (CM-3, CM-4): Proposed | Analyzed | Approved | Rejected | Implemented | Verified
+  emergency INTEGER NOT NULL DEFAULT 0, analyzed_by INTEGER, analyzed_at TEXT, decided_by INTEGER, decided_at TEXT, decision_note TEXT NOT NULL DEFAULT '',
+  implemented_by INTEGER, implemented_at TEXT, verified_by INTEGER, verified_at TEXT
 );
 
 -- R.A.P.T.O.R. organization status snapshots (personnel access/training evidence)
@@ -871,6 +875,10 @@ function migrate(db: DatabaseSync) {
   // v28: external (cloud) providers and customer responsibility matrices (external_providers is created by SCHEMA)
   add("system_controls", { provider_id: "INTEGER", provider_statement: "TEXT NOT NULL DEFAULT ''", customer_responsibility: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("28", 28);
+  // v29: change control board workflow (CM-3, CM-4)
+  add("change_requests", { emergency: "INTEGER NOT NULL DEFAULT 0", analyzed_by: "INTEGER", analyzed_at: "TEXT", decided_by: "INTEGER", decided_at: "TEXT", decision_note: "TEXT NOT NULL DEFAULT ''", implemented_by: "INTEGER", implemented_at: "TEXT", verified_by: "INTEGER", verified_at: "TEXT" });
+  add("system_controls", { reassess_change_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("29", 29);
 }
 
 export function db(): DatabaseSync {

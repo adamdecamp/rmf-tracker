@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { myQueue } from "@/lib/systems";
 import { closuresWaitingOn } from "@/lib/sod";
+import { changesWaitingOn, needsAo } from "@/lib/changes";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { Chip, fmtDate } from "@/components/ui";
 
@@ -11,6 +12,7 @@ export default async function Approvals() {
   const u = await requireUser();
   const q = myQueue(u.id, !!u.is_admin);
   const closures = closuresWaitingOn(u);
+  const changes = changesWaitingOn(u);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div></div>
@@ -47,6 +49,22 @@ export default async function Approvals() {
           ))}</tbody>
         </table>
         {!closures.length && <div className="empty">No closures are waiting on you.</div>}
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "10px 12px 0" }}>Changes to decide (CM-3)</h2>
+        <table>
+          <thead><tr><th>Change</th><th>System</th><th>Impact</th><th>Requested by</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{changes.map((c) => (
+            <tr key={c.id}>
+              <td><b>#{c.id}</b> {c.title}{!!c.emergency && <> <Chip v={c.status === "Implemented" ? "Emergency: approve after the fact" : "Emergency"} tone="warn" /></>}</td>
+              <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
+              <td><Chip v={c.security_impact} />{needsAo(c) && <div className="small mut">AO decision</div>}</td>
+              <td>{c.requester}</td>
+              <td><Link className="btn sm pri" href={`/systems/${c.system_id}/monitor?change=${c.id}#change`} aria-label={`Decide change ${c.id}: ${c.title}`}>Decide</Link></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!changes.length && <div className="empty">No changes are waiting on you.</div>}
       </div>
     </>
   );

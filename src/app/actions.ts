@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
 import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
@@ -645,7 +646,7 @@ function finalizeAssessment(aid: number, systemId: number, u: User) {
   tx(() => {
     for (const [c, list] of by) {
       const st = list.includes("Other Than Satisfied") ? "Other Than Satisfied" : list.every((x) => x === "Not Applicable") ? "Not Applicable" : "Satisfied";
-      run("UPDATE system_controls SET assess_status = ?, last_assessed = date('now') WHERE system_id = ? AND control_id = ?", st, systemId, c);
+      run("UPDATE system_controls SET assess_status = ?, last_assessed = date('now'), reassess_change_id = NULL WHERE system_id = ? AND control_id = ?", st, systemId, c);
     }
   });
   setTask(systemId, "A-3", "Complete", u.id);
@@ -806,16 +807,17 @@ export async function recordDecision(fd: FormData) {
 
 /* ---------- Monitor ---------- */
 
-export async function saveChange(fd: FormData) {
+/** Change control (CM-3, CM-4): each stage is its own step, checked by role and separation of duties. */
+export async function changeAction(fd: FormData) {
   await handle(fd, (u) => {
-    const id = sysId(fd); editor(u, id, "manage change requests");
-    const cid = n(fd, "change_id");
-    const vals = [s(fd, "title"), s(fd, "description"), s(fd, "security_impact") || "Not Analyzed", s(fd, "analysis"), s(fd, "affected_controls"), s(fd, "status") || "Proposed", fd.get("reauth_required") ? 1 : 0];
-    if (!s(fd, "title")) throw new Error("Title is required.");
-    if (cid) run("UPDATE change_requests SET title = ?, description = ?, security_impact = ?, analysis = ?, affected_controls = ?, status = ?, reauth_required = ?, updated_at = datetime('now') WHERE id = ? AND system_id = ?", ...vals, cid, id);
-    else run("INSERT INTO change_requests(title, description, security_impact, analysis, affected_controls, status, reauth_required, system_id, requested_by) VALUES (?,?,?,?,?,?,?,?,?)", ...vals, id, u.id);
-    setTask(id, "M-1", "In Progress", u.id);
-    audit(u, cid ? "Updated change request" : "Created change request", { system: id, entity: "change", id: cid || undefined, details: { impact: s(fd, "security_impact"), status: s(fd, "status") } });
+    const id = sysId(fd), cid = n(fd, "change_id"), op = s(fd, "op");
+    const back = (msg: string, which = cid) => withParam(`/systems/${id}/monitor?change=${which}#change`, "ok", msg);
+    if (op === "create") { const nid = createChange(u, id, { title: s(fd, "title"), description: s(fd, "description"), emergency: fd.get("emergency") === "on" }); return back("Change requested. Next: the security impact analysis.", nid); }
+    if (op === "analyze") { analyzeChange(u, id, cid, { security_impact: s(fd, "security_impact"), analysis: s(fd, "analysis"), affected_controls: s(fd, "affected_controls"), reauth_required: fd.get("reauth_required") === "on" }); return back("Impact analysis recorded."); }
+    if (op === "approve" || op === "reject") { const r = decideChange(u, id, cid, op === "approve", s(fd, "note")); return back(op === "approve" ? "Change approved." : r.backOut ? "Change rejected. It was already implemented as an emergency change, so back it out." : "Change rejected."); }
+    if (op === "implement") { const q = implementChange(u, id, revFor(id), cid); return back(`Change implemented.${q ? ` ${q} control(s) queued for reassessment.` : ""}`); }
+    if (op === "verify") { verifyChange(u, id, cid, s(fd, "note")); return back("Change verified."); }
+    throw new Error("Unknown action.");
   });
 }
 

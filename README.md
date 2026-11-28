@@ -148,6 +148,24 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
   - unsupported components, stale scans and reassessments due.
 - **Table:** one row per system with the same measures.
 
+## Change control (CM-3, CM-4)
+
+Changes are requested and worked on the **Monitor** step. Each moves through set stages.
+1. **Proposed:** anyone with an editor role (SO, ISSM, ISSO, CCP, PO) requests the change.
+2. **Analyzed:** a security impact analysis (CM-4) records the impact (None, Low, Moderate or High), the analysis, the affected controls, and whether it is a significant change needing reauthorization.
+3. **Approved or Rejected:** the change board decides (the ISSM or system owner). High-impact changes and changes needing reauthorization go to the AO or AODR. A rejection needs a reason.
+   - With separation of duties on (the default), the person deciding can't be the requester or the person who wrote the analysis.
+4. **Implemented:** the controls named in the analysis are queued for reassessment. They head the "assessments due" list on the Monitor step, marked with the change, until a new assessment result is recorded for them.
+5. **Verified:** the ISSM, ISSO or SCA confirms the change was made as approved (CM-4(2)).
+
+An **emergency change** may be implemented before approval, but must be approved after the fact within 5 days. If it is rejected afterwards, the app says to back it out.
+
+**Visibility:**
+- Pending decisions appear in **Approvals** and in the sidebar count for whoever can decide them.
+- The ConMon report flags approved changes that need reauthorization, and emergency changes past their approval deadline, as "act now". Controls awaiting reassessment after a change are flagged "watch".
+
+Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
+
 ## Continuous monitoring reports (CA-7, PM-31)
 
 Each system has a **ConMon** tab with a printable monthly report for the authorizing official.

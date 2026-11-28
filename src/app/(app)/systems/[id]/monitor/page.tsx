@@ -4,7 +4,11 @@ import { all } from "@/lib/db";
 import { systemStats, systemControls } from "@/lib/systems";
 import { daysUntil } from "@/lib/rmf";
 import { raptorEvidence } from "@/lib/raptor";
-import { saveChange, disposeSystem } from "@/app/actions";
+import { changeAction, disposeSystem } from "@/app/actions";
+import { requireUser } from "@/lib/auth";
+import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } from "@/lib/changes";
+import { sodSettings } from "@/lib/sod";
+import { ChangePanel } from "@/components/ChangePanel";
 import { TaskList } from "@/components/TaskList";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
@@ -18,20 +22,21 @@ const AGING_SQL = `SELECT CASE
   FROM poam_items WHERE system_id = ? AND status IN ('Open', 'Ongoing') GROUP BY bucket`;
 
 export default async function Monitor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, edit, can } = await loadSystem(params);
+  const { u, sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/monitor`;
   const st = systemStats(sys.id);
   const now = Date.now();
   const due = systemControls(sys.id).filter((r) => r.included)
     .map((r) => ({ r, next: r.last_assessed ? new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 : null }))
-    .filter((x) => x.next == null || x.next < now + 60 * 86400000)
-    .sort((a, b) => (a.next ?? 0) - (b.next ?? 0));
-  const changes = all<{ id: number; title: string; description: string; security_impact: string; analysis: string; affected_controls: string; status: string; reauth_required: number; created_at: string }>("SELECT * FROM change_requests WHERE system_id = ? ORDER BY id DESC", sys.id);
+    .filter((x) => x.next == null || x.next < now + 60 * 86400000 || x.r.reassess_change_id)
+    .sort((a, b) => Number(!!b.r.reassess_change_id) - Number(!!a.r.reassess_change_id) || (a.next ?? 0) - (b.next ?? 0));
+  const changes = changesFor(sys.id);
+  const today = new Date().toISOString().slice(0, 10);
   const aging = all<{ bucket: string; n: number }>(AGING_SQL, sys.id);
   const rap = raptorEvidence(sys.id);
   const d = daysUntil(sys.ato_expiration);
-  const cur = changes.find((c) => c.id === (Number(sp.edit) || 0));
+  const cur = sp.change ? changeById(sys.id, Number(sp.change)) : null;
   return (
     <>
       <Flash sp={sp} />
@@ -49,36 +54,37 @@ export default async function Monitor({ params, searchParams }: { params: Promis
             <tbody>{due.slice(0, 200).map(({ r, next }) => (
               <tr key={r.control_id}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><span className="mono">{r.label}</span> {r.title}</Link></td>
-                <td className="small">{r.last_assessed ?? "Never"}</td>
+                <td className="small">{r.last_assessed ?? "Never"}{r.reassess_change_id && <div><Link href={`${back}?change=${r.reassess_change_id}#change`}>Changed by #{r.reassess_change_id}</Link></div>}</td>
                 <td className="small">{next ? <Chip v={new Date(next).toISOString().slice(0, 10)} tone={next < now ? "bad" : "warn"} /> : <Chip v="Not assessed" tone="bad" />}</td>
               </tr>
             ))}</tbody>
           </table></div>
           <p className="small" style={{ padding: "8px 16px" }}><Link href={`/systems/${sys.id}/assess`}>Plan a continuous monitoring assessment</Link> using the “due within 30 days” scope.</p>
         </div>
-        <form action={saveChange} className="card">
-          <Back to={back} /><Hidden name="system_id" value={sys.id} />{cur && <Hidden name="change_id" value={cur.id} />}
-          <h2>{cur ? `Edit change #${cur.id}` : "Record a system or environment change (M-1)"}</h2>
-          <label className="f">Title<input name="title" required defaultValue={cur?.title} disabled={!edit} /></label>
-          <label className="f">Description<textarea name="description" defaultValue={cur?.description} disabled={!edit} style={{ minHeight: 50 }} /></label>
-          <div className="row">
-            <label className="f">Security impact<Select name="security_impact" required value={cur?.security_impact ?? "Not Analyzed"} options={["Not Analyzed", "None", "Low", "Moderate", "High"]} /></label>
-            <label className="f">Status<Select name="status" required value={cur?.status ?? "Proposed"} options={["Proposed", "Approved", "Implemented", "Rejected"]} /></label>
-          </div>
-          <label className="f">Security impact analysis (CM-4)<textarea name="analysis" defaultValue={cur?.analysis} disabled={!edit} style={{ minHeight: 50 }} /></label>
-          <label className="f">Affected controls<input name="affected_controls" defaultValue={cur?.affected_controls} disabled={!edit} placeholder="CM-2, SC-7" /></label>
-          <label className="chk"><input type="checkbox" name="reauth_required" defaultChecked={!!cur?.reauth_required} disabled={!edit} /> Significant change: reauthorization required (M-4, M-6)</label>
-          {edit && <div className="actions"><button className="pri">{cur ? "Save change" : "Record change"}</button>{cur && <Link href={back}>Cancel</Link>}</div>}
-        </form>
+        {cur ? <ChangePanel sysId={sys.id} c={cur} back={`${back}?change=${cur.id}#change`} can={(r) => can(r as never)} userId={u.id} sod={sodSettings().reviews} /> : edit ? (
+          <form action={changeAction} className="card" id="change">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="create" />
+            <h2>Request a change (M-1, CM-3)</h2>
+            <label className="f">Title<input name="title" required /></label>
+            <label className="f">Description<textarea name="description" style={{ minHeight: 50 }} placeholder="What will change, where, and why" /></label>
+            <label className="chk"><input type="checkbox" name="emergency" /> <span>Emergency change: may be implemented before approval, then approved by the board within {EMERGENCY_DAYS} days</span></label>
+            <p className="small mut">Each change then needs a security impact analysis (CM-4) and a decision: the ISSM or system owner decides, or the AO when the impact is High or reauthorization is needed. The person deciding cannot be the requester or the analyst.</p>
+            <button className="pri">Request change</button>
+          </form>
+        ) : <div className="card"><h2>Changes</h2><p className="small mut">Choose a change to see its details.</p></div>}
       </div>
       <div className="card tight">
-        <h2>Change log</h2>
+        <h2>Change log (CM-3)</h2>
         <table>
-          <thead><tr><th>#</th><th>Change</th><th>Security impact</th><th>Status</th><th>Reauthorization</th><th>Logged</th></tr></thead>
+          <thead><tr><th>#</th><th>Change</th><th>Impact</th><th>Status</th><th>Next step</th><th>Requested</th></tr></thead>
           <tbody>{changes.map((c) => (
-            <tr key={c.id}>
-              <td>{c.id}</td><td><Link href={`${back}?edit=${c.id}`}>{c.title}</Link><div className="small mut">{c.affected_controls}</div></td>
-              <td><Chip v={c.security_impact} /></td><td><Chip v={c.status} /></td><td>{c.reauth_required ? <Chip v="Required" tone="bad" /> : "—"}</td><td className="small">{fmtDate(c.created_at)}</td>
+            <tr key={c.id} className={["Verified", "Rejected"].includes(c.status) ? "dim" : undefined}>
+              <td>{c.id}</td>
+              <td><Link href={`${back}?change=${c.id}#change`}>{c.title}</Link>{!!c.emergency && <> <Chip v="Emergency" tone="warn" /></>}{!!c.reauth_required && <> <Chip v="Reauthorization" tone="bad" /></>}<div className="small mut">{c.affected_controls}</div></td>
+              <td><Chip v={c.analyzed_at ? c.security_impact : "Not analyzed"} /></td>
+              <td><Chip v={c.status} /></td>
+              <td className="small">{emergencyOverdue(c, today) ? <span style={{ color: "var(--bad)" }}>Approval overdue</span> : nextStep(c) || "—"}</td>
+              <td className="small">{fmtDate(c.created_at)}</td>
             </tr>
           ))}</tbody>
         </table>

@@ -3,6 +3,7 @@ import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { ensureReady, myQueue } from "@/lib/systems";
 import { closuresWaitingOn } from "@/lib/sod";
+import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
 import { IdleWatcher } from "@/components/IdleWatcher";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   ensureReady();
-  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length;
+  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length;
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
