@@ -1,0 +1,60 @@
+// Minimal .xlsx reader: sheet names and cell text, enough for exported workbooks. No dependencies.
+import { unzipEntries, xmlDecode } from "./stig-core.ts";
+
+export type SheetRows = { name: string; rows: string[][] };
+
+const colIndex = (ref: string) => { let n = 0; for (const ch of ref.replace(/\d+$/, "").toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+const text = (xml: string) => [...xml.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>|<t\b[^>]*\/>/g)].map((m) => xmlDecode(m[1] ?? "")).join("");
+
+export function readXlsx(buf: Buffer, maxBytes = 60 * 1024 * 1024): SheetRows[] {
+  const files = new Map(unzipEntries(buf, /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/, maxBytes).map((e) => [e.name, e.data.toString("utf8")]));
+  const wb = files.get("workbook.xml");
+  if (!wb) throw new Error("Not an Excel workbook (.xlsx). Save it as .xlsx first; older .xls files are not supported.");
+  const rels = new Map([...(files.get("workbook.xml.rels") ?? "").matchAll(/<Relationship\b[^>]*>/g)].map((m) => [m[0].match(/\bId="([^"]+)"/)?.[1] ?? "", m[0].match(/\bTarget="([^"]+)"/)?.[1] ?? ""]));
+  const shared = [...(files.get("sharedStrings.xml") ?? "").matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => text(m[1]));
+  const out: SheetRows[] = [];
+  for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
+    const name = xmlDecode(m[0].match(/\bname="([^"]*)"/)?.[1] ?? "");
+    const rid = m[0].match(/\br:id="([^"]+)"/)?.[1] ?? "";
+    const target = (rels.get(rid) ?? "").split("/").pop() ?? "";
+    const xml = files.get(target);
+    if (!xml) continue;
+    const rows: string[][] = [];
+    for (const r of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+      const rn = Number(r[1].match(/\br="(\d+)"/)?.[1] ?? rows.length + 1) - 1;
+      const row: string[] = [];
+      let auto = 0;
+      for (const c of r[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = c[1].match(/\br="([A-Z]+\d+)"/)?.[1];
+        const idx = ref ? colIndex(ref) : auto;
+        auto = idx + 1;
+        const type = c[1].match(/\bt="([^"]+)"/)?.[1] ?? "n";
+        const inner = c[2] ?? "";
+        const v = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+        let val = "";
+        if (type === "s") val = shared[Number(v)] ?? "";
+        else if (type === "inlineStr") val = text(inner);
+        else if (type === "b") val = v === "1" ? "TRUE" : v === "0" ? "FALSE" : "";
+        else val = v != null ? xmlDecode(v) : "";
+        row[idx] = val;
+      }
+      rows[rn] = Array.from(row, (x) => x ?? "");
+    }
+    out.push({ name, rows: Array.from(rows, (x) => x ?? []) });
+  }
+  if (!out.length) throw new Error("The workbook has no readable sheets.");
+  return out;
+}
+
+/** Excel serial day (1900 system) or a text date → YYYY-MM-DD. */
+export function cellDate(v: string): string | null {
+  const t = v.trim();
+  if (!t) return null;
+  if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  const d = Date.parse(t);
+  return Number.isFinite(d) ? new Date(d).toISOString().slice(0, 10) : null;
+}

@@ -27,6 +27,7 @@ import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDE
 import { validAddress } from "@/lib/smtp";
 import { parseGroupMap } from "@/lib/group-map-core";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
+import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
@@ -2072,5 +2073,31 @@ export async function emassBaseline(fd: FormData) {
     const r = await pushBaselineToEmass(id, u);
     if (r.failures.length) throw new Error(`${r.created} created, ${r.updated} updated; ${r.failures.length} failed. First: ${r.failures[0].item}: ${r.failures[0].error}`);
     return withParam(back, "ok", `Baseline pushed to eMASS: ${r.created} asset(s) created, ${r.updated} updated.`);
+  });
+}
+
+export async function uploadEmassExport(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "import eMASS exports");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose an eMASS export workbook (.xlsx).");
+    if (!/\.xlsx$/i.test(f.name)) throw new Error("Choose the .xlsx file eMASS exported. Older .xls files must be saved as .xlsx first.");
+    if (f.size > 30 * 1024 * 1024) throw new Error("The workbook is larger than 30 MB.");
+    const r = readEmassExport(id, u, f.name, Buffer.from(await f.arrayBuffer()), (pairs, source) => saveEmassApPairs(id, pairs, source));
+    if (r.kind === "ap") return withParam(`/systems/${id}/emass`, "ok", `${r.pairs} CCI-to-assessment procedure pair(s) imported from the test result export.`);
+    return `/systems/${id}/emass?file=${r.id}`;
+  });
+}
+
+export async function applyEmassExport(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "import eMASS exports");
+    const imp = storedEmassImport(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already imported. Upload the file again.");
+    const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+    const r = applyEmassFileImport(imp, u, mode);
+    const back = `/systems/${id}/emass`;
+    if ("controls" in r) return withParam(back, "ok", `Control details imported from ${imp.filename} for ${r.controls} control(s).`);
+    return withParam(back, "ok", `${r.imported} POA&M item(s) imported from ${imp.filename}${r.linked ? `, ${r.linked} linked to items already here` : ""}. They keep eMASS's POA&M ID, so a later push through the API updates them.`);
   });
 }

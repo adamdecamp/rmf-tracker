@@ -576,6 +576,14 @@ CREATE TABLE IF NOT EXISTS package_log (
   user_id INTEGER, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, files INTEGER NOT NULL, artifacts INTEGER NOT NULL DEFAULT 0, assessment_id INTEGER
 );
 
+-- eMASS export workbooks uploaded for preview before import; kept one day.
+CREATE TABLE IF NOT EXISTS emass_file_imports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL, kind TEXT NOT NULL, filename TEXT NOT NULL, sha256 TEXT NOT NULL, data TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -649,6 +657,8 @@ function migrate(db: DatabaseSync) {
   add("system_roles", { source: "TEXT NOT NULL DEFAULT 'manual'" });
   add("users", { admin_source: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("14", 14);
+  // v15: emass_file_imports is created by SCHEMA
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("15", 15);
 }
 
 export function db(): DatabaseSync {

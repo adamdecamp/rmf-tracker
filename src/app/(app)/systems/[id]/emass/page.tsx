@@ -4,6 +4,8 @@ import { all, get } from "@/lib/db";
 import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, importPreview, baselinePlan, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
 import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls, importFromEmass, emassBaseline } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { storedImport, filePreview } from "@/lib/emass-file";
+import { uploadEmassExport, applyEmassExport } from "@/app/actions";
 
 const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn", Skipped: "" };
 
@@ -43,12 +45,59 @@ export default async function Emass({ params, searchParams }: { params: Promise<
   const showCtl = ctl.filter((c) => (sp.ctl === "all" ? true : c.action === "Send" || c.action === "Blocked"));
   const synced = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND emass_poam_id IS NOT NULL", sys.id)!.n;
 
-  if (!ready) return (
+  const fileImp = sp.file && (manage || can(["SCA"])) ? storedImport(sys.id, Number(sp.file), u.id) : null;
+  const fmode = sp.fmode === "overwrite" ? "overwrite" : "fill";
+  const fprev = fileImp ? filePreview(fileImp, fmode) : null;
+  const fileCard = (manage || can(["SCA"])) && (
     <div className="card">
-      <h2>eMASS</h2>
-      <p className="small">Push POA&amp;M items, milestones and control test results straight into eMASS through its REST API, instead of uploading the import workbooks under Reports &amp; export.</p>
-      <p className="small mut">Not set up. An administrator sets the eMASS API address under Settings &amp; data, and the server needs RMF_EMASS_API_KEY and the client certificate registered with eMASS ({cfg.url ? "API key missing" : "no API address"}).</p>
+      <h2>Import eMASS export files</h2>
+      <p className="small">No API access? Export from eMASS and import the workbook here: the POA&amp;M export, the control (implementation plan) export, or a test result export (which fills the CCI-to-assessment procedure map). The kind is detected from the column headings. POA&amp;M and control imports are previewed first, using the same rules as the API import: control details fill empty fields unless you choose to replace them, and POA&amp;M items already here (matched by eMASS POA&amp;M ID or External UID) are not duplicated.</p>
+      <form action={uploadEmassExport} className="row">
+        <Back to={back} /><Hidden name="system_id" value={sys.id} />
+        <input type="file" name="file" accept=".xlsx" required className="auto" />
+        <button className="auto">Upload and preview</button>
+      </form>
+      {sp.file && !fileImp && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
+      {fileImp && fprev && (
+        <div style={{ marginTop: 10 }}>
+          <p className="small"><b>{fileImp.filename}</b> · sheet &quot;{fileImp.data.sheet}&quot; · columns recognized: {fileImp.data.columns.join(", ")} · SHA-256 <span className="mono">{fileImp.sha256.slice(0, 16)}…</span></p>
+          {fprev.kind === "poam" ? (() => {
+            const todo = fprev.poams.filter((p) => p.action !== "Linked");
+            return (
+              <>
+                <p className="small">{fprev.poams.filter((p) => p.action === "Import").length} to import, {fprev.poams.filter((p) => p.action === "Link").length} to link, {fprev.poams.filter((p) => p.action === "Linked").length} already here.</p>
+                {todo.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th>eMASS</th><th>Action</th><th>Weakness</th><th>Status</th><th>Severity</th><th>Scheduled</th><th className="num">Milestones</th></tr></thead>
+                  <tbody>{todo.map((p, i) => <tr key={i}><td>{p.remote.displayPoamId ? `#${p.remote.displayPoamId}` : "—"}</td><td><Chip v={p.action} tone={p.action === "Import" ? "info" : "warn"} /></td><td style={{ maxWidth: 380 }}>{p.draft?.weakness ?? ""}</td><td>{p.draft?.status ?? ""}</td><td>{p.draft?.severity ?? ""}</td><td>{p.draft?.scheduled_completion ?? ""}</td><td className="num">{(p.remote as { milestones?: unknown[] }).milestones?.length ?? 0}</td></tr>)}</tbody></table></div>}
+                {todo.length > 0 && <form action={applyEmassExport} style={{ marginTop: 8 }}><Back to={`${back}?file=${fileImp.id}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="file_id" value={fileImp.id} /><button className="pri sm">Import {todo.length} POA&amp;M item(s)</button></form>}
+              </>
+            );
+          })() : (() => {
+            const upd = fprev.controls.filter((c) => c.action === "Update");
+            return (
+              <>
+                <div className="actions"><span className="small">{upd.length} to update, {fprev.controls.filter((c) => c.action === "Same").length} the same, {fprev.controls.filter((c) => c.action === "Not selected here").length} not selected here, {fprev.controls.filter((c) => c.action === "Skipped").length} skipped.</span>
+                  <Link className="btn sm" href={`${back}?file=${fileImp.id}&fmode=${fmode === "fill" ? "overwrite" : "fill"}`}>{fmode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
+                {upd.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th>Control</th><th>Changes</th></tr></thead>
+                  <tbody>{upd.slice(0, 300).map((c) => <tr key={c.control}><td>{c.acronym}</td><td>{Object.entries(c.changes).map(([k, [from, to]]) => <div key={k}><b>{k.replace("impl_", "").replace("_", " ")}</b>: {from ? <s className="mut">{String(from).slice(0, 60)}</s> : <span className="mut">empty</span>} → {String(to).slice(0, 120)}</div>)}</td></tr>)}</tbody></table></div>}
+                {upd.length > 0 && <form action={applyEmassExport} style={{ marginTop: 8 }}><Back to={`${back}?file=${fileImp.id}&fmode=${fmode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="file_id" value={fileImp.id} /><Hidden name="mode" value={fmode} /><button className={fmode === "overwrite" ? "sm danger" : "pri sm"}>{fmode === "fill" ? `Fill ${upd.length} control(s)` : `Replace details on ${upd.length} control(s)`}</button></form>}
+              </>
+            );
+          })()}
+        </div>
+      )}
     </div>
+  );
+
+  if (!ready) return (
+    <>
+      <Flash sp={sp} />
+      <div className="card">
+        <h2>eMASS</h2>
+        <p className="small">Push POA&amp;M items, milestones and control test results straight into eMASS through its REST API, instead of uploading the import workbooks under Reports &amp; export.</p>
+        <p className="small mut">The API is not set up. An administrator sets the eMASS API address under Settings &amp; data, and the server needs RMF_EMASS_API_KEY and the client certificate registered with eMASS ({cfg.url ? "API key missing" : "no API address"}). Export files can still be imported below.</p>
+      </div>
+      {fileCard}
+    </>
   );
 
   return (
@@ -78,6 +127,8 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           </>
         )}
       </div>
+
+      {fileCard}
 
       {eid && manage && (
         <div className="card tight">

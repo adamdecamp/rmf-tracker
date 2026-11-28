@@ -160,6 +160,11 @@ Each system's **eMASS** tab sends POA&M items, milestones and control test resul
   - **Profile:** acronym and description when they are empty here; C/I/A only when the system is not categorized here yet; the eMASS authorization, recorded as an imported decision in the authorization history.
   - **Controls:** implementation status, narrative, responsible entities, designation and estimated completion date. Choose between filling only empty fields (the default) and replacing local values.
   - **POA&M items:** imported with their milestones and linked to eMASS, so the next push shows them unchanged. Items carrying this system's External UID are linked to the existing local item instead of duplicated.
+- **Import eMASS export files (no API needed).** Upload an eMASS export workbook (`.xlsx`). The kind is detected from its column headings, even under title rows.
+  - **POA&M export:** one row per milestone. Items are previewed, then imported with their milestones and eMASS POA&M ID. Items already here, matched by POA&M ID or External UID, are not duplicated, and a later API push matches them by that ID.
+  - **Control / implementation plan export:** rows at AP level collapse to the control. Same fill-or-replace preview as the API import.
+  - **Test result export:** fills the CCI-to-assessment procedure map.
+  - Uploads are kept for one day for the preview. The file name and SHA-256 are recorded in the audit log.
 - **Implementation plan.** For each selected control, the push sends the implementation status, narrative, responsible entities, designation and estimated completion date.
   - Implemented and Alternative Implementation become Implemented; Planned, Partially and Not Implemented become Planned; Not Applicable is sent with its justification.
   - The continuous monitoring (SLCM) details that eMASS requires for Planned and Implemented controls come from defaults set on the tab: criticality, frequency, method, reporting, tracking and comments.

@@ -97,9 +97,10 @@ export type PoamAction = { item: LocalPoam; uid: string; action: "Create" | "Upd
 export function planPoams(items: LocalPoam[], remote: RemotePoam[], o: { org: string; tag: string; systemId: number }): PoamAction[] {
   const byId = new Map(remote.map((r) => [r.poamId, r]));
   const byUid = new Map(remote.filter((r) => r.externalUid).map((r) => [r.externalUid!, r]));
+  const byDisplay = new Map(remote.filter((r) => r.displayPoamId).map((r) => [r.displayPoamId!, r]));
   return items.map((p) => {
     const uid = `${o.tag}-${p.id}`;
-    const r = (p.emass_poam_id ? byId.get(p.emass_poam_id) : undefined) ?? byUid.get(uid);
+    const r = (p.emass_poam_id ? byId.get(p.emass_poam_id) : undefined) ?? (p.emass_display_id ? byDisplay.get(p.emass_display_id) : undefined) ?? byUid.get(uid);
     const problems = poamProblems(p, o.org, !!r);
     const ms = emassStatus(p.status) === "Risk Accepted" ? [] : p.milestones.filter((m) => m.due_date);
     const milestones = r
