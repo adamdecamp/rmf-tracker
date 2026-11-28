@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
-import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, importPreview, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
-import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls, importFromEmass } from "@/app/actions";
+import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, importPreview, baselinePlan, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
+import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls, importFromEmass, emassBaseline } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
 const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn", Skipped: "" };
@@ -25,6 +25,9 @@ export default async function Emass({ params, searchParams }: { params: Promise<
   const imode = sp.import === "overwrite" ? "overwrite" : "fill";
   let imp: Awaited<ReturnType<typeof importPreview>> | null = null, impErr = "";
   if (ready && eid && manage && sp.import) { try { imp = await importPreview(sys.id, imode); } catch (e) { impErr = e instanceof Error ? e.message : String(e); } }
+  let bl: Awaited<ReturnType<typeof baselinePlan>> | null = null, blErr = "";
+  if (ready && eid && sp.baseline) { try { bl = await baselinePlan(sys.id); } catch (e) { blErr = e instanceof Error ? e.message : String(e); } }
+  const bcount = (a: string) => bl?.actions.filter((x) => x.action === a).length ?? 0;
   const icount = (a: string) => imp?.controls.filter((c) => c.action === a).length ?? 0;
   const pcount = (a: string) => imp?.poams.filter((p) => p.action === a).length ?? 0;
 
@@ -209,6 +212,31 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             ))}</tbody>
           </table></div>
           {!showCtl.length && <div className="empty">{ctl.length ? "Nothing to send or fix." : "No controls selected yet."}</div>}
+        </div>
+      )}
+
+      {eid && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Hardware and software baseline</h2>
+            <Link className="btn sm" href={`${back}?baseline=1`}>{bl ? "Check again" : "Compare with eMASS"}</Link>
+            {bl && manage && bcount("Create") + bcount("Update") > 0 && <form action={emassBaseline}><Back to={`${back}?baseline=1`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="push" /><button className="pri sm">Push {bcount("Create")} new and {bcount("Update")} changed asset(s)</button></form>}
+            {bl && manage && bl.remoteOnly.length > 0 && <form action={emassBaseline}><Back to={`${back}?baseline=1`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="import" /><button className="sm">Add {bl.remoteOnly.length} eMASS-only asset(s) to the inventory</button></form>}
+          </div>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>Hardware and software from the <Link href={`/systems/${sys.id}/inventory`}>Inventory</Link> tab, matched to eMASS baseline assets by their eMASS ID, else by asset name (hardware) or vendor, name and version (software). New assets are created and changed ones updated; nothing is deleted in eMASS. Services, interconnections and data stores are not part of the eMASS baseline and are not sent.</p>
+          {blErr && <p className="small" style={{ color: "var(--bad)", padding: "0 16px" }}>{blErr}</p>}
+          {bl ? (
+            <>
+              <p className="small" style={{ padding: "4px 16px 0" }}>{bl.remoteCount} asset(s) in eMASS. {bcount("Create")} to create, {bcount("Update")} to update, {bcount("Unchanged")} unchanged, {bcount("Blocked")} blocked; {bl.remoteOnly.length} in eMASS only.</p>
+              <div className="tw" style={{ maxHeight: 360 }}><table className="small">
+                <thead><tr><th>Asset</th><th>Kind</th><th>Action</th><th>Note</th></tr></thead>
+                <tbody>
+                  {bl.actions.filter((a) => a.action !== "Unchanged").map((a) => <tr key={a.item.id}><td>{a.kind === "Software" ? `${a.item.vendor} ${a.item.name} ${a.item.version}` : a.item.name}</td><td>{a.kind}</td><td><Chip v={a.action} tone={ACTION_TONE[a.action]} /></td><td className="mut">{a.problem ?? (a.remoteId ? `eMASS ${a.remoteId.slice(0, 8)}…` : "")}</td></tr>)}
+                  {bl.remoteOnly.map((r, i) => <tr key={`r${i}`}><td>{r.kind === "Software" ? `${r.remote.softwareVendor ?? ""} ${r.remote.softwareName ?? ""} ${r.remote.version ?? ""}` : String(r.remote.assetName ?? "")}</td><td>{r.kind}</td><td><Chip v="eMASS only" tone="warn" /></td><td className="mut">Not in the inventory here</td></tr>)}
+                </tbody>
+              </table></div>
+            </>
+          ) : !blErr && <div className="empty">Compare with eMASS to see what would be sent.</div>}
         </div>
       )}
 

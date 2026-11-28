@@ -15,6 +15,8 @@ import { controlAcronym } from "./emass-core";
 import { bareId, withRev } from "./rev";
 export * from "./emass-api-core";
 export * from "./emass-import-core";
+import { planBaseline, hwBody, swBody, componentFromRemote, type BaselineComponent, type RemoteAsset } from "./emass-baseline-core";
+export * from "./emass-baseline-core";
 
 /* ---------- connection ---------- */
 
@@ -400,4 +402,82 @@ export async function importPoams(systemId: number, u: User) {
   log(systemId, u, "Import POA&M", { sent: plan.length, ok: created.length + linkedCount, failed: 0 }, { imported: created, linked: linkedCount });
   audit(u, "Imported POA&M items from eMASS", { system: systemId, details: { eMASS_system: eid, imported: created.length, linked: linkedCount } });
   return { imported: created.length, linked: linkedCount };
+}
+
+/* ---------- hardware and software baselines ---------- */
+
+async function remoteAssets(eid: number, which: "hw" | "sw") {
+  const out: RemoteAsset[] = [];
+  for (let page = 0; page < 50; page++) {
+    const r = await call("GET", `/api/systems/${eid}/${which}-baseline?pageIndex=${page}&pageSize=20000`);
+    const items = responseItems(r.status, r.body) as unknown as RemoteAsset[];
+    out.push(...items);
+    const pg = (r.body as { pagination?: { totalPages?: number } })?.pagination;
+    if (!pg || !pg.totalPages || page + 1 >= pg.totalPages || !items.length) break;
+  }
+  return out;
+}
+
+const baselineComponents = (systemId: number) => all<BaselineComponent>("SELECT * FROM components WHERE system_id = ? AND kind IN ('Hardware','Software') ORDER BY kind, name", systemId);
+
+export async function baselinePlan(systemId: number) {
+  const { eid } = linked(systemId);
+  const [hw, sw] = [await remoteAssets(eid, "hw"), await remoteAssets(eid, "sw")];
+  return { ...planBaseline(baselineComponents(systemId), hw, sw), eid, remoteCount: hw.length + sw.length };
+}
+
+export async function pushBaseline(systemId: number, u: User) {
+  const uid = userUidFor(u);
+  const { eid, actions } = await baselinePlan(systemId);
+  const failures: { item: string; error: string }[] = [];
+  let created = 0, updated = 0;
+  const idKey = (k: "Hardware" | "Software") => (k === "Hardware" ? "hardwareId" : "softwareId");
+  for (const kind of ["Hardware", "Software"] as const) {
+    const path = `/api/systems/${eid}/${kind === "Hardware" ? "hw" : "sw"}-baseline`;
+    for (const [method, list] of [["POST", actions.filter((a) => a.kind === kind && a.action === "Create")], ["PUT", actions.filter((a) => a.kind === kind && a.action === "Update")]] as const) {
+      for (const batch of chunk(list)) {
+        let res: (ApiItemResult & { hardwareId?: string; softwareId?: string })[];
+        try { const r = await call(method, path, { body: batch.map((a) => a.body), uid }); res = responseItems(r.status, r.body); }
+        catch (e) { for (const a of batch) failures.push({ item: a.item.name, error: e instanceof Error ? e.message : String(e) }); continue; }
+        batch.forEach((a, i) => {
+          const r = res[i];
+          const gid = (r?.[idKey(kind)] as string | undefined) || a.remoteId || null;
+          if (r?.success) { run("UPDATE components SET emass_asset_id = COALESCE(?, emass_asset_id), emass_hash = ? WHERE id = ?", gid, a.hash!, a.item.id); if (method === "POST") created++; else updated++; }
+          else failures.push({ item: a.item.name, error: errorText(r?.errors) || "eMASS did not confirm the asset." });
+        });
+      }
+    }
+  }
+  // eMASS returns results without echoing the asset, so confirm new assets' GUIDs by reading the baseline back.
+  if (created) {
+    try {
+      const { actions: again } = await baselinePlan(systemId);
+      for (const a of again) if (a.remoteId) run("UPDATE components SET emass_asset_id = ? WHERE id = ? AND (emass_asset_id IS NULL OR emass_asset_id <> ?)", a.remoteId, a.item.id, a.remoteId);
+    } catch { /* the IDs are filled on the next comparison */ }
+  }
+  log(systemId, u, "Baseline", { sent: actions.filter((a) => a.action === "Create" || a.action === "Update").length, ok: created + updated, failed: failures.length }, { created, updated, failures, uid });
+  audit(u, "Pushed hardware and software baseline to eMASS", { system: systemId, details: { eMASS_system: eid, created, updated, failed: failures.length } });
+  return { created, updated, failures };
+}
+
+/** Add eMASS assets that are not in the inventory, linked to their eMASS GUIDs. */
+export async function importBaseline(systemId: number, u: User) {
+  const { eid, remoteOnly } = await baselinePlan(systemId);
+  if (!remoteOnly.length) throw new Error("Every eMASS baseline asset is already in the inventory.");
+  const cols = ["kind", "name", "vendor", "version", "location", "ip_or_fqdn", "notes", "component_type", "model", "serial", "os", "approval_status", "approval_date", "eol_date", "extended_eol_date", "eol_source", "support_note", "software_type", "license", "public_facing", "virtual_asset", "critical_asset", "source"] as const;
+  let added = 0;
+  tx(() => {
+    for (const { kind, remote } of remoteOnly) {
+      const c = componentFromRemote(kind, remote);
+      if (!c.name) continue;
+      const gid = String((kind === "Hardware" ? remote.hardwareId : remote.softwareId) ?? "") || null;
+      const asComp = { ...c, id: 0, emass_asset_id: gid, emass_hash: null } as unknown as BaselineComponent;
+      run(`INSERT INTO components(system_id, ${cols.join(", ")}, emass_asset_id, emass_hash, updated_at) VALUES (?, ${cols.map(() => "?").join(",")}, ?, ?, datetime('now'))`,
+        systemId, ...cols.map((k) => (c as Record<string, string | number | null>)[k]), gid, hash(kind === "Hardware" ? hwBody(asComp) : swBody(asComp)));
+      added++;
+    }
+  });
+  log(systemId, u, "Import baseline", { sent: remoteOnly.length, ok: added, failed: 0 }, { added });
+  audit(u, "Imported hardware and software baseline from eMASS", { system: systemId, entity: "component", details: { eMASS_system: eid, added } });
+  return added;
 }

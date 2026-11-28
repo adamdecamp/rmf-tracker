@@ -165,12 +165,17 @@ Each system's **eMASS** tab sends POA&M items, milestones and control test resul
   - The continuous monitoring (SLCM) details that eMASS requires for Planned and Implemented controls come from defaults set on the tab: criticality, frequency, method, reporting, tracking and comments.
   - Controls inherited from a common control provider are skipped, because eMASS takes them from the provider record.
   - Controls that are not ready are listed with the reason. Unchanged controls are not resent.
+- **Hardware and software baseline.** Inventory components are matched to eMASS baseline assets by eMASS ID, else by asset name (hardware) or by vendor, name and version (software).
+  - New assets are created and changed ones updated. Assets that exist only in eMASS can be added to the inventory, linked.
+  - Hardware sends the asset name, type, IP address (or FQDN when public-facing), manufacturer, model, serial, OS/firmware, location, approval and the public-facing, virtual and critical flags.
+  - Software sends vendor, name, version, type, approval (no approval date while Unapproved or In Progress), end-of-support and extended end-of-support dates, license, location and purpose.
+  - Nothing is deleted in eMASS. Services, interconnections and data stores are not part of the eMASS baseline.
 - **Test results.**
   - eMASS records results against assessment procedures (APs), whose numbering is specific to each instance. The app maps CCIs to APs either by learning them from the system's existing eMASS test results, or from a CSV of the instance's control/AP export.
   - Each control's latest result, or one chosen assessment's results, is sent for every mapped CCI. Results already sent unchanged are skipped.
 - **History.** Each push is logged on the tab and in the audit history, with counts, failures and the user-uid used.
 - **Limits.**
-  - Hardware and software baselines and artifacts are not pushed yet; use the exports for those. SLCM details are per system, not per control.
+  - Artifacts are not pushed; include them in the authorization package instead. SLCM details are per system, not per control.
   - This was tested against a mock of the v3.22 API, not a live eMASS instance. Instances differ in which optional POA&M fields they require; their responses are shown per item.
 
 ## Single sign-on (OpenID Connect)

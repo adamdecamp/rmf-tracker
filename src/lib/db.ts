@@ -641,6 +641,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("11", 11);
   // v12: package_log is created by SCHEMA
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("12", 12);
+  // v13: inventory components linked to eMASS hardware/software baseline assets
+  add("components", { emass_asset_id: "TEXT", emass_hash: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("13", 13);
 }
 
 export function db(): DatabaseSync {

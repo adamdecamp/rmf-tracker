@@ -26,7 +26,7 @@ import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
-import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
+import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
@@ -2049,5 +2049,19 @@ export async function importFromEmass(fd: FormData) {
       return withParam(back, "ok", `${r.imported} POA&M item(s) imported with their milestones${r.linked ? `, ${r.linked} linked to items already here` : ""}. They are linked to eMASS, so later pushes update them.`);
     }
     throw new Error("Unknown import.");
+  });
+}
+
+export async function emassBaseline(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "sync the hardware and software baseline with eMASS");
+    const back = `/systems/${id}/emass?baseline=1`;
+    if (s(fd, "op") === "import") {
+      const n2 = await importEmassBaseline(id, u);
+      return withParam(back, "ok", `${n2} eMASS asset(s) added to the inventory, linked to eMASS.`);
+    }
+    const r = await pushBaselineToEmass(id, u);
+    if (r.failures.length) throw new Error(`${r.created} created, ${r.updated} updated; ${r.failures.length} failed. First: ${r.failures[0].item}: ${r.failures[0].error}`);
+    return withParam(back, "ok", `Baseline pushed to eMASS: ${r.created} asset(s) created, ${r.updated} updated.`);
   });
 }
