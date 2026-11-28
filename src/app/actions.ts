@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -2152,7 +2153,7 @@ export async function saveBackupSettings(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     const dir = s(fd, "backup_dir");
-    if (dir && !path.isAbsolute(dir)) throw new Error("Backup folder must be an absolute path on the server, for example D:\RMF-Backups or /var/backups/rmf.");
+    if (dir && !path.isAbsolute(dir)) throw new Error("Backup folder must be an absolute path on the server, for example D:\\RMF-Backups or /var/backups/rmf.");
     if (dir) {
       try { fs.mkdirSync(dir, { recursive: true }); const probe = path.join(dir, ".rmf-write-test"); fs.writeFileSync(probe, "ok"); fs.rmSync(probe); }
       catch (e) { throw new Error(`The server cannot write to ${dir}: ${msg(e)}`); }
@@ -2170,5 +2171,58 @@ export async function backupNow(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     try { return `Backup created: ${runBackupNow("Manual", a)}.`; } catch (e) { throw new Error(`Backup failed: ${msg(e)}`); }
+  });
+}
+
+/* ---------- Audit forwarding (syslog / SIEM) ---------- */
+
+export async function saveSyslogSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const before = syslogConfig();
+    const enabled = fd.get("syslog_enabled") === "on";
+    const host = s(fd, "syslog_host");
+    const transport = (SYSLOG_TRANSPORTS as readonly string[]).includes(s(fd, "syslog_transport")) ? s(fd, "syslog_transport") as (typeof SYSLOG_TRANSPORTS)[number] : "tls";
+    const format = (SYSLOG_FORMATS as readonly string[]).includes(s(fd, "syslog_format")) ? s(fd, "syslog_format") : "rfc5424";
+    const facility = SYSLOG_FACILITIES.some((f) => f.id === n(fd, "syslog_facility")) ? n(fd, "syslog_facility") : 13;
+    const port = s(fd, "syslog_port") ? Math.floor(n(fd, "syslog_port")) : SYSLOG_PORTS[transport];
+    if (!(port > 0 && port < 65536)) throw new Error("The syslog port must be between 1 and 65535.");
+    const ca = String(fd.get("syslog_ca") ?? "").trim();
+    if (ca && !/-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/.test(ca)) throw new Error("The CA certificate must be PEM text (-----BEGIN CERTIFICATE----- …).");
+    if (enabled) { const p = syslogHostProblem(host); if (p) throw new Error(p); }
+    const dest = `${transport}://${host}:${port}`;
+    const changedDest = dest !== `${before.transport}://${before.host}:${before.port}`;
+    // A new destination starts from now unless the administrator asks for the existing log too.
+    if (enabled && (changedDest || !before.enabled)) {
+      const from = fd.get("syslog_send_existing") === "on" ? 0 : (get<{ id: number }>("SELECT MAX(id) AS id FROM audit_log")?.id ?? 0);
+      setSetting("syslog_cursor", String(from));
+      setSetting("syslog_state", "");
+    }
+    setSetting("syslog_enabled", enabled ? "1" : "0"); setSetting("syslog_host", host); setSetting("syslog_port", String(port));
+    setSetting("syslog_transport", transport); setSetting("syslog_format", format); setSetting("syslog_facility", String(facility)); setSetting("syslog_ca", ca);
+    audit(a, "Updated audit forwarding settings", { details: { enabled, destination: dest, format, facility, custom_ca: !!ca, send_existing: fd.get("syslog_send_existing") === "on" } });
+    if (!enabled) return "Audit forwarding is off.";
+    const r = await forwardPending();
+    if (r.error) throw new Error(`Settings saved, but sending failed: ${r.error}. Entries are kept and will be sent, in order, once this is fixed.`);
+    return `Audit forwarding to ${dest} is on. ${r.sent} entr${r.sent === 1 ? "y" : "ies"} sent.${transport === "udp" ? " UDP gives no delivery confirmation; use TLS where the collector supports it." : ""}`;
+  });
+}
+
+export async function syslogTestMessage(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const c = syslogConfig();
+    try { await sendSyslogTest(a); } catch (e) { audit(a, "Syslog test failed", { details: { host: c.host, port: c.port, transport: c.transport, error: msg(e) } }); throw new Error(`Test message failed: ${msg(e)}`); }
+    audit(a, "Sent syslog test message", { details: { host: c.host, port: c.port, transport: c.transport, format: c.format } });
+    return `Test message sent to ${c.host}:${c.port} over ${c.transport.toUpperCase()}${c.transport === "udp" ? " (UDP cannot confirm receipt; check the collector)" : ""}.`;
+  });
+}
+
+export async function syslogSendNow(fd: FormData) {
+  await handle(fd, async () => {
+    await requireAdmin();
+    const r = await forwardPending();
+    if (r.error) throw new Error(`Sending failed: ${r.error}`);
+    return `${r.sent} entr${r.sent === 1 ? "y" : "ies"} sent.`;
   });
 }

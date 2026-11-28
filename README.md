@@ -289,7 +289,7 @@ Certificates must chain to an imported root, be within their validity period, an
 - CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
 - Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; 8-hour sessions with hashed tokens in HTTP-only cookies; AC-8 banner at sign-in.
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
-- Every change, export, download and sign-in is written to the audit log, which is hash-chained (see below).
+- Every change, export, download and sign-in is written to the audit log, which is hash-chained and can be forwarded to a SIEM (see below).
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
 
@@ -308,7 +308,23 @@ pnpm verify-audit data/runtime/rmf.db --head <hash recorded earlier>
 
 A chain alone cannot show that entries were cut from the end. Record the head hash somewhere else from time to time, for example in an assessment record or a ticket. `--head` then confirms that hash is still in the chain.
 
-The chain proves tampering happened; it cannot prevent it. Someone with write access to the database could rebuild the whole chain, which is why the recorded head matters. Also send the log off the server (AU-4, AU-9(2)).
+The chain proves tampering happened; it cannot prevent it. Someone with write access to the database could rebuild the whole chain, which is why the recorded head matters. Also send the log off the server; see the next section.
+
+## Audit forwarding to syslog or a SIEM
+
+Under **Settings & data → Audit forwarding**, the audit log can be sent to a central syslog server or SIEM (Splunk, Elastic, ArcSight, Graylog and similar), supporting AU-4(1), AU-6(4) and AU-9(2).
+- **Transports:** TLS (RFC 5425, port 6514, recommended), TCP (RFC 6587 octet counting) or UDP (RFC 5426). UDP cannot confirm delivery.
+- **TLS checks:** the server certificate is always verified, with TLS 1.2 or later. Paste the collector's CA (for example the DoD root) if it is not in the operating system's store.
+- **Mutual TLS:** set `RMF_SYSLOG_CERT` and `RMF_SYSLOG_KEY` (file paths), plus `RMF_SYSLOG_KEY_PASSPHRASE` if the key is encrypted.
+- **Formats:**
+  - RFC 5424, with the entry's fields in structured data `[rmf@32473 …]`.
+  - CEF, with `suser`, `act` and `externalId`, plus the system, object and hashes in `cs1`–`cs4`.
+  - Both carry each entry's chain hash, so the SIEM copy can be checked against the local log.
+- **Delivery:** entries go out in order within about a second, with a 15-second sweep behind that. A cursor marks the last entry delivered and only advances after the collector accepts a batch. A restart or an outage loses nothing; the backlog is sent when the collector is back.
+- **Failures (AU-5):** the first failure of an outage is written to the audit log. Administrators with an email address are told by email when mail is set up. Recovery is logged too.
+- **New destinations** start from the current entry unless you choose to send the existing log as well. **Send a test message** checks the connection without touching the cursor.
+- **Air-gapped mode:** the collector must be on the local network. No other outbound access is opened.
+
 
 ## IAVM compliance dates
 

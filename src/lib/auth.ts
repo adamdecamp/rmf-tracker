@@ -139,4 +139,5 @@ export function audit(u: User | null, action: string, opts: { system?: number | 
       row.at, row.user_id, row.username, row.system_id, row.action, row.entity, row.entity_id, row.details).lastInsertRowid);
     run("UPDATE audit_log SET prev_hash = ?, hash = ? WHERE id = ?", prev, hashEntry(prev, { id, ...row }), id);
   });
+  (globalThis as { __rmfAuditNudge?: () => void }).__rmfAuditNudge?.(); // audit forwarding, when configured
 }
