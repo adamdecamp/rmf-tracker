@@ -5,6 +5,7 @@ import { systemControls, overallImpact, baselineName, effImpl } from "@/lib/syst
 import { roleName } from "@/lib/rmf";
 import { revName } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
+import { ppsEntries, portText } from "@/lib/ppsm";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -12,6 +13,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
   const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const ctrls = systemControls(sys.id);
+  const pps = ppsEntries(sys.id, false);
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -34,6 +36,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       {sys.categorization_justification && <p style={{ whiteSpace: "pre-wrap" }}>{sys.categorization_justification}</p>}
       <h2>5. Components</h2>
       <table className="small"><tbody>{comps.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td></tr>)}</tbody></table>
+      <h3>Ports, protocols and services</h3>
+      {pps.length ? <table className="small"><thead><tr><th>Protocol</th><th>Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>PPSM CAL</th><th>Purpose</th><th>Status</th></tr></thead><tbody>{pps.map((e) => <tr key={e.id}><td>{e.protocol}</td><td>{portText(e)}</td><td>{e.service}</td><td>{e.direction}</td><td>{e.boundary}</td><td>{e.cal}</td><td>{e.purpose}</td><td>{e.status}</td></tr>)}</tbody></table> : <p>None registered.</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
       <h2>7. Control implementations ({ctrls.filter((c) => c.included).length})</h2>

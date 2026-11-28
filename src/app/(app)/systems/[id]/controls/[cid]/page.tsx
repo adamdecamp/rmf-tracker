@@ -11,6 +11,7 @@ import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { scanResults, scanSummary } from "@/lib/scan";
+import { ppsmResults, ppsmPicture } from "@/lib/ppsm";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -35,6 +36,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const stigOpen = stig.filter((f) => f.status === "Open");
   const scanRes = ["ra-5", "ra-5.5", "si-2"].includes(bareId(cid)) ? scanResults(sys.id).find((r) => r.control === bareId(cid)) : undefined;
   const scanSum = scanRes ? scanSummary(sys.id) : undefined;
+  const ppsRes = bareId(cid) === "cm-7" ? ppsmResults(sys.id)[0] : undefined;
+  const ppsSum = bareId(cid) === "cm-7" ? ppsmPicture(sys.id).summary : undefined;
   const zt = ztForControl(cid);
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
@@ -163,6 +166,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {scanRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{scanRes.finding.slice(0, 800)}</p>}
               <p className="small mut">{scanSum.cat1} CAT I · {scanSum.cat2} CAT II · {scanSum.cat3} CAT III open instances; {scanSum.overdue} vulnerabilities past due.</p>
               <Link className="small" href={`/systems/${sys.id}/scans`}>Scan results →</Link>
+            </div>
+          )}
+
+          {ppsSum && (
+            <div className="card">
+              <h2>PPSM registry</h2>
+              {ppsRes ? <><p className="small">Registry and current scans suggest: <Chip v={ppsRes.result} /></p><p className="small">{ppsRes.evidence}</p>{ppsRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{ppsRes.finding.slice(0, 800)}</p>}</> : <p className="small mut">No ports, protocols or services registered and no scans.</p>}
+              <Link className="small" href={`/systems/${sys.id}/ppsm`}>PPSM registry →</Link>
             </div>
           )}
 

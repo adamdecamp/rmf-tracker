@@ -34,8 +34,9 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
       if (cur && isNewer) run("UPDATE scan_hosts SET superseded = 1 WHERE id = ?", cur.id);
       if (!isNewer) older++;
       const n = (s: number) => h.vulns.filter((v) => v.severity === s).length;
-      const hid = Number(run(`INSERT INTO scan_hosts(import_id, system_id, component_id, host_key, name, ip, fqdn, netbios, os, credentialed, scan_start, scan_end, crit, high, med, low, superseded)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, imp, systemId, componentId, key, h.name, h.ip, h.fqdn, h.netbios, h.os, h.credentialed ? 1 : 0, h.start, end, n(4), n(3), n(2), n(1), isNewer ? 0 : 1).lastInsertRowid);
+      const hid = Number(run(`INSERT INTO scan_hosts(import_id, system_id, component_id, host_key, name, ip, fqdn, netbios, os, credentialed, scan_start, scan_end, crit, high, med, low, superseded, ports)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, imp, systemId, componentId, key, h.name, h.ip, h.fqdn, h.netbios, h.os, h.credentialed ? 1 : 0, h.start, end, n(4), n(3), n(2), n(1), isNewer ? 0 : 1,
+        JSON.stringify([...h.ports].sort((x, y) => x.protocol.localeCompare(y.protocol) || x.port - y.port))).lastInsertRowid);
       for (const v of h.vulns) {
         run(`INSERT INTO scan_findings(host_id, plugin_id, plugin_name, family, severity, cat, port, protocol, service, cves, iavm, cvss3, vpr, exploit, synopsis, solution, output, patch_published, first_seen)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, hid, v.pluginId, v.pluginName, v.family, v.severity, v.cat, v.port, v.protocol, v.service,
@@ -47,7 +48,7 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
   return { duplicate: false, hosts: scan.hosts.length, vulns, older };
 }
 
-export type ScanHostRow = { id: number; import_id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; credentialed: number; scan_start: string | null; scan_end: string | null; crit: number; high: number; med: number; low: number; superseded: number; filename: string; report_name: string; component_id: number | null };
+export type ScanHostRow = { id: number; import_id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; credentialed: number; scan_start: string | null; scan_end: string | null; crit: number; high: number; med: number; low: number; superseded: number; filename: string; report_name: string; component_id: number | null; ports: string | null };
 
 export const scanHosts = (systemId: number, includeSuperseded = false) => all<ScanHostRow>(
   `SELECT h.*, i.filename, i.report_name FROM scan_hosts h JOIN scan_imports i ON i.id = h.import_id WHERE h.system_id = ? ${includeSuperseded ? "" : "AND h.superseded = 0"} ORDER BY h.host_key, h.scan_end DESC`, systemId);

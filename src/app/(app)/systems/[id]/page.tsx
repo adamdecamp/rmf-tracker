@@ -7,6 +7,7 @@ import { ztReadiness } from "@/lib/zt";
 import { raptorEvidence } from "@/lib/raptor";
 import { stigSummary } from "@/lib/stig";
 import { scanSummary, SCAN_MAX_AGE_DAYS } from "@/lib/scan";
+import { ppsmPicture } from "@/lib/ppsm";
 import { setStep } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
@@ -19,6 +20,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const rap = raptorEvidence(sys.id);
   const stig = stigSummary(sys.id);
   const scan = scanSummary(sys.id);
+  const pps = ppsmPicture(sys.id).summary;
   const active = rap.evals.filter((e) => !e.user.disabled);
   const d = daysUntil(sys.ato_expiration);
   const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
@@ -32,6 +34,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (st.total && st.notAssessed) next.push([`${base}/assess`, `${st.notAssessed} controls have not been assessed (A-3).`]);
   if (stig.cat1) next.push([`${base}/stigs`, `${stig.cat1} open CAT I STIG finding(s).`]);
   if (scan.overdueCat1) next.push([`${base}/scans?overdue=1&cat=high`, `${scan.overdueCat1} CAT I vulnerabilit${scan.overdueCat1 === 1 ? "y is" : "ies are"} past the 30-day remediation date.`]);
+  if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
+  if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
@@ -79,6 +83,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             <p className="small"><b>Zero Trust:</b> {zt ? <>Target {zt.levels["Target"]?.ready ?? 0}% · Advanced {zt.levels["Advanced"]?.ready ?? 0}% <Link href={`${base}/zero-trust`}>details</Link></> : "Select controls first."}</p>
             <p className="small"><b>STIGs:</b> {stig.checklists ? <>{stig.cat1} CAT I · {stig.cat2} CAT II · {stig.cat3} CAT III open on {stig.hosts} host(s){stig.compliance != null && <>, {stig.compliance}% compliant</>} <Link href={`${base}/stigs`}>details</Link></> : <>No checklists. <Link href={`${base}/stigs`}>Import</Link></>}</p>
             <p className="small"><b>ACAS scans:</b> {scan.hosts ? <>{scan.cat1} CAT I · {scan.cat2} CAT II · {scan.cat3} CAT III on {scan.hosts} host(s), {scan.overdue} past due{scan.credentialed < scan.hosts && <>, {scan.hosts - scan.credentialed} uncredentialed</>} <Link href={`${base}/scans`}>details</Link></> : <>No scans. <Link href={`${base}/scans`}>Import</Link></>}</p>
+            <p className="small"><b>PPSM:</b> {pps.active ? <>{pps.active} registered{pps.pending ? `, ${pps.pending} pending review` : ""}{pps.scanned ? `, ${pps.undeclared} unregistered listening port(s)` : ""} <Link href={`${base}/ppsm`}>details</Link></> : <>No ports, protocols or services registered. <Link href={`${base}/ppsm`}>Register</Link></>}</p>
             <p className="small"><b>RAPTOR:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/raptor`}>details</Link></> : <>No snapshots. <Link href={`${base}/raptor`}>Import one</Link></>}</p>
           </div>
           <div className="card">

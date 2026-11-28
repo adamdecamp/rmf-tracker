@@ -57,6 +57,12 @@ Column titles and value rules follow the eMASS REST API specification and publis
 
 Informational plugins are not stored, and policy compliance (audit file) results are counted but not imported; use STIG checklists for configuration compliance.
 
+**PPSM registry** (DoDI 8551.01). A system's **PPSM** tab records each port, protocol and service: port or range, protocol, service, direction, the boundary it crosses, the remote end, the hosts it applies to, purpose, data type, classification, the PPSM Category Assurance List (CAL) color at that boundary, and a registration number. Entries can be added by hand or imported from a CSV of an existing PPSM spreadsheet, where a cell like "80, 443" or "TCP/UDP" becomes one entry each. Cleartext services such as Telnet, FTP and HTTP are flagged.
+- The registry is compared with the ports every plugin reported on in each host's current ACAS/Nessus scan, and lists those listening but not registered. These can be added as **Pending review** entries for the ISSO to justify, or the service can be disabled.
+- CM-7 is suggested Satisfied when every listening port is registered, nothing in use is CAL Red, and nothing is pending. It can be recorded as an assessment.
+- The registry appears in the SSP and exports as CSV, which re-imports unchanged.
+
+The app does not ship the PPSM CAL (it is distributed through DoD channels), so the CAL color is entered from the current list. Scans imported before PPSM support carry no port data; import those `.nessus` files again to include them.
 
 **Zero Trust** (ZT Control Compliance Mapper). The mapper's dataset (DoD ZT Overlays v1.1, 152 activities in 7 pillars, NSA ZIG phases, predecessors, CNSSI 1253 and CSfC cross-references) is bundled in `data/zt/`. Each system's **Zero Trust** tab rolls the system's own control status up to activity, capability, pillar and Target/Advanced readiness, using the mapper's standard, strict or threshold rules. Assessment results override implementation status, and inherited controls use the provider's status. It also lists Advanced activities blocked by unfinished Target predecessors and can open POA&M items for gaps. Administrators can install a newer mapper `.html` or `.json` under **Settings & data**.
 

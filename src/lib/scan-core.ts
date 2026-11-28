@@ -20,6 +20,8 @@ export type ScanHost = {
   name: string; ip: string; fqdn: string; netbios: string; os: string; mac: string;
   credentialed: boolean; start: string | null; end: string | null;
   vulns: Vuln[]; compliance: number; info: number;
+  /** TCP/UDP ports any plugin reported on (services the scanner saw listening), for the PPSM check. */
+  ports: { port: number; protocol: string; service: string }[];
 };
 export type Scan = { reportName: string; policyName: string; hosts: ScanHost[] };
 
@@ -81,10 +83,15 @@ export function parseNessus(xml: string): Scan {
       name: h.attrs.name ?? "", ip: tags["host-ip"] ?? "", fqdn: tags["host-fqdn"] ?? tags["hostname"] ?? "", netbios: tags["netbios-name"] ?? "",
       os: tags["operating-system"] ?? tags["os"] ?? "", mac: tags["mac-address"] ?? "",
       credentialed: /^true$/i.test(tags["Credentialed_Scan"] ?? ""), start: isoTime(tags["HOST_START_TIMESTAMP"] ?? "", tags["HOST_START"] ?? ""),
-      end: isoTime(tags["HOST_END_TIMESTAMP"] ?? "", tags["HOST_END"] ?? ""), vulns: [], compliance: 0, info: 0,
+      end: isoTime(tags["HOST_END_TIMESTAMP"] ?? "", tags["HOST_END"] ?? ""), vulns: [], compliance: 0, info: 0, ports: [],
     };
+    const portSeen = new Set<string>();
     for (const it of blocks(h.body, "ReportItem")) {
       const a = it.attrs, sev = Number(a.severity ?? 0), pid = Number(a.pluginID ?? 0);
+      const port = Number(a.port ?? 0) || 0, proto = (a.protocol ?? "").toUpperCase();
+      if (port > 0 && port <= 65535 && (proto === "TCP" || proto === "UDP") && !portSeen.has(`${proto}/${port}`)) {
+        portSeen.add(`${proto}/${port}`); host.ports.push({ port, protocol: proto, service: (a.svc_name ?? "").replace(/\?$/, "") });
+      }
       // Nessus Scan Information records whether credentialed checks ran on older scanners without the Credentialed_Scan tag.
       if (pid === 19506 && !("Credentialed_Scan" in tags)) host.credentialed = /Credentialed checks\s*:\s*yes/i.test(child(it.body, "plugin_output"));
       if (/^true$/i.test(child(it.body, "compliance")) || a.pluginFamily === "Policy Compliance") { host.compliance++; continue; }

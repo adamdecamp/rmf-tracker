@@ -5,6 +5,7 @@ import { ztData, ztReadiness, ZT_LABEL, type ZtMode } from "@/lib/zt";
 import type { System } from "@/lib/systems";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { currentVulns, dueDate, SEVERITY_NAME } from "@/lib/scan";
+import { ppsmPicture, PPS_CSV_HEAD, ppsCsvRow } from "@/lib/ppsm";
 
 const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
 function stigCsv(s: System) {
@@ -20,6 +21,11 @@ function scanCsv(s: System) {
     ...currentVulns(s.id).map((v) => [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
       (JSON.parse(v.cves) as string[]).join(" "), (JSON.parse(v.iavm) as string[]).join(" "), v.first_seen.slice(0, 10), dueDate(v.first_seen, v.cat), v.scan_end.slice(0, 10), v.synopsis, v.solution, v.output]),
   ]);
+}
+
+function ppsmCsv(s: System) {
+  const { entries, cmp } = ppsmPicture(s.id);
+  return csv([PPS_CSV_HEAD, ...entries.map((e) => ppsCsvRow(e, cmp.seen.get(e.id)))]);
 }
 
 function ztCsv(s: System, mode: ZtMode, t: number) {
@@ -41,7 +47,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!s || !canView(u, s.id)) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const mode = (["standard", "strict", "threshold"].includes(q.get("mode") ?? "") ? q.get("mode") : "standard") as ZtMode;
-  const body = file === "controls.csv" ? controlsCsv(s) : file === "poam.csv" ? poamCsv(s) : file === "stigs.csv" ? stigCsv(s) : file === "scans.csv" ? scanCsv(s) : file === "zt.csv" ? ztCsv(s, mode, Number(q.get("t")) || 80) : null;
+  const body = file === "controls.csv" ? controlsCsv(s) : file === "poam.csv" ? poamCsv(s) : file === "stigs.csv" ? stigCsv(s) : file === "scans.csv" ? scanCsv(s) : file === "ppsm.csv" ? ppsmCsv(s) : file === "zt.csv" ? ztCsv(s, mode, Number(q.get("t")) || 80) : null;
   if (body == null) return new Response("Not found", { status: 404 });
   audit(u, `Exported ${file}`, { system: s.id });
   const name = `${(s.acronym || s.name).replace(/[^A-Za-z0-9._-]+/g, "_")}_${file}`;

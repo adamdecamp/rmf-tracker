@@ -19,6 +19,7 @@ import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
 import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
 import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
+import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1207,5 +1208,125 @@ export async function installCci(fd: FormData) {
     const r = installCciList(await f.text());
     audit(a, "Installed CCI list", { details: r });
     return `CCI list ${r.version} installed (${r.count} CCIs). Re-import checklists to remap existing findings.`;
+  });
+}
+
+/* ---------- PPSM (ports, protocols and services) ---------- */
+
+const PPS_TEXT = ["service", "boundary", "remote", "hosts", "purpose", "data_type", "classification", "registration"] as const;
+
+function ppsFromForm(fd: FormData): PpsDraft[] {
+  const protocol = normProtocol(s(fd, "protocol"));
+  if (!protocol) throw new Error("Choose a protocol.");
+  const direction = (DIRECTIONS as readonly string[]).includes(s(fd, "direction")) ? s(fd, "direction") : "Inbound";
+  const status = (PPS_STATUSES as readonly string[]).includes(s(fd, "status")) ? s(fd, "status") : "Registered";
+  const cal = (CAL as readonly string[]).includes(s(fd, "cal")) ? s(fd, "cal") : "Not checked";
+  const text = Object.fromEntries(PPS_TEXT.map((k) => [k, s(fd, k).slice(0, k === "purpose" ? 4000 : 2000)])) as Record<(typeof PPS_TEXT)[number], string>;
+  if (!text.purpose) throw new Error("Give the purpose or justification. PPSM registration needs one.");
+  const ranges: [number, number][] = hasPorts(protocol) ? parsePorts(s(fd, "ports")) : [[0, 0]];
+  return ranges.map(([lo, hi]) => ({ ...text, classification: text.classification || "Unclassified", port_low: lo, port_high: hi, protocol, direction, status, cal, source: "Manual" }));
+}
+
+function insertPps(systemId: number, e: PpsDraft, userId: number) {
+  return Number(run(`INSERT INTO ppsm_entries(system_id, port_low, port_high, protocol, service, direction, boundary, remote, hosts, purpose, data_type, classification, cal, registration, status, source, updated_by)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, systemId, e.port_low, e.port_high, e.protocol, e.service, e.direction, e.boundary, e.remote, e.hosts, e.purpose, e.data_type, e.classification, e.cal, e.registration, e.status, e.source, userId).lastInsertRowid);
+}
+
+export async function savePps(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the PPSM registry");
+    const entries = ppsFromForm(fd);
+    const eid = n(fd, "entry_id");
+    if (eid) {
+      if (entries.length !== 1) throw new Error("When editing, enter one port or range. Add other ports as new entries.");
+      const e = entries[0];
+      const r = run(`UPDATE ppsm_entries SET port_low = ?, port_high = ?, protocol = ?, service = ?, direction = ?, boundary = ?, remote = ?, hosts = ?, purpose = ?, data_type = ?, classification = ?, cal = ?, registration = ?, status = ?, updated_by = ?, updated_at = datetime('now')
+        WHERE id = ? AND system_id = ?`, e.port_low, e.port_high, e.protocol, e.service, e.direction, e.boundary, e.remote, e.hosts, e.purpose, e.data_type, e.classification, e.cal, e.registration, e.status, u.id, eid, id);
+      if (!r.changes) throw new Error("Entry not found.");
+      audit(u, "Updated PPSM entry", { system: id, entity: "ppsm", id: eid, details: { protocol: e.protocol, ports: portText(e), status: e.status, cal: e.cal } });
+      return withParam(`/systems/${id}/ppsm`, "ok", "PPSM entry saved.");
+    }
+    const ids = tx(() => entries.map((e) => insertPps(id, e, u.id)));
+    startTask(id, "I-1", u.id);
+    audit(u, "Added PPSM entries", { system: id, entity: "ppsm", details: { ids, protocol: entries[0].protocol, ports: entries.map(portText) } });
+    return `${ids.length} PPSM entr${ids.length === 1 ? "y" : "ies"} added.`;
+  });
+}
+
+export async function deletePps(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the PPSM registry");
+    const e = get<PpsEntry>("SELECT * FROM ppsm_entries WHERE id = ? AND system_id = ?", n(fd, "entry_id"), id);
+    if (!e) throw new Error("Entry not found.");
+    run("DELETE FROM ppsm_entries WHERE id = ?", e.id);
+    audit(u, "Deleted PPSM entry", { system: id, entity: "ppsm", id: e.id, details: { protocol: e.protocol, ports: portText(e), service: e.service } });
+    return "PPSM entry deleted. To keep a record that a service was retired, set its status to Removed instead.";
+  });
+}
+
+export async function importPpsCsv(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "import a PPSM registry");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
+    if (!/\.(csv|txt|tsv)$/i.test(f.name)) throw new Error("Save the spreadsheet as CSV first.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const { entries, errors } = ppsFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    if (!entries.length) throw new Error(errors[0] ?? "No entries found.");
+    const replace = !!fd.get("replace");
+    const key = (e: Pick<PpsEntry, "protocol" | "port_low" | "port_high" | "direction" | "hosts">) => `${e.protocol}|${e.port_low}|${e.port_high}|${e.direction}|${e.hosts.toLowerCase()}`;
+    let added = 0, skipped = 0, removed = 0;
+    tx(() => {
+      if (replace) removed = Number(run("DELETE FROM ppsm_entries WHERE system_id = ?", id).changes);
+      const have = new Set(all<PpsEntry>("SELECT * FROM ppsm_entries WHERE system_id = ?", id).map(key));
+      for (const e of entries) {
+        if (have.has(key(e))) { skipped++; continue; }
+        have.add(key(e)); insertPps(id, e, u.id); added++;
+      }
+    });
+    startTask(id, "I-1", u.id);
+    audit(u, "Imported PPSM registry", { system: id, entity: "ppsm", details: { file: f.name, added, skipped, removed, errors: errors.slice(0, 20) } });
+    return `${added} PPSM entr${added === 1 ? "y" : "ies"} imported${skipped ? `, ${skipped} already registered` : ""}${removed ? `, ${removed} earlier entries replaced` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+  });
+}
+
+/** Add ports seen listening in current scans, but not registered, as Pending review entries for the ISSO to justify or close. */
+export async function ppsFromScans(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the PPSM registry");
+    const { cmp, summary } = ppsmPicture(id);
+    if (!summary.scanned) throw new Error("No current scans with port data. Import ACAS/Nessus scans first. Scans imported before PPSM support carry no port data; import them again.");
+    const only = s(fd, "only");
+    const list = only ? cmp.undeclared.filter((o) => `${o.protocol}/${o.port}` === only) : cmp.undeclared;
+    if (!list.length) throw new Error("No unregistered listening ports.");
+    const ids = tx(() => list.map((o) => insertPps(id, {
+      port_low: o.port, port_high: o.port, protocol: o.protocol, service: o.service, direction: "Inbound", boundary: "", remote: "", hosts: o.hosts.join(", "),
+      purpose: `Seen listening in ACAS/Nessus scans on ${o.hosts.length} host(s). Justify and register, or disable the service.`, data_type: "", classification: "Unclassified", cal: "Not checked", registration: "",
+      status: "Pending review", source: "ACAS scan",
+    }, u.id)));
+    audit(u, "Added scanned ports to PPSM registry", { system: id, entity: "ppsm", details: { ids, ports: list.map((o) => `${o.protocol}/${o.port}`) } });
+    return `${ids.length} port(s) added as Pending review. Fill in purpose, boundary and CAL, then set each to Registered, or disable the service and delete the entry.`;
+  });
+}
+
+export async function ppsmToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record PPSM results as an assessment");
+    const cid = withRev(revFor(id), "cm-7");
+    if (!systemControls(id).some((r) => r.included && r.control_id === cid)) throw new Error("CM-7 is not selected for this system.");
+    const [r] = ppsmResults(id);
+    if (!r) throw new Error("Nothing to assess yet: add PPSM entries or import scans.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `PPSM review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "Ports, protocols and services registered for the system, compared with services seen listening in current ACAS/Nessus scans.",
+        "Automated review. CM-7 is Satisfied when every listening port is covered by a registered entry, no entry in use is banned by the PPSM CAL (Red), and no entry is pending review.",
+        JSON.stringify([cid])).lastInsertRowid);
+      run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, cid, "", r.result, "Examine, Test", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded PPSM results as assessment", { system: id, entity: "assessment", id: aid });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("PPSM results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }

@@ -1,0 +1,164 @@
+// Ports, Protocols, and Services Management (DoDI 8551.01). Pure functions: the registry vocabulary,
+// port parsing, CSV import mapping, and the comparison of registered entries with ports seen open in scans.
+
+export const PROTOCOLS = ["TCP", "UDP", "ICMP", "SCTP", "ESP", "AH", "GRE", "Other"] as const;
+export const DIRECTIONS = ["Inbound", "Outbound", "Bidirectional"] as const;
+export const STATUSES = ["Registered", "Pending review", "Removed"] as const;
+/** PPSM Category Assurance List (CAL) result for the PPS at the boundary it crosses. Red is banned. */
+export const CAL = ["Not checked", "Green", "Yellow", "Orange", "Red", "Not on CAL"] as const;
+/** Suggestions only; the field is free text so a Component's own boundary names fit. */
+export const BOUNDARIES = ["Internet", "DoD DMZ", "DISN (NIPRNet)", "SIPRNet", "Enclave (internal)", "Mission partner", "Cloud service provider", "Host only"];
+export const CLASSIFICATIONS = ["Unclassified", "CUI", "Secret", "Top Secret"];
+
+/** Protocols that carry port numbers. Others (ICMP, ESP, GRE…) are registered without ports. */
+export const hasPorts = (protocol: string) => ["TCP", "UDP", "SCTP"].includes(protocol.toUpperCase());
+
+export type PpsEntry = {
+  id: number; port_low: number; port_high: number; protocol: string; service: string; direction: string; boundary: string;
+  remote: string; hosts: string; purpose: string; data_type: string; classification: string; cal: string; registration: string; status: string; source: string;
+};
+export type PpsDraft = Omit<PpsEntry, "id">;
+
+export function normProtocol(p: string) {
+  const u = p.trim().toUpperCase();
+  if (u === "IPSEC" || u === "ESP") return "ESP";
+  return (PROTOCOLS as readonly string[]).includes(u) ? u : u ? "Other" : "";
+}
+
+export function normDirection(d: string) {
+  const u = d.trim().toLowerCase();
+  if (/^(bi|both|two)|^in(bound)?\s*[/&,-]\s*out|^in\s+and\s+out/.test(u)) return "Bidirectional";
+  if (/^(in|ingress)/.test(u)) return "Inbound";
+  if (/^(out|egress)/.test(u)) return "Outbound";
+  return "";
+}
+
+/** "443", "8000-8080" or "8000–8080". Several ports or ranges separated by commas, semicolons or spaces. */
+export function parsePorts(text: string): [number, number][] {
+  const parts = text.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) throw new Error("Enter a port or a range such as 8000-8080.");
+  return parts.map((p) => {
+    const m = p.match(/^(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?$/);
+    if (!m) throw new Error(`"${p}" is not a port or port range.`);
+    const lo = Number(m[1]), hi = Number(m[2] ?? m[1]);
+    if (lo < 0 || hi > 65535 || lo > hi) throw new Error(`"${p}" is outside 0-65535 or reversed.`);
+    return [lo, hi];
+  });
+}
+
+export const portText = (e: Pick<PpsEntry, "port_low" | "port_high" | "protocol">) =>
+  !hasPorts(e.protocol) ? "—" : e.port_low === e.port_high ? String(e.port_low) : `${e.port_low}-${e.port_high}`;
+
+/** Well-known cleartext services. Crossing a boundary with these usually needs encryption (SC-8) or a CAL mitigation. */
+const CLEARTEXT: [number, string, string][] = [
+  [21, "TCP", "FTP"], [23, "TCP", "Telnet"], [69, "UDP", "TFTP"], [80, "TCP", "HTTP"], [110, "TCP", "POP3"], [143, "TCP", "IMAP"],
+  [161, "UDP", "SNMP v1/v2c"], [162, "UDP", "SNMP traps"], [389, "TCP", "LDAP"], [512, "TCP", "rexec"], [513, "TCP", "rlogin"], [514, "TCP", "rsh"], [514, "UDP", "syslog"],
+  [2049, "TCP", "NFS"], [5900, "TCP", "VNC"],
+];
+export function cleartext(e: Pick<PpsEntry, "port_low" | "port_high" | "protocol">) {
+  if (!hasPorts(e.protocol) || e.port_high - e.port_low > 1024) return [];
+  return CLEARTEXT.filter(([p, pr]) => pr === e.protocol && p >= e.port_low && p <= e.port_high).map(([p, , n]) => `${n} (${p})`);
+}
+
+/* ---------- comparison with scans ---------- */
+
+export type OpenPort = { port: number; protocol: string; service: string };
+export type Observed = { port: number; protocol: string; service: string; hosts: string[] };
+
+/** Host names in an entry's hosts field: blank means every host in the system. A short name matches a FQDN that starts with it. */
+export const hostTokens = (hosts: string) => hosts.split(/[\s,;]+/).map((h) => h.trim().toLowerCase()).filter(Boolean);
+const hostMatch = (tokens: string[], host: string) => !tokens.length || tokens.some((t) => host === t || host.startsWith(`${t}.`));
+
+/** Does an active entry permit this port to be listening on this host? Outbound-only entries do not cover listening ports. */
+export function covers(e: Pick<PpsEntry, "port_low" | "port_high" | "protocol" | "direction" | "status" | "hosts">, host: string, o: OpenPort) {
+  if (e.status === "Removed" || e.direction === "Outbound") return false;
+  if (e.protocol !== o.protocol.toUpperCase()) return false;
+  if (hasPorts(e.protocol) && (o.port < e.port_low || o.port > e.port_high)) return false;
+  return hostMatch(hostTokens(e.hosts), host);
+}
+
+/**
+ * Compare the registry with ports seen listening in current scans.
+ * undeclared: open on some host with no active entry covering it (grouped by port and protocol).
+ * seen: entry id → hosts where its ports were seen open. unseen: active inbound entries never seen open.
+ */
+export function comparePps(entries: PpsEntry[], hosts: { key: string; ports: OpenPort[] }[]) {
+  const undeclared = new Map<string, Observed>();
+  const seen = new Map<number, Set<string>>();
+  for (const h of hosts) for (const o of h.ports) {
+    const hit = entries.filter((e) => covers(e, h.key, o));
+    for (const e of hit) seen.set(e.id, (seen.get(e.id) ?? new Set()).add(h.key));
+    if (hit.length) continue;
+    const k = `${o.protocol.toUpperCase()}/${o.port}`;
+    const u = undeclared.get(k) ?? { port: o.port, protocol: o.protocol.toUpperCase(), service: o.service, hosts: [] };
+    if (!u.service && o.service) u.service = o.service;
+    if (!u.hosts.includes(h.key)) u.hosts.push(h.key);
+    undeclared.set(k, u);
+  }
+  const unseen = hosts.length ? entries.filter((e) => e.status !== "Removed" && e.direction !== "Outbound" && hasPorts(e.protocol) && !seen.has(e.id)) : [];
+  return {
+    undeclared: [...undeclared.values()].sort((a, b) => a.protocol.localeCompare(b.protocol) || a.port - b.port),
+    seen: new Map([...seen].map(([id, s]) => [id, [...s].sort()])),
+    unseen,
+  };
+}
+
+/** CM-7 from the registry and current scans: every listening port registered, nothing banned (CAL Red) in use, nothing left pending. */
+export function ppsmControlResults(entries: PpsEntry[], cmp: ReturnType<typeof comparePps>, scannedHosts: number) {
+  const active = entries.filter((e) => e.status !== "Removed");
+  const red = active.filter((e) => e.cal === "Red"), pending = active.filter((e) => e.status === "Pending review");
+  const label = (e: PpsEntry) => `${e.protocol} ${portText(e)} ${e.service}`.trim();
+  const bad = cmp.undeclared.length > 0 || red.length > 0 || pending.length > 0;
+  return [{
+    control: "cm-7",
+    result: (bad ? "Other Than Satisfied" : "Satisfied") as "Satisfied" | "Other Than Satisfied",
+    evidence: `PPSM registry: ${active.length} active entr${active.length === 1 ? "y" : "ies"} (${pending.length} pending review). ${scannedHosts ? `Compared with ports seen listening on ${scannedHosts} host(s) in current ACAS/Nessus scans.` : "No current scan data, so listening ports were not verified."}`,
+    finding: [
+      cmp.undeclared.length ? `Listening but not registered (${cmp.undeclared.length}):\n${cmp.undeclared.slice(0, 30).map((o) => `${o.protocol} ${o.port}${o.service ? ` ${o.service}` : ""} on ${o.hosts.slice(0, 8).join(", ")}${o.hosts.length > 8 ? ` +${o.hosts.length - 8}` : ""}`).join("\n")}` : "",
+      red.length ? `Banned by the PPSM CAL (Red) but registered as in use: ${red.map(label).join("; ")}` : "",
+      pending.length ? `Pending review: ${pending.slice(0, 20).map(label).join("; ")}` : "",
+    ].filter(Boolean).join("\n"),
+    severity: cmp.undeclared.length || red.length ? "Moderate" : pending.length ? "Low" : null,
+  }];
+}
+
+/* ---------- CSV import ---------- */
+
+const COLS: [keyof PpsDraft, RegExp][] = [
+  ["port_low", /^ports?\b|port\s*(number|s|\(s\))|^port$/i], ["protocol", /protocol/i], ["service", /service|application/i], ["direction", /direction/i],
+  ["boundary", /boundar/i], ["remote", /remote|destination|source|peer|external/i], ["hosts", /host|component|device|server|asset/i],
+  ["purpose", /purpose|justification|description|comment|use/i], ["data_type", /data\s*type/i], ["classification", /classif/i],
+  ["cal", /\bcal\b|assurance|category/i], ["registration", /registr|ppsm\s*(id|#|number)|reg\s*#/i],
+];
+
+/** Rows from a PPSM spreadsheet (first row headers). A cell with several ports becomes one entry per port or range. */
+export function ppsFromRows(rows: string[][]): { entries: PpsDraft[]; errors: string[] } {
+  const [head, ...body] = rows;
+  if (!head) return { entries: [], errors: ["The file is empty."] };
+  const idx: Partial<Record<keyof PpsDraft, number>> = {};
+  head.forEach((h, i) => { for (const [k, re] of COLS) if (idx[k] == null && re.test(h.trim())) { idx[k] = i; break; } });
+  if (idx.port_low == null || idx.protocol == null) return { entries: [], errors: ['Need at least "Port" and "Protocol" columns in the first row.'] };
+  const entries: PpsDraft[] = [], errors: string[] = [];
+  body.forEach((r, i) => {
+    const g = (k: keyof PpsDraft) => (idx[k] == null ? "" : (r[idx[k]!] ?? "").trim());
+    const protocols = g("protocol").split(/[\s/,&]+|\band\b/i).map(normProtocol).filter(Boolean);
+    if (!protocols.length) { errors.push(`Row ${i + 2}: no protocol.`); return; }
+    const calRaw = g("cal"), cal = (CAL as readonly string[]).find((c) => c.toLowerCase() === calRaw.toLowerCase()) ?? (calRaw ? "Not on CAL" : "Not checked");
+    for (const protocol of [...new Set(protocols)]) {
+      let ranges: [number, number][] = [[0, 0]];
+      if (hasPorts(protocol)) {
+        try { ranges = parsePorts(g("port_low")); } catch (e) { errors.push(`Row ${i + 2}: ${(e as Error).message}`); continue; }
+      }
+      for (const [lo, hi] of ranges) entries.push({
+        port_low: lo, port_high: hi, protocol, service: g("service").slice(0, 200), direction: normDirection(g("direction")) || "Inbound",
+        boundary: g("boundary").slice(0, 200), remote: g("remote").slice(0, 500), hosts: g("hosts").slice(0, 2000), purpose: g("purpose").slice(0, 4000),
+        data_type: g("data_type").slice(0, 200), classification: g("classification").slice(0, 60) || "Unclassified", cal, registration: g("registration").slice(0, 100),
+        status: "Registered", source: "Imported",
+      });
+    }
+  });
+  return { entries, errors };
+}
+
+export const PPS_CSV_HEAD = ["Port(s)", "Protocol", "Service", "Direction", "Boundary", "Remote End", "Hosts", "Purpose / Justification", "Data Type", "Classification", "PPSM CAL", "Registration", "Status", "Source", "Seen Listening On", "Cleartext"];
+export const ppsCsvRow = (e: PpsEntry, seenOn: string[] = []) => [portText(e), e.protocol, e.service, e.direction, e.boundary, e.remote, e.hosts, e.purpose, e.data_type, e.classification, e.cal, e.registration, e.status, e.source, seenOn.join(" "), cleartext(e).join("; ")];

@@ -397,7 +397,8 @@ CREATE TABLE IF NOT EXISTS scan_hosts (
   credentialed INTEGER NOT NULL DEFAULT 0,
   scan_start TEXT, scan_end TEXT,
   crit INTEGER NOT NULL DEFAULT 0, high INTEGER NOT NULL DEFAULT 0, med INTEGER NOT NULL DEFAULT 0, low INTEGER NOT NULL DEFAULT 0,
-  superseded INTEGER NOT NULL DEFAULT 0
+  superseded INTEGER NOT NULL DEFAULT 0,
+  ports TEXT                          -- JSON [{port, protocol, service}] seen by any plugin; NULL for scans imported before PPSM support
 );
 CREATE INDEX IF NOT EXISTS scan_h_sys ON scan_hosts(system_id, superseded, host_key);
 CREATE TABLE IF NOT EXISTS scan_findings (
@@ -416,6 +417,30 @@ CREATE TABLE IF NOT EXISTS scan_findings (
   first_seen TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS scan_f_host ON scan_findings(host_id, plugin_id);
+
+-- Ports, Protocols, and Services Management (DoDI 8551.01) registry. port_low..port_high is 0..0 for protocols without ports.
+CREATE TABLE IF NOT EXISTS ppsm_entries (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  port_low INTEGER NOT NULL DEFAULT 0, port_high INTEGER NOT NULL DEFAULT 0,
+  protocol TEXT NOT NULL,
+  service TEXT NOT NULL DEFAULT '',
+  direction TEXT NOT NULL DEFAULT 'Inbound',   -- Inbound | Outbound | Bidirectional
+  boundary TEXT NOT NULL DEFAULT '',
+  remote TEXT NOT NULL DEFAULT '',             -- the other end: networks, systems or CSP
+  hosts TEXT NOT NULL DEFAULT '',              -- hosts it applies to; blank = all
+  purpose TEXT NOT NULL DEFAULT '',
+  data_type TEXT NOT NULL DEFAULT '',
+  classification TEXT NOT NULL DEFAULT 'Unclassified',
+  cal TEXT NOT NULL DEFAULT 'Not checked',     -- PPSM CAL color at this boundary
+  registration TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Registered',   -- Registered | Pending review | Removed
+  source TEXT NOT NULL DEFAULT 'Manual',
+  updated_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ppsm_sys ON ppsm_entries(system_id, protocol, port_low);
 
 CREATE TABLE IF NOT EXISTS components (
   id INTEGER PRIMARY KEY,
@@ -451,6 +476,9 @@ function migrate(db: DatabaseSync) {
   add("users", { cert_edipi: "TEXT", cert_upn: "TEXT", cert_subject: "TEXT", cert_fingerprint: "TEXT", cert_bound_at: "TEXT" });
   db.exec("CREATE INDEX IF NOT EXISTS users_edipi ON users(cert_edipi); CREATE INDEX IF NOT EXISTS users_upn ON users(cert_upn COLLATE NOCASE);");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("2", 2);
+  // v3: ports seen per scanned host, for the PPSM registry check
+  add("scan_hosts", { ports: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("3", 3);
 }
 
 export function db(): DatabaseSync {
