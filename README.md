@@ -277,7 +277,7 @@ The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV o
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
-- Scan import reads `.nessus` v2 only, not Tenable.sc CSV reports. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
+- Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
 
 ## Contributing and security
 

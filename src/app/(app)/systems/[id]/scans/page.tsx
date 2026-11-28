@@ -40,8 +40,8 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <form action={importScans} className="card">
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
             <h2>Import ACAS / Nessus scans</h2>
-            <p className="small mut">Export from ACAS (Tenable.sc) or Nessus in <span className="mono">.nessus</span> format, or upload a <span className="mono">.zip</span> of them. Each host&apos;s newest scan is current; older scans stay as history. Policy compliance (audit file) results are counted but not imported here; use STIG checklists for those.</p>
-            <input type="file" name="file" multiple required accept=".nessus,.zip" style={{ marginBottom: 8 }} />
+            <p className="small mut">Export from ACAS (Tenable.sc) or Nessus in <span className="mono">.nessus</span> format, or upload a <span className="mono">.zip</span> of them. A Tenable.sc &quot;Vulnerability Detail List&quot; or Nessus CSV export also works; include informational results so credentialed scanning (plugin 19506) is recorded. Each host&apos;s newest scan is current; older scans stay as history. Policy compliance (audit file) results are counted but not imported here; use STIG checklists for those.</p>
+            <input type="file" name="file" multiple required accept=".nessus,.zip,.csv" style={{ marginBottom: 8 }} />
             <label className="chk"><input type="checkbox" name="link_components" defaultChecked /> Add each host to the system&apos;s component inventory (CM-8)</label>
             <button className="pri">Import</button>
           </form>

@@ -30,7 +30,8 @@ import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oid
 import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
-import { readTable, hasColumns } from "@/lib/table-core";
+import { readTable, hasColumns, parseCsv } from "@/lib/table-core";
+import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
@@ -1088,20 +1089,26 @@ export async function importScans(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import vulnerability scans");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) throw new Error("Choose .nessus or .zip files.");
+    if (!files.length) throw new Error("Choose .nessus, .zip or .csv files.");
     const raw: { name: string; data: Buffer }[] = [];
+    const csvParsed: { name: string; data: Buffer; scan: ReturnType<typeof parseScanCsv> }[] = [];
     for (const f of files) {
-      if (!/\.(nessus|zip)$/i.test(f.name)) throw new Error(`${f.name}: only .nessus and .zip files are accepted.`);
+      if (!/\.(nessus|zip|csv)$/i.test(f.name)) throw new Error(`${f.name}: only .nessus, .zip and .csv files are accepted.`);
       if (f.size > 200 * 1024 * 1024) throw new Error(`${f.name} is larger than 200 MB.`);
-      raw.push({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+      const data = Buffer.from(await f.arrayBuffer()), name = path.basename(f.name);
+      if (/\.csv$/i.test(name)) {
+        try { csvParsed.push({ name, data, scan: parseScanCsv(parseCsv(data.toString("utf8")), name) }); }
+        catch (e) { throw new Error(`${name}: ${msg(e)}`); }
+      } else raw.push({ name, data });
     }
-    const parsed = readScanUploads(raw);
+    const parsed = [...readScanUploads(raw), ...csvParsed];
+    const csvWarnings = csvParsed.flatMap((p) => p.scan.warnings.map((w) => `${p.name}: ${w}`));
     const results = parsed.map((p) => ({ name: p.name, ...importScan(id, p.name, p.data, p.scan, u.id, !!fd.get("link_components")) }));
     const fresh = results.filter((r) => !r.duplicate);
     audit(u, "Imported vulnerability scans", { system: id, entity: "scan", details: results.map((r) => `${r.name}: ${r.duplicate ? "already imported" : `${r.hosts} host(s), ${r.vulns} finding(s)${r.older ? `, ${r.older} older than current` : ""}`}`) });
     if (fresh.length) startTask(id, "M-2", u.id);
     const dup = results.length - fresh.length, older = fresh.reduce((a, r) => a + r.older, 0);
-    return `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}.`;
+    return `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${csvWarnings.length ? ` (${csvWarnings.join(" ")})` : ""}${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}.`;
   });
 }
 
