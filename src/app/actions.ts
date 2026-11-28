@@ -31,6 +31,7 @@ import { readEmassExport, storedImport as storedEmassImport, applyFileImport as 
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { readTable, hasColumns } from "@/lib/table-core";
+import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -2085,5 +2086,31 @@ export async function applyEmassExport(fd: FormData) {
     const back = `/systems/${id}/emass`;
     if ("controls" in r) return withParam(back, "ok", `Control details imported from ${imp.filename} for ${r.controls} control(s).`);
     return withParam(back, "ok", `${r.imported} POA&M item(s) imported from ${imp.filename}${r.linked ? `, ${r.linked} linked to items already here` : ""}. They keep eMASS's POA&M ID, so a later push through the API updates them.`);
+  });
+}
+
+/* ---------- OSCAL SSP import ---------- */
+
+export async function uploadOscalSsp(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "import an OSCAL SSP");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose an OSCAL SSP (.json).");
+    if (!/\.json$/i.test(f.name)) throw new Error("Choose the SSP in OSCAL JSON. XML and YAML need converting to JSON first.");
+    if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
+    const fid = readOscalSspUpload(id, u, f.name, Buffer.from(await f.arrayBuffer()));
+    return `/systems/${id}/implement?oscal=${fid}`;
+  });
+}
+
+export async function applyOscalSsp(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "import an OSCAL SSP");
+    const imp = storedOscalSsp(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already imported. Upload the file again.");
+    const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+    const r = applyOscalSspImport(id, imp, u, mode, { addControls: !!fd.get("add_controls"), profile: !!fd.get("profile") });
+    startTask(id, "I-1", u.id);
+    return withParam(`/systems/${id}/implement`, "ok", `OSCAL SSP imported from ${imp.filename}: ${r.updated} control(s) updated, ${r.added} selected and filled${r.profile ? `, ${r.profile} system field(s) filled` : ""}.`);
   });
 }

@@ -253,6 +253,17 @@ Certificates must chain to an imported root, be within their validity period, an
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
 
+## OSCAL SSP import
+
+On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
+- **What is read:** each implemented requirement's implementation status (as the 1.1 object or the 1.0 property), narrative (including statement-level text), responsible role, control origination and parameter values.
+- **Several components:** when a control is described in parts, the least-implemented part decides its status.
+- **Fill or replace:** empty local fields are filled, or local values replaced if you choose that. Parameter values are merged.
+- **Controls not selected here:** they can be selected as part of the import. Controls tailored out or inherited from a tracked provider are left alone.
+- **System fields:** empty system fields (acronym, description, boundary, and C/I/A when uncategorized) can be filled too.
+- **Placeholders:** text such as "Implementation not yet documented." is ignored, so importing this app's own export changes nothing.
+- XML and YAML SSPs need converting to JSON first.
+
 ## Spreadsheet imports
 
 The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
@@ -266,7 +277,6 @@ The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV o
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
-- Import of OSCAL SSPs is not built.
 - Scan import reads `.nessus` v2 only, not Tenable.sc CSV reports. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
 
 ## Contributing and security
