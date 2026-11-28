@@ -1,0 +1,59 @@
+import "server-only";
+import { systemControls, type System } from "./systems";
+import { controlsCsv, poamCsv, csv } from "./oscal";
+import { ztData, ztReadiness, ZT_LABEL, type ZtMode } from "./zt";
+import { currentFindings, effSeverity, catOf } from "./stig";
+import { currentVulns, dueDate, SEVERITY_NAME } from "./scan";
+import { ppsmPicture, PPS_CSV_HEAD, ppsCsvRow } from "./ppsm";
+import { components, HW_HEAD, SW_HEAD, hwRow, swRow } from "./inventory";
+import { interconnectPicture, IC_CSV_HEAD, icCsvRow } from "./interconnect";
+
+const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
+function stigCsv(s: System) {
+  return csv([
+    ["Host", "STIG", "Vuln ID", "Rule ID", "STIG ID", "Rule Title", "CAT", "Severity Override", "Status", "CCIs", "Controls", "Finding Details", "Comments"],
+    ...currentFindings(s.id).map((f) => [f.host_name, f.stig_title, f.vuln_id, f.rule_id, f.rule_ver, f.rule_title, catOf(effSeverity(f)), f.severity_override ? catOf(f.severity_override) : "", STATUS[f.status] ?? f.status, (JSON.parse(f.ccis) as string[]).join(" "), (JSON.parse(f.controls) as string[]).map((c) => c.toUpperCase()).join(" "), f.finding_details, f.comments]),
+  ]);
+}
+
+function scanCsv(s: System) {
+  return csv([
+    ["Host", "IP", "Plugin ID", "Plugin Name", "Family", "Severity", "CAT", "Port", "Protocol", "CVSS v3", "VPR", "Exploit Available", "CVEs", "IAVM", "First Seen", "Remediation Due", "Last Scanned", "Synopsis", "Solution", "Plugin Output"],
+    ...currentVulns(s.id).map((v) => [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
+      (JSON.parse(v.cves) as string[]).join(" "), (JSON.parse(v.iavm) as string[]).join(" "), v.first_seen.slice(0, 10), dueDate(v.first_seen, v.cat), v.scan_end.slice(0, 10), v.synopsis, v.solution, v.output]),
+  ]);
+}
+
+function ppsmCsv(s: System) {
+  const { entries, cmp } = ppsmPicture(s.id);
+  return csv([PPS_CSV_HEAD, ...entries.map((e) => ppsCsvRow(e, cmp.seen.get(e.id)))]);
+}
+
+function ztCsv(s: System, mode: ZtMode, t: number) {
+  const d = ztData();
+  const R = ztReadiness(systemControls(s.id), mode, t);
+  return csv([
+    ["Activity", "Name", "Pillar", "Capability", "Level", "ZIG Phase", "Status", "Compliant", "Partial", "Non-compliant", "N/A", "Not assessed", "Not in system", "Coverage %", "Mapped controls", "Source"],
+    ...d.acts.map((a) => { const r = R.acts[a.id]; return [a.id, a.name, a.pillar, `${a.capId} ${a.capName}`, a.level, a.phase === "D" ? "Discovery" : a.phase, ZT_LABEL[r.st], r.cnt.C, r.cnt.P, r.cnt.N, r.cnt.A, r.cnt.X, r.cnt.M, r.coverage, a.controls.join(" "), a.cite]; }),
+    [],
+    [`Roll-up rule: ${mode}${mode === "threshold" ? ` (${t}%)` : ""}. Dataset ${d.version} built ${d.built}. Generated ${new Date().toISOString()}.`],
+  ]);
+}
+
+export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
+
+/** A CSV export by file name, or null when the name is unknown. */
+export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number } = { mode: "standard", t: 80 }): string | null {
+  switch (file) {
+    case "controls.csv": return controlsCsv(s);
+    case "poam.csv": return poamCsv(s);
+    case "stigs.csv": return stigCsv(s);
+    case "scans.csv": return scanCsv(s);
+    case "ppsm.csv": return ppsmCsv(s);
+    case "interconnections.csv": { const p = interconnectPicture(s.id); return csv([IC_CSV_HEAD, ...p.list.map((c) => icCsvRow(c, p.check.get(c.id)!))]); }
+    case "hardware.csv": return csv([HW_HEAD, ...components(s.id).filter((c) => c.kind === "Hardware").map(hwRow)]);
+    case "software.csv": return csv([SW_HEAD, ...components(s.id).filter((c) => c.kind === "Software").map(swRow)]);
+    case "zt.csv": return ztCsv(s, zt.mode, zt.t);
+    default: return null;
+  }
+}

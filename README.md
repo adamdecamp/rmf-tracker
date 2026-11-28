@@ -134,6 +134,15 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Authorization package
+
+**Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
+- **Documents:** the SSP, SAR (latest assessment or a chosen one), POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
+- **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
+- **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.
+- **Size:** packages are limited to 500 MB. Artifacts beyond that are listed but left out.
+
 ## eMASS REST API push
 
 Each system's **eMASS** tab sends POA&M items, milestones and control test results straight into eMASS through its REST API (contract: eMASS API v3.22, from the OpenAPI specification in MITRE's `emass_client` project), as an alternative to the import workbooks.

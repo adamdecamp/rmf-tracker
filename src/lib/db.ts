@@ -567,6 +567,14 @@ CREATE TABLE IF NOT EXISTS review_events (
   recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Authorization packages generated, with the SHA-256 of each ZIP for out-of-band verification.
+CREATE TABLE IF NOT EXISTS package_log (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id INTEGER, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL, files INTEGER NOT NULL, artifacts INTEGER NOT NULL DEFAULT 0, assessment_id INTEGER
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -631,6 +639,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("10", 10);
   // v11: recurring_reviews and review_events are created by SCHEMA
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("11", 11);
+  // v12: package_log is created by SCHEMA
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("12", 12);
 }
 
 export function db(): DatabaseSync {

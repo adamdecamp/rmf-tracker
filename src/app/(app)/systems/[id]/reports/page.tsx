@@ -7,6 +7,9 @@ export default async function Reports({ params }: { params: Promise<{ id: string
   const { sys } = await loadSystem(params);
   const b = `/systems/${sys.id}/reports`, api = `/api/systems/${sys.id}`;
   const assessments = all<{ id: number; name: string; status: string }>("SELECT id, name, status FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
+  const packages = all<{ id: number; at: string; sha256: string; bytes: number; files: number; artifacts: number; assessment_id: number | null; display_name: string | null }>(
+    "SELECT p.*, u.display_name FROM package_log p LEFT JOIN users u ON u.id = p.user_id WHERE p.system_id = ? ORDER BY p.id DESC LIMIT 10", sys.id);
+  const artCount = all<{ n: number; b: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM artifacts WHERE system_id = ?", sys.id)[0];
   const items: [string, string, string][] = [
     ["System Security & Privacy Plan", `${b}/ssp`, "Printable SSP: description, categorization, roles, control implementations and parameters."],
     ["Privacy Threshold Analysis / Privacy Impact Assessment", `${b}/pia`, "Printable PTA and, when PII is handled, PIA: determination, Privacy Act, SORN and PRA answers, requirements and contacts."],
@@ -29,6 +32,20 @@ export default async function Reports({ params }: { params: Promise<{ id: string
   ];
   return (
     <>
+      <div className="card">
+        <h2>Authorization package</h2>
+        <p className="small">One ZIP with everything an AO, SCA or receiving enclave needs: the SSP, SAR, POA&amp;M and PTA/PIA as standalone pages (open in any browser, print to PDF), every CSV export, OSCAL SSP, POA&amp;M and assessment results, the eMASS import workbooks, and the evidence artifacts. An index page lists every file with its SHA-256, and <span className="mono">manifest.json</span> and <span className="mono">SHA256SUMS.txt</span> let the receiver check nothing changed in transit, including across an air gap.</p>
+        <form method="get" action={`${api}/package`} className="row">
+          <label className="f auto">Evidence artifacts<select name="artifacts" defaultValue="1"><option value="1">Include ({artCount.n}, {(artCount.b / 1048576).toFixed(1)} MB)</option><option value="0">Leave out (listed only)</option></select></label>
+          <label className="f auto">Security assessment report<select name="assessment" defaultValue=""><option value="">Latest assessment</option>{assessments.map((a) => <option key={a.id} value={a.id}>#{a.id} {a.name} ({a.status})</option>)}</select></label>
+          <button className="pri auto" style={{ alignSelf: "end", marginBottom: 10 }}>Download package</button>
+        </form>
+        <p className="small mut">The package carries the system&apos;s data and evidence; mark and handle it at the system&apos;s sensitivity. Packages are limited to 500 MB; larger evidence sets are listed but left out. Each download is recorded below and in the history with the ZIP&apos;s SHA-256, so the receiver can confirm it with you through a separate channel.</p>
+        {packages.length > 0 && (
+          <table className="small"><thead><tr><th>Generated (UTC)</th><th>By</th><th className="num">Files</th><th className="num">Evidence</th><th className="num">Size</th><th>ZIP SHA-256</th></tr></thead>
+            <tbody>{packages.map((p) => <tr key={p.id}><td className="nowrap">{p.at}</td><td>{p.display_name ?? "—"}</td><td className="num">{p.files}</td><td className="num">{p.artifacts}</td><td className="num nowrap">{(p.bytes / 1048576).toFixed(2)} MB</td><td className="mono" style={{ fontSize: 11, wordBreak: "break-all" }}>{p.sha256}</td></tr>)}</tbody></table>
+        )}
+      </div>
       <div className="grid g2">
         <div className="card"><h2>Reports (print to PDF)</h2>{items.map(([t, h, d]) => <p key={h}><Link href={h}><b>{t}</b></Link><br /><span className="small mut">{d}</span></p>)}</div>
         <div className="card"><h2>Data exports</h2>{data.map(([t, h, d]) => <p key={h}><a href={h}><b>{t}</b></a><br /><span className="small mut">{d}</span></p>)}
