@@ -20,7 +20,7 @@ export type System = {
   control_rev: Rev; current_step: string; conf: string | null; integ: string | null; avail: string | null; categorization_justification: string;
   categorization_status: string; baseline: string | null; include_privacy: number; conmon_strategy: string; ato_status: string;
   ato_date: string | null; ato_expiration: string | null; registered_at: string | null; disposed_at: string | null; created_at: string; updated_at: string;
-  emass_system_id: number | null;
+  emass_system_id: number | null; org_unit_id: number | null;
 };
 
 export const getSystem = (id: number) => get<System>("SELECT * FROM systems WHERE id = ?", id);
@@ -195,7 +195,7 @@ export function myQueue(userId: number, isAdmin: boolean) {
     const role = WORKFLOWS[w.kind]?.stages[w.stage];
     if (!role) return false;
     if (isAdmin) return true;
-    return !!get("SELECT 1 AS x FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ?", w.system_id, userId, role);
+    return !!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role = ?", w.system_id, userId, role);
   });
 }
 

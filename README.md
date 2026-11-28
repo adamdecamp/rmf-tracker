@@ -134,6 +134,19 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Organization hierarchy
+
+For enterprise use, **Organization → Organization units** arranges systems in a tree, for example Component › Command › Program Office.
+- **Managing units:** administrators add units, rename them and move them (a unit can't go under itself or its own sub-units). A unit can only be deleted once it has no sub-units, systems or roles.
+- **Placing systems:** each system's Prepare step shows its unit, and administrators can move it. Its header shows the full path.
+- **Unit roles:** any system role (AO, ISSM, SCA and so on) can be granted on a unit. It applies to every system in that unit and the units below it, on top of roles granted on each system.
+  - For example, an AO for a command needs one grant rather than one per system.
+  - Inherited roles appear on each system's Prepare page as "inherited from <unit>" and on the Users page.
+  - All authorization checks, including separation of duties, the approval queues and reminder emails, use these combined roles.
+  - SSO group mapping still grants roles on systems.
+- **Filters:** Portfolio (and its CSV), Continuous monitoring and Approvals can be filtered to one unit and everything below it.
+- **Auditing:** every unit change, role grant and removal, and system move is audited.
+
 ## Portfolio report
 
 **Portfolio report** (in the sidebar and on the dashboard) rolls up every system the signed-in user can see. It is meant for AOs, ISSMs and CISOs, and can be printed or downloaded as CSV.

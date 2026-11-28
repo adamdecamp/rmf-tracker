@@ -5,17 +5,22 @@ import { closuresWaitingOn } from "@/lib/sod";
 import { changesWaitingOn, needsAo } from "@/lib/changes";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { Chip, fmtDate } from "@/components/ui";
+import { UnitFilter } from "@/components/UnitFilter";
+import { systemIdsUnder } from "@/lib/orgs";
 
 export const metadata = { title: "Approvals" };
 
-export default async function Approvals() {
+export default async function Approvals({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const unit = Number((await searchParams).unit) || null;
   const u = await requireUser();
-  const q = myQueue(u.id, !!u.is_admin);
-  const closures = closuresWaitingOn(u);
-  const changes = changesWaitingOn(u);
+  const under = unit ? systemIdsUnder(unit) : null;
+  const inUnit = (x: { system_id: number }) => !under || under.has(x.system_id);
+  const q = myQueue(u.id, !!u.is_admin).filter(inUnit);
+  const closures = closuresWaitingOn(u).filter(inUnit);
+  const changes = changesWaitingOn(u).filter(inUnit);
   return (
     <>
-      <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div></div>
+      <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
       <div className="card tight">
         <table>
           <thead><tr><th>Review</th><th>System</th><th>Your stage</th><th>Submitted</th><th><span className="sr-only">Actions</span></th></tr></thead>

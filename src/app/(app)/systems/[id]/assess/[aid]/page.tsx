@@ -42,7 +42,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   const res = all<Res>("SELECT * FROM assessment_results WHERE assessment_id = ?", a.id);
   const byCtl = new Map<string, Res[]>();
   for (const r of res) (byCtl.get(r.control_id) ?? byCtl.set(r.control_id, []).get(r.control_id)!).push(r);
-  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
   const isSca = can(["SCA"]);
   const locked = a.status === "Complete" || !isSca;
   const done = ctrls.filter((c) => byCtl.has(c.id)).length;

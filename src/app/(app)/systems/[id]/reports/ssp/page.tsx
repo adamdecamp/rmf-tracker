@@ -16,7 +16,7 @@ export const metadata = { title: "System security plan" };
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
-  const roles = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const roles = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
   const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string; model: string; os: string; eol_date: string | null }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const ctrls = systemControls(sys.id);

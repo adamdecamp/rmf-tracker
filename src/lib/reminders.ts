@@ -65,7 +65,7 @@ export function gatherReminders(day = today()): Reminder[] {
 
 /** Active users with an email address who have not opted out, and their system roles. */
 export const reminderRoster = () => all<RosterEntry>(
-  `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN system_roles r ON r.user_id = u.id
+  `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r ON r.user_id = u.id
    WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''`);
 
 export function previewDigests() {

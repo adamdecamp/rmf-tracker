@@ -4,6 +4,8 @@ import { visibleSystems } from "@/lib/portfolio";
 import { postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi, fmtDate } from "@/components/ui";
+import { UnitFilter } from "@/components/UnitFilter";
+import { systemIdsUnder } from "@/lib/orgs";
 
 export const metadata = { title: "Continuous monitoring" };
 
@@ -20,7 +22,9 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   const month = MONTH_RE.test(sp.month ?? "") && sp.month! <= thisMonth ? sp.month! : thisMonth;
   const prevMonth = monthsBack(month, 2)[0];
   const reports = new Map(reportsForMonth(month).map((r) => [r.system_id, r]));
-  const rows = visibleSystems(u).filter((s) => !s.disposed_at).map((s) => {
+  const unit = Number(sp.unit) || null;
+  const under = unit ? systemIdsUnder(unit) : null;
+  const rows = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => {
     const r = reports.get(s.id);
     const p: Posture | null = r ? JSON.parse(r.posture) : postureFor(s.id, month, now)?.posture ?? null;
     const prev = postureFor(s.id, prevMonth, now)?.posture ?? null;
@@ -31,7 +35,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   return (
     <>
       <div className="head"><div><h1>Continuous monitoring</h1><div className="sub">Monthly security status reporting to authorizing officials (CA-7, PM-31)</div></div>
-        <div className="actions noprint"><form method="get" className="actions"><select name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
+        <div className="actions noprint"><UnitFilter unit={unit} keep={{ month }} /><form method="get" className="actions">{unit && <input type="hidden" name="unit" value={unit} />}<select name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l={`Reports for ${monthLabel(month)}`} v={`${submitted}/${rows.length}`} h={`${acked} acknowledged by the AO`} />

@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
 import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
@@ -2627,5 +2628,26 @@ export async function saveProviderAction(fd: FormData) {
   await handle(fd, (u) => {
     saveCrmProvider(u, sysId(fd), n(fd, "provider_id"), s(fd, "name"), s(fd, "authorization"));
     return "Provider saved.";
+  });
+}
+
+/* ---------- Organization hierarchy ---------- */
+
+export async function orgUnitAction(fd: FormData) {
+  await handle(fd, async () => {
+    const op = s(fd, "op"), id = n(fd, "unit_id"), parent = n(fd, "parent_id") || null;
+    if (op === "create") { await createOrgUnit(s(fd, "name"), parent); return "Unit added."; }
+    if (op === "update") { await updateOrgUnit(id, s(fd, "name"), parent); return "Unit saved."; }
+    if (op === "delete") { await deleteOrgUnit(id); return "Unit deleted."; }
+    if (op === "grant") { await grantUnitRole(id, n(fd, "user_id"), s(fd, "role")); return "Role granted. It applies to every system in the unit and the units below it."; }
+    if (op === "revoke") { await revokeUnitRole(id, n(fd, "user_id"), s(fd, "role")); return "Role removed."; }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function setSystemUnitAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    await setSystemUnit(u, sysId(fd), n(fd, "org_unit_id") || null);
+    return "Organization unit saved.";
   });
 }

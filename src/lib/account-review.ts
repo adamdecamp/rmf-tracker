@@ -18,7 +18,7 @@ export function accountSettings() {
 export function accounts(): Account[] {
   return all<Account>(
     `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, u.created_at, u.last_login_at, u.reenabled_at, u.inactivity_exempt,
-      (SELECT group_concat(r.role || '@' || s.name, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) AS roles
+      (SELECT group_concat(r.role || '@' || s.name, ', ') FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) AS roles
      FROM users u ORDER BY u.display_name COLLATE NOCASE`);
 }
 

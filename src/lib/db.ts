@@ -125,7 +125,22 @@ CREATE TABLE IF NOT EXISTS systems (
   registered_at TEXT,
   disposed_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  org_unit_id INTEGER                             -- v30: organization unit (roles granted on it and its parents apply)
+);
+
+CREATE TABLE IF NOT EXISTS org_units (
+  id INTEGER PRIMARY KEY,
+  parent_id INTEGER REFERENCES org_units(id),
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS org_roles (
+  org_unit_id INTEGER NOT NULL REFERENCES org_units(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  granted_by INTEGER, granted_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (org_unit_id, user_id, role)
 );
 
 CREATE TABLE IF NOT EXISTS system_roles (
@@ -879,6 +894,20 @@ function migrate(db: DatabaseSync) {
   add("change_requests", { emergency: "INTEGER NOT NULL DEFAULT 0", analyzed_by: "INTEGER", analyzed_at: "TEXT", decided_by: "INTEGER", decided_at: "TEXT", decision_note: "TEXT NOT NULL DEFAULT ''", implemented_by: "INTEGER", implemented_at: "TEXT", verified_by: "INTEGER", verified_at: "TEXT" });
   add("system_controls", { reassess_change_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("29", 29);
+  // v30: organization hierarchy. effective_roles = roles granted on the system plus roles granted on its unit or any unit
+  // above it. Every authorization read goes through this view; writes (including SSO group sync) stay on system_roles.
+  add("systems", { org_unit_id: "INTEGER" });
+  db.exec(`DROP VIEW IF EXISTS effective_roles;
+    CREATE VIEW effective_roles AS
+    WITH RECURSIVE up(system_id, unit_id) AS (
+      SELECT id, org_unit_id FROM systems WHERE org_unit_id IS NOT NULL
+      UNION
+      SELECT up.system_id, o.parent_id FROM up JOIN org_units o ON o.id = up.unit_id WHERE o.parent_id IS NOT NULL
+    )
+    SELECT system_id, user_id, role, source, NULL AS via_unit FROM system_roles
+    UNION ALL
+    SELECT up.system_id, r.user_id, r.role, 'org' AS source, r.org_unit_id AS via_unit FROM up JOIN org_roles r ON r.org_unit_id = up.unit_id;`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("30", 30);
 }
 
 export function db(): DatabaseSync {

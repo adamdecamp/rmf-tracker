@@ -21,7 +21,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         OR (user_id IS NULL AND action = 'Login failed' AND json_extract(details, '$.username') = ? COLLATE NOCASE)
      ORDER BY id DESC LIMIT 15`, u.id, u.username);
   const last = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
-  const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
+  const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
   return (
     <>
       <div className="head"><div><h1>Account</h1><div className="sub">{u.display_name} ({u.username})</div></div></div>

@@ -5,6 +5,7 @@ import { TASKS, TASK_STATUSES, SEVERITIES } from "@/lib/rmf";
 import { taskStatuses } from "@/lib/systems";
 import { setOrgTask, saveOrgText, addRisk, deleteRisk } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { OrgUnits } from "@/components/OrgUnits";
 
 export const metadata = { title: "Organization (Prepare)" };
 
@@ -52,6 +53,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
         </div>
         {admin && <button>Save</button>}
       </form>
+      <OrgUnits admin={admin} back="/organization#units" />
       <div className="grid g2">
         <div className="card tight">
           <h2>Common control providers (P-5)</h2>

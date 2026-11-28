@@ -4,14 +4,18 @@ import { getSetting } from "@/lib/db";
 import { portfolioRows, flags, rollup } from "@/lib/portfolio";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi } from "@/components/ui";
+import { UnitFilter } from "@/components/UnitFilter";
+import { systemIdsUnder } from "@/lib/orgs";
 
 export const metadata = { title: "Portfolio report" };
 
 export const dynamic = "force-dynamic";
 
-export default async function Portfolio() {
+export default async function Portfolio({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const unit = Number((await searchParams).unit) || null;
   const u = await requireUser();
-  const rows = portfolioRows(u);
+  const under = unit ? systemIdsUnder(unit) : null;
+  const rows = portfolioRows(u).filter((r) => !under || under.has(r.id));
   const r = rollup(rows);
   const live = rows.filter((x) => !x.disposed);
   const attention = live.map((x) => ({ x, f: flags(x) })).filter((a) => a.f.length).sort((a, b) => b.f.filter((f) => f.level === "red").length - a.f.filter((f) => f.level === "red").length || b.f.length - a.f.length);
@@ -20,7 +24,7 @@ export default async function Portfolio() {
     <>
       <div className="head">
         <div><h1>Portfolio report</h1><div className="sub">{getSetting("org_name")} · {live.length} system(s) you can see · {today}</div></div>
-        <div className="actions noprint"><a className="btn" href="/api/portfolio/csv">Download CSV</a><PrintButton /></div>
+        <div className="actions noprint"><UnitFilter unit={unit} /><a className="btn" href={`/api/portfolio/csv${unit ? `?unit=${unit}` : ""}`}>Download CSV</a><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l="Authorized" v={`${r.authorized} of ${r.systems}`} h={`${r.authorizedPct}% · ${r.expired} expired · ${r.expiring90} expiring within 90 days · ${r.expiring180} within 180`} />

@@ -21,7 +21,7 @@ const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
   : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`;
 
 function metadata(s: System, title: string) {
-  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
+  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
   const parties = [...new Map(roles.map((r) => [r.user_id, r])).values()].map((r) => ({ uuid: uuidFor("party", r.user_id), type: "person", name: r.display_name, ...(r.email ? { "email-addresses": [r.email] } : {}) }));
   const roleIds = [...new Set(roles.map((r) => r.role))];
   return {
@@ -36,7 +36,7 @@ export function oscalSsp(s: System) {
   const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string }>(
     "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; notes: string }>("SELECT * FROM components WHERE system_id = ?", s.id);
-  const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM system_roles WHERE system_id = ?", s.id);
+  const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) WHERE system_id = ?", s.id);
   const thisSystem = uuidFor("component", s.id, "this-system");
   const ctrls = systemControls(s.id).filter((r) => r.included);
   return {

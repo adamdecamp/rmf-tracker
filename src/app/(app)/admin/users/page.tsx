@@ -10,8 +10,8 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
   const me = await requireAdminPage();
   const sp = await searchParams;
   const back = "/admin/users";
-  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; oidc_sub: string | null; oidc_iss: string | null; admin_source: string | null; disabled_reason: string | null; inactivity_exempt: number; created_at: string; reenabled_at: string | null }>(
-    "SELECT u.*, (SELECT group_concat(r.role || '@' || s.name || CASE WHEN r.source = 'sso' THEN ' (SSO)' ELSE '' END, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles FROM users u ORDER BY u.display_name");
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; oidc_sub: string | null; oidc_iss: string | null; admin_source: string | null; org_roles: string | null; disabled_reason: string | null; inactivity_exempt: number; created_at: string; reenabled_at: string | null }>(
+    "SELECT u.*, (SELECT group_concat(r.role || '@' || s.name || CASE WHEN r.source = 'sso' THEN ' (SSO)' ELSE '' END, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles, (SELECT group_concat(r.role || ' for ' || o.name, ', ') FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id WHERE r.user_id = u.id) AS org_roles FROM users u ORDER BY u.display_name");
   const now = new Date().toISOString();
   const cfg = accountSettings();
   const status = reviewStatus();
@@ -75,7 +75,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             <tr key={u.id}>
               <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div></td>
               <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!u.active && u.disabled_reason && <div className="small mut">{u.disabled_reason}</div>}{!!u.inactivity_exempt && <> <Chip v="Exempt from inactivity" tone="info" /></>}{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
-              <td className="small">{u.roles ?? <span className="mut">None</span>}
+              <td className="small">{u.roles ?? (u.org_roles ? null : <span className="mut">None</span>)}{u.org_roles && <div>Organization: {u.org_roles}</div>}
                 <form action={setUserCertIds} className="actions" style={{ marginTop: 6 }} title={u.cert_subject ?? "CAC/PIV identifiers"}><Back to={back} /><Hidden name="user_id" value={u.id} />
                   <input name="cert_edipi" aria-label={`DoD ID (EDIPI) for ${u.display_name}`} defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
                   <input name="cert_upn" aria-label={`PIV UPN for ${u.display_name}`} defaultValue={u.cert_upn ?? ""} placeholder="PIV UPN" style={{ width: 160 }} />

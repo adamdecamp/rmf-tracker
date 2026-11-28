@@ -179,7 +179,7 @@ export function userForCert(id: { edipi: string | null; upn: string | null }) {
 /* ---------- Per-system role authorization ---------- */
 
 export function systemRoles(userId: number, systemId: number): RoleId[] {
-  return all<{ role: RoleId }>("SELECT role FROM system_roles WHERE user_id = ? AND system_id = ?", userId, systemId).map((r) => r.role);
+  return all<{ role: RoleId }>("SELECT DISTINCT role FROM effective_roles WHERE user_id = ? AND system_id = ?", userId, systemId).map((r) => r.role);
 }
 export function canView(u: User, systemId: number) {
   return !!u.is_admin || systemRoles(u.id, systemId).length > 0;
@@ -195,7 +195,7 @@ export function assertRole(u: User, systemId: number, roles: RoleId[], what = "p
 
 export function visibleSystemIds(u: User): number[] | "all" {
   if (u.is_admin) return "all";
-  return all<{ system_id: number }>("SELECT DISTINCT system_id FROM system_roles WHERE user_id = ?", u.id).map((r) => r.system_id);
+  return all<{ system_id: number }>("SELECT DISTINCT system_id FROM effective_roles WHERE user_id = ?", u.id).map((r) => r.system_id);
 }
 
 export function audit(u: User | null, action: string, opts: { system?: number | null; entity?: string; id?: string | number; details?: unknown } = {}) {

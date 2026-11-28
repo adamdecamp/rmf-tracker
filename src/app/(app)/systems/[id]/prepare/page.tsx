@@ -2,7 +2,8 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
-import { updateSystem, assignRole, removeRole, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk } from "@/app/actions";
+import { updateSystem, assignRole, removeRole, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
+import { unitTree, unitPath } from "@/lib/orgs";
 import { TaskList } from "@/components/TaskList";
 import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
@@ -11,10 +12,12 @@ import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 export const metadata = { title: "Prepare" };
 
 export default async function Prepare({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, edit, can } = await loadSystem(params);
+  const { u, sys, edit, can } = await loadSystem(params);
+  const tree = unitTree();
   const sp = await searchParams;
   const back = `/systems/${sys.id}/prepare`;
   const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const inherited = all<{ user_id: number; role: string; display_name: string; unit: string }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
   const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
@@ -56,6 +59,14 @@ export default async function Prepare({ params, searchParams }: { params: Promis
                 {can(["SO", "ISSM"]) && <form action={registerSystem}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="pri">Register system</button></form>}
               </>
             )}
+            <p className="small" style={{ marginTop: 8 }}>Organization unit: <b>{unitPath(sys.org_unit_id) ?? "none"}</b></p>
+            {!!u.is_admin && tree.length > 0 && (
+              <form action={setSystemUnitAction} className="actions">
+                <Back to={back} /><Hidden name="system_id" value={sys.id} />
+                <select name="org_unit_id" aria-label="Organization unit" defaultValue={sys.org_unit_id ?? ""}><option value="">— none —</option>{tree.map((t) => <option key={t.id} value={t.id}>{"\u00a0\u00a0".repeat(t.depth)}{t.name}</option>)}</select>
+                <button className="sm">Move system</button>
+              </form>
+            )}
           </div>
           <div className="card">
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
@@ -63,6 +74,11 @@ export default async function Prepare({ params, searchParams }: { params: Promis
               <tr key={r.role + r.user_id}>
                 <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div></td>
                 <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger" aria-label={`Remove ${r.role} role from ${r.display_name}`}>Remove</button></form>}</td>
+              </tr>
+            ))}{inherited.map((r) => (
+              <tr key={`org-${r.role}-${r.user_id}-${r.unit}`}>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div></td>
+                <td className="small mut">Change it on the Organization page</td>
               </tr>
             ))}</tbody></table>
             {can(["SO", "ISSM"]) && (
