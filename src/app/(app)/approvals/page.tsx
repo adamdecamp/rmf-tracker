@@ -7,6 +7,7 @@ import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { Chip, fmtDate } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { systemIdsUnder } from "@/lib/orgs";
+import { evidenceWaitingOn, overdue as overdueEvidence } from "@/lib/evidence";
 
 export const metadata = { title: "Approvals" };
 
@@ -18,6 +19,9 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const q = myQueue(u.id, !!u.is_admin).filter(inUnit);
   const closures = closuresWaitingOn(u).filter(inUnit);
   const changes = changesWaitingOn(u).filter(inUnit);
+  const evw = evidenceWaitingOn(u);
+  const ev = [...evw.toAnswer.map((r) => ({ r, what: "Respond" })), ...evw.toReview.map((r) => ({ r, what: "Review" }))].filter((x) => inUnit(x.r));
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
@@ -70,6 +74,22 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           ))}</tbody>
         </table>
         {!changes.length && <div className="empty">No changes are waiting on you.</div>}
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "10px 12px 0" }}>Evidence requests (CA-2)</h2>
+        <table>
+          <thead><tr><th>Request</th><th>System</th><th>Due</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{ev.map(({ r, what }) => (
+            <tr key={`${what}-${r.id}`}>
+              <td><b>#{r.id}</b> {r.title}{r.control_label && <span className="small mut"> · {r.control_label}</span>}</td>
+              <td><Link href={`/systems/${r.system_id}`}>{r.system_name}</Link></td>
+              <td className="small nowrap">{r.due_date ?? "—"}{overdueEvidence(r, today) && <> <Chip v="Overdue" tone="bad" /></>}</td>
+              <td><Chip v={r.status} /></td>
+              <td><Link className="btn sm pri" href={`/systems/${r.system_id}/evidence?r=${r.id}#request`} aria-label={`${what} to evidence request ${r.id}: ${r.title}`}>{what}</Link></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!ev.length && <div className="empty">No evidence requests are waiting on you.</div>}
       </div>
     </>
   );

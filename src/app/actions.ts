@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
 import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
@@ -747,24 +748,38 @@ export async function saveMilestone(fd: FormData) {
 
 const ALLOWED_EXT = new Set([".pdf", ".docx", ".xlsx", ".pptx", ".csv", ".txt", ".json", ".xml", ".png", ".jpg", ".jpeg", ".zip", ".md", ".nessus", ".ckl", ".cklb", ".html"]);
 
+type ArtifactMeta = { control_id: string | null; poam_id: number | null; assessment_id: number | null; evidence_request_id: number | null; title: string; category: string; expires_at: string | null };
+
+/** Validate every file first, then store them all; returns the new artifact IDs. */
+async function storeArtifacts(u: User, id: number, files: File[], meta: ArtifactMeta) {
+  for (const f of files) {
+    const ext = path.extname(f.name).toLowerCase();
+    if (!ALLOWED_EXT.has(ext)) throw new Error(`File type ${ext || "(none)"} is not allowed.`);
+    if (f.size > 50 * 1024 * 1024) throw new Error(`${f.name} is larger than 50 MB.`);
+  }
+  const ids: number[] = [];
+  for (const f of files) {
+    const ext = path.extname(f.name).toLowerCase();
+    const buf = Buffer.from(await f.arrayBuffer());
+    const sha = crypto.createHash("sha256").update(buf).digest("hex");
+    const stored = `${id}-${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, stored), buf, { flag: "wx" });
+    ids.push(Number(run("INSERT INTO artifacts(system_id, control_id, poam_id, assessment_id, evidence_request_id, title, category, filename, stored_name, mime, size, sha256, uploaded_by, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id, meta.control_id, meta.poam_id, meta.assessment_id, meta.evidence_request_id, meta.title || f.name, meta.category || "Evidence", path.basename(f.name).slice(0, 200), stored, f.type || "application/octet-stream", f.size, sha, u.id, meta.expires_at).lastInsertRowid));
+    audit(u, "Uploaded artifact", { system: id, entity: "artifact", details: { file: f.name, sha256: sha, control: meta.control_id, evidence_request: meta.evidence_request_id ?? undefined } });
+  }
+  return ids;
+}
+
 export async function uploadArtifact(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     if (!files.length) throw new Error("Choose a file to upload.");
-    for (const f of files) {
-      const ext = path.extname(f.name).toLowerCase();
-      if (!ALLOWED_EXT.has(ext)) throw new Error(`File type ${ext || "(none)"} is not allowed.`);
-      if (f.size > 50 * 1024 * 1024) throw new Error(`${f.name} is larger than 50 MB.`);
-      const buf = Buffer.from(await f.arrayBuffer());
-      const sha = crypto.createHash("sha256").update(buf).digest("hex");
-      const stored = `${id}-${crypto.randomUUID()}${ext}`;
-      fs.writeFileSync(path.join(UPLOAD_DIR, stored), buf, { flag: "wx" });
-      const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
-      run("INSERT INTO artifacts(system_id, control_id, poam_id, assessment_id, title, category, filename, stored_name, mime, size, sha256, uploaded_by, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        id, cid, n(fd, "poam_id") || null, n(fd, "assessment_id") || null, s(fd, "title") || f.name, s(fd, "category") || "Evidence", path.basename(f.name).slice(0, 200), stored, f.type || "application/octet-stream", f.size, sha, u.id, opt(fd, "expires_at"));
-      audit(u, "Uploaded artifact", { system: id, entity: "artifact", details: { file: f.name, sha256: sha, control: cid } });
-    }
+    await storeArtifacts(u, id, files, {
+      control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: n(fd, "poam_id") || null, assessment_id: n(fd, "assessment_id") || null,
+      evidence_request_id: null, title: s(fd, "title"), category: s(fd, "category"), expires_at: opt(fd, "expires_at"),
+    });
     return `${files.length} file(s) uploaded.`;
   });
 }
@@ -2650,4 +2665,37 @@ export async function setSystemUnitAction(fd: FormData) {
     await setSystemUnit(u, sysId(fd), n(fd, "org_unit_id") || null);
     return "Organization unit saved.";
   });
+}
+
+/* ---------- Evidence requests (assessment data calls) ---------- */
+
+export async function evidenceAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd), rid = n(fd, "request_id"), op = s(fd, "op");
+    const back = (msg: string, which = rid) => withParam(`/systems/${id}/evidence?r=${which}#request`, "ok", msg);
+    if (op === "create") {
+      let due: string | null;
+      try { due = isoDate(s(fd, "due_date")); } catch { throw new Error("Due date: enter a date."); }
+      const nid = createEvidenceRequest(u, id, { title: s(fd, "title"), detail: s(fd, "detail"), assessment_id: n(fd, "assessment_id") || null, control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, assignee_id: n(fd, "assignee_id"), due_date: due });
+      return back("Evidence requested.", nid);
+    }
+    if (op === "respond") {
+      const r = evidenceRequestById(id, rid);
+      if (!r) throw new Error("Evidence request not found.");
+      const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+      // Check the response is allowed before storing anything.
+      respondEvidenceCheck(r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
+      if (files.length) await storeArtifacts(u, id, files, { control_id: r.control_id, poam_id: null, assessment_id: r.assessment_id, evidence_request_id: rid, title: "", category: "Evidence", expires_at: null });
+      respondEvidenceRequest(u, id, rid, s(fd, "response"), files.length);
+      return back("Evidence submitted for review.");
+    }
+    if (op === "accept" || op === "return") { reviewEvidenceRequest(u, id, rid, op === "accept", s(fd, "note")); return back(op === "accept" ? "Evidence accepted." : "Returned to the team with your note."); }
+    if (op === "cancel") { cancelEvidenceRequest(u, id, rid); return back("Request cancelled."); }
+    throw new Error("Unknown action.");
+  });
+}
+
+function respondEvidenceCheck(r: { status: string; due_date: string | null; requested_by: number | null; assignee_id: number | null; responded_by: number | null }, x: { response: string; files: number }) {
+  const p = respondEvidenceProblem(r, x);
+  if (p) throw new Error(p);
 }

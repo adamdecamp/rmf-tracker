@@ -10,6 +10,7 @@ import { gaps as contingencyGaps } from "./contingency";
 import { scrmPicture } from "./scrm";
 import { riskPicture } from "./risks";
 import { changePicture } from "./changes";
+import { evidencePicture } from "./evidence";
 import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
 export * from "./conmon-core";
 
@@ -19,7 +20,7 @@ export const ACK_ROLES = ["AO", "AODR"] as const;
 /** The system's security posture now (CA-7). */
 export function posture(systemId: number): Posture {
   const s = get<{ ato_status: string; ato_expiration: string | null }>("SELECT ato_status, ato_expiration FROM systems WHERE id = ?", systemId)!;
-  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId);
+  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId), evp = evidencePicture(systemId);
   const over180 = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing') AND julianday('now') - julianday(created_at) > 180", systemId)!.n;
   return {
     atoStatus: s.ato_status, atoDays: daysUntil(s.ato_expiration),
@@ -28,7 +29,7 @@ export function posture(systemId: number): Posture {
     cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
-    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued,
+    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue,
   };
 }
 

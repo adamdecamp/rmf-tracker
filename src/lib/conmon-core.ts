@@ -12,6 +12,7 @@ export type Posture = {
   prohibitedSources?: number; sbomSevereOpen?: number;
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
+  evidenceOverdue?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -81,6 +82,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.sbomSevereOpen) amber(`${p.sbomSevereOpen} critical or high SBOM vulnerabilit${p.sbomSevereOpen === 1 ? "y" : "ies"} open and not on a POA&M`);
   if (p.risksHigh) amber(`${p.risksHigh} open High or Very High risk${p.risksHigh === 1 ? "" : "s"} in the risk register`);
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
+  if (p.evidenceOverdue) amber(`${p.evidenceOverdue} evidence request${p.evidenceOverdue === 1 ? "" : "s"} overdue`);
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
@@ -98,6 +100,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "prohibitedSources", label: "Items from prohibited sources" }, { key: "sbomSevereOpen", label: "Critical / high SBOM vulnerabilities not on a POA&M" },
   { key: "risksHigh", label: "Open High / Very High risks" }, { key: "riskAcceptancesExpired", label: "Risk acceptances expired" }, { key: "riskReviewsOverdue", label: "Risk reviews overdue" },
   { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
+  { key: "evidenceOverdue", label: "Evidence requests overdue" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [

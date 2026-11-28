@@ -248,6 +248,18 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS evidence_requests (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  assessment_id INTEGER REFERENCES assessments(id) ON DELETE SET NULL,
+  control_id TEXT,
+  title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
+  assignee_id INTEGER, requested_by INTEGER, due_date TEXT,
+  status TEXT NOT NULL DEFAULT 'Open',          -- Open | Submitted | Accepted | Returned | Cancelled
+  response TEXT NOT NULL DEFAULT '', responded_by INTEGER, responded_at TEXT,
+  reviewed_by INTEGER, reviewed_at TEXT, review_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -912,6 +924,9 @@ function migrate(db: DatabaseSync) {
   // v31: unit roles granted by identity-provider groups
   add("org_roles", { source: "TEXT NOT NULL DEFAULT 'manual'" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("31", 31);
+  // v32: evidence requests (assessment data calls); artifacts can answer one
+  add("artifacts", { evidence_request_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("32", 32);
 }
 
 export function db(): DatabaseSync {

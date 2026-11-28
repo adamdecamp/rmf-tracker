@@ -7,6 +7,7 @@ import { renderProse, type Objective, type Param, type Method } from "@/lib/cata
 import { updateAssessment, recordResult, generatePoams, uploadArtifact } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { requestsFor, tally } from "@/lib/evidence";
 
 export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) { return { title: `Assessment #${Number((await params).aid)}` }; }
 
@@ -47,6 +48,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   const locked = a.status === "Complete" || !isSca;
   const done = ctrls.filter((c) => byCtl.has(c.id)).length;
   const ots = res.filter((r) => r.result === "Other Than Satisfied").length;
+  const ev = tally(requestsFor(sys.id, { assessment: a.id }), new Date().toISOString().slice(0, 10));
   const open = sp.c;
   const filter = sp.f ?? "all";
   const shown = ctrls.filter((c) => filter === "all" || (filter === "todo" ? !byCtl.has(c.id) : filter === "ots" ? byCtl.get(c.id)?.some((r) => r.result === "Other Than Satisfied") : true));
@@ -83,6 +85,11 @@ export default async function AssessmentPage({ params, searchParams }: { params:
             </div>
           </div>
           <WorkflowPanel u={u} systemId={sys.id} kind="sap" back={back} refId={a.id} note="Route the assessment plan to the AO (or designee) for approval before testing begins (A-2)." />
+          <div className="card">
+            <h2>Evidence requests</h2>
+            <p className="small">{ev.open} open{ev.overdue ? ` (${ev.overdue} overdue)` : ""}, {ev.submitted} awaiting review, {ev.accepted} accepted.</p>
+            <Link className="btn sm" href={`/systems/${sys.id}/evidence?a=${a.id}`}>Open evidence requests</Link>
+          </div>
           <form action={uploadArtifact} className="card">
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="assessment_id" value={a.id} /><Hidden name="category" value="Assessment" />
             <h2>Attach assessment artifacts</h2>

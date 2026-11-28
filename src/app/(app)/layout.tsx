@@ -7,13 +7,15 @@ import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
 import { IdleWatcher } from "@/components/IdleWatcher";
+import { evidenceWaitingOn } from "@/lib/evidence";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   ensureReady();
-  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length;
+  const ev = evidenceWaitingOn(u);
+  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length;
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();

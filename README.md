@@ -179,6 +179,22 @@ An **emergency change** may be implemented before approval, but must be approved
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
 
+## Evidence requests (CA-2)
+
+Assessors ask the system team for specific evidence on the **Evidence requests** tab of a system. This is the assessment "data call".
+1. **Open:** an SCA or the ISSM sends a request. It names what is needed and can tie it to a control and an assessment. It sets a due date and an assignee, who must hold an editor role (SO, ISSM, ISSO, CCP or PO) on the system.
+2. **Submitted:** the assignee or another editor writes a response, attaches files, or both. The files are stored as artifacts linked to the request, the control and the assessment. Each file's SHA-256 hash is recorded.
+3. **Accepted or Returned:** an SCA reviews the submission. Returning it needs a note saying what is missing, and the request reopens for the team. The person who submitted the evidence can never review it.
+
+An SCA or the ISSM can cancel a request that is still open.
+
+**Visibility:**
+- Requests appear in **Approvals** and in the sidebar count for the assignee while open, and for SCAs once submitted.
+- The control page lists its requests, and the assessment page shows a summary.
+- The ConMon report flags overdue requests as "watch".
+
+Every step is audited.
+
 ## Continuous monitoring reports (CA-7, PM-31)
 
 Each system has a **ConMon** tab with a printable monthly report for the authorizing official.
