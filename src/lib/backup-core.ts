@@ -59,10 +59,13 @@ export function verifyBackup(dir: string): { manifest: BackupManifest | null; pr
 }
 
 export const BACKUP_DIR_RE = /^rmf-backup-(\d{8}-\d{6})$/;
+/** The backup a directory entry belongs to: a plain folder, an encrypted .rmfbak, or its .json sidecar. */
+export const backupBase = (name: string) => name.match(/^(rmf-backup-\d{8}-\d{6})(\.rmfbak|\.json)?$/)?.[1] ?? null;
 export const backupName = (d: Date) => `rmf-backup-${d.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15)}`;
 
-/** Backup folders to delete so that only the newest `keep` remain. Folders not named like backups are never touched. */
+/** Entries to delete so that only the newest `keep` backups remain (folders, encrypted archives and sidecars). Others are never touched. */
 export function toPrune(names: string[], keep: number): string[] {
-  const ours = names.filter((n) => BACKUP_DIR_RE.test(n)).sort().reverse();
-  return ours.slice(Math.max(1, keep));
+  const bases = [...new Set(names.map(backupBase).filter((b): b is string => !!b))].sort().reverse();
+  const drop = new Set(bases.slice(Math.max(1, keep)));
+  return names.filter((n) => { const b = backupBase(n); return !!b && drop.has(b); }).sort().reverse();
 }

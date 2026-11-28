@@ -246,20 +246,29 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
 
 ## Backup and restore
 
-Under **Settings & data → Backups**, an administrator can download a backup ZIP, back up to a server folder now, or schedule daily or weekly backups (after a chosen hour, keeping the newest N).
+Under **Settings & data → Backups**, an administrator can download a backup, back up to a server folder now, or schedule daily or weekly backups (after a chosen hour, keeping the newest N).
 - **Contents:** a consistent database snapshot (SQLite `VACUUM INTO`, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets.
-- **Checks:** each backup has `manifest.json` and `SHA256SUMS.txt` and is verified as soon as it is written. The result, any pruning, and downloads (with the ZIP's SHA-256) are audited.
+- **Checks:** each backup has `manifest.json` and `SHA256SUMS.txt` and is verified as soon as it is written. The result, any pruning, and downloads (with the file's SHA-256) are audited.
 - **Location:** the default folder is `data/runtime/backups`, on the same disk as the data. Point it at another disk or share, and copy backups off the server regularly.
-- **Handling:** backups hold everything in RMF Tracker; store them at the highest sensitivity of the systems inside.
+- **Encryption (CP-9(8)):** set `RMF_BACKUP_PASSPHRASE` (15 characters or more) in the server environment.
+  - Every backup, downloaded or written to the folder, then becomes a single `.rmfbak` file: a ZIP sealed with AES-256-GCM under a key derived from the passphrase with scrypt (the header is authenticated too).
+  - Each archive is decrypted again after writing, to prove it opens.
+  - A small `.json` sidecar beside it holds only the date, counts and the archive's SHA-256, so backups can be listed without the passphrase.
+  - The passphrase is never stored by the app. Keep it somewhere other than the server; without it a backup cannot be restored.
+- **Handling:** without a passphrase, backups are plain folders or ZIPs holding everything in RMF Tracker. Store them at the highest sensitivity of the systems inside.
 
-To restore, stop the server, unzip a downloaded backup if needed, then:
+To restore, stop the server, then:
 
 ```sh
-pnpm restore <rmf-backup-... folder>          # verify only
-pnpm restore <rmf-backup-... folder> --yes    # restore
+pnpm restore <backup folder | .zip | .rmfbak>          # verify only
+pnpm restore <backup folder | .zip | .rmfbak> --yes    # restore
 ```
 
-The script checks every file against the manifest and refuses a backup that does not verify. It moves the current data folder aside (`data/runtime.before-restore-<time>`) instead of deleting it, then copies the backup in. Newer schema migrations run when the server starts. `RMF_DATA_DIR` selects a different data folder. Record the restore on the Reviews tab as the CP-9(1) backup restoration test.
+- **Passphrase:** encrypted backups read it from `RMF_BACKUP_PASSPHRASE` or `--passphrase-file <file>`. It is never taken on the command line.
+- **Verification:** the script checks every file against the manifest and refuses a backup that does not verify. A wrong passphrase or an altered archive is reported as such.
+- **Restoring:** it moves the current data folder aside (`data/runtime.before-restore-<time>`) instead of deleting it, then copies the backup in. Newer schema migrations run when the server starts.
+- **Options:** `RMF_DATA_DIR` selects a different data folder.
+- **Record it:** log the restore on the Reviews tab as the CP-9(1) backup restoration test.
 
 ## CAC / PIV sign-in
 
