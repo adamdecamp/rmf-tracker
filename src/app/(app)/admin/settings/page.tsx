@@ -1,5 +1,6 @@
 import { requireAdminPage } from "@/lib/auth";
 import { ReminderSettings } from "@/components/ReminderSettings";
+import { SsoSettings } from "@/components/SsoSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -35,6 +36,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </fieldset>
         <button className="pri">Save settings</button>
       </form>
+
+      <SsoSettings back={back} />
 
       <ReminderSettings back={back} adminEmail={admin.email} />
 

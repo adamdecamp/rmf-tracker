@@ -500,6 +500,14 @@ CREATE TABLE IF NOT EXISTS interconnections (
 CREATE INDEX IF NOT EXISTS ic_sys ON interconnections(system_id);
 CREATE INDEX IF NOT EXISTS ic_partner ON interconnections(partner_system_id);
 
+-- OpenID Connect sign-ins in progress: state, nonce and PKCE verifier, kept ten minutes and used once.
+CREATE TABLE IF NOT EXISTS oidc_states (
+  state TEXT PRIMARY KEY,
+  nonce TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -551,6 +559,10 @@ function migrate(db: DatabaseSync) {
   // v7: per-user reminder opt-out; reminder_log is created by SCHEMA
   add("users", { email_reminders: "INTEGER NOT NULL DEFAULT 1" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("7", 7);
+  // v8: OpenID Connect identity bound to an account (issuer + subject); oidc_states is created by SCHEMA
+  add("users", { oidc_iss: "TEXT", oidc_sub: "TEXT" });
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_oidc ON users(oidc_iss, oidc_sub) WHERE oidc_sub IS NOT NULL;");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("8", 8);
 }
 
 export function db(): DatabaseSync {

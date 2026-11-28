@@ -84,6 +84,8 @@ export function login(username: string, password: string): { user?: User; error?
   if (!u.active) return { error: "This account is disabled." };
   if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
     return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
+  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
+    return { error: "This system requires single sign-on. Use the sign-on button above." };
   if (u.locked_until && u.locked_until > new Date().toISOString()) return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` };
   if (!verifyPassword(password, u.password_hash)) {
     const n = u.failed_logins + 1;

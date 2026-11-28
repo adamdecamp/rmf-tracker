@@ -25,6 +25,7 @@ import { privacyRecord, privacyPicture, privacyResults, determination, addYears,
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
+import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -143,6 +144,7 @@ export async function updateUser(fd: FormData) {
     if (op === "disable" || op === "enable") { run("UPDATE users SET active = ? WHERE id = ?", op === "enable" ? 1 : 0, id); if (op === "disable") run("DELETE FROM sessions WHERE user_id = ?", id); }
     else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, id);
     else if (op === "unlock") run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE id = ?", id);
+    else if (op === "unlink_sso") run("UPDATE users SET oidc_iss = NULL, oidc_sub = NULL WHERE id = ?", id);
     else if (op === "reset") {
       const pw = String(fd.get("password") ?? ""); const p = passwordProblem(pw); if (p) throw new Error(p);
       run("UPDATE users SET password_hash = ?, locked_until = NULL, failed_logins = 0 WHERE id = ?", hashPassword(pw), id);
@@ -1784,5 +1786,43 @@ export async function saveMyNotifications(fd: FormData) {
     run("UPDATE users SET email = ?, email_reminders = ? WHERE id = ?", email || null, on, u.id);
     audit(u, "Updated notification preferences", { details: { email: email || null, email_reminders: !!on } });
     return on ? (email ? "Saved. You will get reminder emails." : "Saved. Add an email address to get reminders.") : "Saved. You will not get reminder emails.";
+  });
+}
+
+/* ---------- Single sign-on (OpenID Connect) ---------- */
+
+export async function saveSsoSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const issuer = s(fd, "oidc_issuer").replace(/\/+$/, "");
+    if (issuer && !oidcAllowedUrl(issuer, oidcIsLoopback(issuer))) throw new Error("Issuer must be an https:// URL.");
+    const base = s(fd, "app_base_url").replace(/\/+$/, "");
+    if (base && !/^https?:\/\/[^\s/]+$/i.test(base)) throw new Error("App address must be like https://rmf.example.mil (no path).");
+    const claim = s(fd, "oidc_match_claim") || "preferred_username";
+    if (!/^[A-Za-z0-9_:.\/-]{1,100}$/.test(claim)) throw new Error("Claim name has characters that are not allowed.");
+    const scope = s(fd, "oidc_scopes") || "openid profile email";
+    if (!scope.split(/\s+/).includes("openid") || !/^[\x21-\x7e ]{1,300}$/.test(scope)) throw new Error("Scopes must include openid.");
+    const on = fd.get("oidc_enabled") === "1";
+    const clientId = s(fd, "oidc_client_id").slice(0, 300);
+    if (on && (!issuer || !clientId || !base)) throw new Error("Set the issuer, client ID and app address before turning single sign-on on.");
+    const field = (OIDC_MATCH_FIELDS as readonly string[]).includes(s(fd, "oidc_match_field")) ? s(fd, "oidc_match_field") : "username";
+    const vals: Record<string, string> = {
+      oidc_enabled: on ? "1" : "0", oidc_issuer: issuer, oidc_client_id: clientId, app_base_url: base,
+      oidc_auth_method: ["client_secret_basic", "client_secret_post", "none"].includes(s(fd, "oidc_auth_method")) ? s(fd, "oidc_auth_method") : "client_secret_basic",
+      oidc_scopes: scope, oidc_match_claim: claim, oidc_match_field: field,
+      oidc_provision: fd.get("oidc_provision") && (field === "username" || field === "email") ? "1" : "0",
+      oidc_required: fd.get("oidc_required") ? "1" : "0", oidc_label: s(fd, "oidc_label").slice(0, 60) || "Sign in with SSO",
+    };
+    for (const [k, v] of Object.entries(vals)) setSetting(k, v);
+    audit(a, "Updated single sign-on settings", { details: vals });
+    return on ? "Single sign-on settings saved and turned on. Sign in from a private window to try it before signing out here." : "Single sign-on settings saved. Sign-on is off.";
+  });
+}
+
+export async function testSso(fd: FormData) {
+  await handle(fd, async () => {
+    await requireAdmin();
+    const r = await testOidcIdp();
+    return `The IdP answered: issuer ${r.issuer}, ${r.keys} signing key(s)${r.algs.length ? `, algorithms ${r.algs.join(", ")}` : ""}.`;
   });
 }

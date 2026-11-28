@@ -121,7 +121,32 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
-**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, if email reminders are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay and the single sign-on IdP, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+
+## Single sign-on (OpenID Connect)
+
+Under **Settings & data → Single sign-on**, an administrator connects any OpenID Connect identity provider: Entra ID, ADFS, Okta, Ping, Keycloak, or an enterprise IdP that itself requires CAC/PIV.
+- **What to configure.**
+  - Issuer URL, client ID and client authentication (secret by HTTP Basic, secret by form post, or a public client with PKCE only).
+  - Scopes, the app's own address (which gives the redirect URI to register at the IdP), and the button text.
+  - The client secret is read only from `RMF_OIDC_CLIENT_SECRET` and is never stored in the database.
+- **Flow.** Authorization code with PKCE (S256). State, nonce and verifier are kept server-side for ten minutes and used once.
+- **ID token checks.**
+  - The signature is checked against the IdP's published keys (RS256/384/512, PS256/384/512, ES256/384/512).
+  - `alg: none` and HMAC algorithms are refused.
+  - Keys are refetched when the IdP rotates them.
+  - Issuer, audience and authorized party, expiry, issued-at and nonce are all checked, with 2 minutes of clock skew allowed.
+- **Accounts.**
+  - The first sign-in matches a claim (default `preferred_username`; `upn` and `email` are common) against the account's username, email, DoD ID or UPN.
+  - That sign-in binds the account to the IdP's issuer and subject. Later sign-ins use the binding, so a reassigned username or email cannot take over an account.
+  - Administrators can unlink an account on the **Users** page.
+  - Optionally, accounts are created on first sign-in. New accounts have no system roles until someone assigns them.
+- **Required SSO.** "Require single sign-on" blocks password sign-in for non-administrators. Administrators keep an audited password break-glass, as with required CAC/PIV.
+- **Audit and limits.**
+  - Successful and failed sign-ins are audited with the issuer, subject and any `acr` or `amr` values.
+  - Signing out ends the session in this app only; it does not sign out of the IdP.
+  - SAML is not supported. Most IdPs that offer SAML also offer OpenID Connect for the same application.
+- **Network.** The IdP must use https; plain http is accepted only on loopback, for testing. In air-gapped mode, the server talks only to the configured IdP. To trust a DoD or internal CA for the IdP's certificate, point `NODE_EXTRA_CA_CERTS` at a PEM bundle.
 
 ## Email reminders
 
@@ -165,7 +190,7 @@ Certificates must chain to an imported root, be within their validity period, an
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
-- No SAML/OIDC single sign-on or LDAP directory sync yet; accounts are created locally (CAC/PIV is supported). OCSP is not implemented; revocation uses CRLs.
+- No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Group-to-role mapping from IdP claims is not built; system roles are assigned in the app. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).
