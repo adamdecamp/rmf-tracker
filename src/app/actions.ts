@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
 import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
@@ -2286,5 +2287,38 @@ export async function submitAccountReview(fd: FormData) {
     }
     const r = submitReview(a, decisions, s(fd, "review_notes"));
     return `Account review recorded: ${r.accounts} account${r.accounts === 1 ? "" : "s"} reviewed, ${r.disabled} disabled.`;
+  });
+}
+
+/* ---------- Sessions (AC-11, AC-12) ---------- */
+
+export async function saveSessionSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const idle = Math.floor(n(fd, "session_idle_minutes")), hours = Math.floor(n(fd, "session_max_hours"));
+    if (!(idle >= SESSION_IDLE_MIN && idle <= SESSION_IDLE_MAX)) throw new Error(`Idle lock must be ${SESSION_IDLE_MIN} to ${SESSION_IDLE_MAX} minutes.`);
+    if (!(hours >= SESSION_HOURS_MIN && hours <= SESSION_HOURS_MAX)) throw new Error(`The session limit must be ${SESSION_HOURS_MIN} to ${SESSION_HOURS_MAX} hours.`);
+    setSetting("session_idle_minutes", String(idle)); setSetting("session_max_hours", String(hours));
+    audit(a, "Updated session settings", { details: { idle_minutes: idle, max_hours: hours } });
+    return `Sessions lock after ${idle} minutes idle and end after ${hours} hour${hours === 1 ? "" : "s"}.`;
+  });
+}
+
+export async function endSessions(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const forUser = n(fd, "all_for_user");
+    if (forUser) {
+      const target = get<{ username: string }>("SELECT username FROM users WHERE id = ?", forUser);
+      if (!target) throw new Error("User not found.");
+      const c = Number(run("DELETE FROM sessions WHERE user_id = ?", forUser).changes);
+      audit(a, "Ended user sessions", { entity: "user", id: target.username, details: { sessions: c } });
+      return `Ended ${c} session${c === 1 ? "" : "s"} for ${target.username}.`;
+    }
+    const row = get<{ username: string; user_id: number }>("SELECT u.username, s.user_id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.rowid = ?", n(fd, "session"));
+    if (!row) throw new Error("That session has already ended.");
+    run("DELETE FROM sessions WHERE rowid = ?", n(fd, "session"));
+    audit(a, "Ended a session", { entity: "user", id: row.username });
+    return `Ended a session for ${row.username}.`;
   });
 }

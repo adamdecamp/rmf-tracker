@@ -1,13 +1,13 @@
 import "server-only";
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { all, get, run, tx } from "./db";
 import { hashEntry, GENESIS } from "./audit-chain-core";
+import { clampPolicy, sessionState, shouldTouch, type Policy, type SessionState } from "./session-core";
 import type { RoleId } from "./rmf";
 
 const COOKIE = "rmf_session";
-const SESSION_HOURS = 8;
 const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
 
@@ -33,11 +33,21 @@ export function passwordProblem(pw: string) {
 
 const tokenHash = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
 
+/** Session lock and termination policy (AC-11, AC-12), set by administrators. */
+export function sessionPolicy(): Policy {
+  const g = (k: string) => Number(get<{ value: string }>("SELECT value FROM settings WHERE key = ?", k)?.value);
+  return clampPolicy(g("session_idle_minutes"), g("session_max_hours"));
+}
+
 export async function createSession(userId: number) {
   const token = crypto.randomBytes(32).toString("base64url");
-  const expires = new Date(Date.now() + SESSION_HOURS * 3600_000);
-  run("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES (?,?,?)", tokenHash(token), userId, expires.toISOString());
-  run("DELETE FROM sessions WHERE expires_at < ?", new Date().toISOString());
+  const expires = new Date(Date.now() + sessionPolicy().maxHours * 3600_000);
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
+  run("INSERT INTO sessions(token_hash, user_id, expires_at, last_seen_at, user_agent, ip) VALUES (?,?,?,?,?,?)",
+    tokenHash(token), userId, expires.toISOString(), new Date().toISOString(), (h.get("user-agent") ?? "").slice(0, 200) || null, ip ? ip.slice(0, 64) : null);
+  // Purge ended sessions: past their limit, or idle longer than the lock time (they can no longer be used anyway).
+  run("DELETE FROM sessions WHERE expires_at < ? OR last_seen_at < ?", new Date().toISOString(), new Date(Date.now() - sessionPolicy().idleMinutes * 60_000).toISOString());
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.RMF_SECURE_COOKIES === "1", path: "/", expires });
 }
 
@@ -48,15 +58,41 @@ export async function destroySession() {
   c.delete(COOKIE);
 }
 
-export async function currentUser(): Promise<User | null> {
+type SessionRow = User & { token_hash: string; created_at: string; last_seen_at: string | null; expires_at: string };
+
+/**
+ * The signed-in user's session and its state. An idle or expired session is deleted here (AC-11, AC-12) and audited once.
+ * `touch` records activity (throttled); status checks and router prefetches do not count as activity.
+ */
+export async function sessionStatus(touch: boolean): Promise<{ user: User | null; state: SessionState | null; policy: Policy }> {
+  const policy = sessionPolicy();
   const t = (await cookies()).get(COOKIE)?.value;
-  if (!t) return null;
-  const u = get<User & { expires_at: string }>(
-    `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
+  if (!t) return { user: null, state: null, policy };
+  const s = get<SessionRow>(
+    `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, s.token_hash, s.created_at, s.last_seen_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     tokenHash(t),
   );
-  if (!u || !u.active || u.expires_at < new Date().toISOString()) return null;
-  return u;
+  if (!s || !s.active) return { user: null, state: null, policy };
+  const now = Date.now();
+  const state = sessionState(s, now, policy);
+  const user: User = { id: s.id, username: s.username, display_name: s.display_name, email: s.email, is_admin: s.is_admin, active: s.active };
+  if (!state.ok) {
+    if (Number(run("DELETE FROM sessions WHERE token_hash = ?", s.token_hash).changes))
+      audit(user, state.reason === "idle" ? "Session locked after inactivity" : "Session ended at time limit", { details: { idle_minutes: policy.idleMinutes, max_hours: policy.maxHours, last_activity: s.last_seen_at } });
+    return { user: null, state, policy };
+  }
+  if (touch && shouldTouch(s.last_seen_at, now)) {
+    run("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?", new Date(now).toISOString(), s.token_hash);
+    return { user, state: sessionState({ ...s, last_seen_at: new Date(now).toISOString() }, now, policy), policy };
+  }
+  return { user, state, policy };
+}
+
+export async function currentUser(): Promise<User | null> {
+  const h = await headers();
+  // A page or action request is user activity; a router prefetch is not.
+  const prefetch = h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch");
+  return (await sessionStatus(!prefetch)).user;
 }
 
 export async function requireUser(): Promise<User> {

@@ -33,7 +33,10 @@ CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  expires_at TEXT NOT NULL
+  expires_at TEXT NOT NULL,
+  last_seen_at TEXT,
+  user_agent TEXT,
+  ip TEXT
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -707,6 +710,11 @@ function migrate(db: DatabaseSync) {
   // v19: account management (AC-2): inactivity disabling and account reviews (account_reviews is created by SCHEMA)
   add("users", { reenabled_at: "TEXT", inactivity_exempt: "INTEGER NOT NULL DEFAULT 0", disabled_reason: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("19", 19);
+  // v20: session lock and termination (AC-11, AC-12): last activity and client details per session
+  add("sessions", { last_seen_at: "TEXT", user_agent: "TEXT", ip: "TEXT" });
+  // Sessions open at upgrade start their idle period now, rather than all locking at once.
+  db.prepare("UPDATE sessions SET last_seen_at = ? WHERE last_seen_at IS NULL").run(new Date().toISOString());
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("20", 20);
 }
 
 export function db(): DatabaseSync {

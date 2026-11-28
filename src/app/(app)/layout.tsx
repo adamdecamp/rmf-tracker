@@ -4,6 +4,7 @@ import { networkMode } from "@/lib/network";
 import { ensureReady, myQueue } from "@/lib/systems";
 import { logoutAction } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
+import { IdleWatcher } from "@/components/IdleWatcher";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </aside>
         <main>{children}</main>
       </div>
+      <IdleWatcher />
     </>
   );
 }

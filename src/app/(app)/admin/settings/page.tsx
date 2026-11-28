@@ -5,6 +5,7 @@ import { EmassSettings } from "@/components/EmassSettings";
 import { IavmSettings } from "@/components/IavmSettings";
 import { BackupSettings } from "@/components/BackupSettings";
 import { SyslogSettings } from "@/components/SyslogSettings";
+import { SessionSettings } from "@/components/SessionSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -42,6 +43,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </form>
 
       <SsoSettings back={back} />
+      <SessionSettings back={back} me={admin.id} />
 
       <ReminderSettings back={back} adminEmail={admin.email} />
 

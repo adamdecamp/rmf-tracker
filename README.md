@@ -287,7 +287,14 @@ Certificates must chain to an imported root, be within their validity period, an
 ## Security notes
 
 - CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
-- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; 8-hour sessions with hashed tokens in HTTP-only cookies; AC-8 banner at sign-in.
+- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies; AC-8 banner at sign-in.
+- Session lock and termination (AC-11, AC-12), under **Settings & data → Sessions**:
+  - **Idle lock:** sessions lock after a set idle time (default 15 minutes, 2–60 allowed). The browser warns two minutes before with a countdown and a **Stay signed in** button.
+  - **Locking:** when the session locks, the page is hidden and the user must sign in again. **Lock now** ends the session at once.
+  - **Time limit:** every session also ends at a set limit however active (default 8 hours, 1–24 allowed).
+  - **Enforcement:** the server enforces both limits; the browser only warns. Activity in any tab keeps the session open, and router prefetches don't count as activity.
+  - **Admin view:** admins see the open sessions (user, sign-in time, last activity, browser and address) and can end one, or all of a user's.
+  - **Auditing:** locks, time-outs and ended sessions are audited.
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
 - Every change, export, download and sign-in is written to the audit log, which is hash-chained and can be forwarded to a SIEM (see below).
 - Account management (AC-2), under **Admin → Users**:
