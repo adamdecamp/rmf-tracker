@@ -16,6 +16,7 @@ import { inventoryResults } from "@/lib/inventory";
 import { privacyResults, PRIVACY_CONTROLS } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
 import { cadenceForControl } from "@/lib/reviews";
+import { providerOptionsFor } from "@/lib/crm";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
@@ -81,9 +82,10 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             <div className="row">
               <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>
               <label className="f">Control type<Select name="control_type" required value={row.control_type} options={CONTROL_TYPES} /></label>
-              <label className="f">Inherited from (common/hybrid)<Select name="inherited_from" value={row.inherited_from} options={providers.map((p) => ({ v: p.id, l: `${p.name} (${p.impl_status})` }))} /></label>
+              <label className="f">Inherited from (common/hybrid)<Select name="inherited_from" value={row.provider_id ? `ext:${row.provider_id}` : row.inherited_from} options={[...providers.map((p) => ({ v: p.id, l: `${p.name} (${p.impl_status})` })), ...providerOptionsFor(sys.id)]} /></label>
             </div>
-            {row.control_type === "Common" && row.provider_name && <div className="note">Inherited from <b>{row.provider_name}</b>: provider reports <b>{row.inherited_status}</b> / <b>{row.inherited_assess}</b>. Those values drive this system's status.</div>}
+            {(row.customer_responsibility || row.provider_statement) && <div className="note">{row.provider_statement && <div><b>Provider implementation:</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.provider_statement}</span></div>}{row.customer_responsibility && <div><b>Customer responsibility (from the CRM):</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.customer_responsibility}</span></div>}</div>}
+            {row.control_type === "Common" && row.provider_name && !row.provider_id && <div className="note">Inherited from <b>{row.provider_name}</b>: provider reports <b>{row.inherited_status}</b> / <b>{row.inherited_assess}</b>. Those values drive this system's status.</div>}
             {ps.length > 0 && (
               <details open={ps.some((p) => !values[p.id])}>
                 <summary>Organization-defined parameters ({ps.filter((p) => values[p.id]).length}/{ps.length} set)</summary>

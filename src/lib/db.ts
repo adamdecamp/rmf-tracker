@@ -174,6 +174,8 @@ CREATE TABLE IF NOT EXISTS system_controls (
   last_assessed TEXT,
   assess_frequency_days INTEGER NOT NULL DEFAULT 365,
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- v28: inherited from an external (cloud) provider, from its customer responsibility matrix
+  provider_id INTEGER, provider_statement TEXT NOT NULL DEFAULT '', customer_responsibility TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (system_id, control_id)
 );
 
@@ -229,6 +231,14 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS external_providers (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,                          -- e.g. AWS GovCloud (US)
+  authorization TEXT NOT NULL DEFAULT '',      -- e.g. FedRAMP High P-ATO; DoD IL5 PA
+  crm_filename TEXT NOT NULL DEFAULT '', crm_sha256 TEXT NOT NULL DEFAULT '',
+  imported_by INTEGER, imported_at TEXT
+);
 CREATE TABLE IF NOT EXISTS sbom_documents (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -858,6 +868,9 @@ function migrate(db: DatabaseSync) {
   // v27: risk register (RA-3, PM-28) on the existing risk_assessments table
   add("risk_assessments", { threat_type: "TEXT NOT NULL DEFAULT ''", owner: "TEXT NOT NULL DEFAULT ''", status: "TEXT NOT NULL DEFAULT 'Open'", response_plan: "TEXT NOT NULL DEFAULT ''", controls: "TEXT NOT NULL DEFAULT ''", poam_id: "INTEGER", residual_likelihood: "TEXT", residual_impact: "TEXT", residual: "TEXT", acceptance_rationale: "TEXT NOT NULL DEFAULT ''", accepted_by: "INTEGER", accepted_at: "TEXT", acceptance_expires: "TEXT", reviewed_at: "TEXT", created_by: "INTEGER", updated_at: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("27", 27);
+  // v28: external (cloud) providers and customer responsibility matrices (external_providers is created by SCHEMA)
+  add("system_controls", { provider_id: "INTEGER", provider_statement: "TEXT NOT NULL DEFAULT ''", customer_responsibility: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("28", 28);
 }
 
 export function db(): DatabaseSync {

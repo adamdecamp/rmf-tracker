@@ -81,6 +81,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
               <p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>
                 <b>Implementation:</b> {r.impl_statement || "Not documented."}
                 {r.responsible_role && <><br /><b>Responsible:</b> {r.responsible_role}</>}
+                {r.provider_statement && <><br /><b>Provider implementation:</b> {r.provider_statement}</>}
+                {r.customer_responsibility && <><br /><b>Customer responsibility:</b> {r.customer_responsibility}</>}
               </p>
             )}
           </div>

@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
@@ -543,8 +544,14 @@ export async function updateControl(fd: FormData) {
     const params: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("param:") && String(v).trim()) params[k.slice(6)] = String(v).trim();
     const type = s(fd, "control_type") || cur.control_type;
-    let from: number | null = type === "System-Specific" ? null : n(fd, "inherited_from") || null;
-    if (type === "Common" && !from) throw new Error("Choose the common control provider this control is inherited from.");
+    const rawFrom = type === "System-Specific" ? "" : s(fd, "inherited_from");
+    let ext: number | null = null;
+    if (rawFrom.startsWith(CRM_PROVIDER_PREFIX)) {
+      ext = Number(rawFrom.slice(CRM_PROVIDER_PREFIX.length)) || null;
+      if (!ext || !get("SELECT 1 AS x FROM external_providers WHERE id = ? AND system_id = ?", ext, id)) throw new Error("Choose an external provider recorded for this system.");
+    }
+    let from: number | null = ext ? null : Number(rawFrom) || null;
+    if (type === "Common" && !from && !ext) throw new Error("Choose the common control provider this control is inherited from.");
     if (from) {
       const p = get<{ is_ccp: number }>("SELECT is_ccp FROM systems WHERE id = ?", from);
       if (!p?.is_ccp) throw new Error("The selected provider is not a common control provider.");
@@ -553,9 +560,9 @@ export async function updateControl(fd: FormData) {
     }
     run(
       `UPDATE system_controls SET impl_status = ?, impl_statement = ?, responsible_role = ?, param_values = ?, planned_date = ?, control_type = ?, inherited_from = ?,
-         offered_as_common = ?, assess_frequency_days = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
+         offered_as_common = ?, assess_frequency_days = ?, provider_id = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
       s(fd, "impl_status"), s(fd, "impl_statement"), s(fd, "responsible_role"), JSON.stringify(params), opt(fd, "planned_date"), type, from,
-      fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), id, c,
+      fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), ext, id, c,
     );
     audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type } });
   });
@@ -2586,5 +2593,37 @@ export async function riskOp(fd: FormData) {
     if (op === "delete") { await deleteRiskRow(u, id); return "Risk deleted."; }
     if (op === "poam") return `/systems/${r.system_id}/poam/${await riskPoam(u, revFor(r.system_id), id)}`;
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- Customer responsibility matrix (cloud inheritance) ---------- */
+
+export async function uploadCrm(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the provider's CRM spreadsheet.");
+    if (!TABLE_EXT_CRM.test(f.name)) throw new Error("Choose a .xlsx or .csv file.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+    const fid = readCrmUpload(u, id, f.name, Buffer.from(await f.arrayBuffer()));
+    const p = s(fd, "provider_id");
+    return `/systems/${id}/implement?crm=${fid}${p ? `&provider=${encodeURIComponent(p)}` : ""}#crm`;
+  });
+}
+
+export async function applyCrmAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const imp = storedCrm(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already applied. Upload the file again.");
+    const r = applyCrm(u, id, imp, { id: n(fd, "provider_id") || null, name: s(fd, "provider_name"), authorization: s(fd, "authorization") });
+    return `/systems/${id}/implement?ok=${encodeURIComponent(`Responsibility matrix applied: ${r.changed} control(s) changed, responsibilities recorded on ${r.texts}.`)}#crm`;
+  });
+}
+
+export async function saveProviderAction(fd: FormData) {
+  await handle(fd, (u) => {
+    saveCrmProvider(u, sysId(fd), n(fd, "provider_id"), s(fd, "name"), s(fd, "authorization"));
+    return "Provider saved.";
   });
 }

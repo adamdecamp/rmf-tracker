@@ -106,6 +106,7 @@ export type SysControlRow = {
   param_values: string; planned_date: string | null; assess_status: string; last_assessed: string | null; assess_frequency_days: number;
   updated_at: string; label: string; title: string; family_id: string; sort_id: string; parent_id: string | null;
   inherited_status: string | null; inherited_assess: string | null; provider_name: string | null;
+  provider_id: number | null; provider_statement: string; customer_responsibility: string;
 };
 
 /** System controls joined to the catalog, resolving status from the common control provider when inherited. */
@@ -114,10 +115,11 @@ export function systemControls(systemId: number, where = "", ...params: (string 
     `SELECT sc.*, c.label, c.title, c.family_id, c.sort_id, c.parent_id,
        CASE WHEN sc.control_type = 'Common' THEN p.impl_status END AS inherited_status,
        CASE WHEN sc.control_type = 'Common' THEN p.assess_status END AS inherited_assess,
-       ps.name AS provider_name
+       COALESCE(ps.name, ep.name) AS provider_name
      FROM system_controls sc JOIN controls c ON c.id = sc.control_id
      LEFT JOIN system_controls p ON p.system_id = sc.inherited_from AND p.control_id = sc.control_id
      LEFT JOIN systems ps ON ps.id = sc.inherited_from
+     LEFT JOIN external_providers ep ON ep.id = sc.provider_id AND ep.system_id = sc.system_id
      WHERE sc.system_id = ? ${where}
      ORDER BY c.family_id, c.sort_id`,
     systemId, ...params,

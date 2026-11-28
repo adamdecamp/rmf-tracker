@@ -1,0 +1,15 @@
+Example Cloud Service - Customer Responsibility Matrix (sample for tests),,
+,,
+Control ID,Can Be Inherited from CSP,Specific Inheritance and Customer Agency/CSP Responsibilities
+AC-1,No,"Customer develops, documents and disseminates its own access control policy."
+AC-2 a.,Yes,
+AC-2 b.,No,Customer manages accounts for its tenant and applications.
+AT-2,No,Customer provides awareness training to its users.
+CP-9,Partial,Provider backs up the platform; customer backs up its own data and configuration.
+MP-7,N/A,
+PE-2,Yes,
+PE-3,Yes,
+PE-6,Yes,
+SC-7 (4),Partial,Customer configures security groups and network ACLs for its VPCs.
+SI-4,Partial,Customer monitors its own workloads and forwards logs to its SOC.
+ZZ-99,Yes,

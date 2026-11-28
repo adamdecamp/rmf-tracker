@@ -470,6 +470,29 @@ Under **Settings & data → IAVM notices**, an administrator imports the DISA IA
 - The deadline and its basis ("IAVA 2026-A-0042" or "CAT window") show on the Scans tab. They are also used for SI-2 results and for POA&M items created from scans, and appear in the scan CSV export.
 - Notices are updated by IAV number on each import, and can be cleared.
 
+## Cloud provider inheritance (customer responsibility matrix)
+
+For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement → Cloud provider inheritance** imports the provider's customer responsibility matrix (CRM) as .xlsx or .csv.
+- **Layouts read:**
+  - the FedRAMP CRM worksheet ("Control ID", "Can Be Inherited from CSP", "Specific Inheritance and Customer Agency/CSP Responsibilities");
+  - the FedRAMP CIS worksheet (Inherited, Shared, Service Provider and Provided or Configured by Customer columns);
+  - any matrix with a Control ID column and a responsibility column such as Inherited, Shared or Customer.
+- **Control IDs:** forms like "AC-02 (01)" or "AC-2 b." are recognized. Rows for parts of a control are combined: if some parts are inherited and others are the customer's, the control is shared.
+- **Preview first:**
+
+  | Matrix says | Becomes |
+  |---|---|
+  | Inherited | Common, from the provider; a still-Planned control is marked Implemented, by the provider |
+  | Shared | Hybrid |
+  | Customer | System-Specific |
+
+  - The customer responsibility and any provider statement are kept on each control. The control page and the SSP show them.
+- **Left alone:**
+  - controls not selected for the system;
+  - controls inherited from an internal common control provider;
+  - controls the provider marks not applicable, which are listed for review.
+- **Providers:** each is recorded with its authorization (for example "FedRAMP High P-ATO; DoD IL5 PA") and the CRM's file name and SHA-256. A control can also be linked to an external provider by hand on its page.
+
 ## OSCAL SSP import
 
 On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
