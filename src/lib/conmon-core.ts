@@ -1,0 +1,87 @@
+// Continuous monitoring reporting (CA-7, PM-31): monthly posture snapshots, activity, trends and concerns. Pure.
+
+export type Posture = {
+  atoStatus: string; atoDays: number | null;
+  controls: number; assessPct: number; overdueAssessments: number;
+  poamOpen: number; poamHigh: number; poamLate: number; poamOver180: number;
+  cat1: number; cat2: number; cat3: number; vulnOverdue: number;
+  scanHosts: number; credentialedPct: number; staleHosts: number;
+  reviewsOverdue: number;
+};
+export type Activity = {
+  scans: number; scannedHosts: number;
+  poamOpened: number; poamOpenedHigh: number; poamClosed: number;
+  milestonesDone: number; milestonesMissed: number;
+  controlsAssessed: number; controlsOts: number;
+  reviewsDone: number; changes: number; changesReauth: number;
+};
+
+export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const monthOf = (d: Date) => d.toISOString().slice(0, 7);
+
+/** [first day, first day of the next month) as YYYY-MM-DD, for text comparison with stored dates and timestamps. */
+export function monthBounds(month: string) {
+  const [y, m] = month.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { start: `${month}-01`, end: `${next}-01` };
+}
+
+/** The n months ending with `month`, oldest first. */
+export function monthsBack(month: string, n: number) {
+  let [y, m] = month.split("-").map(Number);
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) { out.unshift(`${y}-${String(m).padStart(2, "0")}`); m--; if (!m) { m = 12; y--; } }
+  return out;
+}
+
+export const monthLabel = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Lower is better for every tracked measure except these. */
+const HIGHER_IS_BETTER = new Set<keyof Posture>(["assessPct", "credentialedPct", "scanHosts", "controls"]);
+export type Trend = { dir: "up" | "down" | "same" | "new"; good: boolean | null; delta: number };
+
+export function trend(prev: Posture | null | undefined, cur: Posture, key: keyof Posture): Trend {
+  const a = prev?.[key], b = cur[key];
+  if (typeof b !== "number") return { dir: "same", good: null, delta: 0 };
+  if (typeof a !== "number") return { dir: "new", good: null, delta: 0 };
+  const delta = b - a;
+  if (!delta) return { dir: "same", good: null, delta: 0 };
+  const better = HIGHER_IS_BETTER.has(key) ? delta > 0 : delta < 0;
+  return { dir: delta > 0 ? "up" : "down", good: better, delta };
+}
+
+/** Plain-language concerns for the AO, most serious first. */
+export function concerns(p: Posture): { level: "red" | "amber"; text: string }[] {
+  const out: { level: "red" | "amber"; text: string }[] = [];
+  const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
+  const authorized = ["ATO", "ATO with Conditions", "IATT"].includes(p.atoStatus);
+  if (authorized && p.atoDays != null && p.atoDays < 0) red(`Authorization expired ${-p.atoDays} days ago`);
+  else if (authorized && p.atoDays != null && p.atoDays <= 90) red(`Authorization expires in ${p.atoDays} days`);
+  else if (authorized && p.atoDays != null && p.atoDays <= 180) amber(`Authorization expires in ${p.atoDays} days`);
+  if (p.vulnOverdue) red(`${p.vulnOverdue} vulnerabilit${p.vulnOverdue === 1 ? "y" : "ies"} past remediation date`);
+  if (p.cat1) red(`${p.cat1} CAT I vulnerability instance${p.cat1 === 1 ? "" : "s"} open`);
+  if (p.poamLate) red(`${p.poamLate} POA&M item${p.poamLate === 1 ? "" : "s"} past scheduled completion`);
+  if (p.scanHosts === 0) red("No current vulnerability scan results");
+  else if (p.staleHosts) amber(`${p.staleHosts} host${p.staleHosts === 1 ? "" : "s"} not scanned in 30 days`);
+  if (p.scanHosts && p.credentialedPct < 90) amber(`Only ${p.credentialedPct}% of hosts scanned with credentials`);
+  if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
+  if (p.overdueAssessments) amber(`${p.overdueAssessments} control${p.overdueAssessments === 1 ? "" : "s"} overdue for reassessment`);
+  if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
+  return out;
+}
+
+export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
+  { key: "assessPct", label: "Controls assessed satisfied (%)" }, { key: "overdueAssessments", label: "Controls overdue for reassessment" },
+  { key: "poamOpen", label: "Open POA&M items" }, { key: "poamHigh", label: "Open High / Very High POA&M items" }, { key: "poamLate", label: "POA&M items past scheduled completion" }, { key: "poamOver180", label: "POA&M items open > 180 days" },
+  { key: "cat1", label: "CAT I vulnerability instances" }, { key: "cat2", label: "CAT II vulnerability instances" }, { key: "cat3", label: "CAT III vulnerability instances" }, { key: "vulnOverdue", label: "Vulnerabilities past remediation date" },
+  { key: "scanHosts", label: "Hosts with current scan results" }, { key: "credentialedPct", label: "Hosts scanned with credentials (%)" }, { key: "staleHosts", label: "Hosts not scanned in 30 days" },
+  { key: "reviewsOverdue", label: "Recurring tests and reviews overdue" },
+];
+
+export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
+  { key: "scans", label: "Scan results imported" }, { key: "scannedHosts", label: "Hosts in those scans" },
+  { key: "poamOpened", label: "POA&M items opened" }, { key: "poamOpenedHigh", label: "of which High / Very High" }, { key: "poamClosed", label: "POA&M items closed" },
+  { key: "milestonesDone", label: "Milestones completed" }, { key: "milestonesMissed", label: "Milestones due this month and not completed" },
+  { key: "controlsAssessed", label: "Control assessment results recorded" }, { key: "controlsOts", label: "of which Other Than Satisfied" },
+  { key: "reviewsDone", label: "Recurring tests and reviews completed" }, { key: "changes", label: "Changes recorded" }, { key: "changesReauth", label: "Changes flagged for reauthorization" },
+];

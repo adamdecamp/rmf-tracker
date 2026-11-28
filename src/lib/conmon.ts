@@ -1,0 +1,116 @@
+import "server-only";
+import { all, get, run } from "./db";
+import { audit, hasRole, type User } from "./auth";
+import { systemStats } from "./systems";
+import { scanSummary } from "./scan";
+import { reviewSummary } from "./reviews";
+import { daysUntil } from "./rmf";
+import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
+export * from "./conmon-core";
+
+export const REPORT_ROLES = ["ISSM", "ISSO"] as const;
+export const ACK_ROLES = ["AO", "AODR"] as const;
+
+/** The system's security posture now (CA-7). */
+export function posture(systemId: number): Posture {
+  const s = get<{ ato_status: string; ato_expiration: string | null }>("SELECT ato_status, ato_expiration FROM systems WHERE id = ?", systemId)!;
+  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId);
+  const over180 = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing') AND julianday('now') - julianday(created_at) > 180", systemId)!.n;
+  return {
+    atoStatus: s.ato_status, atoDays: daysUntil(s.ato_expiration),
+    controls: st.total, assessPct: st.assessPct, overdueAssessments: st.overdueAssessments,
+    poamOpen: st.poamOpen, poamHigh: st.poamHigh, poamLate: st.poamLate, poamOver180: over180,
+    cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
+    scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
+    reviewsOverdue: rv.overdue,
+  };
+}
+
+/** What happened during the month, from the dated records. */
+export function activity(systemId: number, month: string): Activity {
+  const { start, end } = monthBounds(month);
+  const n = (sql: string, ...p: (string | number)[]) => get<{ n: number }>(sql, ...p)?.n ?? 0;
+  return {
+    scans: n("SELECT COUNT(*) AS n FROM scan_imports WHERE system_id = ? AND imported_at >= ? AND imported_at < ?", systemId, start, end),
+    scannedHosts: n("SELECT COALESCE(SUM(hosts), 0) AS n FROM scan_imports WHERE system_id = ? AND imported_at >= ? AND imported_at < ?", systemId, start, end),
+    poamOpened: n("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND created_at >= ? AND created_at < ?", systemId, start, end),
+    poamOpenedHigh: n("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND created_at >= ? AND created_at < ? AND severity IN ('High','Very High')", systemId, start, end),
+    poamClosed: n("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND completed_at >= ? AND completed_at < ? AND status IN ('Completed','Closed')", systemId, start, end),
+    milestonesDone: n("SELECT COUNT(*) AS n FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ? AND m.completed_at >= ? AND m.completed_at < ?", systemId, start, end),
+    milestonesMissed: n("SELECT COUNT(*) AS n FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ? AND m.due_date >= ? AND m.due_date < ? AND (m.completed_at IS NULL OR m.completed_at >= ?)", systemId, start, end, end),
+    controlsAssessed: n("SELECT COUNT(*) AS n FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.objective_id = '' AND r.assessed_at >= ? AND r.assessed_at < ?", systemId, start, end),
+    controlsOts: n("SELECT COUNT(*) AS n FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.objective_id = '' AND r.result = 'Other Than Satisfied' AND r.assessed_at >= ? AND r.assessed_at < ?", systemId, start, end),
+    reviewsDone: n("SELECT COUNT(*) AS n FROM review_events e JOIN recurring_reviews r ON r.id = e.review_id WHERE r.system_id = ? AND e.done_on >= ? AND e.done_on < ? AND e.outcome <> 'Not completed'", systemId, start, end),
+    changes: n("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ? AND created_at < ?", systemId, start, end),
+    changesReauth: n("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ? AND created_at < ? AND reauth_required = 1", systemId, start, end),
+  };
+}
+
+/* ---------- monthly snapshots: the posture as it stood at the end of each month ---------- */
+
+export function recordSnapshot(systemId: number, now = new Date()) {
+  run("INSERT INTO conmon_snapshots(system_id, month, posture, taken_at) VALUES (?,?,?,?) ON CONFLICT(system_id, month) DO UPDATE SET posture = excluded.posture, taken_at = excluded.taken_at",
+    systemId, monthOf(now), JSON.stringify(posture(systemId)), now.toISOString());
+}
+
+/** Posture for a month: live for the current month, else the stored month-end snapshot (null if none was taken). */
+export function postureFor(systemId: number, month: string, now = new Date()): { posture: Posture; asOf: string; live: boolean } | null {
+  if (month === monthOf(now)) return { posture: posture(systemId), asOf: now.toISOString(), live: true };
+  const r = get<{ posture: string; taken_at: string }>("SELECT posture, taken_at FROM conmon_snapshots WHERE system_id = ? AND month = ?", systemId, month);
+  return r ? { posture: JSON.parse(r.posture) as Posture, asOf: r.taken_at, live: false } : null;
+}
+
+/* ---------- monthly reports to the AO (CA-7 g) ---------- */
+
+export type Report = { id: number; system_id: number; month: string; posture: string; activity: string; summary: string; submitted_by: number; submitter: string; submitted_at: string; acknowledged_by: number | null; acknowledger: string | null; acknowledged_at: string | null; ack_note: string };
+const REPORT_SQL = `SELECT r.*, su.username AS submitter, au.username AS acknowledger FROM conmon_reports r LEFT JOIN users su ON su.id = r.submitted_by LEFT JOIN users au ON au.id = r.acknowledged_by`;
+export const reportFor = (systemId: number, month: string) => get<Report>(`${REPORT_SQL} WHERE r.system_id = ? AND r.month = ?`, systemId, month) ?? null;
+export const reportById = (id: number) => get<Report>(`${REPORT_SQL} WHERE r.id = ?`, id) ?? null;
+export const reportsForMonth = (month: string) => all<Report>(`${REPORT_SQL} WHERE r.month = ?`, month);
+
+/** Submit (or update, until acknowledged) the month's report. The posture and activity are frozen into the report. */
+export function submitReport(u: User, systemId: number, month: string, summary: string, now = new Date()) {
+  if (!hasRole(u, systemId, [...REPORT_ROLES])) throw new Error("Only the ISSM or ISSO can submit the monthly ConMon report.");
+  if (month > monthOf(now)) throw new Error("You cannot report on a future month.");
+  if (!summary.trim()) throw new Error("Write a short summary for the AO: what changed, what is at risk, and what is being done.");
+  const prev = reportFor(systemId, month);
+  if (prev?.acknowledged_at) throw new Error("The AO has already acknowledged this month's report.");
+  const p = postureFor(systemId, month, now);
+  if (!p) throw new Error("No posture snapshot was recorded for that month, so its report cannot be built.");
+  const a = activity(systemId, month);
+  if (month === monthOf(now)) recordSnapshot(systemId, now);
+  run(`INSERT INTO conmon_reports(system_id, month, posture, activity, summary, submitted_by, submitted_at) VALUES (?,?,?,?,?,?,?)
+       ON CONFLICT(system_id, month) DO UPDATE SET posture = excluded.posture, activity = excluded.activity, summary = excluded.summary, submitted_by = excluded.submitted_by, submitted_at = excluded.submitted_at`,
+    systemId, month, JSON.stringify(p.posture), JSON.stringify(a), summary.trim().slice(0, 4000), u.id, now.toISOString());
+  audit(u, prev ? "Updated ConMon report" : "Submitted ConMon report", { system: systemId, entity: "conmon_report", id: month });
+}
+
+/** The AO (or AODR) acknowledges the report; never the person who submitted it (AC-5). */
+export function acknowledgeReport(u: User, systemId: number, month: string, note: string) {
+  const r = reportFor(systemId, month);
+  if (!r) throw new Error("No report has been submitted for that month.");
+  if (r.acknowledged_at) throw new Error("This report is already acknowledged.");
+  if (!hasRole(u, systemId, [...ACK_ROLES])) throw new Error("Only the AO or AODR can acknowledge the ConMon report.");
+  if (r.submitted_by === u.id) throw new Error("You submitted this report, so another person must acknowledge it (separation of duties, AC-5).");
+  run("UPDATE conmon_reports SET acknowledged_by = ?, acknowledged_at = ?, ack_note = ? WHERE id = ?", u.id, new Date().toISOString(), note.trim().slice(0, 2000), r.id);
+  audit(u, "Acknowledged ConMon report", { system: systemId, entity: "conmon_report", id: month, details: { note: note.trim() || undefined } });
+}
+
+/* ---------- scheduler: refresh this month's snapshot for every live system, hourly ---------- */
+
+function tick() {
+  try {
+    for (const s of all<{ id: number }>("SELECT id FROM systems WHERE disposed_at IS NULL")) recordSnapshot(s.id);
+  } catch (e) {
+    console.error("[conmon]", e instanceof Error ? e.message : e);
+  }
+}
+
+type G = typeof globalThis & { __rmfConmonTimer?: NodeJS.Timeout };
+export function ensureConmonSnapshots() {
+  const g = globalThis as G;
+  if (g.__rmfConmonTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
+  g.__rmfConmonTimer = setInterval(tick, 60 * 60_000);
+  g.__rmfConmonTimer.unref?.();
+  setTimeout(tick, 90_000).unref?.();
+}

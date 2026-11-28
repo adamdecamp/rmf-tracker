@@ -229,6 +229,23 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS conmon_snapshots (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,                         -- YYYY-MM; refreshed during the month, so it holds the month-end posture
+  posture TEXT NOT NULL,                       -- JSON
+  taken_at TEXT NOT NULL,
+  PRIMARY KEY (system_id, month)
+);
+CREATE TABLE IF NOT EXISTS conmon_reports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  posture TEXT NOT NULL, activity TEXT NOT NULL, -- JSON, frozen at submission
+  summary TEXT NOT NULL DEFAULT '',
+  submitted_by INTEGER NOT NULL, submitted_at TEXT NOT NULL,
+  acknowledged_by INTEGER, acknowledged_at TEXT, ack_note TEXT NOT NULL DEFAULT '',
+  UNIQUE (system_id, month)
+);
 CREATE TABLE IF NOT EXISTS poam_closures (
   id INTEGER PRIMARY KEY,
   poam_id INTEGER NOT NULL REFERENCES poam_items(id) ON DELETE CASCADE,
@@ -738,6 +755,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("21", 21);
   // v22: separation of duties (AC-5): POA&M closure validation (poam_closures is created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("22", 22);
+  // v23: continuous monitoring reporting (CA-7): monthly snapshots and reports (tables are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("23", 23);
 }
 
 export function db(): DatabaseSync {

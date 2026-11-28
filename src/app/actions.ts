@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
 import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
@@ -2392,5 +2393,25 @@ export async function saveSodSettings(fd: FormData) {
     setSetting("sod_reviews", reviews ? "1" : "0"); setSetting("sod_poam_closure", scope);
     audit(a, "Updated separation of duties settings", { details: { reviews, poam_closure: scope, reason: reason || undefined } });
     return "Separation of duties settings saved.";
+  });
+}
+
+/* ---------- Continuous monitoring reports (CA-7) ---------- */
+
+export async function submitConmonReport(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), month = s(fd, "month");
+    if (!CONMON_MONTH_RE.test(month)) throw new Error("Choose a month.");
+    submitConmon(u, id, month, s(fd, "summary"));
+    return "Monthly ConMon report submitted to the AO.";
+  });
+}
+
+export async function acknowledgeConmonReport(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), month = s(fd, "month");
+    if (!CONMON_MONTH_RE.test(month)) throw new Error("Choose a month.");
+    acknowledgeConmon(u, id, month, s(fd, "ack_note"));
+    return "Report acknowledged.";
   });
 }

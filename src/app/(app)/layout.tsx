@@ -28,6 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/" exact>Dashboard</NavLink>
             <NavLink href="/systems">Systems</NavLink>
             <NavLink href="/portfolio">Portfolio report</NavLink>
+            <NavLink href="/conmon">Continuous monitoring</NavLink>
             <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>

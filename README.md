@@ -148,6 +148,29 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
   - unsupported components, stale scans and reassessments due.
 - **Table:** one row per system with the same measures.
 
+## Continuous monitoring reports (CA-7, PM-31)
+
+Each system has a **ConMon** tab with a printable monthly report for the authorizing official.
+- **Concerns:** plain-language items, flagged "act now" or "watch". They cover expiring authorization, overdue or CAT I vulnerabilities, late or aging POA&M items, missing, stale or uncredentialed scans, overdue reassessments and overdue recurring reviews.
+- **Security posture:** the same measures for the last six months, with an arrow against the previous month (green better, red worse).
+  - Each month's posture is recorded hourly during the month, so the last snapshot of a month is its month-end figure.
+  - Months before this feature was installed have no figures.
+- **Activity in the month**, from dated records:
+  - scans imported and hosts scanned;
+  - POA&M items opened (and how many High) and closed;
+  - milestones met or missed;
+  - control results recorded (and how many Other Than Satisfied);
+  - recurring reviews done;
+  - changes recorded (and how many flagged for reauthorization).
+- **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
+- **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
+
+**Continuous monitoring** in the sidebar shows every system for a chosen month:
+- report status: not submitted, submitted or acknowledged;
+- top concerns;
+- key measures with month-over-month arrows;
+- totals across systems.
+
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
