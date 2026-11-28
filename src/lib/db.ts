@@ -588,6 +588,16 @@ CREATE TABLE IF NOT EXISTS emass_file_imports (
 );
 
 -- DISA IAVM notices (IAVA/IAVB/IAVT) with compliance dates, imported by an administrator.
+CREATE TABLE IF NOT EXISTS audit_archives (
+  id INTEGER PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  file TEXT NOT NULL,                          -- absolute path of the .json.gz archive
+  sha256 TEXT NOT NULL,
+  from_id INTEGER NOT NULL, to_id INTEGER NOT NULL, entries INTEGER NOT NULL,
+  first_at TEXT NOT NULL, last_at TEXT NOT NULL,
+  anchor TEXT NOT NULL, last_hash TEXT,         -- chain hash before the first entry, and of the last entry
+  trigger TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS iavm_notices (
   iav TEXT PRIMARY KEY,                        -- e.g. 2026-A-0042
   title TEXT NOT NULL DEFAULT '', released TEXT, compliance TEXT, source TEXT NOT NULL DEFAULT '',
@@ -684,6 +694,8 @@ function migrate(db: DatabaseSync) {
     db.exec("COMMIT");
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("17", 17);
+  // v18: audit_archives is created by SCHEMA (AU-11 retention)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("18", 18);
 }
 
 export function db(): DatabaseSync {

@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
@@ -2224,5 +2225,32 @@ export async function syslogSendNow(fd: FormData) {
     const r = await forwardPending();
     if (r.error) throw new Error(`Sending failed: ${r.error}`);
     return `${r.sent} entr${r.sent === 1 ? "y" : "ies"} sent.`;
+  });
+}
+
+/* ---------- Audit retention (AU-11) ---------- */
+
+export async function saveAuditRetention(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const keepAll = fd.get("audit_keep_all") === "on";
+    const days = Math.floor(n(fd, "audit_retention_days"));
+    if (!keepAll && !(days >= RETENTION_MIN_DAYS && days <= RETENTION_MAX_DAYS)) throw new Error(`Keep audit records between ${RETENTION_MIN_DAYS} and ${RETENTION_MAX_DAYS} days, or keep everything.`);
+    const dir = s(fd, "audit_archive_dir");
+    if (dir && !path.isAbsolute(dir)) throw new Error("The archive folder must be an absolute path on the server.");
+    if (dir) {
+      try { fs.mkdirSync(dir, { recursive: true }); const probe = path.join(dir, ".rmf-write-test"); fs.writeFileSync(probe, "ok"); fs.rmSync(probe); }
+      catch (e) { throw new Error(`The server cannot write to ${dir}: ${msg(e)}`); }
+    }
+    setSetting("audit_retention_days", keepAll ? "" : String(days)); setSetting("audit_archive_dir", dir);
+    audit(a, "Updated audit retention settings", { details: { retention_days: keepAll ? "keep everything" : days, archive_dir: dir || "(default)" } });
+    return keepAll ? "Audit records are kept in the database indefinitely." : `Audit records older than ${days} days will be archived daily after 01:00 server time.`;
+  });
+}
+
+export async function archiveAuditNow(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    try { return runArchive("Manual", a); } catch (e) { throw new Error(`Archiving failed: ${msg(e)}`); }
   });
 }

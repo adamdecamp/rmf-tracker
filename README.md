@@ -325,6 +325,29 @@ Under **Settings & data → Audit forwarding**, the audit log can be sent to a c
 - **New destinations** start from the current entry unless you choose to send the existing log as well. **Send a test message** checks the connection without touching the cursor.
 - **Air-gapped mode:** the collector must be on the local network. No other outbound access is opened.
 
+## Audit retention and archives (AU-11)
+
+By default the audit log stays in the database indefinitely. Under **Admin → Audit log → Retention**, an administrator can keep it in the database for a set period (90 to 3650 days). Check your records schedule (for example NARA GRS 3.2) before choosing one.
+- **Daily archiving:** after 01:00 server time, older entries are written to a compressed archive, `audit-archive-<first id>-<last id>.json.gz`.
+  - The archive is read back and checked before anything is removed.
+  - The entries are then deleted, in one transaction that records the archive, its SHA-256 and the new chain anchor.
+  - **Archive them now** does the same on demand.
+- **Safeguards:**
+  - Nothing is archived while the chain is broken, so tampered entries cannot be archived away.
+  - When audit forwarding is on, nothing is archived before the SIEM has received it.
+  - Each run, and each failure, is audited.
+- **The chain continues across the cut:** the oldest entry left in the database links to the last archived entry's hash. **Verify chain** checks from that link.
+- **Location:** the default folder, `data/runtime/audit-archive`, is inside the data folder, so backups include it. A folder elsewhere must be backed up separately. Archives hold the full audit trail; protect them like the audit log itself.
+- **Downloads:** archives can be downloaded from the audit page. A file that no longer matches its recorded SHA-256 is refused.
+
+To check the full history offline, pass every archive plus the database or a recent export, in any order:
+
+```sh
+pnpm verify-audit data/runtime/audit-archive/*.json.gz data/runtime/rmf.db
+```
+
+The script checks each archive on its own, then all of them together as one chain. A missing archive in the middle shows as a break. If the earliest archive is not supplied, the script says the chain is intact only from the earliest file given.
+
 
 ## IAVM compliance dates
 

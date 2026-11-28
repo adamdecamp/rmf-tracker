@@ -1,6 +1,6 @@
 import { currentUser, audit } from "@/lib/auth";
 import { csv } from "@/lib/oscal";
-import { chainRows, chainStart, verifyChain } from "@/lib/audit-chain";
+import { chainRows, chainStart, chainAnchor, verifyChain } from "@/lib/audit-chain";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,8 @@ export async function GET(req: Request) {
   if (!u || !u.is_admin) return new Response("Not found", { status: 404 });
   const format = new URL(req.url).searchParams.get("format") === "csv" ? "csv" : "json";
   const rows = chainRows();
-  const result = verifyChain(rows);
+  const anchor = chainAnchor();
+  const result = verifyChain(rows, anchor);
   const stamp = new Date().toISOString().slice(0, 10);
   // The export itself is audited; that entry follows the exported head, so the next export links back to it.
   audit(u, "Exported audit log", { details: { format, entries: rows.length, head: result.head, verified: result.ok } });
@@ -21,9 +22,9 @@ export async function GET(req: Request) {
     return new Response(csv([head, ...body]), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="audit_log_${stamp}.csv"` } });
   }
   const doc = {
-    format: "rmf-tracker-audit-log", version: 1, exported_at: new Date().toISOString(), exported_by: u.username,
+    format: "rmf-tracker-audit-log", version: 1, kind: "export", exported_at: new Date().toISOString(), exported_by: u.username,
     hash: { algorithm: "SHA-256", input: 'previous hash + "\\n" + JSON array [id, at, user_id, username, system_id, action, entity, entity_id, details]', genesis: "0".repeat(64) },
-    chain_start: chainStart(), verification: result, entries: rows,
+    chain_start: chainStart(), anchor, verification: result, entries: rows,
   };
   return new Response(JSON.stringify(doc, null, 2), { headers: { ...headers, "Content-Type": "application/json", "Content-Disposition": `attachment; filename="audit_log_${stamp}.json"` } });
 }

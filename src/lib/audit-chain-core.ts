@@ -12,13 +12,14 @@ export const hashEntry = (prev: string, r: AuditRow) => crypto.createHash("sha25
 export type ChainRow = AuditRow & { prev_hash: string | null; hash: string | null };
 export type ChainResult = { ok: boolean; checked: number; unsealed: number; head: string | null; firstBad: { id: number; reason: string } | null };
 
-/** Recompute the chain in id order. Rows before the chain started (no hash) are counted, not checked. */
-export function verifyChain(rows: ChainRow[]): ChainResult {
+/** Recompute the chain in id order. Rows before the chain started (no hash) are counted, not checked.
+ *  `anchor` is the hash the first sealed row must link to: GENESIS, or the last hash of the archive before these rows. */
+export function verifyChain(rows: ChainRow[], anchor: string = GENESIS): ChainResult {
   let prev: string | null = null, checked = 0, unsealed = 0;
   for (const r of rows) {
     if (!r.hash) { if (prev) return { ok: false, checked, unsealed, head: prev, firstBad: { id: r.id, reason: "Entry has no hash after the chain started (written outside the app, or the hash was removed)." } }; unsealed++; continue; }
-    const expectPrev = prev ?? GENESIS;
-    if (r.prev_hash !== expectPrev) return { ok: false, checked, unsealed, head: prev, firstBad: { id: r.id, reason: prev ? "Does not link to the entry before it: an entry was deleted, inserted or reordered here." : "The first sealed entry does not start the chain." } };
+    const expectPrev = prev ?? anchor;
+    if (r.prev_hash !== expectPrev) return { ok: false, checked, unsealed, head: prev, firstBad: { id: r.id, reason: prev ? "Does not link to the entry before it: an entry was deleted, inserted or reordered here." : anchor === GENESIS ? "The first sealed entry does not start the chain." : "The first entry does not link to the end of the archived entries before it." } };
     if (hashEntry(expectPrev, r) !== r.hash) return { ok: false, checked, unsealed, head: prev, firstBad: { id: r.id, reason: "Contents changed after it was written." } };
     prev = r.hash; checked++;
   }

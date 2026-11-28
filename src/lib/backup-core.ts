@@ -13,7 +13,7 @@ export function includePath(rel: string) {
   const p = rel.replace(/\\/g, "/");
   if (/^(rmf\.db|rmf\.db-wal|rmf\.db-shm|rmf\.db-journal)$/.test(p)) return false;
   if (/^(backups|test-pki|tmp)(\/|$)/.test(p)) return false;
-  return /^(artifacts|pki)\//.test(p) || /^(cci-map|zt-overlays)\.json$/.test(p);
+  return /^(artifacts|pki|audit-archive)\//.test(p) || /^(cci-map|zt-overlays)\.json$/.test(p);
 }
 
 /** Every file under `root`, as relative forward-slash paths. */
