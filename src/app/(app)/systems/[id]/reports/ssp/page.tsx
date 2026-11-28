@@ -6,6 +6,7 @@ import { roleName } from "@/lib/rmf";
 import { revName } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
 import { ppsEntries, portText } from "@/lib/ppsm";
+import { privacyPicture } from "@/lib/privacy";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -14,6 +15,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string; model: string; os: string; eol_date: string | null }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const ctrls = systemControls(sys.id);
   const pps = ppsEntries(sys.id, false);
+  const priv = privacyPicture(sys.id);
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -34,6 +36,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       <p>Confidentiality <b>{sys.conf ?? "—"}</b>, integrity <b>{sys.integ ?? "—"}</b>, availability <b>{sys.avail ?? "—"}</b>; overall <b>{overallImpact(sys) ?? "—"}</b> (status: {sys.categorization_status}).</p>
       <table className="small"><thead><tr><th>Information type</th><th>C</th><th>I</th><th>A</th><th>Rationale</th></tr></thead><tbody>{types.map((t) => <tr key={t.code}><td>{t.code} {t.name}</td><td>{t.conf}</td><td>{t.integ}</td><td>{t.avail}</td><td>{t.justification}</td></tr>)}</tbody></table>
       {sys.categorization_justification && <p style={{ whiteSpace: "pre-wrap" }}>{sys.categorization_justification}</p>}
+      <h3>Privacy</h3>
+      {priv.rec ? <p className="small">{priv.det.headline}. PTA/PIA status {priv.p.status}{priv.p.approved_at ? `, approved ${priv.p.approved_at}` : ""}{priv.p.next_review ? `, next review ${priv.p.next_review}` : ""}.{priv.p.pii_impact && ` PII confidentiality impact level ${priv.p.pii_impact}.`}{priv.p.sorn_id && ` System of records notice ${priv.p.sorn_id}.`}{priv.p.omb_control && ` OMB control number ${priv.p.omb_control}.`} See the PTA/PIA report for detail.</p> : <p className="small">No privacy threshold analysis recorded.</p>}
       <h2>5. Components</h2>
       <table className="small"><thead><tr><th>Name</th><th>Kind</th><th>Vendor / model / version</th><th>Operating system</th><th>Location</th><th>End of support</th></tr></thead><tbody>{comps.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.kind}</td><td>{[c.vendor, c.model, c.version].filter(Boolean).join(" ")}</td><td>{c.os}</td><td>{c.location}</td><td>{c.eol_date ?? ""}</td></tr>)}</tbody></table>
       <h3>Ports, protocols and services</h3>

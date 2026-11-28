@@ -42,6 +42,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           <Hidden name="is_ccp_present" value="1" /><Hidden name="privacy_pii_present" value="1" />
           <label className="chk"><input type="checkbox" name="is_ccp" defaultChecked={!!sys.is_ccp} disabled={ro} /> Common control provider</label>
           <label className="chk"><input type="checkbox" name="privacy_pii" defaultChecked={!!sys.privacy_pii} disabled={ro} /> Processes PII (privacy controls apply; see the privacy baseline overlay)</label>
+          <p className="small mut" style={{ margin: "0 0 8px" }}>Set by the <Link href={`/systems/${sys.id}/privacy`}>privacy threshold analysis</Link> when it is saved.</p>
           {edit && <button className="pri">Save description</button>}
         </form>
         <div>

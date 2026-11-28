@@ -461,6 +461,24 @@ CREATE TABLE IF NOT EXISTS components (
   source TEXT NOT NULL DEFAULT 'Manual',
   updated_at TEXT
 );
+
+-- Privacy threshold analysis and privacy impact assessment, one current record per system. List fields hold JSON arrays.
+CREATE TABLE IF NOT EXISTS privacy_assessments (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'Draft',        -- Draft | Submitted | Approved
+  collects_pii TEXT NOT NULL DEFAULT '',       -- '' | Yes | No
+  subjects TEXT NOT NULL DEFAULT '[]', categories TEXT NOT NULL DEFAULT '[]', other_pii TEXT NOT NULL DEFAULT '', record_count TEXT NOT NULL DEFAULT '',
+  ssn_justification TEXT NOT NULL DEFAULT '',
+  retrieved_by_id TEXT NOT NULL DEFAULT '', sorn_id TEXT NOT NULL DEFAULT '', sorn_citation TEXT NOT NULL DEFAULT '',
+  public_collection TEXT NOT NULL DEFAULT '', omb_control TEXT NOT NULL DEFAULT '', omb_expiration TEXT,
+  phi TEXT NOT NULL DEFAULT '', retention TEXT NOT NULL DEFAULT '', pas TEXT NOT NULL DEFAULT '',
+  pii_impact TEXT NOT NULL DEFAULT '', impact_rationale TEXT NOT NULL DEFAULT '',
+  authority TEXT NOT NULL DEFAULT '', purpose TEXT NOT NULL DEFAULT '', uses TEXT NOT NULL DEFAULT '',
+  sources TEXT NOT NULL DEFAULT '[]', methods TEXT NOT NULL DEFAULT '[]', sharing TEXT NOT NULL DEFAULT '[]', sharing_detail TEXT NOT NULL DEFAULT '', contractor_clauses TEXT NOT NULL DEFAULT '',
+  consent TEXT NOT NULL DEFAULT '', safeguards TEXT NOT NULL DEFAULT '', minimization TEXT NOT NULL DEFAULT '', risks TEXT NOT NULL DEFAULT '', published_url TEXT NOT NULL DEFAULT '',
+  submitted_at TEXT, submitted_by INTEGER, approved_at TEXT, approved_by INTEGER, approver_name TEXT NOT NULL DEFAULT '', next_review TEXT, review_note TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER, updated_at TEXT
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -495,6 +513,8 @@ function migrate(db: DatabaseSync) {
     source: "TEXT NOT NULL DEFAULT 'Manual'", updated_at: "TEXT",
   });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("4", 4);
+  // v5: privacy_assessments (PTA/PIA) is created by SCHEMA; nothing to alter.
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("5", 5);
 }
 
 export function db(): DatabaseSync {

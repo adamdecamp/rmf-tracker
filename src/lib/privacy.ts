@@ -1,0 +1,32 @@
+import "server-only";
+import { get } from "./db";
+import { getSystem } from "./systems";
+import { blankPrivacy, determination, obligations, privacyControlResults, reviewState, ARRAY_FIELDS, type Privacy } from "./privacy-core";
+export * from "./privacy-core";
+
+export type PrivacyRow = Privacy & { system_id: number; submitted_at: string | null; updated_at: string | null; updated_by_name: string | null };
+
+const list = (v: unknown) => { try { const a = JSON.parse(String(v ?? "[]")); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
+
+/** The system's PTA/PIA record, or null when none has been started. */
+export function privacyRecord(systemId: number): PrivacyRow | null {
+  const r = get<Record<string, unknown>>("SELECT p.*, u.display_name AS updated_by_name FROM privacy_assessments p LEFT JOIN users u ON u.id = p.updated_by WHERE p.system_id = ?", systemId);
+  if (!r) return null;
+  for (const k of ARRAY_FIELDS) r[k] = list(r[k]);
+  return r as unknown as PrivacyRow;
+}
+
+export function privacyPicture(systemId: number) {
+  const sys = getSystem(systemId)!;
+  const rec = privacyRecord(systemId);
+  const p: Privacy = rec ?? blankPrivacy();
+  const today = new Date().toISOString().slice(0, 10);
+  const ctx = { today, rev: sys.control_rev, privacyBaseline: !!sys.include_privacy };
+  const obs = obligations(p, ctx);
+  return {
+    rec, p, ctx, obs, det: determination(p), results: privacyControlResults(p, ctx),
+    summary: { started: !!rec, collects: p.collects_pii, status: p.status, review: reviewState(p, today), nextReview: p.next_review, open: obs.filter((o) => o.state === "Open").length, impact: p.pii_impact },
+  };
+}
+
+export const privacyResults = (systemId: number) => privacyPicture(systemId).results;

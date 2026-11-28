@@ -1,0 +1,80 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { blankPrivacy, determination, obligations, privacyControlResults, suggestImpact, reviewState, addYears, SSN, PHI, SELF, type Privacy } from "../src/lib/privacy-core.ts";
+
+const today = "2026-11-27";
+const ctx = { today, rev: "rev5", privacyBaseline: true };
+const pia = (o: Partial<Privacy>): Privacy => ({
+  ...blankPrivacy(), collects_pii: "Yes", subjects: ["Military members"], categories: ["Name", "DoD ID number (EDIPI)"], record_count: "1,000 – 9,999",
+  retrieved_by_id: "No", authority: "10 U.S.C. 113", purpose: "Training records", pii_impact: "Low", retention: "GRS 2.6 item 010", pas: "Not required", ...o,
+});
+const state = (p: Privacy, key: string, c = ctx) => obligations(p, c).find((o) => o.key === key)?.state;
+
+test("determination", () => {
+  assert.equal(determination(blankPrivacy()).required, null);
+  assert.equal(determination({ ...blankPrivacy(), collects_pii: "No" }).headline, "No PIA required");
+  const d = determination(pia({ retrieved_by_id: "Yes", sources: [SELF], public_collection: "Yes", categories: [SSN], phi: "Yes" }));
+  assert.equal(d.required, true);
+  assert.ok(d.notes.some((n) => /SORN is required, and a Privacy Act Statement/.test(n)));
+  assert.ok(d.notes.some((n) => /OMB control number/.test(n)));
+  assert.ok(d.notes.some((n) => /DoDI 1000\.30/.test(n)));
+  assert.ok(d.notes.some((n) => /HIPAA/.test(n)));
+});
+
+test("suggested PII confidentiality impact level", () => {
+  assert.equal(suggestImpact(pia({ categories: ["Name", "Work contact information"] }))?.level, "Low");
+  assert.equal(suggestImpact(pia({ categories: ["Name"], record_count: "100,000 – 999,999" }))?.level, "Moderate");
+  assert.equal(suggestImpact(pia({ categories: [SSN] }))?.level, "Moderate");
+  assert.equal(suggestImpact(pia({ categories: ["Name"], phi: "Yes", record_count: "10,000 – 99,999" }))?.level, "High");
+  assert.equal(suggestImpact({ ...blankPrivacy(), collects_pii: "No" }), null);
+});
+
+test("review dates", () => {
+  assert.equal(addYears("2024-02-29", 3), "2027-03-01");
+  assert.equal(addYears("2026-11-27", 3), "2029-11-27");
+  assert.equal(reviewState({ status: "Draft", next_review: null }, today), "Not approved");
+  assert.equal(reviewState({ status: "Approved", next_review: "2026-11-01" }, today), "Overdue");
+  assert.equal(reviewState({ status: "Approved", next_review: "2027-01-15" }, today), "Due soon");
+  assert.equal(reviewState({ status: "Approved", next_review: "2029-11-27" }, today), "Current");
+});
+
+test("obligations follow the PTA answers", () => {
+  assert.deepEqual(obligations(blankPrivacy(), ctx).map((o) => [o.key, o.state]), [["pta", "Open"]]);
+  assert.deepEqual(obligations({ ...blankPrivacy(), collects_pii: "No" }, ctx).map((o) => [o.key, o.state]), [["pta", "Met"]]);
+  const p = pia({});
+  assert.equal(state(p, "pia"), "Open");
+  assert.equal(state({ ...p, status: "Approved", approved_at: "2026-01-01", next_review: "2029-01-01" }, "pia"), "Met");
+  assert.equal(state(p, "sorn"), "Not applicable");
+  assert.equal(state({ ...p, retrieved_by_id: "Yes" }, "sorn"), "Open");
+  assert.equal(state({ ...p, retrieved_by_id: "Yes", sorn_id: "DPR 39 DoD" }, "sorn"), "Met");
+  assert.equal(state({ ...p, retrieved_by_id: "Yes", sources: [SELF] }, "pas"), "Open", "PAS needed for a system of records collecting from the individual");
+  assert.equal(state({ ...p, retrieved_by_id: "Yes", sources: [SELF], pas: "Yes" }, "pas"), "Met");
+  assert.equal(state(p, "ssn"), undefined);
+  assert.equal(state({ ...p, categories: [SSN] }, "ssn"), "Open");
+  assert.equal(state(p, "pra"), undefined);
+  assert.equal(state({ ...p, subjects: ["Members of the public"] }, "pra"), "Open", "unanswered for a public collection");
+  assert.equal(state({ ...p, public_collection: "Yes", omb_control: "0704-0123", omb_expiration: "2026-01-31" }, "pra"), "Open", "expired");
+  assert.equal(state({ ...p, public_collection: "Yes", omb_control: "0704-0123", omb_expiration: "2028-01-31" }, "pra"), "Met");
+  assert.equal(state({ ...p, sharing: ["Contractors"] }, "contract"), "Open");
+  assert.equal(state(p, "baseline", { ...ctx, privacyBaseline: false }), "Open");
+  assert.equal(state(p, "baseline", { ...ctx, rev: "rev4" }), "Not applicable");
+  assert.equal(state({ ...p, pii_impact: "" }, "impact"), "Open");
+  assert.match(obligations({ ...p, pii_impact: "Low", categories: [PHI] }, ctx).find((o) => o.key === "impact")!.detail, /suggest Moderate/);
+  assert.equal(state({ ...p, status: "Approved", subjects: ["Members of the public"] }, "publish"), "Open");
+});
+
+test("RA-8 and PT control results", () => {
+  assert.deepEqual(privacyControlResults(blankPrivacy(), ctx), []);
+  const none = privacyControlResults({ ...blankPrivacy(), collects_pii: "No" }, ctx);
+  assert.deepEqual(none.map((r) => r.result), ["Satisfied", "Not Applicable", "Not Applicable", "Not Applicable", "Not Applicable", "Not Applicable"]);
+  const r = Object.fromEntries(privacyControlResults(pia({ retrieved_by_id: "Yes", categories: [SSN], pii_impact: "High" }), ctx).map((x) => [x.control, x]));
+  assert.equal(r["ra-8"].result, "Other Than Satisfied", "PIA not approved");
+  assert.equal(r["ra-8"].severity, "High");
+  assert.equal(r["pt-2"].result, "Satisfied");
+  assert.equal(r["pt-5"].result, "Not Applicable");
+  assert.equal(r["pt-6"].result, "Other Than Satisfied");
+  assert.match(r["pt-6"].finding, /SORN.*552a\(e\)\(4\)/);
+  assert.equal(r["pt-7"].result, "Other Than Satisfied");
+  const ok = Object.fromEntries(privacyControlResults(pia({ status: "Approved", approved_at: "2026-06-01", next_review: "2029-06-01" }), ctx).map((x) => [x.control, x.result]));
+  assert.deepEqual(ok, { "ra-8": "Satisfied", "pt-2": "Satisfied", "pt-3": "Satisfied", "pt-5": "Not Applicable", "pt-6": "Not Applicable", "pt-7": "Not Applicable" });
+});

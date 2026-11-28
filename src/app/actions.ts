@@ -21,6 +21,7 @@ import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stig
 import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
+import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1488,5 +1489,111 @@ export async function inventoryToAssessment(fd: FormData) {
     });
     audit(u, "Recorded inventory results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Inventory results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Privacy threshold analysis / privacy impact assessment ---------- */
+
+const PRIV_EDIT: RoleId[] = [...EDITOR_ROLES, "PO"];
+const pick = <T extends readonly string[]>(v: string, allowed: T): T[number] => ((allowed as readonly string[]).includes(v) ? v : allowed[0]) as T[number];
+const PIA_ONLY = ["authority", "purpose", "uses", "sharing_detail", "contractor_clauses", "consent", "safeguards", "minimization", "risks", "published_url", "sources", "methods", "sharing"];
+
+export async function savePrivacy(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, PRIV_EDIT, "edit the PTA/PIA");
+    const prev = privacyRecord(id);
+    const t = (k: string, max = 4000) => s(fd, k).slice(0, max);
+    const arr = (k: string, allowed: readonly string[]) => [...new Set(fd.getAll(k).map(String).filter((x) => allowed.includes(x)))];
+    let omb: string | null;
+    try { omb = isoDate(s(fd, "omb_expiration")); } catch { throw new Error("OMB expiration: enter a date."); }
+    const v: Record<string, string | null> = {
+      collects_pii: pick(s(fd, "collects_pii"), PRIV_YN), other_pii: t("other_pii", 1000), record_count: pick(s(fd, "record_count"), RECORD_COUNTS),
+      ssn_justification: t("ssn_justification"), retrieved_by_id: pick(s(fd, "retrieved_by_id"), PRIV_YN), sorn_id: t("sorn_id", 200), sorn_citation: t("sorn_citation", 500),
+      public_collection: pick(s(fd, "public_collection"), PRIV_YN), omb_control: t("omb_control", 50), omb_expiration: omb, phi: pick(s(fd, "phi"), PRIV_YN),
+      retention: t("retention", 1000), pas: pick(s(fd, "pas"), PAS), pii_impact: pick(s(fd, "pii_impact"), IMPACTS), impact_rationale: t("impact_rationale"),
+      authority: t("authority"), purpose: t("purpose"), uses: t("uses"), sharing_detail: t("sharing_detail"), contractor_clauses: pick(s(fd, "contractor_clauses"), PRIV_YN),
+      consent: t("consent"), safeguards: t("safeguards", 8000), minimization: t("minimization"), risks: t("risks", 8000), published_url: t("published_url", 500),
+      subjects: JSON.stringify(arr("subjects", SUBJECTS)), categories: JSON.stringify(arr("categories", PII_CATEGORIES)),
+      sources: JSON.stringify(arr("sources", PRIV_SOURCES)), methods: JSON.stringify(arr("methods", METHODS)), sharing: JSON.stringify(arr("sharing", SHARING)),
+    };
+    // PIA sections the form did not show (the saved PTA said no PII) keep their saved values.
+    if (!fd.has("_pia")) for (const k of PIA_ONLY) {
+      const pv = prev ? (prev as unknown as Record<string, unknown>)[k] : undefined;
+      v[k] = Array.isArray(pv) ? JSON.stringify(pv) : ((pv as string | undefined) ?? (k === "sources" || k === "methods" || k === "sharing" ? "[]" : ""));
+    }
+    if (v.published_url && !/^https?:\/\//i.test(v.published_url)) throw new Error("Published PIA link must start with http:// or https://.");
+    const reopen = prev && prev.status !== "Draft";
+    const cols = Object.keys(v);
+    tx(() => {
+      if (prev) run(`UPDATE privacy_assessments SET ${cols.map((k) => `${k} = ?`).join(", ")}, status = 'Draft', updated_by = ?, updated_at = datetime('now') WHERE system_id = ?`, ...cols.map((k) => v[k]), u.id, id);
+      else run(`INSERT INTO privacy_assessments(system_id, ${cols.join(", ")}, updated_by, updated_at) VALUES (?, ${cols.map(() => "?").join(",")}, ?, datetime('now'))`, id, ...cols.map((k) => v[k]), u.id);
+      if (v.collects_pii) run("UPDATE systems SET privacy_pii = ? WHERE id = ?", v.collects_pii === "Yes" ? 1 : 0, id);
+    });
+    startTask(id, "P-13", u.id);
+    audit(u, prev ? "Updated PTA/PIA" : "Started PTA/PIA", { system: id, entity: "privacy", id, details: { collects_pii: v.collects_pii, reopened: reopen ? prev!.status : undefined } });
+    return reopen ? `Saved. The ${prev!.status === "Approved" ? "approved" : "submitted"} PTA/PIA is back to Draft; submit it again for privacy officer approval.` : "PTA/PIA saved.";
+  });
+}
+
+/** submit (editor or privacy officer), then approve or return (privacy officer). */
+export async function privacyWorkflow(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const op = s(fd, "op");
+    const rec = privacyRecord(id);
+    if (!rec) throw new Error("Start the PTA first.");
+    if (op === "submit") {
+      assertRole(u, id, PRIV_EDIT, "submit the PTA/PIA");
+      if (rec.status !== "Draft") throw new Error(`The PTA/PIA is already ${rec.status}.`);
+      const det = determination(rec);
+      if (det.required === null) throw new Error("Answer whether the system handles PII before submitting.");
+      const must = privacyPicture(id).obs.filter((o) => ["pta", "authority", "purpose"].includes(o.key) && o.state === "Open");
+      if (must.length) throw new Error(`Complete these before submitting: ${must.map((o) => `${o.label} (${o.detail.replace(/\.$/, "")})`).join("; ")}.`);
+      run("UPDATE privacy_assessments SET status = 'Submitted', submitted_at = datetime('now'), submitted_by = ?, review_note = '' WHERE system_id = ?", u.id, id);
+      audit(u, "Submitted PTA/PIA", { system: id, entity: "privacy", id });
+      return `Submitted for privacy officer review (${det.required ? "PTA and PIA" : "PTA only: no PII"}).`;
+    }
+    assertRole(u, id, ["PO"], op === "approve" ? "approve the PTA/PIA" : "return the PTA/PIA");
+    if (rec.status !== "Submitted") throw new Error("Only a submitted PTA/PIA can be approved or returned.");
+    if (op === "approve") {
+      const today = new Date().toISOString().slice(0, 10);
+      let next: string | null;
+      try { next = isoDate(s(fd, "next_review")); } catch { throw new Error("Next review: enter a date."); }
+      next ??= addYears(today, PIA_REVIEW_YEARS);
+      if (next <= today) throw new Error("The next review date must be in the future.");
+      run("UPDATE privacy_assessments SET status = 'Approved', approved_at = ?, approved_by = ?, approver_name = ?, next_review = ?, review_note = ? WHERE system_id = ?", today, u.id, u.display_name, next, s(fd, "note").slice(0, 2000), id);
+      audit(u, "Approved PTA/PIA", { system: id, entity: "privacy", id, details: { next_review: next } });
+      return `Approved. Next review due ${next}.`;
+    }
+    if (op === "return") {
+      const note = s(fd, "note").slice(0, 2000);
+      if (!note) throw new Error("Say what needs to change.");
+      run("UPDATE privacy_assessments SET status = 'Draft', review_note = ? WHERE system_id = ?", note, id);
+      audit(u, "Returned PTA/PIA", { system: id, entity: "privacy", id, details: { note } });
+      return "Returned to Draft with your comments.";
+    }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function privacyToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM", "PO"], "record privacy results as an assessment");
+    if (revFor(id) !== "rev5") throw new Error("RA-8 and the PT family are Rev. 5 controls; this system uses Rev. 4.");
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const rows = privacyResults(id).filter((r) => selected.has(r.control));
+    if (!rows.length) throw new Error("Nothing to assess: answer the PTA, and select RA-8 or the PT controls (apply the privacy baseline overlay in Select).");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Privacy review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "The system's privacy threshold analysis and privacy impact assessment record.",
+        "Automated review of the PTA/PIA record. Each control is Satisfied when every obligation the PTA answers create for it (approved and current PIA, legal authority, purpose, privacy notice or Privacy Act Statement, SORN, SSN justification) is documented.",
+        JSON.stringify(rows.map((r) => r.control))).lastInsertRowid);
+      for (const r of rows) run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, r.control, "", r.result, "Examine", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded privacy results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Privacy results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }

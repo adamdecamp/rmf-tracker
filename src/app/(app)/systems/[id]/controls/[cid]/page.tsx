@@ -13,6 +13,7 @@ import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { scanResults, scanSummary } from "@/lib/scan";
 import { ppsmResults, ppsmPicture } from "@/lib/ppsm";
 import { inventoryResults } from "@/lib/inventory";
+import { privacyResults, PRIVACY_CONTROLS } from "@/lib/privacy";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -40,6 +41,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const ppsRes = bareId(cid) === "cm-7" ? ppsmResults(sys.id)[0] : undefined;
   const ppsSum = bareId(cid) === "cm-7" ? ppsmPicture(sys.id).summary : undefined;
   const invRes = ["cm-8", "sa-22"].includes(bareId(cid)) ? inventoryResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
+  const privRes = sys.control_rev === "rev5" && (PRIVACY_CONTROLS as readonly string[]).includes(bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const zt = ztForControl(cid);
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
@@ -168,6 +170,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {scanRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{scanRes.finding.slice(0, 800)}</p>}
               <p className="small mut">{scanSum.cat1} CAT I · {scanSum.cat2} CAT II · {scanSum.cat3} CAT III open instances; {scanSum.overdue} vulnerabilities past due.</p>
               <Link className="small" href={`/systems/${sys.id}/scans`}>Scan results →</Link>
+            </div>
+          )}
+
+          {privRes !== undefined && (
+            <div className="card">
+              <h2>Privacy (PTA/PIA)</h2>
+              {privRes ? <><p className="small">The PTA/PIA record suggests: <Chip v={privRes.result} /></p><p className="small">{privRes.evidence.slice(0, 600)}</p>{privRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{privRes.finding.slice(0, 800)}</p>}</> : <p className="small mut">The privacy threshold analysis is not answered yet.</p>}
+              <Link className="small" href={`/systems/${sys.id}/privacy`}>Privacy →</Link>
             </div>
           )}
 

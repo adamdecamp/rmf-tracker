@@ -7,7 +7,7 @@ type Step = { id: string; name: string; short: string; done: number; total: numb
 export function SystemNav({ id, steps, current }: { id: number; steps: Step[]; current: string }) {
   const p = usePathname();
   const base = `/systems/${id}`;
-  const tabs: [string, string][] = [["", "Overview"], ["/controls", "Controls"], ["/poam", "POA&M"], ["/artifacts", "Artifacts"], ["/inventory", "Inventory"], ["/stigs", "STIGs"], ["/scans", "Scans"], ["/ppsm", "PPSM"], ["/zero-trust", "Zero Trust"], ["/raptor", "RAPTOR"], ["/approvals", "Approvals"], ["/reports", "Reports & export"], ["/audit", "History"]];
+  const tabs: [string, string][] = [["", "Overview"], ["/controls", "Controls"], ["/poam", "POA&M"], ["/artifacts", "Artifacts"], ["/inventory", "Inventory"], ["/privacy", "Privacy"], ["/stigs", "STIGs"], ["/scans", "Scans"], ["/ppsm", "PPSM"], ["/zero-trust", "Zero Trust"], ["/raptor", "RAPTOR"], ["/approvals", "Approvals"], ["/reports", "Reports & export"], ["/audit", "History"]];
   return (
     <>
       <div className="steps">
