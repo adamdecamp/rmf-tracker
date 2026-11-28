@@ -34,6 +34,7 @@ import { readTable, hasColumns, parseCsv } from "@/lib/table-core";
 import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
+import { runBackup as runBackupNow } from "@/lib/backup";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -2142,5 +2143,32 @@ export async function importIavmNotices(fd: FormData) {
     const r = saveIavmNotices(notices, f.name.slice(0, 120));
     audit(a, "Imported IAVM notices", { details: { file: f.name, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
     return `IAVM notices imported: ${r.added} added, ${r.updated} updated${errors.length ? `; ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/.$/, "")}` : ""}.`;
+  });
+}
+
+/* ---------- Backups ---------- */
+
+export async function saveBackupSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const dir = s(fd, "backup_dir");
+    if (dir && !path.isAbsolute(dir)) throw new Error("Backup folder must be an absolute path on the server, for example D:\RMF-Backups or /var/backups/rmf.");
+    if (dir) {
+      try { fs.mkdirSync(dir, { recursive: true }); const probe = path.join(dir, ".rmf-write-test"); fs.writeFileSync(probe, "ok"); fs.rmSync(probe); }
+      catch (e) { throw new Error(`The server cannot write to ${dir}: ${msg(e)}`); }
+    }
+    const freq = (REMINDER_FREQUENCIES as readonly string[]).includes(s(fd, "backup_frequency")) ? s(fd, "backup_frequency") : "Off";
+    const keep = Math.min(365, Math.max(1, Math.floor(n(fd, "backup_keep")) || 14));
+    const hour = Math.min(23, Math.max(0, Math.floor(n(fd, "backup_hour")) || 0));
+    setSetting("backup_dir", dir); setSetting("backup_frequency", freq); setSetting("backup_keep", String(keep)); setSetting("backup_hour", String(hour));
+    audit(a, "Updated backup settings", { details: { dir: dir || "(default)", freq, keep, hour } });
+    return freq === "Off" ? "Backup settings saved. Scheduled backups are off." : `Backup settings saved. ${freq} backups after ${hour}:00 server time, keeping the newest ${keep}.`;
+  });
+}
+
+export async function backupNow(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    try { return `Backup created: ${runBackupNow("Manual", a)}.`; } catch (e) { throw new Error(`Backup failed: ${msg(e)}`); }
   });
 }

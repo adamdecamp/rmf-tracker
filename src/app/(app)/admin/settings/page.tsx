@@ -3,6 +3,7 @@ import { ReminderSettings } from "@/components/ReminderSettings";
 import { SsoSettings } from "@/components/SsoSettings";
 import { EmassSettings } from "@/components/EmassSettings";
 import { IavmSettings } from "@/components/IavmSettings";
+import { BackupSettings } from "@/components/BackupSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -46,6 +47,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <EmassSettings back={back} />
 
       <IavmSettings back={back} />
+
+      <BackupSettings back={back} />
 
       <PkiSettings back={back} />
 

@@ -1,0 +1,36 @@
+import { backupSettings, listBackups, DEFAULT_BACKUP_DIR } from "@/lib/backup";
+import { FREQUENCIES } from "@/lib/reminder-core";
+import { saveBackupSettings, backupNow } from "@/app/actions";
+import { Back, Chip } from "@/components/ui";
+
+export function BackupSettings({ back }: { back: string }) {
+  const c = backupSettings();
+  const list = listBackups(c.dir).slice(0, 10);
+  const ok = c.lastResult?.startsWith("OK");
+  return (
+    <div className="card">
+      <h2>Backups</h2>
+      <p className="small">A backup holds a consistent snapshot of the database (taken with SQLite&apos;s VACUUM INTO, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets, with a manifest and SHA-256 sums. It contains everything in RMF Tracker: mark and store it at the highest sensitivity of the systems inside. Restore with <span className="mono">pnpm restore &lt;backup folder&gt;</span> while the server is stopped; see the README.</p>
+      <div className="actions" style={{ marginBottom: 10 }}>
+        <a className="btn pri" href="/api/admin/backup">Download a backup now (.zip)</a>
+        <form action={backupNow}><Back to={back} /><button>Back up to the server folder now</button></form>
+      </div>
+      <form action={saveBackupSettings}>
+        <Back to={back} />
+        <div className="grid g3" style={{ gap: 10 }}>
+          <label className="f">Server folder for backups<input name="backup_dir" defaultValue={c.dir === DEFAULT_BACKUP_DIR ? "" : c.dir} placeholder={DEFAULT_BACKUP_DIR} /></label>
+          <label className="f">Scheduled backups<select name="backup_frequency" defaultValue={c.frequency}>{FREQUENCIES.map((f) => <option key={f} value={f}>{f === "Weekly" ? "Weekly (Mondays)" : f}</option>)}</select></label>
+          <label className="f">After this hour (server time)<input name="backup_hour" type="number" min={0} max={23} defaultValue={c.hour} /></label>
+          <label className="f">Keep the newest<input name="backup_keep" type="number" min={1} max={365} defaultValue={c.keep} /></label>
+        </div>
+        <p className="small mut">Blank uses {DEFAULT_BACKUP_DIR}, on the same disk as the data. Point it at another disk or a mounted share so a disk failure does not take the backups with it, and copy backups off the server regularly (CP-9).</p>
+        <button className="sm">Save backup settings</button>
+      </form>
+      <p className="small" style={{ marginTop: 10 }}>Last result: {c.lastResult ? <><Chip v={ok ? "OK" : "Failed"} tone={ok ? "ok" : "bad"} /> {c.lastResult.replace(/^(OK|FAILED) /, "")}</> : <span className="mut">no backup run yet</span>}</p>
+      {list.length > 0 && (
+        <table className="small"><thead><tr><th>Backup</th><th>Created (UTC)</th><th className="num">Files</th><th className="num">Size</th><th>Schema</th></tr></thead>
+          <tbody>{list.map((b) => <tr key={b.name}><td className="mono">{b.name}</td><td>{b.created?.slice(0, 16).replace("T", " ") ?? "?"}</td><td className="num">{b.files}</td><td className="num">{(b.bytes / 1048576).toFixed(1)} MB</td><td>{b.schema ?? "?"}</td></tr>)}</tbody></table>
+      )}
+    </div>
+  );
+}

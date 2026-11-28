@@ -244,6 +244,23 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
 - The settings card previews who would get a digest. It can send a test email or run the reminders now, and keeps a log of sends.
 - The scheduler runs inside the server process and starts with the first page load after a restart. A run is claimed in the database, so only one server sends. Set `RMF_DISABLE_SCHEDULER=1` to turn it off on extra instances.
 
+## Backup and restore
+
+Under **Settings & data → Backups**, an administrator can download a backup ZIP, back up to a server folder now, or schedule daily or weekly backups (after a chosen hour, keeping the newest N).
+- **Contents:** a consistent database snapshot (SQLite `VACUUM INTO`, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets.
+- **Checks:** each backup has `manifest.json` and `SHA256SUMS.txt` and is verified as soon as it is written. The result, any pruning, and downloads (with the ZIP's SHA-256) are audited.
+- **Location:** the default folder is `data/runtime/backups`, on the same disk as the data. Point it at another disk or share, and copy backups off the server regularly.
+- **Handling:** backups hold everything in RMF Tracker; store them at the highest sensitivity of the systems inside.
+
+To restore, stop the server, unzip a downloaded backup if needed, then:
+
+```sh
+pnpm restore <rmf-backup-... folder>          # verify only
+pnpm restore <rmf-backup-... folder> --yes    # restore
+```
+
+The script checks every file against the manifest and refuses a backup that does not verify. It moves the current data folder aside (`data/runtime.before-restore-<time>`) instead of deleting it, then copies the backup in. Newer schema migrations run when the server starts. `RMF_DATA_DIR` selects a different data folder. Record the restore on the Reviews tab as the CP-9(1) backup restoration test.
+
 ## CAC / PIV sign-in
 
 Users sign in with a DoD CAC or federal PIV card. The app matches the card to an account by DoD ID (EDIPI, from the certificate CN `LAST.FIRST.MI.1234567890`) or by PIV UPN (`1234567890@mil`, `name@agency.gov`).
