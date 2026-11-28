@@ -9,8 +9,8 @@ export const units = () => all<Unit>("SELECT id, parent_id, name FROM org_units"
 export const unitTree = () => flatTree(units());
 export const unitPath = (id: number | null) => (id ? unitTree().find((u) => u.id === id)?.path ?? null : null);
 
-export type UnitRole = { org_unit_id: number; user_id: number; role: string; display_name: string; username: string };
-export const unitRoles = () => all<UnitRole>("SELECT r.org_unit_id, r.user_id, r.role, u.display_name, u.username FROM org_roles r JOIN users u ON u.id = r.user_id ORDER BY r.role, u.display_name");
+export type UnitRole = { org_unit_id: number; user_id: number; role: string; source: string; display_name: string; username: string };
+export const unitRoles = () => all<UnitRole>("SELECT r.org_unit_id, r.user_id, r.role, r.source, u.display_name, u.username FROM org_roles r JOIN users u ON u.id = r.user_id ORDER BY r.role, u.display_name");
 export const systemsByUnit = () => all<{ id: number; name: string; org_unit_id: number | null }>("SELECT id, name, org_unit_id FROM systems WHERE disposed_at IS NULL ORDER BY name");
 
 /** System IDs in the unit and every unit below it. */
@@ -56,7 +56,7 @@ export async function grantUnitRole(unitId: number, userId: number, role: string
   const target = get<{ username: string; active: number }>("SELECT username, active FROM users WHERE id = ?", userId);
   if (!target) throw new Error("User not found.");
   if (!target.active) throw new Error("That account is disabled.");
-  run("INSERT OR IGNORE INTO org_roles(org_unit_id, user_id, role, granted_by) VALUES (?,?,?,?)", unitId, userId, role, a.id);
+  run("INSERT INTO org_roles(org_unit_id, user_id, role, granted_by, source) VALUES (?,?,?,?, 'manual') ON CONFLICT(org_unit_id, user_id, role) DO UPDATE SET source = 'manual', granted_by = excluded.granted_by", unitId, userId, role, a.id);
   audit(a, "Granted organization role", { entity: "user", id: target.username, details: { unit: un.name, role, systems: systemIdsUnder(unitId).size } });
 }
 
@@ -78,3 +78,6 @@ export async function setSystemUnit(u: User, systemId: number, unitId: number | 
   audit(a, "Moved system to organization unit", { system: systemId, details: { from: unitPath(before.org_unit_id), to: unitPath(unitId) } });
   void u;
 }
+
+/** Units as the SSO group map refers to them (name and full path). */
+export const unitRefs = () => unitTree().map((u) => ({ id: u.id, name: u.name, path: u.path }));

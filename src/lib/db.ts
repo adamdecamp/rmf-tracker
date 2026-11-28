@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS org_roles (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL,
   granted_by INTEGER, granted_at TEXT NOT NULL DEFAULT (datetime('now')),
+  source TEXT NOT NULL DEFAULT 'manual',          -- v31: manual | sso (granted by an identity-provider group)
   PRIMARY KEY (org_unit_id, user_id, role)
 );
 
@@ -908,6 +909,9 @@ function migrate(db: DatabaseSync) {
     UNION ALL
     SELECT up.system_id, r.user_id, r.role, 'org' AS source, r.org_unit_id AS via_unit FROM up JOIN org_roles r ON r.org_unit_id = up.unit_id;`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("30", 30);
+  // v31: unit roles granted by identity-provider groups
+  add("org_roles", { source: "TEXT NOT NULL DEFAULT 'manual'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("31", 31);
 }
 
 export function db(): DatabaseSync {

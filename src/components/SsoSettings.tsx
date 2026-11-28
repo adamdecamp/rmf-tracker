@@ -7,7 +7,7 @@ import { Back, Chip } from "@/components/ui";
 export function SsoSettings({ back }: { back: string }) {
   const c = oidcConfig();
   const gm = groupRules();
-  const fromGroups = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_roles WHERE source = 'sso'")?.n ?? 0;
+  const fromGroups = (get<{ n: number }>("SELECT COUNT(*) AS n FROM system_roles WHERE source = 'sso'")?.n ?? 0) + (get<{ n: number }>("SELECT COUNT(*) AS n FROM org_roles WHERE source = 'sso'")?.n ?? 0);
   const linked = get<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE oidc_sub IS NOT NULL")?.n ?? 0;
   return (
     <div className="card">
@@ -37,7 +37,7 @@ export function SsoSettings({ back }: { back: string }) {
           <label className="f">Groups claim<input name="oidc_groups_claim" defaultValue={c.groupsClaim} placeholder="groups" /></label>
           <div className="small" style={{ paddingTop: 20 }}>{gm.rules.length} rule(s){gm.errors.length ? <span style={{ color: "var(--bad)" }}> · {gm.errors.length} problem(s): {gm.errors[0]}</span> : ""} · {fromGroups} role(s) currently granted by groups</div>
         </div>
-        <label className="f">Group mapping<textarea name="oidc_group_map" rows={6} defaultValue={c.groupMap} className="mono" placeholder={"# examples\nRMF-Admins = admin\nRMF-Users = signin\nRMF-DMA-ISSO = ISSO @ DMA\nRMF-DMA-AO = AO @ DMA"} /></label>
+        <label className="f">Group mapping<textarea name="oidc_group_map" rows={6} defaultValue={c.groupMap} className="mono" placeholder={"# examples\nRMF-Admins = admin\nRMF-Users = signin\nRMF-DMA-ISSO = ISSO @ DMA\nRMF-DMA-AO = AO @ DMA\nRMF-NAVWAR-ISSM = ISSM @ unit NAVWAR\nRMF-PMO-SCA = SCA @ unit Navy / NAVWAR / PMO"} /></label>
         <label className="chk"><input type="checkbox" name="oidc_require_group" defaultChecked={c.requireGroup} /> Allow SSO sign-in only for members of a mapped group (any rule, including signin)</label>
         <p className="small mut">After the first sign-in an account is bound to the IdP&apos;s subject identifier, so a later change to the matching claim cannot move the account to someone else. Unlink it on the Users page if a person&apos;s IdP identity changes.</p>
         <div className="actions"><button className="pri">Save single sign-on settings</button></div>

@@ -48,7 +48,7 @@ export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
                 </td>
                 <td className="num">{here.length}{below > here.length && <div className="mut">{below} incl. sub-units</div>}</td>
                 <td>{rs.length ? rs.map((r) => (
-                  <div key={`${r.role}-${r.user_id}`} className="actions"><Chip v={r.role} tone="info" /> {r.display_name}
+                  <div key={`${r.role}-${r.user_id}`} className="actions"><Chip v={r.role} tone="info" /> {r.display_name}{r.source === "sso" && <span className="small mut" title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or membership instead."> (SSO)</span>}
                     {admin && <form action={orgUnitAction}><Back to={back} /><Hidden name="op" value="revoke" /><Hidden name="unit_id" value={u.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm" aria-label={`Remove ${roleName(r.role)} role from ${r.display_name} on ${u.name}`}>Remove</button></form>}
                   </div>
                 )) : <span className="mut">None</span>}</td>

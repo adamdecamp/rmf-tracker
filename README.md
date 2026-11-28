@@ -349,9 +349,13 @@ Under **Settings & data → Single sign-on**, an administrator connects any Open
   - That sign-in binds the account to the IdP's issuer and subject. Later sign-ins use the binding, so a reassigned username or email cannot take over an account.
   - Administrators can unlink an account on the **Users** page.
   - Optionally, accounts are created on first sign-in. New accounts have no system roles until someone assigns them.
-- **Roles from groups.** Rules map identity-provider groups (names, distinguished names or Entra ID object IDs, from a configurable claim) to access. One rule per line: `RMF-Admins = admin`, `RMF-DMA-ISSO = ISSO @ DMA` (system by acronym, name or #id), or `RMF-Users = signin`.
+- **Roles from groups.** Rules map identity-provider groups (names, distinguished names or Entra ID object IDs, from a configurable claim) to access. One rule per line:
+  - `RMF-Admins = admin`;
+  - `RMF-DMA-ISSO = ISSO @ DMA` (a system, by acronym, name or #id);
+  - `RMF-NAVWAR-ISSM = ISSM @ unit NAVWAR` (an organization unit, by name; use its path, such as `Navy / NAVWAR / PMO`, when names repeat; an ambiguous name is reported, never guessed). A unit role covers every system in the unit and below, including systems added later;
+  - `RMF-Users = signin`.
   - At each sign-in, roles and the administrator flag are granted for the groups the person is in. Ones that groups granted earlier are removed when the group is gone.
-  - Roles assigned by hand are never removed, and assigning a group-granted role by hand keeps it regardless of groups. The last active administrator is never removed.
+  - Roles assigned by hand, on systems or units, are never removed, and assigning a group-granted role by hand keeps it regardless of groups. The last active administrator is never removed.
   - Optionally, SSO sign-in can require membership in a mapped group.
   - If the IdP sends a group "overage" reference instead of the list (Entra ID with many groups), roles are left unchanged, and sign-in is refused when a mapped group is required.
   - Every change is audited. Group-granted roles are marked "from SSO group" on the Prepare page and "(SSO)" on the Users page.

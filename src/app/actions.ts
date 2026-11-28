@@ -35,7 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
+import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
 import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
@@ -1850,7 +1850,7 @@ export async function saveSsoSettings(fd: FormData) {
     const groupsClaim = s(fd, "oidc_groups_claim") || "groups";
     if (!/^[A-Za-z0-9_:.\/-]{1,100}$/.test(groupsClaim)) throw new Error("Groups claim name has characters that are not allowed.");
     const groupMap = String(fd.get("oidc_group_map") ?? "").replace(/\r\n/g, "\n").slice(0, 20000);
-    const parsedMap = parseGroupMap(groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id));
+    const parsedMap = parseGroupMap(groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
     if (parsedMap.errors.length) throw new Error(`Group mapping: ${parsedMap.errors.slice(0, 3).join(" ")}`);
     if (fd.get("oidc_require_group") && !parsedMap.rules.length) throw new Error("Add at least one group mapping before requiring a mapped group.");
     const on = fd.get("oidc_enabled") === "1";

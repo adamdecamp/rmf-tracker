@@ -44,3 +44,26 @@ test("desired access and changes", () => {
   assert.deepEqual(roleChanges(current, new Set([roleKey(1, "ISSO"), roleKey(1, "SO")])), { grant: ["1|SO"], revoke: ["2|SCA"] }, "manual ISSO kept, manual AO never revoked, SSO SCA revoked");
   assert.deepEqual(roleChanges(current, new Set([roleKey(2, "SCA")])), { grant: [], revoke: [] });
 });
+
+test("unit rules: by name, by path, ambiguity and errors", async () => {
+  const { parseGroupMap, desiredAccess, roleChanges, findUnit } = await import("../src/lib/group-map-core.ts");
+  const units = [
+    { id: 1, name: "Navy", path: "Navy" }, { id: 2, name: "NAVWAR", path: "Navy › NAVWAR" },
+    { id: 3, name: "PMO", path: "Navy › NAVWAR › PMO" }, { id: 4, name: "PMO", path: "Army › PMO" },
+  ];
+  const { rules, errors } = parseGroupMap(`NAVWAR-ISSM = ISSM @ unit NAVWAR
+Navy-PMO-SCA = SCA @ unit Navy / NAVWAR / PMO
+Army-PMO-AO = ao @ UNIT Army › PMO
+Bad-1 = ISSM @ unit PMO
+Bad-2 = ISSM @ unit Marines
+Unit-by-id = SO @ unit #2`, [], ["AO", "SCA", "ISSM", "SO"], units);
+  assert.deepEqual(rules.map((r) => [r.group, r.kind, r.role, r.unitId]), [["NAVWAR-ISSM", "unitrole", "ISSM", 2], ["Navy-PMO-SCA", "unitrole", "SCA", 3], ["Army-PMO-AO", "unitrole", "AO", 4], ["Unit-by-id", "unitrole", "SO", 2]]);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /Line 4: "PMO" names 2 units; use its path/);
+  assert.match(errors[1], /Line 5: no unit "Marines"/);
+  assert.equal(findUnit("navy/navwar", units).unit?.id, 2);
+  const d = desiredAccess(["navwar-issm"], rules);
+  assert.deepEqual([d.matched, [...d.unitRoles], [...d.roles]], [true, ["2|ISSM"], []]);
+  const ch = roleChanges([{ system_id: 2, role: "ISSM", source: "manual" }, { system_id: 4, role: "AO", source: "sso" }], d.unitRoles);
+  assert.deepEqual(ch, { grant: [], revoke: ["4|AO"] }, "a hand-granted unit role is kept; a group-granted one no longer matched is removed");
+});
