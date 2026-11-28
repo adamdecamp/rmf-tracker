@@ -6,6 +6,7 @@ import { scanSummary } from "./scan";
 import { reviewSummary } from "./reviews";
 import { daysUntil } from "./rmf";
 import { incidentPicture } from "./incidents";
+import { gaps as contingencyGaps } from "./contingency";
 import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
 export * from "./conmon-core";
 
@@ -24,7 +25,7 @@ export function posture(systemId: number): Posture {
     cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
-    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports,
+    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length,
   };
 }
 

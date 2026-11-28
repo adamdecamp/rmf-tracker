@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, hours, type Func, type Profile } from "../src/lib/contingency-core.ts";
+
+const f = (id: number, rto: number | null, rpo: number | null, mtd: number | null = 72): Func => ({ id, name: `Fn ${id}`, priority: id, mtd_hours: mtd, rto_hours: rto, rpo_hours: rpo });
+
+test("objectives: RTO within MTD", () => {
+  assert.equal(functionProblem({ name: "Payroll", mtd_hours: 72, rto_hours: 24, rpo_hours: 4 }), null);
+  assert.match(functionProblem({ name: "Payroll", mtd_hours: 12, rto_hours: 24, rpo_hours: 4 })!, /cannot be longer than the MTD/);
+  assert.match(functionProblem({ name: " ", mtd_hours: null, rto_hours: null, rpo_hours: null })!, /Name/);
+  assert.match(functionProblem({ name: "X", mtd_hours: -1, rto_hours: null, rpo_hours: null })!, /MTD must be/);
+  assert.equal(hours(""), null);
+  assert.equal(hours("1.257"), 1.26);
+  assert.throws(() => hours("abc"));
+});
+
+test("test outcomes against RTO and RPO", () => {
+  assert.deepEqual(functionOutcome(f(1, 24, 4), 20, 2), { function_id: 1, recovery_hours: 20, data_loss_hours: 2, met: true, why: "" });
+  assert.equal(functionOutcome(f(1, 24, 4), 30, 2).why, "recovered in 30 h against an RTO of 24 h");
+  assert.equal(functionOutcome(f(1, 24, 4), 10, 6).met, false);
+  assert.equal(functionOutcome(f(1, 24, 4), null, null).met, null);
+  const o = [functionOutcome(f(1, 24, 4), 20, 2), functionOutcome(f(2, 8, 1), 12, 0)];
+  assert.equal(overall(o), "Partially met");
+  assert.equal(overall([o[0]]), "Met");
+  assert.equal(overall([o[1]]), "Not met");
+  assert.equal(overall([functionOutcome(f(3, 8, 1), null, null)]), null);
+  assert.equal(reviewOutcomeFor("Partially met"), "Completed with findings");
+  assert.equal(reviewOutcomeFor(null), "Completed");
+});
+
+test("plan gaps read against the selected controls", () => {
+  const p: Profile = { alt_storage: "", alt_processing: "", backup_frequency: "", backup_location: "", plan_artifact_id: null, plan_approved_on: null };
+  const gaps = planGaps(p, [], new Set(["cp-6", "cp-7", "cp-9"]), null, "2026-11-28");
+  assert.deepEqual(gaps.map((g) => g.control), ["CP-2", "CP-2", "CP-2", "CP-6", "CP-7", "CP-9", "CP-4"]);
+  const full: Profile = { alt_storage: "Site B vault", alt_processing: "Site B", backup_frequency: "Nightly incremental, weekly full", backup_location: "Site B", plan_artifact_id: 3, plan_approved_on: "2026-01-10" };
+  assert.deepEqual(planGaps(full, [f(1, 24, 4)], new Set(["cp-6", "cp-7", "cp-9"]), "2026-06-01", "2026-11-28"), []);
+  assert.match(planGaps(full, [f(1, 24, 4)], new Set(), "2025-06-01", "2026-11-28")[0].text, /more than a year/);
+  assert.equal(planGaps(full, [f(1, 24, null)], new Set(), "2026-06-01", "2026-11-28")[0].text, "Fn 1: MTD, RTO and RPO are not all set.");
+  assert.deepEqual(planGaps({ ...full, alt_storage: "" }, [f(1, 24, 4)], new Set(), "2026-06-01", "2026-11-28"), [], "CP-6 not selected: no gap");
+});

@@ -8,6 +8,7 @@ export type Posture = {
   scanHosts: number; credentialedPct: number; staleHosts: number;
   reviewsOverdue: number;
   openIncidents?: number; incidentReportsOverdue?: number; // added with incident tracking; absent in older snapshots
+  contingencyGaps?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -70,6 +71,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
   if (p.overdueAssessments) amber(`${p.overdueAssessments} control${p.overdueAssessments === 1 ? "" : "s"} overdue for reassessment`);
   if (p.openIncidents) amber(`${p.openIncidents} incident${p.openIncidents === 1 ? "" : "s"} still being handled`);
+  if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
   return out;
 }
@@ -81,6 +83,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "scanHosts", label: "Hosts with current scan results" }, { key: "credentialedPct", label: "Hosts scanned with credentials (%)" }, { key: "staleHosts", label: "Hosts not scanned in 30 days" },
   { key: "reviewsOverdue", label: "Recurring tests and reviews overdue" },
   { key: "openIncidents", label: "Incidents still being handled" }, { key: "incidentReportsOverdue", label: "Incident reports overdue" },
+  { key: "contingencyGaps", label: "Contingency plan gaps" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [

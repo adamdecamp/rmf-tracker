@@ -229,6 +229,33 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS contingency_profiles (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  plan_artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  plan_version TEXT NOT NULL DEFAULT '', plan_approved_on TEXT,
+  alt_storage TEXT NOT NULL DEFAULT '', alt_processing TEXT NOT NULL DEFAULT '', telecom TEXT NOT NULL DEFAULT '',
+  backup_frequency TEXT NOT NULL DEFAULT '', backup_location TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS contingency_functions (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, priority INTEGER NOT NULL DEFAULT 1,
+  mtd_hours REAL, rto_hours REAL, rpo_hours REAL,  -- maximum tolerable downtime, recovery time and recovery point objectives
+  dependencies TEXT NOT NULL DEFAULT '', procedure TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS contingency_tests (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  test_date TEXT NOT NULL, kind TEXT NOT NULL, scenario TEXT NOT NULL DEFAULT '', participants TEXT NOT NULL DEFAULT '',
+  result TEXT,                                 -- Met | Partially met | Not met; NULL when nothing was measured
+  findings TEXT NOT NULL DEFAULT '',
+  outcomes TEXT NOT NULL DEFAULT '[]',         -- JSON per function: recovery and data loss against RTO/RPO
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  review_event_id INTEGER, poam_ids TEXT NOT NULL DEFAULT '[]',
+  recorded_by INTEGER, recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS incidents (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -784,6 +811,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("23", 23);
   // v24: incident handling and reporting (IR-4, IR-5, IR-6) (tables are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("24", 24);
+  // v25: contingency planning (CP-2, CP-4) (tables are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("25", 25);
 }
 
 export function db(): DatabaseSync {

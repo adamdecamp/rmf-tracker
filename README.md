@@ -165,6 +165,18 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
+## Contingency planning (CP-2, CP-4, CP-6 through CP-9)
+
+Each system has a **Contingency** tab.
+- **Plan record:** the plan document (from Artifacts), its version and approval date, alternate storage and processing sites, telecommunications, and backup frequency and location.
+- **Business impact analysis:** mission or business functions in priority order, with maximum tolerable downtime (MTD), recovery time objective (RTO) and recovery point objective (RPO) in hours, dependencies and recovery procedure. An RTO longer than the MTD is refused (NIST SP 800-34).
+- **Gaps:** a missing or unapproved plan, no functions, or incomplete objectives (CP-2). Alternate storage, alternate processing and backups are checked only when CP-6, CP-7 or CP-9 is selected for the system, and a missing test or one over a year old is flagged (CP-4).
+- **Tests and exercises (CP-4):** each records the date, kind (tabletop, functional, full-scale, backup restoration or actual activation), scenario, participants and after-action report.
+  - Each function's measured recovery time and data loss are compared with its RTO and RPO, giving **Met**, **Partially met** or **Not met**. Findings are required when an objective was missed.
+  - Each missed objective can open a POA&M item (source "Contingency Plan Test", control CP-4).
+  - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
+- **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
+
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 
 Each system has an **Incidents** tab.

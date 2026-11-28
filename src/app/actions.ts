@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
 import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
@@ -2458,5 +2459,50 @@ export async function saveIncidentHours(fd: FormData) {
     setSetting("incident_report_hours", JSON.stringify(out));
     audit(a, "Updated incident reporting deadlines", { details: out });
     return "Incident reporting deadlines saved.";
+  });
+}
+
+/* ---------- Contingency planning (CP-2, CP-4) ---------- */
+
+export async function saveContingencyProfile(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    let approved: string | null;
+    try { approved = isoDate(s(fd, "plan_approved_on")); } catch { throw new Error("Plan approved on: enter a date."); }
+    saveCpProfile(u, id, {
+      plan_artifact_id: n(fd, "plan_artifact_id") || null, plan_version: s(fd, "plan_version").slice(0, 60), plan_approved_on: approved,
+      alt_storage: s(fd, "alt_storage").slice(0, 500), alt_processing: s(fd, "alt_processing").slice(0, 500), telecom: s(fd, "telecom").slice(0, 500),
+      backup_frequency: s(fd, "backup_frequency").slice(0, 300), backup_location: s(fd, "backup_location").slice(0, 300), notes: s(fd, "notes").slice(0, 4000),
+    });
+    return "Contingency plan record saved.";
+  });
+}
+
+export async function saveContingencyFunction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    if (s(fd, "op") === "delete") { deleteCpFunction(u, id, n(fd, "function_id")); return "Function removed."; }
+    saveCpFunction(u, id, n(fd, "function_id"), {
+      name: s(fd, "name").slice(0, 200), priority: Math.max(1, Math.min(99, Math.floor(n(fd, "priority")) || 1)),
+      mtd_hours: cpHours(s(fd, "mtd_hours")), rto_hours: cpHours(s(fd, "rto_hours")), rpo_hours: cpHours(s(fd, "rpo_hours")),
+      dependencies: s(fd, "dependencies").slice(0, 1000), procedure: s(fd, "procedure").slice(0, 4000),
+    });
+    return "Function saved.";
+  });
+}
+
+export async function recordContingencyTest(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const measured = new Map<number, { recovery: number | null; loss: number | null }>();
+    for (const f of cpFunctions(id)) {
+      const rec = cpHours(s(fd, `rec_${f.id}`)), loss = cpHours(s(fd, `loss_${f.id}`));
+      if (rec != null || loss != null) measured.set(f.id, { recovery: rec, loss });
+    }
+    const r = recordCpTest(u, id, revFor(id), {
+      test_date: s(fd, "test_date"), kind: s(fd, "kind"), scenario: s(fd, "scenario").slice(0, 4000), participants: s(fd, "participants").slice(0, 1000),
+      findings: s(fd, "findings").slice(0, 4000), artifact_id: n(fd, "artifact_id") || null, measured, makePoams: fd.get("make_poams") === "on",
+    });
+    return `Test recorded${r.result ? `: objectives ${r.result.toLowerCase()}` : ""}${r.poams.length ? `; POA&M item(s) ${r.poams.map((p) => "#" + p).join(", ")} opened` : ""}${r.review ? `; counted toward "${r.review}"` : ""}.`;
   });
 }

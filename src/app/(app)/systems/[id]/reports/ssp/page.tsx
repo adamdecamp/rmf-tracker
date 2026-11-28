@@ -9,6 +9,7 @@ import { ppsEntries, portText } from "@/lib/ppsm";
 import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
 import { reviews as recurringReviews, controlAcronymForSsp } from "@/lib/reviews";
+import { profile as cpProfile, functions as cpFunctions, tests as cpTests } from "@/lib/contingency";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -20,6 +21,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const priv = privacyPicture(sys.id);
   const ics = interconnectPicture(sys.id);
   const rvs = recurringReviews(sys.id).filter((r) => r.active);
+  const cp = cpProfile(sys.id), cpf = cpFunctions(sys.id), cpt = cpTests(sys.id).slice(0, 5);
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -52,6 +54,14 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
       <h3>Recurring tests and reviews</h3>
       {rvs.length ? <table className="small"><thead><tr><th>Activity</th><th>Control</th><th>Frequency</th><th>Owner</th><th>Last done</th><th>Next due</th></tr></thead><tbody>{rvs.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.control_id ? controlAcronymForSsp(r.control_id) : ""}</td><td>Every {r.months} month(s)</td><td>{r.owner_role}</td><td>{r.last_done ?? "Not yet recorded"}</td><td>{r.state.due}</td></tr>)}</tbody></table> : <p className="small">None tracked.</p>}
+      <h3>Contingency planning</h3>
+      {cp || cpf.length ? (
+        <>
+          <p className="small">Plan: {cp?.plan_title ?? "not linked"}{cp?.plan_version ? `, version ${cp.plan_version}` : ""}{cp?.plan_approved_on ? `, approved ${cp.plan_approved_on}` : ""}. Alternate storage: {cp?.alt_storage || "not recorded"}. Alternate processing: {cp?.alt_processing || "not recorded"}. Backups: {cp?.backup_frequency || "not recorded"}{cp?.backup_location ? `, kept at ${cp.backup_location}` : ""}.</p>
+          {cpf.length > 0 && <table className="small"><thead><tr><th>Mission / business function</th><th>MTD (h)</th><th>RTO (h)</th><th>RPO (h)</th></tr></thead><tbody>{cpf.map((f) => <tr key={f.id}><td>{f.name}</td><td>{f.mtd_hours ?? "—"}</td><td>{f.rto_hours ?? "—"}</td><td>{f.rpo_hours ?? "—"}</td></tr>)}</tbody></table>}
+          {cpt.length > 0 && <p className="small">Recent tests: {cpt.map((t) => `${t.test_date} ${t.kind.toLowerCase()} (${t.result ?? "not measured"})`).join("; ")}.</p>}
+        </>
+      ) : <p className="small">Not documented.</p>}
       <h2>7. Control implementations ({ctrls.filter((c) => c.included).length})</h2>
       {ctrls.map((r) => {
         const c = getControl(r.control_id)!;
