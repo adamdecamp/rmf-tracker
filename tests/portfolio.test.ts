@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { flags, rollup, csvRow, CSV_HEAD, type PortfolioRow } from "../src/lib/portfolio-core.ts";
+
+let n = 1;
+const row = (o: Partial<PortfolioRow> = {}): PortfolioRow => ({
+  id: n++, name: "Sys", acronym: "S", disposed: false, impact: "Moderate", ccp: false, atoStatus: "ATO", atoExpiration: "2029-01-01", atoDays: 700,
+  controls: 300, implPct: 80, assessPct: 60, overdueAssessments: 0, poamOpen: 4, poamLate: 0, poamHigh: 1, reviewsTotal: 13, reviewsOverdue: 0,
+  privacy: "PIA approved", privacyAttention: false, icActive: 2, icNoAgreement: 0, icRenewal: 0, scanHosts: 10, scanCat1: 0, scanOverdue: 0, scanStale: 0, stigCat1: 0, unsupported: 0, ...o,
+});
+
+test("flags: what needs attention, red first", () => {
+  assert.deepEqual(flags(row()), [], "healthy system");
+  assert.deepEqual(flags(row({ atoDays: -5 })).map((f) => [f.level, f.text]), [["red", "ATO expired 5 day(s) ago"]]);
+  assert.equal(flags(row({ atoDays: 60 }))[0].level, "red");
+  assert.equal(flags(row({ atoDays: 150 }))[0].level, "amber");
+  assert.match(flags(row({ atoStatus: "Not Authorized", atoDays: null }))[0].text, /Not authorized/);
+  const f = flags(row({ reviewsOverdue: 3, poamLate: 2, scanOverdue: 4, scanCat1: 1, unsupported: 1 }));
+  assert.deepEqual(f.map((x) => x.level), ["red", "red", "amber", "amber"]);
+  assert.match(f[1].text, /4 vulnerability\(ies\) past remediation date; 1 CAT I/);
+  assert.match(flags(row({ reviewsTotal: 0 }))[0].text, /No recurring tests/);
+  assert.deepEqual(flags(row({ disposed: true, atoDays: -400, poamLate: 9 })), [], "decommissioned systems need nothing");
+});
+
+test("roll-up and CSV", () => {
+  const rows = [row(), row({ atoDays: -10, poamLate: 2, poamOpen: 5 }), row({ atoDays: 45 }), row({ atoStatus: "Not Authorized", atoDays: null }), row({ disposed: true, poamOpen: 50 })];
+  const r = rollup(rows);
+  assert.deepEqual([r.systems, r.disposed, r.authorized, r.authorizedPct, r.expired, r.expiring90, r.poamOpen, r.poamLate, r.red], [4, 1, 2, 50, 1, 1, 17, 2, 2]);
+  const c = csvRow(rows[1]);
+  assert.equal(c.length, CSV_HEAD.length);
+  assert.match(String(c.at(-1)), /ATO expired 10 day\(s\) ago; 2 POA&M item\(s\) past/);
+});

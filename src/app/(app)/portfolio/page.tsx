@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { getSetting } from "@/lib/db";
+import { portfolioRows, flags, rollup } from "@/lib/portfolio";
+import { PrintButton } from "@/components/PrintButton";
+import { Chip, Kpi } from "@/components/ui";
+
+export const dynamic = "force-dynamic";
+
+export default async function Portfolio() {
+  const u = await requireUser();
+  const rows = portfolioRows(u);
+  const r = rollup(rows);
+  const live = rows.filter((x) => !x.disposed);
+  const attention = live.map((x) => ({ x, f: flags(x) })).filter((a) => a.f.length).sort((a, b) => b.f.filter((f) => f.level === "red").length - a.f.filter((f) => f.level === "red").length || b.f.length - a.f.length);
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <>
+      <div className="head">
+        <div><h1>Portfolio report</h1><div className="sub">{getSetting("org_name")} · {live.length} system(s) you can see · {today}</div></div>
+        <div className="actions noprint"><a className="btn" href="/api/portfolio/csv">Download CSV</a><PrintButton /></div>
+      </div>
+      <div className="grid g4">
+        <Kpi l="Authorized" v={`${r.authorized} of ${r.systems}`} h={`${r.authorizedPct}% · ${r.expired} expired · ${r.expiring90} expiring within 90 days · ${r.expiring180} within 180`} />
+        <Kpi l="Open POA&M items" v={r.poamOpen} h={`${r.poamLate} late · ${r.poamHigh} High or Very High`} />
+        <Kpi l="Vulnerabilities past due" v={<span style={{ color: r.scanOverdue ? "var(--bad)" : undefined }}>{r.scanOverdue}</span>} h={`${r.scanCat1} open CAT I scan instance(s) · ${r.stigCat1} open CAT I STIG finding(s)`} />
+        <Kpi l="Systems needing action" v={<span style={{ color: r.red ? "var(--bad)" : undefined }}>{r.red}</span>} h={`${r.reviewsOverdue} reviews overdue · ${r.icNoAgreement} connections without agreement · ${r.privacyAttention} with privacy work · ${r.unsupported} unsupported components`} />
+      </div>
+
+      <div className="card">
+        <h2>Needs attention</h2>
+        {attention.length ? attention.map(({ x, f }) => (
+          <div key={x.id} style={{ breakInside: "avoid", borderTop: "1px solid var(--line)", padding: "8px 0" }}>
+            <b><Link href={`/systems/${x.id}`}>{x.name}</Link></b>{x.acronym && <span className="mut"> ({x.acronym})</span>} <span className="small mut">· {x.impact ?? "not categorized"} · {x.atoStatus}{x.atoExpiration ? ` to ${x.atoExpiration}` : ""}</span>
+            <ul className="small" style={{ margin: "4px 0 0", paddingLeft: 18 }}>{f.map((fl, i) => <li key={i} style={{ color: fl.level === "red" ? "var(--bad)" : undefined }}>{fl.text}</li>)}</ul>
+          </div>
+        )) : <p className="small">Nothing needs attention across your systems.</p>}
+      </div>
+
+      <div className="card tight">
+        <h2 style={{ padding: "14px 16px 0" }}>All systems</h2>
+        <div className="tw"><table className="small">
+          <thead><tr><th>System</th><th>Impact</th><th>Authorization</th><th className="num">Impl.</th><th className="num">Assessed</th><th className="num">POA&amp;M open / late</th><th className="num">Reviews overdue</th><th>Privacy</th><th className="num">Connections w/o agreement</th><th className="num">Vulns past due</th><th className="num">CAT I STIG</th><th className="num">Unsupported</th></tr></thead>
+          <tbody>{rows.map((x) => {
+            const red = flags(x).some((f) => f.level === "red");
+            return (
+              <tr key={x.id} style={{ opacity: x.disposed ? 0.5 : 1 }}>
+                <td><Link href={`/systems/${x.id}`}><b>{x.name}</b></Link>{x.acronym && <span className="mut"> ({x.acronym})</span>}{x.ccp && <> <Chip v="CCP" tone="info" /></>}{red && <> <Chip v="Action" tone="bad" /></>}</td>
+                <td>{x.impact ?? "—"}</td>
+                <td className="nowrap">{x.disposed ? "Decommissioned" : x.atoStatus}{x.atoExpiration && <div className="mut">{x.atoExpiration}{x.atoDays != null && ` (${x.atoDays < 0 ? `${-x.atoDays}d ago` : `${x.atoDays}d`})`}</div>}</td>
+                <td className="num">{x.controls ? `${x.implPct}%` : "—"}</td><td className="num">{x.controls ? `${x.assessPct}%` : "—"}</td>
+                <td className="num">{x.poamOpen} / <span style={{ color: x.poamLate ? "var(--bad)" : undefined }}>{x.poamLate}</span></td>
+                <td className="num" style={{ color: x.reviewsOverdue ? "var(--warn)" : undefined }}>{x.reviewsTotal ? x.reviewsOverdue : "—"}</td>
+                <td>{x.privacy}</td>
+                <td className="num" style={{ color: x.icNoAgreement ? "var(--bad)" : undefined }}>{x.icActive ? x.icNoAgreement : "—"}</td>
+                <td className="num" style={{ color: x.scanOverdue ? "var(--bad)" : undefined }}>{x.scanHosts ? x.scanOverdue : "—"}</td>
+                <td className="num" style={{ color: x.stigCat1 ? "var(--bad)" : undefined }}>{x.stigCat1}</td>
+                <td className="num">{x.unsupported}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table></div>
+        {!rows.length && <div className="empty">No systems you can see.</div>}
+      </div>
+      <p className="small mut">Figures come from each system&apos;s current records in RMF Tracker. Systems you hold no role on are not included unless you are an administrator.</p>
+    </>
+  );
+}

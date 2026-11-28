@@ -26,3 +26,41 @@ export function portfolio(u: User) {
     };
   });
 }
+
+/* ---------- portfolio report ---------- */
+
+import { privacyPicture } from "./privacy";
+import { interconnectPicture } from "./interconnect";
+import { reviewSummary } from "./reviews";
+import { scanSummary } from "./scan";
+import { stigSummary } from "./stig";
+import { inventoryPicture } from "./inventory";
+import type { PortfolioRow } from "./portfolio-core";
+export * from "./portfolio-core";
+
+function privacyText(systemId: number) {
+  const p = privacyPicture(systemId);
+  if (!p.summary.started) return { text: "No PTA", attention: true };
+  if (p.det.required === null) return { text: "PTA incomplete", attention: true };
+  if (p.det.required === false) return { text: "No PII (PTA on file)", attention: false };
+  if (p.summary.status !== "Approved") return { text: `PIA ${p.summary.status.toLowerCase()}, not approved`, attention: true };
+  if (p.summary.review === "Overdue") return { text: `PIA review overdue (due ${p.summary.nextReview})`, attention: true };
+  return { text: "PIA approved", attention: false };
+}
+
+/** One posture row per system the user can see. */
+export function portfolioRows(u: User): PortfolioRow[] {
+  return visibleSystems(u).map((s) => {
+    const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
+    return {
+      id: s.id, name: s.name, acronym: s.acronym, disposed: !!s.disposed_at, impact: overallImpact(s), ccp: !!s.is_ccp,
+      atoStatus: s.ato_status, atoExpiration: s.ato_expiration, atoDays: daysUntil(s.ato_expiration),
+      controls: st.total, implPct: st.implPct, assessPct: st.assessPct, overdueAssessments: st.overdueAssessments,
+      poamOpen: st.poamOpen, poamLate: st.poamLate, poamHigh: st.poamHigh,
+      reviewsTotal: rv.total, reviewsOverdue: rv.overdue, privacy: pv.text, privacyAttention: pv.attention,
+      icActive: ic.active, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review,
+      scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale,
+      stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
+    };
+  });
+}

@@ -17,7 +17,7 @@ export default async function Dashboard() {
     <>
       <div className="head">
         <div><h1>Dashboard</h1><div className="sub">Authorization posture across your systems</div></div>
-        <Link className="btn pri" href="/systems/new">Register a system</Link>
+        <div className="actions"><Link className="btn" href="/portfolio">Portfolio report</Link><Link className="btn pri" href="/systems/new">Register a system</Link></div>
       </div>
       <div className="grid g4">
         <Kpi l="Systems" v={live.length} h={`${rows.length - live.length} decommissioned`} />

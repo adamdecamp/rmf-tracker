@@ -1,0 +1,66 @@
+// Portfolio report: one row of posture per system, what needs attention, and the roll-up. Pure.
+
+export type PortfolioRow = {
+  id: number; name: string; acronym: string | null; disposed: boolean; impact: string | null; ccp: boolean;
+  atoStatus: string; atoExpiration: string | null; atoDays: number | null;
+  controls: number; implPct: number; assessPct: number; overdueAssessments: number;
+  poamOpen: number; poamLate: number; poamHigh: number;
+  reviewsTotal: number; reviewsOverdue: number;
+  privacy: string; privacyAttention: boolean;
+  icActive: number; icNoAgreement: number; icRenewal: number;
+  scanHosts: number; scanCat1: number; scanOverdue: number; scanStale: number;
+  stigCat1: number; unsupported: number;
+};
+
+export type Flag = { level: "red" | "amber"; text: string };
+
+/** What needs attention on a system, most urgent first. Disposed systems need nothing. */
+export function flags(r: PortfolioRow): Flag[] {
+  if (r.disposed) return [];
+  const out: Flag[] = [];
+  const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
+  const authorized = ["ATO", "ATO with Conditions", "IATT"].includes(r.atoStatus);
+  if (authorized && r.atoDays != null && r.atoDays < 0) red(`${r.atoStatus} expired ${-r.atoDays} day(s) ago`);
+  else if (authorized && r.atoDays != null && r.atoDays <= 90) red(`${r.atoStatus} expires in ${r.atoDays} day(s)`);
+  else if (authorized && r.atoDays != null && r.atoDays <= 180) amber(`${r.atoStatus} expires in ${r.atoDays} day(s)`);
+  else if (!authorized && r.atoStatus !== "Decommissioned") amber(/^not authorized$/i.test(r.atoStatus) ? "Not authorized" : `Not authorized (${r.atoStatus})`);
+  if (r.poamLate) red(`${r.poamLate} POA&M item(s) past scheduled completion`);
+  if (r.scanOverdue) red(`${r.scanOverdue} vulnerability(ies) past remediation date${r.scanCat1 ? `; ${r.scanCat1} CAT I instance(s) open` : ""}`);
+  else if (r.scanCat1) amber(`${r.scanCat1} CAT I vulnerability instance(s) open`);
+  if (r.stigCat1) red(`${r.stigCat1} open CAT I STIG finding(s)`);
+  if (r.icNoAgreement) red(`${r.icNoAgreement} interconnection(s) without a signed, current agreement`);
+  if (r.reviewsOverdue) amber(`${r.reviewsOverdue} recurring test(s) or review(s) overdue`);
+  else if (!r.reviewsTotal && r.controls) amber("No recurring tests or reviews tracked");
+  if (r.privacyAttention) amber(`Privacy: ${r.privacy}`);
+  if (r.icRenewal) amber(`${r.icRenewal} interconnection agreement(s) need renewal or review`);
+  if (r.unsupported) amber(`${r.unsupported} component(s) past vendor end of support`);
+  if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);
+  if (r.overdueAssessments) amber(`${r.overdueAssessments} control(s) due for reassessment`);
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
+}
+
+export function rollup(rows: PortfolioRow[]) {
+  const live = rows.filter((r) => !r.disposed);
+  const sum = (k: keyof PortfolioRow) => live.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const authorized = live.filter((r) => ["ATO", "ATO with Conditions", "IATT"].includes(r.atoStatus) && (r.atoDays ?? 1) >= 0).length;
+  return {
+    systems: live.length, disposed: rows.length - live.length, authorized, authorizedPct: live.length ? Math.round((authorized / live.length) * 100) : 0,
+    expired: live.filter((r) => r.atoDays != null && r.atoDays < 0 && r.atoStatus !== "Denied").length,
+    expiring90: live.filter((r) => r.atoDays != null && r.atoDays >= 0 && r.atoDays <= 90).length,
+    expiring180: live.filter((r) => r.atoDays != null && r.atoDays > 90 && r.atoDays <= 180).length,
+    poamOpen: sum("poamOpen"), poamLate: sum("poamLate"), poamHigh: sum("poamHigh"),
+    reviewsOverdue: sum("reviewsOverdue"), icNoAgreement: sum("icNoAgreement"), scanOverdue: sum("scanOverdue"), scanCat1: sum("scanCat1"), stigCat1: sum("stigCat1"), unsupported: sum("unsupported"),
+    privacyAttention: live.filter((r) => r.privacyAttention).length,
+    red: live.filter((r) => flags(r).some((f) => f.level === "red")).length,
+  };
+}
+
+export const CSV_HEAD = ["System", "Acronym", "Impact", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
+  "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
+  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Needs Attention"];
+
+export function csvRow(r: PortfolioRow): (string | number)[] {
+  return [r.name, r.acronym ?? "", r.impact ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
+    r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
+    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, flags(r).map((f) => f.text).join("; ")];
+}

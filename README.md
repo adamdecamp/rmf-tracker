@@ -134,6 +134,20 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Portfolio report
+
+**Portfolio report** (in the sidebar and on the dashboard) rolls up every system the signed-in user can see. It is meant for AOs, ISSMs and CISOs, and can be printed or downloaded as CSV.
+- **Totals:** authorization (expired, expiring within 90 and 180 days), POA&M items (open, late, High or Very High), vulnerabilities past their remediation date, and open CAT I scan and STIG findings.
+- **Needs attention:** each system's items, red first:
+  - expired or near-expiry ATOs;
+  - late POA&M items and past-due vulnerabilities;
+  - CAT I STIG findings;
+  - interconnections without a valid agreement;
+  - overdue recurring reviews;
+  - privacy work (no PTA, PIA not approved or review overdue);
+  - unsupported components, stale scans and reassessments due.
+- **Table:** one row per system with the same measures.
+
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
