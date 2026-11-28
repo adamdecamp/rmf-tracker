@@ -539,6 +539,34 @@ CREATE TABLE IF NOT EXISTS emass_push_log (
   details TEXT NOT NULL DEFAULT '{}'
 );
 
+-- Recurring activities (annual tests, plan reviews, training checks) and each time one was done.
+CREATE TABLE IF NOT EXISTS recurring_reviews (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  template_key TEXT,                           -- built-in template, or NULL for a custom activity
+  title TEXT NOT NULL,
+  control_id TEXT,                             -- bare control ID, e.g. cp-4
+  months INTEGER NOT NULL DEFAULT 12,
+  owner_role TEXT NOT NULL DEFAULT 'ISSO',
+  first_due TEXT,                              -- when it is first due, if never done
+  last_done TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS rr_sys ON recurring_reviews(system_id);
+CREATE TABLE IF NOT EXISTS review_events (
+  id INTEGER PRIMARY KEY,
+  review_id INTEGER NOT NULL REFERENCES recurring_reviews(id) ON DELETE CASCADE,
+  done_on TEXT NOT NULL,
+  outcome TEXT NOT NULL,                       -- Completed | Completed with findings | Not completed
+  summary TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  recorded_by INTEGER,
+  recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -601,6 +629,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("9", 9);
   // v10: eMASS control implementation plan push (emass_slcm, emass_control_sent created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("10", 10);
+  // v11: recurring_reviews and review_events are created by SCHEMA
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("11", 11);
 }
 
 export function db(): DatabaseSync {

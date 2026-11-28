@@ -8,6 +8,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { ppsEntries, portText } from "@/lib/ppsm";
 import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
+import { reviews as recurringReviews, controlAcronymForSsp } from "@/lib/reviews";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -18,6 +19,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const pps = ppsEntries(sys.id, false);
   const priv = privacyPicture(sys.id);
   const ics = interconnectPicture(sys.id);
+  const rvs = recurringReviews(sys.id).filter((r) => r.active);
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -48,6 +50,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       {pps.length ? <table className="small"><thead><tr><th>Protocol</th><th>Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>PPSM CAL</th><th>Purpose</th><th>Status</th></tr></thead><tbody>{pps.map((e) => <tr key={e.id}><td>{e.protocol}</td><td>{portText(e)}</td><td>{e.service}</td><td>{e.direction}</td><td>{e.boundary}</td><td>{e.cal}</td><td>{e.purpose}</td><td>{e.status}</td></tr>)}</tbody></table> : <p>None registered.</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
+      <h3>Recurring tests and reviews</h3>
+      {rvs.length ? <table className="small"><thead><tr><th>Activity</th><th>Control</th><th>Frequency</th><th>Owner</th><th>Last done</th><th>Next due</th></tr></thead><tbody>{rvs.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.control_id ? controlAcronymForSsp(r.control_id) : ""}</td><td>Every {r.months} month(s)</td><td>{r.owner_role}</td><td>{r.last_done ?? "Not yet recorded"}</td><td>{r.state.due}</td></tr>)}</tbody></table> : <p className="small">None tracked.</p>}
       <h2>7. Control implementations ({ctrls.filter((c) => c.included).length})</h2>
       {ctrls.map((r) => {
         const c = getControl(r.control_id)!;

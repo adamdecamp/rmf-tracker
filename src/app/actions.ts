@@ -27,6 +27,7 @@ import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDE
 import { validAddress } from "@/lib/smtp";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
+import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1945,5 +1946,86 @@ export async function pushEmassControls(fd: FormData) {
     if (!r.sent) return "Nothing new to send: every ready control is already in eMASS unchanged.";
     if (r.failures.length) throw new Error(`${r.ok} of ${r.sent} control(s) accepted. ${r.failures.length} failed; first: ${r.failures[0].item} ${r.failures[0].error}`);
     return `Implementation plan sent to eMASS for ${r.ok} control(s).`;
+  });
+}
+
+/* ---------- Recurring reviews (annual tests, plan reviews, training checks) ---------- */
+
+const REVIEW_SOURCE = "Recurring review";
+const today10 = () => new Date().toISOString().slice(0, 10);
+
+export async function addStandardReviews(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "set up recurring reviews");
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => bareId(r.control_id)));
+    const tracked = new Set(all<{ template_key: string }>("SELECT template_key FROM recurring_reviews WHERE system_id = ? AND template_key IS NOT NULL", id).map((r) => r.template_key));
+    const add = suggestedReviewTemplates(selected, tracked);
+    if (!add.length) throw new Error("Every standard activity for this system's selected controls is already tracked.");
+    tx(() => { for (const t of add) run("INSERT INTO recurring_reviews(system_id, template_key, title, control_id, months, owner_role, notes) VALUES (?,?,?,?,?,?,?)", id, t.key, t.title, t.control, t.months, t.owner, t.basis); });
+    startTask(id, "M-2", u.id);
+    audit(u, "Added standard recurring reviews", { system: id, entity: "review", details: add.map((t) => t.key) });
+    return `${add.length} activities added. Record when each was last done so the due dates are right; until then they show as overdue.`;
+  });
+}
+
+export async function saveReview(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit recurring reviews");
+    const rid = n(fd, "review_id");
+    if (rid && !get("SELECT 1 AS x FROM recurring_reviews WHERE id = ? AND system_id = ?", rid, id)) throw new Error("Activity not found.");
+    const title = s(fd, "title").slice(0, 200);
+    if (!title) throw new Error("Give the activity a name.");
+    const months = n(fd, "months");
+    if (!Number.isInteger(months) || months < 1 || months > 60) throw new Error("Frequency must be 1 to 60 months.");
+    const role = (SYSTEM_ROLES.map((r) => r.id) as string[]).includes(s(fd, "owner_role")) ? s(fd, "owner_role") : "ISSO";
+    const ctl = s(fd, "control_id") ? bareId(cidFor(id, s(fd, "control_id"))) : null;
+    if (ctl && !get("SELECT 1 AS x FROM controls WHERE id = ?", withRev(revFor(id), ctl))) throw new Error(`Control ${s(fd, "control_id")} is not in this system's catalog.`);
+    let first: string | null;
+    try { first = isoDate(s(fd, "first_due")); } catch { throw new Error("First due: enter a date."); }
+    const vals = [title, ctl, months, role, first, fd.get("active") ? 1 : 0, s(fd, "notes").slice(0, 2000)];
+    if (rid) run("UPDATE recurring_reviews SET title = ?, control_id = ?, months = ?, owner_role = ?, first_due = ?, active = ?, notes = ? WHERE id = ?", ...vals, rid);
+    else run("INSERT INTO recurring_reviews(system_id, title, control_id, months, owner_role, first_due, active, notes) VALUES (?,?,?,?,?,?,?,?)", id, ...vals);
+    audit(u, rid ? "Updated recurring review" : "Added recurring review", { system: id, entity: "review", id: rid || undefined, details: { title, months, control: ctl } });
+    return rid ? withParam(`/systems/${id}/reviews`, "ok", `${title} saved.`) : `${title} added.`;
+  });
+}
+
+export async function deleteReview(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete recurring reviews");
+    const r = get<{ id: number; title: string }>("SELECT id, title FROM recurring_reviews WHERE id = ? AND system_id = ?", n(fd, "review_id"), id);
+    if (!r) throw new Error("Activity not found.");
+    run("DELETE FROM recurring_reviews WHERE id = ?", r.id);
+    audit(u, "Deleted recurring review", { system: id, entity: "review", id: r.id, details: { title: r.title } });
+    return `${r.title} and its history deleted. To stop tracking it but keep the history, pause it instead.`;
+  });
+}
+
+export async function recordReview(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "record a recurring review");
+    const r = get<{ id: number; title: string; control_id: string | null; last_done: string | null }>("SELECT id, title, control_id, last_done FROM recurring_reviews WHERE id = ? AND system_id = ?", n(fd, "review_id"), id);
+    if (!r) throw new Error("Activity not found.");
+    let done: string | null;
+    try { done = isoDate(s(fd, "done_on")); } catch { throw new Error("Date done: enter a date."); }
+    if (!done) throw new Error("Enter the date it was done.");
+    if (done > today10()) throw new Error("The date done cannot be in the future.");
+    const outcome = (REVIEW_OUTCOMES as readonly string[]).includes(s(fd, "outcome")) ? s(fd, "outcome") : "Completed";
+    const summary = s(fd, "summary").slice(0, 4000);
+    if (outcome !== "Completed" && !summary) throw new Error("Describe the findings or why it was not completed.");
+    let art: number | null = n(fd, "artifact_id") || null;
+    if (art && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", art, id)) art = null;
+    const makePoam = !!fd.get("make_poam") && outcome !== "Completed";
+    const res = tx(() => {
+      let poam: number | null = null;
+      if (makePoam) poam = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion) VALUES (?,?,?,?,?,?,?)",
+        id, r.control_id ? withRev(revFor(id), r.control_id) : null, `${r.title}: ${outcome.toLowerCase()} ${done}`.slice(0, 300), summary, REVIEW_SOURCE, "Moderate", addReviewMonths(today10(), 3)).lastInsertRowid);
+      const ev = Number(run("INSERT INTO review_events(review_id, done_on, outcome, summary, artifact_id, poam_id, recorded_by) VALUES (?,?,?,?,?,?,?)", r.id, done, outcome, summary, art, poam, u.id).lastInsertRowid);
+      // "Not completed" does not reset the clock: the activity is still owed.
+      if (outcome !== "Not completed" && (!r.last_done || done > r.last_done)) run("UPDATE recurring_reviews SET last_done = ? WHERE id = ?", done, r.id);
+      return { ev, poam };
+    });
+    audit(u, "Recorded recurring review", { system: id, entity: "review", id: r.id, details: { title: r.title, done, outcome, artifact: art, poam: res.poam } });
+    return withParam(`/systems/${id}/reviews`, "ok", `${r.title} recorded as ${outcome.toLowerCase()} on ${done}${res.poam ? `; POA&M item #${res.poam} opened` : ""}.`);
   });
 }

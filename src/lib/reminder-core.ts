@@ -1,8 +1,9 @@
 // Reminder digests: which deadlines are near or past, who should hear about them, and the email text.
 // Pure logic: the server module gathers the inputs from the database.
+import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review";
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[] };
 
 export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
@@ -86,7 +87,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(`/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "Privacy", "Agreement", "POA&M"] as ReminderKind[]) {
+    for (const k of ["Authorization", "Approval", "Review", "Privacy", "Agreement", "POA&M"] as ReminderKind[]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);
@@ -107,4 +108,21 @@ export function runDue(freq: Frequency, hour: number, now: Date, lastRun: string
   if (lastRun === today || now.getHours() < hour) return false;
   if (freq === "Weekly" && now.getDay() !== 1) return false;
   return true;
+}
+
+
+/** Recurring activities (annual tests, reviews, training checks) that are overdue or due within 30 days. */
+export function reviewReminders(rows: (ReviewRow & { system_id: number; system: string })[], today: string): Reminder[] {
+  const out: Reminder[] = [];
+  for (const r of rows) {
+    const s = reviewState(r, today);
+    if (s.state !== "Overdue" && s.state !== "Due soon") continue;
+    const ctl = r.control_id ? ` (${r.control_id.replace(/^r4_/, "").toUpperCase().replace(/\.(\d+)/, "($1)")})` : "";
+    out.push({
+      system_id: r.system_id, system: r.system, kind: "Review", urgency: s.state, due: s.due, path: `/systems/${r.system_id}/reviews`,
+      roles: [...new Set([r.owner_role, "ISSM"])],
+      title: s.state === "Overdue" ? `${r.title}${ctl} ${r.last_done || r.first_due ? `was due ${s.due}` : "has no record of being done"}.` : `${r.title}${ctl} is due ${s.due}.`,
+    });
+  }
+  return out;
 }

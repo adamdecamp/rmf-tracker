@@ -66,6 +66,15 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - One SA-22 POA&M item per unsupported product. CM-8 (every scanned host inventoried) and SA-22 (nothing unsupported without an exception, no SEoL plugins) can be recorded as an assessment.
 - Hardware and software baseline CSV exports use column names that follow the eMASS API hardware and software baseline fields (API v3.22), and re-import unchanged.
 
+**Recurring reviews.** A system's **Reviews** tab tracks the activities that must be repeated on a cycle.
+- Built-in templates cover the annual control assessment (CA-2) and reviews of the security and privacy plan (PL-2), risk assessment (RA-3), contingency plan (CP-2), incident response plan (IR-8), baseline configuration (CM-2), accounts (AC-2) and ConMon strategy (CA-7).
+- They also cover the contingency plan test (CP-4), backup restoration test (CP-9(1)), incident response test (IR-3), and awareness and role-based training checks (AT-2, AT-3).
+- Templates are offered for the controls the system has selected. Custom activities can be added too.
+- Frequency (12 months by default; SP 800-53 leaves it to the organization), owner role and first due date are editable. An activity can be paused.
+- Recording an activity takes the date, outcome (completed, completed with findings, not completed), summary and an evidence artifact. It can open a POA&M item for findings.
+- Completed outcomes move the next due date. "Not completed" stays in the history and leaves the activity due.
+- Overdue and due-within-30-days activities appear on the overview, on the related control's page and in the SSP. They also go into the reminder emails for the owner role and the ISSM.
+
 **Privacy (PTA/PIA).** A system's **Privacy** tab holds its privacy threshold analysis and, when the system handles PII, its privacy impact assessment (E-Government Act §208, DoDI 5400.16, OMB M-03-22).
 - The PTA asks whose PII (public, civilians, military, contractors and others), which of 32 PII categories, how many individuals, and whether records are retrieved by a personal identifier (a Privacy Act system of records). It also asks about collection from ten or more members of the public (Paperwork Reduction Act), PHI, the Privacy Act Statement, and the records retention schedule. It suggests a PII confidentiality impact level from SP 800-122 factors.
 - From those answers it decides whether a PIA is required and lists each obligation with its legal basis: SORN, Privacy Act Statement, SSN justification (DoDI 1000.30), OMB control number and expiry, FAR Privacy Act clauses when contractors get the data, retention schedule, privacy baseline, and a public posting when the public is affected.

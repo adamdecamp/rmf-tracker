@@ -11,6 +11,7 @@ import { ppsmPicture } from "@/lib/ppsm";
 import { inventoryPicture } from "@/lib/inventory";
 import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
+import { reviewSummary } from "@/lib/reviews";
 import { setStep } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
@@ -27,6 +28,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const inv = inventoryPicture(sys.id).summary;
   const priv = privacyPicture(sys.id);
   const ic = interconnectPicture(sys.id).summary;
+  const rv = reviewSummary(sys.id);
   const active = rap.evals.filter((e) => !e.user.disabled);
   const d = daysUntil(sys.ato_expiration);
   const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
@@ -43,6 +45,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (!priv.summary.started || priv.det.required === null) next.push([`${base}/privacy`, "Complete the privacy threshold analysis (PTA)."]);
   else if (priv.summary.review === "Overdue") next.push([`${base}/privacy`, `PIA review was due ${priv.summary.nextReview}.`]);
   else if (priv.summary.status !== "Approved") next.push([`${base}/privacy`, `PTA/PIA is ${priv.summary.status}; it needs privacy officer approval (RA-8).`]);
+  if (rv.overdue) next.push([`${base}/reviews`, `${rv.overdue} recurring test(s) or review(s) are overdue: ${rv.overdueNames.slice(0, 4).join(", ")}${rv.overdue > 4 ? ` and ${rv.overdue - 4} more` : ""}.`]);
+  else if (!rv.total) next.push([`${base}/reviews`, "Track the annual tests and reviews: contingency and incident response tests, plan reviews, the annual assessment."]);
   if (ic.noAgreement + ic.expired) next.push([`${base}/interconnections`, `${ic.noAgreement + ic.expired} interconnection(s) lack a signed, current agreement (CA-3).`]);
   if (ic.expiring + ic.review) next.push([`${base}/interconnections`, `${ic.expiring + ic.review} interconnection agreement(s) need renewal or the annual review.`]);
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
@@ -97,6 +101,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             <p className="small"><b>STIGs:</b> {stig.checklists ? <>{stig.cat1} CAT I · {stig.cat2} CAT II · {stig.cat3} CAT III open on {stig.hosts} host(s){stig.compliance != null && <>, {stig.compliance}% compliant</>} <Link href={`${base}/stigs`}>details</Link></> : <>No checklists. <Link href={`${base}/stigs`}>Import</Link></>}</p>
             <p className="small"><b>ACAS scans:</b> {scan.hosts ? <>{scan.cat1} CAT I · {scan.cat2} CAT II · {scan.cat3} CAT III on {scan.hosts} host(s), {scan.overdue} past due{scan.credentialed < scan.hosts && <>, {scan.hosts - scan.credentialed} uncredentialed</>} <Link href={`${base}/scans`}>details</Link></> : <>No scans. <Link href={`${base}/scans`}>Import</Link></>}</p>
             <p className="small"><b>Privacy:</b> {priv.summary.started ? <>{priv.det.headline} · {priv.summary.status}{priv.summary.nextReview ? `, review ${priv.summary.nextReview}` : ""}{priv.summary.open ? `, ${priv.summary.open} open obligation(s)` : ""} <Link href={`${base}/privacy`}>details</Link></> : <>No PTA yet. <Link href={`${base}/privacy`}>Start the PTA</Link></>}</p>
+            <p className="small"><b>Recurring reviews:</b> {rv.total ? <>{rv.total} tracked, {rv.overdue} overdue, {rv.soon} due within 30 days <Link href={`${base}/reviews`}>details</Link></> : <>None tracked. <Link href={`${base}/reviews`}>Set up</Link></>}</p>
             <p className="small"><b>Interconnections:</b> {ic.total ? <>{ic.active} active, {ic.planned} planned; {ic.current} with a current agreement{ic.noAgreement + ic.expired ? `, ${ic.noAgreement + ic.expired} without` : ""} <Link href={`${base}/interconnections`}>details</Link></> : <>None recorded. <Link href={`${base}/interconnections`}>Add</Link></>}</p>
             <p className="small"><b>Inventory:</b> {inv.hw + inv.sw ? <>{inv.hw} hardware · {inv.sw} software, {inv.unsupported} past end of support{inv.soon ? `, ${inv.soon} ending within a year` : ""} <Link href={`${base}/inventory`}>details</Link></> : <>Empty. <Link href={`${base}/inventory`}>Add components</Link></>}</p>
             <p className="small"><b>PPSM:</b> {pps.active ? <>{pps.active} registered{pps.pending ? `, ${pps.pending} pending review` : ""}{pps.scanned ? `, ${pps.undeclared} unregistered listening port(s)` : ""} <Link href={`${base}/ppsm`}>details</Link></> : <>No ports, protocols or services registered. <Link href={`${base}/ppsm`}>Register</Link></>}</p>
