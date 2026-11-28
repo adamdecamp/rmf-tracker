@@ -49,7 +49,14 @@ Rules whose CCIs DISA maps only to the other revision are counted and flagged ra
 - record a continuous monitoring assessment of RA-5 (all hosts scanned within 30 days, with credentials), RA-5(5) (credentialed scanning) and SI-2 (nothing past its remediation date);
 - add each host to the component inventory and export the findings as CSV.
 
+**eMASS import workbooks.** The **Reports & export** tab produces Excel workbooks for eMASS bulk import:
+- **POA&M:** every item, one row per milestone, in the eMASS POA&M template column order with Navy, Army or Marine Corps layouts. Statuses map to Ongoing, Completed or Risk Accepted. Severity, likelihood and impact use the eMASS Very Low to Very High scale, and residual risk is derived from likelihood and impact. A **Checks** sheet lists rows eMASS would reject, such as Ongoing items without milestones, an empty Resources Required field, or Risk Accepted items with dates.
+- **Control test results:** the latest assessment of each control, or one chosen assessment, written to every CCI mapped to the control, as Compliant, Non-Compliant or Not Applicable, with date tested and tester.
+
+Column titles and value rules follow the eMASS REST API specification and published eMASS template mappings. Templates differ by DoD Component and eMASS release, so compare with your instance's template before the first import. Assessment procedure (AP) numbers are instance-specific and left blank.
+
 Informational plugins are not stored, and policy compliance (audit file) results are counted but not imported; use STIG checklists for configuration compliance.
+
 
 **Zero Trust** (ZT Control Compliance Mapper). The mapper's dataset (DoD ZT Overlays v1.1, 152 activities in 7 pillars, NSA ZIG phases, predecessors, CNSSI 1253 and CSfC cross-references) is bundled in `data/zt/`. Each system's **Zero Trust** tab rolls the system's own control status up to activity, capability, pillar and Target/Advanced readiness, using the mapper's standard, strict or threshold rules. Assessment results override implementation status, and inherited controls use the provider's status. It also lists Advanced activities blocked by unfinished Target predecessors and can open POA&M items for gaps. Administrators can install a newer mapper `.html` or `.json` under **Settings & data**.
 
