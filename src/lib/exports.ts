@@ -3,7 +3,8 @@ import { systemControls, type System } from "./systems";
 import { controlsCsv, poamCsv, csv } from "./oscal";
 import { ztData, ztReadiness, ZT_LABEL, type ZtMode } from "./zt";
 import { currentFindings, effSeverity, catOf } from "./stig";
-import { currentVulns, dueDate, SEVERITY_NAME } from "./scan";
+import { currentVulns, SEVERITY_NAME } from "./scan";
+import { iavmNotices, effectiveDue } from "./iavm";
 import { ppsmPicture, PPS_CSV_HEAD, ppsCsvRow } from "./ppsm";
 import { components, HW_HEAD, SW_HEAD, hwRow, swRow } from "./inventory";
 import { interconnectPicture, IC_CSV_HEAD, icCsvRow } from "./interconnect";
@@ -17,10 +18,11 @@ function stigCsv(s: System) {
 }
 
 function scanCsv(s: System) {
+  const notices = iavmNotices();
   return csv([
-    ["Host", "IP", "Plugin ID", "Plugin Name", "Family", "Severity", "CAT", "Port", "Protocol", "CVSS v3", "VPR", "Exploit Available", "CVEs", "IAVM", "First Seen", "Remediation Due", "Last Scanned", "Synopsis", "Solution", "Plugin Output"],
-    ...currentVulns(s.id).map((v) => [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
-      (JSON.parse(v.cves) as string[]).join(" "), (JSON.parse(v.iavm) as string[]).join(" "), v.first_seen.slice(0, 10), dueDate(v.first_seen, v.cat), v.scan_end.slice(0, 10), v.synopsis, v.solution, v.output]),
+    ["Host", "IP", "Plugin ID", "Plugin Name", "Family", "Severity", "CAT", "Port", "Protocol", "CVSS v3", "VPR", "Exploit Available", "CVEs", "IAVM", "First Seen", "Remediation Due", "Due Basis", "Last Scanned", "Synopsis", "Solution", "Plugin Output"],
+    ...currentVulns(s.id).map((v) => { const d = effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices); return [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
+      (JSON.parse(v.cves) as string[]).join(" "), (JSON.parse(v.iavm) as string[]).join(" "), v.first_seen.slice(0, 10), d.due, d.basis, v.scan_end.slice(0, 10), v.synopsis, v.solution, v.output]; }),
   ]);
 }
 

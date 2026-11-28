@@ -584,6 +584,13 @@ CREATE TABLE IF NOT EXISTS emass_file_imports (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- DISA IAVM notices (IAVA/IAVB/IAVT) with compliance dates, imported by an administrator.
+CREATE TABLE IF NOT EXISTS iavm_notices (
+  iav TEXT PRIMARY KEY,                        -- e.g. 2026-A-0042
+  title TEXT NOT NULL DEFAULT '', released TEXT, compliance TEXT, source TEXT NOT NULL DEFAULT '',
+  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -659,6 +666,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("14", 14);
   // v15: emass_file_imports is created by SCHEMA
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("15", 15);
+  // v16: iavm_notices is created by SCHEMA
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("16", 16);
 }
 
 export function db(): DatabaseSync {

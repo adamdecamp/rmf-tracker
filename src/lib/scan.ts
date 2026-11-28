@@ -1,4 +1,5 @@
 import "server-only";
+import { iavmNotices, effectiveDue } from "./iavm";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
 import { hostKey, dueDate, scanControlResults, type Scan, type Cat } from "./scan-core";
@@ -71,18 +72,20 @@ export function currentVulns(systemId: number, opts: { cat?: string; host?: stri
     ORDER BY CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, f.severity DESC, f.plugin_id, h.host_key`, ...args);
 }
 
-export type PluginGroup = { plugin_id: number; plugin_name: string; cat: Cat; severity: number; hosts: string[]; first_seen: string; due: string; overdue: boolean; exploit: boolean; cves: string[]; iavm: string[]; solution: string; synopsis: string; cvss3: number | null; family: string; output: string };
+export type PluginGroup = { plugin_id: number; plugin_name: string; cat: Cat; severity: number; hosts: string[]; first_seen: string; due: string; dueBasis: string; overdue: boolean; exploit: boolean; cves: string[]; iavm: string[]; solution: string; synopsis: string; cvss3: number | null; family: string; output: string };
 
 /** Current vulnerabilities grouped by plugin (one POA&M-ready weakness per plugin). */
 export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: string } = {}): PluginGroup[] {
   const today = new Date().toISOString().slice(0, 10);
+  const notices = iavmNotices();
   const by = new Map<number, VulnRow[]>();
   for (const v of currentVulns(systemId, opts)) by.set(v.plugin_id, [...(by.get(v.plugin_id) ?? []), v]);
   return [...by.values()].map((list) => {
     const v = list[0], first = list.reduce((m, x) => (x.first_seen < m ? x.first_seen : m), v.first_seen), cat = list.reduce<Cat>((c, x) => (x.cat === "high" || (x.cat === "medium" && c === "low") ? x.cat : c), v.cat);
-    const due = dueDate(first, cat);
+    const iavm = [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))];
+    const { due, basis } = effectiveDue(first, cat, iavm, notices);
     return {
-      plugin_id: v.plugin_id, plugin_name: v.plugin_name, cat, severity: Math.max(...list.map((x) => x.severity)), hosts: [...new Set(list.map((x) => x.host_key))], first_seen: first, due, overdue: due < today,
+      plugin_id: v.plugin_id, plugin_name: v.plugin_name, cat, severity: Math.max(...list.map((x) => x.severity)), hosts: [...new Set(list.map((x) => x.host_key))], first_seen: first, due, dueBasis: basis, overdue: due < today,
       exploit: list.some((x) => x.exploit), cves: [...new Set(list.flatMap((x) => JSON.parse(x.cves) as string[]))], iavm: [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))],
       solution: v.solution, synopsis: v.synopsis, cvss3: v.cvss3, family: v.family, output: v.output,
     };
@@ -101,7 +104,7 @@ export function scanSummary(systemId: number) {
     oldest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end < m) ? h.scan_end : m), null),
     newest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end > m) ? h.scan_end : m), null),
     cat1: cnt("high"), cat2: cnt("medium"), cat3: cnt("low"), instances: inst.length,
-    plugins: groups.length, overdue: groups.filter((g) => g.overdue).length, overdueCat1: groups.filter((g) => g.overdue && g.cat === "high").length,
+    plugins: groups.length, overdue: groups.filter((g) => g.overdue).length, iavmTracked: groups.filter((g) => g.dueBasis !== "CAT window").length, iavmOverdue: groups.filter((g) => g.overdue && g.dueBasis !== "CAT window").length, overdueCat1: groups.filter((g) => g.overdue && g.cat === "high").length,
     exploitable: groups.filter((g) => g.exploit).length,
     critical: hosts.reduce((a, h) => a + h.crit, 0),
   };
@@ -111,7 +114,8 @@ export function scanSummary(systemId: number) {
 export function scanResults(systemId: number) {
   const hosts = scanHosts(systemId).map((h) => ({ key: h.host_key, credentialed: !!h.credentialed, end: h.scan_end }));
   if (!hosts.length) return [];
-  const vulns = currentVulns(systemId).map((v) => ({ cat: v.cat, firstSeen: v.first_seen, label: `${v.cat === "high" ? "CAT I" : v.cat === "medium" ? "CAT II" : "CAT III"} plugin ${v.plugin_id} ${v.plugin_name} (${v.host_key}), first seen ${v.first_seen.slice(0, 10)}` }));
+  const notices = iavmNotices();
+  const vulns = currentVulns(systemId).map((v) => ({ cat: v.cat, firstSeen: v.first_seen, due: effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices).due, label: `${v.cat === "high" ? "CAT I" : v.cat === "medium" ? "CAT II" : "CAT III"} plugin ${v.plugin_id} ${v.plugin_name} (${v.host_key}), first seen ${v.first_seen.slice(0, 10)}` }));
   return scanControlResults(hosts, vulns, new Date(), SCAN_MAX_AGE_DAYS);
 }
 

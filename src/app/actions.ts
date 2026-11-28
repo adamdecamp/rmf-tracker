@@ -33,6 +33,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns, parseCsv } from "@/lib/table-core";
 import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
+import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -2119,5 +2120,27 @@ export async function applyOscalSsp(fd: FormData) {
     const r = applyOscalSspImport(id, imp, u, mode, { addControls: !!fd.get("add_controls"), profile: !!fd.get("profile") });
     startTask(id, "I-1", u.id);
     return withParam(`/systems/${id}/implement`, "ok", `OSCAL SSP imported from ${imp.filename}: ${r.updated} control(s) updated, ${r.added} selected and filled${r.profile ? `, ${r.profile} system field(s) filled` : ""}.`);
+  });
+}
+
+/* ---------- IAVM notices ---------- */
+
+export async function importIavmNotices(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "clear") {
+      run("DELETE FROM iavm_notices");
+      audit(a, "Cleared IAVM notices");
+      return "IAVM notices cleared. Remediation dates now come from the CAT windows only.";
+    }
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the exported IAVM notice list (CSV or Excel).");
+    if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/iav/i, /compliance|due date|suspense/i));
+    const { notices, errors } = iavmNoticesFromRows(rows);
+    if (!notices.length) throw new Error(errors[0] ?? "No IAVM notices found.");
+    const r = saveIavmNotices(notices, f.name.slice(0, 120));
+    audit(a, "Imported IAVM notices", { details: { file: f.name, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
+    return `IAVM notices imported: ${r.added} added, ${r.updated} updated${errors.length ? `; ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/.$/, "")}` : ""}.`;
   });
 }

@@ -253,6 +253,13 @@ Certificates must chain to an imported root, be within their validity period, an
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
 
+## IAVM compliance dates
+
+Under **Settings & data → IAVM notices**, an administrator imports the DISA IAVM notice list (IAVA, IAVB, IAVT) exported from the organization's IAVM source, as CSV or Excel with an IAV number column and a compliance date column.
+- A scan finding that cites a notice falls due on the notice's compliance date when that is earlier than its CAT remediation window, so the list never loosens local policy.
+- The deadline and its basis ("IAVA 2026-A-0042" or "CAT window") show on the Scans tab. They are also used for SI-2 results and for POA&M items created from scans, and appear in the scan CSV export.
+- Notices are updated by IAV number on each import, and can be cleared.
+
 ## OSCAL SSP import
 
 On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
@@ -277,7 +284,7 @@ The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV o
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
-- Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
+- Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates apply only when an administrator has loaded the notice list. Scan time text without a timestamp is read as server-local time.
 
 ## Contributing and security
 

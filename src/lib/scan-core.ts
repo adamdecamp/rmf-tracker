@@ -143,13 +143,13 @@ export const SEVERITY_NAME: Record<number, string> = { 1: "Low", 2: "Medium", 3:
  * Control results from current scan data.
  * RA-5: every in-scope host scanned within `maxAgeDays`, and with credentials.
  * RA-5(5): credentialed (privileged) scanning on every host.
- * SI-2: no vulnerability open past its remediation deadline.
+ * SI-2: no vulnerability open past its remediation deadline (the CAT window, or an earlier IAVM compliance date when supplied).
  */
-export function scanControlResults(hosts: { key: string; credentialed: boolean; end: string | null }[], vulns: { cat: Cat; firstSeen: string; label: string }[], now: Date, maxAgeDays = 30) {
+export function scanControlResults(hosts: { key: string; credentialed: boolean; end: string | null }[], vulns: { cat: Cat; firstSeen: string; label: string; due?: string }[], now: Date, maxAgeDays = 30) {
   const stale = hosts.filter((h) => !h.end || (now.getTime() - Date.parse(h.end)) / 86_400_000 > maxAgeDays);
   const uncred = hosts.filter((h) => !h.credentialed);
   const today = now.toISOString().slice(0, 10);
-  const late = vulns.filter((v) => dueDate(v.firstSeen, v.cat) < today);
+  const late = vulns.filter((v) => (v.due ?? dueDate(v.firstSeen, v.cat)) < today);
   const out: { control: string; result: "Satisfied" | "Other Than Satisfied"; evidence: string; finding: string; severity: string | null }[] = [];
   out.push({
     control: "ra-5", result: stale.length || uncred.length ? "Other Than Satisfied" : "Satisfied",
