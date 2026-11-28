@@ -235,6 +235,22 @@ Each system has an **Incidents** tab.
 - key measures with month-over-month arrows;
 - totals across systems.
 
+## Authorization decision document
+
+Once the AO records a decision, **Reports → Authorization decision document** (also linked from each decision on the Authorize step) prints a memorandum for the decision (RMF task R-4; DoDI 8510.01).
+- **Decision:**
+  - the decision wording and the decision date;
+  - the termination date and the residual risk level;
+  - the conditions, as a numbered list.
+- **System:** its identity (with the eMASS ID when known), FIPS 199 categorization, control baseline, and the internal and cloud providers its controls are inherited from.
+- **Risk at the time of the decision:**
+  - POA&M items open on the decision date by severity, counted from each item's opening and completion dates;
+  - risk acceptances in force then;
+  - the AO's rationale and the standing continuous monitoring expectation.
+- **Package review:** who submitted the package and approved each stage, and when.
+- **Signature and integrity:** the AO's signature block, the classification banner at the top and bottom of the printed page, and a SHA-256 fingerprint of the decision record. Any change to the decision, dates, conditions or rationale changes the fingerprint, so a printed copy can be checked against the record.
+- **Earlier decisions** for the same system can be opened from the same page.
+
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.

@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </aside>
         <main id="main" tabIndex={-1}>
           {notice && (
-            <div className={`flash ${notice.warn ? "err" : "ok"}`} role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+            <div className={`flash noprint ${notice.warn ? "err" : "ok"}`} role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
               <span><b>{notice.first ? "Welcome." : "Welcome back."}</b> {notice.text}</span>
               <form action={dismissLoginNotice}><button className="sm">Dismiss</button></form>
             </div>

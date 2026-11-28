@@ -20,6 +20,7 @@ export type System = {
   control_rev: Rev; current_step: string; conf: string | null; integ: string | null; avail: string | null; categorization_justification: string;
   categorization_status: string; baseline: string | null; include_privacy: number; conmon_strategy: string; ato_status: string;
   ato_date: string | null; ato_expiration: string | null; registered_at: string | null; disposed_at: string | null; created_at: string; updated_at: string;
+  emass_system_id: number | null;
 };
 
 export const getSystem = (id: number) => get<System>("SELECT * FROM systems WHERE id = ?", id);
