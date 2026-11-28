@@ -92,3 +92,22 @@ test("AP map from an eMASS export", () => {
   assert.deepEqual(r.pairs, [["CCI-000015", "AC-2.1"], ["CCI-000016", "AC-2.2"]]);
   assert.match(apMapFromRows([["Control", "Status"]]).error!, /CCI/);
 });
+
+test("control implementation plan", async () => {
+  const { planControls, emassImplStatus } = await import("../src/lib/emass-api-core.ts");
+  const slcm = { responsible: "ISSO", criticality: "Moderate", frequency: "Annually", method: "Manual", reporting: "ConMon report to ISSM", tracking: "RMF Tracker", comments: "Per ConMon strategy" };
+  const row = (o: object = {}) => ({ control_id: "ac-2.1", included: 1, control_type: "System-Specific", inherited_from: null, impl_status: "Implemented", impl_statement: "Accounts managed in AD.", responsible_role: "", planned_date: null, tailoring_justification: "", updated_at: "2026-11-01 10:00:00", ...o });
+  const [a] = planControls([row()], slcm, new Map());
+  assert.equal(a.action, "Send");
+  assert.deepEqual(a.body, { acronym: "AC-2(1)", responsibleEntities: "ISSO", controlDesignation: "System-Specific", estimatedCompletionDate: unixDate("2026-11-01"), implementationNarrative: "Accounts managed in AD.", implementationStatus: "Implemented", slcmCriticality: "Moderate", slcmFrequency: "Annually", slcmMethod: "Manual", slcmReporting: "ConMon report to ISSM", slcmTracking: "RMF Tracker", slcmComments: "Per ConMon strategy" });
+  assert.equal(planControls([row()], slcm, new Map([["ac-2.1", a.hash!]]))[0].action, "Unchanged");
+  const na = planControls([row({ impl_status: "Not Applicable", impl_statement: "", tailoring_justification: "No wireless", responsible_role: "ISSO" })], null, new Map())[0];
+  assert.equal(na.action, "Send", "N/A needs no SLCM fields");
+  assert.equal(na.body!.naJustification, "No wireless");
+  assert.equal(na.body!.slcmFrequency, undefined);
+  assert.match(planControls([row({ impl_status: "Planned" })], slcm, new Map())[0].reason!, /planned completion date/);
+  assert.match(planControls([row()], null, new Map())[0].reason!, /responsible.*SLCM/s);
+  assert.equal(planControls([row({ control_type: "Common", inherited_from: 2 })], slcm, new Map())[0].action, "Skipped");
+  assert.equal(planControls([row({ included: 0 })], slcm, new Map())[0].action, "Skipped");
+  assert.deepEqual(["Partially Implemented", "Not Implemented", "Alternative Implementation"].map(emassImplStatus), ["Planned", "Planned", "Implemented"]);
+});

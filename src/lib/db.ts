@@ -519,6 +519,17 @@ CREATE TABLE IF NOT EXISTS emass_test_sent (
   ap TEXT NOT NULL, hash TEXT NOT NULL, sent_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (system_id, ap)
 );
+-- Continuous monitoring (SLCM) defaults sent with each control's implementation plan, and the last plan sent per control.
+CREATE TABLE IF NOT EXISTS emass_slcm (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  responsible TEXT NOT NULL DEFAULT '', criticality TEXT NOT NULL DEFAULT '', frequency TEXT NOT NULL DEFAULT '', method TEXT NOT NULL DEFAULT '',
+  reporting TEXT NOT NULL DEFAULT '', tracking TEXT NOT NULL DEFAULT '', comments TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS emass_control_sent (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  control_id TEXT NOT NULL, hash TEXT NOT NULL, sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (system_id, control_id)
+);
 CREATE TABLE IF NOT EXISTS emass_push_log (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -588,6 +599,8 @@ function migrate(db: DatabaseSync) {
   add("poam_items", { emass_poam_id: "INTEGER", emass_display_id: "INTEGER", emass_hash: "TEXT", emass_synced_at: "TEXT" });
   add("poam_milestones", { emass_milestone_id: "INTEGER", emass_hash: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("9", 9);
+  // v10: eMASS control implementation plan push (emass_slcm, emass_control_sent created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("10", 10);
 }
 
 export function db(): DatabaseSync {

@@ -26,7 +26,7 @@ import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
-import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows } from "@/lib/emass-api";
+import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1920,5 +1920,30 @@ export async function pushEmassTests(fd: FormData) {
     if (!r.sent) return "Nothing new to send: every mapped result is already in eMASS.";
     if (r.failures.length) throw new Error(`${r.ok} of ${r.sent} test result(s) accepted. ${r.failures.length} failed; first: ${r.failures[0].ap} ${r.failures[0].error}`);
     return `${r.ok} test result(s) sent to eMASS.`;
+  });
+}
+
+export async function saveEmassSlcmDefaults(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "set eMASS continuous monitoring defaults");
+    const t = (k: string, n = 2000) => s(fd, k).slice(0, n);
+    const v = {
+      responsible: t("responsible"), criticality: t("criticality"), reporting: t("reporting"), tracking: t("tracking"), comments: t("comments", 4000),
+      frequency: (SLCM_FREQUENCIES as readonly string[]).includes(s(fd, "frequency")) ? s(fd, "frequency") : "",
+      method: (SLCM_METHODS as readonly string[]).includes(s(fd, "method")) ? s(fd, "method") : "",
+    };
+    saveEmassSlcm(id, v);
+    audit(u, "Updated eMASS continuous monitoring defaults", { system: id, details: v });
+    return "Continuous monitoring defaults saved.";
+  });
+}
+
+export async function pushEmassControls(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "push the implementation plan to eMASS");
+    const r = await pushControlsToEmass(id, u);
+    if (!r.sent) return "Nothing new to send: every ready control is already in eMASS unchanged.";
+    if (r.failures.length) throw new Error(`${r.ok} of ${r.sent} control(s) accepted. ${r.failures.length} failed; first: ${r.failures[0].item} ${r.failures[0].error}`);
+    return `Implementation plan sent to eMASS for ${r.ok} control(s).`;
   });
 }

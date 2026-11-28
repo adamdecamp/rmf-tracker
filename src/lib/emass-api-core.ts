@@ -175,3 +175,51 @@ export function apMapFromRows(rows: string[][]): { pairs: [string, string][]; er
   }
   return { pairs };
 }
+
+/* ---------- control implementation plan ---------- */
+// PUT /api/systems/{systemId}/controls: required acronym, responsibleEntities, controlDesignation, estimatedCompletionDate,
+// implementationNarrative; Planned/Implemented also need the six slcm* fields; Not Applicable needs naJustification.
+
+export const SLCM_FREQUENCIES = ["Constantly", "Daily", "Weekly", "Monthly", "Quarterly", "Semi-Annually", "Annually", "Every Two Years", "Every Three Years", "Undetermined"] as const;
+export const SLCM_METHODS = ["Automated", "Semi-Automated", "Manual", "Undetermined"] as const;
+export type Slcm = { responsible: string; criticality: string; frequency: string; method: string; reporting: string; tracking: string; comments: string };
+export const SLCM_FIELDS = ["responsible", "criticality", "frequency", "method", "reporting", "tracking", "comments"] as const;
+
+export type ControlIn = { control_id: string; included: number; control_type: string; inherited_from: number | null; impl_status: string; impl_statement: string; responsible_role: string; planned_date: string | null; tailoring_justification: string; updated_at: string };
+
+/** RMF Tracker implementation status → eMASS implementationStatus. */
+export function emassImplStatus(s: string) {
+  if (s === "Implemented" || s === "Alternative Implementation") return "Implemented";
+  if (s === "Not Applicable") return "Not Applicable";
+  return "Planned";
+}
+
+export type ControlPlanRow = { control: string; acronym: string; action: "Send" | "Unchanged" | "Skipped" | "Blocked"; reason?: string; body?: Record<string, string | number>; hash?: string };
+
+export function planControls(rows: ControlIn[], slcm: Slcm | null, sent: Map<string, string>): ControlPlanRow[] {
+  return rows.map((r): ControlPlanRow => {
+    const acronym = controlAcronym(r.control_id);
+    const base = { control: r.control_id, acronym };
+    if (!r.included) return { ...base, action: "Skipped", reason: "Tailored out of the baseline." };
+    if (r.control_type === "Common" && r.inherited_from) return { ...base, action: "Skipped", reason: "Inherited from a common control provider; eMASS takes it from the provider's record." };
+    const status = emassImplStatus(r.impl_status);
+    const narrative = r.impl_statement.trim();
+    const na = status === "Not Applicable";
+    const problems: string[] = [];
+    const responsible = r.responsible_role.trim() || slcm?.responsible.trim() || "";
+    if (!responsible) problems.push("No responsible role, and no default responsible entities set.");
+    if (!narrative && !(na && r.tailoring_justification.trim())) problems.push("No implementation statement.");
+    const date = r.planned_date ?? (status !== "Planned" ? r.updated_at.slice(0, 10) : null);
+    if (!date) problems.push("Planned control has no planned completion date.");
+    if (!na && (!slcm || !slcm.criticality || !slcm.frequency || !slcm.method || !slcm.reporting || !slcm.tracking || !slcm.comments)) problems.push("Continuous monitoring (SLCM) defaults are not set.");
+    if (problems.length) return { ...base, action: "Blocked", reason: problems.join(" ") };
+    const body: Record<string, string | number> = {
+      acronym, responsibleEntities: clip(responsible, 2000), controlDesignation: r.control_type === "Common" ? "Common" : r.control_type === "Hybrid" ? "Hybrid" : "System-Specific",
+      estimatedCompletionDate: unixDate(date)!, implementationNarrative: clip(narrative || r.tailoring_justification.trim(), 2000), implementationStatus: status,
+    };
+    if (na) body.naJustification = clip(r.tailoring_justification.trim() || narrative, 2000);
+    else Object.assign(body, { slcmCriticality: clip(slcm!.criticality, 2000), slcmFrequency: slcm!.frequency, slcmMethod: slcm!.method, slcmReporting: clip(slcm!.reporting, 2000), slcmTracking: clip(slcm!.tracking, 2000), slcmComments: clip(slcm!.comments, 4000) });
+    const h = hash(body);
+    return { ...base, action: sent.get(r.control_id) === h ? "Unchanged" : "Send", body, hash: h };
+  });
+}

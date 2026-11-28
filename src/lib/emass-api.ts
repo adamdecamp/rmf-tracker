@@ -7,8 +7,8 @@ import { audit, type User } from "./auth";
 import { getSystem, type System } from "./systems";
 import { emassPoams, emassTestResults } from "./emass";
 import {
-  planPoams, planTests, responseItems, errorText, chunk, hash, milestoneBody,
-  type LocalPoam, type RemotePoam, type PoamAction, type TestPlanRow, type ApiItemResult,
+  planPoams, planTests, planControls, responseItems, errorText, chunk, hash, milestoneBody, SLCM_FIELDS,
+  type Slcm, type ControlIn, type ControlPlanRow, type LocalPoam, type RemotePoam, type PoamAction, type TestPlanRow, type ApiItemResult,
 } from "./emass-api-core";
 export * from "./emass-api-core";
 
@@ -248,5 +248,41 @@ export async function pushTests(systemId: number, u: User, assessmentId?: number
   }
   log(systemId, u, "Test results", { sent: rows.length, ok, failed: failures.length }, { assessment: assessmentId ?? "latest", failures, uid });
   audit(u, "Pushed test results to eMASS", { system: systemId, details: { eMASS_system: eid, sent: rows.length, ok, failed: failures.length } });
+  return { sent: rows.length, ok, failures };
+}
+
+/* ---------- control implementation plan ---------- */
+
+export const slcmFor = (systemId: number) => get<Slcm>(`SELECT ${SLCM_FIELDS.join(", ")} FROM emass_slcm WHERE system_id = ?`, systemId) ?? null;
+
+export function saveSlcm(systemId: number, v: Slcm) {
+  run(`INSERT INTO emass_slcm(system_id, ${SLCM_FIELDS.join(", ")}) VALUES (?, ${SLCM_FIELDS.map(() => "?").join(",")})
+       ON CONFLICT(system_id) DO UPDATE SET ${SLCM_FIELDS.map((k) => `${k} = excluded.${k}`).join(", ")}`, systemId, ...SLCM_FIELDS.map((k) => v[k]));
+}
+
+export function controlPlan(systemId: number): ControlPlanRow[] {
+  const rows = all<ControlIn>("SELECT sc.control_id, sc.included, sc.control_type, sc.inherited_from, sc.impl_status, sc.impl_statement, sc.responsible_role, sc.planned_date, sc.tailoring_justification, sc.updated_at FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ? ORDER BY c.family_id, c.sort_id", systemId);
+  const sent = new Map(all<{ control_id: string; hash: string }>("SELECT control_id, hash FROM emass_control_sent WHERE system_id = ?", systemId).map((r) => [r.control_id, r.hash]));
+  return planControls(rows, slcmFor(systemId), sent);
+}
+
+export async function pushControls(systemId: number, u: User) {
+  const uid = userUidFor(u);
+  const { eid } = linked(systemId);
+  const rows = controlPlan(systemId).filter((r) => r.action === "Send");
+  const failures: { item: string; error: string }[] = [];
+  let ok = 0;
+  for (const batch of chunk(rows)) {
+    let res: ApiItemResult[];
+    try { const r = await call("PUT", `/api/systems/${eid}/controls`, { body: batch.map((x) => x.body), uid }); res = responseItems(r.status, r.body); }
+    catch (e) { for (const x of batch) failures.push({ item: x.acronym, error: e instanceof Error ? e.message : String(e) }); continue; }
+    batch.forEach((x, i) => {
+      const r = res.find((y) => y.acronym === x.acronym) ?? res[i];
+      if (r?.success) { run("INSERT INTO emass_control_sent(system_id, control_id, hash) VALUES (?,?,?) ON CONFLICT(system_id, control_id) DO UPDATE SET hash = excluded.hash, sent_at = datetime('now')", systemId, x.control, x.hash!); ok++; }
+      else failures.push({ item: x.acronym, error: errorText(r?.errors) || "eMASS did not confirm the control." });
+    });
+  }
+  log(systemId, u, "Controls", { sent: rows.length, ok, failed: failures.length }, { failures, uid });
+  audit(u, "Pushed control implementation plan to eMASS", { system: systemId, details: { eMASS_system: eid, sent: rows.length, ok, failed: failures.length } });
   return { sent: rows.length, ok, failures };
 }

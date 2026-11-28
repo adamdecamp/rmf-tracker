@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
-import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, type PoamAction } from "@/lib/emass-api";
-import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests } from "@/app/actions";
+import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
+import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
-const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn" };
+const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn", Skipped: "" };
 
 export default async function Emass({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { u, sys, can } = await loadSystem(params);
@@ -29,6 +29,10 @@ export default async function Emass({ params, searchParams }: { params: Promise<
   const tcount = (a: string) => tests.filter((t) => t.action === a).length;
   const aps = apMapCount(sys.id);
   const log = emassLog(sys.id);
+  const ctl = controlPlan(sys.id);
+  const ccount = (a: string) => ctl.filter((c) => c.action === a).length;
+  const slcm = slcmFor(sys.id);
+  const showCtl = ctl.filter((c) => (sp.ctl === "all" ? true : c.action === "Send" || c.action === "Blocked"));
   const synced = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND emass_poam_id IS NOT NULL", sys.id)!.n;
 
   if (!ready) return (
@@ -98,6 +102,45 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               {!plan.length && <div className="empty">No POA&amp;M items.</div>}
             </>
           ) : !planErr && <div className="empty">Compare with eMASS to see what would be created or updated before anything is sent.</div>}
+        </div>
+      )}
+
+      {eid && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Implementation plan</h2>
+            <Link className="btn sm" href={sp.ctl === "all" ? back : `${back}?ctl=all`}>{sp.ctl === "all" ? "Show to send and blocked" : "Show all controls"}</Link>
+            {manage && ccount("Send") > 0 && <form action={pushEmassControls}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="pri sm">Send {ccount("Send")} control(s) to eMASS</button></form>}
+          </div>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>
+            Sends each selected control&apos;s implementation status, narrative, responsible entities, designation and estimated completion date. Statuses map as Implemented and Alternative Implementation → Implemented; Planned, Partially and Not Implemented → Planned; Not Applicable → Not Applicable (with its justification). eMASS requires continuous monitoring (SLCM) details for Planned and Implemented controls; the defaults below go with every control. Controls inherited from a common control provider are skipped: eMASS takes them from the provider&apos;s record. The control must already be in the system&apos;s eMASS baseline.
+          </p>
+          <p className="small" style={{ padding: "4px 16px 0" }}>{ccount("Send")} to send, {ccount("Unchanged")} unchanged, {ccount("Blocked")} blocked, {ccount("Skipped")} skipped.</p>
+          {manage && (
+            <form action={saveEmassSlcmDefaults} style={{ padding: "4px 16px 0" }}>
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              <details open={!slcm}>
+                <summary className="small"><b>Continuous monitoring (SLCM) defaults</b>{slcm ? "" : " (not set; required for Planned and Implemented controls)"}</summary>
+                <div className="grid g3" style={{ gap: 10, marginTop: 8 }}>
+                  <label className="f">Default responsible entities<input name="responsible" defaultValue={slcm?.responsible} maxLength={2000} placeholder="Used when a control has no responsible role" /></label>
+                  <label className="f">Criticality<input name="criticality" defaultValue={slcm?.criticality} maxLength={2000} placeholder="e.g. Moderate: supports mission availability" /></label>
+                  <label className="f">Frequency<select name="frequency" defaultValue={slcm?.frequency ?? ""}><option value="">Not set</option>{SLCM_FREQUENCIES.map((x) => <option key={x}>{x}</option>)}</select></label>
+                  <label className="f">Method<select name="method" defaultValue={slcm?.method ?? ""}><option value="">Not set</option>{SLCM_METHODS.map((x) => <option key={x}>{x}</option>)}</select></label>
+                  <label className="f">Reporting<input name="reporting" defaultValue={slcm?.reporting} maxLength={2000} placeholder="Who receives results, and how" /></label>
+                  <label className="f">Tracking<input name="tracking" defaultValue={slcm?.tracking} maxLength={2000} placeholder="Where results are tracked" /></label>
+                </div>
+                <label className="f">Comments<textarea name="comments" rows={2} defaultValue={slcm?.comments} maxLength={4000} placeholder="Refer to the system's ConMon strategy" /></label>
+                <button className="sm">Save defaults</button>
+              </details>
+            </form>
+          )}
+          <div className="tw" style={{ maxHeight: 380 }}><table>
+            <thead><tr><th>Control</th><th>Status</th><th>Action</th><th>Why</th></tr></thead>
+            <tbody>{showCtl.slice(0, 500).map((c) => (
+              <tr key={c.control}><td className="small"><Link href={`/systems/${sys.id}/controls/${c.control}`}>{c.acronym}</Link></td><td className="small">{c.body?.implementationStatus ?? ""}</td><td><Chip v={c.action} tone={ACTION_TONE[c.action]} /></td><td className="small mut" style={{ maxWidth: 520 }}>{c.reason ?? ""}</td></tr>
+            ))}</tbody>
+          </table></div>
+          {!showCtl.length && <div className="empty">{ctl.length ? "Nothing to send or fix." : "No controls selected yet."}</div>}
         </div>
       )}
 

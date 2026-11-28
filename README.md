@@ -138,12 +138,17 @@ Each system's **eMASS** tab sends POA&M items, milestones and control test resul
   - On existing items, changed fields are updated and new or changed milestones are added. The scheduled completion date is not changed, because eMASS locks it once the item exists; use an extension request in eMASS.
   - Risk Accepted items go without dates or milestones, with the AO's rationale as comments.
   - Nothing is deleted in eMASS. Unchanged items are not resent.
+- **Implementation plan.** For each selected control, the push sends the implementation status, narrative, responsible entities, designation and estimated completion date.
+  - Implemented and Alternative Implementation become Implemented; Planned, Partially and Not Implemented become Planned; Not Applicable is sent with its justification.
+  - The continuous monitoring (SLCM) details that eMASS requires for Planned and Implemented controls come from defaults set on the tab: criticality, frequency, method, reporting, tracking and comments.
+  - Controls inherited from a common control provider are skipped, because eMASS takes them from the provider record.
+  - Controls that are not ready are listed with the reason. Unchanged controls are not resent.
 - **Test results.**
   - eMASS records results against assessment procedures (APs), whose numbering is specific to each instance. The app maps CCIs to APs either by learning them from the system's existing eMASS test results, or from a CSV of the instance's control/AP export.
   - Each control's latest result, or one chosen assessment's results, is sent for every mapped CCI. Results already sent unchanged are skipped.
 - **History.** Each push is logged on the tab and in the audit history, with counts, failures and the user-uid used.
 - **Limits.**
-  - Control implementation narratives, hardware and software baselines, and artifacts are not pushed yet; use the exports for those.
+  - Hardware and software baselines and artifacts are not pushed yet; use the exports for those. SLCM details are per system, not per control.
   - This was tested against a mock of the v3.22 API, not a live eMASS instance. Instances differ in which optional POA&M fields they require; their responses are shown per item.
 
 ## Single sign-on (OpenID Connect)
