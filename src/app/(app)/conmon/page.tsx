@@ -47,7 +47,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
               <td className="small">{p ? (cs.length ? cs.slice(0, 3).map((c, i) => <div key={i} style={{ color: c.level === "red" ? "var(--bad)" : "var(--warn)" }}>{c.text}</div>) : <span className="mut">None</span>) : <span className="mut">No snapshot for this month</span>}{cs.length > 3 && <div className="mut">+{cs.length - 3} more</div>}</td>
               {COLS.map((c) => {
                 const t = p ? trend(prev, p, c.key) : null;
-                return <td key={c.key} className="num nowrap">{p ? p[c.key] : "—"}{t && (t.dir === "up" || t.dir === "down") && <span className="small" style={{ color: t.good ? "var(--ok)" : "var(--bad)" }}> {t.dir === "up" ? "▲" : "▼"}{Math.abs(t.delta)}</span>}</td>;
+                return <td key={c.key} className="num nowrap">{p?.[c.key] ?? "—"}{t && (t.dir === "up" || t.dir === "down") && <span className="small" style={{ color: t.good ? "var(--ok)" : "var(--bad)" }}> {t.dir === "up" ? "▲" : "▼"}{Math.abs(t.delta)}</span>}</td>;
               })}
             </tr>
           ))}</tbody>

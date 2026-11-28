@@ -7,6 +7,7 @@ export type Posture = {
   cat1: number; cat2: number; cat3: number; vulnOverdue: number;
   scanHosts: number; credentialedPct: number; staleHosts: number;
   reviewsOverdue: number;
+  openIncidents?: number; incidentReportsOverdue?: number; // added with incident tracking; absent in older snapshots
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -14,6 +15,7 @@ export type Activity = {
   milestonesDone: number; milestonesMissed: number;
   controlsAssessed: number; controlsOts: number;
   reviewsDone: number; changes: number; changesReauth: number;
+  incidentsDetected?: number; incidentsClosed?: number;
 };
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -60,12 +62,14 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   else if (authorized && p.atoDays != null && p.atoDays <= 180) amber(`Authorization expires in ${p.atoDays} days`);
   if (p.vulnOverdue) red(`${p.vulnOverdue} vulnerabilit${p.vulnOverdue === 1 ? "y" : "ies"} past remediation date`);
   if (p.cat1) red(`${p.cat1} CAT I vulnerability instance${p.cat1 === 1 ? "" : "s"} open`);
+  if (p.incidentReportsOverdue) red(`${p.incidentReportsOverdue} incident report${p.incidentReportsOverdue === 1 ? "" : "s"} overdue (IR-6)`);
   if (p.poamLate) red(`${p.poamLate} POA&M item${p.poamLate === 1 ? "" : "s"} past scheduled completion`);
   if (p.scanHosts === 0) red("No current vulnerability scan results");
   else if (p.staleHosts) amber(`${p.staleHosts} host${p.staleHosts === 1 ? "" : "s"} not scanned in 30 days`);
   if (p.scanHosts && p.credentialedPct < 90) amber(`Only ${p.credentialedPct}% of hosts scanned with credentials`);
   if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
   if (p.overdueAssessments) amber(`${p.overdueAssessments} control${p.overdueAssessments === 1 ? "" : "s"} overdue for reassessment`);
+  if (p.openIncidents) amber(`${p.openIncidents} incident${p.openIncidents === 1 ? "" : "s"} still being handled`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
   return out;
 }
@@ -76,6 +80,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "cat1", label: "CAT I vulnerability instances" }, { key: "cat2", label: "CAT II vulnerability instances" }, { key: "cat3", label: "CAT III vulnerability instances" }, { key: "vulnOverdue", label: "Vulnerabilities past remediation date" },
   { key: "scanHosts", label: "Hosts with current scan results" }, { key: "credentialedPct", label: "Hosts scanned with credentials (%)" }, { key: "staleHosts", label: "Hosts not scanned in 30 days" },
   { key: "reviewsOverdue", label: "Recurring tests and reviews overdue" },
+  { key: "openIncidents", label: "Incidents still being handled" }, { key: "incidentReportsOverdue", label: "Incident reports overdue" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
@@ -84,4 +89,5 @@ export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
   { key: "milestonesDone", label: "Milestones completed" }, { key: "milestonesMissed", label: "Milestones due this month and not completed" },
   { key: "controlsAssessed", label: "Control assessment results recorded" }, { key: "controlsOts", label: "of which Other Than Satisfied" },
   { key: "reviewsDone", label: "Recurring tests and reviews completed" }, { key: "changes", label: "Changes recorded" }, { key: "changesReauth", label: "Changes flagged for reauthorization" },
+  { key: "incidentsDetected", label: "Incidents and events detected" }, { key: "incidentsClosed", label: "Incidents closed" },
 ];

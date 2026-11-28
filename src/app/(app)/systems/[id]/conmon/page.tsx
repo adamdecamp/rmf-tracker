@@ -58,7 +58,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
               <tbody>{POSTURE_ROWS.map(({ key, label }) => {
                 const t = trend(prev, p, key);
                 return (
-                  <tr key={key}><td>{label}</td>{history.map((h, i) => <td key={i} className="num" style={i === history.length - 1 ? { fontWeight: 700 } : undefined}>{h ? String(h[key]) : "—"}</td>)}
+                  <tr key={key}><td>{label}</td>{history.map((h, i) => <td key={i} className="num" style={i === history.length - 1 ? { fontWeight: 700 } : undefined}>{h?.[key] ?? "—"}</td>)}
                     <td className="nowrap" style={{ color: t.good == null ? undefined : t.good ? "var(--ok)" : "var(--bad)" }}>{arrow(t.dir)} {t.dir === "up" || t.dir === "down" ? Math.abs(t.delta) : ""}</td></tr>
                 );
               })}</tbody>
@@ -66,7 +66,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
           </>
         )}
         <h3>Activity in {monthLabel(month)}</h3>
-        <table className="small"><tbody>{ACTIVITY_ROWS.map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key]}</b></td></tr>)}</tbody></table>
+        <table className="small"><tbody>{ACTIVITY_ROWS.map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
         <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link></p>
       </div>
       {canReport && (p || report) && (

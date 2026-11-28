@@ -5,6 +5,7 @@ import { systemStats } from "./systems";
 import { scanSummary } from "./scan";
 import { reviewSummary } from "./reviews";
 import { daysUntil } from "./rmf";
+import { incidentPicture } from "./incidents";
 import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
 export * from "./conmon-core";
 
@@ -14,7 +15,7 @@ export const ACK_ROLES = ["AO", "AODR"] as const;
 /** The system's security posture now (CA-7). */
 export function posture(systemId: number): Posture {
   const s = get<{ ato_status: string; ato_expiration: string | null }>("SELECT ato_status, ato_expiration FROM systems WHERE id = ?", systemId)!;
-  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId);
+  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId);
   const over180 = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing') AND julianday('now') - julianday(created_at) > 180", systemId)!.n;
   return {
     atoStatus: s.ato_status, atoDays: daysUntil(s.ato_expiration),
@@ -23,6 +24,7 @@ export function posture(systemId: number): Posture {
     cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
+    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports,
   };
 }
 
@@ -43,6 +45,8 @@ export function activity(systemId: number, month: string): Activity {
     reviewsDone: n("SELECT COUNT(*) AS n FROM review_events e JOIN recurring_reviews r ON r.id = e.review_id WHERE r.system_id = ? AND e.done_on >= ? AND e.done_on < ? AND e.outcome <> 'Not completed'", systemId, start, end),
     changes: n("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ? AND created_at < ?", systemId, start, end),
     changesReauth: n("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ? AND created_at < ? AND reauth_required = 1", systemId, start, end),
+    incidentsDetected: n("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ? AND detected_at < ?", systemId, start, end),
+    incidentsClosed: n("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND closed_at >= ? AND closed_at < ?", systemId, start, end),
   };
 }
 

@@ -8,6 +8,7 @@ import { SyslogSettings } from "@/components/SyslogSettings";
 import { SessionSettings } from "@/components/SessionSettings";
 import { BannerSettings } from "@/components/BannerSettings";
 import { SodSettings } from "@/components/SodSettings";
+import { IncidentSettings } from "@/components/IncidentSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -48,6 +49,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />
       <SodSettings back={back} />
+      <IncidentSettings back={back} />
 
       <ReminderSettings back={back} adminEmail={admin.email} />
 

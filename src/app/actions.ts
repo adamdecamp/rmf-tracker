@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
 import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
@@ -2413,5 +2414,49 @@ export async function acknowledgeConmonReport(fd: FormData) {
     if (!CONMON_MONTH_RE.test(month)) throw new Error("Choose a month.");
     acknowledgeConmon(u, id, month, s(fd, "ack_note"));
     return "Report acknowledged.";
+  });
+}
+
+/* ---------- Incidents (IR-4, IR-5, IR-6) ---------- */
+
+function incidentInput(fd: FormData): IncidentInput {
+  return {
+    title: s(fd, "title").slice(0, 200), category: n(fd, "category"), impact: s(fd, "impact"), pii: fd.get("pii") === "on",
+    detected_at: formTime(s(fd, "detected_at")), description: s(fd, "description").slice(0, 8000), affected: s(fd, "affected").slice(0, 4000), affected_controls: s(fd, "affected_controls").slice(0, 500),
+  };
+}
+
+export async function saveIncident(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), iid = n(fd, "incident_id");
+    if (!iid) return `/systems/${id}/incidents/${createIncident(u, id, incidentInput(fd))}`;
+    updateIncident(u, id, iid, { ...incidentInput(fd), root_cause: s(fd, "root_cause").slice(0, 8000), lessons: s(fd, "lessons").slice(0, 8000) });
+    return "Incident saved.";
+  });
+}
+
+export async function incidentAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), iid = n(fd, "incident_id"), op = s(fd, "op");
+    if (op === "stage") { setIncidentStage(u, id, iid, s(fd, "stage"), s(fd, "note")); return `Stage set to ${s(fd, "stage")}.`; }
+    if (op === "report") { recordIncidentReport(u, id, iid, formTime(s(fd, "reported_at")), s(fd, "report_to"), s(fd, "report_ref")); return "External report recorded."; }
+    if (op === "note") { addIncidentNote(u, id, iid, s(fd, "note")); return "Note added."; }
+    if (op === "poam") return `/systems/${id}/poam/${poamFromIncident(u, id, iid)}`;
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function saveIncidentHours(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const out: Record<number, number> = {};
+    for (const c of INCIDENT_CATEGORIES) {
+      const v = Number(fd.get(`h_${c.cat}`));
+      if (!(Number.isFinite(v) && v >= 0 && v <= 720)) throw new Error(`Hours for CAT ${c.cat} must be 0 to 720.`);
+      out[c.cat] = v;
+    }
+    setSetting("incident_report_hours", JSON.stringify(out));
+    audit(a, "Updated incident reporting deadlines", { details: out });
+    return "Incident reporting deadlines saved.";
   });
 }

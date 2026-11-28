@@ -229,6 +229,31 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS incidents (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  category INTEGER NOT NULL,                   -- DoD CAT 0-9
+  impact TEXT NOT NULL DEFAULT 'Moderate',     -- Low | Moderate | High
+  pii INTEGER NOT NULL DEFAULT 0,
+  stage TEXT NOT NULL DEFAULT 'Detected',      -- Detected | Analyzing | Contained | Eradicated | Recovered | Closed
+  detected_at TEXT NOT NULL,                   -- ISO, when the organization detected it
+  reported_at TEXT, report_to TEXT NOT NULL DEFAULT '', report_ref TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  affected TEXT NOT NULL DEFAULT '',           -- hosts, accounts, data
+  root_cause TEXT NOT NULL DEFAULT '', lessons TEXT NOT NULL DEFAULT '',
+  affected_controls TEXT NOT NULL DEFAULT '',
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  closed_by INTEGER, closed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS incident_events (
+  id INTEGER PRIMARY KEY,
+  incident_id INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id INTEGER, kind TEXT NOT NULL,         -- Stage | Note | Report | Update
+  text TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS conmon_snapshots (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
   month TEXT NOT NULL,                         -- YYYY-MM; refreshed during the month, so it holds the month-end posture
@@ -757,6 +782,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("22", 22);
   // v23: continuous monitoring reporting (CA-7): monthly snapshots and reports (tables are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("23", 23);
+  // v24: incident handling and reporting (IR-4, IR-5, IR-6) (tables are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("24", 24);
 }
 
 export function db(): DatabaseSync {

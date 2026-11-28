@@ -165,6 +165,22 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
+## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
+
+Each system has an **Incidents** tab.
+- **Recording:** each incident records a DoD category (CAT 0–9, CJCSM 6510.01B), its impact, whether PII may be involved, when it was detected (UTC), what happened, what was affected and the related controls.
+- **Reporting deadlines (IR-6):** each one runs from the detection time, and its status shows as **Due** (with time left), **Overdue**, **Reported on time** or **Reported late**.
+  - Recording the report captures when it was made, to whom (CSSP, CISA, component SOC) and the reference number.
+  - Default deadlines are 1 hour for incident categories (CAT 1, 2, 4, 7), in line with the federal 1-hour report to CISA, and 24 hours for reportable events (CAT 3, 5, 6, 8). No report is required for CAT 0 or 9.
+  - The defaults are not a mandate. Set them under **Settings & data → Incident reporting deadlines** to your CSSP's or component's requirements.
+  - A possible PII breach is always due within one hour (OMB M-17-12).
+- **Handling stages (IR-4):** Detected → Analyzing → Contained → Eradicated → Recovered → Closed, with notes.
+  - Only the ISSM can close an incident, and only once the root cause and lessons learned are recorded and any required report is in.
+  - A closed incident is read-only until reopened.
+- **POA&M link:** the lessons learned can become a POA&M item (source "Incident Response"), linked both ways.
+- **Timeline and audit (IR-5):** every detection, update, stage change, report and note is kept on the incident's timeline and in the audit log.
+- **ConMon:** the monthly report counts incidents still being handled, incident reports overdue (flagged "act now"), and incidents detected and closed in the month.
+
 **Continuous monitoring** in the sidebar shows every system for a chosen month:
 - report status: not submitted, submitted or acknowledged;
 - top concerns;
