@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in RMF Tracker does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include classified information, CUI, real system names, hostnames, IP addresses, scan results, checklists or credentials.** Reproduce with the demo data (`pnpm seed:dev`) or made-up data. Security problems go to the Security tab, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the exact error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a Rev. 5 system's Inventory tab
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Network mode
+      options: [Air-gapped, Connected]
+  - type: dropdown
+    id: signin
+    attributes:
+      label: Sign-in method
+      options: [Password, CAC/PIV, Single sign-on (OpenID Connect)]
+  - type: input
+    id: env
+    attributes:
+      label: Server OS, Node.js version and browser

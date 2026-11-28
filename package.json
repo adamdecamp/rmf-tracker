@@ -2,6 +2,8 @@
   "name": "rmf-tracker",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
+  "description": "NIST RMF (SP 800-37 / 800-53) tracker for DoD and federal systems; runs air-gapped or connected.",
   "packageManager": "pnpm@11.19.0",
   "engines": {
     "node": ">=22.13.0"

@@ -1,0 +1,28 @@
+RMF Tracker
+Copyright 2026 The RMF Tracker contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles reference data published by the United States
+Government. Works of the U.S. Government are not subject to copyright
+protection in the United States (17 U.S.C. 105).
+
+  data/oscal/
+    NIST SP 800-53 Rev. 5 (release 5.2.0) and Rev. 4 catalogs, SP 800-53A
+    assessment objectives, and SP 800-53B / Rev. 4 baseline profiles in OSCAL
+    format, from the National Institute of Standards and Technology,
+    https://github.com/usnistgov/oscal-content
+
+  data/cci/cci-map.json
+    Derived from the DISA Control Correlation Identifier (CCI) List
+    (U_CCI_List.xml), Defense Information Systems Agency,
+    https://public.cyber.mil/stigs/cci/
+
+  data/zt/zt-overlays.json
+    Derived from the DoD Zero Trust Overlays (v1.1, June 2024) and the DoD
+    Zero Trust Capabilities and Activities, DoD Chief Information Officer, and
+    the NSA Zero Trust Implementation Guidelines. Sources are listed in the
+    file's "sources" field.
+
+Inclusion of this data does not imply endorsement by NIST, DISA, NSA or the
+Department of Defense.

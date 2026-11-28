@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a feature or a change to how RMF Tracker supports the RMF.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not include classified information, CUI or details of real systems.**"
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: The task or requirement, who does it (ISSO, ISSM, SCA, AO, privacy officer...), and how you do it today.
+    validations:
+      required: true
+  - type: textarea
+    id: basis
+    attributes:
+      label: Governing guidance
+      description: The publication, instruction or template that defines the requirement, with section numbers (for example SP 800-37 Rev. 2 task M-2, DoDI 8510.01, an eMASS field).
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+  - type: dropdown
+    id: airgap
+    attributes:
+      label: Does it need network access?
+      options: ["No", "Yes: to an internal service", "Yes: to the internet"]

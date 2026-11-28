@@ -2,6 +2,8 @@
 
 A multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
 
+> **Not an official system.** RMF Tracker is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
+
 ## What it covers
 
 | RMF step | In the app |
@@ -22,7 +24,7 @@ Each system picks its revision when it is registered (it can change only while n
 
 ### Integrations
 
-**R.A.P.T.O.R.** (`../usertracking`). Import RAPTOR *Organization Status* snapshots (`.raptor-status.json`, plain or AES-256-GCM encrypted) on a system's **RAPTOR** tab. The app checks each file exactly as RAPTOR does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones), evaluates every user with RAPTOR's rule set, and maps the evidence to controls:
+**R.A.P.T.O.R.** (a separate personnel-readiness tracker; checked out next to this repository as `../usertracking` for its cross-check tests). Import RAPTOR *Organization Status* snapshots (`.raptor-status.json`, plain or AES-256-GCM encrypted) on a system's **RAPTOR** tab. The app checks each file exactly as RAPTOR does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones), evaluates every user with RAPTOR's rule set, and maps the evidence to controls:
 
 | Control | RAPTOR evidence |
 | --- | --- |
@@ -195,3 +197,11 @@ Certificates must chain to an imported root, be within their validity period, an
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).
 - Scan import reads `.nessus` v2 only, not Tenable.sc CSV reports. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
+
+## Contributing and security
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the rules for changes, and follow the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue. Never post classified information, CUI or real system data in issues or pull requests.
+
+## License
+
+Copyright 2026 The RMF Tracker contributors. Licensed under the [Apache License, Version 2.0](LICENSE). Bundled NIST, DISA and DoD reference data are U.S. Government works; see [NOTICE](NOTICE).
