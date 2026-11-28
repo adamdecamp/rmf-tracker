@@ -229,6 +229,18 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS poam_closures (
+  id INTEGER PRIMARY KEY,
+  poam_id INTEGER NOT NULL REFERENCES poam_items(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  to_status TEXT NOT NULL,                     -- Completed | Closed
+  justification TEXT NOT NULL,
+  requested_by INTEGER NOT NULL, requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+  status TEXT NOT NULL DEFAULT 'Pending',      -- Pending | Approved | Rejected | Withdrawn
+  decided_by INTEGER, decided_at TEXT, decision_note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS poam_closures_pending ON poam_closures(status, system_id);
+
 CREATE TABLE IF NOT EXISTS poam_milestones (
   id INTEGER PRIMARY KEY,
   poam_id INTEGER NOT NULL REFERENCES poam_items(id) ON DELETE CASCADE,
@@ -724,6 +736,8 @@ function migrate(db: DatabaseSync) {
   add("users", { last_login_ip: "TEXT", last_login_method: "TEXT", failed_since_success: "INTEGER NOT NULL DEFAULT 0", last_failed_at: "TEXT" });
   add("sessions", { login_notice: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("21", 21);
+  // v22: separation of duties (AC-5): POA&M closure validation (poam_closures is created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("22", 22);
 }
 
 export function db(): DatabaseSync {

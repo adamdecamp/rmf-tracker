@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
@@ -439,6 +440,7 @@ export async function decideWorkflow(fd: FormData) {
     const def = WORKFLOWS[w.kind];
     const role = stageRole(w as never)!;
     assertRole(u, w.system_id, [role], `act on the ${role} review stage`);
+    assertReviewSeparation(u, w.id);
     const action = s(fd, "decision");
     if (w.kind === "authorization" && role === "AO" && action === "approve") throw new Error("Use the authorization decision form to approve the package.");
     tx(() => {
@@ -691,12 +693,26 @@ export async function savePoam(fd: FormData) {
     const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
     const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", s(fd, "severity") || "Moderate", opt(fd, "likelihood"), opt(fd, "impact"), status, s(fd, "poc"), s(fd, "resources"), opt(fd, "scheduled_completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
     if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
+    // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
+    const before = pid ? get<{ status: string; severity: string }>("SELECT status, severity FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
+    const severity = s(fd, "severity") || "Moderate";
+    let closureRequested = false;
+    if (isClosed(status) && !isClosed(before?.status) && needsValidation(severity)) {
+      if (!s(fd, "closure_justification")) throw new Error(`Closing a ${severity} item needs validation by the ISSM or SCA: fill in the closure justification (what was fixed and the evidence).`);
+      vals[7] = before?.status ?? "Open";
+      closureRequested = true;
+    }
+    const savedStatus = vals[7] as string;
     let poam = pid;
     if (pid) {
       run(`UPDATE poam_items SET control_id = ?, weakness = ?, description = ?, source = ?, severity = ?, likelihood = ?, impact = ?, status = ?, poc = ?, resources = ?, scheduled_completion = ?, remediation_plan = ?, risk_acceptance = ?,
-           completed_at = CASE WHEN ? IN ('Completed','Closed') AND completed_at IS NULL THEN datetime('now') WHEN ? NOT IN ('Completed','Closed') THEN NULL ELSE completed_at END, updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, status, status, pid, id);
+           completed_at = CASE WHEN ? IN ('Completed','Closed') AND completed_at IS NULL THEN datetime('now') WHEN ? NOT IN ('Completed','Closed') THEN NULL ELSE completed_at END, updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, savedStatus, savedStatus, pid, id);
     } else poam = Number(run("INSERT INTO poam_items(control_id, weakness, description, source, severity, likelihood, impact, status, poc, resources, scheduled_completion, remediation_plan, risk_acceptance, system_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", ...vals, id).lastInsertRowid);
-    audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status, severity: s(fd, "severity") } });
+    audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status: savedStatus, severity } });
+    if (closureRequested) {
+      requestClosure(u, { id: poam, system_id: id, severity }, status, s(fd, "closure_justification"));
+      return pid ? `Saved. Closing this ${severity} item now waits for validation by the ISSM or SCA (separation of duties, AC-5).` : `/systems/${id}/poam/${poam}`;
+    }
     return pid ? "POA&M item saved." : `/systems/${id}/poam/${poam}`;
   });
 }
@@ -759,6 +775,7 @@ export async function recordDecision(fd: FormData) {
     if (!DECISIONS.includes(decision as never)) throw new Error("Choose a decision.");
     const w = activeWorkflow(id, "authorization");
     if (!w || stageRole(w) !== "AO") throw new Error("The authorization package must complete ISSM and SCA review before the AO decision (R-1).");
+    assertReviewSeparation(u, w.id);
     if (decision !== "DATO" && !opt(fd, "termination_date")) throw new Error("Set an authorization termination date.");
     if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
     tx(() => {
@@ -1172,11 +1189,11 @@ const CAT_DAYS_TEXT = "30/90/180 days for CAT I/II/III";
 export async function scanClosePoams(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "close POA&M items");
-    const items = all<{ id: number; weakness: string; description: string }>("SELECT id, weakness, description FROM poam_items WHERE system_id = ? AND source = ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE);
+    const items = all<{ id: number; weakness: string; description: string; severity: string }>("SELECT id, weakness, description, severity FROM poam_items WHERE system_id = ? AND source = ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE);
     const hosts = new Map(scanHosts(id).map((h) => [h.host_key, h]));
     const open = new Set(currentVulns(id).map((v) => `${v.host_key}|${v.plugin_id}`));
     const today = new Date().toISOString().slice(0, 10);
-    const closed: number[] = [], skipped: string[] = [];
+    const closed: number[] = [], skipped: string[] = [], requested: number[] = [];
     tx(() => {
       for (const it of items) {
         const pid = Number(it.weakness.match(PLUGIN_RE)?.[1]);
@@ -1185,13 +1202,18 @@ export async function scanClosePoams(fd: FormData) {
         if (listed.some((h) => open.has(`${h}|${pid}`))) continue;
         const missing = listed.filter((h) => !hosts.has(h));
         if (missing.length) { skipped.push(`#${it.id} (${missing.join(", ")} not in current scans)`); continue; }
-        run("UPDATE poam_items SET status = 'Completed', completed_at = datetime('now'), updated_at = datetime('now'), description = description || ? WHERE id = ?",
-          `\nVerified closed ${today}: plugin ${pid} not detected in the current scan of ${listed.join(", ")}.`, it.id);
+        const evidence = `Verified closed ${today}: plugin ${pid} not detected in the current scan of ${listed.join(", ")}.`;
+        if (needsValidation(it.severity)) {
+          // Separation of duties (AC-5): the rescan result becomes a closure request for the ISSM or SCA to validate.
+          if (!get("SELECT 1 AS x FROM poam_closures WHERE poam_id = ? AND status = 'Pending'", it.id)) { requestClosure(u, { id: it.id, system_id: id, severity: it.severity }, "Completed", evidence); requested.push(it.id); }
+          continue;
+        }
+        run("UPDATE poam_items SET status = 'Completed', completed_at = datetime('now'), updated_at = datetime('now'), description = description || ? WHERE id = ?", `\n${evidence}`, it.id);
         closed.push(it.id);
       }
     });
-    audit(u, "Closed POA&M items resolved by rescans", { system: id, details: { closed, skipped } });
-    return `${closed.length} POA&M item(s) marked Completed${skipped.length ? `; ${skipped.length} left open because a host has no current scan: ${skipped.slice(0, 5).join("; ")}` : ""}.`;
+    audit(u, "Closed POA&M items resolved by rescans", { system: id, details: { closed, requested, skipped } });
+    return `${closed.length} POA&M item(s) marked Completed${requested.length ? `; ${requested.length} item(s) sent to the ISSM or SCA for closure validation` : ""}${skipped.length ? `; ${skipped.length} left open because a host has no current scan: ${skipped.slice(0, 5).join("; ")}` : ""}.`;
   });
 }
 
@@ -2344,5 +2366,31 @@ export async function saveLoginBanner(fd: FormData) {
     const b = loginBanner();
     audit(a, "Updated sign-in banner", { details: { mode, banner: b.id, chars: b.text.length } });
     return `Sign-in banner saved (${mode === "dod" ? "DoD Notice and Consent Banner" : mode === "custom" ? "custom text" : "generic notice"}). Users agree to it at their next sign-in.`;
+  });
+}
+
+/* ---------- Separation of duties (AC-5) ---------- */
+
+export async function decidePoamClosure(fd: FormData) {
+  await handle(fd, (u) => {
+    const op = s(fd, "op");
+    if (op === "withdraw") { withdrawClosure(u, n(fd, "closure_id")); return "Closure request withdrawn."; }
+    if (op !== "approve" && op !== "reject") throw new Error("Choose validate or reject.");
+    decideClosure(u, n(fd, "closure_id"), op, s(fd, "decision_note"));
+    return op === "approve" ? "Closure validated: the item is closed." : "Closure rejected: the item stays open.";
+  });
+}
+
+export async function saveSodSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const scope = s(fd, "sod_poam_closure");
+    if (!(CLOSURE_SCOPES as readonly string[]).includes(scope)) throw new Error("Choose which closures need validation.");
+    const reviews = fd.get("sod_reviews") === "on";
+    const reason = s(fd, "sod_reason");
+    if ((!reviews || scope === "off") && reason.length < 10) throw new Error("Turning a separation-of-duties check off needs a reason (for the audit record), for example a one-person team with a documented compensating control.");
+    setSetting("sod_reviews", reviews ? "1" : "0"); setSetting("sod_poam_closure", scope);
+    audit(a, "Updated separation of duties settings", { details: { reviews, poam_closure: scope, reason: reason || undefined } });
+    return "Separation of duties settings saved.";
   });
 }

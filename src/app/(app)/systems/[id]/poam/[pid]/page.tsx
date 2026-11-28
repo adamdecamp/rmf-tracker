@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
-import { saveMilestone, uploadArtifact } from "@/app/actions";
+import { saveMilestone, uploadArtifact, decidePoamClosure } from "@/app/actions";
+import { requireUser } from "@/lib/auth";
+import { pendingClosure, closureHistory, needsValidation, closureDecisionProblem, isClosed, VALIDATOR_ROLES } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
@@ -16,14 +18,35 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
   const arts = all<{ id: number; title: string; uploaded_at: string }>("SELECT * FROM artifacts WHERE poam_id = ? ORDER BY id DESC", p.id);
   const edit = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
+  const me = await requireUser();
+  const pending = pendingClosure(p.id);
+  const history = closureHistory(p.id).filter((c) => c.status !== "Pending");
+  const validator = can([...VALIDATOR_ROLES]);
+  const blocked = pending ? closureDecisionProblem({ userId: me.id, requestedBy: pending.requested_by, hasValidatorRole: validator }) : null;
+  const validation = !isClosed(p.status) && !pending && needsValidation(p.severity) ? "validated by the ISSM or SCA, not you" : undefined;
   return (
     <>
       <Flash sp={sp} />
       <p className="small"><Link href={`/systems/${sys.id}/poam`}>← POA&amp;M</Link></p>
       <h2>#{p.id} {p.weakness} <Chip v={p.status} /> <Chip v={p.severity} /></h2>
+      {pending && (
+        <div className="card" style={{ borderColor: "var(--warn)" }}>
+          <h2>Closure waiting for validation (AC-5)</h2>
+          <p className="small"><b>{pending.requester}</b> asked on {fmtDate(pending.requested_at)} to mark this item <b>{pending.to_status}</b>:</p>
+          <p className="small" style={{ whiteSpace: "pre-wrap", borderLeft: "3px solid var(--line)", paddingLeft: 10 }}>{pending.justification}</p>
+          {!blocked ? (
+            <form action={decidePoamClosure}>
+              <Back to={back} /><Hidden name="closure_id" value={pending.id} />
+              <label className="f">Validation note (required to reject)<input name="decision_note" placeholder="What you checked, or what is missing" /></label>
+              <div className="actions"><button className="pri sm" name="op" value="approve">Validate and close</button><button className="sm danger" name="op" value="reject">Reject</button></div>
+            </form>
+          ) : <p className="small mut">{blocked}</p>}
+          {(pending.requested_by === me.id || can(["ISSM"])) && <form action={decidePoamClosure} style={{ marginTop: 6 }}><Back to={back} /><Hidden name="closure_id" value={pending.id} /><button className="sm" name="op" value="withdraw">Withdraw request</button></form>}
+        </div>
+      )}
       <p className="small mut">Opened {fmtDate(p.created_at)}{p.completed_at && ` · completed ${fmtDate(p.completed_at)}`}</p>
       <div className="grid g-21">
-        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
+        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
         <div>
           <div className="card">
             <h2>Milestones</h2>
@@ -42,6 +65,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
           <div className="card">
             <h2>Closure evidence</h2>
             {arts.map((a) => <div key={a.id} className="small"><a href={`/api/artifacts/${a.id}`}>{a.title}</a> <span className="mut">{fmtDate(a.uploaded_at)}</span></div>)}
+            {history.length > 0 && <div className="small" style={{ marginTop: 8 }}><b>Closure decisions</b>{history.map((c) => <div key={c.id}>{fmtDate(c.decided_at)}: {c.status} by {c.decider ?? "—"} (requested by {c.requester}){c.decision_note ? ` — ${c.decision_note}` : ""}</div>)}</div>}
             {edit && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
           </div>
         </div>

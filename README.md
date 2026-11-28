@@ -292,6 +292,13 @@ Certificates must chain to an imported root, be within their validity period, an
   - **Choices:** the standard DoD Notice and Consent Banner, a generic notice (the default), or your organization's own text.
   - **Consent:** every sign-in button reads "I agree".
   - **Record:** each sign-in's audit entry records a fingerprint of the banner text the user accepted. Banner changes are audited.
+- Separation of duties (AC-5), under **Settings & data → Separation of duties**. The checks apply to administrators too.
+  - **Reviews:** the person who submits a review cannot approve or return it. One person cannot approve two stages of the same review, even with both roles.
+  - **POA&M closures:** closing a High or Very High item (or every item, if chosen) needs validation by a second person, the system's ISSM or SCA, never the requester. Until then:
+    - the item stays open and the request waits in **Approvals**;
+    - rescans that find a weakness fixed create closure requests for these items instead of closing them.
+  - **Validating:** validators can close the item or reject the request with a reason. Every request and decision is audited.
+  - **Turning a check off** needs a recorded reason.
 - Previous sign-in notice (AC-9):
   - **After sign-in:** users see the time, address and method of their previous sign-in, plus the number and time of failed attempts since. With failed attempts the notice shows as a warning; the user can dismiss it.
   - **History:** the Account page shows the current sign-in and recent sign-in events, including failed attempts on the account.

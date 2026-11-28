@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { myQueue } from "@/lib/systems";
+import { closuresWaitingOn } from "@/lib/sod";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { Chip, fmtDate } from "@/components/ui";
 
 export default async function Approvals() {
   const u = await requireUser();
   const q = myQueue(u.id, !!u.is_admin);
+  const closures = closuresWaitingOn(u);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div></div>
@@ -26,7 +28,23 @@ export default async function Approvals() {
             );
           })}</tbody>
         </table>
-        {!q.length && <div className="empty">Nothing is waiting on you.</div>}
+        {!q.length && <div className="empty">No reviews are waiting on you.</div>}
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "10px 12px 0" }}>POA&amp;M closures to validate (AC-5)</h2>
+        <table>
+          <thead><tr><th>Item</th><th>System</th><th>Requested by</th><th>Requested</th><th></th></tr></thead>
+          <tbody>{closures.map((c) => (
+            <tr key={c.id}>
+              <td><b>#{c.poam_id}</b> {c.weakness} <Chip v={c.severity} /></td>
+              <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
+              <td>{c.requester}</td>
+              <td className="small">{fmtDate(c.requested_at)}</td>
+              <td><Link className="btn sm pri" href={`/systems/${c.system_id}/poam/${c.poam_id}`}>Validate</Link></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!closures.length && <div className="empty">No closures are waiting on you.</div>}
       </div>
     </>
   );

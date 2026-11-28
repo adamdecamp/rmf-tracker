@@ -5,7 +5,7 @@ import { Back, Hidden, Select } from "./ui";
 
 export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
 
-export function PoamForm({ sysId, p, back, control, canAccept }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean }) {
+export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean; validation?: string }) {
   return (
     <form action={savePoam}>
       <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}
@@ -27,6 +27,7 @@ export function PoamForm({ sysId, p, back, control, canAccept }: { sysId: number
         <label className="f">Scheduled completion<input type="date" name="scheduled_completion" defaultValue={p?.scheduled_completion ?? ""} /></label>
       </div>
       <label className="f">Remediation plan<textarea name="remediation_plan" defaultValue={p?.remediation_plan} /></label>
+      {validation && <label className="f">Closure justification (needed to close: {validation})<textarea name="closure_justification" placeholder="What was fixed, how it was verified, and the evidence (for example the rescan date or an uploaded artifact)" style={{ minHeight: 50 }} /></label>}
       {canAccept && <label className="f">Risk acceptance rationale (AO)<textarea name="risk_acceptance" defaultValue={p?.risk_acceptance} style={{ minHeight: 50 }} /></label>}
       <button className="pri">{p?.id ? "Save item" : "Create POA&M item"}</button>
     </form>
