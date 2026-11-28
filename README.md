@@ -147,6 +147,10 @@ Each system's **eMASS** tab sends POA&M items, milestones and control test resul
   - On existing items, changed fields are updated and new or changed milestones are added. The scheduled completion date is not changed, because eMASS locks it once the item exists; use an extension request in eMASS.
   - Risk Accepted items go without dates or milestones, with the AO's rationale as comments.
   - Nothing is deleted in eMASS. Unchanged items are not resent.
+- **Import from eMASS.** Brings an existing eMASS record in after a preview. Nothing changes until each part is confirmed, and nothing is changed in eMASS.
+  - **Profile:** acronym and description when they are empty here; C/I/A only when the system is not categorized here yet; the eMASS authorization, recorded as an imported decision in the authorization history.
+  - **Controls:** implementation status, narrative, responsible entities, designation and estimated completion date. Choose between filling only empty fields (the default) and replacing local values.
+  - **POA&M items:** imported with their milestones and linked to eMASS, so the next push shows them unchanged. Items carrying this system's External UID are linked to the existing local item instead of duplicated.
 - **Implementation plan.** For each selected control, the push sends the implementation status, narrative, responsible entities, designation and estimated completion date.
   - Implemented and Alternative Implementation become Implemented; Planned, Partially and Not Implemented become Planned; Not Applicable is sent with its justification.
   - The continuous monitoring (SLCM) details that eMASS requires for Planned and Implemented controls come from defaults set on the tab: criticality, frequency, method, reporting, tracking and comments.

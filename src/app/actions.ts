@@ -26,7 +26,7 @@ import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
-import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
+import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
@@ -2027,5 +2027,27 @@ export async function recordReview(fd: FormData) {
     });
     audit(u, "Recorded recurring review", { system: id, entity: "review", id: r.id, details: { title: r.title, done, outcome, artifact: art, poam: res.poam } });
     return withParam(`/systems/${id}/reviews`, "ok", `${r.title} recorded as ${outcome.toLowerCase()} on ${done}${res.poam ? `; POA&M item #${res.poam} opened` : ""}.`);
+  });
+}
+
+export async function importFromEmass(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "import from eMASS");
+    const what = s(fd, "what");
+    const back = `/systems/${id}/emass`;
+    if (what === "profile") {
+      const n2 = await importEmassProfile(id, u, fd.getAll("field").map(String));
+      return withParam(back, "ok", `${n2} system profile field(s) imported from eMASS.`);
+    }
+    if (what === "controls") {
+      const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+      const n2 = await importEmassControls(id, u, mode);
+      return withParam(back, "ok", `Control details imported for ${n2} control(s) (${mode === "fill" ? "empty fields only" : "eMASS values replaced local ones"}).`);
+    }
+    if (what === "poams") {
+      const r = await importEmassPoams(id, u);
+      return withParam(back, "ok", `${r.imported} POA&M item(s) imported with their milestones${r.linked ? `, ${r.linked} linked to items already here` : ""}. They are linked to eMASS, so later pushes update them.`);
+    }
+    throw new Error("Unknown import.");
   });
 }

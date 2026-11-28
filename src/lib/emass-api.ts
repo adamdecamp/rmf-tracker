@@ -10,7 +10,11 @@ import {
   planPoams, planTests, planControls, responseItems, errorText, chunk, hash, milestoneBody, SLCM_FIELDS,
   type Slcm, type ControlIn, type ControlPlanRow, type LocalPoam, type RemotePoam, type PoamAction, type TestPlanRow, type ApiItemResult,
 } from "./emass-api-core";
+import { profilePlan, controlImportPlan, poamImportPlan, decisionFromEmass, fromUnix, type RemoteSystem, type LocalSystem, type RemoteControl, type LocalControlRow, type RemotePoamFull } from "./emass-import-core";
+import { controlAcronym } from "./emass-core";
+import { bareId, withRev } from "./rev";
 export * from "./emass-api-core";
+export * from "./emass-import-core";
 
 /* ---------- connection ---------- */
 
@@ -285,4 +289,115 @@ export async function pushControls(systemId: number, u: User) {
   log(systemId, u, "Controls", { sent: rows.length, ok, failed: failures.length }, { failures, uid });
   audit(u, "Pushed control implementation plan to eMASS", { system: systemId, details: { eMASS_system: eid, sent: rows.length, ok, failed: failures.length } });
   return { sent: rows.length, ok, failures };
+}
+
+/* ---------- import from eMASS ---------- */
+
+async function fetchRemote(systemId: number) {
+  const { s, eid } = linked(systemId);
+  const sysRes = await call("GET", `/api/systems/${eid}`);
+  responseItems(sysRes.status, sysRes.body);
+  const remoteSys = ((sysRes.body as { data?: RemoteSystem }).data ?? { systemId: eid }) as RemoteSystem;
+  const local = all<LocalControlRow & { control_id: string }>("SELECT control_id, impl_status, impl_statement, responsible_role, control_type, inherited_from, planned_date FROM system_controls WHERE system_id = ? AND included = 1", systemId)
+    .map((c) => ({ ...c, control_id: bareId(c.control_id) }));
+  const controls: RemoteControl[] = [];
+  for (const batch of chunk(local.map((c) => controlAcronym(c.control_id)), 50)) {
+    const r = await call("GET", `/api/systems/${eid}/controls?acronyms=${encodeURIComponent(batch.join(","))}`);
+    controls.push(...(responseItems(r.status, r.body) as unknown as RemoteControl[]));
+  }
+  const pr = await call("GET", `/api/systems/${eid}/poams?systemOnly=true`);
+  const poams = responseItems(pr.status, pr.body) as unknown as RemotePoamFull[];
+  return { s, eid, remoteSys, local, controls, poams };
+}
+
+export async function importPreview(systemId: number, mode: "fill" | "overwrite") {
+  const { s, eid, remoteSys, local, controls, poams } = await fetchRemote(systemId);
+  const localPoamIds = all<{ id: number; emass_poam_id: number | null }>("SELECT id, emass_poam_id FROM poam_items WHERE system_id = ?", systemId);
+  return {
+    eid, remoteName: remoteSys.name ?? "",
+    profile: profilePlan(s as unknown as LocalSystem, remoteSys),
+    controls: controlImportPlan(local, controls, mode),
+    poams: poamImportPlan(localPoamIds, poams, tag(s)),
+  };
+}
+
+export async function importProfile(systemId: number, u: User, fields: string[]) {
+  const { s, eid, remoteSys } = await fetchRemote(systemId);
+  const plan = profilePlan(s as unknown as LocalSystem, remoteSys).filter((c) => fields.includes(c.field));
+  if (!plan.length) throw new Error("Nothing selected to import.");
+  tx(() => {
+    for (const c of plan) {
+      if (c.field === "acronym") run("UPDATE systems SET acronym = ? WHERE id = ? AND (acronym IS NULL OR acronym = '')", c.remote, systemId);
+      if (c.field === "description") run("UPDATE systems SET description = ? WHERE id = ? AND description = ''", c.remote, systemId);
+      if (c.field === "cia") {
+        const [cf, it, av] = c.remote.split(" / ");
+        run("UPDATE systems SET conf = ?, integ = ?, avail = ?, categorization_justification = CASE WHEN categorization_justification = '' THEN ? ELSE categorization_justification END WHERE id = ? AND conf IS NULL AND integ IS NULL AND avail IS NULL",
+          cf, it, av, `Imported from eMASS system ${eid} on ${new Date().toISOString().slice(0, 10)}.`, systemId);
+      }
+      if (c.field === "ato") {
+        const d = decisionFromEmass(String(remoteSys.authorizationStatus ?? ""))!;
+        const date = fromUnix(remoteSys.authorizationDate)!, term = fromUnix(remoteSys.authorizationTerminationDate);
+        run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by) VALUES (?,?,?,?,?,?,?,?)",
+          systemId, d, "Imported", date, d === "DATO" ? null : term, "", `Imported from eMASS system ${eid}: "${remoteSys.authorizationStatus}". The decision was made in eMASS; see the authorization package there.`, u.id);
+        run("UPDATE systems SET ato_status = ?, ato_date = ?, ato_expiration = ? WHERE id = ?", d === "DATO" ? "Denied" : d, date, d === "DATO" ? null : term, systemId);
+      }
+    }
+  });
+  log(systemId, u, "Import profile", { sent: plan.length, ok: plan.length, failed: 0 }, { fields: plan.map((c) => `${c.label}: ${c.remote}`) });
+  audit(u, "Imported system profile from eMASS", { system: systemId, details: { eMASS_system: eid, fields: plan.map((c) => c.field) } });
+  return plan.length;
+}
+
+const CTL_COLS: Record<string, string> = { impl_status: "impl_status", impl_statement: "impl_statement", responsible_role: "responsible_role", control_type: "control_type", planned_date: "planned_date" };
+
+export async function importControls(systemId: number, u: User, mode: "fill" | "overwrite") {
+  const { s, eid, local, controls } = await fetchRemote(systemId);
+  const plan = controlImportPlan(local, controls, mode).filter((c) => c.action === "Update");
+  if (!plan.length) throw new Error("No control details to import.");
+  tx(() => {
+    for (const c of plan) {
+      const keys = Object.keys(c.changes);
+      run(`UPDATE system_controls SET ${keys.map((k) => `${CTL_COLS[k]} = ?`).join(", ")}, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
+        ...keys.map((k) => { const v = c.changes[k as keyof typeof c.changes]![1]; return k === "planned_date" && !v ? null : v; }), systemId, withRev(s.control_rev, c.control));
+    }
+  });
+  log(systemId, u, "Import controls", { sent: plan.length, ok: plan.length, failed: 0 }, { mode, controls: plan.map((c) => c.acronym).slice(0, 500) });
+  audit(u, "Imported control details from eMASS", { system: systemId, details: { eMASS_system: eid, mode, controls: plan.length } });
+  return plan.length;
+}
+
+export async function importPoams(systemId: number, u: User) {
+  const { s, eid, poams } = await fetchRemote(systemId);
+  const localIds = all<{ id: number; emass_poam_id: number | null }>("SELECT id, emass_poam_id FROM poam_items WHERE system_id = ?", systemId);
+  const plan = poamImportPlan(localIds, poams, tag(s)).filter((p) => p.action !== "Linked");
+  if (!plan.length) throw new Error("Every eMASS POA&M item is already tracked here.");
+  const milestones = new Map<number, { milestoneId: number; description: string; scheduledCompletionDate: number }[]>();
+  for (const p of plan.filter((x) => x.action === "Import")) {
+    const r = await call("GET", `/api/systems/${eid}/poams/${p.remote.poamId}/milestones`);
+    milestones.set(p.remote.poamId, responseItems(r.status, r.body) as unknown as { milestoneId: number; description: string; scheduledCompletionDate: number }[]);
+  }
+  const created: number[] = [];
+  let linkedCount = 0;
+  tx(() => {
+    for (const p of plan) {
+      if (p.action === "Link") { run("UPDATE poam_items SET emass_poam_id = ?, emass_display_id = ? WHERE id = ? AND system_id = ?", p.remote.poamId, p.remote.displayPoamId ?? null, p.localId!, systemId); linkedCount++; continue; }
+      const d = p.draft!;
+      const id = Number(run(`INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, likelihood, impact, status, poc, resources, scheduled_completion, remediation_plan, risk_acceptance, completed_at, emass_poam_id, emass_display_id, emass_synced_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`,
+        systemId, d.control ? withRev(s.control_rev, d.control) : null, d.weakness, d.description, d.source, d.severity, d.likelihood, d.impact, d.status, d.poc, d.resources, d.scheduled_completion, d.remediation_plan, d.risk_acceptance, d.completed_at, p.remote.poamId, p.remote.displayPoamId ?? null).lastInsertRowid);
+      for (const m of milestones.get(p.remote.poamId) ?? []) {
+        const due = fromUnix(m.scheduledCompletionDate);
+        run("INSERT INTO poam_milestones(poam_id, description, due_date, emass_milestone_id, emass_hash) VALUES (?,?,?,?,?)", id, m.description, due, m.milestoneId, due ? hash(milestoneBody({ description: m.description, due_date: due, status: "Pending", completed_at: null })) : null);
+      }
+      created.push(id);
+    }
+  });
+  // Imported items match eMASS, so record their hashes: the next push shows them Unchanged rather than resending.
+  if (created.length) {
+    const planNow = planPoams(localPoams(s), poams as RemotePoam[], { org: getSetting("org_name") ?? "", tag: tag(s), systemId: eid });
+    for (const a of planNow) if (created.includes(a.item.id) && a.bodyHash) run("UPDATE poam_items SET emass_hash = ? WHERE id = ?", a.bodyHash, a.item.id);
+  }
+  log(systemId, u, "Import POA&M", { sent: plan.length, ok: created.length + linkedCount, failed: 0 }, { imported: created, linked: linkedCount });
+  audit(u, "Imported POA&M items from eMASS", { system: systemId, details: { eMASS_system: eid, imported: created.length, linked: linkedCount } });
+  return { imported: created.length, linked: linkedCount };
 }

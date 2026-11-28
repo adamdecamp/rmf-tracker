@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
-import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
-import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls } from "@/app/actions";
+import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, importPreview, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
+import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls, importFromEmass } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
 const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn", Skipped: "" };
@@ -22,6 +22,11 @@ export default async function Emass({ params, searchParams }: { params: Promise<
   let plan: PoamAction[] | null = null, planErr = "", remoteCount = 0;
   if (ready && eid && sp.check === "1") { try { const p = await poamPlan(sys.id); plan = p.plan; remoteCount = p.remote; } catch (e) { planErr = e instanceof Error ? e.message : String(e); } }
   const count = (a: string) => plan?.filter((x) => x.action === a).length ?? 0;
+  const imode = sp.import === "overwrite" ? "overwrite" : "fill";
+  let imp: Awaited<ReturnType<typeof importPreview>> | null = null, impErr = "";
+  if (ready && eid && manage && sp.import) { try { imp = await importPreview(sys.id, imode); } catch (e) { impErr = e instanceof Error ? e.message : String(e); } }
+  const icount = (a: string) => imp?.controls.filter((c) => c.action === a).length ?? 0;
+  const pcount = (a: string) => imp?.poams.filter((p) => p.action === a).length ?? 0;
 
   const assessments = all<{ id: number; name: string; status: string }>("SELECT id, name, status FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const aid = Number(sp.assessment) || undefined;
@@ -70,6 +75,69 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           </>
         )}
       </div>
+
+      {eid && manage && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Import from eMASS</h2>
+            <Link className="btn sm" href={`${back}?import=${imode}`}>{imp ? "Check again" : "Preview import"}</Link>
+          </div>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>Bring an existing eMASS record into RMF Tracker: profile fields that are empty here, control implementation details, and POA&amp;M items with their milestones. Nothing changes until you choose Import for each part, and nothing is changed in eMASS.</p>
+          {impErr && <p className="small" style={{ color: "var(--bad)", padding: "0 16px" }}>{impErr}</p>}
+          {imp && (
+            <div style={{ padding: "8px 16px 14px" }}>
+              <h3>System profile</h3>
+              {imp.profile.length ? (
+                <form action={importFromEmass}>
+                  <Back to={`${back}?import=${imode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="what" value="profile" />
+                  <table className="small"><thead><tr><th></th><th>Field</th><th>Here</th><th>eMASS</th></tr></thead><tbody>{imp.profile.map((c) => (
+                    <tr key={c.field}><td><input type="checkbox" name="field" value={c.field} defaultChecked /></td><td>{c.label}{c.note && <div className="mut">{c.note}</div>}</td><td>{c.local || <span className="mut">empty</span>}</td><td style={{ maxWidth: 380 }}>{c.remote.slice(0, 300)}</td></tr>
+                  ))}</tbody></table>
+                  <button className="sm">Import selected profile fields</button>
+                </form>
+              ) : <p className="small mut">Nothing to fill: the profile here is complete or matches eMASS.</p>}
+
+              <h3>Control implementation details</h3>
+              <div className="actions">
+                <span className="small">{icount("Update")} to update, {icount("Same")} already the same, {icount("Not selected here")} in eMASS but not selected here, {icount("Skipped")} skipped.</span>
+                <Link className="btn sm" href={`${back}?import=${imode === "fill" ? "overwrite" : "fill"}`}>{imode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link>
+              </div>
+              <p className="small mut">{imode === "fill" ? "Filling empty fields only: status (when still Planned), implementation statement, responsible role, designation and planned date are taken from eMASS only where nothing was entered here." : "Replacing: eMASS values overwrite what was entered here for every listed control."}</p>
+              {icount("Update") > 0 && (
+                <>
+                  <div className="tw" style={{ maxHeight: 300 }}><table className="small">
+                    <thead><tr><th>Control</th><th>Changes</th></tr></thead>
+                    <tbody>{imp.controls.filter((c) => c.action === "Update").slice(0, 300).map((c) => (
+                      <tr key={c.control}><td><Link href={`/systems/${sys.id}/controls/${c.control}`}>{c.acronym}</Link></td><td>{Object.entries(c.changes).map(([k, [from, to]]) => <div key={k}><b>{k.replace("impl_", "").replace("_", " ")}</b>: {from ? <s className="mut">{String(from).slice(0, 60)}</s> : <span className="mut">empty</span>} → {String(to).slice(0, 120)}</div>)}</td></tr>
+                    ))}</tbody>
+                  </table></div>
+                  <form action={importFromEmass} style={{ marginTop: 8 }}>
+                    <Back to={`${back}?import=${imode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="what" value="controls" /><Hidden name="mode" value={imode} />
+                    <button className={imode === "overwrite" ? "sm danger" : "sm"}>{imode === "fill" ? `Fill ${icount("Update")} control(s) from eMASS` : `Replace details on ${icount("Update")} control(s) with eMASS values`}</button>
+                  </form>
+                </>
+              )}
+
+              <h3>POA&amp;M items</h3>
+              <p className="small">{pcount("Import")} to import, {pcount("Link")} to link to items already here (matched by External UID), {pcount("Linked")} already linked.</p>
+              {pcount("Import") + pcount("Link") > 0 && (
+                <>
+                  <div className="tw" style={{ maxHeight: 300 }}><table className="small">
+                    <thead><tr><th>eMASS</th><th>Action</th><th>Weakness</th><th>Status</th><th>Severity</th><th>Scheduled</th></tr></thead>
+                    <tbody>{imp.poams.filter((p) => p.action !== "Linked").map((p) => (
+                      <tr key={p.remote.poamId}><td>#{p.remote.displayPoamId ?? p.remote.poamId}</td><td><Chip v={p.action} tone={p.action === "Import" ? "info" : "warn"} />{p.localId && <div className="mut">local #{p.localId}</div>}</td><td style={{ maxWidth: 380 }}>{p.draft?.weakness ?? ""}</td><td>{p.draft?.status ?? p.remote.status}</td><td>{p.draft?.severity ?? ""}</td><td>{p.draft?.scheduled_completion ?? ""}</td></tr>
+                    ))}</tbody>
+                  </table></div>
+                  <form action={importFromEmass} style={{ marginTop: 8 }}>
+                    <Back to={`${back}?import=${imode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="what" value="poams" />
+                    <button className="sm">Import {pcount("Import")} and link {pcount("Link")} POA&amp;M item(s)</button>
+                  </form>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {eid && (
         <div className="card tight">
