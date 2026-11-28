@@ -1,3 +1,4 @@
+import { riskOf } from "./risk-core.ts";
 // Reference data for NIST SP 800-37 Rev. 2 (RMF), FIPS 199 and SP 800-60.
 
 export const STEPS = [
@@ -115,19 +116,9 @@ export const WORKFLOWS: Record<string, { name: string; task: string; stages: Rol
   authorization: { name: "Authorization Package", task: "R-1", stages: ["ISSM", "SCA", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
 };
 
-// Risk matrix per SP 800-30 (simplified 5x5 to qualitative risk).
-const LV = ["Very Low", "Low", "Moderate", "High", "Very High"];
+// Risk matrix: NIST SP 800-30 Rev. 1 Table I-2 (shared with the risk register and eMASS exports).
 export function riskLevel(likelihood: string, impact: string): string {
-  const l = LV.indexOf(likelihood), i = LV.indexOf(impact);
-  if (l < 0 || i < 0) return "Moderate";
-  const m = [
-    [0, 0, 0, 1, 1],
-    [0, 1, 1, 1, 2],
-    [0, 1, 2, 2, 3],
-    [0, 1, 2, 3, 4],
-    [0, 1, 2, 3, 4],
-  ];
-  return LV[m[l][i]];
+  return riskOf(likelihood, impact) || "Moderate";
 }
 
 // Provisional impact levels from SP 800-60 Vol. II Rev. 1 (subset). Verify against the

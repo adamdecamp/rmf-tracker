@@ -10,6 +10,7 @@ import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
 import { reviews as recurringReviews, controlAcronymForSsp } from "@/lib/reviews";
 import { profile as cpProfile, functions as cpFunctions, tests as cpTests } from "@/lib/contingency";
+import { risksFor } from "@/lib/risks";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -22,6 +23,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const ics = interconnectPicture(sys.id);
   const rvs = recurringReviews(sys.id).filter((r) => r.active);
   const cp = cpProfile(sys.id), cpf = cpFunctions(sys.id), cpt = cpTests(sys.id).slice(0, 5);
+  const rks = risksFor(sys.id).filter((r) => r.status !== "Closed");
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -54,6 +56,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
       <h3>Recurring tests and reviews</h3>
       {rvs.length ? <table className="small"><thead><tr><th>Activity</th><th>Control</th><th>Frequency</th><th>Owner</th><th>Last done</th><th>Next due</th></tr></thead><tbody>{rvs.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.control_id ? controlAcronymForSsp(r.control_id) : ""}</td><td>Every {r.months} month(s)</td><td>{r.owner_role}</td><td>{r.last_done ?? "Not yet recorded"}</td><td>{r.state.due}</td></tr>)}</tbody></table> : <p className="small">None tracked.</p>}
+      <h3>Risk register (RA-3)</h3>
+      {rks.length ? <table className="small"><thead><tr><th>Risk</th><th>Inherent</th><th>Response</th><th>Residual</th><th>Accepted until</th></tr></thead><tbody>{rks.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.risk}</td><td>{r.response}</td><td>{r.residual ?? "—"}</td><td>{r.acceptance_expires ?? "—"}</td></tr>)}</tbody></table> : <p className="small">No open risks recorded.</p>}
       <h3>Contingency planning</h3>
       {cp || cpf.length ? (
         <>

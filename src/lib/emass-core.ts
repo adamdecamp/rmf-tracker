@@ -9,6 +9,7 @@
 //   compliance values Compliant / Non-Compliant / Not Applicable): eMASS REST API OpenAPI specification
 //   published in the MITRE emass_client project.
 // eMASS instances vary by component and version, so the workbook carries a Notes sheet saying so.
+import { riskOf } from "./risk-core.ts";
 import type { Cell, Sheet } from "./xlsx.ts";
 
 export type Branch = "navy" | "army" | "usmc";
@@ -47,15 +48,8 @@ export function emassStatus(s: string) {
 const RISK = ["Very Low", "Low", "Moderate", "High", "Very High"];
 const riskOr = (v: string | null | undefined) => (v && RISK.includes(v) ? v : "");
 
-/** NIST SP 800-30 Table I-2 style residual risk from likelihood and impact. */
-export function residualRisk(likelihood: string | null, impact: string | null) {
-  const l = RISK.indexOf(likelihood ?? ""), i = RISK.indexOf(impact ?? "");
-  if (l < 0 || i < 0) return "";
-  const m = [
-    [0, 0, 0, 1, 1], [0, 1, 1, 1, 1], [0, 1, 2, 2, 2], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4],
-  ];
-  return RISK[m[l][i]];
-}
+/** NIST SP 800-30 Table I-2 residual risk from likelihood and impact (shared with the risk register). */
+export const residualRisk = (likelihood: string | null, impact: string | null): string => riskOf(likelihood, impact);
 
 /** Security check IDs (STIG V-/SV- IDs, ACAS plugin IDs) named in a weakness. */
 export function securityChecks(p: Pick<PoamIn, "weakness" | "description">) {

@@ -177,6 +177,23 @@ Each system has a **Contingency** tab.
   - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
 - **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
 
+## Risk register (RA-3, PM-9, PM-28)
+
+Each system has a **Risks** tab, and **Organization → Open the full register** holds organization-wide risks (task P-3). The organization register is kept by administrators acting for the risk executive.
+- **Each risk records:**
+  - the threat source type (adversarial, accidental, structural or environmental, per SP 800-30 Table D-2), the threat event and the vulnerability;
+  - likelihood and impact, and the level of risk from NIST SP 800-30 Rev. 1 Table I-2;
+  - the response (accept, avoid, mitigate, share or transfer) and the plan;
+  - a residual rating once the response is in place;
+  - the owner, status and related controls.
+- **Heat maps:** inherent and residual 5×5 maps of open risks.
+- **Acceptance (PM-9):** a risk with response Accept is accepted by the system's AO or AODR, or by an administrator for organization risks. Acceptance needs a rationale and lasts at most a year. Acceptances flag as expiring 30 days ahead and as expired after.
+  - Changing an accepted risk's rating, response or residual voids the acceptance.
+- **Review (RA-3 d):** a risk is due for review yearly, and every 90 days when High or Very High; recording a review confirms the rating still holds.
+- **POA&M link:** mitigation can be tracked as a POA&M item (source "Risk Assessment"), linked to the risk.
+- **Reports:** the SSP lists open risks. The ConMon report flags expired acceptances as "act now", and open High or Very High risks and overdue reviews as "watch".
+- **One scoring table:** the eMASS export's residual risk level now uses the same table. It previously had two wrong cells: Low × Very High gave Low instead of Moderate, and Moderate × Very High gave Moderate instead of High.
+
 ## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
 
 Each system has a **Supply chain** tab.

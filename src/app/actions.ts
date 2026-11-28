@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
@@ -2557,5 +2558,33 @@ export async function saveProhibitedSources(fd: FormData) {
     setSetting("scrm_prohibited", JSON.stringify(list));
     audit(a, "Updated prohibited sources list", { details: { entries: list.map((p) => p.name) } });
     return `Prohibited sources saved (${list.length}).`;
+  });
+}
+
+/* ---------- Risk register (RA-3, PM-9, PM-28) ---------- */
+
+export async function saveRiskAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const systemId = n(fd, "system_id");
+    const rl = s(fd, "residual_likelihood") || null, ri = s(fd, "residual_impact") || null;
+    const r = await saveRisk(u, systemId, n(fd, "risk_id"), {
+      title: s(fd, "title").slice(0, 300), threat: s(fd, "threat").slice(0, 2000), threat_type: s(fd, "threat_type"), vulnerability: s(fd, "vulnerability").slice(0, 2000),
+      likelihood: s(fd, "likelihood"), impact: s(fd, "impact"), response: s(fd, "response"), response_plan: s(fd, "response_plan").slice(0, 4000), owner: s(fd, "owner").slice(0, 200),
+      status: s(fd, "status") || "Open", controls: s(fd, "controls").slice(0, 500), notes: s(fd, "notes").slice(0, 4000), residual_likelihood: rl, residual_impact: ri,
+    });
+    return r.voided ? "Risk saved. Its rating or response changed, so the earlier acceptance no longer applies: it must be accepted again." : "Risk saved.";
+  });
+}
+
+export async function riskOp(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = n(fd, "risk_id"), op = s(fd, "op");
+    const r = riskById(id);
+    if (!r) throw new Error("Risk not found.");
+    if (op === "accept") { await acceptRisk(u, id, s(fd, "rationale"), s(fd, "expires")); return "Risk accepted."; }
+    if (op === "review") { await reviewRisk(u, id); return "Review recorded."; }
+    if (op === "delete") { await deleteRiskRow(u, id); return "Risk deleted."; }
+    if (op === "poam") return `/systems/${r.system_id}/poam/${await riskPoam(u, revFor(r.system_id), id)}`;
+    throw new Error("Unknown action.");
   });
 }

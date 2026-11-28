@@ -419,7 +419,13 @@ CREATE TABLE IF NOT EXISTS risk_assessments (
   risk TEXT NOT NULL DEFAULT 'Moderate',
   response TEXT NOT NULL DEFAULT 'Mitigate',
   notes TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- v27 risk register (RA-3, PM-28): SP 800-30 threat source type, ownership, residual risk after response, AO acceptance
+  threat_type TEXT NOT NULL DEFAULT '', owner TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'Open',
+  response_plan TEXT NOT NULL DEFAULT '', controls TEXT NOT NULL DEFAULT '', poam_id INTEGER,
+  residual_likelihood TEXT, residual_impact TEXT, residual TEXT,
+  acceptance_rationale TEXT NOT NULL DEFAULT '', accepted_by INTEGER, accepted_at TEXT, acceptance_expires TEXT,
+  reviewed_at TEXT, created_by INTEGER, updated_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS change_requests (
@@ -849,6 +855,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("25", 25);
   // v26: supply chain risk management (SR family): SBOMs and suppliers (tables are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("26", 26);
+  // v27: risk register (RA-3, PM-28) on the existing risk_assessments table
+  add("risk_assessments", { threat_type: "TEXT NOT NULL DEFAULT ''", owner: "TEXT NOT NULL DEFAULT ''", status: "TEXT NOT NULL DEFAULT 'Open'", response_plan: "TEXT NOT NULL DEFAULT ''", controls: "TEXT NOT NULL DEFAULT ''", poam_id: "INTEGER", residual_likelihood: "TEXT", residual_impact: "TEXT", residual: "TEXT", acceptance_rationale: "TEXT NOT NULL DEFAULT ''", accepted_by: "INTEGER", accepted_at: "TEXT", acceptance_expires: "TEXT", reviewed_at: "TEXT", created_by: "INTEGER", updated_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("27", 27);
 }
 
 export function db(): DatabaseSync {

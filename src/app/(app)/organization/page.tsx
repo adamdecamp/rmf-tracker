@@ -57,7 +57,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
           {!ccps.length && <div className="empty">No common control providers. Register a system and mark it as a CCP.</div>}
         </div>
         <div className="card tight">
-          <h2>Organization risk register (P-3)</h2>
+          <h2>Organization risk register (P-3) <Link className="small" href="/organization/risks">Open the full register</Link></h2>
           <table><tbody>{risks.map((r) => (
             <tr key={r.id}><td>{r.title}<div className="small mut">{r.threat}</div></td><td><Chip v={r.risk} /></td><td className="small">{r.response}</td>
               <td>{admin && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger">Delete</button></form>}</td></tr>

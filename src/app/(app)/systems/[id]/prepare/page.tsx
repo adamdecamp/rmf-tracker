@@ -104,7 +104,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       </div>
 
       <div className="card tight">
-        <h2>System risk assessment (P-14)</h2>
+        <h2>System risk assessment (P-14) <Link className="small" href={`/systems/${sys.id}/risks`}>Open the full risk register</Link></h2>
         <table>
           <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th></th></tr></thead>
           <tbody>{risks.map((r) => (
