@@ -289,9 +289,26 @@ Certificates must chain to an imported root, be within their validity period, an
 - CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
 - Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; 8-hour sessions with hashed tokens in HTTP-only cookies; AC-8 banner at sign-in.
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
-- Every change, export, download and sign-in is written to the audit log.
+- Every change, export, download and sign-in is written to the audit log, which is hash-chained (see below).
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
+
+## Tamper-evident audit log (AU-9)
+
+Each audit entry stores a SHA-256 hash of its own fields and of the previous entry's hash. Editing, deleting or inserting an entry outside the app breaks the chain from that point.
+- **Starting point:** on upgrade, the existing entries are sealed into the chain as they stand. The chain can vouch for them only from that moment, and the page shows when that was.
+- **Checking it:** **Admin → Audit log → Verify chain** recomputes every hash and names the first entry that fails, with the reason. Each check is itself audited.
+- **Exports:** JSON and CSV exports include each entry's previous hash and hash. The JSON export also records the head hash and the verification result.
+- **Offline check:** an assessor can check an export or a copy of the database without the app. The database is opened read-only.
+
+```sh
+pnpm verify-audit audit_log_2026-11-28.json
+pnpm verify-audit data/runtime/rmf.db --head <hash recorded earlier>
+```
+
+A chain alone cannot show that entries were cut from the end. Record the head hash somewhere else from time to time, for example in an assessment record or a ticket. `--head` then confirms that hash is still in the chain.
+
+The chain proves tampering happened; it cannot prevent it. Someone with write access to the database could rebuild the whole chain, which is why the recorded head matters. Also send the log off the server (AU-4, AU-9(2)).
 
 ## IAVM compliance dates
 

@@ -2,6 +2,7 @@ import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { hashEntry, GENESIS, type AuditRow } from "./audit-chain-core";
 
 export const APP_ROOT = path.resolve(process.env.RMF_APP_ROOT ?? process.cwd());
 export const DATA_DIR = path.resolve(process.env.RMF_DATA_DIR ?? path.join(APP_ROOT, "data", "runtime"));
@@ -44,7 +45,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   action TEXT NOT NULL,
   entity TEXT,
   entity_id TEXT,
-  details TEXT
+  details TEXT,
+  prev_hash TEXT,
+  hash TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_system ON audit_log(system_id, at);
 
@@ -668,6 +671,19 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("15", 15);
   // v16: iavm_notices is created by SCHEMA
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("16", 16);
+  // v17: hash-chained audit log (AU-9). Entries written before this version are sealed into the chain now; the chain can only
+  // vouch for them from this moment, which is recorded in the audit_chain_start setting.
+  add("audit_log", { prev_hash: "TEXT", hash: "TEXT" });
+  if (!db.prepare("SELECT 1 AS x FROM settings WHERE key = 'audit_chain_start'").get()) {
+    const rows = db.prepare("SELECT id, at, user_id, username, system_id, action, entity, entity_id, details FROM audit_log WHERE hash IS NULL ORDER BY id").all() as unknown as AuditRow[];
+    const set = db.prepare("UPDATE audit_log SET prev_hash = ?, hash = ? WHERE id = ?");
+    let prev = (db.prepare("SELECT hash FROM audit_log WHERE hash IS NOT NULL ORDER BY id DESC LIMIT 1").get() as { hash: string } | undefined)?.hash ?? GENESIS;
+    db.exec("BEGIN");
+    for (const r of rows) { const h = hashEntry(prev, r); set.run(prev, h, r.id); prev = h; }
+    db.prepare("INSERT INTO settings(key, value) VALUES ('audit_chain_start', ?)").run(JSON.stringify({ at: new Date().toISOString(), sealed_existing: rows.length, first_id: rows[0]?.id ?? null }));
+    db.exec("COMMIT");
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("17", 17);
 }
 
 export function db(): DatabaseSync {
@@ -694,6 +710,7 @@ export function run(sql: string, ...params: Param[]) {
 }
 export function tx<T>(fn: () => T): T {
   const d = db();
+  if (d.isTransaction) return fn(); // nested: the outer transaction commits or rolls back
   d.exec("BEGIN IMMEDIATE");
   try {
     const r = fn();

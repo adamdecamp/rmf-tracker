@@ -2,7 +2,8 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { all, get, run } from "./db";
+import { all, get, run, tx } from "./db";
+import { hashEntry, GENESIS } from "./audit-chain-core";
 import type { RoleId } from "./rmf";
 
 const COOKIE = "rmf_session";
@@ -127,9 +128,15 @@ export function visibleSystemIds(u: User): number[] | "all" {
 }
 
 export function audit(u: User | null, action: string, opts: { system?: number | null; entity?: string; id?: string | number; details?: unknown } = {}) {
-  run(
-    "INSERT INTO audit_log(user_id, username, system_id, action, entity, entity_id, details) VALUES (?,?,?,?,?,?,?)",
-    u?.id ?? null, u?.username ?? "system", opts.system ?? null, action, opts.entity ?? null, opts.id == null ? null : String(opts.id),
-    opts.details == null ? null : JSON.stringify(opts.details),
-  );
+  // Hash-chained (AU-9): the entry's hash covers its fields and the previous entry's hash. One transaction, so the link is exact.
+  tx(() => {
+    const prev = get<{ hash: string | null }>("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1")?.hash ?? GENESIS;
+    const row = {
+      at: new Date().toISOString().slice(0, 19).replace("T", " "), user_id: u?.id ?? null, username: u?.username ?? "system", system_id: opts.system ?? null, action,
+      entity: opts.entity ?? null, entity_id: opts.id == null ? null : String(opts.id), details: opts.details == null ? null : JSON.stringify(opts.details),
+    };
+    const id = Number(run("INSERT INTO audit_log(at, user_id, username, system_id, action, entity, entity_id, details) VALUES (?,?,?,?,?,?,?,?)",
+      row.at, row.user_id, row.username, row.system_id, row.action, row.entity, row.entity_id, row.details).lastInsertRowid);
+    run("UPDATE audit_log SET prev_hash = ?, hash = ? WHERE id = ?", prev, hashEntry(prev, { id, ...row }), id);
+  });
 }

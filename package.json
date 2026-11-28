@@ -19,7 +19,8 @@
     "seed:dev": "node --no-warnings scripts/seed-dev.mjs",
     "dev:tls": "node scripts/tls-front.mjs --dev",
     "pki:test": "node tests/pki/make-test-pki.mjs data/runtime/test-pki",
-    "restore": "node --experimental-strip-types --no-warnings scripts/restore-backup.mjs"
+    "restore": "node --experimental-strip-types --no-warnings scripts/restore-backup.mjs",
+    "verify-audit": "node --experimental-strip-types --no-warnings scripts/verify-audit.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
