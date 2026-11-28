@@ -6,6 +6,7 @@ import { all, get, run, tx } from "./db";
 import { hashEntry, GENESIS } from "./audit-chain-core";
 import { clampPolicy, sessionState, shouldTouch, type Policy, type SessionState } from "./session-core";
 import type { RoleId } from "./rmf";
+import { bannerText, bannerId, loginNotice, type Notice } from "./login-notice-core";
 
 const COOKIE = "rmf_session";
 const LOCK_AFTER = 5;
@@ -39,16 +40,48 @@ export function sessionPolicy(): Policy {
   return clampPolicy(g("session_idle_minutes"), g("session_max_hours"));
 }
 
-export async function createSession(userId: number) {
+/** The system use notification shown at sign-in (AC-8), chosen by administrators. */
+export function loginBanner() {
+  const g = (k: string) => get<{ value: string }>("SELECT value FROM settings WHERE key = ?", k)?.value;
+  const text = bannerText(g("login_banner_mode"), g("login_banner_text"));
+  return { text, id: bannerId(text), mode: g("login_banner_mode") ?? "generic" };
+}
+
+export type LoginMethod = "password" | "CAC/PIV" | "single sign-on";
+
+/**
+ * Start a session after a successful sign-in. Records the sign-in (time, address, method) and builds the previous logon
+ * notice (AC-9) from what was recorded last time, shown once in this session. Returns the banner the user agreed to (AC-8),
+ * for the caller's sign-in audit entry.
+ */
+export async function createSession(userId: number, method: LoginMethod = "password") {
   const token = crypto.randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + sessionPolicy().maxHours * 3600_000);
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
-  run("INSERT INTO sessions(token_hash, user_id, expires_at, last_seen_at, user_agent, ip) VALUES (?,?,?,?,?,?)",
-    tokenHash(token), userId, expires.toISOString(), new Date().toISOString(), (h.get("user-agent") ?? "").slice(0, 200) || null, ip ? ip.slice(0, 64) : null);
+  const ipRaw = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || null;
+  const ip = ipRaw ? ipRaw.slice(0, 64) : null;
+  const prev = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null; failed_since_success: number; last_failed_at: string | null }>(
+    "SELECT last_login_at, last_login_ip, last_login_method, failed_since_success, last_failed_at FROM users WHERE id = ?", userId);
+  const notice = loginNotice({ prevAt: prev?.last_login_at ?? null, prevIp: prev?.last_login_ip ?? null, prevMethod: prev?.last_login_method ?? null, failed: prev?.failed_since_success ?? 0, lastFailedAt: prev?.last_failed_at ?? null });
+  run("UPDATE users SET last_login_at = datetime('now'), last_login_ip = ?, last_login_method = ?, failed_since_success = 0, failed_logins = 0, locked_until = NULL WHERE id = ?", ip, method, userId);
+  run("INSERT INTO sessions(token_hash, user_id, expires_at, last_seen_at, user_agent, ip, login_notice) VALUES (?,?,?,?,?,?,?)",
+    tokenHash(token), userId, expires.toISOString(), new Date().toISOString(), (h.get("user-agent") ?? "").slice(0, 200) || null, ip, JSON.stringify(notice));
   // Purge ended sessions: past their limit, or idle longer than the lock time (they can no longer be used anyway).
   run("DELETE FROM sessions WHERE expires_at < ? OR last_seen_at < ?", new Date().toISOString(), new Date(Date.now() - sessionPolicy().idleMinutes * 60_000).toISOString());
   (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.RMF_SECURE_COOKIES === "1", path: "/", expires });
+  return { banner: loginBanner().id, notice };
+}
+
+/** The previous logon notice for this session, until the user dismisses it. */
+export async function sessionNotice(): Promise<Notice | null> {
+  const t = (await cookies()).get(COOKIE)?.value;
+  if (!t) return null;
+  const v = get<{ login_notice: string | null }>("SELECT login_notice FROM sessions WHERE token_hash = ?", tokenHash(t))?.login_notice;
+  try { return v ? (JSON.parse(v) as Notice) : null; } catch { return null; }
+}
+export async function dismissSessionNotice() {
+  const t = (await cookies()).get(COOKIE)?.value;
+  if (t) run("UPDATE sessions SET login_notice = NULL WHERE token_hash = ?", tokenHash(t));
 }
 
 export async function destroySession() {
@@ -123,13 +156,15 @@ export function login(username: string, password: string): { user?: User; error?
     return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
   if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
     return { error: "This system requires single sign-on. Use the sign-on button above." };
-  if (u.locked_until && u.locked_until > new Date().toISOString()) return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` };
+  // Failed attempts are counted for the next sign-in's notice (AC-9), including attempts while locked.
+  const failed = () => run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), u.id);
+  if (u.locked_until && u.locked_until > new Date().toISOString()) { failed(); return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` }; }
   if (!verifyPassword(password, u.password_hash)) {
     const n = u.failed_logins + 1;
     run("UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?", n >= LOCK_AFTER ? 0 : n, n >= LOCK_AFTER ? new Date(Date.now() + LOCK_MINUTES * 60000).toISOString() : null, u.id);
+    failed();
     return { error: generic };
   }
-  run("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = datetime('now') WHERE id = ?", u.id);
   return { user: u };
 }
 

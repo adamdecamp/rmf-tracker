@@ -3,6 +3,7 @@ import { loginAction, certLoginAction } from "@/app/actions";
 import { get, getSetting } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Flash } from "@/components/ui";
+import { loginBanner } from "@/lib/auth";
 import { oidcConfig, oidcReady } from "@/lib/oidc";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
       <div className="card">
         <h1>RMF Tracker</h1>
         <p className="mut">{getSetting("org_name")}</p>
-        <div className="legal">
-          You are accessing an information system that may contain security-sensitive information. Use is limited to authorized users and is subject to monitoring and audit. Unauthorized use may result in disciplinary action and civil or criminal penalties. (AC-8)
-        </div>
+        <div className="legal" role="note" aria-label="System use notification" style={{ whiteSpace: "pre-wrap", maxHeight: 260, overflowY: "auto" }}>{loginBanner().text}</div>
         <Flash sp={sp} />
         {sso && <a className="btn pri" href="/api/auth/oidc/login" style={{ display: "block", textAlign: "center", marginBottom: 14 }}>I agree — {sso.label}</a>}
         {certOn && (

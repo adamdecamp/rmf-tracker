@@ -1,8 +1,8 @@
-import { requireUser } from "@/lib/auth";
+import { requireUser, sessionNotice } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { ensureReady, myQueue } from "@/lib/systems";
-import { logoutAction } from "@/app/actions";
+import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
 import { IdleWatcher } from "@/components/IdleWatcher";
 
@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const queue = myQueue(u.id, !!u.is_admin).length;
   const mode = networkMode();
   const banner = getSetting("classification_banner");
+  const notice = await sessionNotice();
   return (
     <>
       {banner && <div className="banner">{banner}</div>}
@@ -49,7 +50,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           </div>
         </aside>
-        <main>{children}</main>
+        <main>
+          {notice && (
+            <div className={`flash ${notice.warn ? "err" : "ok"}`} role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+              <span><b>{notice.first ? "Welcome." : "Welcome back."}</b> {notice.text}</span>
+              <form action={dismissLoginNotice}><button className="sm">Dismiss</button></form>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
       <IdleWatcher />
     </>

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import {
-  audit, assertRole, canView, createSession, userForCert, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
 import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
@@ -97,7 +98,7 @@ export async function setupAction(fd: FormData) {
   setSetting("org_name", s(fd, "org_name") || "Organization");
   const u = get<User>("SELECT * FROM users WHERE id = ?", Number(r.lastInsertRowid))!;
   audit(u, "Initial setup", { details: { network_mode: mode } });
-  await createSession(u.id);
+  await createSession(u.id, "password");
   redirect("/");
 }
 
@@ -107,8 +108,8 @@ export async function loginAction(fd: FormData) {
     audit(null, "Login failed", { details: { username: s(fd, "username").slice(0, 64) } });
     redirect("/login?err=" + encodeURIComponent(r.error!));
   }
-  await createSession(r.user.id);
-  audit(r.user, "Login");
+  await createSession(r.user.id, "password");
+  audit(r.user, "Login", { details: { banner: loginBanner().id } });
   redirect("/");
 }
 
@@ -916,9 +917,9 @@ export async function certLoginAction() {
       dest = "/login?err=" + encodeURIComponent(`No account is linked to ${p.id.cn}${p.id.edipi ? ` (DoD ID ${p.id.edipi})` : ""}. Ask an administrator to create your account with this DoD ID or UPN.`);
     } else if (!u.active) dest = "/login?err=" + encodeURIComponent("This account is disabled.");
     else {
-      run("UPDATE users SET last_login_at = datetime('now'), failed_logins = 0, locked_until = NULL, cert_subject = ?, cert_fingerprint = ? WHERE id = ?", p.id.subject, p.id.fingerprint, u.id);
-      await createSession(u.id);
-      audit(u, "Login (CAC/PIV)", { details: { subject: p.id.subject, issuer: p.id.issuer, serial: p.id.serial } });
+      run("UPDATE users SET cert_subject = ?, cert_fingerprint = ? WHERE id = ?", p.id.subject, p.id.fingerprint, u.id);
+      await createSession(u.id, "CAC/PIV");
+      audit(u, "Login (CAC/PIV)", { details: { subject: p.id.subject, issuer: p.id.issuer, serial: p.id.serial, banner: loginBanner().id } });
     }
   }
   redirect(dest);
@@ -2320,5 +2321,28 @@ export async function endSessions(fd: FormData) {
     run("DELETE FROM sessions WHERE rowid = ?", n(fd, "session"));
     audit(a, "Ended a session", { entity: "user", id: row.username });
     return `Ended a session for ${row.username}.`;
+  });
+}
+
+/* ---------- Sign-in notices (AC-8, AC-9) ---------- */
+
+export async function dismissLoginNotice() {
+  await dismissSessionNotice();
+  revalidatePath("/", "layout");
+}
+
+export async function saveLoginBanner(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const mode = s(fd, "login_banner_mode");
+    if (!(LOGIN_BANNER_MODES as readonly string[]).includes(mode)) throw new Error("Choose a banner.");
+    const text = String(fd.get("login_banner_text") ?? "").replace(/\r\n/g, "\n").trim();
+    if (mode === "custom" && text.length < 20) throw new Error("Enter the custom banner text (at least 20 characters).");
+    if (text.length > LOGIN_BANNER_MAX) throw new Error(`The banner is limited to ${LOGIN_BANNER_MAX} characters.`);
+    setSetting("login_banner_mode", mode);
+    if (mode === "custom") setSetting("login_banner_text", text);
+    const b = loginBanner();
+    audit(a, "Updated sign-in banner", { details: { mode, banner: b.id, chars: b.text.length } });
+    return `Sign-in banner saved (${mode === "dod" ? "DoD Notice and Consent Banner" : mode === "custom" ? "custom text" : "generic notice"}). Users agree to it at their next sign-in.`;
   });
 }

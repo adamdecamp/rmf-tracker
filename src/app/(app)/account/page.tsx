@@ -13,6 +13,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const me = get<{ email: string | null; email_reminders: number; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; cert_bound_at: string | null }>("SELECT email, email_reminders, cert_edipi, cert_upn, cert_subject, cert_bound_at FROM users WHERE id = ?", u.id)!;
   const certOn = pkiConfig().enabled && transport() !== "none";
   const p = certOn ? await presentedCert() : null;
+  const signIns = all<{ at: string; action: string; details: string | null }>(
+    `SELECT at, action, details FROM audit_log
+     WHERE (user_id = ? AND (action LIKE 'Login%' OR action LIKE 'Session%' OR action = 'Logout'))
+        OR (user_id IS NULL AND action = 'Login failed' AND json_extract(details, '$.username') = ? COLLATE NOCASE)
+     ORDER BY id DESC LIMIT 15`, u.id, u.username);
+  const last = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
   const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
   return (
     <>
@@ -37,6 +43,13 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <label className="chk"><input type="checkbox" name="email_reminders" defaultChecked={!!me.email_reminders} /> Email me reminders</label>
           <button className="pri">Save</button>
         </form>
+        <div className="card">
+          <h2>Sign-in activity (AC-9)</h2>
+          <p className="small">This sign-in: {last?.last_login_at ? <>{last.last_login_at.slice(0, 16)} UTC{last.last_login_ip ? ` from ${last.last_login_ip}` : ""}{last.last_login_method ? ` (${last.last_login_method})` : ""}</> : "—"}. Report anything you do not recognize to your ISSO.</p>
+          <table className="small"><thead><tr><th>When (UTC)</th><th>Event</th></tr></thead>
+            <tbody>{signIns.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 16)}</td><td>{e.action === "Login failed" ? <b style={{ color: "var(--bad)" }}>Failed sign-in attempt</b> : e.action}</td></tr>)}</tbody></table>
+          {!signIns.length && <p className="small mut">No sign-in events recorded yet.</p>}
+        </div>
         <form action={changePassword} className="card">
           <Back to="/account" />
           <h2>Change password</h2>

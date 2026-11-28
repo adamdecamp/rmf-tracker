@@ -287,7 +287,14 @@ Certificates must chain to an imported root, be within their validity period, an
 ## Security notes
 
 - CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
-- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies; AC-8 banner at sign-in.
+- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies.
+- Sign-in banner (AC-8), set under **Settings & data → Sign-in banner**:
+  - **Choices:** the standard DoD Notice and Consent Banner, a generic notice (the default), or your organization's own text.
+  - **Consent:** every sign-in button reads "I agree".
+  - **Record:** each sign-in's audit entry records a fingerprint of the banner text the user accepted. Banner changes are audited.
+- Previous sign-in notice (AC-9):
+  - **After sign-in:** users see the time, address and method of their previous sign-in, plus the number and time of failed attempts since. With failed attempts the notice shows as a warning; the user can dismiss it.
+  - **History:** the Account page shows the current sign-in and recent sign-in events, including failed attempts on the account.
 - Session lock and termination (AC-11, AC-12), under **Settings & data → Sessions**:
   - **Idle lock:** sessions lock after a set idle time (default 15 minutes, 2–60 allowed). The browser warns two minutes before with a countdown and a **Stay signed in** button.
   - **Locking:** when the session locks, the page is hidden and the user must sign in again. **Lock now** ends the session at once.

@@ -26,7 +26,11 @@ CREATE TABLE IF NOT EXISTS users (
   locked_until TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   last_login_at TEXT,
-  email_reminders INTEGER NOT NULL DEFAULT 1
+  email_reminders INTEGER NOT NULL DEFAULT 1,
+  last_login_ip TEXT,
+  last_login_method TEXT,
+  failed_since_success INTEGER NOT NULL DEFAULT 0,
+  last_failed_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -36,7 +40,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at TEXT NOT NULL,
   last_seen_at TEXT,
   user_agent TEXT,
-  ip TEXT
+  ip TEXT,
+  login_notice TEXT
 );
 
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -715,6 +720,10 @@ function migrate(db: DatabaseSync) {
   // Sessions open at upgrade start their idle period now, rather than all locking at once.
   db.prepare("UPDATE sessions SET last_seen_at = ? WHERE last_seen_at IS NULL").run(new Date().toISOString());
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("20", 20);
+  // v21: previous logon notification (AC-9)
+  add("users", { last_login_ip: "TEXT", last_login_method: "TEXT", failed_since_success: "INTEGER NOT NULL DEFAULT 0", last_failed_at: "TEXT" });
+  add("sessions", { login_notice: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("21", 21);
 }
 
 export function db(): DatabaseSync {

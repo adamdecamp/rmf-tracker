@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run, tx, getSetting } from "./db";
 import { SYSTEM_ROLES } from "./rmf";
 import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, type Desired } from "./group-map-core";
-import { audit, hashPassword, type User } from "./auth";
+import { audit, hashPassword, loginBanner, type User } from "./auth";
 import {
   checkDiscovery, authorizationUrl, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
   MATCH_FIELDS, type Discovery, type Jwk, type Claims, type MatchField,
@@ -156,11 +156,10 @@ export async function finishLogin(q: URLSearchParams): Promise<User> {
   }
   const { user, created, linked } = accountFor(claims);
   if (!user.active) throw new Error("This account is disabled.");
-  run("UPDATE users SET last_login_at = datetime('now'), failed_logins = 0, locked_until = NULL WHERE id = ?", user.id);
   if (created) audit(user, "Account created from single sign-on", { details: { iss: claims.iss, sub: claims.sub, username: user.username } });
   if (desired && !overage) applyGroupAccess(user, desired);
   else if (desired && overage) audit(user, "SSO group sync skipped", { details: { reason: "The IdP sent a group overage reference instead of the group list; roles were left as they were." } });
-  audit(user, "Login (SSO)", { details: { iss: claims.iss, sub: claims.sub, linked: linked || undefined, acr: claims.acr, amr: claims.amr } });
+  audit(user, "Login (SSO)", { details: { iss: claims.iss, sub: claims.sub, linked: linked || undefined, acr: claims.acr, amr: claims.amr, banner: loginBanner().id } });
   return user;
 }
 
