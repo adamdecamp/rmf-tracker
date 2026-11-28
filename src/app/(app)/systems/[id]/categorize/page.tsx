@@ -45,7 +45,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
           <div className="card tight">
             <h2>Information types (P-12, SP 800-60)</h2>
             <table>
-              <thead><tr><th>Information type</th><th>C</th><th>I</th><th>A</th><th>Adjustment rationale</th><th></th></tr></thead>
+              <thead><tr><th>Information type</th><th>C</th><th>I</th><th>A</th><th>Adjustment rationale</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{mine.map((m) => (
                 <tr key={m.id}>
                   <td><span className="mono">{m.code}</span> {m.name}<div className="small mut">Provisional {m.pc}/{m.pi}/{m.pa}</div></td>
@@ -54,8 +54,8 @@ export default async function Categorize({ params, searchParams }: { params: Pro
                       <form action={updateInfoType} className="row">
                         <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={m.id} />
                         {(["conf", "integ", "avail"] as const).map((k) => <label key={k} className="f auto" style={{ width: 110 }}><Select name={k} required value={m[k]} options={IMPACT} /></label>)}
-                        <label className="f" style={{ flex: 3 }}><input name="justification" defaultValue={m.justification} placeholder="Why the level differs from provisional" /></label>
-                        <div className="auto actions" style={{ marginBottom: 10 }}><button className="sm">Save</button><button className="sm danger" name="op" value="remove">Remove</button></div>
+                        <label className="f" style={{ flex: 3 }}><span className="sr-only">Justification</span><input name="justification" defaultValue={m.justification} placeholder="Why the level differs from provisional" /></label>
+                        <div className="auto actions" style={{ marginBottom: 10 }}><button className="sm" aria-label={`Save ${m.name}`}>Save</button><button className="sm danger" name="op" value="remove" aria-label={`Remove ${m.name}`}>Remove</button></div>
                       </form>
                     </td>
                   ) : (

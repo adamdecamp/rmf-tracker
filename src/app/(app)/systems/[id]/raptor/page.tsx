@@ -46,7 +46,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
         <div className="card tight">
           <h2>Control evidence from RAPTOR</h2>
           <table>
-            <thead><tr><th>Control</th><th>Evidence</th><th>Users current</th><th></th></tr></thead>
+            <thead><tr><th>Control</th><th>Evidence</th><th>Users current</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{ev.controls.map((c) => {
               const id = withRev(sys.control_rev, c.control);
               return (
@@ -73,7 +73,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Users</h2>
           {[["gaps", "Active with gaps"], ["all", "All"], ["disabled", "Disabled"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}${org ? `&org=${encodeURIComponent(org)}` : ""}`}>{l}</Link>)}
-          <form method="get" className="actions"><input type="hidden" name="show" value={show} /><select name="org" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</select><button className="sm">Filter</button></form>
+          <form method="get" className="actions"><input type="hidden" name="show" value={show} /><select name="org" aria-label="Filter by organization" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</select><button className="sm">Filter</button></form>
         </div>
         <div className="tw"><table>
           <thead><tr><th>User</th><th>Org</th><th>Role</th>{KINDS.map((k) => <th key={k} className="small">{k.replace(" Cert", "").replace("Privileged User Training", "Priv. Training")}</th>)}</tr></thead>
@@ -92,14 +92,14 @@ export default async function Raptor({ params, searchParams }: { params: Promise
       <div className="card tight">
         <h2>Snapshot history</h2>
         <table>
-          <thead><tr><th>Organization</th><th>RAPTOR system</th><th>Generated</th><th>Users</th><th>Compliant</th><th>Protection</th><th>Rule set</th><th>Imported</th><th></th></tr></thead>
+          <thead><tr><th>Organization</th><th>RAPTOR system</th><th>Generated</th><th>Users</th><th>Compliant</th><th>Protection</th><th>Rule set</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{hist.map((h) => (
             <tr key={h.id}>
               <td>{h.organization}</td><td className="small">{h.raptor_system_name}</td><td className="small nowrap">{h.generated_at.slice(0, 16).replace("T", " ")}</td>
               <td className="num">{h.users_active}/{h.users_total}</td><td className="num">{h.users_active ? Math.round((h.users_compliant / h.users_active) * 100) : 0}%</td>
               <td className="small">{h.encrypted ? <Chip v="AES-256-GCM" tone="ok" /> : <span title="Detects damage, not deliberate edits">SHA-256</span>}</td>
               <td className="small mono">{h.rule_set}</td><td className="small">{fmtDate(h.imported_at)}</td>
-              <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteRaptorImport}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={h.id} /><button className="sm danger">Remove</button></form>}</td>
+              <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteRaptorImport}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={h.id} /><button className="sm danger" aria-label={`Delete snapshot from ${h.organization} imported ${h.imported_at}`}>Remove</button></form>}</td>
             </tr>
           ))}</tbody>
         </table>

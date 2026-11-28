@@ -35,7 +35,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
       <div className="card tight">
         <h2>{rows.length} artifacts</h2>
         <div className="tw"><table>
-          <thead><tr><th>Title</th><th>Category</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Review by</th><th>SHA-256</th><th></th></tr></thead>
+          <thead><tr><th>Title</th><th>Category</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Review by</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{rows.map((a) => (
             <tr key={a.id}>
               <td><a href={`/api/artifacts/${a.id}`}>{a.title}</a><div className="small mut">{a.filename}</div></td>
@@ -45,7 +45,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
               <td className="small">{fmtDate(a.uploaded_at)}<div className="mut">{a.who}</div></td>
               <td className="small">{a.expires_at ? <Chip v={a.expires_at} tone={a.expires_at < today ? "bad" : ""} /> : "—"}</td>
               <td className="mono small" title={a.sha256}>{a.sha256.slice(0, 12)}…</td>
-              <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteArtifact}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="artifact_id" value={a.id} /><button className="sm danger">Delete</button></form>}</td>
+              <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteArtifact}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="artifact_id" value={a.id} /><button className="sm danger" aria-label={`Delete ${a.title}`}>Delete</button></form>}</td>
             </tr>
           ))}</tbody>
         </table></div>

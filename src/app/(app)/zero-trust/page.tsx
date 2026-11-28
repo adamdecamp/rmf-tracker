@@ -19,7 +19,7 @@ export default async function ZtReference({ searchParams }: { searchParams: Prom
         return (
           <div key={cap} className="card">
             <h2><span className="mono">{cap}</span> {list[0].capName}</h2>
-            <table className="small"><tbody>{list.map((a) => (
+            <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Mapped controls</th></tr></thead><tbody>{list.map((a) => (
               <tr key={a.id}>
                 <td className="nowrap" style={{ width: 280 }}><b className="mono">{a.id}</b> {a.name}<div><Chip v={a.level} tone={a.level === "Target" ? "info" : ""} /> <span className="mut">ZIG {a.phase === "D" ? "Discovery" : `Phase ${a.phase}`}</span></div></td>
                 <td>{a.controls.length ? a.controls.map((c) => <Link key={c} href={`/catalog/${toOscalId(c)}`} className="mono" style={{ marginRight: 8 }}>{c}</Link>) : <span className="mut">No mapped controls in the Overlays</span>}<div className="mut">{a.cite} · confidence {a.conf}</div></td>
@@ -30,7 +30,7 @@ export default async function ZtReference({ searchParams }: { searchParams: Prom
       })}
       <div className="card">
         <h2>Sources</h2>
-        <table className="small"><tbody>{d.sources.map((s, i) => <tr key={i}><td>{s[0]}</td><td>{s[1]}</td><td>{s[2]}</td><td className="mut">{s[5]}</td></tr>)}</tbody></table>
+        <table className="small"><thead className="sr-only"><tr><th scope="col">Source</th><th scope="col">Publisher</th><th scope="col">Version</th><th scope="col">Used for</th></tr></thead><tbody>{d.sources.map((s, i) => <tr key={i}><td>{s[0]}</td><td>{s[1]}</td><td>{s[2]}</td><td className="mut">{s[5]}</td></tr>)}</tbody></table>
         <p className="small mut">Administrators can replace this dataset with a newer ZT Control Compliance Mapper file under Settings &amp; data.</p>
       </div>
     </>

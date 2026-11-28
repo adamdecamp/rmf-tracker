@@ -41,7 +41,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
             <h2>Import ACAS / Nessus scans</h2>
             <p className="small mut">Export from ACAS (Tenable.sc) or Nessus in <span className="mono">.nessus</span> format, or upload a <span className="mono">.zip</span> of them. A Tenable.sc &quot;Vulnerability Detail List&quot; or Nessus CSV export also works; include informational results so credentialed scanning (plugin 19506) is recorded. Each host&apos;s newest scan is current; older scans stay as history. Policy compliance (audit file) results are counted but not imported here; use STIG checklists for those.</p>
-            <input type="file" name="file" multiple required accept=".nessus,.zip,.csv" style={{ marginBottom: 8 }} />
+            <input type="file" name="file" aria-label="Scan results (.nessus, .zip or .csv)" multiple required accept=".nessus,.zip,.csv" style={{ marginBottom: 8 }} />
             <label className="chk"><input type="checkbox" name="link_components" defaultChecked /> Add each host to the system&apos;s component inventory (CM-8)</label>
             <button className="pri">Import</button>
           </form>
@@ -78,8 +78,8 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <h2 style={{ margin: 0, flex: 1 }}>Vulnerabilities <span className="small mut" style={{ fontWeight: 400 }}>{groups.length}</span></h2>
           <Link className={`btn sm ${sp.overdue === "1" ? "pri" : ""}`} href={q(sp.overdue === "1" ? {} : { overdue: "1" })}>Past due only</Link>
           <form method="get" className="actions">
-            <select name="cat" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
-            <select name="host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</select>
+            <select name="cat" aria-label="Filter by category" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
+            <select name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</select>
             <button className="sm">Filter</button>
           </form>
         </div>
@@ -111,7 +111,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <tbody>{hosts.map((h) => {
             const a = age(h.scan_end);
             return (
-              <tr key={h.id} style={{ opacity: h.superseded ? 0.5 : 1 }}>
+              <tr key={h.id} className={h.superseded ? "dim" : undefined}>
                 <td><Link href={q({ host: h.host_key })}>{h.host_key}</Link><div className="small mut">{[h.ip !== h.host_key ? h.ip : "", h.netbios].filter(Boolean).join(" · ")}</div></td>
                 <td className="small" style={{ maxWidth: 220 }}>{h.os}</td>
                 <td>{h.credentialed ? <Chip v="Yes" tone="ok" /> : <Chip v="No" tone="bad" />}</td>
@@ -129,12 +129,12 @@ export default async function Scans({ params, searchParams }: { params: Promise<
         <div className="card tight">
           <h2 style={{ padding: "14px 16px 0", margin: 0 }}>Scan files</h2>
           <div className="tw"><table>
-            <thead><tr><th>File</th><th>Report</th><th>Policy</th><th className="num">Hosts</th><th className="num">Current</th><th>Imported</th><th></th></tr></thead>
+            <thead><tr><th>File</th><th>Report</th><th>Policy</th><th className="num">Hosts</th><th className="num">Current</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{imports.map((i) => (
               <tr key={i.id}>
                 <td className="small mono">{i.filename}</td><td className="small">{i.report_name}</td><td className="small">{i.policy_name}</td>
                 <td className="num">{i.hosts}</td><td className="num">{i.current}</td><td className="small nowrap">{fmtDate(i.imported_at)}</td>
-                <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteScanImport}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={i.id} /><button className="sm danger">Delete</button></form>}</td>
+                <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteScanImport}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={i.id} /><button className="sm danger" aria-label={`Delete scan ${i.filename}`}>Delete</button></form>}</td>
               </tr>
             ))}</tbody>
           </table></div>

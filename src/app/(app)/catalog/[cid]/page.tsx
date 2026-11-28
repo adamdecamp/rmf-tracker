@@ -28,12 +28,12 @@ export default async function CatalogControl({ params }: { params: Promise<{ cid
         <div>
           <div className="card"><h2>Statement</h2><div className="stmt">{statementText(JSON.parse(c.statement), ps) || "—"}</div></div>
           {c.guidance && <div className="card"><h2>Discussion</h2><p style={{ whiteSpace: "pre-wrap" }}>{renderProse(c.guidance, ps)}</p></div>}
-          {objs.length > 0 && <div className="card"><h2>Assessment objectives</h2><table className="small"><tbody>{objs.filter((o) => o.prose).map((o) => <tr key={o.id}><td className="mono nowrap" style={{ paddingLeft: 10 + o.depth * 14 }}>{o.label}</td><td>{renderProse(o.prose, ps)}</td></tr>)}</tbody></table></div>}
+          {objs.length > 0 && <div className="card"><h2>Assessment objectives</h2><table className="small"><thead className="sr-only"><tr><th scope="col">Objective</th><th scope="col">Determination statement</th></tr></thead><tbody>{objs.filter((o) => o.prose).map((o) => <tr key={o.id}><td className="mono nowrap" style={{ paddingLeft: 10 + o.depth * 14 }}>{o.label}</td><td>{renderProse(o.prose, ps)}</td></tr>)}</tbody></table></div>}
           {methods.length > 0 && <div className="card"><h2>Assessment methods</h2>{methods.map((m) => <details key={m.method}><summary>{m.method}</summary><p className="small" style={{ whiteSpace: "pre-wrap" }}>{m.objects}</p></details>)}</div>}
         </div>
         <div>
           {ps.length > 0 && <div className="card"><h2>Parameters</h2>{ps.map((p) => <div key={p.id} className="small" style={{ marginBottom: 6 }}><span className="mono">{p.id}</span> — {p.choices ? `Selection: ${p.choices.join("; ")}` : p.label}</div>)}</div>}
-          {enh.length > 0 && <div className="card"><h2>Enhancements</h2>{enh.map((e) => <div key={e.id} className="small" style={{ opacity: e.withdrawn ? 0.5 : 1 }}><Link href={`/catalog/${e.id}`}><span className="mono">{e.label}</span> {e.title}</Link></div>)}</div>}
+          {enh.length > 0 && <div className="card"><h2>Enhancements</h2>{enh.map((e) => <div key={e.id} className={e.withdrawn ? "small dim" : "small"}><Link href={`/catalog/${e.id}`}><span className="mono">{e.label}</span> {e.title}</Link></div>)}</div>}
           {related.length > 0 && <div className="card"><h2>Related</h2><div className="small">{related.map((r) => <Link key={r} href={`/catalog/${r}`} className="mono" style={{ marginRight: 8 }}>{r.replace(/^r4_/, "").toUpperCase()}</Link>)}</div></div>}
           {zt?.info && <div className="card"><h2>Zero Trust</h2><p className="small">{zt.info.pillars.join(", ")}</p>{zt.acts.map((a) => <div key={a.id} className="small"><span className="mono">{a.id}</span> {a.name} <Chip v={a.level} /></div>)}</div>}
         </div>

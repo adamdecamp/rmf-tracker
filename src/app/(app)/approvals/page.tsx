@@ -14,7 +14,7 @@ export default async function Approvals() {
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div></div>
       <div className="card tight">
         <table>
-          <thead><tr><th>Review</th><th>System</th><th>Your stage</th><th>Submitted</th><th></th></tr></thead>
+          <thead><tr><th>Review</th><th>System</th><th>Your stage</th><th>Submitted</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{q.map((w) => {
             const def = WORKFLOWS[w.kind];
             return (
@@ -33,7 +33,7 @@ export default async function Approvals() {
       <div className="card tight">
         <h2 style={{ padding: "10px 12px 0" }}>POA&amp;M closures to validate (AC-5)</h2>
         <table>
-          <thead><tr><th>Item</th><th>System</th><th>Requested by</th><th>Requested</th><th></th></tr></thead>
+          <thead><tr><th>Item</th><th>System</th><th>Requested by</th><th>Requested</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{closures.map((c) => (
             <tr key={c.id}>
               <td><b>#{c.poam_id}</b> {c.weakness} <Chip v={c.severity} /></td>

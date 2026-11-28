@@ -69,7 +69,7 @@ export default async function Authorize({ params, searchParams }: { params: Prom
           )}
           <div className="card tight">
             <h2>Decision history (R-5)</h2>
-            <table><tbody>{hist.map((h) => (
+            <table><thead className="sr-only"><tr><th scope="col">Decision</th><th scope="col">Period and risk</th><th scope="col">Conditions and rationale</th></tr></thead><tbody>{hist.map((h) => (
               <tr key={h.id}><td><Chip v={h.decision} /><div className="small mut">{h.ao}</div></td><td className="small">{fmtDate(h.decision_date)} to {fmtDate(h.termination_date)}<div>Risk: {h.risk_level}</div></td><td className="small">{h.conditions && <div><b>Conditions:</b> {h.conditions}</div>}{h.rationale}</td></tr>
             ))}</tbody></table>
             {!hist.length && <div className="empty">No decisions recorded.</div>}

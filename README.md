@@ -496,6 +496,19 @@ The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV o
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates apply only when an administrator has loaded the notice list. Scan time text without a timestamp is read as server-local time.
 
+## Accessibility (Section 508)
+
+RMF Tracker targets the Revised Section 508 Standards (WCAG 2.0 Level AA). See the self-assessed Accessibility Conformance Report in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), in VPAT 2.5 Rev 508 format.
+- **Built in:**
+  - a skip link and landmarks on every page;
+  - labels on every form field, and contextual names on repeated "Edit" and "Delete" actions;
+  - header cells on every data table;
+  - visible keyboard focus;
+  - 4.5:1 text contrast in both light and dark themes;
+  - errors announced in an alert region;
+  - a warned, extendable session timeout.
+- **Testing:** the automated checks are in `scripts/a11y-audit.js`. Screen reader testing and a full 200% zoom pass are still to do; both are listed in the report.
+
 ## Contributing and security
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and the rules for changes, and follow the [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue. Never post classified information, CUI or real system data in issues or pull requests.

@@ -62,7 +62,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
         )}
         {ret.lastResult && <p className="small">Last run: <Chip v={ret.lastResult.startsWith("OK") ? "OK" : "Failed"} tone={ret.lastResult.startsWith("OK") ? "ok" : "bad"} /> {ret.lastResult.replace(/^(OK|FAILED) /, "")}</p>}
         {archives.length > 0 && (
-          <table className="small"><thead><tr><th>Archive</th><th>Entries</th><th>Covers (UTC)</th><th>Written</th><th>SHA-256</th><th></th></tr></thead>
+          <table className="small"><thead><tr><th>Archive</th><th>Entries</th><th>Covers (UTC)</th><th>Written</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{archives.map((a) => (
               <tr key={a.id}><td className="mono">{path.basename(a.file)}</td><td className="num">{a.from_id}–{a.to_id} ({a.entries})</td><td className="nowrap">{a.first_at.slice(0, 10)} to {a.last_at.slice(0, 10)}</td><td className="nowrap">{a.created_at.slice(0, 16)} {a.trigger}</td><td className="mono" title={a.sha256}>{a.sha256.slice(0, 16)}…</td><td><a href={`/api/admin/audit/archive?id=${a.id}`}>Download</a></td></tr>
             ))}</tbody></table>

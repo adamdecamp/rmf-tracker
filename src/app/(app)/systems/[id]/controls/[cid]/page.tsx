@@ -108,7 +108,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
           {objectives.length > 0 && (
             <div className="card">
               <h2>Assessment objectives (SP 800-53A)</h2>
-              <table className="small"><tbody>{objectives.filter((o) => o.prose).map((o) => (
+              <table className="small"><thead className="sr-only"><tr><th scope="col">Objective</th><th scope="col">Determination statement</th><th scope="col">Result</th></tr></thead><tbody>{objectives.filter((o) => o.prose).map((o) => (
                 <tr key={o.id}><td className="mono nowrap" style={{ paddingLeft: 10 + o.depth * 14 }}>{o.label}</td><td>{renderProse(o.prose, ps, values)}</td>
                   <td>{(() => { const r = results.find((x) => x.objective_id === o.id); return r ? <Chip v={r.result} /> : null; })()}</td></tr>
               ))}</tbody></table>
@@ -237,7 +237,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             {edit && (
               <form action={uploadArtifact} style={{ marginTop: 8 }}>
                 <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="category" value="Evidence" />
-                <input type="file" name="file" multiple required style={{ marginBottom: 6 }} />
+                <input type="file" name="file" aria-label="Control evidence files" multiple required style={{ marginBottom: 6 }} />
                 <button className="sm">Upload evidence</button>
               </form>
             )}

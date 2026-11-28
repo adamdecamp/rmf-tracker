@@ -63,7 +63,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
                 <h2>Import a PPSM spreadsheet</h2>
                 <p className="small mut">CSV or Excel (.xlsx) with a header row; title rows above it are skipped, and in a workbook the first sheet with a matching header is used. Needs <b>Port</b> and <b>Protocol</b> columns; Service, Direction, Boundary, Remote, Hosts, Purpose, Data Type, Classification, CAL and Registration are picked up when present. A cell like &quot;80, 443&quot; or &quot;TCP/UDP&quot; becomes one entry each. The registry CSV export below re-imports as is.</p>
-                <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+                <input type="file" name="file" aria-label="Ports, protocols and services spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
                 <label className="chk"><input type="checkbox" name="replace" /> Replace the current registry</label>
                 <button className="pri">Import</button>
               </form>
@@ -90,7 +90,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
           <p className="small mut" style={{ padding: "4px 16px 0" }}>TCP and UDP ports any plugin reported on in each host&apos;s current ACAS/Nessus scan. A registered Inbound or Bidirectional entry covers a port when the protocol and port match and the host is listed (or the entry lists no hosts). Either register the service with a justification or disable it.</p>
           {cmp.undeclared.length ? (
             <div className="tw" style={{ maxHeight: 380 }}><table>
-              <thead><tr><th>Protocol</th><th className="num">Port</th><th>Service (scanner)</th><th>Hosts</th><th></th></tr></thead>
+              <thead><tr><th>Protocol</th><th className="num">Port</th><th>Service (scanner)</th><th>Hosts</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{cmp.undeclared.map((o) => {
                 const ct = cleartext({ port_low: o.port, port_high: o.port, protocol: o.protocol });
                 return (
@@ -113,11 +113,11 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
           {removed > 0 && <Link className="btn sm" href={sp.removed === "1" ? back : `${back}?removed=1`}>{sp.removed === "1" ? "Hide removed" : `Show removed (${removed})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Protocol</th><th className="num">Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>CAL</th><th>Hosts</th><th>Purpose</th><th>Status</th><th>Seen listening</th><th></th></tr></thead>
+          <thead><tr><th>Protocol</th><th className="num">Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>CAL</th><th>Hosts</th><th>Purpose</th><th>Status</th><th>Seen listening</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((e) => {
             const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e);
             return (
-              <tr key={e.id} style={{ opacity: e.status === "Removed" ? 0.5 : 1 }}>
+              <tr key={e.id} className={e.status === "Removed" ? "dim" : undefined}>
                 <td>{e.protocol}</td><td className="num mono nowrap">{portText(e)}</td>
                 <td className="small">{e.service}{ct.length > 0 && <div title={`Cleartext: ${ct.join(", ")}. Encrypt across the boundary (SC-8) or record the CAL mitigation.`}><Chip v="Cleartext" tone="warn" /></div>}</td>
                 <td className="small">{e.direction}</td>
@@ -127,7 +127,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
                 <td className="small" style={{ maxWidth: 300 }}>{e.purpose.slice(0, 200)}{e.registration && <div className="mut mono">{e.registration}</div>}</td>
                 <td><Chip v={e.status} tone={STATUS_TONE[e.status]} /><div className="small mut">{e.source}</div></td>
                 <td className="small" title={seen.join("\n")}>{summary.scanned ? (seen.length ? `${seen.length} host(s)` : e.direction === "Outbound" || portText(e) === "—" ? <span className="mut">n/a</span> : <span className="mut">not seen</span>) : <span className="mut">no scans</span>}</td>
-                <td className="nowrap">{edit && <><Link className="btn sm" href={`${back}?edit=${e.id}`}>Edit</Link> <form action={deletePps} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="entry_id" value={e.id} /><button className="sm danger">Delete</button></form></>}</td>
+                <td className="nowrap">{edit && <><Link className="btn sm" aria-label={`Edit ${e.protocol} ${e.service}`} href={`${back}?edit=${e.id}`}>Edit</Link> <form action={deletePps} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="entry_id" value={e.id} /><button className="sm danger" aria-label={`Delete ${e.protocol} ${e.service}`}>Delete</button></form></>}</td>
               </tr>
             );
           })}</tbody>

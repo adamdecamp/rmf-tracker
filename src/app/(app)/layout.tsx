@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const notice = await sessionNotice();
   return (
     <>
+      <a className="skip" href="#main">Skip to main content</a>
       {banner && <div className="banner">{banner}</div>}
       <div className="shell">
         <aside className="side">
@@ -52,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           </div>
         </aside>
-        <main>
+        <main id="main" tabIndex={-1}>
           {notice && (
             <div className={`flash ${notice.warn ? "err" : "ok"}`} role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
               <span><b>{notice.first ? "Welcome." : "Welcome back."}</b> {notice.text}</span>

@@ -26,7 +26,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
         <div className="card" style={{ gridColumn: "span 2" }}>
           <h2>Implementation status</h2>
           <Bar parts={IMPL_STATUSES.map((s) => ({ v: st.impl[s] ?? 0, cls: s === "Implemented" || s === "Alternative Implementation" ? "ok" : s === "Not Implemented" ? "bad" : s === "Not Applicable" ? "" : "warn" }))} />
-          <table className="small" style={{ marginTop: 10 }}><tbody>{IMPL_STATUSES.map((s) => (
+          <table className="small" style={{ marginTop: 10 }}><thead className="sr-only"><tr><th scope="col">Implementation status</th><th scope="col">Controls</th></tr></thead><tbody>{IMPL_STATUSES.map((s) => (
             <tr key={s}><td><Link href={`/systems/${sys.id}/controls?impl=${encodeURIComponent(s)}`}>{s}</Link></td><td className="num">{st.impl[s] ?? 0}</td></tr>
           ))}</tbody></table>
         </div>
@@ -36,14 +36,14 @@ export default async function Implement({ params, searchParams }: { params: Prom
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
           <h2>Import an SCTM (CSV or Excel)</h2>
           <p className="small mut">Updates implementation status, assessment result and implementation statement for controls already selected for this system. Columns are matched by header: <i>Control ID</i>, <i>Implementation Status</i>, <i>Assessment Result</i>, <i>Implementation Statement</i>. Export from Excel as CSV first.</p>
-          <div className="row"><input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required /><button className="auto">Import</button></div>
+          <div className="row"><input type="file" name="file" aria-label="Control implementation spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required /><button className="auto">Import</button></div>
         </form>
       )}
       {edit && (
         <div className="card">
           <h2>Import an OSCAL system security plan</h2>
           <p className="small mut">Bring control implementations in from another tool, or another RMF Tracker, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>
-          <form action={uploadOscalSsp} className="row"><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" accept=".json" required className="auto" /><button className="auto">Upload and preview</button></form>
+          <form action={uploadOscalSsp} className="row"><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" aria-label="OSCAL SSP file (.json)" accept=".json" required className="auto" /><button className="auto">Upload and preview</button></form>
           {sp.oscal && !imp && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
           {imp && pv && (
             <div style={{ marginTop: 10 }}>

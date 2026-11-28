@@ -44,7 +44,7 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
       <div className="grid g2">
         <div className="card">
           <h2>By pillar</h2>
-          <table className="small"><tbody>{PILLARS.map((p) => {
+          <table className="small"><thead className="sr-only"><tr><th scope="col">Pillar</th><th scope="col">Compliant, partial and not compliant</th><th scope="col">Readiness</th></tr></thead><tbody>{PILLARS.map((p) => {
             const x = R.pillars[p];
             return x ? (
               <tr key={p}><td><Link href={q({ pillar: p })}>{p}</Link></td><td style={{ width: "45%" }}><Bar parts={[{ v: x.t.C, cls: "ok" }, { v: x.t.P, cls: "warn" }, { v: x.t.N, cls: "bad" }, { v: x.t.X + x.t.M }]} /></td><td className="num">{pct(x.ready)}</td></tr>
@@ -54,7 +54,7 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
         </div>
         <div className="card">
           <h2>Weakest capabilities</h2>
-          <table className="small"><tbody>{Object.entries(R.caps).filter(([, c]) => c.ready != null && (!pillar || byId.get(c.ids[0])?.pillar === pillar)).sort((a, b) => (a[1].ready ?? 0) - (b[1].ready ?? 0)).slice(0, 8).map(([k, c]) => (
+          <table className="small"><thead className="sr-only"><tr><th scope="col">Capability</th><th scope="col">Readiness</th></tr></thead><tbody>{Object.entries(R.caps).filter(([, c]) => c.ready != null && (!pillar || byId.get(c.ids[0])?.pillar === pillar)).sort((a, b) => (a[1].ready ?? 0) - (b[1].ready ?? 0)).slice(0, 8).map(([k, c]) => (
             <tr key={k}><td><b className="mono">{k}</b> {byId.get(c.ids[0])?.capName}</td><td className="num">{pct(c.ready)}</td></tr>
           ))}</tbody></table>
           {(edit || can(["SCA"])) && (
@@ -94,7 +94,7 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
       {R.blocked.length > 0 && (
         <div className="card tight">
           <h2>Advanced activities blocked by Target gaps</h2>
-          <table className="small"><tbody>{R.blocked.slice(0, 40).map((b) => (
+          <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Blocked by</th></tr></thead><tbody>{R.blocked.slice(0, 40).map((b) => (
             <tr key={b.id}><td><Link href={q({ act: b.id }) + "#detail"}><span className="mono">{b.id}</span> {byId.get(b.id)?.name}</Link></td><td>{b.gaps.map((g) => <Link key={g} href={q({ act: g }) + "#detail"} className={`chip ${TONE[R.acts[g].st]}`} style={{ marginRight: 4 }}>{g}</Link>)}</td></tr>
           ))}</tbody></table>
         </div>

@@ -40,14 +40,14 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         {edit && (
           <form action={uploadSbom} className="actions" style={{ marginBottom: 10 }}>
             <Sys />
-            <input type="file" name="file" required accept=".json,.spdx,.txt" />
-            <select name="component_id"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</select>
+            <input type="file" name="file" aria-label="SBOM file (CycloneDX JSON or SPDX)" required accept=".json,.spdx,.txt" />
+            <select name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</select>
             <button className="sm">Import SBOM</button>
           </form>
         )}
         {x.docs.length > 0 && (
           <table className="small">
-            <thead><tr><th>SBOM</th><th>Component</th><th className="num">Packages</th><th>NTIA minimum elements</th><th>Imported</th><th></th></tr></thead>
+            <thead><tr><th>SBOM</th><th>Component</th><th className="num">Packages</th><th>NTIA minimum elements</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{x.docs.map((d) => {
               const q = JSON.parse(d.quality) as { issues: string[]; meetsMinimum: boolean };
               return (
@@ -57,7 +57,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
                   <td className="num">{d.packages}</td>
                   <td>{q.meetsMinimum ? <Chip v="Meets" tone="ok" /> : <><Chip v="Gaps" tone="warn" />{q.issues.map((i, k) => <div key={k} className="mut">{i}</div>)}</>}</td>
                   <td className="nowrap">{fmtDate(d.imported_at)}<div className="mut">{d.importer}</div></td>
-                  <td>{edit && <form action={sbomAction}><Sys /><Hidden name="op" value="delete" /><Hidden name="sbom_id" value={d.id} /><button className="sm danger">Delete</button></form>}</td>
+                  <td>{edit && <form action={sbomAction}><Sys /><Hidden name="op" value="delete" /><Hidden name="sbom_id" value={d.id} /><button className="sm danger" aria-label={`Delete SBOM ${d.subject || d.filename}`}>Delete</button></form>}</td>
                 </tr>
               );
             })}</tbody>
@@ -75,7 +75,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Vulnerabilities reported in SBOMs</h2>
           <table>
-            <thead><tr><th>Vulnerability</th><th>Severity</th><th>VEX state</th><th>In</th><th></th></tr></thead>
+            <thead><tr><th>Vulnerability</th><th>Severity</th><th>VEX state</th><th>In</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{x.vulns.map((v) => (
               <tr key={v.id}>
                 <td><b className="mono">{v.vuln_id}</b><div className="small mut">{v.source}{v.detail ? ` · ${v.detail}` : ""}</div></td>
@@ -132,7 +132,7 @@ function SupplierForm({ sysId, back, s, arts }: { sysId: number; back: string; s
         <label className="f" style={{ flex: 2 }}>Attestation (artifact)<select name="attestation_artifact_id" defaultValue={s?.attestation_artifact_id ?? ""}><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
       </div>
       <label className="f">Notes<input name="notes" defaultValue={s?.notes} placeholder="Foreign ownership, single source, open findings" /></label>
-      <div className="actions"><button className="sm">{s ? "Save" : "Add supplier"}</button>{s && <button className="sm danger" name="op" value="delete">Remove</button>}</div>
+      <div className="actions"><button className="sm">{s ? "Save" : "Add supplier"}</button>{s && <button className="sm danger" name="op" value="delete" aria-label={`Remove supplier ${s.name}`}>Remove</button>}</div>
     </form>
   );
 }

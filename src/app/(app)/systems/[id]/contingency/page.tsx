@@ -80,7 +80,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           {funcs.length > 0 && (
             <table className="small" style={{ margin: "6px 0" }}>
               <thead><tr><th>Function</th><th className="num">RTO</th><th>Actual recovery (h)</th><th className="num">RPO</th><th>Actual data loss (h)</th></tr></thead>
-              <tbody>{funcs.map((f) => <tr key={f.id}><td>{f.name}</td><td className="num">{h(f.rto_hours)}</td><td><input name={`rec_${f.id}`} inputMode="decimal" style={{ width: 90 }} placeholder="not tested" /></td><td className="num">{h(f.rpo_hours)}</td><td><input name={`loss_${f.id}`} inputMode="decimal" style={{ width: 90 }} /></td></tr>)}</tbody>
+              <tbody>{funcs.map((f) => <tr key={f.id}><td>{f.name}</td><td className="num">{h(f.rto_hours)}</td><td><input name={`rec_${f.id}`} aria-label={`Actual recovery hours for ${f.name}`} inputMode="decimal" style={{ width: 90 }} placeholder="not tested" /></td><td className="num">{h(f.rpo_hours)}</td><td><input name={`loss_${f.id}`} aria-label={`Actual data loss hours for ${f.name}`} inputMode="decimal" style={{ width: 90 }} /></td></tr>)}</tbody>
             </table>
           )}
           <label className="f">Findings and lessons learned<textarea name="findings" style={{ minHeight: 50 }} /></label>
@@ -130,7 +130,7 @@ function FuncForm({ sysId, back, f }: { sysId: number; back: string; f?: { id: n
       </div>
       <label className="f">Depends on<input name="dependencies" defaultValue={f?.dependencies} placeholder="Components, services, other systems" /></label>
       <label className="f">Recovery procedure<textarea name="procedure" defaultValue={f?.procedure} style={{ minHeight: 40 }} /></label>
-      <div className="actions"><button className="sm">{f ? "Save" : "Add function"}</button>{f && <button className="sm danger" name="op" value="delete">Remove</button>}</div>
+      <div className="actions"><button className="sm">{f ? "Save" : "Add function"}</button>{f && <button className="sm danger" name="op" value="delete" aria-label={`Remove ${f.name}`}>Remove</button>}</div>
     </form>
   );
 }

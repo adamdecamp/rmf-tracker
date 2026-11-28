@@ -29,7 +29,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   return (
     <>
       <div className="head"><div><h1>Continuous monitoring</h1><div className="sub">Monthly security status reporting to authorizing officials (CA-7, PM-31)</div></div>
-        <div className="actions noprint"><form method="get" className="actions"><select name="month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
+        <div className="actions noprint"><form method="get" className="actions"><select name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l={`Reports for ${monthLabel(month)}`} v={`${submitted}/${rows.length}`} h={`${acked} acknowledged by the AO`} />

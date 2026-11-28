@@ -52,7 +52,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
                     <td>{a.roles ?? <span className="mut">None</span>}</td>
                     <td className="nowrap">{last.slice(0, 16)}<div className={d >= (cfg.inactiveDays ?? 35) ? "" : "mut"}>{d} day{d === 1 ? "" : "s"} ago{a.last_login_at ? "" : " (never signed in)"}</div></td>
                     <td className="nowrap"><label className="chk"><input type="radio" name={`d_${a.id}`} value="keep" required /> Keep</label><label className="chk"><input type="radio" name={`d_${a.id}`} value="disable" disabled={a.id === me.id} /> Disable</label></td>
-                    <td><input name={`n_${a.id}`} placeholder={a.id === me.id ? "Your own account" : "Required to disable"} style={{ width: 200 }} /></td>
+                    <td><input name={`n_${a.id}`} aria-label={`Reason or note for ${a.display_name}`} placeholder={a.id === me.id ? "Your own account" : "Required to disable"} style={{ width: 200 }} /></td>
                   </tr>
                 );
               })}</tbody>
@@ -62,7 +62,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           </form>
         </details>
         {reviews.length > 0 && (
-          <table className="small" style={{ marginTop: 10 }}><thead><tr><th>Completed (UTC)</th><th>Reviewer</th><th className="num">Accounts</th><th className="num">Kept</th><th className="num">Disabled</th><th>Notes</th><th></th></tr></thead>
+          <table className="small" style={{ marginTop: 10 }}><thead><tr><th>Completed (UTC)</th><th>Reviewer</th><th className="num">Accounts</th><th className="num">Kept</th><th className="num">Disabled</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reviews.map((r) => <tr key={r.id}><td className="nowrap">{r.at.slice(0, 16)}</td><td>{r.reviewer}</td><td className="num">{r.accounts}</td><td className="num">{r.kept}</td><td className="num">{r.disabled}</td><td>{r.notes}</td><td><a href={`/api/admin/account-review?id=${r.id}`}>CSV</a></td></tr>)}</tbody></table>
         )}
       </div>
@@ -75,8 +75,8 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
               <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!u.active && u.disabled_reason && <div className="small mut">{u.disabled_reason}</div>}{!!u.inactivity_exempt && <> <Chip v="Exempt from inactivity" tone="info" /></>}{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
               <td className="small">{u.roles ?? <span className="mut">None</span>}
                 <form action={setUserCertIds} className="actions" style={{ marginTop: 6 }} title={u.cert_subject ?? "CAC/PIV identifiers"}><Back to={back} /><Hidden name="user_id" value={u.id} />
-                  <input name="cert_edipi" defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
-                  <input name="cert_upn" defaultValue={u.cert_upn ?? ""} placeholder="PIV UPN" style={{ width: 160 }} />
+                  <input name="cert_edipi" aria-label={`DoD ID (EDIPI) for ${u.display_name}`} defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
+                  <input name="cert_upn" aria-label={`PIV UPN for ${u.display_name}`} defaultValue={u.cert_upn ?? ""} placeholder="PIV UPN" style={{ width: 160 }} />
                   <button className="sm">Save</button></form>
               </td>
               <td className="small">{u.last_login_at ? fmtDate(u.last_login_at) : <span className="mut">Never</span>}{u.active ? <div className="mut">{daysSince(lastActivity(u), at)} days since activity</div> : null}</td>
@@ -92,7 +92,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
                 )}
                 <details><summary className="small">Reset password</summary>
                   <form action={updateUser} className="actions" style={{ marginTop: 6 }}><Back to={back} /><Hidden name="user_id" value={u.id} /><Hidden name="op" value="reset" />
-                    <input type="password" name="password" minLength={15} required autoComplete="new-password" placeholder="New password (15+)" style={{ width: 200 }} /><button className="sm">Set</button></form>
+                    <input type="password" name="password" aria-label={`New password for ${u.display_name}`} minLength={15} required autoComplete="new-password" placeholder="New password (15+)" style={{ width: 200 }} /><button className="sm">Set</button></form>
                 </details>
               </td>
             </tr>

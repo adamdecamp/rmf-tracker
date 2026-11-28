@@ -18,7 +18,7 @@ export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: Use
       <p className="small mut">Route: {def.stages.map((s, i) => <span key={s}>{i ? " → " : ""}<b style={{ color: open && open.stage === i ? "var(--pri)" : undefined }}>{s}</b></span>)}</p>
       {w ? <p>Status: <Chip v={w.status} />{open && role && <> — waiting on <b>{roleName(role)}</b></>}</p> : <p className="mut">Not yet submitted.</p>}
       {events.length > 0 && (
-        <table className="small" style={{ marginBottom: 10 }}><tbody>{events.map((e, i) => (
+        <table className="small" style={{ marginBottom: 10 }}><thead className="sr-only"><tr><th scope="col">When</th><th scope="col">Event</th></tr></thead><tbody>{events.map((e, i) => (
           <tr key={i}><td className="nowrap mut">{e.at.slice(0, 16)}</td><td><b>{e.action}</b>{e.role ? ` (${e.role})` : ""} by {e.display_name}{e.comment && <div className="mut">“{e.comment}”</div>}</td></tr>
         ))}</tbody></table>
       )}

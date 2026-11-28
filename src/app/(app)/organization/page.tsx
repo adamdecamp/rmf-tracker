@@ -31,8 +31,8 @@ export default async function Organization({ searchParams }: { searchParams: Pro
                 <td className="small mut">{t.roles}</td>
                 <td>{admin ? (
                   <form action={setOrgTask} className="actions"><Back to={back} /><Hidden name="task_id" value={t.id} />
-                    <select name="status" defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
-                    <input name="notes" defaultValue={cur?.notes} placeholder="Notes / document reference" style={{ width: 200 }} />
+                    <select name="status" aria-label={`Status of task ${t.id}`} defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    <input name="notes" aria-label={`Notes for task ${t.id}`} defaultValue={cur?.notes} placeholder="Notes / document reference" style={{ width: 200 }} />
                     <button className="sm">Set</button></form>
                 ) : <Chip v={cur?.status ?? "Not Started"} />}</td>
               </tr>
@@ -60,7 +60,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
           <h2>Organization risk register (P-3) <Link className="small" href="/organization/risks">Open the full register</Link></h2>
           <table><tbody>{risks.map((r) => (
             <tr key={r.id}><td>{r.title}<div className="small mut">{r.threat}</div></td><td><Chip v={r.risk} /></td><td className="small">{r.response}</td>
-              <td>{admin && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+              <td>{admin && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger" aria-label={`Delete risk ${r.title}`}>Delete</button></form>}</td></tr>
           ))}</tbody></table>
           {admin && (
             <form action={addRisk} style={{ padding: 16 }}>

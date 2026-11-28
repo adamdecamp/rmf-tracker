@@ -71,7 +71,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
     );
   };
   const rowActions = (c: Component) => edit && (
-    <td className="nowrap"><Link className="btn sm" href={`${back}?edit=${c.id}`}>Edit</Link> <form action={deleteComponent} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger">Delete</button></form></td>
+    <td className="nowrap"><Link className="btn sm" aria-label={`Edit ${c.name}`} href={`${back}?edit=${c.id}`}>Edit</Link> <form action={deleteComponent} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form></td>
   );
   const hw = shown.filter((c) => c.kind === "Hardware"), sw = shown.filter((c) => c.kind === "Software"), other = shown.filter((c) => c.kind !== "Hardware" && c.kind !== "Software");
   const head = (title: string, n: number, extra?: ReactNode) => (
@@ -98,7 +98,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
                 <h2>Import a hardware or software list</h2>
                 <p className="small mut">CSV or Excel (.xlsx) with a header row; title rows above it are skipped, and in a workbook the first sheet with a matching header is used. A hardware list needs <b>Asset Name</b> (or Hostname); a software list needs <b>Software Name</b>. Manufacturer or vendor, version, model, serial, OS, IP, location, approval status and date, end-of-support and extended support dates, license, and public-facing, virtual and critical flags are picked up when present. Dates may be YYYY-MM-DD or MM/DD/YYYY. Components already in the inventory are skipped. The exports below re-import.</p>
-                <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+                <input type="file" name="file" aria-label="Inventory spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
                 <button className="pri">Import</button>
               </form>
             )}
@@ -132,7 +132,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
       <div className="card tight">
         {head("Hardware", hw.length, edit && <Link className="btn sm" href={`${back}?kind=Hardware`}>Add hardware</Link>)}
         <div className="tw"><table>
-          <thead><tr><th>Asset</th><th>Type</th><th>Manufacturer / model</th><th>Operating system</th><th>Serial</th><th>Location</th><th>Approval</th><th>End of support</th><th>Scan</th><th></th></tr></thead>
+          <thead><tr><th>Asset</th><th>Type</th><th>Manufacturer / model</th><th>Operating system</th><th>Serial</th><th>Location</th><th>Approval</th><th>End of support</th><th>Scan</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{hw.map((c) => {
             const hosts = p.hosts.filter((h) => componentMatches(c, h));
             const seol = hosts.flatMap((h) => seolBy.get(h.key) ?? []);
@@ -156,7 +156,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
       <div className="card tight">
         {head("Software", sw.length, edit && <Link className="btn sm" href={`${back}?kind=Software`}>Add software</Link>)}
         <div className="tw"><table>
-          <thead><tr><th>Vendor</th><th>Software</th><th>Version</th><th>Type</th><th>Approval</th><th>License</th><th>End of support</th><th></th></tr></thead>
+          <thead><tr><th>Vendor</th><th>Software</th><th>Version</th><th>Type</th><th>Approval</th><th>License</th><th>End of support</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sw.map((c) => (
             <tr key={c.id}>
               <td className="small">{c.vendor}</td><td>{c.name}{c.critical_asset ? <div className="small mut">critical</div> : null}</td><td className="small mono">{c.version}</td><td className="small">{c.software_type}</td>
@@ -172,7 +172,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <div className="card tight">
           {head("Services, interconnections and data stores", other.length)}
           <div className="tw"><table>
-            <thead><tr><th>Name</th><th>Kind</th><th>Vendor</th><th>Location</th><th>Notes</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Kind</th><th>Vendor</th><th>Location</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{other.map((c) => <tr key={c.id}><td>{c.name}</td><td className="small">{c.kind}</td><td className="small">{c.vendor} {c.version}</td><td className="small">{c.location}</td><td className="small">{c.notes.slice(0, 200)}</td>{rowActions(c)}</tr>)}</tbody>
           </table></div>
         </div>

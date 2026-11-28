@@ -46,7 +46,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
             <h2>Import STIG checklists</h2>
             <p className="small mut">STIG Viewer 2 <span className="mono">.ckl</span>, STIG Viewer 3 <span className="mono">.cklb</span>, or a <span className="mono">.zip</span> of them (Evaluate-STIG and SCC output work too). A newer checklist for the same host and STIG replaces the previous one in the roll-up; history is kept.</p>
-            <input type="file" name="file" multiple required accept=".ckl,.cklb,.zip" style={{ marginBottom: 8 }} />
+            <input type="file" name="file" aria-label="STIG checklists (.ckl, .cklb or .zip)" multiple required accept=".ckl,.cklb,.zip" style={{ marginBottom: 8 }} />
             <label className="chk"><input type="checkbox" name="link_components" defaultChecked /> Add each host to the system's component inventory (P-10, CM-8)</label>
             <button className="pri">Import</button>
             <p className="small mut" style={{ marginTop: 8 }}>Findings map to {sys.control_rev === "rev4" ? "Rev. 4" : "Rev. 5"} controls through the DISA CCI list (version {cci.version}).</p>
@@ -78,18 +78,18 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           <Link className="btn sm" href={sp.history === "1" ? back : `${back}?history=1`}>{sp.history === "1" ? "Current only" : "Include superseded"}</Link>
         </div>
         <div className="tw" style={{ maxHeight: 420 }}><table>
-          <thead><tr><th>Host</th><th>STIG</th><th>Release</th><th className="num">CAT I</th><th className="num">CAT II</th><th className="num">CAT III</th><th style={{ minWidth: 130 }}>Status</th><th>Imported</th><th></th></tr></thead>
+          <thead><tr><th>Host</th><th>STIG</th><th>Release</th><th className="num">CAT I</th><th className="num">CAT II</th><th className="num">CAT III</th><th style={{ minWidth: 130 }}>Status</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{cls.map((c) => {
             const reviewed = c.total - c.not_reviewed;
             return (
-              <tr key={c.id} style={{ opacity: c.superseded ? 0.5 : 1 }}>
+              <tr key={c.id} className={c.superseded ? "dim" : undefined}>
                 <td><Link href={q({ host: c.host_name, status: "Open" })}>{c.host_name}</Link><div className="small mut">{[c.host_ip, c.host_role].filter(Boolean).join(" · ")}</div></td>
                 <td className="small">{c.stig_title}<div className="mut mono">{c.stig_id}</div></td>
                 <td className="small">V{c.stig_version} {c.stig_release.replace(/Release:\s*/i, "R").replace(/Benchmark Date:\s*/i, "· ")}</td>
                 <td className="num">{c.open_cat1 ? <Chip v={String(c.open_cat1)} tone="bad" /> : 0}</td><td className="num">{c.open_cat2}</td><td className="num">{c.open_cat3}</td>
                 <td className="small">{reviewed}/{c.total} reviewed<Bar parts={[{ v: c.naf, cls: "ok" }, { v: c.open_cat1 + c.open_cat2 + c.open_cat3, cls: "bad" }, { v: c.na }, { v: c.not_reviewed, cls: "warn" }]} /></td>
                 <td className="small nowrap">{fmtDate(c.imported_at)}{c.superseded ? <div className="mut">superseded</div> : null}</td>
-                <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteChecklist}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="checklist_id" value={c.id} /><button className="sm danger">Delete</button></form>}</td>
+                <td>{can(["ISSM", "ISSO", "SO"]) && <form action={deleteChecklist}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="checklist_id" value={c.id} /><button className="sm danger" aria-label={`Delete checklist ${c.stig_title} for ${c.host_name}`}>Delete</button></form>}</td>
               </tr>
             );
           })}</tbody>
@@ -103,8 +103,8 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           {Object.entries(STATUS_LABEL).map(([k, l]) => <Link key={k} className={`btn sm ${status === k ? "pri" : ""}`} href={q({ status: k })}>{l}</Link>)}
           <form method="get" className="actions">
             <input type="hidden" name="status" value={status} />
-            <select name="sev" defaultValue={sev} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
-            <select name="host" defaultValue={host} style={{ width: 180 }}><option value="">All hosts</option>{hosts.map((h) => <option key={h}>{h}</option>)}</select>
+            <select name="sev" aria-label="Filter by category" defaultValue={sev} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
+            <select name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 180 }}><option value="">All hosts</option>{hosts.map((h) => <option key={h}>{h}</option>)}</select>
             <button className="sm">Filter</button>
           </form>
         </div>

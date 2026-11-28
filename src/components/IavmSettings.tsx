@@ -11,7 +11,7 @@ export function IavmSettings({ back }: { back: string }) {
       <p className="small">{st.n ? <>{st.n} notice(s) loaded{st.latest ? `, newest released ${st.latest}` : ""}; last import {st.imported?.slice(0, 16)} UTC from {st.source}.</> : <span className="mut">No notices loaded: due dates come from the CAT windows.</span>}</p>
       <form action={importIavmNotices} className="row">
         <Back to={back} />
-        <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required className="auto" />
+        <input type="file" name="file" aria-label="IAVM notice list (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required className="auto" />
         <button className="auto">Import notices</button>
       </form>
       {st.n > 0 && <form action={importIavmNotices} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="op" value="clear" /><button className="sm danger">Clear all notices</button></form>}

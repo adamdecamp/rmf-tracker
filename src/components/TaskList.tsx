@@ -22,7 +22,7 @@ export function TaskList({ systemId, step, back, canEdit }: { systemId: number; 
                 {canEdit ? (
                   <form action={setTaskStatus} className="actions">
                     <Back to={back} /><Hidden name="system_id" value={systemId} /><Hidden name="task_id" value={t.id} />
-                    <select name="status" defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    <select name="status" aria-label={`Status of task ${t.id}`} defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
                     <button className="sm">Set</button>
                   </form>
                 ) : <Chip v={cur?.status ?? "Not Started"} />}

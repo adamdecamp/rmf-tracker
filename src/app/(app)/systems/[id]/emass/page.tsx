@@ -54,7 +54,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
       <p className="small">No API access? Export from eMASS and import the workbook here: the POA&amp;M export, the control (implementation plan) export, or a test result export (which fills the CCI-to-assessment procedure map). The kind is detected from the column headings. POA&amp;M and control imports are previewed first, using the same rules as the API import: control details fill empty fields unless you choose to replace them, and POA&amp;M items already here (matched by eMASS POA&amp;M ID or External UID) are not duplicated.</p>
       <form action={uploadEmassExport} className="row">
         <Back to={back} /><Hidden name="system_id" value={sys.id} />
-        <input type="file" name="file" accept=".xlsx" required className="auto" />
+        <input type="file" name="file" aria-label="eMASS export workbook (.xlsx)" accept=".xlsx" required className="auto" />
         <button className="auto">Upload and preview</button>
       </form>
       {sp.file && !fileImp && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
@@ -144,7 +144,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               {imp.profile.length ? (
                 <form action={importFromEmass}>
                   <Back to={`${back}?import=${imode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="what" value="profile" />
-                  <table className="small"><thead><tr><th></th><th>Field</th><th>Here</th><th>eMASS</th></tr></thead><tbody>{imp.profile.map((c) => (
+                  <table className="small"><thead><tr><th><span className="sr-only">Actions</span></th><th>Field</th><th>Here</th><th>eMASS</th></tr></thead><tbody>{imp.profile.map((c) => (
                     <tr key={c.field}><td><input type="checkbox" name="field" value={c.field} defaultChecked /></td><td>{c.label}{c.note && <div className="mut">{c.note}</div>}</td><td>{c.local || <span className="mut">empty</span>}</td><td style={{ maxWidth: 380 }}>{c.remote.slice(0, 300)}</td></tr>
                   ))}</tbody></table>
                   <button className="sm">Import selected profile fields</button>
@@ -307,7 +307,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           {manage || can(["SCA"]) ? (
             <div className="actions" style={{ padding: "8px 16px 0" }}>
               <form action={fetchEmassAps}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Learn APs from eMASS test results</button></form>
-              <form action={importEmassApCsv} className="row" style={{ margin: 0 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required className="auto" /><button className="sm auto">Import AP map (CSV or Excel with CCI and AP Acronym)</button></form>
+              <form action={importEmassApCsv} className="row" style={{ margin: 0 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" aria-label="eMASS assessment procedures file" accept=".csv,.tsv,.txt,.xlsx" required className="auto" /><button className="sm auto">Import AP map (CSV or Excel with CCI and AP Acronym)</button></form>
             </div>
           ) : null}
           <div className="tw" style={{ maxHeight: 360 }}><table>

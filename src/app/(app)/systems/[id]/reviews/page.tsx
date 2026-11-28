@@ -93,9 +93,9 @@ export default async function Reviews({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2 style={{ padding: "14px 16px 0" }}>Activities</h2>
         <div className="tw"><table>
-          <thead><tr><th>Activity</th><th>Control</th><th>Every</th><th>Owner</th><th>Last done</th><th>Next due</th><th>State</th><th></th></tr></thead>
+          <thead><tr><th>Activity</th><th>Control</th><th>Every</th><th>Owner</th><th>Last done</th><th>Next due</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map((r) => (
-            <tr key={r.id} style={{ opacity: r.active ? 1 : 0.5 }}>
+            <tr key={r.id} className={r.active ? undefined : "dim"}>
               <td className="small"><b>{r.title}</b>{r.notes && <div className="mut" style={{ maxWidth: 320 }}>{r.notes.slice(0, 140)}</div>}</td>
               <td className="small nowrap">{r.control_id ? <Link href={`/systems/${sys.id}/controls/${r.control_id}`}>{controlAcronym(r.control_id)}</Link> : "—"}</td>
               <td className="small nowrap">{r.months} mo</td>
@@ -105,8 +105,8 @@ export default async function Reviews({ params, searchParams }: { params: Promis
               <td><Chip v={r.state.state} tone={TONE[r.state.state]} /></td>
               <td className="nowrap">
                 {rec && r.active ? <Link className="btn sm pri" href={`${back}?record=${r.id}`}>Record</Link> : null}{" "}
-                {edit && <Link className="btn sm" href={`${back}?edit=${r.id}`}>Edit</Link>}{" "}
-                {can(["ISSM", "ISSO", "SO"]) && <form action={deleteReview} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="review_id" value={r.id} /><button className="sm danger">Delete</button></form>}
+                {edit && <Link className="btn sm" aria-label={`Edit ${r.title}`} href={`${back}?edit=${r.id}`}>Edit</Link>}{" "}
+                {can(["ISSM", "ISSO", "SO"]) && <form action={deleteReview} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="review_id" value={r.id} /><button className="sm danger" aria-label={`Delete ${r.title}`}>Delete</button></form>}
               </td>
             </tr>
           ))}</tbody>

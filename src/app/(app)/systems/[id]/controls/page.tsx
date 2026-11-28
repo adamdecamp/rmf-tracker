@@ -39,7 +39,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
           <div className="tw"><table>
             <thead><tr><th>Control</th><th>Origin</th><th>Type</th><th>Implementation</th><th>Assessment</th><th>Last assessed</th><th>ZT</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.control_id} style={{ opacity: r.included ? 1 : 0.55 }}>
+              <tr key={r.control_id} className={r.included ? undefined : "dim"}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}</td>
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}</td>

@@ -90,9 +90,17 @@ details > summary { cursor: pointer; font-weight: 600; } details { margin-bottom
 .stmt { white-space: pre-wrap; font-size: 13.5px; background: var(--bg); border-radius: 6px; padding: 10px 12px; }
 .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .tile { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; background: var(--panel); }
-.tile.C { border-left-color: var(--ok); } .tile.P { border-left-color: var(--warn); } .tile.N { border-left-color: var(--bad); } .tile.X, .tile.M { border-left-color: #8892a0; } .tile.A, .tile.Z { opacity: .6; }
+.tile.C { border-left-color: var(--ok); } .tile.P { border-left-color: var(--warn); } .tile.N { border-left-color: var(--bad); } .tile.X, .tile.M { border-left-color: #8892a0; } .tile.A, .tile.Z { color: var(--mut); background: var(--bg); }
 .tile b { display: block; font-size: 12px; }
 .empty { text-align: center; padding: 30px; color: var(--mut); }
 .auth { max-width: 440px; margin: 8vh auto; } .auth .card { padding: 26px; }
 .legal { font-size: 11.5px; color: var(--mut); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 14px; }
 @media print { .side, .noprint, .steps, .tabs, .banner { display: none !important; } .shell { display: block; } main { padding: 0; } .card { border: none; padding: 0; break-inside: avoid; } body { background: #fff; color: #000; } }
+
+/* Accessibility (Section 508 / WCAG 2.0 AA) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 8px; top: -60px; z-index: 2000; background: var(--pri); color: var(--pri-ink); padding: 8px 14px; border-radius: 6px; font-weight: 600; }
+.skip:focus { top: 8px; }
+/* Inactive rows: muted text that still meets 4.5:1, instead of opacity (which lowers contrast). */
+.dim, .dim td, .dim a, .dim b { color: var(--mut); }
+main:focus { outline: none; }

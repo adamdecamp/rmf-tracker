@@ -52,7 +52,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
             <h2>Milestones</h2>
             <table><tbody>{ms.map((m) => (
               <tr key={m.id}><td>{m.description}<div className="small mut">Due {fmtDate(m.due_date)}</div></td><td><Chip v={m.status === "Complete" ? "Complete" : m.due_date && m.due_date < new Date().toISOString().slice(0, 10) ? "Overdue" : "Pending"} /></td>
-                <td>{edit && m.status !== "Complete" && <form action={saveMilestone} className="actions"><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="milestone_id" value={m.id} /><button className="sm" name="op" value="complete">Done</button><button className="sm danger" name="op" value="delete">×</button></form>}</td></tr>
+                <td>{edit && m.status !== "Complete" && <form action={saveMilestone} className="actions"><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="milestone_id" value={m.id} /><button className="sm" name="op" value="complete" aria-label={`Mark milestone done: ${m.description}`}>Done</button><button className="sm danger" name="op" value="delete" aria-label={`Delete milestone: ${m.description}`}>×</button></form>}</td></tr>
             ))}</tbody></table>
             {edit && (
               <form action={saveMilestone} style={{ marginTop: 8 }}>
@@ -66,7 +66,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
             <h2>Closure evidence</h2>
             {arts.map((a) => <div key={a.id} className="small"><a href={`/api/artifacts/${a.id}`}>{a.title}</a> <span className="mut">{fmtDate(a.uploaded_at)}</span></div>)}
             {history.length > 0 && <div className="small" style={{ marginTop: 8 }}><b>Closure decisions</b>{history.map((c) => <div key={c.id}>{fmtDate(c.decided_at)}: {c.status} by {c.decider ?? "—"} (requested by {c.requester}){c.decision_note ? ` — ${c.decision_note}` : ""}</div>)}</div>}
-            {edit && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
+            {edit && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" aria-label="POA&M closure evidence files" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
           </div>
         </div>
       </div>

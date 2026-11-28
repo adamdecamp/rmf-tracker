@@ -39,7 +39,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
           <table>
             <thead><tr><th>Control</th><th>L</th><th>M</th><th>H</th>{rev === "rev5" && <th>P</th>}</tr></thead>
             <tbody>{rows.map((c) => (
-              <tr key={c.id} style={{ opacity: c.withdrawn ? 0.5 : 1 }}>
+              <tr key={c.id} className={c.withdrawn ? "dim" : undefined}>
                 <td style={{ paddingLeft: c.parent_id ? 28 : 10 }}><Link href={`/catalog/${c.id}`}><b className="mono">{c.label}</b> {c.title}</Link>{c.withdrawn ? <span className="small mut"> — withdrawn{c.withdrawn_to ? `, see ${c.withdrawn_to}` : ""}</span> : null}</td>
                 <td>{c.base_low ? "●" : ""}</td><td>{c.base_moderate ? "●" : ""}</td><td>{c.base_high ? "●" : ""}</td>{rev === "rev5" && <td>{c.base_privacy ? "●" : ""}</td>}
               </tr>

@@ -9,7 +9,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
   if (get("SELECT 1 AS x FROM users LIMIT 1")) redirect("/login");
   const sp = await searchParams;
   return (
-    <div className="auth" style={{ maxWidth: 560 }}>
+    <main className="auth" style={{ maxWidth: 560 }}>
       <div className="card">
         <h1>First-time setup</h1>
         <p className="mut">Create the first administrator and choose how this installation connects to the network.</p>
@@ -35,6 +35,6 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
           <button className="pri">Create administrator</button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

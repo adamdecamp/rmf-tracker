@@ -74,7 +74,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
           </div>
           <div className="card">
             <h2>RMF progress</h2>
-            <table><tbody>{STEPS.map((s) => {
+            <table><thead className="sr-only"><tr><th scope="col">RMF step</th><th scope="col">Purpose</th><th scope="col">Tasks complete</th></tr></thead><tbody>{STEPS.map((s) => {
               const p = prog[s.id] ?? { done: 0, total: 0 };
               return <tr key={s.id}><td style={{ width: 130 }}><Link href={`${base}/${s.id}`}><b>{s.name}</b></Link></td><td className="small mut">{s.purpose}</td><td style={{ width: 140 }}>{p.done}/{p.total}<Bar parts={[{ v: p.done, cls: "ok" }, { v: p.total - p.done }]} /></td></tr>;
             })}</tbody></table>
@@ -90,7 +90,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <div>
           <div className="card">
             <h2>Reviews</h2>
-            <table><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {
+            <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {
               const l = lastWorkflow(sys.id, k);
               return <tr key={k}><td>{w.name}</td><td>{l ? <Chip v={l.status} /> : <span className="mut small">Not submitted</span>}</td></tr>;
             })}</tbody></table>

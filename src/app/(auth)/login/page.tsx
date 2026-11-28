@@ -17,7 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const sso = oidcReady() ? oidcConfig() : null;
   const pwHidden = (certOn && cfg.requireForUsers) || !!sso?.required;
   return (
-    <div className="auth">
+    <main className="auth">
       <div className="card">
         <h1>RMF Tracker</h1>
         <p className="mut">{getSetting("org_name")}</p>
@@ -44,7 +44,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }
 

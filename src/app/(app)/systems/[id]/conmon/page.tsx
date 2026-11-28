@@ -35,7 +35,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
     <>
       <Flash sp={sp} />
       <div className="actions noprint" style={{ marginBottom: 12 }}>
-        <form method="get" className="actions"><select name="month" defaultValue={month}>{choices.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form>
+        <form method="get" className="actions"><select name="month" aria-label="Month" defaultValue={month}>{choices.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form>
         <PrintButton />
       </div>
       <div className="card">
@@ -66,7 +66,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
           </>
         )}
         <h3>Activity in {monthLabel(month)}</h3>
-        <table className="small"><tbody>{ACTIVITY_ROWS.map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
+        <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Count</th></tr></thead><tbody>{ACTIVITY_ROWS.map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
         <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link></p>
       </div>
       {canReport && (p || report) && (

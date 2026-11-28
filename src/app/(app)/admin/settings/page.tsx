@@ -66,15 +66,15 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <div className="card">
         <h2>NIST SP 800-53 catalogs</h2>
-        <table className="small"><tbody>{metas.map((m) => <tr key={m.rev}><td><Chip v={m.rev === "rev5" ? "Rev. 5" : "Rev. 4"} tone="info" /></td><td>{m.title}</td><td>v{m.version}</td><td>{m.source}</td><td>{m.loaded_at}</td></tr>)}</tbody></table>
+        <table className="small"><thead className="sr-only"><tr><th scope="col">Revision</th><th scope="col">Title</th><th scope="col">Version</th><th scope="col">Source</th><th scope="col">Loaded</th></tr></thead><tbody>{metas.map((m) => <tr key={m.rev}><td><Chip v={m.rev === "rev5" ? "Rev. 5" : "Rev. 4"} tone="info" /></td><td>{m.title}</td><td>v{m.version}</td><td>{m.source}</td><td>{m.loaded_at}</td></tr>)}</tbody></table>
         <div className="grid g2" style={{ marginTop: 12 }}>
           <form action={importCatalog}>
             <Back to={back} />
             <h3>Import from file (works air-gapped)</h3>
             <p className="small mut">OSCAL catalog JSON, for example <span className="mono">NIST_SP-800-53_rev5_catalog.json</span>. Existing controls are updated in place; system data is kept.</p>
             <div className="row">
-              <input type="file" name="file" accept=".json" required />
-              <select name="rev" defaultValue="" className="auto" style={{ width: 160 }}><option value="">Detect revision</option><option value="rev5">Rev. 5</option><option value="rev4">Rev. 4</option></select>
+              <input type="file" name="file" aria-label="NIST SP 800-53 OSCAL catalog file (.json)" accept=".json" required />
+              <select name="rev" aria-label="Catalog revision" defaultValue="" className="auto" style={{ width: 160 }}><option value="">Detect revision</option><option value="rev5">Rev. 5</option><option value="rev4">Rev. 4</option></select>
               <button className="auto">Import</button>
             </div>
           </form>

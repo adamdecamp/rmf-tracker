@@ -44,7 +44,7 @@ export default async function Portfolio() {
           <tbody>{rows.map((x) => {
             const red = flags(x).some((f) => f.level === "red");
             return (
-              <tr key={x.id} style={{ opacity: x.disposed ? 0.5 : 1 }}>
+              <tr key={x.id} className={x.disposed ? "dim" : undefined}>
                 <td><Link href={`/systems/${x.id}`}><b>{x.name}</b></Link>{x.acronym && <span className="mut"> ({x.acronym})</span>}{x.ccp && <> <Chip v="CCP" tone="info" /></>}{red && <> <Chip v="Action" tone="bad" /></>}</td>
                 <td>{x.impact ?? "—"}</td>
                 <td className="nowrap">{x.disposed ? "Decommissioned" : x.atoStatus}{x.atoExpiration && <div className="mut">{x.atoExpiration}{x.atoDays != null && ` (${x.atoDays < 0 ? `${-x.atoDays}d ago` : `${x.atoDays}d`})`}</div>}</td>

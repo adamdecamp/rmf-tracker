@@ -43,7 +43,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
           <h3>Test and send</h3>
           <form action={testReminderEmail} className="row">
             <Back to={back} />
-            <input name="to" type="email" defaultValue={adminEmail ?? ""} placeholder="you@example.mil" />
+            <input name="to" type="email" aria-label="Send a test email to" defaultValue={adminEmail ?? ""} placeholder="you@example.mil" />
             <button className="auto" disabled={!ready}>Send test email</button>
           </form>
           <form action={runRemindersNow} style={{ marginTop: 8 }}>
@@ -55,7 +55,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
         <div>
           <h3>Who would get a digest now</h3>
           {digests.length ? (
-            <table className="small"><tbody>{digests.map((d) => (
+            <table className="small"><thead className="sr-only"><tr><th scope="col">User</th><th scope="col">Email</th><th scope="col">Items</th></tr></thead><tbody>{digests.map((d) => (
               <tr key={d.user_id}><td>{d.name}</td><td className="mut">{d.email}</td><td title={d.items.map((i) => `${i.system}: [${i.urgency}] ${i.title}`).join("\n")}>{d.items.length} item(s){d.items.some((i) => i.urgency === "Overdue") && <> · <span style={{ color: "var(--bad)" }}>{d.items.filter((i) => i.urgency === "Overdue").length} overdue</span></>}</td></tr>
             ))}</tbody></table>
           ) : <p className="small mut">No one: nothing is due, or no user with a role has an email address.</p>}

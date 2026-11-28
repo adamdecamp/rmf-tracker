@@ -57,10 +57,10 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </div>
           <div className="card">
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
-            <table><tbody>{roles.map((r) => (
+            <table><thead className="sr-only"><tr><th scope="col">Role</th><th scope="col">Person</th><th scope="col">Actions</th></tr></thead><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
                 <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div></td>
-                <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger">Remove</button></form>}</td>
+                <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger" aria-label={`Remove ${r.role} role from ${r.display_name}`}>Remove</button></form>}</td>
               </tr>
             ))}</tbody></table>
             {can(["SO", "ISSM"]) && (
@@ -81,10 +81,10 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Assets &amp; components (P-10)</h2><Link className="btn sm" href={`/systems/${sys.id}/inventory`}>Full inventory</Link></div>
         <div className="tw"><table>
-          <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{comps.map((c) => (
             <tr key={c.id}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td><td className="mono">{c.ip_or_fqdn}</td>
-              <td>{edit && <form action={deleteComponent}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+              <td>{edit && <form action={deleteComponent}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}</td></tr>
           ))}</tbody>
         </table></div>
         {edit && (
@@ -106,10 +106,10 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2>System risk assessment (P-14) <Link className="small" href={`/systems/${sys.id}/risks`}>Open the full risk register</Link></h2>
         <table>
-          <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th></th></tr></thead>
+          <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{risks.map((r) => (
             <tr key={r.id}><td>{r.title}</td><td className="small">{r.threat}</td><td>{r.likelihood}</td><td>{r.impact}</td><td><Chip v={r.risk} /></td><td>{r.response}</td>
-              <td>{edit && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger">Delete</button></form>}</td></tr>
+              <td>{edit && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger" aria-label={`Delete risk ${r.title}`}>Delete</button></form>}</td></tr>
           ))}</tbody>
         </table>
         {edit && (

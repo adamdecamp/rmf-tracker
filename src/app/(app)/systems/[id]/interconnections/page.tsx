@@ -114,11 +114,11 @@ export default async function Interconnections({ params, searchParams }: { param
           {hidden > 0 && <Link className="btn sm" href={sp.all === "1" ? back : `${back}?all=1`}>{sp.all === "1" ? "Hide disconnected" : `Show disconnected (${hidden})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Interconnection</th><th>Partner</th><th>Connection</th><th>Agreement</th><th>Signed / expires</th><th>Agreement status</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Interconnection</th><th>Partner</th><th>Connection</th><th>Agreement</th><th>Signed / expires</th><th>Agreement status</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((c) => {
             const k = check.get(c.id)!;
             return (
-              <tr key={c.id} style={{ opacity: c.status === "Disconnected" ? 0.5 : 1 }}>
+              <tr key={c.id} className={c.status === "Disconnected" ? "dim" : undefined}>
                 <td className="small"><b>{c.name}</b>{c.data_types && <div className="mut">{c.data_types.slice(0, 100)}</div>}</td>
                 <td className="small">{c.linked ? <Link href={`/systems/${c.partner_system_id}/interconnections`}>{c.partner_system}</Link> : c.partner_system}{c.partner_org && <div className="mut">{c.partner_org}</div>}<div className="mut">{c.partner_ato}{c.partner_ato_expiration ? ` to ${c.partner_ato_expiration}` : ""}{c.partner_impact ? ` · ${c.partner_impact}` : ""}</div>{k.partnerIssue && <Chip v="Partner authorization" tone="warn" />}</td>
                 <td className="small">{c.direction} · {c.method}<div className="mut">{c.classification}{c.pii_shared ? " · PII" : ""}{c.cds ? " · cross-domain" : ""}{c.ports ? ` · ${c.ports.slice(0, 40)}` : ""}</div></td>
@@ -127,9 +127,9 @@ export default async function Interconnections({ params, searchParams }: { param
                 <td className="small"><Chip v={k.state} tone={STATE_TONE[k.state]} />{k.due && k.state !== "Expired" && <div className="mut">next action {k.due}</div>}{[...k.issues, k.partnerIssue].filter(Boolean).length > 0 && <div className="mut" style={{ maxWidth: 260 }}>{[...k.issues, k.partnerIssue].filter(Boolean).join(" ")}</div>}</td>
                 <td><Chip v={c.status} tone={STATUS_TONE[c.status]} /></td>
                 <td className="nowrap">{edit && <>
-                  <Link className="btn sm" href={`${back}?edit=${c.id}`}>Edit</Link>{" "}
+                  <Link className="btn sm" aria-label={`Edit ${c.name}`} href={`${back}?edit=${c.id}`}>Edit</Link>{" "}
                   {c.signed_date && c.status !== "Disconnected" && <form action={reviewInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm" title="Record that the agreement was reviewed today">Reviewed</button></form>}{" "}
-                  {can(["SO", "ISSM", "ISSO"]) && <form action={deleteInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm danger">Delete</button></form>}
+                  {can(["SO", "ISSM", "ISSO"]) && <form action={deleteInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}
                 </>}</td>
               </tr>
             );

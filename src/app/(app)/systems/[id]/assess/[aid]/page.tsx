@@ -84,7 +84,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
           <form action={uploadArtifact} className="card">
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="assessment_id" value={a.id} /><Hidden name="category" value="Assessment" />
             <h2>Attach assessment artifacts</h2>
-            <input type="file" name="file" multiple required style={{ marginBottom: 6 }} />
+            <input type="file" name="file" aria-label="Assessment evidence files" multiple required style={{ marginBottom: 6 }} />
             <button className="sm">Upload</button>
           </form>
         </div>
