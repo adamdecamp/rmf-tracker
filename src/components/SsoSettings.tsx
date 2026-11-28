@@ -1,4 +1,4 @@
-import { oidcConfig, oidcSecretSet, MATCH_FIELDS, MATCH_LABEL, CALLBACK_PATH } from "@/lib/oidc";
+import { oidcConfig, oidcSecretSet, groupRules, MATCH_FIELDS, MATCH_LABEL, CALLBACK_PATH } from "@/lib/oidc";
 import { networkMode } from "@/lib/network";
 import { get } from "@/lib/db";
 import { saveSsoSettings, testSso } from "@/app/actions";
@@ -6,6 +6,8 @@ import { Back, Chip } from "@/components/ui";
 
 export function SsoSettings({ back }: { back: string }) {
   const c = oidcConfig();
+  const gm = groupRules();
+  const fromGroups = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_roles WHERE source = 'sso'")?.n ?? 0;
   const linked = get<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE oidc_sub IS NOT NULL")?.n ?? 0;
   return (
     <div className="card">
@@ -29,6 +31,14 @@ export function SsoSettings({ back }: { back: string }) {
         </div>
         <label className="chk"><input type="checkbox" name="oidc_provision" defaultChecked={c.provision} /> Create an account on first sign-in when none matches (username or email matching only). New accounts get no system roles until someone assigns them.</label>
         <label className="chk"><input type="checkbox" name="oidc_required" defaultChecked={c.required} /> Require single sign-on for all non-administrator accounts. Administrators keep an audited password break-glass.</label>
+        <h3>Roles from identity-provider groups</h3>
+        <p className="small">Map directory groups to RMF Tracker access. At each SSO sign-in, roles are granted for the groups the person is in, and roles that groups granted earlier are removed when the group is gone. Roles assigned by hand are never removed. One rule per line: <span className="mono">group = admin</span>, <span className="mono">group = signin</span>, or <span className="mono">group = ROLE @ system</span> (system by acronym, exact name or #id). Group names are matched without regard to case; use the exact value your IdP sends (a name, a distinguished name, or an Entra ID object ID).</p>
+        <div className="grid g3" style={{ gap: 10 }}>
+          <label className="f">Groups claim<input name="oidc_groups_claim" defaultValue={c.groupsClaim} placeholder="groups" /></label>
+          <div className="small" style={{ paddingTop: 20 }}>{gm.rules.length} rule(s){gm.errors.length ? <span style={{ color: "var(--bad)" }}> · {gm.errors.length} problem(s): {gm.errors[0]}</span> : ""} · {fromGroups} role(s) currently granted by groups</div>
+        </div>
+        <label className="f">Group mapping<textarea name="oidc_group_map" rows={6} defaultValue={c.groupMap} className="mono" placeholder={"# examples\nRMF-Admins = admin\nRMF-Users = signin\nRMF-DMA-ISSO = ISSO @ DMA\nRMF-DMA-AO = AO @ DMA"} /></label>
+        <label className="chk"><input type="checkbox" name="oidc_require_group" defaultChecked={c.requireGroup} /> Allow SSO sign-in only for members of a mapped group (any rule, including signin)</label>
         <p className="small mut">After the first sign-in an account is bound to the IdP&apos;s subject identifier, so a later change to the matching claim cannot move the account to someone else. Unlink it on the Users page if a person&apos;s IdP identity changes.</p>
         <div className="actions"><button className="pri">Save single sign-on settings</button></div>
       </form>

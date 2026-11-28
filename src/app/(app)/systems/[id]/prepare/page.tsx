@@ -12,7 +12,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/prepare`;
-  const roles = all<{ user_id: number; role: string; display_name: string; username: string }>("SELECT r.user_id, r.role, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
@@ -59,7 +59,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
             <table><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}</div></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div></td>
                 <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger">Remove</button></form>}</td>
               </tr>
             ))}</tbody></table>

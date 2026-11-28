@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS system_roles (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'manual',          -- manual | sso (granted by an identity-provider group)
   PRIMARY KEY (system_id, user_id, role)
 );
 
@@ -644,6 +645,10 @@ function migrate(db: DatabaseSync) {
   // v13: inventory components linked to eMASS hardware/software baseline assets
   add("components", { emass_asset_id: "TEXT", emass_hash: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("13", 13);
+  // v14: roles and the administrator flag granted from identity-provider groups are marked, so only those are revoked
+  add("system_roles", { source: "TEXT NOT NULL DEFAULT 'manual'" });
+  add("users", { admin_source: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("14", 14);
 }
 
 export function db(): DatabaseSync {

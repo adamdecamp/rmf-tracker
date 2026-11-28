@@ -1,5 +1,7 @@
 import "server-only";
-import { get, run, getSetting } from "./db";
+import { all, get, run, tx, getSetting } from "./db";
+import { SYSTEM_ROLES } from "./rmf";
+import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, type Desired } from "./group-map-core";
 import { audit, hashPassword, type User } from "./auth";
 import {
   checkDiscovery, authorizationUrl, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
@@ -25,6 +27,9 @@ export function oidcConfig() {
     provision: getSetting("oidc_provision") === "1",
     required: getSetting("oidc_required") === "1",
     label: getSetting("oidc_label") || "Sign in with SSO",
+    groupsClaim: getSetting("oidc_groups_claim") || "groups",
+    groupMap: getSetting("oidc_group_map") ?? "",
+    requireGroup: getSetting("oidc_require_group") === "1",
     baseUrl: base,
     redirectUri: base ? base + CALLBACK_PATH : "",
   };
@@ -140,10 +145,21 @@ export async function finishLogin(q: URLSearchParams): Promise<User> {
     if (!(e instanceof UnknownKeyError)) throw e;
     claims = verifyIdToken(token, await jwks(d, true), { issuer: cfg.issuer, clientId: cfg.clientId, nonce: st.nonce }); // IdP rotated its keys
   }
+  // Group mapping is checked before any account is created or linked.
+  const map = groupRules();
+  let desired: Desired | null = null, overage = false;
+  if (map.rules.length) {
+    overage = groupsOverage(claims, cfg.groupsClaim);
+    desired = desiredAccess(claimGroups(claims[cfg.groupsClaim]), map.rules);
+    if (cfg.requireGroup && overage) throw new Error("Your identity provider sent a reference to your groups instead of the list, so access cannot be checked. Ask an administrator to have the IdP send only groups assigned to this application.");
+    if (cfg.requireGroup && !desired.matched) throw new Error("None of your identity provider groups grants access to RMF Tracker. Ask an administrator.");
+  }
   const { user, created, linked } = accountFor(claims);
   if (!user.active) throw new Error("This account is disabled.");
   run("UPDATE users SET last_login_at = datetime('now'), failed_logins = 0, locked_until = NULL WHERE id = ?", user.id);
   if (created) audit(user, "Account created from single sign-on", { details: { iss: claims.iss, sub: claims.sub, username: user.username } });
+  if (desired && !overage) applyGroupAccess(user, desired);
+  else if (desired && overage) audit(user, "SSO group sync skipped", { details: { reason: "The IdP sent a group overage reference instead of the group list; roles were left as they were." } });
   audit(user, "Login (SSO)", { details: { iss: claims.iss, sub: claims.sub, linked: linked || undefined, acr: claims.acr, amr: claims.amr } });
   return user;
 }
@@ -153,4 +169,29 @@ export async function testIdp() {
   const d = await discovery(true);
   const keys = await jwks(d, false);
   return { issuer: d.issuer, keys: keys.filter((k) => !k.use || k.use === "sig").length, algs: d.id_token_signing_alg_values_supported ?? [], logout: !!d.end_session_endpoint };
+}
+
+/* ---------- identity-provider groups → roles ---------- */
+
+export function groupRules() {
+  return parseGroupMap(oidcConfig().groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id));
+}
+
+/** Grant what the groups give; revoke only what groups gave earlier. The last active administrator is never removed. */
+function applyGroupAccess(user: User & { admin_source?: string | null }, d: Desired) {
+  const changes: string[] = [];
+  tx(() => {
+    const me = get<{ is_admin: number; admin_source: string | null }>("SELECT is_admin, admin_source FROM users WHERE id = ?", user.id)!;
+    if (d.admin && !me.is_admin) { run("UPDATE users SET is_admin = 1, admin_source = 'sso' WHERE id = ?", user.id); changes.push("granted administrator"); }
+    else if (!d.admin && me.is_admin && me.admin_source === "sso") {
+      const others = get<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND active = 1 AND id <> ?", user.id)!.n;
+      if (others) { run("UPDATE users SET is_admin = 0, admin_source = NULL WHERE id = ?", user.id); changes.push("removed administrator"); }
+      else changes.push("kept administrator: no other active administrator");
+    }
+    const current = all<{ system_id: number; role: string; source: string }>("SELECT system_id, role, source FROM system_roles WHERE user_id = ?", user.id);
+    const { grant, revoke } = roleChanges(current, d.roles);
+    for (const k of grant) { const [sid, role] = k.split("|"); run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'sso')", Number(sid), user.id, role); changes.push(`granted ${role} on system ${sid}`); }
+    for (const k of revoke) { const [sid, role] = k.split("|"); run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ? AND source = 'sso'", Number(sid), user.id, role); changes.push(`removed ${role} on system ${sid}`); }
+  });
+  if (changes.length) audit(user, "Roles synchronized from identity-provider groups", { details: changes });
 }

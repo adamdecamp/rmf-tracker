@@ -25,6 +25,7 @@ import { privacyRecord, privacyPicture, privacyResults, determination, addYears,
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
+import { parseGroupMap } from "@/lib/group-map-core";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
@@ -144,7 +145,7 @@ export async function updateUser(fd: FormData) {
     if (!target) throw new Error("User not found.");
     if (id === a.id && (op === "disable" || op === "revoke_admin")) throw new Error("You cannot disable or demote your own account.");
     if (op === "disable" || op === "enable") { run("UPDATE users SET active = ? WHERE id = ?", op === "enable" ? 1 : 0, id); if (op === "disable") run("DELETE FROM sessions WHERE user_id = ?", id); }
-    else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, id);
+    else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ?, admin_source = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, op === "grant_admin" ? "manual" : null, id);
     else if (op === "unlock") run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE id = ?", id);
     else if (op === "unlink_sso") run("UPDATE users SET oidc_iss = NULL, oidc_sub = NULL WHERE id = ?", id);
     else if (op === "reset") {
@@ -311,7 +312,8 @@ export async function assignRole(fd: FormData) {
     if (!SYSTEM_ROLES.some((r) => r.id === role)) throw new Error("Unknown role.");
     const target = get<User>("SELECT * FROM users WHERE id = ?", n(fd, "user_id"));
     if (!target) throw new Error("User not found.");
-    run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, target.id, role);
+    // An assignment by hand takes over a group-granted one, so losing the group no longer removes it.
+    run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual') ON CONFLICT(system_id, user_id, role) DO UPDATE SET source = 'manual'", id, target.id, role);
     audit(u, "Assigned role", { system: id, details: { user: target.username, role } });
   });
 }
@@ -1804,6 +1806,12 @@ export async function saveSsoSettings(fd: FormData) {
     if (!/^[A-Za-z0-9_:.\/-]{1,100}$/.test(claim)) throw new Error("Claim name has characters that are not allowed.");
     const scope = s(fd, "oidc_scopes") || "openid profile email";
     if (!scope.split(/\s+/).includes("openid") || !/^[\x21-\x7e ]{1,300}$/.test(scope)) throw new Error("Scopes must include openid.");
+    const groupsClaim = s(fd, "oidc_groups_claim") || "groups";
+    if (!/^[A-Za-z0-9_:.\/-]{1,100}$/.test(groupsClaim)) throw new Error("Groups claim name has characters that are not allowed.");
+    const groupMap = String(fd.get("oidc_group_map") ?? "").replace(/\r\n/g, "\n").slice(0, 20000);
+    const parsedMap = parseGroupMap(groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id));
+    if (parsedMap.errors.length) throw new Error(`Group mapping: ${parsedMap.errors.slice(0, 3).join(" ")}`);
+    if (fd.get("oidc_require_group") && !parsedMap.rules.length) throw new Error("Add at least one group mapping before requiring a mapped group.");
     const on = fd.get("oidc_enabled") === "1";
     const clientId = s(fd, "oidc_client_id").slice(0, 300);
     if (on && (!issuer || !clientId || !base)) throw new Error("Set the issuer, client ID and app address before turning single sign-on on.");
@@ -1814,6 +1822,7 @@ export async function saveSsoSettings(fd: FormData) {
       oidc_scopes: scope, oidc_match_claim: claim, oidc_match_field: field,
       oidc_provision: fd.get("oidc_provision") && (field === "username" || field === "email") ? "1" : "0",
       oidc_required: fd.get("oidc_required") ? "1" : "0", oidc_label: s(fd, "oidc_label").slice(0, 60) || "Sign in with SSO",
+      oidc_groups_claim: groupsClaim, oidc_group_map: groupMap, oidc_require_group: fd.get("oidc_require_group") ? "1" : "0",
     };
     for (const [k, v] of Object.entries(vals)) setSetting(k, v);
     audit(a, "Updated single sign-on settings", { details: vals });

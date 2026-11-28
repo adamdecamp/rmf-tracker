@@ -196,6 +196,12 @@ Under **Settings & data → Single sign-on**, an administrator connects any Open
   - That sign-in binds the account to the IdP's issuer and subject. Later sign-ins use the binding, so a reassigned username or email cannot take over an account.
   - Administrators can unlink an account on the **Users** page.
   - Optionally, accounts are created on first sign-in. New accounts have no system roles until someone assigns them.
+- **Roles from groups.** Rules map identity-provider groups (names, distinguished names or Entra ID object IDs, from a configurable claim) to access. One rule per line: `RMF-Admins = admin`, `RMF-DMA-ISSO = ISSO @ DMA` (system by acronym, name or #id), or `RMF-Users = signin`.
+  - At each sign-in, roles and the administrator flag are granted for the groups the person is in. Ones that groups granted earlier are removed when the group is gone.
+  - Roles assigned by hand are never removed, and assigning a group-granted role by hand keeps it regardless of groups. The last active administrator is never removed.
+  - Optionally, SSO sign-in can require membership in a mapped group.
+  - If the IdP sends a group "overage" reference instead of the list (Entra ID with many groups), roles are left unchanged, and sign-in is refused when a mapped group is required.
+  - Every change is audited. Group-granted roles are marked "from SSO group" on the Prepare page and "(SSO)" on the Users page.
 - **Required SSO.** "Require single sign-on" blocks password sign-in for non-administrators. Administrators keep an audited password break-glass, as with required CAC/PIV.
 - **Audit and limits.**
   - Successful and failed sign-ins are audited with the issuer, subject and any `acr` or `amr` values.
@@ -245,7 +251,7 @@ Certificates must chain to an imported root, be within their validity period, an
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
-- No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Group-to-role mapping from IdP claims is not built; system roles are assigned in the app. OCSP is not implemented; revocation uses CRLs.
+- No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
 - Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).
