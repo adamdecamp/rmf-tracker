@@ -97,8 +97,8 @@ export default async function Inventory({ params, searchParams }: { params: Prom
               <form action={importInventoryCsv} className="card">
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
                 <h2>Import a hardware or software list</h2>
-                <p className="small mut">CSV with a header row. A hardware list needs <b>Asset Name</b> (or Hostname); a software list needs <b>Software Name</b>. Manufacturer or vendor, version, model, serial, OS, IP, location, approval status and date, end-of-support and extended support dates, license, and public-facing, virtual and critical flags are picked up when present. Dates may be YYYY-MM-DD or MM/DD/YYYY. Components already in the inventory are skipped. The exports below re-import.</p>
-                <input type="file" name="file" accept=".csv,.tsv,.txt" required style={{ marginBottom: 8 }} />
+                <p className="small mut">CSV or Excel (.xlsx) with a header row; title rows above it are skipped, and in a workbook the first sheet with a matching header is used. A hardware list needs <b>Asset Name</b> (or Hostname); a software list needs <b>Software Name</b>. Manufacturer or vendor, version, model, serial, OS, IP, location, approval status and date, end-of-support and extended support dates, license, and public-facing, virtual and critical flags are picked up when present. Dates may be YYYY-MM-DD or MM/DD/YYYY. Components already in the inventory are skipped. The exports below re-import.</p>
+                <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
                 <button className="pri">Import</button>
               </form>
             )}

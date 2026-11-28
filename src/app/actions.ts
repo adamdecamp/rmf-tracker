@@ -30,6 +30,7 @@ import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oid
 import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
+import { readTable, hasColumns } from "@/lib/table-core";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -547,8 +548,9 @@ export async function importSctm(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import an SCTM");
     const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
-    const rows = parseCsv(await f.text());
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/control.?(id|number|identifier)|^control$/i));
     const hi = rows.findIndex((r) => r.some((c) => /control.?(id|number|identifier)|^control$/i.test(c.trim())));
     if (hi < 0) throw new Error("No header row with a Control ID column was found.");
     const h = rows[hi].map((x) => x.trim().toLowerCase());
@@ -575,20 +577,6 @@ export async function importSctm(fd: FormData) {
   });
 }
 
-function parseCsv(text: string): string[][] {
-  const out: string[][] = []; let row: string[] = [], cell = "", q = false;
-  const delim = (text.split("\n")[0].match(/\t/g)?.length ?? 0) > (text.split("\n")[0].match(/,/g)?.length ?? 0) ? "\t" : ",";
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === delim) { row.push(cell); cell = ""; }
-    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); out.push(row); row = []; cell = ""; }
-    else cell += ch;
-  }
-  if (cell || row.length) { row.push(cell); out.push(row); }
-  return out.filter((r) => r.some((c) => c.trim()));
-}
 
 /* ---------- Assess ---------- */
 
@@ -1281,10 +1269,9 @@ export async function importPpsCsv(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import a PPSM registry");
     const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
-    if (!/\.(csv|txt|tsv)$/i.test(f.name)) throw new Error("Save the spreadsheet as CSV first.");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
     if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
-    const { entries, errors } = ppsFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    const { entries, errors } = ppsFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/port/i, /protocol/i)).rows);
     if (!entries.length) throw new Error(errors[0] ?? "No entries found.");
     const replace = !!fd.get("replace");
     const key = (e: Pick<PpsEntry, "protocol" | "port_low" | "port_high" | "direction" | "hosts">) => `${e.protocol}|${e.port_low}|${e.port_high}|${e.direction}|${e.hosts.toLowerCase()}`;
@@ -1396,10 +1383,9 @@ export async function importInventoryCsv(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import an inventory");
     const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
-    if (!/\.(csv|txt|tsv)$/i.test(f.name)) throw new Error("Save the spreadsheet as CSV first.");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
     if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
-    const { comps, errors } = inventoryFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    const { comps, errors } = inventoryFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/^(asset name|hostname|host name|device name|name|software name|product)/i)).rows);
     if (!comps.length) throw new Error(errors[0] ?? "No components found.");
     // A row matching an existing component (hardware by name; software by vendor, name and version) is skipped, so re-importing is safe.
     const key = (c: Pick<Component, "kind" | "name" | "version" | "vendor">) => `${c.kind}|${c.name.toLowerCase()}|${c.kind === "Software" ? `${c.vendor.toLowerCase()}|${c.version.toLowerCase()}` : ""}`;
@@ -1912,9 +1898,9 @@ export async function importEmassApCsv(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "map assessment procedures");
     const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
     if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
-    const { pairs, error } = emassApMapFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    const { pairs, error } = emassApMapFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/^cci/i, /^(ap acronym|assessment procedure|ap|ap number)$/i)).rows);
     if (error) throw new Error(error);
     if (!pairs.length) throw new Error("No CCI and AP pairs found.");
     saveEmassApPairs(id, pairs, `CSV ${f.name.slice(0, 80)}`);

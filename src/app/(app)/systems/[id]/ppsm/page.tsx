@@ -62,8 +62,8 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
               <form action={importPpsCsv} className="card">
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
                 <h2>Import a PPSM spreadsheet</h2>
-                <p className="small mut">CSV with a header row. Needs <b>Port</b> and <b>Protocol</b> columns; Service, Direction, Boundary, Remote, Hosts, Purpose, Data Type, Classification, CAL and Registration are picked up when present. A cell like &quot;80, 443&quot; or &quot;TCP/UDP&quot; becomes one entry each. The registry CSV export below re-imports as is.</p>
-                <input type="file" name="file" accept=".csv,.tsv,.txt" required style={{ marginBottom: 8 }} />
+                <p className="small mut">CSV or Excel (.xlsx) with a header row; title rows above it are skipped, and in a workbook the first sheet with a matching header is used. Needs <b>Port</b> and <b>Protocol</b> columns; Service, Direction, Boundary, Remote, Hosts, Purpose, Data Type, Classification, CAL and Registration are picked up when present. A cell like &quot;80, 443&quot; or &quot;TCP/UDP&quot; becomes one entry each. The registry CSV export below re-imports as is.</p>
+                <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
                 <label className="chk"><input type="checkbox" name="replace" /> Replace the current registry</label>
                 <button className="pri">Import</button>
               </form>

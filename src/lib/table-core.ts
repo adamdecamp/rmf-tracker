@@ -1,0 +1,47 @@
+// Spreadsheet uploads: CSV, TSV or .xlsx, returned as rows starting at the header row. Pure.
+import { readXlsx } from "./xlsx-read-core.ts";
+
+/** CSV or TSV (detected from the first line), with quoted cells, embedded newlines and a BOM. Blank rows are dropped. */
+export function parseCsv(text: string): string[][] {
+  text = text.replace(/^﻿/, "");
+  const out: string[][] = []; let row: string[] = [], cell = "", q = false;
+  const first = text.split("\n")[0];
+  const delim = (first.match(/\t/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? "\t" : ",";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); out.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out.filter((r) => r.some((c) => c.trim()));
+}
+
+export const TABLE_EXT = /\.(csv|tsv|txt|xlsx)$/i;
+export const TABLE_ACCEPT = ".csv,.tsv,.txt,.xlsx";
+
+/**
+ * Rows of the uploaded table, starting at its header row (the first of the first 30 rows that `isHeader` accepts, so title
+ * rows above a table are skipped). For a workbook, the first sheet with such a header is used.
+ */
+export function readTable(name: string, data: Buffer, isHeader: (row: string[]) => boolean): { rows: string[][]; sheet?: string } {
+  if (!TABLE_EXT.test(name)) throw new Error("Choose a .csv, .tsv or .xlsx file. Save older .xls workbooks as .xlsx first.");
+  const start = (rows: string[][]) => { const i = rows.slice(0, 30).findIndex((r) => r && isHeader(r)); return i < 0 ? -1 : i; };
+  if (/\.xlsx$/i.test(name)) {
+    const sheets = readXlsx(data);
+    for (const sh of sheets) {
+      const rows = sh.rows.map((r) => r ?? []).filter((r) => r.some((c) => c && c.trim()));
+      const i = start(rows);
+      if (i >= 0) return { rows: rows.slice(i), sheet: sh.name };
+    }
+    return { rows: (sheets[0]?.rows ?? []).filter((r) => r && r.some((c) => c && c.trim())), sheet: sheets[0]?.name };
+  }
+  const rows = parseCsv(data.toString("utf8"));
+  const i = start(rows);
+  return { rows: i > 0 ? rows.slice(i) : rows };
+}
+
+/** True when some cell of the row matches each pattern. */
+export const hasColumns = (...res: RegExp[]) => (row: string[]) => res.every((re) => row.some((c) => re.test((c ?? "").trim())));

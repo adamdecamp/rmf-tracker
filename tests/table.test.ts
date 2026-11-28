@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseCsv, readTable, hasColumns } from "../src/lib/table-core.ts";
+import { xlsx } from "../src/lib/xlsx.ts";
+import { ppsFromRows } from "../src/lib/ppsm-core.ts";
+import { inventoryFromRows } from "../src/lib/inventory-core.ts";
+
+test("CSV and TSV parsing", () => {
+  assert.deepEqual(parseCsv('﻿a,"b, c","d ""q"""\r\n\r\n1,"two\nlines",3\n'), [["a", "b, c", 'd "q"'], ["1", "two\nlines", "3"]]);
+  assert.deepEqual(parseCsv("a\tb\n1\t2"), [["a", "b"], ["1", "2"]]);
+});
+
+test("tables from CSV skip title rows", () => {
+  const csv = Buffer.from("PPSM registry export\nGenerated 2026\nPort,Protocol,Service\n443,TCP,HTTPS\n");
+  const t = readTable("ppsm.csv", csv, hasColumns(/^port/i, /^protocol/i));
+  assert.deepEqual(t.rows[0], ["Port", "Protocol", "Service"]);
+  assert.equal(ppsFromRows(t.rows).entries.length, 1);
+  assert.deepEqual(readTable("x.csv", Buffer.from("a,b\n1,2"), hasColumns(/^zzz$/)).rows[0], ["a", "b"], "no header match: rows as they are");
+  assert.throws(() => readTable("x.xls", Buffer.from(""), () => true), /\.xlsx/);
+});
+
+test("tables from a workbook: the sheet with the header, from the header row", () => {
+  const book = xlsx([
+    { name: "Cover", rows: [["Hardware and software list"], ["Prepared by the ISSO"]] },
+    { name: "Hardware", rows: [["System: DMA"], [], ["Asset Name", "Manufacturer", "Model Number", "OS/IOS/FW Version"], ["web01", "Dell", "R750", "Windows Server 2022"], ["fw01", "Palo Alto", "PA-3220", "PAN-OS 10.2"]] },
+  ]);
+  const t = readTable("baseline.xlsx", book, hasColumns(/^asset name|^hostname|^software name/i));
+  assert.equal(t.sheet, "Hardware");
+  const inv = inventoryFromRows(t.rows);
+  assert.deepEqual(inv.comps.map((c) => [c.name, c.vendor, c.model, c.os]), [["web01", "Dell", "R750", "Windows Server 2022"], ["fw01", "Palo Alto", "PA-3220", "PAN-OS 10.2"]]);
+});

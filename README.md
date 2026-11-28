@@ -253,13 +253,20 @@ Certificates must chain to an imported root, be within their validity period, an
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
 
+## Spreadsheet imports
+
+The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
+- Title rows above the table are skipped.
+- In a workbook, the first sheet with the expected column headings is used.
+- Older `.xls` files need to be saved as `.xlsx`.
+
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
-- Import of OSCAL SSPs and `.xlsx` SCTMs is not built (CSV SCTM import is).
+- Import of OSCAL SSPs is not built.
 - Scan import reads `.nessus` v2 only, not Tenable.sc CSV reports. IAVM compliance dates are not loaded; remediation windows come from the CAT. Scan time text without a timestamp is read as server-local time.
 
 ## Contributing and security

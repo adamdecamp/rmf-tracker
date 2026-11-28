@@ -27,9 +27,9 @@ export default async function Implement({ params, searchParams }: { params: Prom
       {edit && (
         <form action={importSctm} className="card">
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
-          <h2>Import an SCTM (CSV)</h2>
+          <h2>Import an SCTM (CSV or Excel)</h2>
           <p className="small mut">Updates implementation status, assessment result and implementation statement for controls already selected for this system. Columns are matched by header: <i>Control ID</i>, <i>Implementation Status</i>, <i>Assessment Result</i>, <i>Implementation Statement</i>. Export from Excel as CSV first.</p>
-          <div className="row"><input type="file" name="file" accept=".csv,.tsv,.txt" required /><button className="auto">Import</button></div>
+          <div className="row"><input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required /><button className="auto">Import</button></div>
         </form>
       )}
       <p><Link className="btn pri" href={`/systems/${sys.id}/controls`}>Document control implementations →</Link></p>

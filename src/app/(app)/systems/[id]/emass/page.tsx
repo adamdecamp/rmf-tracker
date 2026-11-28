@@ -307,7 +307,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           {manage || can(["SCA"]) ? (
             <div className="actions" style={{ padding: "8px 16px 0" }}>
               <form action={fetchEmassAps}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Learn APs from eMASS test results</button></form>
-              <form action={importEmassApCsv} className="row" style={{ margin: 0 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" accept=".csv" required className="auto" /><button className="sm auto">Import AP map (CSV with CCI and AP Acronym)</button></form>
+              <form action={importEmassApCsv} className="row" style={{ margin: 0 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required className="auto" /><button className="sm auto">Import AP map (CSV or Excel with CCI and AP Acronym)</button></form>
             </div>
           ) : null}
           <div className="tw" style={{ maxHeight: 360 }}><table>
