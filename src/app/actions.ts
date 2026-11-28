@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
@@ -2504,5 +2505,57 @@ export async function recordContingencyTest(fd: FormData) {
       findings: s(fd, "findings").slice(0, 4000), artifact_id: n(fd, "artifact_id") || null, measured, makePoams: fd.get("make_poams") === "on",
     });
     return `Test recorded${r.result ? `: objectives ${r.result.toLowerCase()}` : ""}${r.poams.length ? `; POA&M item(s) ${r.poams.map((p) => "#" + p).join(", ")} opened` : ""}${r.review ? `; counted toward "${r.review}"` : ""}.`;
+  });
+}
+
+/* ---------- Supply chain risk management (SR family) ---------- */
+
+export async function uploadSbom(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose an SBOM file.");
+    if (f.size > SBOM_MAX) throw new Error("The SBOM is larger than 50 MB.");
+    const r = importSbom(u, id, f.name, Buffer.from(await f.arrayBuffer()), n(fd, "component_id") || null);
+    return `${r.sbom.format} ${r.sbom.specVersion.replace(/^SPDX-/, "")} SBOM imported: ${r.sbom.packages.length} package(s)${r.sbom.vulns.length ? `, ${r.sbom.vulns.length} vulnerability record(s)` : ""}${r.replaced ? "; it replaced the earlier version of the same document" : ""}. ${r.quality.meetsMinimum ? "It meets the NTIA minimum elements." : `NTIA minimum elements: ${r.quality.issues.join(" ")}`}`;
+  });
+}
+
+export async function sbomAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op");
+    if (op === "delete") { deleteSbom(u, id, n(fd, "sbom_id")); return "SBOM deleted."; }
+    if (op === "poam") return `/systems/${id}/poam/${vulnPoam(u, id, revFor(id), n(fd, "vuln_id"))}`;
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function saveSupplierAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    if (s(fd, "op") === "delete") { deleteSupplier(u, id, n(fd, "supplier_id")); return "Supplier removed."; }
+    let assessed: string | null;
+    try { assessed = isoDate(s(fd, "last_assessed")); } catch { throw new Error("Last assessed: enter a date."); }
+    if (assessed && assessed > today10()) throw new Error("The assessment date cannot be in the future.");
+    saveSupplier(u, id, n(fd, "supplier_id"), {
+      name: s(fd, "name").slice(0, 200), products: s(fd, "products").slice(0, 500), country: s(fd, "country").slice(0, 100), criticality: s(fd, "criticality"),
+      last_assessed: assessed, result: s(fd, "result") || "Not assessed", attestation_artifact_id: n(fd, "attestation_artifact_id") || null, notes: s(fd, "notes").slice(0, 2000),
+    });
+    return "Supplier saved.";
+  });
+}
+
+export async function saveProhibitedSources(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const lines = String(fd.get("prohibited") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const list = lines.map((l, i) => {
+      const [name, pattern, basis] = l.split("|").map((x) => x.trim());
+      if (!name || !(pattern || name)) throw new Error(`Line ${i + 1}: use "Name | match text | basis".`);
+      return { name: name.slice(0, 100), pattern: (pattern || name).slice(0, 100), basis: (basis ?? "").slice(0, 200) };
+    });
+    setSetting("scrm_prohibited", JSON.stringify(list));
+    audit(a, "Updated prohibited sources list", { details: { entries: list.map((p) => p.name) } });
+    return `Prohibited sources saved (${list.length}).`;
   });
 }

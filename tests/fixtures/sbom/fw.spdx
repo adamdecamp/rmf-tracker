@@ -1,0 +1,18 @@
+SPDXVersion: SPDX-2.2
+DataLicense: CC0-1.0
+DocumentName: switch-firmware
+DocumentNamespace: https://example.test/spdx/switch-fw-9
+Creator: Tool: fw-scan-3
+Created: 2026-09-01T00:00:00Z
+
+PackageName: busybox
+SPDXID: SPDXRef-busybox
+PackageVersion: 1.36.1
+PackageSupplier: Organization: BusyBox Project
+PackageLicenseConcluded: GPL-2.0-only
+ExternalRef: PACKAGE-MANAGER purl pkg:generic/busybox@1.36.1
+
+PackageName: dropbear
+SPDXID: SPDXRef-dropbear
+PackageVersion: 2022.83
+PackageChecksum: SHA256: 0f0f0f

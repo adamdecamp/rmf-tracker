@@ -229,6 +229,40 @@ CREATE TABLE IF NOT EXISTS poam_items (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS sbom_documents (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  filename TEXT NOT NULL, sha256 TEXT NOT NULL,
+  format TEXT NOT NULL, spec_version TEXT NOT NULL DEFAULT '', serial TEXT NOT NULL DEFAULT '',
+  created TEXT NOT NULL DEFAULT '', authors TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '',
+  packages INTEGER NOT NULL DEFAULT 0, quality TEXT NOT NULL DEFAULT '{}',
+  imported_by INTEGER, imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (system_id, sha256)
+);
+CREATE TABLE IF NOT EXISTS sbom_packages (
+  id INTEGER PRIMARY KEY,
+  sbom_id INTEGER NOT NULL REFERENCES sbom_documents(id) ON DELETE CASCADE,
+  ref TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, version TEXT NOT NULL DEFAULT '', supplier TEXT NOT NULL DEFAULT '',
+  purl TEXT NOT NULL DEFAULT '', cpe TEXT NOT NULL DEFAULT '', licenses TEXT NOT NULL DEFAULT '', hash TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS sbom_packages_doc ON sbom_packages(sbom_id);
+CREATE TABLE IF NOT EXISTS sbom_vulns (
+  id INTEGER PRIMARY KEY,
+  sbom_id INTEGER NOT NULL REFERENCES sbom_documents(id) ON DELETE CASCADE,
+  vuln_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', severity TEXT NOT NULL DEFAULT 'unknown', state TEXT NOT NULL DEFAULT 'in_triage',
+  affects TEXT NOT NULL DEFAULT '[]', detail TEXT NOT NULL DEFAULT '',
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS suppliers (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, products TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '',
+  criticality TEXT NOT NULL DEFAULT 'Moderate',
+  last_assessed TEXT, result TEXT NOT NULL DEFAULT 'Not assessed',
+  attestation_artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS contingency_profiles (
   system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
   plan_artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
@@ -813,6 +847,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("24", 24);
   // v25: contingency planning (CP-2, CP-4) (tables are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("25", 25);
+  // v26: supply chain risk management (SR family): SBOMs and suppliers (tables are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("26", 26);
 }
 
 export function db(): DatabaseSync {

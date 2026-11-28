@@ -9,6 +9,7 @@ import { SessionSettings } from "@/components/SessionSettings";
 import { BannerSettings } from "@/components/BannerSettings";
 import { SodSettings } from "@/components/SodSettings";
 import { IncidentSettings } from "@/components/IncidentSettings";
+import { ProhibitedSettings } from "@/components/ProhibitedSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { catalogMetas } from "@/lib/catalog";
@@ -50,6 +51,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <BannerSettings back={back} />
       <SodSettings back={back} />
       <IncidentSettings back={back} />
+      <ProhibitedSettings back={back} />
 
       <ReminderSettings back={back} adminEmail={admin.email} />
 

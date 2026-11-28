@@ -177,6 +177,25 @@ Each system has a **Contingency** tab.
   - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
 - **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
 
+## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
+
+Each system has a **Supply chain** tab.
+- **SBOMs (SR-4, CM-8):** import CycloneDX JSON, or SPDX 2.x as JSON or tag-value, and optionally tie each one to a software component.
+  - Nested CycloneDX components are flattened, and each package records its version, supplier, purl, CPE or hash, and license.
+  - Each SBOM is checked against the NTIA minimum elements: supplier, version and a unique identifier for every package, plus the SBOM's author and timestamp.
+  - Importing a newer version of the same document (same serial number or namespace) replaces the old one. The exact same file is refused.
+  - CycloneDX XML is not supported yet; export it as JSON.
+  - The tab lists software components with no SBOM.
+- **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
+- **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
+  - The defaults cover the companies named in FY2019 NDAA §889 (FAR 52.204-25: Huawei, ZTE, Hytera, Hikvision, Dahua) and Kaspersky (FY2018 NDAA §1634, FAR 52.204-23).
+  - Add subsidiaries, affiliates, FCC Covered List or agency entries under **Settings & data → Prohibited sources**.
+  - Matches are by name, so confirm each one.
+- **Supplier register (SR-6):** each supplier's criticality, products, country, last assessment and result, and their secure software development attestation (the CISA common form, OMB M-22-18 and M-23-16) linked as an artifact.
+  - Reassessment is due every 12, 24 or 36 months for High, Moderate or Low criticality.
+  - Inventory vendors not yet in the register are listed.
+- **ConMon:** prohibited-source items are flagged "act now". Critical or high SBOM vulnerabilities with no POA&M item are flagged "watch".
+
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 
 Each system has an **Incidents** tab.

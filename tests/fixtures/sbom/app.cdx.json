@@ -1,0 +1,21 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-01T12:00:00Z",
+    "tools": { "components": [{ "type": "application", "vendor": "Example", "name": "sbom-gen", "version": "2.1" }] },
+    "component": { "type": "application", "name": "mission-portal", "version": "4.2.0" }
+  },
+  "components": [
+    { "type": "library", "bom-ref": "pkg:npm/express@4.18.2", "name": "express", "version": "4.18.2", "supplier": { "name": "OpenJS Foundation" }, "purl": "pkg:npm/express@4.18.2", "licenses": [{ "license": { "id": "MIT" } }],
+      "components": [{ "type": "library", "bom-ref": "pkg:npm/body-parser@1.20.1", "name": "body-parser", "version": "1.20.1", "purl": "pkg:npm/body-parser@1.20.1" }] },
+    { "type": "library", "bom-ref": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1", "name": "log4j-core", "version": "2.14.1", "supplier": { "name": "Apache Software Foundation" }, "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1", "hashes": [{ "alg": "SHA-256", "content": "abc123" }] },
+    { "type": "library", "bom-ref": "cam-sdk", "name": "camera-sdk", "version": "", "supplier": { "name": "Hangzhou Hikvision Digital Technology" } }
+  ],
+  "vulnerabilities": [
+    { "id": "CVE-2021-44228", "source": { "name": "NVD" }, "ratings": [{ "severity": "critical" }], "affects": [{ "ref": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1" }], "analysis": { "state": "exploitable", "detail": "JNDI lookup reachable from the login form." } },
+    { "id": "CVE-2024-45590", "source": { "name": "GitHub Advisories" }, "ratings": [{ "severity": "high" }], "affects": [{ "ref": "pkg:npm/body-parser@1.20.1" }], "analysis": { "state": "not_affected", "detail": "URL-encoded parsing is disabled." } }
+  ]
+}

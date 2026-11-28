@@ -1,0 +1,13 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "endpoint-agent",
+  "documentNamespace": "https://example.test/spdx/endpoint-agent-7.1",
+  "creationInfo": { "created": "2026-10-15T08:00:00Z", "creators": ["Organization: Example Vendor (security@example.test)", "Tool: spdx-builder-1.0"] },
+  "documentDescribes": ["SPDXRef-agent"],
+  "packages": [
+    { "SPDXID": "SPDXRef-agent", "name": "endpoint-agent", "versionInfo": "7.1", "supplier": "Organization: Example Vendor", "licenseConcluded": "LicenseRef-Proprietary", "checksums": [{ "algorithm": "SHA256", "checksumValue": "def456" }] },
+    { "SPDXID": "SPDXRef-openssl", "name": "openssl", "versionInfo": "3.0.13", "supplier": "Organization: OpenSSL Software Foundation", "licenseConcluded": "Apache-2.0", "externalRefs": [{ "referenceCategory": "SECURITY", "referenceType": "cpe23Type", "referenceLocator": "cpe:2.3:a:openssl:openssl:3.0.13:*:*:*:*:*:*:*" }] },
+    { "SPDXID": "SPDXRef-zlib", "name": "zlib", "versionInfo": "NOASSERTION", "supplier": "NOASSERTION", "licenseConcluded": "Zlib", "externalRefs": [{ "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:generic/zlib" }] }
+  ]
+}
