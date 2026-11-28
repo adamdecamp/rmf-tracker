@@ -1,0 +1,87 @@
+// System interconnections and their agreements (ISA, MOU/MOA, SLA and others).
+// Pure logic: agreement status, CA-3 result and CSV rows. No database access.
+// Sources: NIST SP 800-47 Rev. 1 (Managing the Security of Information Exchanges, 2021), SP 800-53 CA-3,
+// DoDI 8510.01 (interconnections between DoD systems with different AOs need a documented agreement).
+
+export const AGREEMENTS = ["ISA", "MOU / MOA", "ISA and MOU / MOA", "SLA", "Information exchange agreement", "Data use agreement", "Other agreement", "None"] as const;
+export const STATUSES = ["Planned", "Active", "Disconnected"] as const;
+export const DIRECTIONS = ["Bidirectional", "Outbound", "Inbound"] as const;
+export const METHODS = ["Site-to-site VPN (IPsec)", "TLS over DISN", "TLS over the Internet", "Dedicated circuit", "API / web service", "SFTP / file transfer", "Cross-domain solution", "Shared database", "Other"] as const;
+export const PARTNER_ATO = ["Authorized (ATO)", "Authorized with conditions", "Interim (IATT)", "Not authorized", "Commercial / FedRAMP", "Unknown"] as const;
+export const IMPACTS = ["", "Low", "Moderate", "High"] as const;
+export const CLASSIFICATIONS = ["Unclassified", "CUI", "Secret", "Top Secret"] as const;
+
+/** SP 800-47 Rev. 1: review agreements at least annually; many components re-sign every three years. */
+export const REVIEW_DAYS = 365;
+export const EXPIRING_DAYS = 90;
+export const DEFAULT_TERM_YEARS = 3;
+
+export type Interconnection = {
+  id: number; name: string; partner_system: string; partner_org: string; partner_system_id: number | null;
+  partner_poc: string; partner_ato: string; partner_ato_expiration: string | null; partner_impact: string;
+  direction: string; method: string; data_types: string; classification: string; ports: string; pii_shared: number; cds: number;
+  security_controls: string; agreement_type: string; agreement_ref: string; artifact_id: number | null;
+  signed_date: string | null; expiration_date: string | null; last_review: string | null; local_signatory: string; partner_signatory: string;
+  status: string; notes: string;
+};
+export type IcDraft = Omit<Interconnection, "id">;
+
+export type IcState = "Current" | "Review due" | "Expiring" | "Expired" | "Unsigned" | "No agreement" | "Disconnected";
+export type IcCheck = { state: IcState; issues: string[]; partnerIssue: string | null; due: string | null };
+
+const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+export function addDays(d: string, n: number) { return new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10); }
+
+/** Agreement status of one interconnection on a given day. */
+export function checkInterconnection(c: Interconnection, today: string): IcCheck {
+  if (c.status === "Disconnected") return { state: "Disconnected", issues: [], partnerIssue: null, due: null };
+  const issues: string[] = [];
+  let state: IcState = "Current";
+  let due: string | null = null;
+  if (!c.agreement_type || c.agreement_type === "None") { state = "No agreement"; issues.push("No interconnection agreement (ISA, MOU/MOA or equivalent) is recorded."); }
+  else if (!c.signed_date) { state = "Unsigned"; issues.push(`The ${c.agreement_type} is not signed.`); }
+  else if (c.expiration_date && c.expiration_date < today) { state = "Expired"; issues.push(`The ${c.agreement_type} expired ${c.expiration_date}.`); }
+  else {
+    const reviewed = [c.last_review, c.signed_date].filter(Boolean).sort().pop()!;
+    due = addDays(reviewed, REVIEW_DAYS);
+    if (c.expiration_date && (!due || c.expiration_date < due)) due = c.expiration_date;
+    if (c.expiration_date && days(today, c.expiration_date) <= EXPIRING_DAYS) { state = "Expiring"; issues.push(`The ${c.agreement_type} expires ${c.expiration_date}; start renewal.`); }
+    else if (addDays(reviewed, REVIEW_DAYS) < today) { state = "Review due"; issues.push(`Annual review was due ${addDays(reviewed, REVIEW_DAYS)} (last ${c.last_review ? "reviewed" : "signed"} ${reviewed}).`); }
+  }
+  let partnerIssue: string | null = null;
+  if (c.partner_ato === "Not authorized") partnerIssue = "The partner system has no authorization.";
+  else if (c.partner_ato_expiration && c.partner_ato_expiration < today && !c.partner_ato.startsWith("Commercial")) partnerIssue = `The partner system's authorization expired ${c.partner_ato_expiration}.`;
+  else if (!c.partner_ato || c.partner_ato === "Unknown") partnerIssue = "The partner system's authorization status is unknown.";
+  if (c.cds && c.method !== "Cross-domain solution") issues.push("Crosses security domains but the method is not a cross-domain solution.");
+  return { state, issues, partnerIssue, due };
+}
+
+/** True when the connection needs action: a missing, unsigned or lapsed agreement, an overdue review, or an unauthorized partner. */
+export const needsAction = (k: IcCheck) => (k.state !== "Current" && k.state !== "Disconnected") || !!k.partnerIssue;
+
+export type IcResult = { control: "ca-3"; result: "Satisfied" | "Other Than Satisfied"; evidence: string; finding: string; severity: "Low" | "Moderate" | "High" | null };
+
+/** CA-3 (Information exchange) from the interconnection register. Planned connections are listed but not judged; null when there is nothing active. */
+export function interconnectControlResult(list: Interconnection[], today: string): IcResult | null {
+  const active = list.filter((c) => c.status === "Active");
+  if (!active.length) return null;
+  const checks = active.map((c) => ({ c, k: checkInterconnection(c, today) }));
+  const bad = checks.filter(({ k }) => k.issues.length || k.partnerIssue);
+  const covered = checks.filter(({ k }) => k.state === "Current" || k.state === "Expiring" || k.state === "Review due").length;
+  const lines = bad.map(({ c, k }) => `${c.name} (${c.partner_system || c.partner_org}): ${[...k.issues, k.partnerIssue].filter(Boolean).join(" ")}`);
+  const hard = bad.some(({ k }) => k.state === "No agreement" || k.state === "Expired" || k.state === "Unsigned");
+  return {
+    control: "ca-3",
+    result: bad.length ? "Other Than Satisfied" : "Satisfied",
+    evidence: `${active.length} active interconnection(s); ${covered} covered by a signed, unexpired agreement.${list.length > active.length ? ` ${list.filter((c) => c.status === "Planned").length} planned, ${list.filter((c) => c.status === "Disconnected").length} disconnected.` : ""}`,
+    finding: lines.join("\n"),
+    severity: bad.length ? (hard && active.some((c) => c.pii_shared || c.classification !== "Unclassified") ? "High" : hard ? "Moderate" : "Low") : null,
+  };
+}
+
+export const IC_CSV_HEAD = ["Name", "Partner System", "Partner Organization", "Partner POC", "Partner Authorization", "Partner ATO Expiration", "Partner Impact", "Direction", "Connection Method", "Data Types", "Classification", "Ports / Protocols", "PII Shared", "Cross-Domain", "Security Controls", "Agreement Type", "Agreement Reference", "Signed", "Expires", "Last Review", "Local Signatory", "Partner Signatory", "Status", "Agreement Status", "Issues", "Notes"];
+export function icCsvRow(c: Interconnection, k: IcCheck): (string | number)[] {
+  return [c.name, c.partner_system, c.partner_org, c.partner_poc, c.partner_ato, c.partner_ato_expiration ?? "", c.partner_impact, c.direction, c.method, c.data_types, c.classification, c.ports,
+    c.pii_shared ? "Yes" : "No", c.cds ? "Yes" : "No", c.security_controls, c.agreement_type, c.agreement_ref, c.signed_date ?? "", c.expiration_date ?? "", c.last_review ?? "",
+    c.local_signatory, c.partner_signatory, c.status, k.state, [...k.issues, k.partnerIssue].filter(Boolean).join(" "), c.notes];
+}

@@ -37,7 +37,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           <label className="f">Mission / business functions supported (P-8)<textarea name="mission" defaultValue={sys.mission} disabled={ro} /></label>
           <label className="f">Authorization boundary (P-11)<textarea name="boundary" defaultValue={sys.boundary} disabled={ro} /></label>
           <label className="f">Operating environment &amp; enterprise architecture placement (P-16)<textarea name="environment" defaultValue={sys.environment} disabled={ro} /></label>
-          <label className="f">Interconnections / external services<textarea name="interconnections" defaultValue={sys.interconnections} disabled={ro} /></label>
+          <label className="f">Interconnections / external services (summary; record each connection and its agreement on the <Link href={`/systems/${sys.id}/interconnections`}>Interconnections</Link> tab)<textarea name="interconnections" defaultValue={sys.interconnections} disabled={ro} /></label>
           <label className="f">Users and access (types of users, privileged roles)<textarea name="users_description" defaultValue={sys.users_description} disabled={ro} /></label>
           <Hidden name="is_ccp_present" value="1" /><Hidden name="privacy_pii_present" value="1" />
           <label className="chk"><input type="checkbox" name="is_ccp" defaultChecked={!!sys.is_ccp} disabled={ro} /> Common control provider</label>

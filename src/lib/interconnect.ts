@@ -1,0 +1,41 @@
+import "server-only";
+import { all } from "./db";
+import { getSystem, overallImpact } from "./systems";
+import { checkInterconnection, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
+export * from "./interconnect-core";
+
+/** A tracker system's authorization decision in the register's terms. */
+export function atoTerm(status: string) {
+  return status === "ATO" ? "Authorized (ATO)" : status === "ATO with Conditions" ? "Authorized with conditions" : status === "IATT" ? "Interim (IATT)" : "Not authorized";
+}
+
+/** Interconnections of a system. When the partner is another system in this tracker, its name, authorization and impact come from that system's record. */
+export function interconnections(systemId: number): (Interconnection & { linked: boolean; artifact_title: string | null })[] {
+  const rows = all<Interconnection & { artifact_title: string | null }>(
+    "SELECT i.*, a.title AS artifact_title FROM interconnections i LEFT JOIN artifacts a ON a.id = i.artifact_id AND a.system_id = i.system_id WHERE i.system_id = ? ORDER BY i.status = 'Disconnected', i.name", systemId);
+  return rows.map((r) => {
+    const p = r.partner_system_id ? getSystem(r.partner_system_id) : undefined;
+    if (!p) return { ...r, linked: false };
+    return { ...r, linked: true, partner_system: p.acronym ? `${p.name} (${p.acronym})` : p.name, partner_ato: atoTerm(p.ato_status), partner_ato_expiration: p.ato_expiration ?? null, partner_impact: overallImpact(p) ?? r.partner_impact };
+  });
+}
+
+/** Connections other systems in the tracker have recorded to this one. */
+export const inboundLinks = (systemId: number) => all<{ id: number; system_id: number; system_name: string; name: string; agreement_type: string; status: string; expiration_date: string | null }>(
+  "SELECT i.id, i.system_id, s.name AS system_name, i.name, i.agreement_type, i.status, i.expiration_date FROM interconnections i JOIN systems s ON s.id = i.system_id WHERE i.partner_system_id = ? AND i.system_id <> ? ORDER BY s.name", systemId, systemId);
+
+export function interconnectPicture(systemId: number) {
+  const today = new Date().toISOString().slice(0, 10);
+  const list = interconnections(systemId);
+  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today)]));
+  const live = list.filter((c) => c.status !== "Disconnected");
+  const count = (s: string) => live.filter((c) => check.get(c.id)!.state === s).length;
+  return {
+    list, check, today, result: interconnectControlResult(list, today),
+    summary: {
+      total: live.length, active: live.filter((c) => c.status === "Active").length, planned: live.filter((c) => c.status === "Planned").length,
+      current: count("Current"), noAgreement: count("No agreement") + count("Unsigned"), expired: count("Expired"), expiring: count("Expiring"), review: count("Review due"),
+      partner: live.filter((c) => check.get(c.id)!.partnerIssue).length, action: live.filter((c) => c.status === "Active" && needsAction(check.get(c.id)!)).length,
+    },
+  };
+}

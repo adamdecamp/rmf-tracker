@@ -23,6 +23,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Vulnerability scan findings (CSV)", `${api}/export/scans.csv`, "Current ACAS/Nessus findings by host with CAT, CVEs, IAVM, first-seen and remediation due dates."],
     ["Hardware baseline (CSV)", `${api}/export/hardware.csv`, "Hardware inventory with manufacturer, model, serial, OS, approval and end-of-support dates; columns follow eMASS hardware baseline fields."],
     ["Software baseline (CSV)", `${api}/export/software.csv`, "Software inventory with vendor, version, approval, license and end-of-support dates; columns follow eMASS software baseline fields."],
+    ["Interconnections (CSV)", `${api}/export/interconnections.csv`, "Interconnection register: partner, authorization, method, data, ISA/MOU type, signed, expiry and review dates, and agreement status."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
   ];

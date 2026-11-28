@@ -479,6 +479,25 @@ CREATE TABLE IF NOT EXISTS privacy_assessments (
   submitted_at TEXT, submitted_by INTEGER, approved_at TEXT, approved_by INTEGER, approver_name TEXT NOT NULL DEFAULT '', next_review TEXT, review_note TEXT NOT NULL DEFAULT '',
   updated_by INTEGER, updated_at TEXT
 );
+
+-- System interconnections and their agreements (SP 800-47 Rev. 1, CA-3). partner_system_id links a partner tracked in this app.
+CREATE TABLE IF NOT EXISTS interconnections (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  partner_system TEXT NOT NULL DEFAULT '', partner_org TEXT NOT NULL DEFAULT '',
+  partner_system_id INTEGER REFERENCES systems(id) ON DELETE SET NULL,
+  partner_poc TEXT NOT NULL DEFAULT '', partner_ato TEXT NOT NULL DEFAULT 'Unknown', partner_ato_expiration TEXT, partner_impact TEXT NOT NULL DEFAULT '',
+  direction TEXT NOT NULL DEFAULT 'Bidirectional', method TEXT NOT NULL DEFAULT '', data_types TEXT NOT NULL DEFAULT '', classification TEXT NOT NULL DEFAULT 'Unclassified',
+  ports TEXT NOT NULL DEFAULT '', pii_shared INTEGER NOT NULL DEFAULT 0, cds INTEGER NOT NULL DEFAULT 0, security_controls TEXT NOT NULL DEFAULT '',
+  agreement_type TEXT NOT NULL DEFAULT '', agreement_ref TEXT NOT NULL DEFAULT '', artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  signed_date TEXT, expiration_date TEXT, last_review TEXT, local_signatory TEXT NOT NULL DEFAULT '', partner_signatory TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Active',       -- Planned | Active | Disconnected
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ic_sys ON interconnections(system_id);
+CREATE INDEX IF NOT EXISTS ic_partner ON interconnections(partner_system_id);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -515,6 +534,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("4", 4);
   // v5: privacy_assessments (PTA/PIA) is created by SCHEMA; nothing to alter.
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("5", 5);
+  // v6: interconnections is created by SCHEMA; nothing to alter.
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("6", 6);
 }
 
 export function db(): DatabaseSync {

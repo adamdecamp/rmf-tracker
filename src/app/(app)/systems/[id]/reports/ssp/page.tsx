@@ -7,6 +7,7 @@ import { revName } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
 import { ppsEntries, portText } from "@/lib/ppsm";
 import { privacyPicture } from "@/lib/privacy";
+import { interconnectPicture } from "@/lib/interconnect";
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -16,6 +17,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const ctrls = systemControls(sys.id);
   const pps = ppsEntries(sys.id, false);
   const priv = privacyPicture(sys.id);
+  const ics = interconnectPicture(sys.id);
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -40,6 +42,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       {priv.rec ? <p className="small">{priv.det.headline}. PTA/PIA status {priv.p.status}{priv.p.approved_at ? `, approved ${priv.p.approved_at}` : ""}{priv.p.next_review ? `, next review ${priv.p.next_review}` : ""}.{priv.p.pii_impact && ` PII confidentiality impact level ${priv.p.pii_impact}.`}{priv.p.sorn_id && ` System of records notice ${priv.p.sorn_id}.`}{priv.p.omb_control && ` OMB control number ${priv.p.omb_control}.`} See the PTA/PIA report for detail.</p> : <p className="small">No privacy threshold analysis recorded.</p>}
       <h2>5. Components</h2>
       <table className="small"><thead><tr><th>Name</th><th>Kind</th><th>Vendor / model / version</th><th>Operating system</th><th>Location</th><th>End of support</th></tr></thead><tbody>{comps.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.kind}</td><td>{[c.vendor, c.model, c.version].filter(Boolean).join(" ")}</td><td>{c.os}</td><td>{c.location}</td><td>{c.eol_date ?? ""}</td></tr>)}</tbody></table>
+      <h3>Interconnections</h3>
+      {ics.list.some((c) => c.status !== "Disconnected") ? <table className="small"><thead><tr><th>Interconnection</th><th>Partner</th><th>Partner authorization</th><th>Direction / method</th><th>Data</th><th>Agreement</th><th>Signed</th><th>Expires</th><th>Status</th></tr></thead><tbody>{ics.list.filter((c) => c.status !== "Disconnected").map((c) => <tr key={c.id}><td>{c.name}</td><td>{[c.partner_system, c.partner_org].filter(Boolean).join(", ")}</td><td>{c.partner_ato}</td><td>{c.direction}, {c.method}</td><td>{c.data_types}{c.pii_shared ? " (PII)" : ""}</td><td>{c.agreement_type} {c.agreement_ref}</td><td>{c.signed_date ?? ""}</td><td>{c.expiration_date ?? ""}</td><td>{c.status} · {ics.check.get(c.id)!.state}</td></tr>)}</tbody></table> : <p className="small">None recorded.</p>}
       <h3>Ports, protocols and services</h3>
       {pps.length ? <table className="small"><thead><tr><th>Protocol</th><th>Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>PPSM CAL</th><th>Purpose</th><th>Status</th></tr></thead><tbody>{pps.map((e) => <tr key={e.id}><td>{e.protocol}</td><td>{portText(e)}</td><td>{e.service}</td><td>{e.direction}</td><td>{e.boundary}</td><td>{e.cal}</td><td>{e.purpose}</td><td>{e.status}</td></tr>)}</tbody></table> : <p>None registered.</p>}
       <h2>6. Continuous monitoring strategy</h2>

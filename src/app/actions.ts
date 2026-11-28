@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import {
-  audit, assertRole, createSession, userForCert, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, canView, createSession, userForCert, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -22,6 +22,7 @@ import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, sc
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
+import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1595,5 +1596,135 @@ export async function privacyToAssessment(fd: FormData) {
     });
     audit(u, "Recorded privacy results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Privacy results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Interconnections and agreements (SP 800-47, CA-3) ---------- */
+
+const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id", "partner_poc", "partner_ato", "partner_ato_expiration", "partner_impact", "direction", "method", "data_types", "classification", "ports", "pii_shared", "cds", "security_controls", "agreement_type", "agreement_ref", "artifact_id", "signed_date", "expiration_date", "last_review", "local_signatory", "partner_signatory", "status", "notes"] as const;
+
+function icFromForm(fd: FormData, id: number, u: User): IcDraft {
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const name = t("name");
+  if (!name) throw new Error("Give the interconnection a name.");
+  let partnerId: number | null = n(fd, "partner_system_id") || null;
+  if (partnerId) {
+    if (partnerId === id) throw new Error("A system cannot interconnect with itself.");
+    if (!getSystem(partnerId) || !canView(u, partnerId)) throw new Error("Partner system not found.");
+  } else partnerId = null;
+  if (!partnerId && !t("partner_system") && !t("partner_org")) throw new Error("Name the partner system or organization.");
+  let artifactId: number | null = n(fd, "artifact_id") || null;
+  if (artifactId && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", artifactId, id)) artifactId = null;
+  const signed = date("signed_date", "Signed"), exp = date("expiration_date", "Expires"), rev = date("last_review", "Last review");
+  if (signed && exp && exp <= signed) throw new Error("The agreement must expire after it is signed.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (signed && signed > today) throw new Error("The signed date is in the future.");
+  if (rev && rev > today) throw new Error("The last review date is in the future.");
+  return {
+    name, partner_system: t("partner_system"), partner_org: t("partner_org"), partner_system_id: partnerId, partner_poc: t("partner_poc", 500),
+    partner_ato: one("partner_ato", IC_PARTNER_ATO, "Unknown"), partner_ato_expiration: date("partner_ato_expiration", "Partner ATO expiration"), partner_impact: one("partner_impact", IC_IMPACTS, ""),
+    direction: one("direction", IC_DIRECTIONS, "Bidirectional"), method: one("method", IC_METHODS, "Other"), data_types: t("data_types", 1000), classification: one("classification", IC_CLASSIFICATIONS, "Unclassified"),
+    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, security_controls: t("security_controls", 4000),
+    agreement_type: one("agreement_type", IC_AGREEMENTS, "None"), agreement_ref: t("agreement_ref", 200), artifact_id: artifactId,
+    signed_date: signed, expiration_date: exp, last_review: rev, local_signatory: t("local_signatory"), partner_signatory: t("partner_signatory"),
+    status: one("status", IC_STATUSES, "Active"), notes: t("notes", 4000),
+  };
+}
+
+export async function saveInterconnection(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit interconnections");
+    const iid = n(fd, "ic_id");
+    if (iid && !get("SELECT 1 AS x FROM interconnections WHERE id = ? AND system_id = ?", iid, id)) throw new Error("Interconnection not found.");
+    const c = icFromForm(fd, id, u);
+    if (iid) {
+      run(`UPDATE interconnections SET ${IC_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`, ...IC_FIELDS.map((k) => c[k]), u.id, iid);
+      audit(u, "Updated interconnection", { system: id, entity: "interconnection", id: iid, details: { name: c.name, agreement: c.agreement_type, status: c.status } });
+      return withParam(`/systems/${id}/interconnections`, "ok", `${c.name} saved.`);
+    }
+    const nid = Number(run(`INSERT INTO interconnections(system_id, ${IC_FIELDS.join(", ")}, updated_by) VALUES (?, ${IC_FIELDS.map(() => "?").join(",")}, ?)`, id, ...IC_FIELDS.map((k) => c[k]), u.id).lastInsertRowid);
+    startTask(id, "C-1", u.id);
+    audit(u, "Added interconnection", { system: id, entity: "interconnection", id: nid, details: { name: c.name, partner: c.partner_system || c.partner_org, agreement: c.agreement_type } });
+    return `${c.name} added.`;
+  });
+}
+
+export async function deleteInterconnection(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete interconnections");
+    const row = get<{ id: number; name: string }>("SELECT id, name FROM interconnections WHERE id = ? AND system_id = ?", n(fd, "ic_id"), id);
+    if (!row) throw new Error("Interconnection not found.");
+    run("DELETE FROM interconnections WHERE id = ?", row.id);
+    audit(u, "Deleted interconnection", { system: id, entity: "interconnection", id: row.id, details: { name: row.name } });
+    return `${row.name} deleted. To keep the record of a connection that was shut down, set it to Disconnected instead.`;
+  });
+}
+
+/** Record today's annual review of a signed agreement. */
+export async function reviewInterconnection(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record agreement reviews");
+    const row = get<{ id: number; name: string; signed_date: string | null }>("SELECT id, name, signed_date FROM interconnections WHERE id = ? AND system_id = ?", n(fd, "ic_id"), id);
+    if (!row) throw new Error("Interconnection not found.");
+    if (!row.signed_date) throw new Error("Record the signed agreement first.");
+    const today = new Date().toISOString().slice(0, 10);
+    run("UPDATE interconnections SET last_review = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?", today, u.id, row.id);
+    audit(u, "Reviewed interconnection agreement", { system: id, entity: "interconnection", id: row.id, details: { name: row.name, reviewed: today } });
+    return `Review of the ${row.name} agreement recorded for ${today}. Next review due ${icAddDays(today, IC_REVIEW_DAYS)}.`;
+  });
+}
+
+const IC_SOURCE = "Interconnection agreements";
+
+/** One CA-3 POA&M item per active interconnection that needs action. */
+export async function interconnectPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const { list, check } = interconnectPicture(id);
+    const bad = list.filter((c) => c.status === "Active" && icNeedsAction(check.get(c.id)!));
+    if (!bad.length) throw new Error("No active interconnection needs action.");
+    const rev = revFor(id);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const c of bad) {
+        const k = check.get(c.id)!;
+        const weak = `Interconnection ${c.name}: ${k.state === "Current" ? "partner authorization" : k.state.toLowerCase()}`.slice(0, 300);
+        const desc = [`Source: ${IC_SOURCE}`, `Partner: ${[c.partner_system, c.partner_org].filter(Boolean).join(", ")}`, ...k.issues, ...(k.partnerIssue ? [k.partnerIssue] : [])].join("\n");
+        const severity = k.state === "No agreement" || k.state === "Expired" || k.state === "Unsigned" ? (c.pii_shared || c.classification !== "Unclassified" ? "High" : "Moderate") : "Low";
+        const days = severity === "High" ? 30 : severity === "Moderate" ? 90 : 180;
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, IC_SOURCE, `Interconnection ${c.name}:%`);
+        if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
+          id, withRev(rev, "ca-3"), weak, desc, IC_SOURCE, severity, icAddDays(new Date().toISOString().slice(0, 10), days),
+          k.state === "Review due" ? "Review the agreement with the partner and record the review." : k.state === "Current" ? "Confirm the partner system's authorization, or limit or disconnect the exchange." : "Negotiate and sign an ISA or MOU/MOA with the partner (SP 800-47 Rev. 1), or disconnect.");
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items for interconnections", { system: id, details: { created: made, updated } });
+    return `${made} POA&M item(s) created, ${updated} refreshed (CA-3).`;
+  });
+}
+
+export async function interconnectToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record interconnection results as an assessment");
+    const cid = withRev(revFor(id), "ca-3");
+    if (!systemControls(id).some((r) => r.included && r.control_id === cid)) throw new Error("CA-3 is not selected for this system.");
+    const r = interconnectPicture(id).result;
+    if (!r) throw new Error("No active interconnections to assess.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Interconnection review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "Active system interconnections and their ISA, MOU/MOA or other agreements.",
+        "Automated review of the interconnection register. CA-3 is Satisfied when every active interconnection has a signed, unexpired agreement reviewed within the last year, and the partner system is authorized.",
+        JSON.stringify([cid])).lastInsertRowid);
+      run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, cid, "", r.result, "Examine", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
