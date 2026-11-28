@@ -5,6 +5,8 @@ import { inventoryPicture, inventoryResults, componentMatches, KINDS, APPROVAL, 
 import { saveInventoryItem, deleteComponent, importInventoryCsv, inventoryFromScans, applyEolReference, inventoryPoams, inventoryToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Inventory" };
+
 const EOL_TONE: Record<EolStatus, string> = { Unsupported: "bad", Exception: "warn", "Ending soon": "warn", Supported: "ok", Unknown: "" };
 
 function ItemForm({ sysId, back, c, kind }: { sysId: number; back: string; c?: Component; kind: string }) {

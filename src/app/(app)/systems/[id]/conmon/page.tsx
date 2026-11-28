@@ -7,6 +7,8 @@ import { submitConmonReport, acknowledgeConmonReport } from "@/app/actions";
 import { PrintButton } from "@/components/PrintButton";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "ConMon report" };
+
 const shortMonth = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 const arrow =(dir: string) => (dir === "up" ? "▲" : dir === "down" ? "▼" : dir === "same" ? "–" : "");
 

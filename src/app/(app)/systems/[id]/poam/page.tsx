@@ -6,6 +6,8 @@ import { pendingClosuresForSystem } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Chip, Flash, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "POA&M" };
+
 export default async function Poam({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;

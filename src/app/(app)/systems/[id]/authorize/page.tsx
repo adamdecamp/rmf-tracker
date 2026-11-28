@@ -8,6 +8,8 @@ import { TaskList } from "@/components/TaskList";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Authorize" };
+
 export default async function Authorize({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { u, sys, can, edit } = await loadSystem(params);
   const sp = await searchParams;

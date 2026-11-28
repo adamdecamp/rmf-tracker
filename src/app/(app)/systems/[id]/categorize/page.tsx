@@ -7,6 +7,8 @@ import { TaskList } from "@/components/TaskList";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 
+export const metadata = { title: "Categorize" };
+
 export default async function Categorize({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { u, sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;

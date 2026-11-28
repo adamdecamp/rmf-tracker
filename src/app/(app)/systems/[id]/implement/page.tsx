@@ -8,6 +8,8 @@ import { controlAcronym } from "@/lib/emass-core";
 import { TaskList } from "@/components/TaskList";
 import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Implement" };
+
 export default async function Implement({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { u, sys, edit } = await loadSystem(params);
   const sp = await searchParams;

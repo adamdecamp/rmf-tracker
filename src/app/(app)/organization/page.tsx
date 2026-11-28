@@ -6,6 +6,8 @@ import { taskStatuses } from "@/lib/systems";
 import { setOrgTask, saveOrgText, addRisk, deleteRisk } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 
+export const metadata = { title: "Organization (Prepare)" };
+
 export default async function Organization({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;

@@ -4,6 +4,8 @@ import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAcco
 import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Users" };
+
 export default async function Users({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const me = await requireAdminPage();
   const sp = await searchParams;

@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { ztData, PILLARS, toOscalId } from "@/lib/zt";
 import { Chip } from "@/components/ui";
 
+export const metadata = { title: "Zero Trust reference" };
+
 export default async function ZtReference({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireUser();
   const sp = await searchParams;

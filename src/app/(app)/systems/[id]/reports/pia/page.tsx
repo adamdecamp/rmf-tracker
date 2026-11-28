@@ -4,6 +4,8 @@ import { roleName } from "@/lib/rmf";
 import { PrintButton } from "@/components/PrintButton";
 import { privacyPicture } from "@/lib/privacy";
 
+export const metadata = { title: "Privacy impact assessment" };
+
 const yn = (v: string) => v || "Not answered";
 const list = (a: string[], extra = "") => [...a, ...(extra ? [extra] : [])].join("; ") || "None recorded";
 

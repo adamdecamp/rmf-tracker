@@ -4,6 +4,8 @@ import { SYSTEM_ROLES } from "@/lib/rmf";
 import { REVS } from "@/lib/rev";
 import { Back, Flash, Select } from "@/components/ui";
 
+export const metadata = { title: "Register a system" };
+
 export default async function NewSystem({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireUser();
   const sp = await searchParams;

@@ -6,6 +6,8 @@ import { incidentAction } from "@/app/actions";
 import { IncidentForm } from "@/components/IncidentForm";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 
+export async function generateMetadata({ params }: { params: Promise<{ iid: string }> }) { return { title: `Incident #${Number((await params).iid)}` }; }
+
 const utc = (t: string | null) => (t ? `${t.slice(0, 16).replace("T", " ")} UTC` : "—");
 
 export default async function IncidentPage({ params, searchParams }: { params: Promise<{ id: string; iid: string }>; searchParams: Promise<Record<string, string>> }) {

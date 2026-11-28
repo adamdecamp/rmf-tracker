@@ -6,6 +6,8 @@ import { IMPL_STATUSES, ASSESS_RESULTS } from "@/lib/rmf";
 import { toZtId, ztData } from "@/lib/zt";
 import { Chip, Flash } from "@/components/ui";
 
+export const metadata = { title: "Controls" };
+
 export default async function Controls({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys } = await loadSystem(params);
   const sp = await searchParams;

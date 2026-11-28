@@ -7,7 +7,7 @@ import { ensureAuditArchiver } from "@/lib/audit-archive";
 import { ensureAccountScheduler } from "@/lib/account-review";
 import { ensureConmonSnapshots } from "@/lib/conmon";
 
-export const metadata: Metadata = { title: "RMF Tracker", description: "NIST SP 800-37 / 800-53 Risk Management Framework tracker" };
+export const metadata: Metadata = { title: { template: "%s · RMF Tracker", default: "RMF Tracker" }, description: "NIST SP 800-37 / 800-53 Risk Management Framework tracker" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   ensureReminderScheduler();

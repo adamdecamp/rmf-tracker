@@ -5,6 +5,8 @@ import { catOf } from "@/lib/stig";
 import { importScans, deleteScanImport, scanPoams, scanClosePoams, scanToAssessment } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Vulnerability scans" };
+
 const CAT_TONE: Record<string, string> = { high: "bad", medium: "warn", low: "info" };
 const SEV_TONE: Record<number, string> = { 4: "bad", 3: "bad", 2: "warn", 1: "info" };
 

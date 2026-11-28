@@ -7,6 +7,8 @@ import { retentionSettings, listArchives, archivePlan, DEFAULT_ARCHIVE_DIR, RETE
 import { saveAuditRetention, archiveAuditNow } from "@/app/actions";
 import { Back, Chip, Flash } from "@/components/ui";
 
+export const metadata = { title: "Audit log" };
+
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireAdminPage();
   const sp = await searchParams;

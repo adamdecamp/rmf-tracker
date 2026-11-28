@@ -5,6 +5,8 @@ import { withRev, bareId } from "@/lib/rev";
 import { importStigs, deleteChecklist, stigPoams, stigToAssessment } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "STIGs" };
+
 const SEV_TONE: Record<string, string> = { high: "bad", medium: "warn", low: "info" };
 const STATUS_LABEL: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
 

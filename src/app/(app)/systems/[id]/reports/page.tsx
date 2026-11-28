@@ -3,6 +3,8 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { BRANCHES } from "@/lib/emass-core";
 
+export const metadata = { title: "Reports & export" };
+
 export default async function Reports({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const b = `/systems/${sys.id}/reports`, api = `/api/systems/${sys.id}`;

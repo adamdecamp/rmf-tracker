@@ -4,6 +4,8 @@ import { all, get } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
 
+export const metadata = { title: "Security assessment report" };
+
 type A = { id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; scope: string; methodology: string; summary: string; control_ids: string; independent: number; assessor: string | null };
 type R = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null; label: string; title: string };
 

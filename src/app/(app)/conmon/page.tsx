@@ -5,6 +5,8 @@ import { postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, mont
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Continuous monitoring" };
+
 const COLS: { key: keyof Posture; label: string }[] = [
   { key: "cat1", label: "CAT I" }, { key: "vulnOverdue", label: "Vulns overdue" }, { key: "poamOpen", label: "Open POA&M" },
   { key: "poamLate", label: "Late POA&M" }, { key: "staleHosts", label: "Stale hosts" }, { key: "overdueAssessments", label: "Reassessments overdue" },

@@ -5,6 +5,8 @@ import { profile, functions, tests, gaps, CP_ROLES, TEST_KINDS, type Outcome } f
 import { saveContingencyProfile, saveContingencyFunction, recordContingencyTest } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Contingency planning" };
+
 const h = (v: number | null) => (v == null ? "—" : `${v} h`);
 const tone = (r: string | null) => (r === "Met" ? "ok" : r === "Partially met" ? "warn" : r === "Not met" ? "bad" : undefined);
 

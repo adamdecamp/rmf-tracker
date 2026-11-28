@@ -6,6 +6,8 @@ import { withRev } from "@/lib/rev";
 import { ztPoams } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Zero Trust" };
+
 const TONE: Record<ZtStatus, string> = { C: "ok", P: "warn", N: "bad", A: "", X: "", Z: "", M: "" };
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${v}%`);
 

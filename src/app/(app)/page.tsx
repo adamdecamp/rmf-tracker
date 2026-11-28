@@ -5,6 +5,8 @@ import { myQueue } from "@/lib/systems";
 import { STEPS, WORKFLOWS } from "@/lib/rmf";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Dashboard" };
+
 export default async function Dashboard() {
   const u = await requireUser();
   const rows = portfolio(u);

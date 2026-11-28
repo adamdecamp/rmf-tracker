@@ -3,6 +3,8 @@ import { all } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
 
+export const metadata = { title: "POA&M report" };
+
 type P = { id: number; control_id: string | null; weakness: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; source: string; risk_acceptance: string };
 
 export default async function PoamReport({ params }: { params: Promise<{ id: string }> }) {

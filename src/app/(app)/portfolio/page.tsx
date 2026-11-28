@@ -5,6 +5,8 @@ import { portfolioRows, flags, rollup } from "@/lib/portfolio";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Portfolio report" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Portfolio() {

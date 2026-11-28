@@ -7,6 +7,8 @@ import { get } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Flash } from "@/components/ui";
 
+export const metadata = { title: "Account" };
+
 export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;

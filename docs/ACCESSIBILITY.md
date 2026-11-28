@@ -53,7 +53,7 @@ Terms: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applica
 | 2.2.2 Pause, Stop, Hide | Not Applicable | No moving, blinking or auto-updating content, apart from the session countdown inside the warning dialog. |
 | 2.3.1 Three Flashes or Below Threshold | Supports | Nothing flashes. |
 | 2.4.1 Bypass Blocks | Supports | A "Skip to main content" link is the first tab stop on every signed-in page. Pages use `main` and `nav` landmarks and headings. |
-| 2.4.2 Page Titled | Supports | Every page has a title. Page-specific titles would be more helpful and are a planned improvement. |
+| 2.4.2 Page Titled | Supports | Each page title names the page and, inside a system, the system: for example "POA&M #24 · DMA · RMF Tracker". A system's name appears only to users who can see that system. |
 | 2.4.3 Focus Order | Supports | Focus order follows the visual order. Checked on a sample of pages. |
 | 2.4.4 Link Purpose (In Context) | Supports | Repeated actions such as "Edit", "Delete" and "Remove" have accessible names that include the item, for example "Delete checklist Windows Server 2019 STIG for web01". |
 | 3.1.1 Language of Page | Supports | `lang="en"`. |
@@ -121,8 +121,7 @@ Not Applicable: RMF Tracker is software.
 
 1. Screen reader testing with JAWS and NVDA on Windows and VoiceOver on macOS.
 2. A 200% zoom pass over every page.
-3. Page titles that name the page and system (2.4.2 is met today, but every page currently has the same title).
-4. Printable reports (SSP, SAR, POA&M) and their print layout have not been tested with assistive technology.
+3. Printable reports (SSP, SAR, POA&M) and their print layout have not been tested with assistive technology.
 
 ## Keeping these results current
 

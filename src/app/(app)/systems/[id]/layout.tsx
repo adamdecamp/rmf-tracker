@@ -5,6 +5,17 @@ import { SystemNav } from "@/components/SystemNav";
 import { Chip } from "@/components/ui";
 import { daysUntil } from "@/lib/rmf";
 import { revName } from "@/lib/rev";
+import type { Metadata } from "next";
+import { currentUser, canView } from "@/lib/auth";
+import { getSystem } from "@/lib/systems";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const u = await currentUser();
+  const sys = getSystem(Number((await params).id));
+  if (!u || !sys || !canView(u, sys.id)) return { title: "System" };
+  const name = sys.acronym || sys.name;
+  return { title: { template: `%s · ${name} · RMF Tracker`, default: name } };
+}
 
 export default async function SystemLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { sys, roles } = await loadSystem(params);

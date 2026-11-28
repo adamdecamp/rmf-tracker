@@ -6,6 +6,8 @@ import { withRev } from "@/lib/rev";
 import { importRaptor, deleteRaptorImport, raptorToAssessment } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "RAPTOR evidence" };
+
 const TONE: Record<ReqStatus, string> = { Current: "ok", Present: "ok", "Due Soon": "warn", Exception: "warn", Overdue: "bad", Missing: "bad" };
 
 export default async function Raptor({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {

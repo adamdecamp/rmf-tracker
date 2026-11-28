@@ -12,6 +12,8 @@ import { reviews as recurringReviews, controlAcronymForSsp } from "@/lib/reviews
 import { profile as cpProfile, functions as cpFunctions, tests as cpTests } from "@/lib/contingency";
 import { risksFor } from "@/lib/risks";
 
+export const metadata = { title: "System security plan" };
+
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const roles = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);

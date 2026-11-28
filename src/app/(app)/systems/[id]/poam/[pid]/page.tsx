@@ -8,6 +8,8 @@ import { pendingClosure, closureHistory, needsValidation, closureDecisionProblem
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
+export async function generateMetadata({ params }: { params: Promise<{ pid: string }> }) { return { title: `POA&M #${Number((await params).pid)}` }; }
+
 export default async function PoamItem({ params, searchParams }: { params: Promise<{ id: string; pid: string }>; searchParams: Promise<Record<string, string>> }) {
   const { pid } = await params;
   const { sys, can } = await loadSystem(params);

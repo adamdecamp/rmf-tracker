@@ -5,6 +5,8 @@ import { closuresWaitingOn } from "@/lib/sod";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { Chip, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Approvals" };
+
 export default async function Approvals() {
   const u = await requireUser();
   const q = myQueue(u.id, !!u.is_admin);

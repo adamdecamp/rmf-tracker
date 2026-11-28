@@ -6,6 +6,8 @@ import { createAssessment } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Assess" };
+
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can, edit } = await loadSystem(params);
   const sp = await searchParams;

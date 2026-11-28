@@ -7,6 +7,8 @@ import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 import { storedImport, filePreview } from "@/lib/emass-file";
 import { uploadEmassExport, applyEmassExport } from "@/app/actions";
 
+export const metadata = { title: "eMASS" };
+
 const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn", Skipped: "" };
 
 export default async function Emass({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {

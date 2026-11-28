@@ -7,6 +7,8 @@ import { interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, ME
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Interconnections" };
+
 const STATE_TONE: Record<string, string> = { Current: "ok", "Review due": "warn", Expiring: "warn", Expired: "bad", Unsigned: "bad", "No agreement": "bad", Disconnected: "" };
 const STATUS_TONE: Record<string, string> = { Active: "ok", Planned: "warn", Disconnected: "" };
 

@@ -5,6 +5,8 @@ import { scrmPicture, sbomPackages, supplierDue, isOpenVuln, SCRM_ROLES, CRITICA
 import { uploadSbom, sbomAction, saveSupplierAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Supply chain" };
+
 const sevTone = (s: string) => (s === "critical" || s === "high" ? "bad" : s === "medium" ? "warn" : undefined);
 
 export default async function SupplyChain({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {

@@ -4,6 +4,8 @@ import { all } from "@/lib/db";
 import { families, catalogMetas } from "@/lib/catalog";
 import { REVS, type Rev } from "@/lib/rev";
 
+export const metadata = { title: "SP 800-53 catalog" };
+
 export default async function Catalog({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireUser();
   const sp = await searchParams;

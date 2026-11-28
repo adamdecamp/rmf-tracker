@@ -5,6 +5,8 @@ import { privacyPicture, suggestImpact, controlName, addYears, PIA_REVIEW_YEARS,
 import { savePrivacy, privacyWorkflow, privacyToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Privacy" };
+
 const STATE_TONE: Record<string, string> = { Met: "ok", Open: "bad", "Not applicable": "" };
 const STATUS_TONE: Record<string, string> = { Draft: "warn", Submitted: "warn", Approved: "ok" };
 const REVIEW_TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok" };

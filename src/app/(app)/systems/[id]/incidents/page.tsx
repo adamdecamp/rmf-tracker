@@ -4,6 +4,8 @@ import { incidentsFor, statusOf, catName, reportTone, timeLeft, INCIDENT_ROLES }
 import { IncidentForm } from "@/components/IncidentForm";
 import { Chip, Flash, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Incidents" };
+
 
 export default async function Incidents({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);

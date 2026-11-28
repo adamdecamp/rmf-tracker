@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { RiskRegister } from "@/components/RiskRegister";
 import { Flash } from "@/components/ui";
 
+export const metadata = { title: "Organization risk register" };
+
 export default async function OrgRisks({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;

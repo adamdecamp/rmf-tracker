@@ -3,6 +3,8 @@ import { EDITOR_ROLES } from "@/lib/rmf";
 import { RiskRegister } from "@/components/RiskRegister";
 import { Flash } from "@/components/ui";
 
+export const metadata = { title: "Risk register" };
+
 export default async function Risks({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;

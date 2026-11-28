@@ -6,6 +6,8 @@ import { Flash } from "@/components/ui";
 import { loginBanner } from "@/lib/auth";
 import { oidcConfig, oidcReady } from "@/lib/oidc";
 
+export const metadata = { title: "Sign in" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Login({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

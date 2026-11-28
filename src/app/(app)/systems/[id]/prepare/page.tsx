@@ -8,6 +8,8 @@ import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 
+export const metadata = { title: "Prepare" };
+
 export default async function Prepare({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;

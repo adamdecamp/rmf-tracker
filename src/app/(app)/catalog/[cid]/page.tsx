@@ -7,6 +7,8 @@ import { ztForControl } from "@/lib/zt";
 import { revName } from "@/lib/rev";
 import { Chip } from "@/components/ui";
 
+export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
+
 export default async function CatalogControl({ params }: { params: Promise<{ cid: string }> }) {
   await requireUser();
   const { cid } = await params;

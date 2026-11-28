@@ -9,6 +9,8 @@ import { reviews, reviewEvents, suggestedTemplates, OUTCOMES, type ReviewFull } 
 import { addStandardReviews, saveReview, deleteReview, recordReview } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "Reviews" };
+
 const TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok", Paused: "" };
 const OUT_TONE: Record<string, string> = { Completed: "ok", "Completed with findings": "warn", "Not completed": "bad" };
 

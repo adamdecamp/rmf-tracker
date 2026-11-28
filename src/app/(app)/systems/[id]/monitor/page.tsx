@@ -8,6 +8,8 @@ import { saveChange, disposeSystem } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Monitor" };
+
 const AGING_SQL = `SELECT CASE
     WHEN julianday('now') - julianday(created_at) <= 30 THEN '0-30 days'
     WHEN julianday('now') - julianday(created_at) <= 90 THEN '31-90 days'

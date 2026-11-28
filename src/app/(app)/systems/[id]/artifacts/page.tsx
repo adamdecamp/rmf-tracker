@@ -5,6 +5,8 @@ import { bareId } from "@/lib/rev";
 import { uploadArtifact, deleteArtifact } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Artifacts" };
+
 const CATS = ["Evidence", "Policy", "Procedure", "System Security Plan", "Privacy Plan", "Contingency Plan", "Incident Response Plan", "Configuration Management Plan", "Assessment", "Scan Results", "STIG Checklist", "Network Diagram", "Data Flow Diagram", "Interconnection Agreement", "Authorization Letter", "POA&M Evidence", "Other"];
 
 export default async function Artifacts({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {

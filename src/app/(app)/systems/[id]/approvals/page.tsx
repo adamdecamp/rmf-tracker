@@ -4,6 +4,8 @@ import { WORKFLOWS } from "@/lib/rmf";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Chip, Flash, fmtDate } from "@/components/ui";
 
+export const metadata = { title: "Approvals" };
+
 export default async function Approvals({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { u, sys } = await loadSystem(params);
   const sp = await searchParams;

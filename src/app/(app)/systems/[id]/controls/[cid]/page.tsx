@@ -18,6 +18,8 @@ import { interconnectPicture } from "@/lib/interconnect";
 import { cadenceForControl } from "@/lib/reviews";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 
+export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
+
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
   const { cid } = await params;
   const { sys, edit } = await loadSystem(params);

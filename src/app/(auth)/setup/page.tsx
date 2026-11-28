@@ -3,6 +3,8 @@ import { setupAction } from "@/app/actions";
 import { get } from "@/lib/db";
 import { Flash } from "@/components/ui";
 
+export const metadata = { title: "Initial setup" };
+
 export const dynamic = "force-dynamic";
 
 export default async function Setup({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

@@ -4,6 +4,8 @@ import { ppsmPicture, ppsmResults, portText, cleartext, PROTOCOLS, DIRECTIONS, S
 import { savePps, deletePps, importPpsCsv, ppsFromScans, ppsmToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
+export const metadata = { title: "PPSM" };
+
 const CAL_TONE: Record<string, string> = { Green: "ok", Yellow: "warn", Orange: "warn", Red: "bad", "Not on CAL": "warn" };
 const STATUS_TONE: Record<string, string> = { Registered: "ok", "Pending review": "warn", Removed: "" };
 

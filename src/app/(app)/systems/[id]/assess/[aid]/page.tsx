@@ -8,6 +8,8 @@ import { updateAssessment, recordResult, generatePoams, uploadArtifact } from "@
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 
+export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) { return { title: `Assessment #${Number((await params).aid)}` }; }
+
 type Res = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null };
 
 function ResultForm({ aid, sysId, cid, objective, cur, back, disabled }: { aid: number; sysId: number; cid: string; objective: string; cur?: Res; back: string; disabled: boolean }) {

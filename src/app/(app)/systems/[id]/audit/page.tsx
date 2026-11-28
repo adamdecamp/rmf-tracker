@@ -1,6 +1,8 @@
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 
+export const metadata = { title: "History" };
+
 export default async function History({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const rows = all<{ id: number; at: string; username: string; action: string; entity: string | null; entity_id: string | null; details: string | null }>("SELECT * FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 1000", sys.id);
