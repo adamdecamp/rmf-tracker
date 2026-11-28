@@ -508,6 +508,26 @@ CREATE TABLE IF NOT EXISTS oidc_states (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- eMASS REST API push: CCI → assessment procedure map per system, last test result sent per AP, and a push log.
+CREATE TABLE IF NOT EXISTS emass_ap_map (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  cci TEXT NOT NULL, ap TEXT NOT NULL, source TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (system_id, cci)
+);
+CREATE TABLE IF NOT EXISTS emass_test_sent (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  ap TEXT NOT NULL, hash TEXT NOT NULL, sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (system_id, ap)
+);
+CREATE TABLE IF NOT EXISTS emass_push_log (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  user_id INTEGER, kind TEXT NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 0, ok INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
+  details TEXT NOT NULL DEFAULT '{}'
+);
+
 -- Reminder email sends, one row per recipient per run.
 CREATE TABLE IF NOT EXISTS reminder_log (
   id INTEGER PRIMARY KEY,
@@ -563,6 +583,11 @@ function migrate(db: DatabaseSync) {
   add("users", { oidc_iss: "TEXT", oidc_sub: "TEXT" });
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_oidc ON users(oidc_iss, oidc_sub) WHERE oidc_sub IS NOT NULL;");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("8", 8);
+  // v9: eMASS REST API sync state; the map, sent and log tables are created by SCHEMA
+  add("systems", { emass_system_id: "INTEGER" });
+  add("poam_items", { emass_poam_id: "INTEGER", emass_display_id: "INTEGER", emass_hash: "TEXT", emass_synced_at: "TEXT" });
+  add("poam_milestones", { emass_milestone_id: "INTEGER", emass_hash: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("9", 9);
 }
 
 export function db(): DatabaseSync {

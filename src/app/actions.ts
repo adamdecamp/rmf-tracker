@@ -26,6 +26,7 @@ import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
+import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows } from "@/lib/emass-api";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 
 /* ---------- helpers ---------- */
@@ -1824,5 +1825,100 @@ export async function testSso(fd: FormData) {
     await requireAdmin();
     const r = await testOidcIdp();
     return `The IdP answered: issuer ${r.issuer}, ${r.keys} signing key(s)${r.algs.length ? `, algorithms ${r.algs.join(", ")}` : ""}.`;
+  });
+}
+
+/* ---------- eMASS REST API push ---------- */
+
+export async function saveEmassSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const url = s(fd, "emass_url").replace(/\/+$/, "").replace(/\/api$/i, "");
+    if (url) {
+      let p: URL;
+      try { p = new URL(url); } catch { throw new Error("eMASS API address is not a URL."); }
+      if (p.protocol !== "https:" && !(p.protocol === "http:" && ["localhost", "127.0.0.1"].includes(p.hostname))) throw new Error("eMASS API address must use https://.");
+    }
+    const uid = s(fd, "emass_user_uid");
+    if (uid && !/^[A-Za-z0-9._@-]{1,100}$/.test(uid)) throw new Error("user-uid has characters that are not allowed.");
+    setSetting("emass_url", url); setSetting("emass_user_uid", uid); setSetting("emass_verify", fd.get("emass_verify") ? "1" : "0");
+    audit(a, "Updated eMASS API settings", { details: { url, user_uid: uid, verify: !!fd.get("emass_verify") } });
+    return "eMASS API settings saved.";
+  });
+}
+
+export async function testEmass(fd: FormData) {
+  await handle(fd, async () => {
+    await requireAdmin();
+    const r = await testEmassConnection();
+    return `eMASS answered. ${r.systems} RMF system(s) are visible to this API key.`;
+  });
+}
+
+const EMASS_ROLES: RoleId[] = ["ISSM", "ISSO", "SO"];
+
+export async function linkEmassSystem(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "link the system to eMASS");
+    const eid = n(fd, "emass_system_id");
+    if (!s(fd, "emass_system_id")) {
+      run("UPDATE systems SET emass_system_id = NULL WHERE id = ?", id);
+      audit(u, "Unlinked eMASS system", { system: id });
+      return "Unlinked from eMASS. Sync state on POA&M items is kept in case you link again.";
+    }
+    if (!Number.isInteger(eid) || eid <= 0) throw new Error("Enter the numeric eMASS system ID.");
+    const other = get<{ name: string }>("SELECT name FROM systems WHERE emass_system_id = ? AND id <> ?", eid, id);
+    if (other) throw new Error(`eMASS system ${eid} is already linked to ${other.name}.`);
+    const match = (await emassSystems()).find((x) => x.systemId === eid);
+    if (!match) throw new Error(`eMASS system ${eid} is not visible to this API key.`);
+    run("UPDATE systems SET emass_system_id = ? WHERE id = ?", eid, id);
+    audit(u, "Linked eMASS system", { system: id, details: { emass_system_id: eid, name: match.name } });
+    return `Linked to eMASS system ${eid}: ${match.name}${match.acronym ? ` (${match.acronym})` : ""}.`;
+  });
+}
+
+export async function pushEmassPoams(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "push POA&M items to eMASS");
+    const r = await pushPoamsToEmass(id, u);
+    const parts = [`${r.created} created`, `${r.updated} updated`, `${r.milestones} milestone(s) sent`];
+    if (r.blocked) parts.push(`${r.blocked} blocked by errors`);
+    if (r.failures.length) throw new Error(`eMASS push finished with problems: ${parts.join(", ")}. ${r.failures.length} failed; first: ${r.failures[0].item} ${r.failures[0].error}`);
+    return `POA&M items pushed to eMASS: ${parts.join(", ")}.`;
+  });
+}
+
+export async function fetchEmassAps(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "map assessment procedures");
+    const n2 = await fetchEmassApMap(id);
+    audit(u, "Fetched eMASS assessment procedures", { system: id, details: { ccis: n2 } });
+    return n2 ? `Learned ${n2} CCI-to-assessment procedure pair(s) from the system's eMASS test results.` : "eMASS returned no test results for this system yet, so no pairs were learned. Import the instance's control/AP export instead.";
+  });
+}
+
+export async function importEmassApCsv(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "map assessment procedures");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV file.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+    const { pairs, error } = emassApMapFromRows(parseCsv((await f.text()).replace(/^﻿/, "")));
+    if (error) throw new Error(error);
+    if (!pairs.length) throw new Error("No CCI and AP pairs found.");
+    saveEmassApPairs(id, pairs, `CSV ${f.name.slice(0, 80)}`);
+    audit(u, "Imported eMASS assessment procedure map", { system: id, details: { file: f.name, pairs: pairs.length } });
+    return `${pairs.length} CCI-to-assessment procedure pair(s) imported.`;
+  });
+}
+
+export async function pushEmassTests(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "push test results to eMASS");
+    const aid = n(fd, "assessment_id") || undefined;
+    const r = await pushTestsToEmass(id, u, aid);
+    if (!r.sent) return "Nothing new to send: every mapped result is already in eMASS.";
+    if (r.failures.length) throw new Error(`${r.ok} of ${r.sent} test result(s) accepted. ${r.failures.length} failed; first: ${r.failures[0].ap} ${r.failures[0].error}`);
+    return `${r.ok} test result(s) sent to eMASS.`;
   });
 }

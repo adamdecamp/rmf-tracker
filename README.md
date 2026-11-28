@@ -123,7 +123,28 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
-**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay and the single sign-on IdP, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+
+## eMASS REST API push
+
+Each system's **eMASS** tab sends POA&M items, milestones and control test results straight into eMASS through its REST API (contract: eMASS API v3.22, from the OpenAPI specification in MITRE's `emass_client` project), as an alternative to the import workbooks.
+- **Setup.** An administrator sets the eMASS API address under **Settings & data**. The server reads the API key from `RMF_EMASS_API_KEY`, and the client certificate registered with eMASS from `RMF_EMASS_PFX` (with `RMF_EMASS_PFX_PASSPHRASE`), or from `RMF_EMASS_CERT` and `RMF_EMASS_KEY`. None of these is stored in the database.
+- **Accountability.** Changes are recorded in eMASS under the signed-in user's DoD ID when their account has a CAC/PIV linked; otherwise under a service user-uid.
+- **Linking.** An ISSO, ISSM or system owner links the system to its eMASS system ID, picked from the systems the API key can see.
+- **POA&M sync.**
+  - **Compare with eMASS** shows, before anything is sent, which items would be created, updated, left unchanged, or blocked by errors eMASS would reject.
+  - Items are matched by eMASS POA&M ID, or by External UID, so items uploaded earlier with the import workbook are updated instead of duplicated.
+  - New items go in with their milestones.
+  - On existing items, changed fields are updated and new or changed milestones are added. The scheduled completion date is not changed, because eMASS locks it once the item exists; use an extension request in eMASS.
+  - Risk Accepted items go without dates or milestones, with the AO's rationale as comments.
+  - Nothing is deleted in eMASS. Unchanged items are not resent.
+- **Test results.**
+  - eMASS records results against assessment procedures (APs), whose numbering is specific to each instance. The app maps CCIs to APs either by learning them from the system's existing eMASS test results, or from a CSV of the instance's control/AP export.
+  - Each control's latest result, or one chosen assessment's results, is sent for every mapped CCI. Results already sent unchanged are skipped.
+- **History.** Each push is logged on the tab and in the audit history, with counts, failures and the user-uid used.
+- **Limits.**
+  - Control implementation narratives, hardware and software baselines, and artifacts are not pushed yet; use the exports for those.
+  - This was tested against a mock of the v3.22 API, not a live eMASS instance. Instances differ in which optional POA&M fields they require; their responses are shown per item.
 
 ## Single sign-on (OpenID Connect)
 

@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all, get } from "@/lib/db";
+import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, type PoamAction } from "@/lib/emass-api";
+import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests } from "@/app/actions";
+import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+
+const ACTION_TONE: Record<string, string> = { Create: "info", Update: "warn", Unchanged: "", Blocked: "bad", Send: "info", "No AP": "warn" };
+
+export default async function Emass({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { u, sys, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/emass`;
+  const cfg = emassConfig();
+  const ready = emassReady();
+  const eid = get<{ emass_system_id: number | null }>("SELECT emass_system_id FROM systems WHERE id = ?", sys.id)?.emass_system_id ?? null;
+  const manage = can(["ISSM", "ISSO", "SO"]);
+  const uid = userUidFor(u);
+
+  let picker: { systemId: number; name: string; acronym: string }[] | null = null, pickErr = "";
+  if (ready && manage && sp.pick === "1") { try { picker = await emassSystems(); } catch (e) { pickErr = e instanceof Error ? e.message : String(e); } }
+  let plan: PoamAction[] | null = null, planErr = "", remoteCount = 0;
+  if (ready && eid && sp.check === "1") { try { const p = await poamPlan(sys.id); plan = p.plan; remoteCount = p.remote; } catch (e) { planErr = e instanceof Error ? e.message : String(e); } }
+  const count = (a: string) => plan?.filter((x) => x.action === a).length ?? 0;
+
+  const assessments = all<{ id: number; name: string; status: string }>("SELECT id, name, status FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
+  const aid = Number(sp.assessment) || undefined;
+  const tests = testPlan(sys.id, aid);
+  const tcount = (a: string) => tests.filter((t) => t.action === a).length;
+  const aps = apMapCount(sys.id);
+  const log = emassLog(sys.id);
+  const synced = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND emass_poam_id IS NOT NULL", sys.id)!.n;
+
+  if (!ready) return (
+    <div className="card">
+      <h2>eMASS</h2>
+      <p className="small">Push POA&amp;M items, milestones and control test results straight into eMASS through its REST API, instead of uploading the import workbooks under Reports &amp; export.</p>
+      <p className="small mut">Not set up. An administrator sets the eMASS API address under Settings &amp; data, and the server needs RMF_EMASS_API_KEY and the client certificate registered with eMASS ({cfg.url ? "API key missing" : "no API address"}).</p>
+    </div>
+  );
+
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="eMASS system" v={eid ?? "—"} h={eid ? "Linked" : "Not linked yet"} />
+        <Kpi l="POA&M items linked" v={synced} h="Matched to an eMASS item" />
+        <Kpi l="Assessment procedures mapped" v={aps.n} h={aps.src ? `From ${aps.src}` : "Needed for test results"} />
+        <Kpi l="Changes recorded as" v={<span className="mono" style={{ fontSize: 16 }}>{uid || "—"}</span>} h={uid ? "eMASS user-uid" : "Link your CAC/PIV or set a service user-uid"} />
+      </div>
+
+      <div className="card">
+        <h2>Link to eMASS</h2>
+        {eid ? <p className="small">Linked to eMASS system <b>{eid}</b>.</p> : <p className="small">Pick the eMASS system record this system corresponds to.</p>}
+        {manage && (
+          <>
+            <form action={linkEmassSystem} className="row">
+              <Back to={back} /><Hidden name="system_id" value={sys.id} />
+              {picker ? (
+                <select name="emass_system_id" defaultValue={eid ?? ""}><option value="">Not linked</option>{picker.map((x) => <option key={x.systemId} value={x.systemId}>{x.systemId} · {x.name}{x.acronym ? ` (${x.acronym})` : ""}</option>)}</select>
+              ) : <input name="emass_system_id" defaultValue={eid ?? ""} inputMode="numeric" placeholder="eMASS system ID" style={{ width: 180 }} />}
+              <button className="auto">{eid ? "Change link" : "Link"}</button>
+              {!picker && <Link className="btn auto" href={`${back}?pick=1`}>List my eMASS systems</Link>}
+            </form>
+            {pickErr && <p className="small" style={{ color: "var(--bad)" }}>{pickErr}</p>}
+          </>
+        )}
+      </div>
+
+      {eid && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>POA&amp;M items</h2>
+            <Link className="btn sm" href={`${back}?check=1`}>{plan ? "Check again" : "Compare with eMASS"}</Link>
+            {plan && manage && count("Create") + count("Update") > 0 && (
+              <form action={pushEmassPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="pri sm">Push {count("Create")} new and {count("Update")} changed to eMASS</button></form>
+            )}
+          </div>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>
+            Items are matched by their eMASS POA&amp;M ID, or by External UID (so items uploaded earlier with the import workbook are updated, not duplicated). New items go in with their milestones. On existing items the fields are updated and new or changed milestones are added; the scheduled completion date is left alone because eMASS locks it (use an extension request there). Nothing is deleted in eMASS.
+          </p>
+          {planErr && <p className="small" style={{ color: "var(--bad)", padding: "0 16px" }}>{planErr}</p>}
+          {plan ? (
+            <>
+              <p className="small" style={{ padding: "4px 16px 0" }}>{remoteCount} item(s) in eMASS. Plan: {count("Create")} to create, {count("Update")} to update, {count("Unchanged")} unchanged, {count("Blocked")} blocked.</p>
+              <div className="tw" style={{ maxHeight: 460 }}><table>
+                <thead><tr><th>Item</th><th>Action</th><th>eMASS</th><th>Milestones</th><th>Problems</th></tr></thead>
+                <tbody>{plan.map((a) => (
+                  <tr key={a.item.id}>
+                    <td className="small"><Link href={`/systems/${sys.id}/poam/${a.item.id}`}>#{a.item.id}</Link> {a.item.weakness.slice(0, 90)}<div className="mut mono">{a.uid}</div></td>
+                    <td><Chip v={a.action} tone={ACTION_TONE[a.action]} /></td>
+                    <td className="small">{a.remote ? <>#{a.remote.displayPoamId ?? a.remote.poamId}<div className="mut">{a.remote.status}{a.remote.reviewStatus ? ` · ${a.remote.reviewStatus}` : ""}</div></> : <span className="mut">new</span>}</td>
+                    <td className="small">{a.action === "Create" ? `${a.item.milestones.filter((m) => m.due_date).length} with item` : a.milestones.create.length + a.milestones.update.length ? `${a.milestones.create.length} new, ${a.milestones.update.length} changed` : "—"}</td>
+                    <td className="small" style={{ maxWidth: 380 }}>{a.problems.map((p, i) => <div key={i} style={{ color: p.level === "Error" ? "var(--bad)" : undefined }}>{p.level === "Error" ? "✕" : "!"} {p.message}</div>)}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+              {!plan.length && <div className="empty">No POA&amp;M items.</div>}
+            </>
+          ) : !planErr && <div className="empty">Compare with eMASS to see what would be created or updated before anything is sent.</div>}
+        </div>
+      )}
+
+      {eid && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Control test results</h2>
+            <form method="get" className="row" style={{ margin: 0 }}>
+              <select name="assessment" defaultValue={aid ?? ""} className="auto"><option value="">Latest result for each control</option>{assessments.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name} ({x.status})</option>)}</select>
+              <button className="sm auto">Show</button>
+            </form>
+            {can(["SCA", "ISSM"]) && tcount("Send") > 0 && (
+              <form action={pushEmassTests}><Back to={`${back}${aid ? `?assessment=${aid}` : ""}`} /><Hidden name="system_id" value={sys.id} />{aid && <Hidden name="assessment_id" value={aid} />}<button className="pri sm">Send {tcount("Send")} result(s) to eMASS</button></form>
+            )}
+          </div>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>eMASS records a test result against an assessment procedure (AP). Each control&apos;s result is sent for every CCI the DISA CCI list maps to it, using this system&apos;s CCI-to-AP map. Results already sent unchanged are skipped. {tcount("No AP") > 0 && <b>{tcount("No AP")} row(s) have no AP mapped yet.</b>}</p>
+          {manage || can(["SCA"]) ? (
+            <div className="actions" style={{ padding: "8px 16px 0" }}>
+              <form action={fetchEmassAps}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Learn APs from eMASS test results</button></form>
+              <form action={importEmassApCsv} className="row" style={{ margin: 0 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" accept=".csv" required className="auto" /><button className="sm auto">Import AP map (CSV with CCI and AP Acronym)</button></form>
+            </div>
+          ) : null}
+          <div className="tw" style={{ maxHeight: 360 }}><table>
+            <thead><tr><th>Control</th><th>CCI</th><th>AP</th><th>Result</th><th>Action</th></tr></thead>
+            <tbody>{tests.slice(0, 400).map((t, i) => (
+              <tr key={i}><td className="small">{t.control}</td><td className="small mono">{t.cci || "—"}</td><td className="small mono">{t.ap ?? "—"}</td><td className="small">{t.body?.complianceStatus ?? ""}</td><td><Chip v={t.action} tone={ACTION_TONE[t.action]} />{t.problem && <div className="small mut">{t.problem}</div>}</td></tr>
+            ))}</tbody>
+          </table></div>
+          {!tests.length && <div className="empty">No assessment results yet.</div>}
+        </div>
+      )}
+
+      {log.length > 0 && (
+        <div className="card">
+          <h2>Push history</h2>
+          <table className="small"><thead><tr><th>When (UTC)</th><th>What</th><th>By</th><th className="num">Sent</th><th className="num">Accepted</th><th className="num">Failed</th><th>Detail</th></tr></thead>
+            <tbody>{log.map((l) => {
+              const d = JSON.parse(l.details) as { failures?: { item?: string; ap?: string; error: string }[]; uid?: string };
+              return <tr key={l.id}><td className="nowrap">{l.at}</td><td>{l.kind}</td><td>{l.display_name ?? "—"}{d.uid && <div className="mut mono">{d.uid}</div>}</td><td className="num">{l.sent}</td><td className="num">{l.ok}</td><td className="num" style={{ color: l.failed ? "var(--bad)" : undefined }}>{l.failed}</td><td className="mut" style={{ maxWidth: 420 }}>{(d.failures ?? []).slice(0, 3).map((f, i) => <div key={i}>{f.item ?? f.ap}: {f.error}</div>)}</td></tr>;
+            })}</tbody></table>
+        </div>
+      )}
+    </>
+  );
+}

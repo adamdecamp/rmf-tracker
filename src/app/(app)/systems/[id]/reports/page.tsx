@@ -36,6 +36,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
       </div>
       <div className="card">
         <h2>eMASS import workbooks</h2>
+        <p className="small">To send POA&amp;M items and test results straight to eMASS instead, use the <a href={`/systems/${sys.id}/emass`}>eMASS tab</a>.</p>
         <p className="small mut">Excel workbooks laid out for eMASS bulk import. Each includes a Notes sheet; the POA&amp;M workbook also has a Checks sheet listing rows eMASS would reject. Templates vary by DoD Component and eMASS release, so compare with your instance&apos;s template before the first import.</p>
         <div className="grid g2">
           <form method="get" action={`${api}/emass/poam.xlsx`}>
