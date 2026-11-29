@@ -22,6 +22,7 @@ export function catoPicture(systemId: number) {
     dod: isDod(rg.reg),
     sboms: sboms(systemId).length,
     changes: get<{ n: number }>("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ?", systemId, yearAgo)?.n ?? 0,
+    maintRecords: get<{ n: number }>("SELECT COUNT(*) AS n FROM maintenance_records WHERE system_id = ?", systemId)?.n ?? 0,
   };
   const checks = catoChecks(facts);
   return { checks, summary: catoSummary(checks) };

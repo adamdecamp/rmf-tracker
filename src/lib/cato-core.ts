@@ -23,6 +23,8 @@ export type CatoFacts = {
   sboms: number;
   /** Change requests recorded in the last year. */
   changes: number;
+  /** Records in the maintenance log (0 when none is kept). */
+  maintRecords?: number;
 };
 
 const prevMonth = (m: string) => { const [y, mo] = m.split("-").map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`; };
@@ -75,6 +77,9 @@ export function catoChecks(f: CatoFacts): CatoCheck[] {
     p.vulnOverdue ? `${n(p.vulnOverdue, "finding")} past ${its(p.vulnOverdue)} remediation window.` : "None past due.", "scans");
   add("endpoint", "Endpoint agent on every host", "SI-4", p.hwNoAgent == null ? "na" : p.hwNoAgent ? "warn" : "pass",
     p.hwNoAgent == null ? "No endpoint security tool data." : p.hwNoAgent ? `${n(p.hwNoAgent, "hardware component")} without a current endpoint agent report.` : "Every hardware component reports to an endpoint agent.", "inventory");
+  const noMfa = p.maintNoMfa ?? 0;
+  add("maint-mfa", "Remote maintenance with multifactor authentication", "MA-4c; SP 800-171 3.7.5", !f.maintRecords ? "na" : noMfa ? "fail" : "pass",
+    !f.maintRecords ? "No maintenance log is kept." : noMfa ? `${n(noMfa, "nonlocal session")} in the last 90 days without multifactor authentication.` : "No nonlocal session in the last 90 days went without multifactor authentication.", "inventory/maintenance");
   add("inventory", "Every host the tools see is in the inventory", "CM-8(3)", p.unmanagedHosts == null ? "na" : p.unmanagedHosts ? "warn" : "pass",
     p.unmanagedHosts == null ? "No security tool host data." : p.unmanagedHosts ? `${n(p.unmanagedHosts, "host")} seen by tools but not in the inventory.` : "None missing from the inventory.", "inventory");
 

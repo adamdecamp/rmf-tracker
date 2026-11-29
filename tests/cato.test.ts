@@ -7,9 +7,9 @@ const ready: CatoFacts = {
     atoStatus: "ATO", atoDays: 400, controls: 300, assessPct: 100, overdueAssessments: 0, poamOpen: 4, poamHigh: 0, poamLate: 0, poamOver180: 0,
     cat1: 0, cat2: 2, cat3: 5, vulnOverdue: 0, scanHosts: 20, credentialedPct: 100, staleHosts: 0, reviewsOverdue: 0,
     incidentReportsOverdue: 0, riskAcceptancesExpired: 0, riskReviewsOverdue: 0, kevOpen: 1, kevOverdue: 0, prohibitedSources: 0, sbomSevereOpen: 0, sbomStale: 0,
-    changesEmergencyOverdue: 0, changesReauth: 0, hwNoAgent: 0, unmanagedHosts: 0,
+    changesEmergencyOverdue: 0, changesReauth: 0, hwNoAgent: 0, unmanagedHosts: 0, maintNoMfa: 0,
   },
-  strategy: true, lastReport: { month: "2026-10", acknowledged: true }, month: "2026-11", cssp: "Current", dod: true, sboms: 3, changes: 6,
+  strategy: true, lastReport: { month: "2026-10", acknowledged: true }, month: "2026-11", cssp: "Current", dod: true, sboms: 3, changes: 6, maintRecords: 4,
 };
 const by = (f: CatoFacts) => Object.fromEntries(catoChecks(f).map((c) => [c.id, `${c.status} | ${c.detail}`]));
 const P = (o: Partial<CatoFacts["posture"]>) => ({ ...ready, posture: { ...ready.posture, ...o } });
@@ -20,7 +20,7 @@ test("a system with current records passes every indicator, grouped by the three
   assert.deepEqual([...new Set(cs.map((c) => c.area))], [...AREAS]);
   assert.equal(by(ready).scans, "pass | 20 hosts scanned within 30 days, all with credentials.");
   assert.equal(by(ready).kev, "pass | 1 open KEV finding, none past due.");
-  assert.deepEqual(catoSummary(cs).areas.map((a) => `${a.pass}/${a.of}`), ["8/8", "6/6", "4/4"]);
+  assert.deepEqual(catoSummary(cs).areas.map((a) => `${a.pass}/${a.of}`), ["8/8", "7/7", "4/4"]);
 });
 
 test("continuous monitoring gaps", () => {
@@ -52,6 +52,8 @@ test("active cyber defense and supply chain gaps", () => {
   assert.equal(by(P({ changesEmergencyOverdue: 1, changesReauth: 2 })).change, "warn | 1 emergency change awaiting approval past the deadline; 2 changes needing a reauthorization decision.");
   assert.equal(by({ ...ready, changes: 0 }).change.split(" | ")[0], "warn");
   const s = catoSummary(catoChecks({ ...P({ kevOverdue: 1, hwNoAgent: undefined }), dod: false }));
-  assert.deepEqual({ pass: s.pass, warn: s.warn, fail: s.fail, na: s.na }, { pass: 15, warn: 0, fail: 1, na: 2 });
-  assert.deepEqual(s.areas.map((a) => `${a.pass}/${a.of} fail ${a.fail}`), ["8/8 fail 0", "3/4 fail 1", "4/4 fail 0"]);
+  assert.deepEqual({ pass: s.pass, warn: s.warn, fail: s.fail, na: s.na }, { pass: 16, warn: 0, fail: 1, na: 2 });
+  assert.deepEqual(s.areas.map((a) => `${a.pass}/${a.of} fail ${a.fail}`), ["8/8 fail 0", "4/5 fail 1", "4/4 fail 0"]);
+  assert.equal(by(P({ maintNoMfa: 2 }))["maint-mfa"], "fail | 2 nonlocal sessions in the last 90 days without multifactor authentication.");
+  assert.equal(by({ ...ready, maintRecords: 0 })["maint-mfa"], "na | No maintenance log is kept.");
 });
