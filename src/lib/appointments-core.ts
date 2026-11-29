@@ -55,3 +55,28 @@ export function appointmentReminders(s: { id: number; name: string }, holders: H
   }
   return out;
 }
+
+const OWNING: [string, string][] = [["SO", "system owner"], ["ISSM", "ISSM"], ["ISSO", "ISSO"]];
+const list = (xs: string[]) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * One person holding roles on a system that undercut independence: an assessor who also owns, manages or operates it is
+ * not independent (CA-2(1)); an authorizing official or designated representative who also does is flagged to confirm the
+ * separation of duties is intended (AC-5).
+ */
+export function roleConflicts(holders: Holder[]): string[] {
+  const people = new Map<number, { name: string; roles: Set<string> }>();
+  for (const h of holders) {
+    const p = people.get(h.user_id) ?? { name: h.name, roles: new Set<string>() };
+    p.roles.add(h.role); people.set(h.user_id, p);
+  }
+  const out: string[] = [];
+  for (const { name, roles } of people.values()) {
+    const owns = OWNING.filter(([r]) => roles.has(r)).map(([, w]) => w);
+    if (!owns.length) continue;
+    if (roles.has("SCA")) out.push(`${name} is both the security control assessor and the ${list(owns)} for this system, so the assessments are not independent (CA-2(1)).`);
+    if (roles.has("AO") || roles.has("AODR"))
+      out.push(`${name} is both ${roles.has("AO") ? "the authorizing official" : "the AO's designated representative"} and the ${list(owns)} for this system; confirm this separation of duties is intended (AC-5).`);
+  }
+  return out;
+}

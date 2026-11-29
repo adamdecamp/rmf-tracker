@@ -252,6 +252,7 @@ Many DoD Components require some roles to be appointed in writing, for example t
   - The digests warn the ISSM and system owner 60 days before a fixed-term appointment ends, and again once it has ended.
 - **SSP:** the system security plan's roles table shows each appointment.
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
+- **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5).
 
 ## Registration profile (P-18)
 

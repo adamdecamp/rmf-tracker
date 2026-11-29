@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appointmentRoles, appointmentState, appointmentCheck, appointmentReminders, appointmentKey, type Appointment, type Holder } from "../src/lib/appointments-core.ts";
+import { appointmentRoles, appointmentState, appointmentCheck, appointmentReminders, appointmentKey, roleConflicts, type Appointment, type Holder } from "../src/lib/appointments-core.ts";
 
 const today = "2026-11-29";
 const ROLES = ["AO", "AODR", "SO", "ISSM", "ISSO", "SCA", "CCP", "PO", "VIEW"];
@@ -38,4 +38,13 @@ test("check: holders of required roles without a current appointment", () => {
     "Due soon | Sam Roe's appointment as SCA ends 2026-12-15.",
   ]);
   assert.ok(out.every((r) => r.kind === "Appointment" && r.path === "/systems/7/prepare#roles" && r.roles.join() === "ISSM,SO"));
+});
+
+test("one person holding roles that undercut independence", () => {
+  const h = (user_id: number, role: string, name: string): Holder => ({ user_id, role, name });
+  assert.deepEqual(roleConflicts([h(1, "SO", "Pat"), h(2, "SCA", "Sam"), h(3, "AO", "Kim")]), []);
+  assert.deepEqual(roleConflicts([h(1, "SCA", "Pat"), h(1, "ISSO", "Pat"), h(1, "ISSM", "Pat")]), ["Pat is both the security control assessor and the ISSM and ISSO for this system, so the assessments are not independent (CA-2(1))."]);
+  assert.deepEqual(roleConflicts([h(3, "AO", "Kim"), h(3, "SO", "Kim")]), ["Kim is both the authorizing official and the system owner for this system; confirm this separation of duties is intended (AC-5)."]);
+  assert.deepEqual(roleConflicts([h(4, "AODR", "Lee"), h(4, "SO", "Lee"), h(4, "ISSM", "Lee"), h(4, "ISSO", "Lee")]), ["Lee is both the AO's designated representative and the system owner, ISSM and ISSO for this system; confirm this separation of duties is intended (AC-5)."]);
+  assert.deepEqual(roleConflicts([h(5, "AO", "Ana"), h(5, "SCA", "Ana")]), [], "AO and SCA alone are not flagged here");
 });

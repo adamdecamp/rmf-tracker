@@ -3,7 +3,7 @@ import { all, get, run, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { SYSTEM_ROLES } from "./rmf";
 import { isoDate } from "./inventory-core";
-import { appointmentRoles, appointmentCheck, appointmentKey, type Appointment, type Holder } from "./appointments-core";
+import { appointmentRoles, appointmentCheck, roleConflicts, appointmentKey, type Appointment, type Holder } from "./appointments-core";
 export * from "./appointments-core";
 
 export type AppointmentRow = Appointment & { artifact_title: string | null; updated_by_name: string | null; updated_at: string | null };
@@ -25,7 +25,7 @@ export function appointments(systemId: number): Map<string, AppointmentRow> {
 export function appointmentPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
   const holders = roleHolders(systemId), appts = appointments(systemId), roles = requiredAppointmentRoles();
-  return { holders, appts, roles, today, check: appointmentCheck(holders, appts, roles, today) };
+  return { holders, appts, roles, today, check: appointmentCheck(holders, appts, roles, today), conflicts: roleConflicts(holders) };
 }
 
 /** Record or replace the written appointment of someone who holds the role on the system. */

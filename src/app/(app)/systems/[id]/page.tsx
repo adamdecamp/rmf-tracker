@@ -81,7 +81,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (cp.cui) next.push([`${base}/crypto`, `${cp.cui} cryptographic use(s) protect CUI without FIPS-validated cryptography (SC-13, 3.13.11).`]);
     if (cp.revoked) next.push([`${base}/crypto`, `${cp.revoked} cryptographic module(s) have a revoked CMVP certificate.`]);
     if (cp.pqOverdue) next.push([`${base}/crypto`, `${cp.pqOverdue} post-quantum migration(s) are past their planned date.`]); }
-  { const apc = appointmentPicture(sys.id).check;
+  { const app = appointmentPicture(sys.id), apc = app.check;
+    for (const c of app.conflicts) next.push([`${base}/prepare#roles`, `Roles: ${c}`]);
     if (apc.ended.length) next.push([`${base}/prepare#roles`, `Appointment ended: ${apc.ended.slice(0, 3).join(", ")}${apc.ended.length > 3 ? ` and ${apc.ended.length - 3} more` : ""} (P-1).`]); }
   { const mt = maintenancePicture(sys.id).summary; if (mt.attention) next.push([`${base}/inventory/maintenance`, `${mt.attention} maintenance record${mt.attention === 1 ? " needs" : "s need"} attention${mt.noMfa ? `, including ${mt.noMfa} nonlocal session${mt.noMfa === 1 ? "" : "s"} without multifactor authentication` : ""} (MA-2, MA-4, MA-5).`]); }
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
