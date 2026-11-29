@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPerson, eligibilityNeeded, investigationDue, oneOf, separationProblems, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
+import { checkPerson, eligibilityNeeded, investigationDue, oneOf, separationProblems, personnelReminders, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
 
 const today = "2026-11-29";
 const p = (o: Partial<PersonRecord> = {}): PersonRecord => ({
@@ -57,4 +57,20 @@ test("a disabled account gives up its roles and is debriefed if it signed an SF 
   assert.match(separationProblems({ systems: 1, nda_signed_on: null, debriefed_on: null })[0], /on 1 system;/);
   assert.match(separationProblems({ systems: 0, nda_signed_on: "2020-01-01", debriefed_on: null })[0], /no security debriefing/);
   assert.match(separationProblems({ systems: 0, nda_signed_on: "2020-01-01", debriefed_on: "2019-01-01" })[0], /before the SF 312 date/);
+});
+
+test("administrators get counts, never names or dates, in the reminder digest", () => {
+  assert.deepEqual(personnelReminders({ notCleared: 0, investigationsDue: 0, leavers: 0 }), []);
+  const rs = personnelReminders({ notCleared: 2, investigationsDue: 1, leavers: 1 });
+  assert.deepEqual(rs.map((r) => r.title), [
+    "2 accounts hold roles on classified systems without the eligibility or SF 312 they need (PS-3, PS-6).",
+    "1 investigation is past the reinvestigation date without continuous vetting (PS-3).",
+    "1 disabled account still holds system roles or owes a security debriefing (PS-4).",
+  ]);
+  for (const r of rs) { assert.deepEqual(r.roles, ["ADMIN"]); assert.equal(r.system_id, 0); assert.equal(r.kind, "Personnel"); }
+  assert.equal(rs[2].path, "/admin/personnel#disabled");
+});
+
+test("the singular reminder reads correctly", () => {
+  assert.equal(personnelReminders({ notCleared: 1, investigationsDue: 0, leavers: 0 })[0].title, "1 account holds a role on a classified system without the eligibility or SF 312 it needs (PS-3, PS-6).");
 });

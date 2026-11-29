@@ -1,3 +1,4 @@
+import type { Reminder } from "./reminder-core.ts";
 // Personnel security (PS-3 screening, PS-6 access agreements): each person's eligibility, investigation and classified
 // information nondisclosure agreement, and what that means for the systems they hold a role on. Pure: no database.
 
@@ -87,5 +88,19 @@ export function separationProblems(x: { systems: number; nda_signed_on: string |
   if (x.systems) out.push(`Still holds roles on ${x.systems} system${x.systems === 1 ? "" : "s"}; remove or reassign them (PS-4).`);
   if (x.nda_signed_on && !x.debriefed_on) out.push("Signed an SF 312, but no security debriefing is recorded (PS-4).");
   if (x.nda_signed_on && x.debriefed_on && x.debriefed_on < x.nda_signed_on) out.push(`Debriefing date ${x.debriefed_on} is before the SF 312 date ${x.nda_signed_on}.`);
+  return out;
+}
+
+/**
+ * Reminder digest entries for administrators, who keep the personnel records (PS-3, PS-4, PS-6). Counts only, so
+ * clearance details never travel by email; the page names the people.
+ */
+export function personnelReminders(n: { notCleared: number; investigationsDue: number; leavers: number }): Reminder[] {
+  const base = { system_id: 0, system: "Organization", kind: "Personnel" as const, urgency: "Overdue" as const, due: null, roles: ["ADMIN"], path: "/admin/personnel" };
+  const out: Reminder[] = [];
+  const s = (x: number, one: string, many: string) => (x === 1 ? one : many);
+  if (n.notCleared) out.push({ ...base, title: `${n.notCleared} ${s(n.notCleared, "account holds a role on a classified system without", "accounts hold roles on classified systems without")} the eligibility or SF 312 ${s(n.notCleared, "it needs", "they need")} (PS-3, PS-6).` });
+  if (n.investigationsDue) out.push({ ...base, title: `${n.investigationsDue} ${s(n.investigationsDue, "investigation is", "investigations are")} past the reinvestigation date without continuous vetting (PS-3).` });
+  if (n.leavers) out.push({ ...base, path: "/admin/personnel#disabled", title: `${n.leavers} disabled ${s(n.leavers, "account still holds", "accounts still hold")} system roles or ${s(n.leavers, "owes", "owe")} a security debriefing (PS-4).` });
   return out;
 }

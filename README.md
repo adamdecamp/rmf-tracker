@@ -272,7 +272,9 @@ Each account is checked against the classification in the registration profile o
 - A Tier 3 investigation more than 10 years old, or a Tier 5 more than 5 years old, is flagged when the person isn't enrolled in continuous vetting.
 - Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
 
-On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", the system overview lists them in next actions, and the Personnel security page lists disabled accounts that still hold roles or signed an SF 312 without a recorded security debriefing.
+On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.
+
+When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", the system overview lists them in next actions, and the Personnel security page lists disabled accounts that still hold roles or signed an SF 312 without a recorded security debriefing.
 
 The system overview's next actions and the package readiness check (recommended, not required) give only the number of role holders not cleared, so they name no one.
 
