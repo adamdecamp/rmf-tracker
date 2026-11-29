@@ -80,7 +80,7 @@ The totals count:
 - systems whose plan is missing or overdue;
 - systems with scoping gaps.
 
-The list downloads as CSV with the classification banner.
+The list downloads as CSV with the classification banner. An ISSM or system owner can also require one framework on several of their systems at once, with one reason, for example every system a new contract's CUI will touch. Systems that already require it keep their own reason.
 
 ## CMMC scoping (32 CFR 170.19)
 

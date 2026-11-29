@@ -479,6 +479,26 @@ export function setRequired(u: User, systemId: number, targetId: string, basis: 
   return t.label;
 }
 
+/**
+ * Require one framework on several systems at once (for example, every system a new contract's CUI will touch). Systems
+ * that already require it keep their own reason; the caller must be an ISSM or system owner on each system.
+ */
+export function requireOnSystems(u: User, systemIds: number[], targetId: string, basis: string, may: (systemId: number) => boolean) {
+  const t = target(targetId);
+  if (!t) throw new Error("Choose a framework.");
+  if (!systemIds.length) throw new Error("Choose at least one system.");
+  const added: number[] = [], already: number[] = [], refused: number[] = [];
+  tx(() => {
+    for (const id of [...new Set(systemIds)]) {
+      if (!getSystem(id) || !may(id)) { refused.push(id); continue; }
+      if (get("SELECT 1 FROM system_frameworks WHERE system_id = ? AND target = ?", id, t.id)) { already.push(id); continue; }
+      setRequired(u, id, t.id, basis);
+      added.push(id);
+    }
+  });
+  return { label: t.label, added, already, refused };
+}
+
 export function removeRequired(u: User, systemId: number, targetId: string) {
   const t = target(targetId);
   if (!t || !run("DELETE FROM system_frameworks WHERE system_id = ? AND target = ?", systemId, t.id).changes) throw new Error("That framework is not required for this system.");

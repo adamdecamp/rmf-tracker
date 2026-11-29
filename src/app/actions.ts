@@ -45,7 +45,7 @@ import { raisePoams as integRaisePoams, completeVerified as integCompleteVerifie
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -3405,6 +3405,14 @@ export async function fwSspAction(fd: FormData) {
     const n = saveSsp171(u, sid, rev, fd.getAll("q").map(String).map((req) => ({ req, status: s(fd, `st:${req}`), statement: String(fd.get(`tx:${req}`) ?? ""), responsible: s(fd, `rs:${req}`),
       provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })));
     return `${n} requirement(s) saved.`;
+  });
+}
+
+/** Require one framework on several systems from the cross-system view. */
+export async function fwRequireBulkAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const r = requireFwOnSystems(u, fd.getAll("sys").map(Number), s(fd, "target"), s(fd, "basis"), (id) => hasRole(u, id, FW_MANAGE));
+    return `${r.label} is now required on ${r.added.length} system(s).${r.already.length ? ` ${r.already.length} already required it and kept their own reason.` : ""}${r.refused.length ? ` ${r.refused.length} skipped: you need the ISSM or system owner role there.` : ""}`;
   });
 }
 

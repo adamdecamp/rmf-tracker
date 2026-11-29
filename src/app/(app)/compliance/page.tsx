@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, hasRole } from "@/lib/auth";
+import { visibleSystems } from "@/lib/portfolio";
+import { systemIdsUnder } from "@/lib/orgs";
+import { fwRequireBulkAction } from "@/app/actions";
+import { Back } from "@/components/ui";
 import { orgFrameworkRows } from "@/lib/compliance";
 import { orgSummary, TARGETS } from "@/lib/frameworks-core";
 import { Chip, Kpi } from "@/components/ui";
@@ -22,6 +26,8 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
   const rows = all.filter((r) => (!fw || r.target === fw) && (!st || (st === "attention" ? r.standing.tone !== "ok" || r.plan.state === "None" || r.plan.state === "Overdue" || (r.affirm_due ?? "9") <= today : r.standing.state === st)));
   const s = orgSummary(all, today);
   const keep = { ...(fw ? { fw } : {}), ...(st ? { state: st } : {}) };
+  const under = unit ? systemIdsUnder(unit) : null;
+  const manageable = visibleSystems(u).filter((x) => !x.disposed_at && (!under || under.has(x.id)) && hasRole(u, x.id, ["ISSM", "SO"]));
   const csvHref = `/api/compliance/csv?${new URLSearchParams({ ...(unit ? { unit: String(unit) } : {}), ...keep })}`;
   return (
     <>
@@ -41,6 +47,26 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
         <label className="f">Standing<select name="state" defaultValue={st}><option value="">Any</option><option value="attention">Needs attention</option>{STATES.map((x) => <option key={x}>{x}</option>)}</select></label>
         <button className="auto" style={{ marginBottom: 10 }}>Show</button>
       </form>
+      {manageable.length > 0 && (
+        <details className="card noprint">
+          <summary>Require a framework on several systems</summary>
+          <form action={fwRequireBulkAction} style={{ marginTop: 8 }}>
+            <Back to={`/compliance${unit ? `?unit=${unit}` : ""}`} />
+            <div className="row">
+              <label className="f">Framework<select name="target" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)]}</select></label>
+              <label className="f" style={{ flex: 2 }}>Why it is required<input name="basis" maxLength={300} placeholder="e.g. contract W91XXX-27-C-0042, DFARS 252.204-7021" /></label>
+            </div>
+            <fieldset style={{ border: 0, padding: 0, margin: "4px 0 8px" }}>
+              <legend className="small"><b>Systems</b> <span className="mut">(where you are the ISSM or system owner)</span></legend>
+              <div style={{ maxHeight: 220, overflow: "auto", border: "1px solid var(--line)", borderRadius: 6, padding: "4px 8px" }}>
+                {manageable.map((x) => <label key={x.id} className="chk small" style={{ display: "flex" }}><input type="checkbox" name="sys" value={x.id} /> {x.name}{x.acronym ? ` (${x.acronym})` : ""}</label>)}
+              </div>
+            </fieldset>
+            <button>Require it</button>
+            <span className="small mut"> Systems that already require it keep their own reason.</span>
+          </form>
+        </details>
+      )}
       <div className="card tight">
         <div className="tw"><table>
           <thead><tr><th>System</th><th>Framework</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th>System security plan</th><th>CMMC scope</th></tr></thead>
