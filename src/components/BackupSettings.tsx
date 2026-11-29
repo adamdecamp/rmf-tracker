@@ -11,7 +11,7 @@ export function BackupSettings({ back }: { back: string }) {
   return (
     <div className="card">
       <h2>Backups</h2>
-      <p className="small">A backup holds a consistent snapshot of the database (taken with SQLite&apos;s VACUUM INTO, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets, with a manifest and SHA-256 sums. It contains everything in RMF Tracker: mark and store it at the highest sensitivity of the systems inside. Restore with <span className="mono">pnpm restore &lt;backup folder, .zip or .rmfbak&gt;</span> while the server is stopped; see the README.</p>
+      <p className="small">A backup holds a consistent snapshot of the database (taken with SQLite&apos;s VACUUM INTO, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets, with a manifest and SHA-256 sums. It contains everything in RAMP: mark and store it at the highest sensitivity of the systems inside. Restore with <span className="mono">pnpm restore &lt;backup folder, .zip or .rmfbak&gt;</span> while the server is stopped; see the README.</p>
       <p className="small">
         Encryption (CP-9(8)): {enc.on ? <><Chip v="On" tone="ok" /> Backups are sealed with AES-256-GCM under a key derived from RMF_BACKUP_PASSPHRASE (scrypt). Keep the passphrase somewhere other than the server: without it a backup cannot be restored.</>
           : enc.problem ? <><Chip v="Not usable" tone="bad" /> RMF_BACKUP_PASSPHRASE is set, but {enc.problem.toLowerCase()} Backups will fail until it is fixed.</>

@@ -52,7 +52,7 @@ test("digests go to users by role, once per item", () => {
   const d = buildDigests(items, roster);
   assert.deepEqual(d.map((x) => [x.name, x.items.length]), [["Al AO", 2], ["Ivy ISSM", 2]], "SCA gets nothing; ISSM+SO not doubled");
   const m = renderDigest(d[1], { org: "Test Org", baseUrl: "https://rmf.example.mil/", today, banner: "CUI" });
-  assert.equal(m.subject, "CUI // RMF Tracker: 2 item(s) need attention, 1 overdue");
+  assert.equal(m.subject, "CUI // RAMP: 2 item(s) need attention, 1 overdue");
   assert.match(m.text, /== DMA ==\n {3}https:\/\/rmf\.example\.mil\/systems\/1\n\nAuthorization\n {2}\[Due soon\]/);
   assert.match(m.text, /POA&M\n {2}\[Overdue\] #7 Low: W \(27 days late\)/);
   assert.match(m.text, /https:\/\/rmf\.example\.mil\/account/);

@@ -180,7 +180,7 @@ export async function runReminders(trigger: "Scheduled" | "Manual", actor?: Para
 export async function sendTestEmail(to: string) {
   const org = getSetting("org_name") ?? "Organization";
   const b = banner();
-  await sendMail(smtpConfig(), { to: [to], subject: `${b ? `${b} // ` : ""}RMF Tracker test email`, text: `${b ? `${b}\n\n` : ""}This is a test from the ${org} RMF Tracker. Reminder email is working.\n${b ? `\n${b}` : ""}` });
+  await sendMail(smtpConfig(), { to: [to], subject: `${b ? `${b} // ` : ""}RAMP test email`, text: `${b ? `${b}\n\n` : ""}This is a test from the ${org} RAMP. Reminder email is working.\n${b ? `\n${b}` : ""}` });
 }
 
 export const reminderLog = (limit = 25) => all<{ id: number; run_at: string; trigger: string; email: string | null; items: number; status: string; error: string | null }>("SELECT * FROM reminder_log ORDER BY id DESC LIMIT ?", limit);

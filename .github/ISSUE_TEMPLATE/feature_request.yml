@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a feature or a change to how RMF Tracker supports the RMF.
+description: Propose a feature or a change to how RAMP supports the RMF.
 labels: [enhancement]
 body:
   - type: markdown

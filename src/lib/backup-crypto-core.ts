@@ -29,7 +29,7 @@ export function encryptArchive(plain: Buffer, pass: string): Buffer {
 export const isEncryptedArchive = (b: Buffer) => b.length > MAGIC.length && b.subarray(0, MAGIC.length).equals(MAGIC);
 
 export function decryptArchive(enc: Buffer, pass: string): Buffer {
-  if (!isEncryptedArchive(enc)) throw new Error("Not an encrypted RMF Tracker backup.");
+  if (!isEncryptedArchive(enc)) throw new Error("Not an encrypted RAMP backup.");
   const o = MAGIC.length;
   const N = enc.readUInt32LE(o), r = enc.readUInt8(o + 4), p = enc.readUInt8(o + 5);
   if (N < 1 << 10 || N > 1 << 20 || (N & (N - 1)) !== 0 || r < 1 || r > 32 || p < 1 || p > 16) throw new Error("Unsupported key derivation settings in the backup header: the file is damaged or was altered.");

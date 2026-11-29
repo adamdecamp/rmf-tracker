@@ -1,8 +1,10 @@
-# RMF Tracker
+# RAMP
 
-A multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
+**Risk Assessment Management Platform.** Mission focused. Assessment ready.
 
-> **Not an official system.** RMF Tracker is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
+RAMP is a multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
+
+> **Not an official system.** RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
 
 ## What it covers
 
@@ -114,7 +116,7 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - It records the agreement: ISA, MOU/MOA, both, SLA or others, with reference number, signed copy (from Artifacts), signed, expiry and last review dates, and both signatories.
 - Each agreement is Current, Review due (more than a year since signing or the last review), Expiring (within 90 days), Expired, Unsigned or No agreement. Partner authorizations that are missing, expired or unknown are flagged, and one ending within 90 days is noted. A **Reviewed** button records the annual review.
 - When the system keeps a PPSM registry, the ports a connection names ("TCP/636 LDAPS", "443/tcp", "UDP 500-501") are checked against it, and any that no entry in use covers are flagged (DoDI 8551.01). Version numbers such as "TLS 1.2" or "SNMPv3" are not read as ports. The PPSM tab lists the same ports with the connection each comes from. A connection carrying data above the classification in the system's registration profile is flagged too, and so is one sharing PII when the privacy threshold analysis finds the system handles none.
-- When the partner is another system in the tracker, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file. When the partner records the same connection back, any difference in the agreement (its type, reference, signing date or expiry) is flagged on both sides, since one record is stale.
+- When the partner is another system in RAMP, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file. When the partner records the same connection back, any difference in the agreement (its type, reference, signing date or expiry) is flagged on both sides, since one record is stale.
 - CA-3 is suggested from active connections and can be recorded as an assessment. One POA&M item is created per active connection needing action, with severity High when PII or classified data moves without a valid agreement. The register appears in the SSP and exports as CSV.
 - Each connection's **Print** button gives an **Interconnection Agreement Summary**: both systems side by side (organization, authorization, impact, points of contact), the connection, the information exchanged, the controls on the exchange, the agreement's terms and where it stands, open issues, and signature lines for both signatories. With no agreement on file it serves as the draft ISA or MOU; otherwise the signed agreement stays the authority. The authorization package ZIP includes one for each connection not disconnected.
 
@@ -145,7 +147,7 @@ Development test accounts: after setup, `pnpm seed:dev` adds the accounts in `te
 
 ```powershell
 pnpm build
-pnpm package      # writes dist/rmf-tracker with SHA256SUMS.txt
+pnpm package      # writes dist/rmf-tracker with SHA256SUMS.txt (the folder keeps the project's original name)
 ```
 
 Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh`. The server needs only Node.js; there are no package installs and no network calls. Environment variables:
@@ -622,7 +624,7 @@ Each system has a **Supply chain** tab.
   - CycloneDX XML is read the same way as JSON, with its namespace prefixes ignored. XML with a DTD or entity declarations is refused. SPDX RDF/XML isn't supported; export it as SPDX JSON or tag-value.
   - The tab lists software components with no SBOM.
   - SBOMs more than 180 days old are flagged, with a prompt to ask the supplier for a current one. Continuous monitoring counts them as a "watch" concern.
-- **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
+- **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RAMP does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
 - **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
   - The defaults cover the companies named in FY2019 NDAA §889 (FAR 52.204-25: Huawei, ZTE, Hytera, Hikvision, Dahua) and Kaspersky (FY2018 NDAA §1634, FAR 52.204-23).
   - Add subsidiaries, affiliates, FCC Covered List or agency entries under **Settings & data → Prohibited sources**.
@@ -1086,7 +1088,7 @@ Under **Settings & data → Backups**, an administrator can download a backup, b
   - Each archive is decrypted again after writing, to prove it opens.
   - A small `.json` sidecar beside it holds only the date, counts and the archive's SHA-256, so backups can be listed without the passphrase.
   - The passphrase is never stored by the app. Keep it somewhere other than the server; without it a backup cannot be restored.
-- **Handling:** without a passphrase, backups are plain folders or ZIPs holding everything in RMF Tracker. Store them at the highest sensitivity of the systems inside.
+- **Handling:** without a passphrase, backups are plain folders or ZIPs holding everything in RAMP. Store them at the highest sensitivity of the systems inside.
 
 To restore, stop the server, then:
 
@@ -1257,11 +1259,11 @@ For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement →
   - controls the provider marks not applicable, which are listed for review.
 - **Providers:** each is recorded with its authorization (for example "FedRAMP High P-ATO; DoD IL5 PA") and the CRM's file name and SHA-256. A control can also be linked to an external provider by hand on its page.
 
-**Internal providers:** when a system inherits controls from a common control provider in the tracker, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
+**Internal providers:** when a system inherits controls from a common control provider in RAMP, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
 
 ## OSCAL SSP import
 
-On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
+On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RAMP instance) can be imported after a preview.
 - **What is read:** each implemented requirement's implementation status (as the 1.1 object or the 1.0 property), narrative (including statement-level text), responsible role, control origination and parameter values.
 - **Several components:** when a control is described in parts, the least-implemented part decides its status.
 - **Fill or replace:** empty local fields are filled, or local values replaced if you choose that. Parameter values are merged.
@@ -1279,6 +1281,15 @@ The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintena
 - The apostrophe the app's CSV exports put before values a spreadsheet would run as formulas (=, +, -, @) is removed on import, so an export re-imports unchanged.
 - Older `.xls` files need to be saved as `.xlsx`.
 
+## Name
+
+RAMP was first called RMF Tracker. Identifiers that other files and tools depend on keep the old name, so nothing written by an earlier version stops working:
+
+- the backup, audit log, authorization package and 800-171 SSP format names (`rmf-tracker-backup/1`, `rmf-tracker-audit-log`, `rmf-tracker-authorization-package/1`, `rmf-tracker/ssp-800-171/1`);
+- the syslog app name `rmf-tracker` and the CEF vendor and product `RMF Tracker`, which SIEM rules match on;
+- the seed for the OSCAL UUIDs the app derives, so exported documents keep the same UUIDs;
+- the package name and the `dist/rmf-tracker` folder.
+
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
@@ -1292,7 +1303,7 @@ The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintena
 
 ## Accessibility (Section 508)
 
-RMF Tracker targets the Revised Section 508 Standards (WCAG 2.0 Level AA). See the self-assessed Accessibility Conformance Report in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), in VPAT 2.5 Rev 508 format.
+RAMP targets the Revised Section 508 Standards (WCAG 2.0 Level AA). See the self-assessed Accessibility Conformance Report in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), in VPAT 2.5 Rev 508 format.
 - **Built in:**
   - a skip link and landmarks on every page;
   - labels on every form field, and contextual names on repeated "Edit" and "Delete" actions;
@@ -1309,4 +1320,4 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tes
 
 ## License
 
-Copyright 2026 The RMF Tracker contributors. Licensed under the [Apache License, Version 2.0](LICENSE). Bundled NIST, DISA and DoD reference data are U.S. Government works; see [NOTICE](NOTICE).
+Copyright 2026 The RAMP contributors. Licensed under the [Apache License, Version 2.0](LICENSE). Bundled NIST, DISA and DoD reference data are U.S. Government works; see [NOTICE](NOTICE).

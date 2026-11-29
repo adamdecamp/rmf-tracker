@@ -45,7 +45,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
       {edit && (
         <div className="card">
           <h2>Import an OSCAL system security plan</h2>
-          <p className="small mut">Bring control implementations in from another tool, or another RMF Tracker, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>
+          <p className="small mut">Bring control implementations in from another tool, or another RAMP instance, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>
           <form action={uploadOscalSsp} className="row"><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" aria-label="OSCAL SSP file (.json)" accept=".json" required className="auto" /><button className="auto">Upload and preview</button></form>
           {sp.oscal && !imp && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
           {imp && pv && (

@@ -1,6 +1,6 @@
 # Code of conduct
 
-RMF Tracker brings together people from government, the military, contractors and the wider security community. Treat everyone here with respect.
+RAMP brings together people from government, the military, contractors and the wider security community. Treat everyone here with respect.
 
 ## Expected behavior
 

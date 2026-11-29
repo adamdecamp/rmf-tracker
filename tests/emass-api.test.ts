@@ -95,11 +95,11 @@ test("AP map from an eMASS export", () => {
 
 test("control implementation plan", async () => {
   const { planControls, emassImplStatus } = await import("../src/lib/emass-api-core.ts");
-  const slcm = { responsible: "ISSO", criticality: "Moderate", frequency: "Annually", method: "Manual", reporting: "ConMon report to ISSM", tracking: "RMF Tracker", comments: "Per ConMon strategy" };
+  const slcm = { responsible: "ISSO", criticality: "Moderate", frequency: "Annually", method: "Manual", reporting: "ConMon report to ISSM", tracking: "RAMP", comments: "Per ConMon strategy" };
   const row = (o: object = {}) => ({ control_id: "ac-2.1", included: 1, control_type: "System-Specific", inherited_from: null, impl_status: "Implemented", impl_statement: "Accounts managed in AD.", responsible_role: "", planned_date: null, tailoring_justification: "", updated_at: "2026-11-01 10:00:00", ...o });
   const [a] = planControls([row()], slcm, new Map());
   assert.equal(a.action, "Send");
-  assert.deepEqual(a.body, { acronym: "AC-2(1)", responsibleEntities: "ISSO", controlDesignation: "System-Specific", estimatedCompletionDate: unixDate("2026-11-01"), implementationNarrative: "Accounts managed in AD.", implementationStatus: "Implemented", slcmCriticality: "Moderate", slcmFrequency: "Annually", slcmMethod: "Manual", slcmReporting: "ConMon report to ISSM", slcmTracking: "RMF Tracker", slcmComments: "Per ConMon strategy" });
+  assert.deepEqual(a.body, { acronym: "AC-2(1)", responsibleEntities: "ISSO", controlDesignation: "System-Specific", estimatedCompletionDate: unixDate("2026-11-01"), implementationNarrative: "Accounts managed in AD.", implementationStatus: "Implemented", slcmCriticality: "Moderate", slcmFrequency: "Annually", slcmMethod: "Manual", slcmReporting: "ConMon report to ISSM", slcmTracking: "RAMP", slcmComments: "Per ConMon strategy" });
   assert.equal(planControls([row()], slcm, new Map([["ac-2.1", a.hash!]]))[0].action, "Unchanged");
   const na = planControls([row({ impl_status: "Not Applicable", impl_statement: "", tailoring_justification: "No wireless", responsible_role: "ISSO" })], null, new Map())[0];
   assert.equal(na.action, "Send", "N/A needs no SLCM fields");

@@ -1,6 +1,6 @@
-# Contributing to RMF Tracker
+# Contributing to RAMP
 
-Thanks for helping. RMF Tracker is used to manage authorization of government systems, so changes are held to a high bar for correctness, security and plain wording.
+Thanks for helping. RAMP is used to manage authorization of government systems, so changes are held to a high bar for correctness, security and plain wording.
 
 ## Before you start
 

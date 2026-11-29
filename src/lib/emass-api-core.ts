@@ -31,12 +31,12 @@ type PoamBody = Record<string, string | number | boolean | undefined | { descrip
 /** Fields common to POST and PUT. scheduledCompletionDate is only sent on create: eMASS locks it once an item exists. */
 function poamFields(p: PoamIn, o: { org: string; uid: string }): PoamBody {
   const st = emassStatus(p.status);
-  const comments = [st === "Risk Accepted" ? p.risk_acceptance : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RMF Tracker item ${o.uid}.`].filter(Boolean).join("\n");
+  const comments = [st === "Risk Accepted" ? p.risk_acceptance : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RAMP item ${o.uid}.`].filter(Boolean).join("\n");
   return {
     externalUid: o.uid,
     status: st,
     vulnerabilityDescription: clip(vulnDescription(p), 2000),
-    sourceIdentifyingVulnerability: clip([p.source, p.assessment].filter(Boolean).join(": ") || "RMF Tracker", 2000),
+    sourceIdentifyingVulnerability: clip([p.source, p.assessment].filter(Boolean).join(": ") || "RAMP", 2000),
     pocOrganization: clip([o.org, p.poc].filter(Boolean).join(" / ") || o.org, 100),
     resources: clip(p.resources, 250),
     controlAcronym: controlAcronym(p.control) || undefined,
@@ -146,7 +146,7 @@ export type TestPlanRow = { control: string; cci: string; ap: string | null; bod
 export function planTests(tests: TestIn[], apByCci: Map<string, string>, sent: Map<string, string>): TestPlanRow[] {
   const out: TestPlanRow[] = [];
   for (const t of tests) {
-    const description = clip([t.methods ? `Method: ${t.methods}.` : "", t.evidence, t.finding ? `Finding: ${t.finding}` : ""].filter(Boolean).join("\n"), 4000) || `${compliance(t.result)} per RMF Tracker assessment.`;
+    const description = clip([t.methods ? `Method: ${t.methods}.` : "", t.evidence, t.finding ? `Finding: ${t.finding}` : ""].filter(Boolean).join("\n"), 4000) || `${compliance(t.result)} per RAMP assessment.`;
     const testDate = unixDate(t.date);
     const testedBy = clip(lastFirst(t.testedBy), 100);
     for (const cci of t.ccis.length ? t.ccis : [""]) {
@@ -188,7 +188,7 @@ export const SLCM_FIELDS = ["responsible", "criticality", "frequency", "method",
 
 export type ControlIn = { control_id: string; included: number; control_type: string; inherited_from: number | null; impl_status: string; impl_statement: string; responsible_role: string; planned_date: string | null; tailoring_justification: string; updated_at: string };
 
-/** RMF Tracker implementation status → eMASS implementationStatus. */
+/** RAMP implementation status → eMASS implementationStatus. */
 export function emassImplStatus(s: string) {
   if (s === "Implemented" || s === "Alternative Implementation") return "Implemented";
   if (s === "Not Applicable") return "Not Applicable";

@@ -12,7 +12,7 @@ export function atoTerm(status: string) {
   return status === "ATO" ? "Authorized (ATO)" : status === "ATO with Conditions" ? "Authorized with conditions" : status === "IATT" ? "Interim (IATT)" : "Not authorized";
 }
 
-/** Interconnections of a system. When the partner is another system in this tracker, its name, authorization and impact come from that system's record. */
+/** Interconnections of a system. When the partner is another system in RAMP, its name, authorization and impact come from that system's record. */
 export function interconnections(systemId: number): (Interconnection & { linked: boolean; artifact_title: string | null })[] {
   const rows = all<Interconnection & { artifact_title: string | null }>(
     "SELECT i.*, a.title AS artifact_title FROM interconnections i LEFT JOIN artifacts a ON a.id = i.artifact_id AND a.system_id = i.system_id WHERE i.system_id = ? ORDER BY i.status = 'Disconnected', i.name", systemId);
@@ -23,7 +23,7 @@ export function interconnections(systemId: number): (Interconnection & { linked:
   });
 }
 
-/** Connections other systems in the tracker have recorded to this one. */
+/** Connections other systems in RAMP have recorded to this one. */
 export const inboundLinks = (systemId: number) => all<{ id: number; system_id: number; system_name: string; name: string; agreement_type: string; status: string; expiration_date: string | null }>(
   "SELECT i.id, i.system_id, s.name AS system_name, i.name, i.agreement_type, i.status, i.expiration_date FROM interconnections i JOIN systems s ON s.id = i.system_id WHERE i.partner_system_id = ? AND i.system_id <> ? ORDER BY s.name", systemId, systemId);
 
@@ -33,7 +33,7 @@ export function interconnectPicture(systemId: number) {
   const registry = ppsEntries(systemId, false);
   const ctx = { registry, classification: registration(systemId).classification, ptaNoPii: privacyRecord(systemId)?.collects_pii === "No" };
   const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today, ctx)]));
-  // When the partner is in the tracker and records the same connection back to this system, the agreements should match.
+  // When the partner is in RAMP and records the same connection back to this system, the agreements should match.
   for (const c of list) {
     if (!c.partner_system_id || c.status === "Disconnected") continue;
     const back = get<{ agreement_type: string; agreement_ref: string; signed_date: string | null; expiration_date: string | null; system: string }>(

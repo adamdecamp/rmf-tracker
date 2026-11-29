@@ -26,6 +26,8 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .side { background: #15253b; color: #cfd8e4; padding: 14px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .side .brand { color: #fff; font-weight: 700; font-size: 15px; padding: 4px 8px 14px; display: block; }
 .side .brand small { display: block; font-weight: 400; color: #93a3b8; font-size: 11px; }
+.auth .brand-line { margin: -6px 0 10px; font-weight: 600; }
+.auth .brand-line span { display: block; font-weight: 400; font-style: italic; color: var(--mut, #5b6b7f); font-size: 13px; }
 .side nav a { display: flex; justify-content: space-between; color: #cfd8e4; padding: 7px 10px; border-radius: 6px; font-size: 13.5px; }
 .side nav a:hover { background: #1f3551; text-decoration: none; }
 .side nav a.on { background: #2a4a72; color: #fff; }

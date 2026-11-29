@@ -93,7 +93,7 @@ export default async function AuthorizationDecision({ params, searchParams }: { 
           </div>
         </div>
         <p className="small mut" style={{ marginTop: 18 }}>
-          Recorded in RMF Tracker on {a.created_at.slice(0, 16)} UTC by {a.ao ?? "the AO"} (decision record {a.id}). Record fingerprint (SHA-256): <span className="mono" style={{ overflowWrap: "anywhere" }}>{fp}</span>. The same decision opens this page with the same fingerprint, so a printed copy can be checked against the record; any change to the decision, dates, conditions or rationale changes it.
+          Recorded in RAMP on {a.created_at.slice(0, 16)} UTC by {a.ao ?? "the AO"} (decision record {a.id}). Record fingerprint (SHA-256): <span className="mono" style={{ overflowWrap: "anywhere" }}>{fp}</span>. The same decision opens this page with the same fingerprint, so a printed copy can be checked against the record; any change to the decision, dates, conditions or rationale changes it.
         </p>
         {mark}
       </div>

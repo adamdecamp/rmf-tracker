@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
         <aside className="side">
-          <a href="/" className="brand">RMF Tracker<small>{getSetting("org_name")}</small></a>
+          <a href="/" className="brand" title="RAMP: Risk Assessment Management Platform">RAMP<small>{getSetting("org_name")}</small></a>
           <span className={`mode ${mode === "airgapped" ? "air" : "con"}`} title="Network mode">{mode === "airgapped" ? "Air-gapped" : "Connected"}</span>
           <form action="/search" method="get" role="search" className="side-search">
             <label htmlFor="q-side" className="sr-only">Search</label>

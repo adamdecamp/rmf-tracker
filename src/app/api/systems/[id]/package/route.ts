@@ -60,8 +60,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const html = await r.text();
       const hrefs = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi)].map((m) => m[0].match(/href="([^"]+)"/)?.[1]).filter((h): h is string => !!h && h.startsWith("/"));
       for (const h of hrefs) if (!cssCache.has(h)) { const c = await fetch(INTERNAL() + h, { signal: AbortSignal.timeout(30_000) }).catch(() => null); cssCache.set(h, c?.ok ? await c.text() : null); }
-      files.push({ path: p, title, group: "Documents", data: Buffer.from(standaloneHtml(html, (h) => cssCache.get(h) ?? null, `${title}: snapshot from RMF Tracker, ${stamp}. Part of an authorization package; see index.html.`)) });
-    } catch (e) { notes.push(`${title} could not be rendered (${e instanceof Error ? e.message : e}); open it in RMF Tracker under Reports.`); }
+      files.push({ path: p, title, group: "Documents", data: Buffer.from(standaloneHtml(html, (h) => cssCache.get(h) ?? null, `${title}: snapshot from RAMP, ${stamp}. Part of an authorization package; see index.html.`)) });
+    } catch (e) { notes.push(`${title} could not be rendered (${e instanceof Error ? e.message : e}); open it in RAMP under Reports.`); }
   }
 
   for (const f of CSV_EXPORTS) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }

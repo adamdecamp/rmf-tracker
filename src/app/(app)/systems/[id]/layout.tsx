@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const sys = getSystem(Number((await params).id));
   if (!u || !sys || !canView(u, sys.id)) return { title: "System" };
   const name = sys.acronym || sys.name;
-  return { title: { template: `%s · ${name} · RMF Tracker`, default: name } };
+  return { title: { template: `%s · ${name} · RAMP`, default: name } };
 }
 
 export default async function SystemLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {

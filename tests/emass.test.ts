@@ -86,7 +86,7 @@ test("test result rows: one per CCI, blank CCI when unmapped", () => {
   assert.deepEqual(rows[0].slice(0, 6), ["AC-2(1)", "CCI-000015", "", "Non-Compliant", "11/20/2026", "Assessor, Test"]);
   assert.match(String(rows[0][6]), /Finding: Not automated/);
   assert.deepEqual(rows[1].slice(0, 4), ["PT-1", "", "", "Compliant"]);
-  assert.equal(rows[1][6], "Compliant per RMF Tracker assessment.");
+  assert.equal(rows[1][6], "Compliant per RAMP assessment.");
 });
 
 test("XLSX package: parts present, text escaped, control characters dropped, no formulas", () => {

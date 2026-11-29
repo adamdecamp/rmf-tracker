@@ -17,7 +17,7 @@ export function notifyUsers(userIds: number[], subject: string, body: string, pa
   if (!to.length) return;
   const b = getSetting("classification_banner") || "";
   const base = reminderSettings().baseUrl.replace(/\/$/, "");
-  const text = `${b ? `${b}\n\n` : ""}${body}\n\n${base ? `Open it: ${base}${path}` : "Open the RMF Tracker to act on it."}\n${b ? `\n${b}` : ""}`;
+  const text = `${b ? `${b}\n\n` : ""}${body}\n\n${base ? `Open it: ${base}${path}` : "Open RAMP to act on it."}\n${b ? `\n${b}` : ""}`;
   void (async () => {
     for (const m of to) {
       try { await sendMail(cfg, { to: [m.email], subject: `${b ? `${b} // ` : ""}${subject}`, text }); }

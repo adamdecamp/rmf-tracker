@@ -90,7 +90,7 @@ async function emailMentions(u: User, systemId: number, entity: Entity, ref: str
     try {
       await sendMail(cfg, {
         to: [m.email!], subject: `${b ? `${b} // ` : ""}${u.display_name} mentioned you on ${what} (${sys})`,
-        text: `${b ? `${b}\n\n` : ""}${u.display_name} mentioned you in a comment on ${what} for ${sys}:\n\n${excerpt}\n\n${base ? `Open it: ${base}${linkFor(systemId, entity, ref)}\n` : "Open it from Approvals in the RMF Tracker.\n"}${b ? `\n${b}` : ""}`,
+        text: `${b ? `${b}\n\n` : ""}${u.display_name} mentioned you in a comment on ${what} for ${sys}:\n\n${excerpt}\n\n${base ? `Open it: ${base}${linkFor(systemId, entity, ref)}\n` : "Open it from Approvals in RAMP.\n"}${b ? `\n${b}` : ""}`,
       });
     } catch (e) {
       audit(null, "Mention email failed", { system: systemId, details: { to: m.username, error: e instanceof Error ? e.message : String(e) } });

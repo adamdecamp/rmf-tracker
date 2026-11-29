@@ -138,7 +138,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <h2 style={{ margin: 0, flex: 1 }}>Import from eMASS</h2>
             <Link className="btn sm" href={`${back}?import=${imode}`}>{imp ? "Check again" : "Preview import"}</Link>
           </div>
-          <p className="small mut" style={{ padding: "4px 16px 0" }}>Bring an existing eMASS record into RMF Tracker: profile fields that are empty here, control implementation details, and POA&amp;M items with their milestones. Nothing changes until you choose Import for each part, and nothing is changed in eMASS.</p>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>Bring an existing eMASS record into RAMP: profile fields that are empty here, control implementation details, and POA&amp;M items with their milestones. Nothing changes until you choose Import for each part, and nothing is changed in eMASS.</p>
           {impErr && <p className="small" style={{ color: "var(--bad)", padding: "0 16px" }}>{impErr}</p>}
           {imp && (
             <div style={{ padding: "8px 16px 14px" }}>

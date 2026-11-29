@@ -113,8 +113,8 @@ async function alertAdmins(c: SyslogConfig, message: string) {
   const b = getSetting("classification_banner") || "";
   const org = getSetting("org_name") ?? "Organization";
   await sendMail(smtp, {
-    to, subject: `${b ? `${b} // ` : ""}RMF Tracker: audit forwarding to ${c.host} is failing`,
-    text: `${b ? `${b}\n\n` : ""}The ${org} RMF Tracker cannot send audit records to the syslog server ${c.host}:${c.port} (${c.transport.toUpperCase()}).\n\nError: ${message}\n\nAudit records are still written locally and will be sent, in order, once the server is reachable again. Check Settings & data → Audit forwarding.\n(AU-5: audit logging process failure.)${b ? `\n\n${b}` : ""}`,
+    to, subject: `${b ? `${b} // ` : ""}RAMP: audit forwarding to ${c.host} is failing`,
+    text: `${b ? `${b}\n\n` : ""}The ${org} RAMP cannot send audit records to the syslog server ${c.host}:${c.port} (${c.transport.toUpperCase()}).\n\nError: ${message}\n\nAudit records are still written locally and will be sent, in order, once the server is reachable again. Check Settings & data → Audit forwarding.\n(AU-5: audit logging process failure.)${b ? `\n\n${b}` : ""}`,
   });
   return true;
 }

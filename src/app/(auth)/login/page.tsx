@@ -21,7 +21,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="auth">
       <div className="card">
-        <h1>RMF Tracker</h1>
+        <h1>RAMP</h1>
+        <p className="brand-line">Risk Assessment Management Platform<span>Mission focused. Assessment ready.</span></p>
         <p className="mut">{getSetting("org_name")}</p>
         <div className="legal" role="note" aria-label="System use notification" style={{ whiteSpace: "pre-wrap", maxHeight: 260, overflowY: "auto" }}>{loginBanner().text}</div>
         <Flash sp={sp} />

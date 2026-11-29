@@ -68,7 +68,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
         </table></div>
         {!rows.length && <div className="empty">No systems you can see.</div>}
       </div>
-      <p className="small mut">Figures come from each system&apos;s current records in RMF Tracker. Systems you hold no role on are not included unless you are an administrator.</p>
+      <p className="small mut">Figures come from each system&apos;s current records in RAMP. Systems you hold no role on are not included unless you are an administrator.</p>
     </>
   );
 }

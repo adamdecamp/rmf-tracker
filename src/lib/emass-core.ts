@@ -38,7 +38,7 @@ export function usDate(d: string | null | undefined) {
   return m ? `${m[2]}/${m[3]}/${m[1]}` : "";
 }
 
-/** RMF Tracker POA&M status → eMASS POA&M status. */
+/** RAMP POA&M status → eMASS POA&M status. */
 export function emassStatus(s: string) {
   if (s === "Risk Accepted") return "Risk Accepted";
   if (s === "Completed" || s === "Closed") return "Completed";
@@ -117,7 +117,7 @@ export function poamRows(items: PoamIn[], o: { branch: Branch; org: string; syst
   const rows: Cell[][] = [];
   for (const p of items) {
     const st = emassStatus(p.status), ra = st === "Risk Accepted";
-    const comments = [ra ? p.risk_acceptance : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RMF Tracker item ${o.systemTag}-${p.id}.`].filter(Boolean).join("\n");
+    const comments = [ra ? p.risk_acceptance : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RAMP item ${o.systemTag}-${p.id}.`].filter(Boolean).join("\n");
     const base: Record<string, Cell> = {
       "POA&M Item ID": "", "External UID": `${o.systemTag}-${p.id}`,
       "Control Vulnerability Description": clip(vulnDescription(p)), "Controls / APs": controlAcronym(p.control), "Security Checks": securityChecks(p),
@@ -152,7 +152,7 @@ export function poamRows(items: PoamIn[], o: { branch: Branch; org: string; syst
 
 export type TestIn = { control: string; ccis: string[]; result: string; date: string; testedBy: string; methods: string; evidence: string; finding: string };
 
-/** RMF Tracker result → eMASS compliance status. */
+/** RAMP result → eMASS compliance status. */
 export const compliance = (r: string) => (r === "Satisfied" ? "Compliant" : r === "Not Applicable" ? "Not Applicable" : "Non-Compliant");
 
 /** "Joe Smith" → "Smith, Joe" (eMASS testedBy is "Last, First"); names already in that form pass through. */
@@ -169,7 +169,7 @@ export const TEST_COLS = ["Control Acronym", "CCI", "AP Acronym", "Compliance St
 export function testRows(tests: TestIn[]) {
   const rows: Cell[][] = [];
   for (const t of tests) {
-    const text = clip([t.methods ? `Method: ${t.methods}.` : "", t.evidence, t.finding ? `Finding: ${t.finding}` : ""].filter(Boolean).join("\n"), 4000) || `${compliance(t.result)} per RMF Tracker assessment.`;
+    const text = clip([t.methods ? `Method: ${t.methods}.` : "", t.evidence, t.finding ? `Finding: ${t.finding}` : ""].filter(Boolean).join("\n"), 4000) || `${compliance(t.result)} per RAMP assessment.`;
     const ccis = t.ccis.length ? t.ccis : [""];
     for (const c of ccis) rows.push([controlAcronym(t.control), c, "", compliance(t.result), usDate(t.date), lastFirst(t.testedBy), text]);
   }

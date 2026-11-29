@@ -141,7 +141,7 @@ export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", 
 
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
-  const subject = `${o.banner ? `${o.banner} // ` : ""}RMF Tracker: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
+  const subject = `${o.banner ? `${o.banner} // ` : ""}RAMP: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
   const url = (p: string) => (o.baseUrl ? o.baseUrl.replace(/\/+$/, "") + p : p);
   const lines = [...(o.banner ? [o.banner, ""] : []), `${d.name},`, "", `These items on systems where you hold a role${d.items.some((i) => i.system_id === ORG.system_id) ? ", and organization records you administer," : ""} need attention as of ${o.today}.`, ""];
   const systems = [...new Set(d.items.map((i) => i.system_id))];
@@ -158,7 +158,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
     }
     lines.push("");
   }
-  lines.push("--", `${o.org} RMF Tracker. You get this because you hold a role on these systems or administer the tracker.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
+  lines.push("--", `${o.org} RAMP. You get this because you hold a role on these systems or administer RAMP.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
   if (o.banner) lines.push("", o.banner);
   return { subject, text: lines.join("\n") };
 }

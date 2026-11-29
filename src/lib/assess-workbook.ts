@@ -54,7 +54,7 @@ export function importWorkbook(u: User, aid: number, buf: Buffer, overwrite: boo
   if (a.status === "Complete") throw new Error("This assessment is complete; reopen it to change results.");
   const sheets = readXlsx(buf);
   const res = sheets.find((s) => s.name === SHEET), meta = readMeta(sheets.find((s) => s.name === META_SHEET)?.rows ?? []);
-  if (!res || (res.rows[0]?.[0] ?? "").trim() !== HEAD[0]) throw new Error(`This is not an assessment workbook from the RMF Tracker (no "${SHEET}" sheet).`);
+  if (!res || (res.rows[0]?.[0] ?? "").trim() !== HEAD[0]) throw new Error(`This is not an assessment workbook from RAMP (no "${SHEET}" sheet).`);
   if (meta.assessmentId && meta.assessmentId !== aid) throw new Error(`This workbook is for assessment ${meta.assessmentId}, not this one.`);
   const sc = scope(a);
   const plan = planImport(res.rows.slice(1), { scope: new Map(sc.map((c) => [c.id, new Set(c.objectives.map((o) => o.id))])), labels: new Map(sc.flatMap((c) => [[c.id, c.label] as [string, string], ...c.objectives.map((o) => [key(c.id, o.id), `${c.label} ${o.label}`] as [string, string])])), current: current(aid), exportedAt: meta.exportedAt, overwrite });

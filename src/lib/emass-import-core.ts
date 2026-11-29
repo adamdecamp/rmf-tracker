@@ -1,4 +1,4 @@
-// Import from eMASS: map GET /api/systems/{id}, /controls and /poams responses (API v3.22) onto RMF Tracker records,
+// Import from eMASS: map GET /api/systems/{id}, /controls and /poams responses (API v3.22) onto RAMP records,
 // and plan what would change. Pure; no network or database.
 import { controlAcronym } from "./emass-core.ts";
 
@@ -12,7 +12,7 @@ export function acronymToId(a: string) {
   return m ? `${m[1].toLowerCase()}-${+m[2]}${m[3] ? `.${+m[3]}` : ""}` : "";
 }
 
-/** eMASS authorizationStatus (free text) → RMF Tracker decision, or null when not an authorization. */
+/** eMASS authorizationStatus (free text) → RAMP decision, or null when not an authorization. */
 export function decisionFromEmass(s: string): "ATO" | "ATO with Conditions" | "IATT" | "DATO" | null {
   const t = s.toLowerCase();
   if (!t) return null;

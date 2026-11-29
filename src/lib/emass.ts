@@ -25,9 +25,9 @@ export function emassPoamWorkbook(s: System, branch: Branch) {
     { name: "POA&M", header: 1, rows: [cols, ...rows], widths: cols.map((c) => (/Description|Comments|Recommendations|Mitigations|Source$/.test(c) ? 48 : /Date|Status|Severity|Risk|Likelihood|Impact$|ID$/.test(c) ? 16 : 22)) },
     { name: "Checks", header: 1, rows: [["Item", "Level", "Issue"], ...issues.map((i) => [i.item, i.level, i.message])], widths: [50, 10, 100] },
     notesSheet([
-      `System: ${s.name}${s.acronym ? ` (${s.acronym})` : ""}. Exported ${new Date().toISOString().slice(0, 10)} from RMF Tracker. ${items.length} POA&M item(s), ${issues.filter((i) => i.level === "Error").length} error(s) and ${issues.filter((i) => i.level === "Warning").length} warning(s) on the Checks sheet.`,
+      `System: ${s.name}${s.acronym ? ` (${s.acronym})` : ""}. Exported ${new Date().toISOString().slice(0, 10)} from RAMP. ${items.length} POA&M item(s), ${issues.filter((i) => i.level === "Error").length} error(s) and ${issues.filter((i) => i.level === "Warning").length} warning(s) on the Checks sheet.`,
       `Layout: ${BRANCHES[branch]}. One row per milestone; item columns repeat on each row. Items without milestones are one row with blank milestone columns.`,
-      "Columns C onward follow the eMASS POA&M template order. Column A (POA&M Item ID) is blank for new items; eMASS assigns it. Column B carries RMF Tracker's own ID so the item can be matched later.",
+      "Columns C onward follow the eMASS POA&M template order. Column A (POA&M Item ID) is blank for new items; eMASS assigns it. Column B carries RAMP's own ID so the item can be matched later.",
       "Status mapping: Open and Ongoing → Ongoing; Completed and Closed → Completed; Risk Accepted → Risk Accepted (without scheduled date or milestones, as eMASS requires).",
       "Severity, likelihood and impact use the eMASS scale (Very Low to Very High). Residual Risk Level is derived from likelihood and impact (NIST SP 800-30 Table I-2). Relevance of Threat, Threat Description, Impact Description, Mitigations and Predisposing Conditions are left for the ISSO to complete.",
       "eMASS templates differ by DoD Component and eMASS release. If your instance's template has a header block or different columns, paste these columns into it. Fix the Errors on the Checks sheet first; eMASS rejects those rows.",

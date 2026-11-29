@@ -21,7 +21,7 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
       <h3>Partner</h3>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name"><input name="name" defaultValue={c?.name} required maxLength={300} placeholder="DMA to GCSS-Army logistics feed" /></Field>
-        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
+        <Field label="Partner system in RAMP" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
         <Field label="Partner system"><input name="partner_system" defaultValue={c?.partner_system} maxLength={300} /></Field>
         <Field label="Partner organization"><input name="partner_org" defaultValue={c?.partner_org} maxLength={300} placeholder="PEO EIS" /></Field>
         <Field label="Partner points of contact" hint="Technical and security POCs"><input name="partner_poc" defaultValue={c?.partner_poc} maxLength={500} /></Field>
@@ -104,7 +104,7 @@ export default async function Interconnections({ params, searchParams }: { param
             {inbound.length > 0 && (
               <div className="card">
                 <h2>Recorded by partner systems</h2>
-                <p className="small mut">Other systems in this tracker list a connection to this one. Each side should record the connection and reference the same agreement.</p>
+                <p className="small mut">Other systems in RAMP list a connection to this one. Each side should record the connection and reference the same agreement.</p>
                 <table className="small"><tbody>{inbound.map((l) => (
                   <tr key={l.id}><td><Link href={`/systems/${l.system_id}/interconnections`}>{l.system_name}</Link></td><td>{l.name}</td><td>{l.agreement_type}{l.expiration_date ? `, expires ${l.expiration_date}` : ""}</td><td>{l.status}</td><td>{mineFrom.has(l.system_id) ? <Chip v="Recorded here" tone="ok" /> : <Chip v="Not recorded here" tone="warn" />}</td></tr>
                 ))}</tbody></table>

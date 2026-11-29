@@ -75,7 +75,7 @@ export function cef(r: ChainRow & { system?: string | null }, o: Origin, version
 
 /** A test message in the chosen format. */
 export function testMessage(o: Origin, format: Format, version: string, by: string, at = new Date().toISOString().slice(0, 19).replace("T", " ")) {
-  const r: ChainRow = { id: 0, at, user_id: null, username: by, system_id: null, action: "Syslog test message", entity: null, entity_id: null, details: JSON.stringify({ note: "Test from RMF Tracker. Not an audit record." }), prev_hash: null, hash: null };
+  const r: ChainRow = { id: 0, at, user_id: null, username: by, system_id: null, action: "Syslog test message", entity: null, entity_id: null, details: JSON.stringify({ note: "Test from RAMP. Not an audit record." }), prev_hash: null, hash: null };
   const m = format === "cef" ? cef(r, o, version).replace("externalId=0 ", "") : rfc5424(r, o).replace('eventId="0" ', "");
   return m.replace(" AUDIT ", " TEST ");
 }

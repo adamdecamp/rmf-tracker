@@ -43,7 +43,7 @@ export const sumsText = (m: BackupManifest) => m.files.map((f) => `${f.sha256}  
 /** Check a backup folder against its manifest. Returns problems; empty means every file is present and unchanged. */
 export function verifyBackup(dir: string): { manifest: BackupManifest | null; problems: string[] } {
   const mf = path.join(dir, "manifest.json");
-  if (!fs.existsSync(mf)) return { manifest: null, problems: ["manifest.json is missing: this is not an RMF Tracker backup folder (unzip a downloaded backup first)."] };
+  if (!fs.existsSync(mf)) return { manifest: null, problems: ["manifest.json is missing: this is not a RAMP backup folder (unzip a downloaded backup first)."] };
   let m: BackupManifest;
   try { m = JSON.parse(fs.readFileSync(mf, "utf8")); } catch { return { manifest: null, problems: ["manifest.json is not valid JSON."] }; }
   if (m.format !== BACKUP_FORMAT) return { manifest: m, problems: [`Unknown backup format "${m.format}".`] };

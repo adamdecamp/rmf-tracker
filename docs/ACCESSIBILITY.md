@@ -1,10 +1,10 @@
-# RMF Tracker Accessibility Conformance Report
+# RAMP Accessibility Conformance Report
 
 Section 508 edition, based on VPAT® 2.5 Rev 508 (Information Technology Industry Council).
 
 | | |
 |---|---|
-| **Name of product** | RMF Tracker |
+| **Name of product** | RAMP |
 | **Version** | 0.1.0 (main branch, November 2026) |
 | **Report date** | 2026-11-29 |
 | **Product description** | Web application for managing NIST SP 800-37 Risk Management Framework packages: systems, controls, POA&M, assessments, authorizations and continuous monitoring. Used in a current desktop web browser. |
@@ -59,7 +59,7 @@ Terms: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applica
 | 2.2.2 Pause, Stop, Hide | Not Applicable | No moving, blinking or auto-updating content, apart from the session countdown inside the warning dialog. |
 | 2.3.1 Three Flashes or Below Threshold | Supports | Nothing flashes. |
 | 2.4.1 Bypass Blocks | Supports | A "Skip to main content" link is the first tab stop on every signed-in page. Pages use `main` and `nav` landmarks and headings. |
-| 2.4.2 Page Titled | Supports | Each page title names the page and, inside a system, the system: for example "POA&M #24 · DMA · RMF Tracker". A system's name appears only to users who can see that system. |
+| 2.4.2 Page Titled | Supports | Each page title names the page and, inside a system, the system: for example "POA&M #24 · DMA · RAMP". A system's name appears only to users who can see that system. |
 | 2.4.3 Focus Order | Supports | Focus order follows the visual order. Checked on a sample of pages. |
 | 2.4.4 Link Purpose (In Context) | Supports | Repeated actions such as "Edit", "Delete" and "Remove" have accessible names that include the item, for example "Delete checklist Windows Server 2019 STIG for web01". |
 | 3.1.1 Language of Page | Supports | `lang="en"`. |
@@ -104,13 +104,13 @@ Terms: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applica
 
 ## Chapter 4: Hardware
 
-Not Applicable: RMF Tracker is software.
+Not Applicable: RAMP is software.
 
 ## Chapter 5: Software
 
 | Criteria | Conformance | Remarks |
 |---|---|---|
-| 501.1 Scope: Incorporation of WCAG 2.0 AA | See Tables 1 and 2 | RMF Tracker is a web application evaluated under WCAG 2.0 (Section 508 E205.4 and E207.2). |
+| 501.1 Scope: Incorporation of WCAG 2.0 AA | See Tables 1 and 2 | RAMP is a web application evaluated under WCAG 2.0 (Section 508 E205.4 and E207.2). |
 | 502 Interoperability with Assistive Technology | Supports | Uses standard HTML controls and ARIA only where needed, so platform accessibility services are used. Not yet confirmed with assistive technology. |
 | 503 Applications | Supports | Respects the user's colour scheme and browser text settings. |
 | 504 Authoring Tools | Not Applicable | Not an authoring tool for web content. Exported documents (CSV, OSCAL JSON, eMASS workbooks, printable HTML reports) are data or plain structured HTML. |

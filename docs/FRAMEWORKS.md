@@ -1,6 +1,6 @@
 # NIST SP 800-171 and CMMC
 
-Every system in the tracker follows the RMF with its NIST SP 800-53 baseline. A system may also have to meet NIST SP 800-171 or a CMMC level, usually because a contract requires it. The tracker lets operators record those requirements, assess systems against them, and track the resulting status.
+Every system in RAMP follows the RMF with its NIST SP 800-53 baseline. A system may also have to meet NIST SP 800-171 or a CMMC level, usually because a contract requires it. RAMP lets operators record those requirements, assess systems against them, and track the resulting status.
 
 ## What is bundled
 
@@ -296,4 +296,4 @@ The same items appear under **My work** for each person whose role they are addr
 - **Audit log:** every change is written to it.
 - **Spillage search and redaction:** covers assessment details, result notes, affirmations and the reasons frameworks are required.
 
-The tracker does not submit anything to SPRS or eMASS. It records what was submitted and when.
+RAMP does not submit anything to SPRS or eMASS. It records what was submitted and when.
