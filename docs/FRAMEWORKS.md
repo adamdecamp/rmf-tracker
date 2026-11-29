@@ -82,6 +82,22 @@ The totals count:
 
 The list downloads as CSV with the classification banner. An ISSM or system owner can also require one framework on several of their systems at once, with one reason, for example every system a new contract's CUI will touch. Systems that already require it keep their own reason.
 
+## Contracts
+
+**Frameworks (all systems) → Contracts** records each contract:
+- number, title and customer;
+- the CMMC status it requires;
+- whether it involves FCI or CUI;
+- its period of performance and CAGE codes.
+
+Administrators keep the contracts. ISSMs and system owners link the systems that process a contract's FCI or CUI. Linking records the contract's level as a framework the system must meet, unless it already is. Unlinking a system, or deleting a contract, leaves the systems' required frameworks as they are.
+
+Each contract shows whether it is **eligible**: before award, every linked system needs the status (Final or Conditional) and a submitted affirmation (32 CFR 170.15(b), 170.16(b), 170.17(b), 170.18(b)). Each contract lists:
+- **Problems:** a system without a current status, or one whose affirmation is due.
+- **Warnings:** a status that runs out before the contract ends, or a Conditional status whose closeout is due, so the reassessment can be planned within the period of performance.
+
+Systems the user can't see are counted but not named. A system's Frameworks tab lists the contracts it is linked to.
+
 ## CMMC scoping (32 CFR 170.19)
 
 The CMMC Assessment Scope must be specified before an assessment. **Frameworks → Categorize assets and service providers** lists the system's inventory components.

@@ -1016,6 +1016,27 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- Contracts and the CMMC status they require, with the information systems that process their FCI or CUI.
+CREATE TABLE IF NOT EXISTS contracts (
+  id INTEGER PRIMARY KEY,
+  number TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  customer TEXT NOT NULL DEFAULT '',
+  target TEXT NOT NULL DEFAULT '',             -- the CMMC status required (cmmc-l1 ... cmmc-l3), or '' for none
+  handles TEXT NOT NULL DEFAULT '',            -- FCI | CUI
+  starts_on TEXT,
+  ends_on TEXT,
+  cage_codes TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS contract_systems (
+  contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  PRIMARY KEY (contract_id, system_id)
+);
 -- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
 CREATE TABLE IF NOT EXISTS system_frameworks (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1224,6 +1245,8 @@ function migrate(db: DatabaseSync) {
   add("fw_results", { carried: "INTEGER NOT NULL DEFAULT 0" });
   add("fw_assessments", { carried_from: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("51", 51);
+  // v52: contracts and the CMMC status they require (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("52", 52);
 }
 
 export function db(): DatabaseSync {

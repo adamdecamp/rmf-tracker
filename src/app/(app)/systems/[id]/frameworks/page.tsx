@@ -3,6 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { fwAssessments, fwView, systemStandings, carrySources, fwDefaults, TARGETS } from "@/lib/frameworks";
 import { target as fwTarget } from "@/lib/frameworks-core";
 import { scopePicture } from "@/lib/cmmc-scope";
+import { contractsOf } from "@/lib/contracts";
 import { summaryLine } from "@/lib/cmmc-scope-core";
 import { sspPicture, latestSsp } from "@/lib/ssp171";
 import { sspDue, sspRef } from "@/lib/ssp171-core";
@@ -59,6 +60,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
             ))}</tbody>
           </table>
         ) : <p style={{ margin: "4px 0" }}>No other framework is required yet.</p>}
+        {contractsOf(sys.id).length > 0 && <p className="small" style={{ margin: "6px 0 0" }}><b>Contracts:</b> {contractsOf(sys.id).map((c, i) => <span key={c.id}>{i > 0 && "; "}<Link href={`/compliance/contracts#c${c.id}`}>{c.number}</Link>{c.target ? ` (${TARGETS.find((x) => x.id === c.target)?.label}${c.ends_on ? `, to ${c.ends_on}` : ""})` : ""}</span>)}</p>}
         {manage && TARGETS.some((t) => !requiredIds.has(t.id)) && (
           <form action={fwRequireAction} className="row" style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />

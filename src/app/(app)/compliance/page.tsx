@@ -34,7 +34,7 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
     <>
       <div className="head">
         <div><h1>Frameworks across systems</h1><div className="sub">Every framework each system must meet besides its RMF baseline, and where it stands. Recorded on each system&apos;s Frameworks tab.</div></div>
-        <div className="actions"><UnitFilter unit={unit} keep={keep} /><a className="btn sm noprint" href={csvHref}>CSV</a><PrintButton /></div>
+        <div className="actions"><Link className="btn sm noprint" href="/compliance/contracts">Contracts</Link><UnitFilter unit={unit} keep={keep} /><a className="btn sm noprint" href={csvHref}>CSV</a><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l="Requirements met" v={`${s.met} of ${s.total}`} h={`${s.systems} system(s) with required frameworks · ${s.conditional} conditional`} />

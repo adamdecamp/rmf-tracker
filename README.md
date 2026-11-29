@@ -24,7 +24,7 @@ Each system picks its revision when it is registered (it can change only while n
 
 ### NIST SP 800-171 and CMMC
 
-A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
+A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. **Contracts** records the CMMC status each contract requires and shows whether its linked systems make it eligible. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
 - **Assessments:** record results per requirement or per SP 800-171A objective, with notes and evidence.
 - **Scoring:** results are scored with the 32 CFR 170.24 methodology.
 - **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).

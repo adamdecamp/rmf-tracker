@@ -67,6 +67,8 @@ export const PLACES: Place[] = [
   { key: "fw_ssp_versions", label: "Published SP 800-171 plans", table: "fw_ssp_versions", select: "SELECT id, system_id, title, approved_by, snapshot FROM fw_ssp_versions",
     search: ["title", "approved_by", "snapshot"], redact: { title: REMOVED, approved_by: "", snapshot: "{}" },
     note: "A published version's content is replaced; its record and SHA-256 stay, and it shows as removed. Publish a corrected version.", link: (r) => sys(r, `/frameworks/ssp/print?v=${r.id}`) },
+  { key: "contracts", label: "Contracts", table: "contracts", select: "SELECT id, number, title, customer, notes FROM contracts",
+    search: ["number", "title", "customer", "notes"], redact: { title: REMOVED, customer: "", notes: "" }, note: "The contract number is kept so the record stays identifiable; correct it on the Contracts page if it is itself spilled.", link: (r) => `/compliance/contracts#c${r.id}` },
   { key: "system_frameworks", label: "Required frameworks", table: "system_frameworks", idCol: "rowid", select: "SELECT rowid AS id, system_id, target, basis FROM system_frameworks",
     search: ["basis"], redact: { basis: REMOVED }, link: (r) => sys(r, "/frameworks") },
   { key: "comments", label: "Comments", table: "comments", select: "SELECT id, system_id, entity, ref, body FROM comments", search: ["body"], redact: { body: REMOVED } },

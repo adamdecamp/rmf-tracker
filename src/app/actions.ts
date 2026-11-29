@@ -44,6 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
+import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
@@ -3419,6 +3420,32 @@ export async function fwDefaultsAction(fd: FormData) {
     const a = await requireAdmin();
     saveFwDefaults(a, { official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact"), cage_codes: s(fd, "cage_codes") });
     return "Defaults saved.";
+  });
+}
+
+/* ---------- Contracts ---------- */
+
+const contractInput = (fd: FormData) => ({ number: s(fd, "number"), title: s(fd, "title"), customer: s(fd, "customer"), target: s(fd, "target"), handles: s(fd, "handles"),
+  starts_on: s(fd, "starts_on"), ends_on: s(fd, "ends_on"), cage_codes: s(fd, "cage_codes"), notes: s(fd, "notes") });
+
+/** Contracts are kept by administrators; ISSMs and system owners link their systems. */
+export async function contractAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "contract_id") || null;
+    if (op === "link" || op === "unlink") {
+      if (!id) throw new Error("Contract not found.");
+      const sid = n(fd, "system_id");
+      if (op === "unlink") { unlinkContractSystem(u, id, sid); return "System unlinked. Its required frameworks are unchanged; remove one on its Frameworks tab if no contract needs it."; }
+      const required = linkContractSystem(u, id, sid);
+      return required ? "System linked, and the contract's CMMC level is now required on it." : "System linked.";
+    }
+    const a = await requireAdmin();
+    if (op === "delete") {
+      if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
+      return `Contract ${deleteContract(a, id!)} deleted. Its systems keep their required frameworks.`;
+    }
+    saveContract(a, id, contractInput(fd));
+    return id ? "Contract saved." : "Contract added.";
   });
 }
 
