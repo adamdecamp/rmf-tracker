@@ -309,6 +309,7 @@ The search box at the top of the sidebar searches across every system the user c
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
 - media sanitization records, by serial or property number;
 - maintenance records, by what was done, who did it, the vendor, the tools or the parts removed;
+- authorized maintenance personnel, by name, organization or access;
 - software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
 - security directives, by number, title, issuer, required actions or related controls, and the notes of each system's response;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
