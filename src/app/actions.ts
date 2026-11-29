@@ -403,6 +403,8 @@ export async function deleteComponent(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id);
     run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
+    run("UPDATE crypto_items SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
+    run("UPDATE media_sanitization SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
     integRecomputeSystem(id);
     audit(u, "Deleted component", { system: id, id: n(fd, "id") });
     return "Component deleted.";
@@ -838,6 +840,8 @@ export async function deleteArtifact(fd: FormData) {
       run("UPDATE artifacts SET supersedes_id = ? WHERE supersedes_id = ? AND system_id = ?", v.supersedes_id, n(fd, "artifact_id"), id);
       if (!v.superseded_at && v.supersedes_id) run("UPDATE artifacts SET superseded_at = NULL, superseded_by = NULL WHERE id = ?", v.supersedes_id);
       run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
+      run("UPDATE media_sanitization SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE role_appointments SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
     });
     fs.rmSync(path.join(UPLOAD_DIR, path.basename(a.stored_name)), { force: true });
     audit(u, "Deleted artifact", { system: id, entity: "artifact", details: { file: a.filename, sha256: a.sha256 } });

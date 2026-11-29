@@ -1039,7 +1039,7 @@ CREATE TABLE IF NOT EXISTS fw_ssp_odp (
 CREATE TABLE IF NOT EXISTS crypto_items (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  component_id INTEGER,                        -- the inventory component that performs it, if any
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL, -- the inventory component that performs it, if any
   name TEXT NOT NULL,                          -- where it is used: "Portal TLS", "Database encryption"
   use TEXT NOT NULL DEFAULT '',                -- Data in transit | Data at rest | Remote access | Digital signatures | ...
   protects_cui INTEGER NOT NULL DEFAULT 0,     -- protects the confidentiality of CUI (3.13.11)
@@ -1068,7 +1068,7 @@ CREATE TABLE IF NOT EXISTS role_appointments (
   signed_on TEXT NOT NULL,
   appointed_by TEXT NOT NULL DEFAULT '',       -- who signed it, with title
   reference TEXT NOT NULL DEFAULT '',          -- memo or order number
-  artifact_id INTEGER,                         -- the signed letter on the Artifacts tab
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- the signed letter on the Artifacts tab
   expires_on TEXT,                             -- when a fixed-term appointment ends
   updated_by INTEGER,
   updated_at TEXT,
@@ -1078,7 +1078,7 @@ CREATE TABLE IF NOT EXISTS role_appointments (
 CREATE TABLE IF NOT EXISTS media_sanitization (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  component_id INTEGER,                        -- the inventory component the media came from, if any
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL, -- the inventory component the media came from, if any
   media_type TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',        -- make and model
   serial TEXT NOT NULL DEFAULT '',             -- serial or property number
@@ -1092,7 +1092,7 @@ CREATE TABLE IF NOT EXISTS media_sanitization (
   verified_by TEXT NOT NULL DEFAULT '',
   verification TEXT NOT NULL DEFAULT '',       -- Full | Sampling
   destination TEXT NOT NULL DEFAULT '',
-  artifact_id INTEGER,                         -- certificate of sanitization or destruction
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- certificate of sanitization or destruction
   notes TEXT NOT NULL DEFAULT '',
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
