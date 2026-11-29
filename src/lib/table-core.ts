@@ -49,3 +49,14 @@ export function readTable(name: string, data: Buffer, isHeader: (row: string[]) 
 
 /** True when some cell of the row matches each pattern. */
 export const hasColumns = (...res: RegExp[]) => (row: string[]) => res.every((re) => row.some((c) => re.test((c ?? "").trim())));
+
+/**
+ * A CSV with the classification banner as its first line. The byte-order mark stays at the very start, where Excel
+ * looks for it to read the file as UTF-8; a mark after the banner left Excel reading Windows-1252.
+ */
+export function bannerCsv(banner: string, body: string): string {
+  const text = body.replace(/^\uFEFF/, "");
+  if (!banner) return "\uFEFF" + text;
+  const cell = /[",\r\n]/.test(banner) ? `"${banner.replace(/"/g, '""')}"` : banner;
+  return `\uFEFF${cell}\r\n${text}`;
+}

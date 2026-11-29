@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, readTable, hasColumns } from "../src/lib/table-core.ts";
+import { parseCsv, readTable, hasColumns, bannerCsv } from "../src/lib/table-core.ts";
 import { xlsx } from "../src/lib/xlsx.ts";
 import { ppsFromRows } from "../src/lib/ppsm-core.ts";
 import { inventoryFromRows } from "../src/lib/inventory-core.ts";
@@ -34,4 +34,15 @@ test("cells this app's CSV exports guarded against formulas come back as they we
   const body = Buffer.from("Name,Notes\r\n'=SUM(1),'- fan replaced\r\nweb01,O'Brien's note\r\n");
   const { rows } = readTable("log.csv", body, hasColumns(/^name$/i));
   assert.deepEqual(rows, [["Name", "Notes"], ["=SUM(1)", "- fan replaced"], ["web01", "O'Brien's note"]]);
+});
+
+test("a banner line keeps the byte-order mark at the very start, and the file reads back", () => {
+  const body = "﻿Username,Name\r\nissm.test,Zoë Test\r\n";
+  const out = bannerCsv("CUI", body);
+  assert.ok(out.startsWith("﻿CUI\r\nUsername,"), "the mark comes first, once");
+  assert.equal(out.split("﻿").length, 2, "no second mark after the banner");
+  assert.ok(bannerCsv('CUI, "FOUO"', body).startsWith('﻿"CUI, ""FOUO"""\r\n'), "a banner with a comma or quote is quoted");
+  assert.equal(bannerCsv("", body), body, "no banner: unchanged");
+  const { rows } = readTable("x.csv", Buffer.from(out, "utf8"), hasColumns(/^username$/i));
+  assert.deepEqual(rows, [["Username", "Name"], ["issm.test", "Zoë Test"]]);
 });
