@@ -373,7 +373,8 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - interconnections without a valid agreement;
   - overdue recurring reviews;
   - privacy work (no PTA, PIA not approved or review overdue);
-  - unsupported components, stale scans and reassessments due.
+  - unsupported components, stale scans and reassessments due;
+  - cryptography: uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates (red), historical modules and missed post-quantum migration dates (amber).
   - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
 - **Table:** one row per system with the same measures.
 - **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
@@ -471,6 +472,7 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - measures: open CAT I findings, findings past due, KEV findings past due, high or critical alerts untriaged for over a day, failing connectors, hosts seen by tools but not in the inventory, and inventoried hosts with no vulnerability scan, or no endpoint agent, in 30 days. The agent measure only appears where agents report at all;
   - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
   - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
+- **Cryptographic inventory:** uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates are "act now". Modules on the CMVP Historical list and missed post-quantum migration dates are "watch". All four are posture measures.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
@@ -553,6 +555,8 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
     - Moderate for a revoked certificate or cryptography that is not validated;
     - Low for an unknown validation or a missed migration date.
   - The SC-8, SC-12 and SC-28 control pages list the matching uses.
+- **System security plan:** the SSP document lists every use not retired under Components, as "Cryptographic protection (SC-13)".
+- **Roll-ups:** the Portfolio report and the ConMon report flag uses protecting CUI without FIPS-validated cryptography, revoked certificates, historical modules and missed migration dates.
 - **CMMC and SP 800-171 assessments:** requirement 3.13.11 (SC.L2-3.13.11, 03.13.11) shows each use that protects CUI, with its module, validation and checks.
 - **Exports:** the tab exports the system's inventory as CSV.
   - The **Portfolio report** exports every visible system's inventory, or only the quantum-vulnerable uses, which is what agencies inventory each year under NSM-10 and OMB M-23-02.
@@ -666,6 +670,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/frameworks[?unit=]` | read | Every framework each system must meet (SP 800-171, CMMC), with its standing, dates, affirmation, plan and scoping state |
 | `GET /api/v1/systems/{id}/frameworks` | read | A system's required frameworks, 800-171 / CMMC assessments, published system security plans and CMMC scope |
 | `GET /api/v1/systems/{id}/frameworks/{aid}` | read | One assessment with every requirement's result, objectives, notes and POA&M item |
+| `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |

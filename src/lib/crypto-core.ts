@@ -150,6 +150,17 @@ export function cryptoWeakness(c: CryptoItem, today: string): { weakness: string
   return null;
 }
 
+/** Counts for roll-ups (portfolio, ConMon), over uses in service. */
+export function cryptoPosture(list: CryptoItem[], today: string) {
+  const used = list.filter((c) => c.status === "In use");
+  return {
+    cui: used.filter((c) => c.protects_cui && !isValidated(c.validation)).length,
+    revoked: used.filter((c) => isValidated(c.validation) && c.cert_status === "Revoked").length,
+    lapsed: used.filter((c) => c.cert_status !== "Revoked" && checkCrypto(c, today).lapsed).length,
+    pqOverdue: used.filter((c) => !!c.pq_target && c.pq_target < today && quantumOf(c) === "Quantum-vulnerable").length,
+  };
+}
+
 /* ---------------- export and reminders ---------------- */
 
 export const CRYPTO_CSV_HEAD = ["Name", "Use", "Status", "Protects CUI", "Component", "Algorithms", "Quantum Exposure", "Legacy Algorithms", "Module", "Vendor", "Validation", "CMVP Certificate", "Certificate Status", "Validation Sunset", "Migration Plan", "Planned Migration", "Issues", "Warnings", "Notes"];

@@ -105,3 +105,15 @@ test("reminders and CSV", () => {
   assert.equal(row.length, CRYPTO_CSV_HEAD.length);
   assert.deepEqual([row[4], row[6], row[7]], ["web01", "Quantum-vulnerable", "TLS 1.0 or 1.1"]);
 });
+
+test("roll-up counts over uses in service", async () => {
+  const { cryptoPosture } = await import("../src/lib/crypto-core.ts");
+  assert.deepEqual(cryptoPosture([
+    c({ protects_cui: 1, validation: "Not validated" }),
+    c({ id: 2, cert_status: "Revoked" }),
+    c({ id: 3, validation: "FIPS 140-2", cert_status: "Historical" }),
+    c({ id: 4, algorithms: "TLS 1.2", pq_plan: "x", pq_target: "2026-01-01" }),
+    c({ id: 5, status: "Planned", protects_cui: 1, validation: "Not validated" }),
+    c({ id: 6, status: "Retired", cert_status: "Revoked" }),
+  ], today), { cui: 1, revoked: 1, lapsed: 1, pqOverdue: 1 });
+});

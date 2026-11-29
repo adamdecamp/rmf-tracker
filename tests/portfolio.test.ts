@@ -30,3 +30,13 @@ test("roll-up and CSV", () => {
   assert.equal(c.length, CSV_HEAD.length);
   assert.match(String(c.at(-1)), /ATO expired 10 day\(s\) ago; 2 POA&M item\(s\) past/);
 });
+
+test("cryptographic inventory flags", () => {
+  assert.deepEqual(flags(row({ crypto: { cui: 0, revoked: 0, lapsed: 0, pqOverdue: 0 } })), []);
+  assert.deepEqual(flags(row({ crypto: { cui: 2, revoked: 1, lapsed: 1, pqOverdue: 3 } })).map((f) => `${f.level} | ${f.text}`), [
+    "red | 2 cryptographic use(s) protect CUI without FIPS-validated cryptography",
+    "red | 1 cryptographic module(s) with a revoked CMVP certificate",
+    "amber | 1 cryptographic module(s) on the CMVP Historical list or past sunset",
+    "amber | 3 post-quantum migration(s) past the planned date",
+  ]);
+});

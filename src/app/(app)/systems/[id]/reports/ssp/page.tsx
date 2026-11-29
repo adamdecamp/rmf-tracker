@@ -13,6 +13,7 @@ import { profile as cpProfile, functions as cpFunctions, tests as cpTests } from
 import { risksFor } from "@/lib/risks";
 import { registrationPicture } from "@/lib/registration";
 
+import { cryptoPicture } from "@/lib/crypto";
 export const metadata = { title: "System security plan" };
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +28,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const rvs = recurringReviews(sys.id).filter((r) => r.active);
   const cp = cpProfile(sys.id), cpf = cpFunctions(sys.id), cpt = cpTests(sys.id).slice(0, 5);
   const rks = risksFor(sys.id).filter((r) => r.status !== "Closed");
+  const cry = cryptoPicture(sys.id);
+  const cryUsed = cry.list.filter((c) => c.status !== "Retired");
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
@@ -66,6 +69,11 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       {ics.list.some((c) => c.status !== "Disconnected") ? <table className="small"><thead><tr><th>Interconnection</th><th>Partner</th><th>Partner authorization</th><th>Direction / method</th><th>Data</th><th>Agreement</th><th>Signed</th><th>Expires</th><th>Status</th></tr></thead><tbody>{ics.list.filter((c) => c.status !== "Disconnected").map((c) => <tr key={c.id}><td>{c.name}</td><td>{[c.partner_system, c.partner_org].filter(Boolean).join(", ")}</td><td>{c.partner_ato}</td><td>{c.direction}, {c.method}</td><td>{c.data_types}{c.pii_shared ? " (PII)" : ""}</td><td>{c.agreement_type} {c.agreement_ref}</td><td>{c.signed_date ?? ""}</td><td>{c.expiration_date ?? ""}</td><td>{c.status} · {ics.check.get(c.id)!.state}</td></tr>)}</tbody></table> : <p className="small">None recorded.</p>}
       <h3>Ports, protocols and services</h3>
       {pps.length ? <table className="small"><thead><tr><th>Protocol</th><th>Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>PPSM CAL</th><th>Purpose</th><th>Status</th></tr></thead><tbody>{pps.map((e) => <tr key={e.id}><td>{e.protocol}</td><td>{portText(e)}</td><td>{e.service}</td><td>{e.direction}</td><td>{e.boundary}</td><td>{e.cal}</td><td>{e.purpose}</td><td>{e.status}</td></tr>)}</tbody></table> : <p>None registered.</p>}
+      <h3>Cryptographic protection (SC-13)</h3>
+      {cryUsed.length ? <table className="small"><thead><tr><th>Use</th><th>Algorithms</th><th>Module</th><th>Validation</th><th>Protects CUI</th><th>Quantum exposure</th><th>Migration plan</th><th>Status</th></tr></thead>
+        <tbody>{cryUsed.map((c) => { const k = cry.check.get(c.id)!; return <tr key={c.id}><td>{c.name}<div className="mut">{c.use}{c.component_name ? `, ${c.component_name}` : ""}</div></td><td>{c.algorithms}</td><td>{[c.module, c.vendor].filter(Boolean).join(", ")}</td>
+          <td>{c.validation || "Unknown"}{c.cmvp_cert && `, CMVP ${c.cmvp_cert}`}{c.cert_status && ` (${c.cert_status.toLowerCase()})`}</td><td>{c.protects_cui ? "Yes" : "No"}</td><td>{k.quantum}</td><td>{c.pq_plan}{c.pq_target && ` (by ${c.pq_target})`}</td><td>{c.status}</td></tr>; })}</tbody></table>
+        : <p>None recorded.</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
       <h3>Recurring tests and reviews</h3>

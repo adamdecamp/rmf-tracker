@@ -17,6 +17,7 @@ import { artifactPicture } from "./artifacts";
 import { integFacts } from "./metrics";
 import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
 
+import { cryptoItems, cryptoPosture } from "./crypto";
 /** Security tool measures, only for systems with tool data or inventoried hardware (so other systems show nothing new). */
 function toolPosture(systemId: number): Partial<Posture> {
   const f = integFacts(systemId);
@@ -51,6 +52,7 @@ export function posture(systemId: number): Posture {
     reviewsOverdue: rv.overdue,
     openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, artifactsOverdue: artifactPicture(systemId).overdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
     ...toolPosture(systemId),
+    ...(() => { const c = cryptoPosture(cryptoItems(systemId), new Date().toISOString().slice(0, 10)); return { cryptoCui: c.cui, cryptoRevoked: c.revoked, cryptoLapsed: c.lapsed, cryptoPqOverdue: c.pqOverdue }; })(),
   };
 }
 

@@ -46,3 +46,13 @@ test("security tool concerns for the AO", () => {
   ]);
   assert.deepEqual(trend({ ...base, toolCat1Open: 4 }, { ...base, toolCat1Open: 2 }, "toolCat1Open"), { dir: "down", good: true, delta: -2 });
 });
+
+test("cryptographic inventory concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, cryptoCui: 0, cryptoRevoked: 0, cryptoLapsed: 0, cryptoPqOverdue: 0 }), []);
+  assert.deepEqual(concerns({ ...base, cryptoCui: 1, cryptoRevoked: 2, cryptoLapsed: 1, cryptoPqOverdue: 2 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 1 cryptographic use protects CUI without FIPS-validated cryptography (SC-13, 3.13.11)",
+    "red | 2 cryptographic modules with a revoked CMVP certificate",
+    "amber | 1 cryptographic module on the CMVP Historical list or past sunset",
+    "amber | 2 post-quantum migrations past the planned date",
+  ]);
+});

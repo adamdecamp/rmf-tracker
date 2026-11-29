@@ -43,6 +43,7 @@ import { systemStandings } from "./frameworks";
 import { conditionsFor } from "./ato-conditions";
 import { conditionSummary } from "./ato-conditions-core";
 
+import { cryptoItems, cryptoPosture } from "./crypto";
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
   if (!p.ms.length) return {};
@@ -86,6 +87,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       ...schedFields(s.id),
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
       conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
+      crypto: cryptoPosture(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
     };
   });
 }
