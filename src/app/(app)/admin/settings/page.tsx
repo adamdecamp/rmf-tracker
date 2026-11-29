@@ -21,6 +21,7 @@ import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
+import { ApiSettings } from "@/components/ApiSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -57,6 +58,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SodSettings back={back} />
       <RobSettings back={back} />
       <ReadinessSettings back={back} />
+      <ApiSettings back={back} />
       <IncidentSettings back={back} />
       <ProhibitedSettings back={back} />
 

@@ -500,6 +500,37 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.
 - **Size:** packages are limited to 500 MB. Artifacts beyond that are listed but left out.
 
+## API for scripts and integrations
+
+A small REST API lets scripts read from the app and feed scans into it, for example an ACAS server pushing each week's results. It is **off by default**; an administrator turns it on under **Settings & data → API access** and sets the longest token lifetime (90 days by default, at most 365).
+
+**Tokens:** users create personal access tokens on their **Account** page.
+- Each token has a name, a scope and a lifetime. The scope is **read**, or **read and import**.
+- A token is shown once. Only its SHA-256 fingerprint is stored.
+- It acts as its owner, with the same systems and roles. A disabled account's tokens stop working, and so do tokens of users who haven't acknowledged the current rules of behavior when that is required.
+- Owners see each token's last use and address, and can revoke it. Administrators see and can revoke every active token.
+- A user can hold up to 10 active tokens.
+
+**Endpoints** (send `Authorization: Bearer rmft_…`):
+
+| Method and path | Scope | Returns or does |
+| --- | --- | --- |
+| `GET /api/v1/systems` | read | Systems the owner can see |
+| `GET /api/v1/systems/{id}/poam[?status=open]` | read | POA&M items with milestones |
+| `GET /api/v1/systems/{id}/controls` | read | Selected controls with implementation and assessment status |
+| `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
+| `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
+
+Uploads take `multipart/form-data` with one or more `file` fields, or the raw file as the body with `?filename=`. Add `link_components=1` to add hosts to the inventory. Imports follow the same rules as the Scans and STIGs tabs, including duplicate detection.
+
+```sh
+# The header comes from standard input (printf is a shell builtin), so the token never appears in the process list.
+printf 'Authorization: Bearer %s' "$RMF_TOKEN" | curl -H @- --data-binary @weekly.nessus \
+  "https://rmf.example.mil/api/v1/systems/3/scans?filename=weekly.nessus"
+```
+
+Every request is audited with the token's prefix, and so are refused ones. Keep tokens in a secrets store or an environment variable, never on a command line or in a script file.
+
 ## eMASS REST API push
 
 Each system's **eMASS** tab sends POA&M items, milestones and control test results straight into eMASS through its REST API (contract: eMASS API v3.22, from the OpenAPI specification in MITRE's `emass_client` project), as an alternative to the import workbooks.

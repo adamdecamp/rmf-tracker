@@ -335,6 +335,14 @@ CREATE TABLE IF NOT EXISTS kev_catalog (
   cve TEXT PRIMARY KEY, vendor TEXT NOT NULL DEFAULT '', product TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
   added TEXT NOT NULL, due TEXT NOT NULL, action TEXT NOT NULL DEFAULT '', ransomware INTEGER NOT NULL DEFAULT 0
 );
+-- Personal access tokens for the API; only a SHA-256 of each token is kept.
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, prefix TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, scope TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL,
+  last_used_at TEXT, last_used_ip TEXT, revoked_at TEXT, revoked_by INTEGER
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1015,6 +1023,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("37", 37);
   // v38: CISA KEV catalog (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("38", 38);
+  // v39: API tokens (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("39", 39);
 }
 
 export function db(): DatabaseSync {

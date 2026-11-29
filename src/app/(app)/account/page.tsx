@@ -7,6 +7,7 @@ import { get } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Flash } from "@/components/ui";
 import { robStatus } from "@/lib/access";
+import { ApiTokens } from "@/components/ApiTokens";
 
 export const metadata = { title: "Account" };
 
@@ -39,6 +40,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {p?.valid && <button className="pri">Link this certificate to my account</button>}
           </form>
         )}
+        <ApiTokens u={u} />
         <form action={saveMyNotifications} className="card">
           <Back to="/account" />
           <h2>Email reminders</h2>

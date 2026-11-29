@@ -17,8 +17,8 @@ import { parseRaptorSnapshot, evaluateUser, controlEvidence } from "@/lib/raptor
 import { raptorEvidence } from "@/lib/raptor";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
-import { readUploads, importChecklist, currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
-import { readScanUploads, importScan, vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
+import { currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
+import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
@@ -30,11 +30,13 @@ import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oid
 import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
-import { readTable, hasColumns, parseCsv } from "@/lib/table-core";
-import { parseScanCsv } from "@/lib/scan-csv-core";
+import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
+import { cookies } from "next/headers";
+import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
 import { importRoster } from "@/lib/roster";
 import { importWorkbook as importAssessmentWb } from "@/lib/assess-workbook";
@@ -1053,22 +1055,9 @@ export async function pkiFiles(fd: FormData) {
 
 export async function importStigs(fd: FormData) {
   await handle(fd, async (u) => {
-    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import STIG checklists");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) throw new Error("Choose .ckl, .cklb or .zip files.");
-    const raw: { name: string; data: Buffer }[] = [];
-    for (const f of files) {
-      if (!/\.(ckl|cklb|zip)$/i.test(f.name)) throw new Error(`${f.name}: only .ckl, .cklb and .zip files are accepted.`);
-      if (f.size > 200 * 1024 * 1024) throw new Error(`${f.name} is larger than 200 MB.`);
-      raw.push({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
-    }
-    const parsed = readUploads(raw);
-    const results = parsed.flatMap((p) => importChecklist(id, revFor(id), p.name, p.data, p.cl, u.id, !!fd.get("link_components")));
-    const fresh = results.filter((r) => !r.duplicate);
-    audit(u, "Imported STIG checklists", { system: id, entity: "stig", details: results.map((r) => `${r.host}: ${r.stig}${r.duplicate ? " (already imported)" : `, ${r.open} open`}`) });
-    startTask(id, "I-2", u.id);
-    const dup = results.length - fresh.length;
-    return `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.`;
+    const up = await Promise.all(files.map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })));
+    return importStigUploads(u, sysId(fd), up, !!fd.get("link_components")).message;
   });
 }
 
@@ -1147,10 +1136,6 @@ export async function stigToAssessment(fd: FormData) {
   });
 }
 
-/** Mark a task In Progress only if no one has started (or finished) it yet. */
-function startTask(systemId: number, taskId: string, userId: number) {
-  if (!get("SELECT 1 AS x FROM task_status WHERE system_id = ? AND task_id = ? AND status <> 'Not Started'", systemId, taskId)) setTask(systemId, taskId, "In Progress", userId);
-}
 
 /* ---------- ACAS / Nessus vulnerability scans ---------- */
 
@@ -1158,28 +1143,9 @@ const SCAN_SOURCE = "ACAS / Nessus";
 
 export async function importScans(fd: FormData) {
   await handle(fd, async (u) => {
-    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import vulnerability scans");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) throw new Error("Choose .nessus, .zip or .csv files.");
-    const raw: { name: string; data: Buffer }[] = [];
-    const csvParsed: { name: string; data: Buffer; scan: ReturnType<typeof parseScanCsv> }[] = [];
-    for (const f of files) {
-      if (!/\.(nessus|zip|csv)$/i.test(f.name)) throw new Error(`${f.name}: only .nessus, .zip and .csv files are accepted.`);
-      if (f.size > 200 * 1024 * 1024) throw new Error(`${f.name} is larger than 200 MB.`);
-      const data = Buffer.from(await f.arrayBuffer()), name = path.basename(f.name);
-      if (/\.csv$/i.test(name)) {
-        try { csvParsed.push({ name, data, scan: parseScanCsv(parseCsv(data.toString("utf8")), name) }); }
-        catch (e) { throw new Error(`${name}: ${msg(e)}`); }
-      } else raw.push({ name, data });
-    }
-    const parsed = [...readScanUploads(raw), ...csvParsed];
-    const csvWarnings = csvParsed.flatMap((p) => p.scan.warnings.map((w) => `${p.name}: ${w}`));
-    const results = parsed.map((p) => ({ name: p.name, ...importScan(id, p.name, p.data, p.scan, u.id, !!fd.get("link_components")) }));
-    const fresh = results.filter((r) => !r.duplicate);
-    audit(u, "Imported vulnerability scans", { system: id, entity: "scan", details: results.map((r) => `${r.name}: ${r.duplicate ? "already imported" : `${r.hosts} host(s), ${r.vulns} finding(s)${r.older ? `, ${r.older} older than current` : ""}`}`) });
-    if (fresh.length) startTask(id, "M-2", u.id);
-    const dup = results.length - fresh.length, older = fresh.reduce((a, r) => a + r.older, 0);
-    return `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${csvWarnings.length ? ` (${csvWarnings.join(" ")})` : ""}${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}.`;
+    const up = await Promise.all(files.map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })));
+    return importScanUploads(u, sysId(fd), up, !!fd.get("link_components")).message;
   });
 }
 
@@ -2891,4 +2857,25 @@ export async function importRosterAction(fd: FormData) {
 
 export async function readinessGateAction(fd: FormData) {
   await handle(fd, async () => { const a = await requireAdmin(); setReadinessGate(a, !!fd.get("readiness_gate")); return "Saved."; });
+}
+
+/* ---------- API tokens ---------- */
+
+export async function apiTokenAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op");
+    if (op === "create") {
+      const secret = createToken(u, s(fd, "name"), s(fd, "scope"), n(fd, "days"));
+      // Shown once on the account page through a short-lived cookie, never in a URL.
+      (await cookies()).set("rmf_new_token", secret, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/account", maxAge: 60 });
+      return "Token created. Copy it now; it won't be shown again.";
+    }
+    if (op === "revoke") { revokeToken(u, n(fd, "token_id")); return "Token revoked."; }
+    if (op === "copied") { (await cookies()).delete({ name: "rmf_new_token", path: "/account" }); return "/account#api"; }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function apiSettingsAction(fd: FormData) {
+  await handle(fd, async () => { const a = await requireAdmin(); saveApiSettings(a, !!fd.get("api_enabled"), n(fd, "api_max_days")); return "API settings saved."; });
 }
