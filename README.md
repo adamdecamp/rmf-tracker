@@ -580,7 +580,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 - Findings carry status, ownership, exceptions and a risk score with its reasons.
 - Absent findings wait for a person to verify them; nothing closes on its own.
 - Configuration checks from every tool roll up to controls through their CCIs, and can be recorded as a continuous monitoring assessment.
-- An optional handling boundary refuses data whose marking the instance isn't authorized to hold, and screens every upload, sync and entry for spillage indicators ("dirty words"). Blocked items store nothing, are audited without content, turn off the connector and notify administrators and the ISSM and ISSO.
+- An optional handling boundary refuses data whose marking the instance isn't authorized to hold, and screens every upload, sync and entry for spillage indicators ("dirty words"). Blocked items store nothing, are audited without content, turn off the connector and notify administrators and the ISSM and ISSO. Administrators can also search stored data for the indicators, or for one-off terms, and redact what's found (IR-9).
 
 API connectors are read-only, run only in connected mode against allow-listed hosts, and take secrets from `RMF_INTEG_*` environment variables. Setup, supported formats, vendor caveats and the per-product status matrix are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 

@@ -1,0 +1,80 @@
+// Spillage response (IR-9): where stored records may hold spilled text, how to find it without showing it, and how to
+// redact it. Pure: the server runs the queries.
+import { findIndicatorsInText } from "./handling-core.ts";
+
+export const REMOVED = "[removed: spillage cleanup]";
+
+/**
+ * A place that can hold imported or derived text. `select` returns `id`, the searched columns and any link columns.
+ * `redact` overwrites content columns ("{id}" becomes the row id, keeping identifiers unique); places without it are
+ * reported only, with `note` saying why and what to do instead.
+ */
+export type Place = {
+  key: string; label: string; table: string; idCol?: string; select: string; search: string[];
+  redact?: Record<string, string | null>; note?: string; link?: (r: Record<string, unknown>) => string | null;
+};
+
+const sys = (r: Record<string, unknown>, tail: string) => (r.system_id ? `/systems/${r.system_id}${tail}` : null);
+
+export const PLACES: Place[] = [
+  { key: "integ_obs", label: "Security tool observations", table: "integ_obs", select: "SELECT id, finding_id, okey, title, description, remediation, raw, source_id, source_ref, status_orig FROM integ_obs",
+    search: ["okey", "title", "description", "remediation", "raw", "source_id", "source_ref", "status_orig"],
+    redact: { okey: "removed-obs-{id}", title: REMOVED, description: "", remediation: null, raw: "{}", source_id: "removed-{id}", source_ref: null, status_orig: null }, link: (r) => `/integrations/findings/${r.finding_id}` },
+  { key: "integ_findings", label: "Security tool findings", table: "integ_findings", select: "SELECT id, fkey, title, status_note, exception_note, corr_why FROM integ_findings",
+    search: ["fkey", "title", "status_note", "exception_note", "corr_why"], redact: { fkey: "removed-finding-{id}", title: REMOVED, status_note: null, exception_note: REMOVED, corr_why: "" }, link: (r) => `/integrations/findings/${r.id}` },
+  { key: "integ_assets", label: "Security tool assets", table: "integ_assets", select: "SELECT id, name, hostname, fqdn, os, match_note, app_id FROM integ_assets",
+    search: ["name", "hostname", "fqdn", "os", "match_note", "app_id"], redact: { name: "removed-asset-{id}", hostname: null, fqdn: null, os: null, match_note: null, app_id: null }, link: (r) => `/integrations/assets/${r.id}` },
+  { key: "integ_asset_ids", label: "Asset identifiers used for matching", table: "integ_asset_ids", idCol: "rowid", select: "SELECT rowid AS id, asset_id, value FROM integ_asset_ids",
+    search: ["value"], redact: { value: "removed-{id}" }, link: (r) => `/integrations/assets/${r.asset_id}` },
+  { key: "integ_identities", label: "Security tool identities", table: "integ_identities", select: "SELECT id, account, domain, upn FROM integ_identities",
+    search: ["account", "domain", "upn"], redact: { account: "removed-{id}", domain: "", upn: null } },
+  { key: "integ_evidence", label: "Evidence references", table: "integ_evidence", select: "SELECT id, name, location, notes FROM integ_evidence",
+    search: ["name", "location", "notes"], redact: { name: REMOVED, location: REMOVED, notes: "" }, link: () => "/integrations/evidence" },
+  { key: "integ_runs", label: "Connector run records", table: "integ_runs", select: "SELECT id, connector_id, label, file_name, messages FROM integ_runs",
+    search: ["label", "file_name", "messages"], redact: { label: "", file_name: null, messages: "[\"Removed during spillage cleanup.\"]" }, link: (r) => `/integrations/connectors/${r.connector_id}` },
+  { key: "integ_connectors", label: "Connector errors and positions", table: "integ_connectors", select: "SELECT id, name, last_error, cursor FROM integ_connectors",
+    search: ["name", "last_error", "cursor"], redact: { last_error: null, cursor: null }, note: "A connector's own name is not changed; rename it if the name itself matches.", link: (r) => `/integrations/connectors/${r.id}` },
+  { key: "scan_imports", label: "Scan imports", table: "scan_imports", select: "SELECT id, system_id, report_name, filename, policy_name FROM scan_imports",
+    search: ["report_name", "filename", "policy_name"], redact: { report_name: REMOVED, filename: REMOVED, policy_name: "" }, link: (r) => sys(r, "/scans") },
+  { key: "scan_hosts", label: "Scanned hosts", table: "scan_hosts", select: "SELECT id, system_id, host_key, name, fqdn, netbios, os FROM scan_hosts",
+    search: ["host_key", "name", "fqdn", "netbios", "os"], note: "Host identities are reported, not rewritten: they tie scans together. Remove the scan import if a host name itself is spilled.", link: (r) => sys(r, "/scans") },
+  { key: "scan_findings", label: "Scan findings", table: "scan_findings", select: "SELECT f.id, h.system_id, f.plugin_name, f.synopsis, f.solution, f.output FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id",
+    search: ["plugin_name", "synopsis", "solution", "output"], redact: { plugin_name: REMOVED, synopsis: "", solution: "", output: "" }, link: (r) => sys(r, "/scans") },
+  { key: "stig_checklists", label: "STIG checklists", table: "stig_checklists", select: "SELECT id, system_id, host_name, host_fqdn, stig_title, filename FROM stig_checklists",
+    search: ["host_name", "host_fqdn", "stig_title", "filename"], note: "Checklist identities are reported, not rewritten. Remove the checklist if its host or title is spilled.", link: (r) => sys(r, "/stigs") },
+  { key: "stig_findings", label: "STIG checklist results", table: "stig_findings", select: "SELECT f.id, c.system_id, f.rule_title, f.finding_details, f.comments, f.fix_text, f.severity_justification FROM stig_findings f JOIN stig_checklists c ON c.id = f.checklist_id",
+    search: ["rule_title", "finding_details", "comments", "fix_text", "severity_justification"], redact: { rule_title: REMOVED, finding_details: "", comments: "", fix_text: "", severity_justification: "" }, link: (r) => sys(r, "/stigs") },
+  { key: "poam_items", label: "POA&M items", table: "poam_items", select: "SELECT id, system_id, weakness, description, remediation_plan, risk_acceptance, resources, poc FROM poam_items",
+    search: ["weakness", "description", "remediation_plan", "risk_acceptance", "resources", "poc"], redact: { weakness: REMOVED, description: "", remediation_plan: REMOVED, risk_acceptance: "", resources: "", poc: "" },
+    note: "An item already sent to eMASS is changed here only; correct the eMASS record through your eMASS procedure.", link: (r) => sys(r, `/poam/${r.id}`) },
+  { key: "poam_milestones", label: "POA&M milestones", table: "poam_milestones", select: "SELECT m.id, p.system_id, m.poam_id, m.description FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id",
+    search: ["description"], redact: { description: REMOVED }, link: (r) => sys(r, `/poam/${r.poam_id}`) },
+  { key: "incidents", label: "Incidents", table: "incidents", select: "SELECT id, system_id, title, description, affected, root_cause, lessons, report_ref FROM incidents",
+    search: ["title", "description", "affected", "root_cause", "lessons", "report_ref"], redact: { title: REMOVED, description: "", affected: "", root_cause: REMOVED, lessons: REMOVED, report_ref: "" }, link: (r) => sys(r, `/incidents/${r.id}`) },
+  { key: "incident_events", label: "Incident timeline entries", table: "incident_events", select: "SELECT e.id, i.system_id, e.incident_id, e.text FROM incident_events e JOIN incidents i ON i.id = e.incident_id",
+    search: ["text"], redact: { text: REMOVED }, link: (r) => sys(r, `/incidents/${r.incident_id}`) },
+  { key: "comments", label: "Comments", table: "comments", select: "SELECT id, system_id, entity, ref, body FROM comments", search: ["body"], redact: { body: REMOVED } },
+  { key: "artifacts", label: "Artifact titles and file names", table: "artifacts", select: "SELECT id, system_id, title, filename FROM artifacts",
+    search: ["title", "filename"], note: "Only titles and file names are searched, not the stored files. Remove or replace the artifact itself.", link: (r) => sys(r, "/artifacts") },
+  { key: "audit_log", label: "Audit log", table: "audit_log", select: "SELECT id, action, details FROM audit_log",
+    search: ["action", "details"], note: "The audit log is tamper-evident (AU-9), so entries are reported, never rewritten. Handle them through your audit record procedure." },
+];
+
+export type Match = { place: string; id: number; hits: number[]; link: string | null };
+
+/** Positions of the terms found in a row's searched columns, decoding JSON escapes as the import screen does. */
+export const rowHits = (row: Record<string, unknown>, cols: string[], words: string[]) =>
+  findIndicatorsInText(cols.map((c) => (row[c] == null ? "" : String(row[c]))).join("\n"), words);
+
+/**
+ * The UPDATE that redacts one row of a place, with "{id}" filled in. Only text that is there is overwritten: an empty
+ * or missing value stays as it was, so redaction never makes a note or exception appear where there was none.
+ */
+export function redactStatement(p: Place, id: number): { sql: string; params: (string | number | null)[] } | null {
+  if (!p.redact) return null;
+  const cols = Object.keys(p.redact);
+  return {
+    sql: `UPDATE ${p.table} SET ${cols.map((c) => `${c} = CASE WHEN ${c} IS NULL OR ${c} = '' THEN ${c} ELSE ? END`).join(", ")} WHERE ${p.idCol ?? "id"} = ?`,
+    params: [...cols.map((c) => { const v = p.redact![c]; return v == null ? null : v.replace("{id}", String(id)); }), id],
+  };
+}

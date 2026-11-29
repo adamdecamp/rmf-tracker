@@ -263,7 +263,38 @@ Under **Integrations → Overview**, an administrator sets the instance's handli
 - Administrators and the system's ISSM and ISSO are emailed, if email is set up. The person who submitted it is told not to try again and to follow the spillage procedure.
 - An analyst entry or evidence reference marked with an unauthorized marking is treated the same way, since its text has already been submitted. A connector marked that way is simply refused, because it holds no data yet.
 
-The screen stops a spill at this instance. It can't undo what happened before the data arrived. Data stored before an indicator was added is not re-screened, so search for it as part of the spillage response.
+The screen stops a spill at this instance. It can't undo what happened before the data arrived, and data stored before an indicator was added is not re-screened on its own. That is what the spillage search is for.
+
+### Spillage search and cleanup
+
+**Integrations → Overview → Search stored data for spillage** (administrators) supports two steps of IR-9: identifying where spilled information went, and eradicating it.
+
+**Searching:**
+- **What to search for:** the configured indicators, or terms given just for this search. Those terms are kept in server memory for 15 minutes. They are never saved, logged or put in a URL.
+- **Where it looks:**
+  - security tool observations, findings, assets, identifiers, identities, evidence references, connector run records and errors;
+  - scan imports, hosts and findings;
+  - STIG checklists and results;
+  - POA&M items and milestones;
+  - incidents and their timelines;
+  - comments;
+  - artifact titles and file names, and the audit log.
+- **How it matches:** the same way as the import screen.
+- **What it shows:** record links, and which terms matched by their position in the list. Never the matching text.
+
+**Redacting:**
+- **What changes:** the matched text in each redactable place is overwritten with "[removed: spillage cleanup]" or blanked. The record itself stays, so links and history still work, and empty fields stay empty.
+- **Safeguards:**
+  - you must type `REDACT` to confirm;
+  - the search runs again first, so only what still matches is changed;
+  - SQLite's `secure_delete` is on while rewriting, so the old text is overwritten rather than left in free space, and the write-ahead log is truncated afterwards.
+- **Report-only places**, which are never rewritten:
+  - scanned hosts and STIG checklist identities, which tie imports together. Remove the import instead;
+  - artifact files, because only their titles and names are searched;
+  - the tamper-evident audit log (AU-9).
+- **Outside its reach:** backups made before the cleanup (the page counts them), copies sent elsewhere such as eMASS or email, and storage-level remnants. Handle those through your spillage procedure.
+
+Searches and redactions are audited with counts and places only.
 
 ## Retention and handling
 

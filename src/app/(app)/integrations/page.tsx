@@ -100,7 +100,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
               {hb.markings.length > 0 && !hb.markings.some((m) => /^UNCLASSIFIED$/i.test(m.trim())) && <b style={{ color: "var(--warn)" }}> UNCLASSIFIED is not listed, so checklists whose STIGs are marked UNCLASSIFIED (nearly all) will be refused.</b>}
               {" "}Indicator terms are never written to the audit log or to notices; matches are reported by their position in this list.
             </p>
-            <button className="sm">Save handling boundary</button>
+            <div className="actions"><button className="sm">Save handling boundary</button><Link className="btn sm" href="/integrations/spillage">Search stored data for spillage</Link></div>
           </form>
           <form action={integSettingsAction} className="card">
             <Back to="/integrations" />

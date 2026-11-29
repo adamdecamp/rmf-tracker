@@ -38,6 +38,7 @@ import { assertCanImport as integAssertCanImport, connector as integConnector, s
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
+import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
@@ -3161,6 +3162,25 @@ export async function integAnalystAction(fd: FormData) {
     const counts = integIngest(c, rid, s(fd, "tool") ? `analyst:${s(fd, "tool").toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "analyst", b);
     integFinishRun(c, rid, "ok", counts, b.warnings, s(fd, "title").slice(0, 120));
     return fd.get("narrative") ? "Entry recorded and marked for review (from a narrative report)." : "Entry recorded.";
+  });
+}
+
+/** Spillage response (IR-9): search stored data for the indicators or one-off terms; the terms stay in server memory. */
+export async function integSpillSearchAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const id = startSweep(a, s(fd, "mode") === "custom" ? "custom" : "configured", String(fd.get("terms") ?? ""));
+    return `/integrations/spillage?r=${id}`;
+  });
+}
+
+/** Redact what the search found, after a typed confirmation. */
+export async function integSpillRedactAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = redactSweep(a, s(fd, "sweep"), s(fd, "confirm"));
+    const msg = `Redacted ${r.total} record(s).${Object.keys(r.reportOnly).length ? ` ${Object.values(r.reportOnly).reduce((x, n) => x + n, 0)} match(es) in report-only places were left for your procedure.` : ""}${r.walTruncated ? "" : " The database log could not be truncated while in use; it is truncated at the next checkpoint."}${r.backups ? ` ${r.backups} backup(s) were made before this and may still hold the data.` : ""}`;
+    return `/integrations/spillage?ok=${encodeURIComponent(msg)}`;
   });
 }
 
