@@ -370,6 +370,46 @@ export function standing(required: string, done: Done[], today: string): Standin
   return { target: required, state: "Not assessed", tone: "bad", via: null, detail: "No completed assessment." };
 }
 
+/* ---------------- across systems ---------------- */
+
+/** One required framework on one system, for the organization-wide view. */
+export type OrgRow = {
+  system_id: number; system: string; acronym: string | null; target: string; label: string; basis: string; standing: Standing;
+  valid_until: string | null; closeout_due: string | null; affirm_due: string | null;
+  plan: { state: "None" | "Current" | "Due soon" | "Overdue" | "Not needed"; published_on: string | null; due: string | null };
+  scope_gaps: number | null; esp_issues: number | null;
+};
+
+export function orgRow(system: { id: number; name: string; acronym: string | null }, req: { target: string; basis: string; standing: Standing },
+  plan: OrgRow["plan"], scope: { gaps: number; espProblems: number } | null, today: string): OrgRow {
+  const t = target(req.target)!;
+  const via = req.standing.via;
+  const l = via && target(via.target)?.level ? lifecycle(target(via.target)!, via.dates, via.affirmed, today) : null;
+  return {
+    system_id: system.id, system: system.name, acronym: system.acronym, target: req.target, label: t.label, basis: req.basis, standing: req.standing,
+    valid_until: l?.validUntil ?? null, closeout_due: l?.state === "Conditional" ? l.closeoutDue : null, affirm_due: l && (l.state === "Final" || l.state === "Conditional") ? l.affirmDue : null,
+    plan, scope_gaps: t.level ? scope?.gaps ?? null : null, esp_issues: t.level ? scope?.espProblems ?? null : null,
+  };
+}
+
+export function orgSummary(rows: OrgRow[], today: string) {
+  const n = (f: (r: OrgRow) => boolean) => rows.filter(f).length;
+  return {
+    systems: new Set(rows.map((r) => r.system_id)).size, total: rows.length,
+    met: n((r) => r.standing.state === "Met" || (r.standing.state === "Assessed" && r.standing.tone === "ok")),
+    conditional: n((r) => r.standing.state === "Conditional"),
+    gaps: n((r) => r.standing.tone === "bad"),
+    affirmDue: n((r) => !!r.affirm_due && r.affirm_due <= today),
+    expiring90: n((r) => !!r.valid_until && r.valid_until >= today && days(today, r.valid_until) <= 90),
+    plans: new Set(rows.filter((r) => r.plan.state === "None" || r.plan.state === "Overdue").map((r) => r.system_id)).size,
+    scoping: new Set(rows.filter((r) => (r.scope_gaps ?? 0) + (r.esp_issues ?? 0) > 0).map((r) => r.system_id)).size,
+  };
+}
+
+export const ORG_CSV_HEAD = ["System", "Acronym", "Framework", "Why Required", "Standing", "Detail", "Valid Until", "POA&M Closeout Due", "Affirmation Due", "SSP Status", "SSP Published", "SSP Update Due", "Scoping Gaps", "Service Provider Issues"];
+export const orgCsvRow = (r: OrgRow): string[] => [r.system, r.acronym ?? "", r.label, r.basis, r.standing.state, r.standing.detail, r.valid_until ?? "", r.closeout_due ?? "", r.affirm_due ?? "",
+  r.plan.state, r.plan.published_on ?? "", r.plan.due ?? "", r.scope_gaps == null ? "" : String(r.scope_gaps), r.esp_issues == null ? "" : String(r.esp_issues)];
+
 /* ---------------- reminders ---------------- */
 
 export type FwReminderInput = {

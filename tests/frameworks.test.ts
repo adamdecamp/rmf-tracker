@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Bundle } from "../src/lib/frameworks-build-core.ts";
 import { cmmcIds, parsePoamExclusions, parseL3, parseL1Map, parseFar, ecfrSections, oscalControlId, titleCase } from "../src/lib/frameworks-build-core.ts";
 import {
-  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, holdsFrom, RETAIN_YEARS, type Entry, type Result, type Done,
+  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, holdsFrom, RETAIN_YEARS, orgRow, orgSummary, orgCsvRow, ORG_CSV_HEAD, type Entry, type Result, type Done,
 } from "../src/lib/frameworks-core.ts";
 
 const B: Bundle = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "data", "frameworks", "frameworks.json"), "utf8"));
@@ -235,6 +235,25 @@ test("assessment evidence is held: while an assessment is in progress, and six y
   assert.equal(h.get(6)?.until, "2032-06-01", "the longest hold wins");
   assert.equal(h.get(7)?.until, null, "evidence in an assessment in progress is held with no end date");
   assert.equal(RETAIN_YEARS, 6);
+});
+
+test("across systems: one row per required framework, with its dates, plan and scope", () => {
+  const day = "2026-11-28";
+  const via = (target: string, outcome: string, status_date: string, affirmed: string[] = [status_date]): Done => ({ id: 9, name: "x", target, dates: { status: "Completed", outcome, status_date, closeout_on: null },
+    affirmed: affirmed.map((on) => ({ on, occasion: "Final status" })), assessed_on: status_date, met: 110, na: 0, notMet: 0, total: 110 });
+  const sys = { id: 3, name: "Demo", acronym: "DMO" };
+  const plan = { state: "Current" as const, published_on: "2026-05-01", due: "2027-05-01" };
+  const met = orgRow(sys, { target: "cmmc-l2-c3pao", basis: "Contract", standing: standing("cmmc-l2-c3pao", [via("cmmc-l2-c3pao", "Final", "2024-01-20", ["2025-12-01"])], day) }, plan, { gaps: 2, espProblems: 1 }, day);
+  assert.deepEqual([met.standing.state, met.valid_until, met.affirm_due, met.scope_gaps], ["Met", "2027-01-20", "2026-12-01", 2]);
+  const cond = orgRow(sys, { target: "cmmc-l2-self", basis: "", standing: standing("cmmc-l2-self", [via("cmmc-l2-self", "Conditional", "2026-10-01")], day) }, plan, null, day);
+  assert.deepEqual([cond.standing.state, cond.closeout_due, cond.valid_until], ["Conditional", "2027-03-30", null]);
+  const r2 = orgRow(sys, { target: "nist-171r2", basis: "", standing: standing("nist-171r2", [], day) }, { state: "None", published_on: null, due: null }, { gaps: 2, espProblems: 1 }, day);
+  assert.deepEqual([r2.standing.state, r2.scope_gaps, r2.affirm_due], ["Not assessed", null, null], "scope gaps are a CMMC matter");
+  const s = orgSummary([met, cond, r2], day);
+  assert.deepEqual([s.systems, s.total, s.met, s.conditional, s.gaps, s.affirmDue, s.expiring90, s.plans, s.scoping], [1, 3, 1, 1, 1, 0, 1, 1, 1]);
+  const row = orgCsvRow(met);
+  assert.equal(row.length, ORG_CSV_HEAD.length);
+  assert.deepEqual([row[0], row[2], row[4], row[6], row[9], row[12]], ["Demo", "CMMC Level 2 (C3PAO)", "Met", "2027-01-20", "Current", "2"]);
 });
 
 test("source parsers", () => {

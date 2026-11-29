@@ -64,6 +64,24 @@ Required frameworks also appear in these places:
 - the portfolio report's **Needs attention** list and its CSV;
 - the reminder digests, under **CMMC**.
 
+## Across systems
+
+**Frameworks (all systems)** in the sidebar lists every framework each system must meet, for the systems the user can see. It can be filtered by organization unit, framework and standing, including **Needs attention**. Each row shows:
+- the standing and its explanation;
+- when the status runs out, or when its POA&M closeout is due;
+- when the next affirmation is due;
+- whether the system security plan is published and current;
+- the CMMC scoping gaps.
+
+The totals count:
+- requirements met and conditional;
+- requirements not met;
+- affirmations due, and statuses expiring within 90 days;
+- systems whose plan is missing or overdue;
+- systems with scoping gaps.
+
+The list downloads as CSV with the classification banner.
+
 ## CMMC scoping (32 CFR 170.19)
 
 The CMMC Assessment Scope must be specified before an assessment. **Frameworks → Categorize assets and service providers** lists the system's inventory components.
