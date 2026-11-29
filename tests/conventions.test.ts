@@ -79,3 +79,29 @@ test("no source file holds a stray control character", () => {
     [...fs.readFileSync(f, "utf8")].some((ch) => { const c = ch.charCodeAt(0); return c < 32 && c !== 9 && c !== 10 && c !== 13; })).map((f) => path.relative(SRC, f));
   assert.deepEqual(bad, []);
 });
+
+test("every CSV export has a case, a package title and a Reports tab link", () => {
+  // Hand-kept lists drift: the reminder digest once left out two kinds of reminder because its list did.
+  const ex = fs.readFileSync(path.join(SRC, "lib", "exports.ts"), "utf8");
+  const list: string[] = JSON.parse(/export const CSV_EXPORTS = (\[[^\]]+\])/.exec(ex)![1]);
+  const cases = [...ex.matchAll(/case "([\w.-]+\.csv)"/g)].map((m) => m[1]);
+  const pkg = fs.readFileSync(path.join(SRC, "app", "api", "systems", "[id]", "package", "route.ts"), "utf8");
+  const titles = [...pkg.matchAll(/"([\w.-]+\.csv)":/g)].map((m) => m[1]);
+  const rep = fs.readFileSync(path.join(SRC, "app", "(app)", "systems", "[id]", "reports", "page.tsx"), "utf8");
+  const links = [...rep.matchAll(/export\/([\w.-]+\.csv)/g)].map((m) => m[1]);
+  const missing = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
+  assert.deepEqual({ noCase: missing(list, cases), unlisted: missing(cases, list), noTitle: missing(list, titles), noLink: missing(list, links) }, { noCase: [], unlisted: [], noTitle: [], noLink: [] });
+});
+
+test("every /api/v1 route is in the README's API table", () => {
+  const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name === "route.ts" ? [path.join(d, e.name)] : []));
+  const norm = (s: string) => s.replace(/\{[^}]+\}|\[[^\]]+\]/g, "{}");
+  const routes = walk(path.join(SRC, "app", "api", "v1")).flatMap((f) => {
+    const p = "/" + path.relative(path.join(SRC, "app"), path.dirname(f)).split(path.sep).join("/");
+    return [...fs.readFileSync(f, "utf8").matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => `${m[1]} ${norm(p)}`);
+  });
+  const readme = fs.readFileSync(path.join(SRC, "..", "README.md"), "utf8");
+  const documented = new Set([...readme.matchAll(/\| `(GET|POST|PUT|PATCH|DELETE) (\/api\/v1[^`?\s[]*)/g)].map((m) => `${m[1]} ${norm(m[2])}`));
+  assert.ok(routes.length > 20, `only ${routes.length} routes found`);
+  assert.deepEqual(routes.filter((r) => !documented.has(r)), []);
+});
