@@ -45,6 +45,7 @@ export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
     else if (left <= EXPIRY_WARN_DAYS) out.warnings.push(`Expires in ${left} days (${c.not_after.slice(0, 10)}).`);
   }
   if (c.not_before && c.not_before.slice(0, 10) > today) out.warnings.push(`Not valid until ${c.not_before.slice(0, 10)}.`);
+  if (c.not_before && c.not_after && c.not_before.slice(0, 10) > c.not_after.slice(0, 10)) out.warnings.push(`The valid-from date ${c.not_before.slice(0, 10)} is after the expiry date.`);
   const alg = c.key_alg.toLowerCase();
   if ((alg === "rsa" || alg === "rsa-pss") && c.key_size && c.key_size < 2048) out.problems.push(`RSA key of ${c.key_size} bits; use 2048 bits or more (SC-12; SP 800-131A).`);
   if (alg === "dsa") out.problems.push("DSA key: no longer approved for generating signatures (SP 800-131A); replace the certificate.");

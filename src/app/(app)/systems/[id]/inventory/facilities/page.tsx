@@ -39,7 +39,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
   return (
     <>
-      <div className="head"><div><h1>Facilities</h1><div className="sub">Where the system runs, and each area&apos;s approval for classified processing (PE-2, PE-3, PE-18). <Link href={`/systems/${sys.id}/inventory`}>Inventory</Link></div></div></div>
+      <div className="head"><div><h1>Facilities</h1><div className="sub">Where the system runs, and each area&apos;s approval for classified processing (PE-2, PE-3, PE-18). <Link href={`/systems/${sys.id}/inventory`}>Inventory</Link> · <a href={`/api/systems/${sys.id}/export/facilities.csv`}>Download CSV</a> · <Link href="/facilities">All systems</Link></div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}>

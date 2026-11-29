@@ -71,3 +71,7 @@ test("the cross-system filter", () => {
   assert.equal(certFilterOf("bogus"), "attention");
   assert.equal(certFilterOf(null), "attention");
 });
+
+test("a valid-from date after the expiry date is flagged", () => {
+  assert.match(checkCert(c({ not_before: "2027-08-01", not_after: "2027-06-01" }), today, false).warnings.join(), /valid-from date 2027-08-01 is after the expiry date/);
+});

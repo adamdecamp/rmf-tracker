@@ -55,9 +55,14 @@ export function disabledPersonnel() {
  * Roles on the system held by disabled accounts (PS-4, AC-2), including those that come from an organization unit
  * (`unit` names it). Not PII, so shown to anyone who can view the system.
  */
-export const disabledRoleHolders = (systemId: number) => all<{ user_id: number; role: string; display_name: string; unit: string | null }>(
-  `SELECT DISTINCT e.user_id, e.role, u.display_name, o.name AS unit FROM effective_roles e JOIN users u ON u.id = e.user_id LEFT JOIN org_units o ON o.id = e.via_unit
-   WHERE e.system_id = ? AND u.active = 0 ORDER BY e.role, u.display_name`, systemId);
+export function disabledRoleHolders(systemId: number) {
+  const rows = all<{ user_id: number; role: string; display_name: string; unit: string | null }>(
+    `SELECT DISTINCT e.user_id, e.role, u.display_name, o.name AS unit FROM effective_roles e JOIN users u ON u.id = e.user_id LEFT JOIN org_units o ON o.id = e.via_unit
+     WHERE e.system_id = ? AND u.active = 0 ORDER BY e.role, u.display_name, o.name IS NOT NULL`, systemId);
+  // A role held both on the system and through a unit is one role to remove here; keep the direct one, listed first.
+  const seen = new Set<string>();
+  return rows.filter((r) => { const k = `${r.user_id}:${r.role}`; if (seen.has(k)) return false; seen.add(k); return true; });
+}
 
 /** Every account with its record, in the columns the import reads. */
 export function exportPersonnel(): string {

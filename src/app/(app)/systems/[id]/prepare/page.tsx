@@ -150,7 +150,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
               <thead><tr><th scope="col">Person</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
               <tbody>{people.rows.map((p) => (
                 <tr key={p.user_id}>
-                  <td>{p.display_name}</td>
+                  <td>{u.is_admin ? <Link href={`/admin/personnel?edit=${p.user_id}#person-form`}>{p.display_name}</Link> : p.display_name}</td>
                   <td className="small">{p.roles}</td>
                   <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={p.check.tone} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
                 </tr>

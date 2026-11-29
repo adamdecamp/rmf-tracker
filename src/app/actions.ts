@@ -4122,6 +4122,7 @@ export async function saveCertificate(fd: FormData) {
       curve: s(fd, "curve").slice(0, 50), sans: s(fd, "sans").slice(0, 2000),
     };
     if ("not_after" in entered && !entered.not_after) throw new Error("Enter the expiry date.");
+    if (entered.not_before && entered.not_after && String(entered.not_before) > String(entered.not_after)) throw new Error("The valid-from date is after the expiry date.");
     const r: Record<string, string | number | null> = { ...common, ...entered };
     const cols = Object.keys(r);
     if (was) {
@@ -4166,6 +4167,7 @@ export async function saveFacility(fd: FormData) {
       approved_on: date("approved_on", "Approved on"), review_due: date("review_due", "Review due"), notes: s(fd, "notes").slice(0, 4000),
     };
     if (r.approved_on && r.approved_on > new Date().toISOString().slice(0, 10)) throw new Error("The approval date is in the future.");
+    if (r.approved_on && r.review_due && r.review_due < r.approved_on) throw new Error("The review date is before the approval date.");
     const cols = Object.keys(r);
     if (fid) {
       run(`UPDATE facilities SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), fid);

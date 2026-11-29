@@ -724,7 +724,7 @@ The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Governm
 - **Key strength:** RSA keys under 2048 bits and DSA keys are problems (SP 800-131A). Elliptic curves other than P-256, P-384 and P-521 are flagged.
 - **Issuer:** a self-signed certificate is flagged. On a DoD system (from its registration profile), a commercial or internal issuer is flagged unless an approved exception is noted (DoDI 8520.02).
 
-Retired certificates stay listed but aren't checked. **PKI certificates** in the sidebar lists the certificates in use on every system you can see, soonest expiry first. You can show those needing attention, expired, expiring within 60 days or all, and download that list as CSV. The SC-12 and SC-17 control pages and SP 800-171 requirement 3.13.10 show how many certificates are in use, expired, expiring and needing attention. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
+Retired certificates stay listed but aren't checked. Certificates expired or expiring within 30 days appear in the system overview's next actions, and a recommended package readiness check fails while an expired certificate is still in use. **PKI certificates** in the sidebar lists the certificates in use on every system you can see, soonest expiry first. You can show those needing attention, expired, expiring within 60 days or all, and download that list as CSV. The SC-12 and SC-17 control pages and SP 800-171 requirement 3.13.10 show how many certificates are in use, expired, expiring and needing attention. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
 
 ## Media sanitization log (MP-6, SP 800-171 3.8.3)
 

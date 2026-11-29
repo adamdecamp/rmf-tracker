@@ -119,3 +119,13 @@ test("facilities approved for a classified system (recommended)", () => {
   assert.equal(x.path, "inventory/facilities");
   assert.match(x.detail, /Annex: Approved for Confidential/);
 });
+
+test("no expired certificates in use (recommended)", () => {
+  assert.equal(by(ready).get("certificates")!.status, "na");
+  assert.equal(by({ ...ready, certificates: { inUse: 0, expired: [] } }).get("certificates")!.status, "na");
+  assert.equal(by({ ...ready, certificates: { inUse: 3, expired: [] } }).get("certificates")!.status, "pass");
+  const x = by({ ...ready, certificates: { inUse: 3, expired: ["Portal TLS"] } }).get("certificates")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "Expired and still in use: Portal TLS.");
+  assert.equal(x.path, "crypto/certificates");
+});

@@ -26,6 +26,8 @@ export type Facts = {
   personnel?: { classified: boolean; holders: number; notCleared: number };
   /** On a classified system, problems with the facilities it runs in: none recorded, or not approved at its level (PE-3). */
   facilities?: { classified: boolean; problems: string[] };
+  /** PKI certificates in use, and the names of those expired. */
+  certificates?: { inUse: number; expired: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -80,6 +82,10 @@ export function checks(f: Facts): Check[] {
   add("personnel", "PS-3, PS-6", "Role holders cleared for the system", false, ps && ps.classified && ps.holders ? !ps.notCleared : null,
     ps && ps.classified ? (ps.holders ? `Every role holder (${ps.holders}) has eligibility at the system's level and a signed SF 312.` : "No one holds a role yet.") : "The system is not classified.",
     ps?.notCleared ? `${ps.notCleared} of ${ps.holders} role holder${ps.holders === 1 ? "" : "s"} lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.` : "", "prepare#personnel");
+  const ce = f.certificates;
+  add("certificates", "SC-17", "No expired certificates in use", false, ce && ce.inUse ? !ce.expired.length : null,
+    ce && ce.inUse ? `None of the ${ce.inUse} certificate(s) in use has expired.` : "No PKI certificates recorded in use.",
+    ce?.expired.length ? `Expired and still in use: ${list(ce.expired)}.` : "", "crypto/certificates");
   const fa = f.facilities;
   add("facilities", "PE-3", "Facilities approved for the classification", false, fa && fa.classified ? !fa.problems.length : null,
     fa && fa.classified ? "Every facility in use is approved at the system's level, with a current review." : "The system is not classified.",

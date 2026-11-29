@@ -83,3 +83,7 @@ test("the cross-system filter", () => {
   assert.equal(facilityFilterOf("review"), "review");
   assert.equal(facilityFilterOf("nope"), "attention");
 });
+
+test("a review date before the approval date is flagged", () => {
+  assert.match(checkFacility(f({ approved_on: "2025-03-01", review_due: "2024-12-01" }), "Secret", today).warnings.join(), /review date 2024-12-01 is before the approval date 2025-03-01/);
+});

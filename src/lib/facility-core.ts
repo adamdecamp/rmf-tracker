@@ -45,6 +45,7 @@ export function checkFacility(f: Facility, classification: string, today: string
     else if (left <= FACILITY_REVIEW_LEAD_DAYS) out.warnings.push(`Approval review due ${f.review_due} (${left} days).`);
   }
   if (f.approved_on && f.approved_on > today) out.warnings.push(`Approval date ${f.approved_on} is in the future.`);
+  if (f.approved_on && f.review_due && f.review_due < f.approved_on) out.warnings.push(`The review date ${f.review_due} is before the approval date ${f.approved_on}.`);
   out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
   return out;
 }

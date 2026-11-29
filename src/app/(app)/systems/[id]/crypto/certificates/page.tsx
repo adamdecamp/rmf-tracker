@@ -30,7 +30,13 @@ function CertForm({ sysId, back, c, comps }: { sysId: number; back: string; c?: 
         <Field label="Component" hint="From the Inventory tab"><KeyedSelect name="component_id" defaultValue={c?.component_id ?? ""}><option value="">None</option>{comps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></Field>
       </div>
       {read ? (
-        <p className="small mut">The subject, issuer, dates and key were read from the uploaded file and stay as read. Upload the renewed certificate to add it, then retire this one.</p>
+        <>
+          <p className="small mut">These were read from the uploaded file and stay as read. Upload the renewed certificate to add it, then retire this one.</p>
+          <div className="tx"><table className="small"><tbody>
+            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
+              .filter(([, v]) => v).map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 180 }}>{k}</th><td className="mono" style={{ wordBreak: "break-all" }}>{v}</td></tr>)}
+          </tbody></table></div>
+        </>
       ) : (
         <>
           <h3>The certificate</h3>
@@ -64,7 +70,7 @@ export default async function Certificates({ params, searchParams }: { params: P
   const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? ORDER BY name COLLATE NOCASE", sys.id);
   return (
     <>
-      <div className="head"><div><h1>PKI certificates</h1><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link></div></div></div>
+      <div className="head"><div><h1>PKI certificates</h1><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link> · <a href={`/api/systems/${sys.id}/export/certificates.csv`}>Download CSV</a> · <Link href="/certificates">All systems</Link></div></div></div>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="In use" v={summary.inUse} />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction } from "@/app/actions";
@@ -20,7 +21,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
   const at = new Date();
   return (
     <>
-      <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page.</div></div></div>
+      <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page; eligibility, investigations and SF 312s are under <Link href="/admin/personnel">Personnel security</Link>.</div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <h2>Account management (AC-2)</h2>
