@@ -45,3 +45,13 @@ test("Level 1: no plan, score or POA&M checks; every requirement must be MET", (
   assert.equal(by(l1).met, "fail | 1 requirement(s) NOT MET; Level 1 allows no POA&M, so each must be met.");
   assert.match(by(l1).sanitization, /^pass/);
 });
+
+test("personnel screening and access when people leave (3.9.1, 3.9.2), counts only", () => {
+  const ids = (f: ReadyFacts) => cmmcReadiness(f).map((c) => c.id);
+  assert.ok(!ids(ready).includes("personnel"), "not shown when the fact isn't supplied");
+  assert.equal(by({ ...ready, personnel: { holders: 4, unscreened: 0, disabledRoles: 0 } }).personnel, "pass | Every role holder (4) has a screening recorded, and no disabled account holds a role.");
+  assert.equal(by({ ...ready, personnel: { holders: 4, unscreened: 1, disabledRoles: 0 } }).personnel, "warn | 1 of 4 role holder(s) have no screening (investigation) recorded under Personnel security; record it, or note where screening is documented.");
+  assert.equal(by({ ...ready, personnel: { holders: 4, unscreened: 2, disabledRoles: 1 } }).personnel, "fail | 1 role(s) on the system are held by disabled accounts; remove or reassign them (PS.L2-3.9.2). Also, 2 role holder(s) have no screening recorded.");
+  assert.match(by({ ...ready, personnel: { holders: 0, unscreened: 0, disabledRoles: 0 } }).personnel, /^warn \| No one holds a role/);
+  assert.ok(!ids({ ...ready, level: 1, personnel: { holders: 4, unscreened: 4, disabledRoles: 0 } }).includes("personnel"), "Level 2 and up");
+});
