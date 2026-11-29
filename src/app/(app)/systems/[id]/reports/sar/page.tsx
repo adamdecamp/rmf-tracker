@@ -4,9 +4,10 @@ import { all, get } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
 
+import { owningRolesOf, independenceText } from "@/lib/appointments";
 export const metadata = { title: "Security assessment report" };
 
-type A = { id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; scope: string; methodology: string; summary: string; control_ids: string; independent: number; assessor: string | null };
+type A = { id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; scope: string; methodology: string; summary: string; control_ids: string; independent: number; assessor: string | null; assessor_id: number | null };
 type R = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null; label: string; title: string };
 
 export default async function Sar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -25,7 +26,7 @@ export default async function Sar({ params, searchParams }: { params: Promise<{ 
         {list.length > 1 && <span className="small">Other assessments: {list.filter((x) => x.id !== a.id).map((x) => <Link key={x.id} href={`?a=${x.id}`} style={{ marginRight: 8 }}>{x.name}</Link>)}</span>}
       </div>
       <h1>Security Assessment Report</h1>
-      <p><b>{sys.name}</b> · {a.name} · {a.kind} · {a.start_date ?? "—"} to {a.end_date ?? "—"} · assessor {a.assessor ?? "—"}{a.independent ? " (independent)" : ""} · status {a.status}</p>
+      <p><b>{sys.name}</b> · {a.name} · {a.kind} · {a.start_date ?? "—"} to {a.end_date ?? "—"} · assessor {a.assessor ?? "—"}{independenceText(a.independent, owningRolesOf(sys.id, a.assessor_id))} · status {a.status}</p>
       <h2>Summary</h2>
       <p>{JSON.parse(a.control_ids).length} controls in scope: {count("Satisfied")} satisfied, {count("Other Than Satisfied")} with findings, {count("Not Applicable")} not applicable.</p>
       <p style={{ whiteSpace: "pre-wrap" }}>{a.summary}</p>

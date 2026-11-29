@@ -9,6 +9,7 @@ import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 import { requestsFor, tally } from "@/lib/evidence";
 
+import { owningRolesOf, roleWord } from "@/lib/appointments";
 export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) { return { title: `Assessment #${Number((await params).aid)}` }; }
 
 type Res = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null };
@@ -37,6 +38,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   const sp = await searchParams;
   const a = get<{ id: number; system_id: number; name: string; kind: string; status: string; assessor_id: number | null; independent: number; start_date: string | null; end_date: string | null; scope: string; methodology: string; summary: string; control_ids: string }>("SELECT * FROM assessments WHERE id = ? AND system_id = ?", Number(aid), sys.id);
   if (!a) notFound();
+  const owning = owningRolesOf(sys.id, a.assessor_id);
   const back = `/systems/${sys.id}/assess/${a.id}`;
   const ids: string[] = JSON.parse(a.control_ids);
   const ctrls = ids.length ? all<{ id: string; label: string; title: string; objectives: string; params: string; methods: string }>(`SELECT id, label, title, objectives, params, methods FROM controls WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY family_id, sort_id`, ...ids) : [];
@@ -70,6 +72,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
             <label className="f">Start<input type="date" name="start_date" defaultValue={a.start_date ?? ""} /></label>
             <label className="f">End<input type="date" name="end_date" defaultValue={a.end_date ?? ""} /></label>
           </div>
+          {owning.length > 0 && <p className="small" style={{ color: "var(--warn)", marginTop: 0 }}>The assessor is also the {owning.map(roleWord).join(" and ")} on this system, so this assessment is not independent{a.independent ? ", although it is marked independent" : ""} (CA-2(1)).</p>}
           <label className="f">Scope<textarea name="scope" defaultValue={a.scope} style={{ minHeight: 50 }} /></label>
           <label className="f">Methodology<textarea name="methodology" defaultValue={a.methodology} style={{ minHeight: 50 }} /></label>
           <label className="f">Executive summary (security assessment report, A-4)<textarea name="summary" defaultValue={a.summary} /></label>

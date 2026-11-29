@@ -5,10 +5,11 @@ import { bareId } from "@/lib/rev";
 import { highWater, roleName } from "@/lib/rmf";
 import { PrintButton } from "@/components/PrintButton";
 
+import { owningRolesOf, independenceText } from "@/lib/appointments";
 export const metadata = { title: "Security assessment plan" };
 export const dynamic = "force-dynamic";
 
-type A = { id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; scope: string; methodology: string; control_ids: string; independent: number; assessor: string | null };
+type A = { id: number; name: string; kind: string; status: string; start_date: string | null; end_date: string | null; scope: string; methodology: string; control_ids: string; independent: number; assessor: string | null; assessor_id: number | null };
 const pre = { whiteSpace: "pre-wrap" } as const;
 
 /** Security assessment plan (RMF task A-2): what will be assessed, how, when and by whom, with the plan's approval. */
@@ -43,7 +44,7 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
       </> : <p>Not yet submitted for SCA and AO approval.</p>}
 
       <h2>2. Assessment team and schedule</h2>
-      <p>Assessor: {a.assessor ?? "not assigned"}{a.independent ? " (independent)" : " (not independent)"}. Schedule: {a.start_date ?? "start not set"} to {a.end_date ?? "end not set"}. Status: {a.status}.</p>
+      <p>Assessor: {a.assessor ?? "not assigned"}{independenceText(a.independent, owningRolesOf(sys.id, a.assessor_id)) || " (not independent)"}. Schedule: {a.start_date ?? "start not set"} to {a.end_date ?? "end not set"}. Status: {a.status}.</p>
       {team.length > 0 && <p className="small">System roles: {team.map((t) => `${roleName(t.role)}: ${t.who}`).join("; ")}.</p>}
 
       <h2>3. Scope</h2>

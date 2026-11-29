@@ -55,3 +55,15 @@ export function setAppointmentRoles(u: User, roles: string[]) {
   audit(u, "Set roles that need a written appointment", { details: { roles: keep } });
   return keep;
 }
+
+/** The roles that own, manage or operate the system (SO, ISSM, ISSO) that this person also holds on it: an assessor holding any is not independent (CA-2(1)). */
+export const owningRolesOf = (systemId: number, userId: number | null) => (userId
+  ? all<{ role: string }>("SELECT DISTINCT role FROM effective_roles WHERE system_id = ? AND user_id = ? AND role IN ('SO','ISSM','ISSO') ORDER BY CASE role WHEN 'SO' THEN 0 WHEN 'ISSM' THEN 1 ELSE 2 END", systemId, userId).map((r) => r.role)
+  : []);
+
+/** A role code as it reads in a sentence. */
+export const roleWord = (r: string) => (r === "SO" ? "system owner" : r);
+
+/** How a report describes the assessor's independence, given the assessment's flag and the roles the assessor holds. */
+export const independenceText = (flag: number, roles: string[]) =>
+  roles.length ? ` (${flag ? "marked independent, but " : ""}also the ${roles.map(roleWord).join(" and ")} on this system, so not independent)` : flag ? " (independent)" : "";
