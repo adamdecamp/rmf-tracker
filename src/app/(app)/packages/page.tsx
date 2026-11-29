@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser, visibleSystemIds } from "@/lib/auth";
-import { findPackages } from "@/lib/packages";
+import { findPackages, parsePackageQuery, queryText } from "@/lib/packages";
+import { all } from "@/lib/db";
 import { Chip, Field, Kpi } from "@/components/ui";
 
 export const metadata = { title: "Software packages (all systems)" };
@@ -13,6 +14,9 @@ export default async function Packages({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 500), versions = (sp.versions ?? "").slice(0, 500), contains = sp.contains === "1";
   const r = findPackages(u, q, versions, contains);
+  // Open directives whose package search is this same package: respond there rather than starting again.
+  const same = r.query ? all<{ id: number; number: string; title: string; pkg_query: string }>("SELECT id, number, title, pkg_query FROM directives WHERE status = 'Open' AND pkg_query <> ''")
+    .filter((d) => { const p = parsePackageQuery(d.pkg_query); return !!p && queryText(p).toLowerCase() === r.queryText.toLowerCase(); }) : [];
   const asked = !!q.trim(), ranged = r.range.length > 0, ok = asked && !!r.query && !r.error;
   const affectedItems = r.hits.filter((h) => h.affected).length;
   const uncovered = r.gaps.reduce((a, g) => a + g.uncovered, 0);
@@ -42,6 +46,7 @@ export default async function Packages({ searchParams }: { searchParams: Promise
       {asked && !r.query && <div className="flash err" role="alert">That isn&apos;t a package URL or CPE that can be read. A package URL looks like pkg:maven/org.apache.logging.log4j/log4j-core; a CPE needs at least its part, vendor and product, like cpe:2.3:a:apache:log4j.</div>}
       {asked && r.error && <div className="flash err" role="alert">Affected versions: {r.error} Write them like &lt;2.17.1 or &gt;=2.0-beta9 &lt;2.15.0.</div>}
 
+      {ok && same.length > 0 && <p className="small">Open directive{same.length === 1 ? "" : "s"} about this package: {same.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}`}>{d.number}</Link> {d.title}</span>)}.</p>}
       {ok && <>
         <div className="grid g4">
           <Kpi l="Systems with it" v={r.systems} h={`${r.hits.length} item(s) in ${r.searched} active system(s) searched`} />

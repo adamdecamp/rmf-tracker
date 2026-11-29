@@ -572,6 +572,7 @@ Each system has a **Supply chain** tab.
   - Versions are ordered the way releases are: 2.10 after 2.9, 2.0-beta9 and 2.0-rc1 before 2.0, OpenSSL's 1.1.1k after 1.1.1, Debian revisions and service packs after their release, and epochs first.
   - A blank version, or one with no digits, shows as **Version unknown** to check by hand. It is never counted as safe.
 - **What it can't see:** software components with no SBOM are searched by their inventory name only. The page lists them by system, so an empty result isn't read as proof of absence.
+- When an open security directive is about the same package, the page names it, so the response goes there.
 - Results cover the active systems you have a role on (all of them for administrators) and export as CSV. The same search is `GET /api/v1/packages`. The global search also finds SBOM packages and links to this check.
 
 ## Cryptographic inventory (SC-13, SP 800-171 3.13.11, post-quantum migration)
