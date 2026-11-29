@@ -6,6 +6,7 @@ import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
 import type { Bundle } from "./frameworks-build-core";
+import { needsValidation, requestClosure, pendingClosure } from "./sod";
 import { readTable } from "./table-core";
 import { isResultsHeader, parseResults } from "./fw-import-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
@@ -66,8 +67,12 @@ export function l3Prereq(systemId: number, today = new Date().toISOString().slic
   const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND target = 'cmmc-l2-c3pao' AND status = 'Completed' AND outcome = 'Final' ORDER BY status_date DESC", systemId);
   const t = target("cmmc-l2-c3pao")!;
   const ok = rows.find((a) => a.score === 110 && lifecycle(t, a, [], today).state === "Final");
-  return ok ? { ok: true, note: `Prerequisite met: Final Level 2 (C3PAO), score 110, status date ${ok.status_date} ("${ok.name}").` }
-    : { ok: false, note: "No current Final Level 2 (C3PAO) with a score of 110 is recorded for this system. It is a prerequisite for a Level 3 certification assessment (32 CFR 170.18(a)(1), 170.24(c)(3))." };
+  if (!ok) return { ok: false, note: "No current Final Level 2 (C3PAO) with a score of 110 is recorded for this system. It is a prerequisite for a Level 3 certification assessment (32 CFR 170.18(a)(1), 170.24(c)(3))." };
+  // Any Level 2 POA&M items must be closed before the Level 3 assessment starts (32 CFR 170.19(e)).
+  const open = get<{ n: number }>(`SELECT COUNT(*) AS n FROM fw_results r JOIN fw_assessments a ON a.id = r.assessment_id JOIN poam_items p ON p.id = r.poam_id
+    WHERE a.system_id = ? AND a.target IN ('cmmc-l2-self', 'cmmc-l2-c3pao') AND p.status IN ('Open', 'Ongoing', 'Risk Accepted')`, systemId)!.n;
+  if (open) return { ok: false, note: `${open} POA&M item${open === 1 ? "" : "s"} raised from Level 2 assessments ${open === 1 ? "is" : "are"} still open. Any Level 2 POA&M items must be closed before a Level 3 certification assessment starts (32 CFR 170.19(e)).` };
+  return { ok: true, note: `Prerequisite met: Final Level 2 (C3PAO), score 110, status date ${ok.status_date} ("${ok.name}"), with no Level 2 POA&M items open.` };
 }
 
 /** Everything a page needs about one assessment: requirements, results, score, status and dates. */
@@ -479,6 +484,37 @@ export function removeRequired(u: User, systemId: number, targetId: string) {
   if (!t || !run("DELETE FROM system_frameworks WHERE system_id = ? AND target = ?", systemId, t.id).changes) throw new Error("That framework is not required for this system.");
   audit(u, "Removed a required framework from a system", { system: systemId, entity: "system_framework", id: t.id, details: { framework: t.label } });
   return t.label;
+}
+
+/* ---------------- POA&M items for requirements now met ---------------- */
+
+/** Linked POA&M items still open whose requirement is now MET or N/A, for the button that completes them. */
+export function completablePoams(aid: number) {
+  return all<{ req_id: string; result: string; pid: number; severity: string; status: string; system_id: number }>(
+    `SELECT r.req_id, r.result, p.id AS pid, p.severity, p.status, p.system_id FROM fw_results r JOIN poam_items p ON p.id = r.poam_id
+     WHERE r.assessment_id = ? AND r.result IN ('MET', 'N/A') AND p.status IN ('Open', 'Ongoing')`, aid);
+}
+
+/**
+ * Complete the POA&M items for requirements now MET or N/A, with the evidence noted. Items whose severity needs validation
+ * (separation of duties) become closure requests for the ISSM or SCA instead, as everywhere else.
+ */
+export function completeFwPoams(u: User, a: FwAssessment) {
+  const t = mustTarget(a);
+  const done: number[] = [], requested: number[] = [];
+  tx(() => {
+    for (const r of completablePoams(a.id)) {
+      const evidence = `${r.req_id} is ${r.result} in the ${t.label} assessment "${a.name}"${a.closeout_on ? ` (POA&M closeout ${a.closeout_on})` : ""}.`;
+      if (needsValidation(r.severity)) {
+        if (!pendingClosure(r.pid)) { requestClosure(u, { id: r.pid, system_id: r.system_id, severity: r.severity }, "Completed", evidence); requested.push(r.pid); }
+        continue;
+      }
+      run("UPDATE poam_items SET status = 'Completed', completed_at = datetime('now'), updated_at = datetime('now'), description = description || ? WHERE id = ?", `\n${evidence}`, r.pid);
+      done.push(r.pid);
+    }
+  });
+  audit(u, "Completed POA&M items for requirements now met", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { completed: done, requested } });
+  return { done, requested };
 }
 
 /* ---------------- reminders ---------------- */

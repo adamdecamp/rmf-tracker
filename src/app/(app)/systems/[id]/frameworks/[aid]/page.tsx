@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
-import { fwAssessment, fwView, fwLocked, OCCASIONS } from "@/lib/frameworks";
+import { fwAssessment, fwView, fwLocked, completablePoams, OCCASIONS } from "@/lib/frameworks";
 import { RESULTS } from "@/lib/frameworks-core";
 import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -37,6 +37,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
   const ded = new Map(s.deductions.map((d) => [d.id, d.points]));
   const notMet = v.reqs.filter((r) => v.res.get(r.id)?.result === "NOT MET");
   const csvBase = `/api/systems/${sys.id}/frameworks/${a.id}`;
+  const completable = completablePoams(a.id);
   // A completed assessment shows the status it recorded; during a POA&M closeout the live results show progress toward Final.
   const recorded = a.outcome === "Final" || a.outcome === "Conditional" ? `${a.outcome} ${t.status}` : a.outcome === "None" ? "No CMMC status" : o.label;
   const closing = a.status === "Completed" && a.outcome === "Conditional" && !a.closeout_on;
@@ -151,6 +152,19 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         </div>
       )}
 
+      {completable.length > 0 && (
+        <div className="card">
+          <h2>POA&amp;M items for requirements now met</h2>
+          <p style={{ marginTop: 0 }}>{completable.length} linked POA&amp;M item{completable.length === 1 ? " is" : "s are"} still open although the requirement is now MET or N/A: {completable.map((x) => <span key={x.pid}><Link href={`/systems/${sys.id}/poam/${x.pid}`}>#{x.pid}</Link> ({x.req_id}) </span>)}</p>
+          {editor && (
+            <form action={fwPoamAction}>
+              <Back to={back} /><Hidden name="aid" value={a.id} /><Hidden name="op" value="complete" />
+              <button>Complete {completable.length === 1 ? "it" : "them"}</button>
+              <span className="small mut"> Items whose severity needs validation become closure requests for the ISSM or SCA.</span>
+            </form>
+          )}
+        </div>
+      )}
       {notMet.length > 0 && (
         <div className="card">
           <h2>POA&amp;M</h2>

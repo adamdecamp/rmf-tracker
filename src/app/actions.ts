@@ -45,7 +45,7 @@ import { raisePoams as integRaisePoams, completeVerified as integCompleteVerifie
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -3420,6 +3420,10 @@ export async function fwRequireAction(fd: FormData) {
 
 export async function fwPoamAction(fd: FormData) {
   await handle(fd, (u) => {
+    if (s(fd, "op") === "complete") {
+      const r = completeFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "complete POA&M items"));
+      return `${r.done.length} POA&M item(s) completed${r.requested.length ? `; ${r.requested.length} sent to the ISSM or SCA to validate the closure` : ""}.`;
+    }
     const made = raiseFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "raise POA&M items"));
     return made ? `${made} POA&M item(s) raised.` : "Every NOT MET requirement already has a POA&M item.";
   });
