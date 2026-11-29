@@ -66,8 +66,13 @@ export function facilityProblems(classification: string, facilities: { f: Facili
 }
 
 export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes", "Owner", "Approval Document"];
+/** One word for where a facility stands: its status when not in use, otherwise OK, Check or Not approved. */
+export function facilityState(f: Pick<Facility, "status">, k: FacilityCheck): string {
+  return f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
+}
+
 export function facilityCsvRow(f: Facility & { owner_name?: string | null; artifact_title?: string | null }, k: FacilityCheck): string[] {
-  const state = f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
+  const state = facilityState(f, k);
   return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes, f.owner_name ?? "", f.artifact_title ?? ""];
 }
 

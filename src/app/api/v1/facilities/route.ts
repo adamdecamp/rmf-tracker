@@ -1,7 +1,7 @@
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { systemIdsUnder } from "@/lib/orgs";
-import { facilitiesAcross, facilityFilterOf, facilityMatches, facilityCsvRow } from "@/lib/facility";
+import { facilitiesAcross, facilityFilterOf, facilityMatches, facilityState } from "@/lib/facility";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     facilities: rows.map(({ s, f, k }) => ({
       system: { id: s.id, name: s.name, acronym: s.acronym, classification: s.classification || null }, id: f.id, name: f.name, kind: f.kind || null,
       approved_level: f.approved_level || null, approval_ref: f.approval_ref || null, review_due: f.review_due, owner: f.owner_name ?? null,
-      state: facilityCsvRow(f, k)[9], problems: k.problems, warnings: k.warnings,
+      state: facilityState(f, k), problems: k.problems, warnings: k.warnings,
     })),
   });
 }

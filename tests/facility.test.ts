@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, facilityMatches, facilityFilterOf, parseFacilityRows, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, facilityMatches, facilityFilterOf, parseFacilityRows, facilityState, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -131,4 +131,13 @@ test("facilities from a spreadsheet, including this app's own CSV", () => {
 test("a facility list passes Owner and Approval Document through", () => {
   const e = parseFacilityRows([["Facility", "Owner", "Approval Document"], ["Vault", "Sam Ortiz", "OSA approval memo"]], today).entries[0];
   assert.deepEqual([e.owner_text, e.document_text], ["Sam Ortiz", "OSA approval memo"]);
+});
+
+test("facilityState names where a facility stands, and the CSV uses it", () => {
+  assert.equal(facilityState(f({ artifact_id: null }), checkFacility(f({ artifact_id: null }), "Secret", today)), "Check", "no document linked (stored as null) is a warning");
+  assert.equal(facilityState(f({ artifact_id: 1 }), checkFacility(f({ artifact_id: 1 }), "Secret", today)), "OK");
+  assert.equal(facilityState(f({ approved_level: "Confidential" }), checkFacility(f({ approved_level: "Confidential" }), "Secret", today)), "Not approved");
+  assert.equal(facilityState(f({ status: "Planned" }), checkFacility(f({ status: "Planned" }), "Secret", today)), "Planned");
+  const x = f({ artifact_id: 1 });
+  assert.equal(facilityCsvRow(x, checkFacility(x, "Secret", today))[FACILITY_CSV_HEAD.indexOf("Where It Stands")], "OK");
 });

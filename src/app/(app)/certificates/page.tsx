@@ -17,7 +17,8 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
   const unit = Number(sp.unit) || null;
   const under = unit ? systemIdsUnder(unit) : null;
   const mine = sp.mine === "1";
-  const all = certsAcross(u).filter((x) => (!under || under.has(x.s.id)) && (!mine || x.c.owner_id === u.id));
+  const every = certsAcross(u).filter((x) => !under || under.has(x.s.id));
+  const all = every.filter((x) => !mine || x.c.owner_id === u.id);
   // Filter links and the CSV keep the unit.
   const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; };
   const rows = all.filter((x) => certMatches(x.k, show));
@@ -38,7 +39,7 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
             <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => certMatches(x.k, k)).length})</Link>
           ))}
           <a className="btn sm" href={`/api/certificates/csv?show=${show}${unit ? `&unit=${unit}` : ""}${mine ? "&mine=1" : ""}`}>Download CSV</a>
-          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me ({certsAcross(u).filter((x) => x.c.owner_id === u.id && (!under || under.has(x.s.id)) && certMatches(x.k, show)).length})</Link>
+          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me ({every.filter((x) => x.c.owner_id === u.id && certMatches(x.k, show)).length})</Link>
         </nav>
         {rows.length === 0 ? <p className="small mut">No certificates match.</p> : (
           <div className="tx"><table>

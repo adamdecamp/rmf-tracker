@@ -4330,10 +4330,10 @@ export async function importCertificateSheet(fd: FormData) {
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
     const { entries, errors } = parseCertRows(rows);
     // Owner by username or name among people who can own work here; component by name.
-    const owners = assignable(id).map((p) => ({ id: p.id, keys: [p.display_name.toLowerCase(), (get<{ username: string }>("SELECT username FROM users WHERE id = ?", p.id)?.username ?? "").toLowerCase()] }));
+    const ownerOf = ownerResolver(id);
     const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? owners.find((p) => p.keys.includes(e.owner_text.toLowerCase())) : undefined;
+      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
       if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
       const c = e.component_text ? comps.find((x) => x.name.toLowerCase() === e.component_text.toLowerCase()) : undefined;
       if (e.component_text && !c) errors.push(`Row ${e.line}: no component named "${e.component_text}" on this system.`);
@@ -4362,10 +4362,10 @@ export async function importFacilitySheet(fd: FormData) {
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
     const { entries, errors } = parseFacilityRows(rows, new Date().toISOString().slice(0, 10));
     // Owner by username or name among people who can own work here; the approval document by its title on this system.
-    const owners = assignable(id).map((p) => ({ id: p.id, keys: [p.display_name.toLowerCase(), (get<{ username: string }>("SELECT username FROM users WHERE id = ?", p.id)?.username ?? "").toLowerCase()] }));
+    const ownerOf = ownerResolver(id);
     const docs = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? owners.find((p) => p.keys.includes(e.owner_text.toLowerCase())) : undefined;
+      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
       if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
       const d = e.document_text ? docs.find((x) => x.title.toLowerCase() === e.document_text.toLowerCase()) : undefined;
       if (e.document_text && !d) errors.push(`Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
@@ -4382,4 +4382,11 @@ export async function importFacilitySheet(fd: FormData) {
     audit(u, "Imported facility list", { system: id, entity: "facility", details: { file: f.name.slice(0, 200), added, known } });
     return `${added} facilit${added === 1 ? "y" : "ies"} added${known ? `; ${known} already listed` : ""}.`;
   });
+}
+
+/** Find a person who can own work on the system by username or display name (case ignored), for spreadsheet imports. */
+function ownerResolver(systemId: number) {
+  const people = all<{ id: number; username: string; display_name: string }>(
+    "SELECT u.id, u.username, u.display_name FROM users u WHERE u.id IN (" + assignable(systemId).map((p) => p.id).join(",") + (assignable(systemId).length ? "" : "0") + ")");
+  return (text: string) => { const t = text.trim().toLowerCase(); return people.find((p) => p.username.toLowerCase() === t || p.display_name.toLowerCase() === t); };
 }

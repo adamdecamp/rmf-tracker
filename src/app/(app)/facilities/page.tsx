@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { facilitiesAcross, classifiedWithoutFacility, facilityFilterOf, facilityMatches, facilityCsvRow, FACILITY_FILTERS } from "@/lib/facility";
+import { facilitiesAcross, classifiedWithoutFacility, facilityFilterOf, facilityMatches, facilityState, FACILITY_FILTERS } from "@/lib/facility";
 import { Chip, Kpi } from "@/components/ui";
 
 import { systemIdsUnder } from "@/lib/orgs";
@@ -16,7 +16,8 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
   const unit = Number(sp.unit) || null;
   const under = unit ? systemIdsUnder(unit) : null;
   const mine = sp.mine === "1";
-  const all = facilitiesAcross(u).filter((x) => (!under || under.has(x.s.id)) && (!mine || x.f.owner_id === u.id));
+  const every = facilitiesAcross(u).filter((x) => !under || under.has(x.s.id));
+  const all = every.filter((x) => !mine || x.f.owner_id === u.id);
   // Filter links and the CSV keep the unit.
   const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; };
   const rows = all.filter((x) => facilityMatches(x.f, x.k, show, today));
@@ -44,7 +45,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => facilityMatches(x.f, x.k, k, today)).length})</Link>
           ))}
           <a className="btn sm" href={`/api/facilities/csv?show=${show}${unit ? `&unit=${unit}` : ""}${mine ? "&mine=1" : ""}`}>Download CSV</a>
-          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me ({facilitiesAcross(u).filter((x) => x.f.owner_id === u.id && (!under || under.has(x.s.id)) && facilityMatches(x.f, x.k, show, today)).length})</Link>
+          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me ({every.filter((x) => x.f.owner_id === u.id && facilityMatches(x.f, x.k, show, today)).length})</Link>
         </nav>
         {rows.length === 0 ? <p className="small mut">No facilities match.</p> : (
           <div className="tx"><table>
@@ -55,7 +56,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
                 <td>{f.name}<div className="small mut">{[f.location, f.kind, f.owner_name && `owner ${f.owner_name}`].filter(Boolean).join(" · ")}</div></td>
                 <td>{f.approved_level || <span className="mut">Not recorded</span>}{f.approval_ref && <div className="small mut">{f.approval_ref}</div>}</td>
                 <td>{f.review_due ?? <span className="mut">None</span>}</td>
-                <td><Chip v={facilityCsvRow(f, k)[9]} tone={k.tone} />{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
+                <td><Chip v={facilityState(f, k)} tone={k.tone} />{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
               </tr>
             ))}</tbody>
           </table></div>

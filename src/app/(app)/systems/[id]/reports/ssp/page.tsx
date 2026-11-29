@@ -15,7 +15,7 @@ import { registrationPicture } from "@/lib/registration";
 
 import { cryptoPicture } from "@/lib/crypto";
 import { iaPicture } from "@/lib/niap";
-import { facilityPicture, facilityCsvRow } from "@/lib/facility";
+import { facilityPicture, facilityState } from "@/lib/facility";
 import { appointments, appointmentKey } from "@/lib/appointments";
 export const metadata = { title: "System security plan" };
 
@@ -90,7 +90,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       <h3>Facilities (PE-2, PE-3)</h3>
       {facLive.length ? <div className="tx"><table className="small"><thead><tr><th>Facility</th><th>Kind</th><th>Approved for</th><th>Approval</th><th>Review due</th><th>Where it stands</th></tr></thead>
         <tbody>{facLive.map(({ f, k }) => <tr key={f.id}><td>{f.name}{f.location && <div className="mut">{f.location}</div>}</td><td>{f.kind || "Not recorded"}</td><td>{f.approved_level || "Not recorded"}</td>
-          <td>{[f.approval_ref, f.approved_by, f.approved_on].filter(Boolean).join(", ")}</td><td>{f.review_due ?? ""}</td><td>{facilityCsvRow(f, k)[9]}{k.problems.length > 0 && <div className="mut">{k.problems.join(" ")}</div>}</td></tr>)}</tbody></table></div>
+          <td>{[f.approval_ref, f.approved_by, f.approved_on].filter(Boolean).join(", ")}</td><td>{f.review_due ?? ""}</td><td>{facilityState(f, k)}{k.problems.length > 0 && <div className="mut">{k.problems.join(" ")}</div>}</td></tr>)}</tbody></table></div>
         : <p className="small">{fac.problems[0] ?? "No facilities recorded."}</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
