@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
-import { ASSESS_RESULTS, SEVERITIES } from "@/lib/rmf";
+import { ASSESS_RESULTS, SEVERITIES, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { renderProse, type Objective, type Param, type Method } from "@/lib/catalog";
 import { updateAssessment, recordResult, generatePoams, uploadArtifact, importAssessmentWorkbook } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
@@ -65,8 +65,8 @@ export default async function AssessmentPage({ params, searchParams }: { params:
           <h2>{a.name} <Chip v={a.status} /></h2>
           <div className="row">
             <label className="f" style={{ flex: 2 }}>Name<input name="name" defaultValue={a.name} /></label>
-            <label className="f">Type<Select name="kind" required value={a.kind} options={["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"]} /></label>
-            <label className="f">Status<Select name="status" required value={a.status} options={["Planned", "In Progress", "Complete"]} /></label>
+            <label className="f">Type<Select name="kind" required value={a.kind} options={ASSESSMENT_KINDS} /></label>
+            <label className="f">Status<Select name="status" required value={a.status} options={ASSESSMENT_STATUSES} /></label>
           </div>
           <div className="row">
             <label className="f">Assessor<Select name="assessor_id" value={a.assessor_id} options={scas.map((s) => ({ v: s.id, l: s.display_name }))} /></label>

@@ -9,7 +9,7 @@ import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db"
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
-import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
+import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
 import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
 import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
@@ -100,6 +100,17 @@ import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPE
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const n = (fd: FormData, k: string) => Number(fd.get(k));
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
+/** An optional date field: blank is null; anything else must read as a date, stored as YYYY-MM-DD. */
+const optDate = (fd: FormData, k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+/** A field limited to listed values, as the form's select offers them: blank gives the default, anything else is refused. */
+function pickOne<T extends readonly string[]>(fd: FormData, k: string, list: T, label: string, dflt: T[number] | "" = ""): T[number] | "" {
+  const raw = s(fd, k);
+  if (!raw) return dflt;
+  const v = list.find((x) => x === raw);
+  if (!v) throw new Error(`${label}: choose one of the listed values.`);
+  return v;
+}
+const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function msg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
@@ -382,6 +393,7 @@ export async function assignRole(fd: FormData) {
     if (!SYSTEM_ROLES.some((r) => r.id === role)) throw new Error("Unknown role.");
     const target = get<User>("SELECT * FROM users WHERE id = ?", n(fd, "user_id"));
     if (!target) throw new Error("User not found.");
+    if (!target.active) throw new Error("That account is disabled.");
     // An assignment by hand takes over a group-granted one, so losing the group no longer removes it.
     run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual') ON CONFLICT(system_id, user_id, role) DO UPDATE SET source = 'manual'", id, target.id, role);
     audit(u, "Assigned role", { system: id, details: { user: target.username, role } });
@@ -599,11 +611,12 @@ export async function updateControl(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd), c = s(fd, "control_id");
     editor(u, id, "document control implementation");
-    const cur = get<{ control_type: string }>("SELECT control_type FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    const cur = get<{ control_type: string; impl_status: string }>("SELECT control_type, impl_status FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
     if (!cur) throw new Error("Control is not selected for this system.");
+    const implStatus = pickOne(fd, "impl_status", IMPL_STATUSES, "Implementation status", cur.impl_status as (typeof IMPL_STATUSES)[number]);
     const params: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("param:") && String(v).trim()) params[k.slice(6)] = String(v).trim();
-    const type = s(fd, "control_type") || cur.control_type;
+    const type = pickOne(fd, "control_type", CONTROL_TYPES, "Control type", cur.control_type as (typeof CONTROL_TYPES)[number]) as string;
     const rawFrom = type === "System-Specific" ? "" : s(fd, "inherited_from");
     let ext: number | null = null;
     if (rawFrom.startsWith(CRM_PROVIDER_PREFIX)) {
@@ -621,7 +634,7 @@ export async function updateControl(fd: FormData) {
     run(
       `UPDATE system_controls SET impl_status = ?, impl_statement = ?, responsible_role = ?, param_values = ?, planned_date = ?, control_type = ?, inherited_from = ?,
          offered_as_common = ?, assess_frequency_days = ?, provider_id = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
-      s(fd, "impl_status"), s(fd, "impl_statement"), s(fd, "responsible_role"), JSON.stringify(params), opt(fd, "planned_date"), type, from,
+      implStatus, s(fd, "impl_statement"), s(fd, "responsible_role"), JSON.stringify(params), optDate(fd, "planned_date", "Planned date"), type, from,
       fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), ext, id, c,
     );
     audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type } });
@@ -675,8 +688,10 @@ export async function createAssessment(fd: FormData) {
       : scope === "due" ? systemControls(id).filter((r) => r.included && (!r.last_assessed || new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < Date.now() + 30 * 86400000)).map((r) => r.control_id)
       : s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x));
     checkAssessor(id, n(fd, "assessor_id") || null);
+    const kind = pickOne(fd, "kind", ASSESSMENT_KINDS, "Type", "Initial"), start = optDate(fd, "start_date", "Start"), end = optDate(fd, "end_date", "End");
+    if (start && end && end < start) throw new Error("The end date is before the start date.");
     const r = run("INSERT INTO assessments(system_id, name, kind, assessor_id, independent, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,?,?,?,?,?)",
-      id, s(fd, "name") || "Security Control Assessment", s(fd, "kind") || "Initial", n(fd, "assessor_id") || null, fd.get("independent") ? 1 : 0, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), JSON.stringify(ids));
+      id, s(fd, "name") || "Security Control Assessment", kind, n(fd, "assessor_id") || null, fd.get("independent") ? 1 : 0, start, end, s(fd, "scope"), s(fd, "methodology"), JSON.stringify(ids));
     setTask(id, "A-1", n(fd, "assessor_id") ? "Complete" : "In Progress", u.id);
     setTask(id, "A-2", "In Progress", u.id);
     audit(u, "Created assessment plan", { system: id, entity: "assessment", id: Number(r.lastInsertRowid), details: { controls: ids.length } });
@@ -690,9 +705,11 @@ export async function updateAssessment(fd: FormData) {
     if (!a) throw new Error("Assessment not found.");
     assertRole(u, a.system_id, ["SCA", "ISSM"], "edit the assessment");
     checkAssessor(a.system_id, n(fd, "assessor_id") || null, a.assessor_id);
-    const status = s(fd, "status");
+    const status = pickOne(fd, "status", ASSESSMENT_STATUSES, "Status", "Planned"), kind = pickOne(fd, "kind", ASSESSMENT_KINDS, "Type", "Initial");
+    const start = optDate(fd, "start_date", "Start"), end = optDate(fd, "end_date", "End");
+    if (start && end && end < start) throw new Error("The end date is before the start date.");
     run("UPDATE assessments SET name = ?, kind = ?, status = ?, assessor_id = ?, start_date = ?, end_date = ?, scope = ?, methodology = ?, summary = ? WHERE id = ?",
-      s(fd, "name"), s(fd, "kind"), status, n(fd, "assessor_id") || null, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), s(fd, "summary"), a.id);
+      s(fd, "name") || "Security Control Assessment", kind, status, n(fd, "assessor_id") || null, start, end, s(fd, "scope"), s(fd, "methodology"), s(fd, "summary"), a.id);
     if (status === "In Progress") setTask(a.system_id, "A-3", "In Progress", u.id);
     if (status === "Complete") finalizeAssessment(a.id, a.system_id, u);
     audit(u, "Updated assessment", { system: a.system_id, entity: "assessment", id: a.id, details: { status } });
@@ -716,17 +733,19 @@ function finalizeAssessment(aid: number, systemId: number, u: User) {
 
 export async function recordResult(fd: FormData) {
   await handle(fd, (u) => {
-    const a = get<{ id: number; system_id: number; status: string }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
+    const a = get<{ id: number; system_id: number; status: string; control_ids: string }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
     if (!a) throw new Error("Assessment not found.");
     assertRole(u, a.system_id, ["SCA"], "record assessment results");
+    { const scope: string[] = (() => { try { return JSON.parse(a.control_ids || "[]"); } catch { return []; } })();
+      if (scope.length && !scope.includes(s(fd, "control_id"))) throw new Error("That control is not in this assessment's scope."); }
     if (a.status === "Complete") throw new Error("This assessment is complete; reopen it to change results.");
     const c = s(fd, "control_id"), objective = s(fd, "objective_id");
-    const result = s(fd, "result");
+    const result = pickOne(fd, "result", ASSESS_RESULTS, "Result");
     if (!result) { run("DELETE FROM assessment_results WHERE assessment_id = ? AND control_id = ? AND objective_id = ?", a.id, c, objective); return "Result cleared."; }
     if (result === "Other Than Satisfied" && !s(fd, "finding")) throw new Error("Describe the finding for an Other Than Satisfied result.");
     run(`INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)
          ON CONFLICT(assessment_id, control_id, objective_id) DO UPDATE SET result = excluded.result, methods = excluded.methods, evidence = excluded.evidence, finding = excluded.finding, severity = excluded.severity, assessed_by = excluded.assessed_by, assessed_at = datetime('now')`,
-      a.id, c, objective, result, fd.getAll("methods").map(String).join(", "), s(fd, "evidence"), s(fd, "finding"), opt(fd, "severity"), u.id);
+      a.id, c, objective, result, fd.getAll("methods").map(String).join(", "), s(fd, "evidence"), s(fd, "finding"), pickOne(fd, "severity", SEVERITIES, "Severity") || null, u.id);
     if (a.status === "Planned") run("UPDATE assessments SET status = 'In Progress' WHERE id = ?", a.id);
     audit(u, "Recorded assessment result", { system: a.system_id, entity: "control", id: c + (objective ? `/${objective}` : ""), details: { result } });
     return `Result saved for ${c.toUpperCase()}${objective ? " " + objective : ""}.`;
@@ -761,15 +780,16 @@ export async function savePoam(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "edit POA&M items");
     const pid = n(fd, "poam_id");
-    const status = s(fd, "status") || "Open";
+    // Exact values only: lists treat only Open and Ongoing as open, so any other text would close an item unvalidated (AC-5).
+    const status = pickOne(fd, "status", POAM_STATUSES, "Status", "Open") as string;
     if (status === "Risk Accepted") assertRole(u, id, ["AO", "AODR"], "accept risk on a POA&M item");
     if (status === "Risk Accepted" && !s(fd, "risk_acceptance")) throw new Error("Document the AO's risk acceptance rationale.");
     const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
-    const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", s(fd, "severity") || "Moderate", opt(fd, "likelihood"), opt(fd, "impact"), status, s(fd, "poc"), s(fd, "resources"), opt(fd, "scheduled_completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
+    const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate"), pickOne(fd, "likelihood", SEVERITIES, "Likelihood") || null, pickOne(fd, "impact", SEVERITIES, "Impact") || null, status, s(fd, "poc"), s(fd, "resources"), optDate(fd, "scheduled_completion", "Scheduled completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
     if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
     // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
     const before = pid ? get<{ status: string; severity: string }>("SELECT status, severity FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
-    const severity = s(fd, "severity") || "Moderate";
+    const severity = pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate") as string;
     let closureRequested = false;
     if (isClosed(status) && !isClosed(before?.status) && needsValidation(severity)) {
       if (!s(fd, "closure_justification")) throw new Error(`Closing a ${severity} item needs validation by the ISSM or SCA: fill in the closure justification (what was fixed and the evidence).`);
@@ -796,7 +816,10 @@ export async function saveMilestone(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, EDITOR_ROLES, "edit milestones");
     const p = get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id);
     if (!p) throw new Error("POA&M item not found.");
-    if (s(fd, "op") === "add") run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?,?,?)", n(fd, "poam_id"), s(fd, "description"), opt(fd, "due_date"));
+    if (s(fd, "op") === "add") {
+      if (!s(fd, "description")) throw new Error("Describe the milestone.");
+      run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?,?,?)", n(fd, "poam_id"), s(fd, "description").slice(0, 2000), optDate(fd, "due_date", "Due"));
+    }
     else if (s(fd, "op") === "complete") run("UPDATE poam_milestones SET status = 'Complete', completed_at = datetime('now') WHERE id = ? AND poam_id = ?", n(fd, "milestone_id"), n(fd, "poam_id"));
     else if (s(fd, "op") === "delete") run("DELETE FROM poam_milestones WHERE id = ? AND poam_id = ?", n(fd, "milestone_id"), n(fd, "poam_id"));
     audit(u, `Milestone ${s(fd, "op")}`, { system: id, entity: "poam", id: n(fd, "poam_id") });
@@ -835,6 +858,8 @@ export async function uploadArtifact(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     if (!files.length) throw new Error("Choose a file to upload.");
+    if (n(fd, "poam_id") && !get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id)) throw new Error("POA&M item not found on this system.");
+    if (n(fd, "assessment_id") && !get("SELECT 1 AS x FROM assessments WHERE id = ? AND system_id = ?", n(fd, "assessment_id"), id)) throw new Error("Assessment not found on this system.");
     await storeArtifacts(u, id, files, {
       control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: n(fd, "poam_id") || null, assessment_id: n(fd, "assessment_id") || null,
       evidence_request_id: null, title: s(fd, "title"), category: s(fd, "category"), expires_at: artifactReviewDate(opt(fd, "expires_at"), s(fd, "category"), new Date().toISOString().slice(0, 10)),
@@ -877,16 +902,20 @@ export async function recordDecision(fd: FormData) {
     const w = activeWorkflow(id, "authorization");
     if (!w || stageRole(w) !== "AO") throw new Error("The authorization package must complete ISSM and SCA review before the AO decision (R-1).");
     assertReviewSeparation(u, w.id);
-    if (decision !== "DATO" && !opt(fd, "termination_date")) throw new Error("Set an authorization termination date.");
+    const decided = optDate(fd, "decision_date", "Decision date") ?? todayIso(), ends = decision === "DATO" ? null : optDate(fd, "termination_date", "Termination date");
+    if (decided > todayIso()) throw new Error("The decision date is in the future.");
+    if (decision !== "DATO" && !ends) throw new Error("Set an authorization termination date.");
+    if (ends && ends <= decided) throw new Error("The termination date must be after the decision date.");
+    const risk = pickOne(fd, "risk_level", SEVERITIES, "Risk determination", "Moderate");
     if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
     let listed = 0;
     tx(() => {
       const aid = Number(run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
-        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id).lastInsertRowid);
+        id, decision, risk, decided, ends, s(fd, "conditions"), s(fd, "rationale"), u.id, w.id).lastInsertRowid);
       // Each line of the terms and conditions becomes a condition to track to closure (SP 800-37 Task R-4).
       if (decision !== "DATO" && s(fd, "conditions")) listed = conditionsFromDecision(u, id, aid, s(fd, "conditions"));
       run("UPDATE systems SET ato_status = ?, ato_date = ?, ato_expiration = ?, current_step = CASE WHEN ? = 'DATO' THEN current_step ELSE 'monitor' END WHERE id = ?",
-        decision === "DATO" ? "Denied" : decision, s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), decision, id);
+        decision === "DATO" ? "Denied" : decision, decided, ends, decision, id);
       run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
       run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", w.id, w.stage, "AO", decision === "DATO" ? "Denied" : "Approved", u.id, `${decision}: ${s(fd, "rationale")}`);
       for (const t of ["R-1", "R-2", "R-3", "R-4"]) setTask(id, t, "Complete", u.id);
@@ -3712,7 +3741,7 @@ export async function fwImportAction(fd: FormData) {
 
 export async function fwCompleteAction(fd: FormData) {
   await handle(fd, (u) => {
-    const label = completeFwAssessment(u, fwFor(u, fd, FW_EDIT, "complete the assessment"), s(fd, "assessed_on"), opt(fd, "status_date"));
+    const label = completeFwAssessment(u, fwFor(u, fd, FW_EDIT, "complete the assessment"), s(fd, "assessed_on"), optDate(fd, "status_date", "Status date"));
     return `Assessment completed: ${label}.`;
   });
 }

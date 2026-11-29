@@ -7,6 +7,7 @@ import { TaskList } from "@/components/TaskList";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
 import { assessorChoices } from "@/lib/assign";
+import { ASSESSMENT_KINDS } from "@/lib/rmf";
 export const metadata = { title: "Assess" };
 
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -48,7 +49,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           <h2>Plan an assessment (A-1, A-2)</h2>
           <div className="row">
             <label className="f" style={{ flex: 2 }}>Name<input name="name" defaultValue={`${sys.acronym || sys.name} Security Control Assessment ${new Date().getFullYear()}`} /></label>
-            <label className="f">Type<Select name="kind" required value="Initial" options={["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"]} /></label>
+            <label className="f">Type<Select name="kind" required value="Initial" options={ASSESSMENT_KINDS} /></label>
             <label className="f">Assessor (SCA)<Select name="assessor_id" options={scas.map((s) => ({ v: s.id, l: s.display_name }))} /></label>
           </div>
           <div className="row">

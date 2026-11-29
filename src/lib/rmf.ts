@@ -104,6 +104,8 @@ export function highWater(...levels: (string | null | undefined)[]): Impact | nu
 export const IMPL_STATUSES = ["Planned", "Implemented", "Partially Implemented", "Not Implemented", "Alternative Implementation", "Not Applicable"] as const;
 export const CONTROL_TYPES = ["System-Specific", "Hybrid", "Common"] as const;
 export const ASSESS_RESULTS = ["Satisfied", "Other Than Satisfied", "Not Applicable"] as const;
+export const ASSESSMENT_KINDS = ["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"] as const;
+export const ASSESSMENT_STATUSES = ["Planned", "In Progress", "Complete"] as const;
 export const SEVERITIES = ["Very Low", "Low", "Moderate", "High", "Very High"] as const;
 export const POAM_STATUSES = ["Open", "Ongoing", "Risk Accepted", "Completed", "Closed"] as const;
 export const DECISIONS = ["ATO", "ATO with Conditions", "IATT", "DATO"] as const;

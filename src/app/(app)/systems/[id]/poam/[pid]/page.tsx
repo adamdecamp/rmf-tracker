@@ -21,14 +21,14 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   if (!p) notFound();
   const back = `/systems/${sys.id}/poam/${p.id}`;
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
-  const arts = all<{ id: number; title: string; uploaded_at: string }>("SELECT * FROM artifacts WHERE poam_id = ? AND superseded_at IS NULL ORDER BY id DESC", p.id);
+  const arts = all<{ id: number; title: string; uploaded_at: string }>("SELECT * FROM artifacts WHERE poam_id = ? AND system_id = ? AND superseded_at IS NULL ORDER BY id DESC", p.id, sys.id);
   const edit = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
   const me = await requireUser();
   const pending = pendingClosure(p.id);
   const history = closureHistory(p.id).filter((c) => c.status !== "Pending");
   const validator = can([...VALIDATOR_ROLES]);
   const blocked = pending ? closureDecisionProblem({ userId: me.id, requestedBy: pending.requested_by, hasValidatorRole: validator }) : null;
-  const linked = all<{ id: number; title: string; status: string }>("SELECT id, title, status FROM integ_findings WHERE poam_id = ?", p.id);
+  const linked = all<{ id: number; title: string; status: string }>("SELECT id, title, status FROM integ_findings WHERE poam_id = ? AND system_id = ?", p.id, sys.id);
   const fw = fwPoamOrigin(p.id);
   const validation = !isClosed(p.status) && !pending && needsValidation(p.severity) ? "validated by the ISSM or SCA, not you" : undefined;
   return (
