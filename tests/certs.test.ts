@@ -75,3 +75,12 @@ test("the cross-system filter", () => {
 test("a valid-from date after the expiry date is flagged", () => {
   assert.match(checkCert(c({ not_before: "2027-08-01", not_after: "2027-06-01" }), today, false).warnings.join(), /valid-from date 2027-08-01 is after the expiry date/);
 });
+
+test("a certificate's owner gets its reminder instead of the system's leads", () => {
+  const rows = [c({ name: "Owned", not_after: "2026-12-10", owner_id: 7 }), c({ name: "Unowned", not_after: "2026-12-10" })];
+  const [owned, unowned] = certReminders({ id: 3, name: "DMA" }, rows, today, true);
+  assert.deepEqual([owned.users, owned.roles, owned.title], [[7], [], "Assigned to you: certificate Owned expires 2026-12-10 (11 days)."]);
+  assert.deepEqual([unowned.users, unowned.roles], [undefined, ["ISSM", "ISSO", "SO"]]);
+  const row = certCsvRow({ ...rows[0], component_name: null, source: "Entered", owner_name: "Pat Lee" }, checkCert(rows[0], today, true));
+  assert.equal(row[CERT_CSV_HEAD.indexOf("Owner")], "Pat Lee");
+});

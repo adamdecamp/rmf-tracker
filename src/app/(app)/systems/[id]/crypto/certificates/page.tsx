@@ -15,7 +15,7 @@ function keyText(c: CertRow) {
   return [a, c.key_size ? `${c.key_size} bits` : "", c.curve].filter(Boolean).join(" ");
 }
 
-function CertForm({ sysId, back, c, comps }: { sysId: number; back: string; c?: CertRow; comps: { id: number; name: string }[] }) {
+function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: string; c?: CertRow; comps: { id: number; name: string }[]; people: { id: number; name: string }[] }) {
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   const read = c?.source === "Uploaded";
   return (
@@ -28,6 +28,7 @@ function CertForm({ sysId, back, c, comps }: { sysId: number; back: string; c?: 
         <Field label="Status"><KeyedSelect name="status" defaultValue={c?.status ?? "In use"}>{opts(CERT_STATUSES)}</KeyedSelect></Field>
         <Field label="Issued by" hint={read ? "Read from the issuer name where it says; correct it if needed" : undefined}><KeyedSelect name="issuer_type" defaultValue={c?.issuer_type ?? ""}><option value="">Not recorded</option>{opts(ISSUER_TYPES)}</KeyedSelect></Field>
         <Field label="Component" hint="From the Inventory tab"><KeyedSelect name="component_id" defaultValue={c?.component_id ?? ""}><option value="">None</option>{comps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></Field>
+        <Field label="Owner" hint="Who renews it; gets its expiry reminders instead of the ISSM and ISSO"><KeyedSelect name="owner_id" defaultValue={c?.owner_id ?? ""}><option value="">None</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></Field>
       </div>
       {read ? (
         <>
@@ -68,6 +69,7 @@ export default async function Certificates({ params, searchParams }: { params: P
   const { dod, rows, summary } = certPicture(sys.id);
   const editing = sp.edit ? rows.find((r) => r.c.id === Number(sp.edit))?.c : undefined;
   const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? ORDER BY name COLLATE NOCASE", sys.id);
+  const people = all<{ id: number; name: string }>("SELECT DISTINCT u.id, u.display_name AS name FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND u.active = 1 ORDER BY u.display_name COLLATE NOCASE", sys.id);
   return (
     <>
       <div className="head"><div><h1>PKI certificates</h1><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link> · <a href={`/api/systems/${sys.id}/export/certificates.csv`}>Download CSV</a> · <Link href="/certificates">All systems</Link></div></div></div>
@@ -91,7 +93,7 @@ export default async function Certificates({ params, searchParams }: { params: P
           </div>
         </form>
       )}
-      {edit && <CertForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#cert-form` : back} c={editing} comps={comps} />}
+      {edit && <CertForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#cert-form` : back} c={editing} comps={comps} people={people} />}
       {edit && editing && (
         <form action={deleteCertificate} className="card tight">
           <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="certificate_id" value={editing.id} />
@@ -110,7 +112,7 @@ export default async function Certificates({ params, searchParams }: { params: P
             <thead><tr><th scope="col">Where used</th><th scope="col">Subject and issuer</th><th scope="col">Expires</th><th scope="col">Key</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{rows.map(({ c, k }) => (
               <tr key={c.id}>
-                <td>{c.name}<div className="small mut">{[c.use, c.component_name].filter(Boolean).join(" · ")}</div></td>
+                <td>{c.name}<div className="small mut">{[c.use, c.component_name, c.owner_name && `owner ${c.owner_name}`].filter(Boolean).join(" · ")}</div></td>
                 <td className="small"><div className="mono" style={{ wordBreak: "break-all" }}>{c.subject || "Subject not recorded"}</div><div className="mut">Issued by {c.issuer_type || "?"}{c.issuer ? `: ${c.issuer}` : ""}</div></td>
                 <td>{c.not_after ?? <span className="mut">Not recorded</span>}{k.daysLeft !== null && c.status !== "Retired" && <div className="small mut">{k.daysLeft < 0 ? `${-k.daysLeft} days ago` : `in ${k.daysLeft} days`}</div>}</td>
                 <td className="small">{keyText(c) || <span className="mut">Not recorded</span>}</td>

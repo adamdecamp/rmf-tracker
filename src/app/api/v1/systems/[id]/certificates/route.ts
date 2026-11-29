@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       id: x.id, name: x.name, use: x.use, status: x.status, component: x.component_name, subject: x.subject, issuer: x.issuer, issued_by: x.issuer_type || null,
       serial: x.serial || null, not_before: x.not_before, not_after: x.not_after, days_left: k.daysLeft,
       key: { algorithm: x.key_alg || null, size: x.key_size, curve: x.curve || null }, subject_alt_names: x.sans || null, sha256: x.sha256 || null, source: x.source,
-      state: k.state, problems: k.problems, warnings: k.warnings, notes: x.notes,
+      owner: x.owner_name ?? null, state: k.state, problems: k.problems, warnings: k.warnings, notes: x.notes,
     })),
   };
   audit(c.user, "API: read certificates", { system: s.id, details: { via: c.via } });

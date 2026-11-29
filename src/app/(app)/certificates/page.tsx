@@ -44,7 +44,7 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
             <tbody>{rows.map(({ s, c, k }) => (
               <tr key={`${s.id}-${c.id}`}>
                 <td><Link href={`/systems/${s.id}/crypto/certificates`}>{s.acronym || s.name}</Link></td>
-                <td>{c.name}<div className="small mut">{c.use}</div></td>
+                <td>{c.name}<div className="small mut">{[c.use, c.owner_name && `owner ${c.owner_name}`].filter(Boolean).join(" · ")}</div></td>
                 <td className="small"><div className="mono" style={{ wordBreak: "break-all" }}>{c.subject || "Subject not recorded"}</div><div className="mut">Issued by {c.issuer_type || "?"}</div></td>
                 <td>{c.not_after ?? <span className="mut">Not recorded</span>}{k.daysLeft !== null && <div className="small mut">{k.daysLeft < 0 ? `${-k.daysLeft} days ago` : `in ${k.daysLeft} days`}</div>}</td>
                 <td><Chip v={k.state} tone={STATE_TONE[k.state]} />{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>

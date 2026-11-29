@@ -4115,8 +4115,11 @@ export async function saveCertificate(fd: FormData) {
     };
     const comp = n(fd, "component_id") || null;
     if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) throw new Error("Component not found.");
+    // The owner holds a role on the system, so the reminder reaches them.
+    const owner = n(fd, "owner_id") || null;
+    if (owner && !get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND u.active = 1", id, owner)) throw new Error("The owner must be an active account with a role on this system.");
     const common = { name, use: pick(CERT_USES, "use", "Use", "TLS server"), status: pick(CERTIFICATE_STATUSES, "status", "Status", "In use"),
-      issuer_type: pick(ISSUER_TYPES, "issuer_type", "Issuer", ""), component_id: comp, notes: s(fd, "notes").slice(0, 4000) };
+      issuer_type: pick(ISSUER_TYPES, "issuer_type", "Issuer", ""), component_id: comp, owner_id: owner, notes: s(fd, "notes").slice(0, 4000) };
     // Fields read from an uploaded file stay as read; entered certificates take them from the form.
     const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
     const entered: Record<string, string | number | null> = was?.source === "Uploaded" ? {} : {

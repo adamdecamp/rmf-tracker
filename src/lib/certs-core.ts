@@ -12,6 +12,7 @@ export type Cert = {
   name: string; use: string; status: string; subject: string; issuer: string; issuer_type: string; serial: string;
   not_before: string | null; not_after: string | null; key_alg: string; key_size: number | null; curve: string;
   sans: string; sha256: string; notes: string;
+  owner_id?: number | null;
 };
 export type CertCheck = { state: "OK" | "Expiring" | "Expired" | "Attention" | "Retired"; tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[]; daysLeft: number | null };
 
@@ -69,17 +70,22 @@ export function certReminders(s: { id: number; name: string }, rows: Cert[], tod
   const base = { system_id: s.id, system: s.name, kind: "Cryptography" as const, path: `/systems/${s.id}/crypto/certificates`, roles: ["ISSM", "ISSO", "SO"] };
   return rows.map((c) => ({ c, k: checkCert(c, today, dod) }))
     .filter(({ k }) => k.state !== "Retired" && k.daysLeft !== null && k.daysLeft <= EXPIRY_URGENT_DAYS)
-    .map(({ c, k }) => k.daysLeft! < 0
-      ? { ...base, urgency: "Overdue" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expired ${c.not_after!.slice(0, 10)}.` }
-      : { ...base, urgency: "Due soon" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expires ${c.not_after!.slice(0, 10)} (${k.daysLeft} day${k.daysLeft === 1 ? "" : "s"}).` });
+    .map(({ c, k }) => {
+      // A named owner gets it instead of the system's ISSM, ISSO and SO.
+      const who = c.owner_id ? { users: [c.owner_id], roles: [] as string[] } : {};
+      const pre = c.owner_id ? "Assigned to you: certificate" : "Certificate";
+      return k.daysLeft! < 0
+        ? { ...base, ...who, urgency: "Overdue" as const, due: c.not_after!.slice(0, 10), title: `${pre} ${c.name} expired ${c.not_after!.slice(0, 10)}.` }
+        : { ...base, ...who, urgency: "Due soon" as const, due: c.not_after!.slice(0, 10), title: `${pre} ${c.name} expires ${c.not_after!.slice(0, 10)} (${k.daysLeft} day${k.daysLeft === 1 ? "" : "s"}).` };
+    });
 }
 
 export const CERT_CSV_HEAD = ["Where Used", "Use", "Status", "Component", "Subject", "Issuer", "Issued By", "Serial", "Valid From", "Expires", "Days Left",
-  "Key", "Subject Alternative Names", "SHA-256 Fingerprint", "Source", "Where It Stands", "Problems", "Warnings", "Notes"];
-export function certCsvRow(c: Cert & { component_name: string | null; source: string }, k: CertCheck): (string | number)[] {
+  "Key", "Subject Alternative Names", "SHA-256 Fingerprint", "Source", "Where It Stands", "Problems", "Warnings", "Notes", "Owner"];
+export function certCsvRow(c: Cert & { component_name: string | null; source: string; owner_name?: string | null }, k: CertCheck): (string | number)[] {
   const key = [c.key_alg, c.key_size ? `${c.key_size} bits` : "", c.curve].filter(Boolean).join(" ");
   return [c.name, c.use, c.status, c.component_name ?? "", c.subject, c.issuer, c.issuer_type, c.serial, c.not_before ?? "", c.not_after ?? "", k.daysLeft ?? "",
-    key, c.sans, c.sha256, c.source, k.state, k.problems.join(" "), k.warnings.join(" "), c.notes];
+    key, c.sans, c.sha256, c.source, k.state, k.problems.join(" "), k.warnings.join(" "), c.notes, c.owner_name ?? ""];
 }
 
 export const CERT_CONTROLS = ["sc-12", "sc-17"] as const;

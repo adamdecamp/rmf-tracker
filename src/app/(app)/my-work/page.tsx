@@ -120,6 +120,19 @@ export default async function MyWork() {
         </table>
         {!w.controls.length && <div className="empty">{w.ownedControls ? "Every control you own is implemented and its assessment is current." : "You don't own any controls."}</div>}
       </section>
+      {w.certs.length > 0 && (
+        <section className="card tight" aria-labelledby="h-cert">
+          <h2 id="h-cert" style={{ padding: "10px 12px 0" }}>PKI certificates I own</h2>
+          <div className="tx"><table>
+            <thead><tr><th>System</th><th>Certificate</th><th>Expires</th><th>Status</th></tr></thead>
+            <tbody>{w.certs.map(({ c, k }) => (
+              <tr key={c.id}><td className="small">{c.acronym || c.system}</td><td><Link href={`/systems/${c.system_id}/crypto/certificates?edit=${c.id}#cert-form`}>{c.name}</Link></td>
+                <td className="small nowrap">{c.not_after ?? "—"}{k.daysLeft !== null && <div className="mut">{k.daysLeft < 0 ? `${-k.daysLeft} days ago` : `in ${k.daysLeft} days`}</div>}</td>
+                <td><Chip v={k.state} tone={k.tone} />{[...k.problems, ...k.warnings].length > 0 && <div className="small mut">{[...k.problems, ...k.warnings][0]}</div>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+      )}
       {w.evidence.length > 0 && (
         <section className="card tight" aria-labelledby="h-ev">
           <h2 id="h-ev" style={{ padding: "10px 12px 0" }}>Evidence requests</h2>

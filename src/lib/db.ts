@@ -1191,6 +1191,7 @@ CREATE TABLE IF NOT EXISTS certificates (
   sans TEXT NOT NULL DEFAULT '',
   sha256 TEXT NOT NULL DEFAULT '',             -- fingerprint, for recognizing a certificate uploaded again
   source TEXT NOT NULL DEFAULT 'Entered',      -- Uploaded (fields read from the file) | Entered
+  owner_id INTEGER,                            -- who renews it: gets its reminders and sees it on My work
   notes TEXT NOT NULL DEFAULT '',
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -1597,6 +1598,9 @@ function migrate(db: DatabaseSync) {
   // v75: interim eligibility on a personnel security record
   add("personnel_security", { interim: "INTEGER NOT NULL DEFAULT 0" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("75", 75);
+  // v76: a certificate's owner
+  add("certificates", { owner_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("76", 76);
 }
 
 export function db(): DatabaseSync {

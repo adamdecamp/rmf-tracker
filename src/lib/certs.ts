@@ -6,7 +6,7 @@ import { registration, isDod } from "./registration";
 import { visibleSystemIds, type User } from "./auth";
 export * from "./certs-core";
 
-export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string };
+export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string; owner_name: string | null };
 export type ParsedCert = Omit<Cert, "name" | "use" | "status" | "notes"> & { cn: string; ca: boolean };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -44,10 +44,10 @@ export function parseCertFile(buf: Buffer): ParsedCert[] {
 }
 
 export const certificates = (systemId: number) => all<CertRow>(
-  `SELECT c.*, k.name AS component_name FROM certificates c LEFT JOIN components k ON k.id = c.component_id WHERE c.system_id = ?
+  `SELECT c.*, k.name AS component_name, o.display_name AS owner_name FROM certificates c LEFT JOIN components k ON k.id = c.component_id LEFT JOIN users o ON o.id = c.owner_id WHERE c.system_id = ?
    ORDER BY c.status = 'Retired', c.not_after IS NULL, c.not_after, c.name COLLATE NOCASE`, systemId);
 
-export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);
+export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name, NULL AS owner_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);
 
 export const systemIsDod = (systemId: number) => isDod(registration(systemId));
 
@@ -68,4 +68,15 @@ export function certsAcross(u: User) {
     return certificates(s.id).map((c) => ({ s: { id: s.id, name: s.name, acronym: s.acronym }, c, k: checkCert(c, day, dod) }));
   }).filter((x) => x.k.state !== "Retired")
     .sort((a, b) => (a.k.daysLeft ?? Infinity) - (b.k.daysLeft ?? Infinity) || a.s.name.localeCompare(b.s.name));
+}
+
+/** Certificates in use that the user owns and that need attention, for My work. */
+export function myCertificates(u: User) {
+  const day = today();
+  return all<CertRow & { system: string; acronym: string | null }>(
+    `SELECT c.*, NULL AS component_name, NULL AS owner_name, s.name AS system, s.acronym FROM certificates c JOIN systems s ON s.id = c.system_id
+     WHERE c.owner_id = ? AND c.status = 'In use' AND s.disposed_at IS NULL`, u.id)
+    .map((c) => ({ c, k: checkCert(c, day, systemIsDod(c.system_id)) }))
+    .filter(({ k }) => k.tone !== "ok")
+    .sort((a, b) => (a.k.daysLeft ?? Infinity) - (b.k.daysLeft ?? Infinity));
 }

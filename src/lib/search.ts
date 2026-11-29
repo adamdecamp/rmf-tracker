@@ -89,7 +89,7 @@ const SOURCES: Source[] = [
   { key: "maint_people", label: "Authorized maintenance personnel", from: "maintenance_personnel x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.organization", "x.access", "x.notes"],
     select: "x.id, x.system_id, x.name, x.organization, x.authorized_until, s.name AS sys_name, s.acronym", order: "s.name, x.name",
     hit: (r) => ({ title: str(r.name) || str(r.organization), text: [str(r.name) && str(r.organization), r.authorized_until && `until ${str(r.authorized_until)}`].filter(Boolean).join(" · "), href: `/systems/${r.system_id}/inventory/maintenance?person=${r.id}#personnel`, system: sysName(r), meta: "Authorized maintenance personnel" }) },
-  { key: "certificates", label: "PKI certificates", from: "certificates x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.subject", "x.issuer", "x.sans", "x.serial", "x.sha256", "x.notes"],
+  { key: "certificates", label: "PKI certificates", from: "certificates x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.subject", "x.issuer", "x.sans", "x.serial", "x.sha256", "REPLACE(x.sha256, ':', '')", "x.notes"],
     select: "x.id, x.system_id, x.name, x.subject, x.issuer_type, x.not_after, x.status, s.name AS sys_name, s.acronym", order: "s.name, x.name",
     hit: (r, t) => ({ title: str(r.name), text: snippet(str(r.subject), t), href: `/systems/${r.system_id}/crypto/certificates?edit=${r.id}#cert-form`, system: sysName(r), meta: [str(r.status), r.not_after ? `expires ${str(r.not_after)}` : "", str(r.issuer_type)].filter(Boolean).join(" · ") }) },
   { key: "facilities", label: "Facilities", from: "facilities x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.location", "x.approval_ref", "x.approved_by", "x.notes"],
