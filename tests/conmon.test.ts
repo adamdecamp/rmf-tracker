@@ -70,3 +70,8 @@ test("IA product concerns: act now where NIAP evaluation is required, watch wher
   assert.deepEqual(concerns({ ...base, iaNotMet: 2, iaRequired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | 2 IA products not meeting SA-4(7) NIAP evaluation (CNSSP 11)"]);
   assert.deepEqual(concerns({ ...base, iaNotMet: 1, iaRequired: 0 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 IA product not meeting SA-4(7) NIAP evaluation"]);
 });
+
+test("SBOMs over 180 days old are a concern to watch (SR-4)", () => {
+  assert.deepEqual(concerns({ ...base, sbomStale: 0 }), []);
+  assert.deepEqual(concerns({ ...base, sbomStale: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 SBOMs more than 180 days old (SR-4)"]);
+});

@@ -19,6 +19,7 @@ export type Posture = {
   artifactsOverdue?: number;
   cryptoCui?: number; cryptoRevoked?: number; cryptoLapsed?: number; cryptoPqOverdue?: number;
   directivesOverdue?: number; directivesNotMet?: number; // security directives (SI-5); absent in older snapshots
+  sbomStale?: number; // SBOMs more than 180 days old
   iaNotMet?: number; iaRequired?: number; // IA products not meeting SA-4(7), and whether NIAP evaluation is required (1) or recommended (0)
   // Security tools (integration layer); absent for systems without tool data and in older snapshots
   toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
@@ -115,6 +116,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.cryptoLapsed) amber(`${p.cryptoLapsed} cryptographic module${p.cryptoLapsed === 1 ? "" : "s"} on the CMVP Historical list or past sunset`);
   if (p.cryptoPqOverdue) amber(`${p.cryptoPqOverdue} post-quantum migration${p.cryptoPqOverdue === 1 ? "" : "s"} past the planned date`);
+  if (p.sbomStale) amber(`${p.sbomStale} SBOM${p.sbomStale === 1 ? "" : "s"} more than 180 days old (SR-4)`);
   if (p.iaNotMet && !p.iaRequired) amber(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation`);
   if (p.directivesNotMet) amber(`${p.directivesNotMet} security directive${p.directivesNotMet === 1 ? "" : "s"} reported not met (SI-5)`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
@@ -140,7 +142,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "artifactsOverdue", label: "Artifacts past review date" },
   { key: "cryptoCui", label: "Cryptography protecting CUI without FIPS validation" }, { key: "cryptoRevoked", label: "Cryptographic modules with revoked certificates" },
   { key: "cryptoLapsed", label: "Cryptographic modules historical or past sunset" }, { key: "cryptoPqOverdue", label: "Post-quantum migrations past due" },
-  { key: "iaNotMet", label: "IA products not meeting SA-4(7)" },
+  { key: "iaNotMet", label: "IA products not meeting SA-4(7)" }, { key: "sbomStale", label: "SBOMs more than 180 days old" },
   { key: "directivesOverdue", label: "Security directive responses overdue or not acknowledged" }, { key: "directivesNotMet", label: "Security directives reported not met" },
   { key: "toolCat1Open", label: "Open CAT I findings from security tools" }, { key: "toolOverdue", label: "Security tool findings past due" }, { key: "toolKevOverdue", label: "Security tool KEV findings past due" },
   { key: "alertsUntriaged", label: "High / critical alerts untriaged over a day" }, { key: "connectorsFailing", label: "Security tool connectors failing" },

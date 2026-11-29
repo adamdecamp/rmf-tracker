@@ -553,7 +553,7 @@ Each system has a **Supply chain** tab.
   - Importing a newer version of the same document (same serial number or namespace) replaces the old one. The exact same file is refused.
   - CycloneDX XML is read the same way as JSON, with its namespace prefixes ignored. XML with a DTD or entity declarations is refused. SPDX RDF/XML isn't supported; export it as SPDX JSON or tag-value.
   - The tab lists software components with no SBOM.
-  - SBOMs more than 180 days old are flagged, with a prompt to ask the supplier for a current one.
+  - SBOMs more than 180 days old are flagged, with a prompt to ask the supplier for a current one. Continuous monitoring counts them as a "watch" concern.
 - **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
 - **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
   - The defaults cover the companies named in FY2019 NDAA §889 (FAR 52.204-25: Huawei, ZTE, Hytera, Hikvision, Dahua) and Kaspersky (FY2018 NDAA §1634, FAR 52.204-23).
