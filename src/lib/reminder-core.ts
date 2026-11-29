@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -136,6 +136,9 @@ export function buildDigests(items: Reminder[], roster: RosterEntry[]): Digest[]
 const PER_SECTION = 25;
 
 /** Plain-text email for one digest. */
+/** The order of sections in a digest email. */
+export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"];
+
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
   const subject = `${o.banner ? `${o.banner} // ` : ""}RMF Tracker: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
@@ -145,7 +148,8 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "CMMC", "Security tools", "Cryptography", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
+    // Every kind present is written, in KIND_ORDER first; a kind missing from the order still comes last rather than vanishing.
+    for (const k of [...KIND_ORDER, ...new Set(mine.map((i) => i.kind).filter((x) => !KIND_ORDER.includes(x)))]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);

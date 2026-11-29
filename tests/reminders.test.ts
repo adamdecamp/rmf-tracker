@@ -190,3 +190,16 @@ test("owner reminders reach only the named owner", () => {
   ]);
   assert.deepEqual(d.map((x) => [x.user_id, x.items.length]), [[42, 1]]);
 });
+
+test("every kind of reminder is written into the email, not only counted", () => {
+  // Directive, IA product and Facility reminders were once counted in the subject but left out of the body.
+  const kinds = ["Directive", "IA product", "Facility", "Cryptography", "Authorization"] as const;
+  const items = kinds.map((kind, i) => ({ system_id: 1, system: "DMA", kind, urgency: "Due soon" as const, title: `${kind} item ${i}`, due: null, path: "/systems/1", roles: ["ISSO"] }));
+  const [d] = buildDigests(items, [{ user_id: 8, email: "isso@example.mil", name: "ISSO", system_id: 1, role: "ISSO" }]);
+  const m = renderDigest(d, { org: "Org", baseUrl: "", today: "2026-11-29" });
+  for (const k of kinds) assert.ok(m.text.includes(`[Due soon] ${k} item`), k);
+  assert.ok(m.text.indexOf("Authorization") < m.text.indexOf("Directive item"), "ordered by KIND_ORDER");
+  // A kind missing from the order still appears.
+  const odd = renderDigest({ ...d, items: [{ ...items[0], kind: "Unlisted kind" as never, title: "odd one" }] }, { org: "Org", baseUrl: "", today: "2026-11-29" });
+  assert.match(odd.text, /\[Due soon\] odd one/);
+});

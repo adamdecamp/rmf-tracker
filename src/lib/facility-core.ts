@@ -1,6 +1,7 @@
 // Where a system physically sits (PE-2, PE-3, PE-18): its facilities and the approval each holds for classified
 // processing. A classified system needs every facility it runs in approved at or above its classification: a SCIF
 // (ICD 705), an open storage area (DoDM 5200.01, Volume 3), or a contractor closed area (32 CFR 117.15). Pure.
+import type { Reminder } from "./reminder-core.ts";
 
 export const FACILITY_KINDS = ["SCIF", "Open storage area", "Closed area", "Controlled area", "Data center", "Cloud provider", "Other"] as const;
 export const APPROVED_LEVELS = ["None", "Confidential", "Secret", "Top Secret", "Top Secret/SCI"] as const;
@@ -62,4 +63,15 @@ export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "App
 export function facilityCsvRow(f: Facility, k: FacilityCheck): string[] {
   const state = f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
   return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes];
+}
+
+/** Reminder digest entries: approvals of facilities in use whose review is past due or due within the lead time. */
+export function facilityReminders(s: { id: number; name: string }, rows: (Facility & { id: number })[], today: string): Reminder[] {
+  return rows.filter((f) => f.status === "In use" && (RANK[f.approved_level] ?? 0) > 0 && f.review_due).flatMap((f) => {
+    const left = days(today, f.review_due!);
+    if (left > FACILITY_REVIEW_LEAD_DAYS) return [];
+    return [{ system_id: s.id, system: s.name, kind: "Facility" as const, urgency: left < 0 ? "Overdue" as const : "Due soon" as const, due: f.review_due,
+      path: `/systems/${s.id}/inventory/facilities?edit=${f.id}#facility-form`, roles: ["ISSM", "ISSO", "SO"],
+      title: left < 0 ? `${f.name}: the ${f.approved_level} approval review was due ${f.review_due}.` : `${f.name}: the ${f.approved_level} approval review is due ${f.review_due}.` }];
+  });
 }

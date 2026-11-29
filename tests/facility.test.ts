@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, facilityCsvRow, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -44,4 +44,18 @@ test("the CSV row carries the check", () => {
   assert.equal(row.length, FACILITY_CSV_HEAD.length);
   assert.deepEqual([row[0], row[4], row[9]], ["Annex", "Confidential", "Not approved"]);
   assert.equal(facilityCsvRow(f({ status: "Retired" }), checkFacility(f({ status: "Retired" }), "Secret", today))[9], "Retired");
+});
+
+test("approval reviews past due or within 90 days go into the reminder digest", () => {
+  const rows = [
+    { ...f({ name: "A", review_due: "2026-11-01" }), id: 1 },
+    { ...f({ name: "B", review_due: "2027-01-15" }), id: 2 },
+    { ...f({ name: "C", review_due: "2028-01-01" }), id: 3 },
+    { ...f({ name: "D", review_due: "2026-11-01", status: "Retired" }), id: 4 },
+    { ...f({ name: "E", review_due: "2026-11-01", approved_level: "None" }), id: 5 },
+  ];
+  assert.deepEqual(facilityReminders({ id: 9, name: "DMA" }, rows, today).map((r) => [r.urgency, r.title, r.path, r.kind]), [
+    ["Overdue", "A: the Secret approval review was due 2026-11-01.", "/systems/9/inventory/facilities?edit=1#facility-form", "Facility"],
+    ["Due soon", "B: the Secret approval review is due 2027-01-15.", "/systems/9/inventory/facilities?edit=2#facility-form", "Facility"],
+  ]);
 });

@@ -24,6 +24,7 @@ import { reciprocityReminders } from "./reciprocity-core";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, connectionReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
+import { facilities, facilityReminders } from "./facility";
 import { roleHolders, appointments, appointmentReminders } from "./appointments";
 import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
@@ -105,6 +106,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...reciprocityReminders(s, reciprocityFor(s.id), day));
     out.push(...cryptoReminders(s, cryptoItems(s.id), day));
     out.push(...certReminders(s, certificates(s.id), day, systemIsDod(s.id)));
+    out.push(...facilityReminders(s, facilities(s.id), day));
     out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
     out.push(...sanitizationReminders(s, sanitizationRecords(s.id), day));
     out.push(...maintenanceReminders(s, maintenanceRecords(s.id), day, maintenanceRoster(s.id)));

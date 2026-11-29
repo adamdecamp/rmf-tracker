@@ -694,7 +694,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 
 - a classified system with no facility in use;
 - a facility not approved at the system's level, or whose approval isn't recorded;
-- an approval review that is past due, or due within 90 days;
+- an approval review that is past due, or due within 90 days (these also go into the reminder digest for the ISSM, ISSO and system owner);
 - a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
 - a missing approval reference.
 
