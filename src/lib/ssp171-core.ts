@@ -77,7 +77,8 @@ export function sspDue(latest: { published_on: string } | null, today: string): 
 /* ---------------- comparing two published versions ---------------- */
 
 type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string; odps?: { id: string; value: string }[] };
-type Snap = { system: Record<string, string>; scope: { summary: string }; requirements: SnapReq[] };
+type SnapCrypto = { name: string; algorithms: string; module: string; validation: string; cmvp_cert: string; cert_status: string };
+type Snap = { system: Record<string, string>; scope: { summary: string }; requirements: SnapReq[]; crypto?: SnapCrypto[] };
 export type SnapChange = { where: string; field: string; before: string; after: string };
 
 /** What changed from one published plan to another: system details, the scope summary, and each requirement's entry. */
@@ -86,6 +87,17 @@ export function diffSnapshots(a: Snap, b: Snap): SnapChange[] {
   const LABEL: Record<string, string> = { description: "Description", mission: "Mission and business functions", boundary: "Boundary", environment: "Operating environment", interconnections: "Interconnections", users: "Users", name: "Name", acronym: "Acronym", system_type: "System type" };
   for (const k of Object.keys(LABEL)) if ((a.system?.[k] ?? "") !== (b.system?.[k] ?? "")) out.push({ where: "System", field: LABEL[k], before: a.system?.[k] ?? "", after: b.system?.[k] ?? "" });
   if ((a.scope?.summary ?? "") !== (b.scope?.summary ?? "")) out.push({ where: "CMMC scope", field: "Asset categories", before: a.scope?.summary ?? "", after: b.scope?.summary ?? "" });
+  // Cryptography protecting CUI, compared by use when both versions list it.
+  if (a.crypto && b.crypto) {
+    const was = new Map(a.crypto.map((c) => [c.name, c])), now = new Map(b.crypto.map((c) => [c.name, c]));
+    const show = (c: SnapCrypto) => [c.module, c.validation, c.cmvp_cert && `CMVP ${c.cmvp_cert}`, c.cert_status].filter(Boolean).join(", ");
+    for (const [n, c] of now) {
+      const p = was.get(n);
+      if (!p) out.push({ where: "Cryptography protecting CUI", field: n, before: "", after: show(c) });
+      else if (show(p) !== show(c) || p.algorithms !== c.algorithms) out.push({ where: "Cryptography protecting CUI", field: n, before: [p.algorithms, show(p)].filter(Boolean).join("; "), after: [c.algorithms, show(c)].filter(Boolean).join("; ") });
+    }
+    for (const [n, p] of was) if (!now.has(n)) out.push({ where: "Cryptography protecting CUI", field: n, before: show(p), after: "" });
+  }
   const prev = new Map((a.requirements ?? []).map((r) => [r.id, r]));
   const F: [keyof SnapReq, string][] = [["status", "Status"], ["statement", "Implementation"], ["planned_date", "Planned completion"], ["responsible", "Responsible"], ["provided_by", "Provided by"], ["provider", "Service provider"]];
   for (const r of b.requirements ?? []) {

@@ -144,3 +144,17 @@ test("organization parameter values: identifiers, spreadsheet rows, and filling 
   const fill = odpFill(["A.03.01.01.ODP[01]", "A.03.01.01.ODP[02]", "A.03.01.01.ODP[03]"], new Map([["A.03.01.01.ODP[01]", { value: "30 days" }], ["A.03.01.01.ODP[02]", { value: " " }]]), new Map([["A.03.01.01.ODP[01]", { value: "35 days" }], ["A.03.01.01.ODP[02]", { value: "24 hours" }]]));
   assert.deepEqual(fill, [{ id: "A.03.01.01.ODP[02]", value: "24 hours" }], "only blanks are filled; the system's own values stay");
 });
+
+test("comparing published plans lists changes to the cryptography protecting CUI", async () => {
+  const { diffSnapshots } = await import("../src/lib/ssp171-core.ts");
+  const c = (o: Record<string, string>) => ({ name: "Portal TLS", algorithms: "TLS 1.3", module: "OpenSSL 3.0", validation: "FIPS 140-3", cmvp_cert: "4282", cert_status: "Active", ...o });
+  const base = { system: {}, scope: { summary: "" }, requirements: [] };
+  const a = { ...base, crypto: [c({}), c({ name: "Backups", module: "VendorBackup 7", validation: "Not validated", cmvp_cert: "", cert_status: "" })] };
+  const b = { ...base, crypto: [c({ cert_status: "Historical" }), c({ name: "Disk", module: "BitLocker", cmvp_cert: "4536" })] };
+  assert.deepEqual(diffSnapshots(a, b).map((x) => `${x.field} | ${x.before} -> ${x.after}`), [
+    "Portal TLS | TLS 1.3; OpenSSL 3.0, FIPS 140-3, CMVP 4282, Active -> TLS 1.3; OpenSSL 3.0, FIPS 140-3, CMVP 4282, Historical",
+    "Disk |  -> BitLocker, FIPS 140-3, CMVP 4536, Active",
+    "Backups | VendorBackup 7, Not validated -> ",
+  ]);
+  assert.deepEqual(diffSnapshots({ ...base }, b), [], "a version published before the section is not compared");
+});
