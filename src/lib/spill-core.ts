@@ -67,6 +67,8 @@ export const PLACES: Place[] = [
   { key: "fw_ssp_versions", label: "Published SP 800-171 plans", table: "fw_ssp_versions", select: "SELECT id, system_id, title, approved_by, snapshot FROM fw_ssp_versions",
     search: ["title", "approved_by", "snapshot"], redact: { title: REMOVED, approved_by: "", snapshot: "{}" },
     note: "A published version's content is replaced; its record and SHA-256 stay, and it shows as removed. Publish a corrected version.", link: (r) => sys(r, `/frameworks/ssp/print?v=${r.id}`) },
+  { key: "reciprocity", label: "Reciprocity records", table: "reciprocity", select: "SELECT id, system_id, organization, poc, basis, conditions, notes FROM reciprocity",
+    search: ["organization", "poc", "basis", "conditions", "notes"], redact: { organization: REMOVED, poc: "", basis: "", conditions: "", notes: "" }, link: (r) => sys(r, "/authorize#reciprocity") },
   { key: "ato_conditions", label: "Conditions of authorization", table: "ato_conditions", select: "SELECT id, system_id, text, evidence FROM ato_conditions",
     search: ["text", "evidence"], redact: { text: REMOVED, evidence: "" }, link: (r) => sys(r, "/authorize#conditions") },
   { key: "contracts", label: "Contracts", table: "contracts", select: "SELECT id, number, title, customer, notes FROM contracts",

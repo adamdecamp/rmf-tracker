@@ -1016,6 +1016,23 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
+CREATE TABLE IF NOT EXISTS reciprocity (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  organization TEXT NOT NULL,
+  poc TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Requested',    -- Requested | Accepted | Declined | Withdrawn
+  requested_on TEXT,
+  decided_on TEXT,
+  expires_on TEXT,
+  basis TEXT NOT NULL DEFAULT '',              -- what was shared: package documents and their versions
+  conditions TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Terms and conditions of an authorization, each tracked to a due date and closed with evidence (SP 800-37 Task R-4).
 CREATE TABLE IF NOT EXISTS ato_conditions (
   id INTEGER PRIMARY KEY,
@@ -1266,6 +1283,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("52", 52);
   // v53: conditions of authorization tracked one by one (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("53", 53);
+  // v54: reciprocity, the organizations that accept a system's authorization (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("54", 54);
 }
 
 export function db(): DatabaseSync {

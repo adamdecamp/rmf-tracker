@@ -44,6 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
+import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
 import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
@@ -3424,6 +3425,19 @@ export async function fwDefaultsAction(fd: FormData) {
     const a = await requireAdmin();
     saveFwDefaults(a, { official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact"), cage_codes: s(fd, "cage_codes") });
     return "Defaults saved.";
+  });
+}
+
+/* ---------- Reciprocity ---------- */
+
+export async function reciprocityAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, ["ISSM", "SO", "ISSO", "AO", "AODR"], "record reciprocity");
+    const id = n(fd, "reciprocity_id") || null;
+    saveReciprocity(u, sid, id, { organization: s(fd, "organization"), poc: s(fd, "poc"), status: s(fd, "status"), requested_on: s(fd, "requested_on"), decided_on: s(fd, "decided_on"),
+      expires_on: s(fd, "expires_on"), basis: s(fd, "basis"), conditions: s(fd, "conditions"), notes: s(fd, "notes") });
+    return id ? "Reciprocity updated." : "Organization recorded.";
   });
 }
 

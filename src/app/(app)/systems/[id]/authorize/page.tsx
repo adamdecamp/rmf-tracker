@@ -9,6 +9,8 @@ import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 import { PackageReadiness } from "@/components/PackageReadiness";
 import { AtoConditions } from "@/components/AtoConditions";
+import { ReciprocityCard } from "@/components/ReciprocityCard";
+import { reciprocityFor } from "@/lib/reciprocity";
 import { conditionsFor } from "@/lib/ato-conditions";
 
 export const metadata = { title: "Authorize" };
@@ -76,6 +78,7 @@ export default async function Authorize({ params, searchParams }: { params: Prom
           <AtoConditions sysId={sys.id} list={conditionsFor(sys.id)} back={back}
             people={all<{ id: number; display_name: string }>("SELECT DISTINCT u.id, u.display_name FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role <> 'VIEW' AND u.active = 1 ORDER BY u.display_name", sys.id)}
             canPlan={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} canAdd={can(["ISSM", "SO", "AO", "AODR"])} isAo={can(["AO", "AODR"])} canReopen={can(["ISSM", "AO", "AODR"])} />
+          <ReciprocityCard sysId={sys.id} list={reciprocityFor(sys.id)} atoExpiration={sys.ato_expiration} back={back} edit={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} />
           <div className="card tight">
             <h2>Decision history (R-5)</h2>
             <table><thead className="sr-only"><tr><th scope="col">Decision</th><th scope="col">Period and risk</th><th scope="col">Conditions and rationale</th></tr></thead><tbody>{hist.map((h) => (

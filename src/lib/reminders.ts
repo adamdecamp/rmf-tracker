@@ -19,6 +19,8 @@ import { fwReminderInput } from "./frameworks";
 import { fwReminders } from "./frameworks-core";
 import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
+import { reciprocityFor } from "./reciprocity";
+import { reciprocityReminders } from "./reciprocity-core";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
@@ -89,6 +91,7 @@ export function gatherReminders(day = today()): Reminder[] {
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
     out.push(...conditionReminders(s, conditionsFor(s.id), day));
+    out.push(...reciprocityReminders(s, reciprocityFor(s.id), day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
