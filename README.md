@@ -704,6 +704,7 @@ Answers that apply only to remote sessions or off-site work are cleared when the
 - The log exports as CSV, is in the authorization package ZIP, and search and spillage cleanup cover it.
 - The digests remind the ISSO and ISSM about records still needing attention a week after the work.
 - The ConMon report counts records needing attention ("watch") and nonlocal sessions in the last 90 days without multifactor authentication ("act now").
+- The system overview lists records needing attention among its next actions.
 
 ## IA products and NIAP evaluation (SA-4(7))
 

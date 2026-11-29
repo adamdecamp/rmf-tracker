@@ -27,6 +27,7 @@ import { cryptoItems, cryptoPosture } from "@/lib/crypto";
 import { appointmentPicture } from "@/lib/appointments";
 import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
+import { maintenancePicture } from "@/lib/maintenance";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -81,6 +82,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (cp.pqOverdue) next.push([`${base}/crypto`, `${cp.pqOverdue} post-quantum migration(s) are past their planned date.`]); }
   { const apc = appointmentPicture(sys.id).check;
     if (apc.ended.length) next.push([`${base}/prepare#roles`, `Appointment ended: ${apc.ended.slice(0, 3).join(", ")}${apc.ended.length > 3 ? ` and ${apc.ended.length - 3} more` : ""} (P-1).`]); }
+  { const mt = maintenancePicture(sys.id).summary; if (mt.attention) next.push([`${base}/inventory/maintenance`, `${mt.attention} maintenance record${mt.attention === 1 ? " needs" : "s need"} attention${mt.noMfa ? `, including ${mt.noMfa} nonlocal session${mt.noMfa === 1 ? "" : "s"} without multifactor authentication` : ""} (MA-2, MA-4, MA-5).`]); }
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
   if (inv.unmanaged) next.push([`${base}/inventory`, `${inv.unmanaged} scanned host(s) are not in the inventory (CM-8).`]);
   if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
