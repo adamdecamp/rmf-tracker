@@ -724,6 +724,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/poam[?status=open]` | read | POA&M items with milestones |
 | `GET /api/v1/systems/{id}/controls` | read | Selected controls with implementation and assessment status |
 | `GET /api/v1/frameworks[?unit=]` | read | Every framework each system must meet (SP 800-171, CMMC), with its standing, dates, affirmation, plan and scoping state |
+| `GET /api/v1/contracts` | read | Contracts with the CMMC status each requires, eligibility from the linked systems, and each subcontractor's standing against the flow-down of 32 CFR 170.23 |
 | `GET /api/v1/systems/{id}/frameworks` | read | A system's required frameworks, 800-171 / CMMC assessments, published system security plans and CMMC scope |
 | `GET /api/v1/systems/{id}/frameworks/{aid}` | read | One assessment with every requirement's result, objectives, notes and POA&M item |
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
