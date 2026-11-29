@@ -2,6 +2,9 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { BRANCHES } from "@/lib/emass-core";
+import { fwAssessments } from "@/lib/frameworks";
+import { sspVersions } from "@/lib/ssp171";
+import { target as fwTarget } from "@/lib/frameworks-core";
 
 export const metadata = { title: "Reports & export" };
 
@@ -18,6 +21,13 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Security Assessment Report", `${b}/sar`, "Printable SAR for the latest (or a chosen) assessment with findings."],
     ["Authorization decision document", `${b}/authorization`, "Memorandum for the AO's decision (R-4): decision, termination date, conditions, residual risk, the package review and the risk as it stood on the decision date."],
     ["Plan of Action & Milestones", `${b}/poam`, "Printable POA&M with milestones."],
+    ...(["r2", "r3"] as const).filter((rev) => sspVersions(sys.id, rev).length || rev === "r2").map((rev): [string, string, string] => {
+      const v = sspVersions(sys.id, rev)[0];
+      return [`System security plan, NIST SP 800-171 Rev ${rev === "r2" ? 2 : 3}`, v ? `/systems/${sys.id}/frameworks/ssp/print?v=${v.id}` : `/systems/${sys.id}/frameworks/ssp/print?rev=${rev}`,
+        v ? `Published version ${v.version} (${v.published_on}), with its SHA-256. Other versions and the draft are on the Frameworks tab.` : "The current draft; no version is published yet. Write and publish it on the Frameworks tab."];
+    }),
+    ...fwAssessments(sys.id).slice(0, 6).map((a): [string, string, string] => [`${fwTarget(a.target)?.label ?? "800-171 / CMMC"} assessment report: ${a.name}`, `/systems/${sys.id}/frameworks/${a.id}/report`,
+      `${a.status}${a.assessed_on ? ` ${a.assessed_on}` : ""}. Result, score, deductions, affirmations and every requirement.`]),
   ];
   const data: [string, string, string][] = [
     ["OSCAL System Security Plan (JSON)", `${api}/oscal/ssp`, "OSCAL 1.1 system-security-plan with implemented requirements and parameter values."],
@@ -32,6 +42,10 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Interconnections (CSV)", `${api}/export/interconnections.csv`, "Interconnection register: partner, authorization, method, data, ISA/MOU type, signed, expiry and review dates, and agreement status."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
+    ...fwAssessments(sys.id).slice(0, 6).flatMap((a): [string, string, string][] => [
+      [`${a.name}: results (CSV)`, `${api}/frameworks/${a.id}/results.csv`, "Summary for SPRS or the CMMC instance of eMASS, and every requirement's result, points, POA&M and evidence."],
+      [`${a.name}: artifact hashes (CSV)`, `${api}/frameworks/${a.id}/artifacts.csv`, "Evidence artifacts with their SHA-256 hash values and the hashing algorithm (32 CFR 170.17(a)(1)(i)(J))."],
+    ]),
   ];
   return (
     <>
