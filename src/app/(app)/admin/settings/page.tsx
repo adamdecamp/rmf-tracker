@@ -20,6 +20,7 @@ import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
+import { ReadinessSettings } from "@/components/ReadinessSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -55,6 +56,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <BannerSettings back={back} />
       <SodSettings back={back} />
       <RobSettings back={back} />
+      <ReadinessSettings back={back} />
       <IncidentSettings back={back} />
       <ProhibitedSettings back={back} />
 

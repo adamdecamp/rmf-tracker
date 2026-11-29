@@ -7,6 +7,7 @@ import { recordDecision } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+import { PackageReadiness } from "@/components/PackageReadiness";
 
 export const metadata = { title: "Authorize" };
 
@@ -38,6 +39,7 @@ export default async function Authorize({ params, searchParams }: { params: Prom
         <Kpi l="Residual findings" v={st.ots} h={`${st.poamOpen} open POA&M · ${st.poamHigh} high`} />
         <Kpi l="Assessed satisfied" v={`${st.assessPct}%`} h={`${st.notAssessed} not assessed`} />
       </div>
+      <PackageReadiness systemId={sys.id} />
       <div className="grid g2">
         <div>
           <div className="card">

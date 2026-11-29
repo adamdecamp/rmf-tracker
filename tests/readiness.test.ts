@@ -1,0 +1,47 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checks, summary, type Facts } from "../src/lib/readiness-core.ts";
+
+const ready: Facts = {
+  registered: true, categorizationApproved: true, controls: 180, statementsMissing: [], notImplemented: 0, sspApproved: true, conmonStrategy: true,
+  sapApproved: true, assessmentsComplete: 1, notAssessed: 0, otsWithoutPoam: [], poamNoDate: 0, poamNoMilestones: 0, poamLate: 0, risks: 4,
+  privacy: { started: true, required: false, piaApproved: false }, interconnections: { active: 0, withoutAgreement: 0 },
+  contingencyGaps: 0, components: 12, unsupported: 0, scanHosts: 12, staleHosts: 0, stigChecklists: 8, registrationConflicts: 0, reviewsOverdue: 0, dod: false, csspCurrent: false,
+};
+const by = (f: Facts) => new Map(checks(f).map((c) => [c.id, c]));
+
+test("a complete package is ready", () => {
+  const s = summary(checks(ready));
+  assert.equal(s.ready, true);
+  assert.equal(s.failing.length, 0);
+  assert.equal(s.warnings.length, 0);
+  assert.equal(s.requiredPass, s.required);
+  assert.equal(by(ready).get("pia")!.status, "na");
+  assert.equal(by(ready).get("cssp")!.status, "na");
+  assert.equal(by(ready).get("agreements")!.status, "na");
+});
+
+test("required gaps fail and block", () => {
+  const f = { ...ready, sspApproved: false, statementsMissing: ["AC-2", "AC-3"], otsWithoutPoam: ["SI-2"], privacy: { started: true, required: true, piaApproved: false }, assessmentsComplete: 0 };
+  const c = by(f);
+  assert.equal(c.get("ssp")!.status, "fail");
+  assert.match(c.get("statements")!.detail, /2 control\(s\).*AC-2, AC-3/);
+  assert.match(c.get("poam-coverage")!.detail, /SI-2/);
+  assert.equal(c.get("pia")!.status, "fail");
+  assert.match(c.get("assessed")!.detail, /No assessment is marked complete/);
+  const s = summary(checks(f));
+  assert.equal(s.ready, false);
+  assert.deepEqual(s.failing.map((x) => x.id).sort(), ["assessed", "pia", "poam-coverage", "ssp", "statements"]);
+});
+
+test("recommended gaps only warn", () => {
+  const f = { ...ready, poamNoMilestones: 3, staleHosts: 2, stigChecklists: 0, dod: true, csspCurrent: false, interconnections: { active: 2, withoutAgreement: 1 }, notImplemented: 5 };
+  const s = summary(checks(f));
+  assert.equal(s.ready, true);
+  assert.deepEqual(s.warnings.map((x) => x.id).sort(), ["agreements", "cssp", "implemented", "poam-milestones", "scans", "stigs"]);
+});
+
+test("long lists are shortened", () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `AC-${i + 1}`);
+  assert.match(by({ ...ready, statementsMissing: ids }).get("statements")!.detail, /AC-8 and 4 more/);
+});

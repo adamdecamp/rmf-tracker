@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
 import { importRoster } from "@/lib/roster";
 import { importWorkbook as importAssessmentWb } from "@/lib/assess-workbook";
 import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
@@ -439,6 +440,10 @@ export async function submitWorkflow(fd: FormData) {
     const sys = getSystem(id)!;
     if (kind === "categorization" && !(sys.conf && sys.integ && sys.avail)) throw new Error("Set confidentiality, integrity and availability impact first.");
     if (kind === "ssp" && !get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", id)) throw new Error("Select a control baseline first.");
+    if (kind === "authorization" && readinessGateOn()) {
+      const r = packageReadiness(id);
+      if (!r.ready) throw new Error(`The package isn't ready: ${r.failing.map((c) => `${c.title} (${c.task})`).join("; ")}. See Package readiness on this page.`);
+    }
     const wid = tx(() => {
       const r = run("INSERT INTO workflows(system_id, kind, submitted_by, ref_id) VALUES (?,?,?,?)", id, kind, u.id, fd.has("ref_id") ? n(fd, "ref_id") : null);
       const wid = Number(r.lastInsertRowid);
@@ -2880,4 +2885,10 @@ export async function importRosterAction(fd: FormData) {
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/^(user ?name|login|account)$/i));
     return importRoster(a, rows, !!fd.get("check_only"));
   });
+}
+
+/* ---------- Authorization package readiness ---------- */
+
+export async function readinessGateAction(fd: FormData) {
+  await handle(fd, async () => { const a = await requireAdmin(); setReadinessGate(a, !!fd.get("readiness_gate")); return "Saved."; });
 }

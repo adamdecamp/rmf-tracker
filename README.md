@@ -456,6 +456,28 @@ Once the AO records a decision, **Reports → Authorization decision document** 
 - **Signature and integrity:** the AO's signature block, the classification banner at the top and bottom of the printed page, and a SHA-256 fingerprint of the decision record. Any change to the decision, dates, conditions or rationale changes the fingerprint, so a printed copy can be checked against the record.
 - **Earlier decisions** for the same system can be opened from the same page.
 
+## Authorization package readiness
+
+The **Authorize** step opens with a readiness check of everything the package to the AO should contain, each with its RMF task and a link to where it's fixed.
+
+**Required:**
+- the system is registered;
+- the categorization, SSP and assessment plan are approved;
+- controls are selected, and a ConMon strategy is documented;
+- every control the system implements has an implementation statement (inherited and not-applicable controls are exempt);
+- an assessment is complete and every control has a result;
+- every Other Than Satisfied control has a POA&M item, and every open item has a scheduled completion date;
+- the risk register has entries, and the PTA is done, with the PIA approved when the PTA requires one.
+
+**Recommended:**
+- no control is still planned, partially implemented or not implemented;
+- POA&M items have milestones and are on schedule;
+- active interconnections have current agreements, and the contingency plan has no gaps;
+- the inventory is recorded with nothing unsupported, scans are current, and STIG checklists are imported;
+- the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue.
+
+An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.
+
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.

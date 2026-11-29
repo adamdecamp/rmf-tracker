@@ -1,0 +1,57 @@
+import "server-only";
+import { all, get, getSetting, setSetting } from "./db";
+import { audit, type User } from "./auth";
+import { getSystem, systemControls, systemStats, effImpl, effAssess } from "./systems";
+import { privacyPicture } from "./privacy";
+import { interconnectPicture } from "./interconnect";
+import { gaps as contingencyGaps } from "./contingency";
+import { inventoryPicture } from "./inventory";
+import { scanSummary } from "./scan";
+import { stigSummary } from "./stig";
+import { registrationPicture, isDod } from "./registration";
+import { reviewSummary } from "./reviews";
+import { checks, summary, type Facts } from "./readiness-core";
+export * from "./readiness-core";
+
+const approved = (systemId: number, kind: string) => !!get("SELECT 1 AS x FROM workflows WHERE system_id = ? AND kind = ? AND status = 'Approved'", systemId, kind);
+
+export function facts(systemId: number): Facts {
+  const s = getSystem(systemId)!;
+  const rows = systemControls(systemId).filter((r) => r.included);
+  const st = systemStats(systemId);
+  const withPoam = new Set(all<{ control_id: string }>("SELECT DISTINCT control_id FROM poam_items WHERE system_id = ? AND control_id IS NOT NULL", systemId).map((r) => r.control_id));
+  const poam = get<{ nodate: number; noms: number }>(`SELECT SUM(scheduled_completion IS NULL) AS nodate,
+    SUM(NOT EXISTS (SELECT 1 FROM poam_milestones m WHERE m.poam_id = p.id)) AS noms FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing')`, systemId)!;
+  const pv = privacyPicture(systemId), ic = interconnectPicture(systemId).summary, inv = inventoryPicture(systemId).summary, sc = scanSummary(systemId);
+  const reg = registrationPicture(systemId);
+  return {
+    registered: !!s.registered_at, categorizationApproved: s.categorization_status === "approved", controls: rows.length,
+    statementsMissing: rows.filter((r) => r.control_type !== "Common" && !r.impl_statement.trim() && effImpl(r) !== "Not Applicable").map((r) => r.label),
+    notImplemented: rows.filter((r) => ["Planned", "Partially Implemented", "Not Implemented"].includes(effImpl(r))).length,
+    sspApproved: approved(systemId, "ssp"), conmonStrategy: !!s.conmon_strategy.trim(), sapApproved: approved(systemId, "sap"),
+    assessmentsComplete: get<{ n: number }>("SELECT COUNT(*) AS n FROM assessments WHERE system_id = ? AND status = 'Complete'", systemId)!.n,
+    notAssessed: st.notAssessed,
+    otsWithoutPoam: rows.filter((r) => effAssess(r) === "Other Than Satisfied" && !withPoam.has(r.control_id)).map((r) => r.label),
+    poamNoDate: poam.nodate ?? 0, poamNoMilestones: poam.noms ?? 0, poamLate: st.poamLate,
+    risks: get<{ n: number }>("SELECT COUNT(*) AS n FROM risk_assessments WHERE system_id = ?", systemId)!.n,
+    privacy: { started: pv.summary.started, required: pv.det.required, piaApproved: pv.summary.status === "Approved" },
+    interconnections: { active: ic.active, withoutAgreement: ic.noAgreement + ic.expired },
+    contingencyGaps: contingencyGaps(systemId).length, components: inv.hw + inv.sw + inv.other, unsupported: inv.unsupported,
+    scanHosts: sc.hosts, staleHosts: sc.stale, stigChecklists: stigSummary(systemId).checklists,
+    registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
+    dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
+  };
+}
+
+export function readiness(systemId: number) {
+  const cs = checks(facts(systemId));
+  return { checks: cs, ...summary(cs) };
+}
+
+/** When on, the authorization package can't be submitted while a required check fails. */
+export const readinessGateOn = () => getSetting("readiness_gate") === "1";
+export function setReadinessGate(u: User, on: boolean) {
+  if (!u.is_admin) throw new Error("Only an administrator can change this.");
+  setSetting("readiness_gate", on ? "1" : "0");
+  audit(u, on ? "Required package readiness before submission" : "Stopped requiring package readiness before submission");
+}

@@ -1,0 +1,58 @@
+// Authorization package readiness (R-1): what the AO's package still lacks, checked against the RMF tasks. Pure.
+
+export type Facts = {
+  registered: boolean; categorizationApproved: boolean; controls: number;
+  statementsMissing: string[]; notImplemented: number; sspApproved: boolean; conmonStrategy: boolean;
+  sapApproved: boolean; assessmentsComplete: number; notAssessed: number; otsWithoutPoam: string[];
+  poamNoDate: number; poamNoMilestones: number; poamLate: number; risks: number;
+  privacy: { started: boolean; required: boolean | null; piaApproved: boolean };
+  interconnections: { active: number; withoutAgreement: number };
+  contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
+  registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
+};
+
+export type Status = "pass" | "fail" | "warn" | "na";
+export type Check = { id: string; task: string; title: string; required: boolean; status: Status; detail: string; path: string };
+
+const list = (xs: string[], n = 8) => `${xs.slice(0, n).join(", ")}${xs.length > n ? ` and ${xs.length - n} more` : ""}`;
+
+export function checks(f: Facts): Check[] {
+  const out: Check[] = [];
+  const add = (id: string, task: string, title: string, required: boolean, ok: boolean | null, okText: string, badText: string, path: string) =>
+    out.push({ id, task, title, required, status: ok === null ? "na" : ok ? "pass" : required ? "fail" : "warn", detail: ok === null ? okText : ok ? okText : badText, path });
+
+  add("registered", "P-18", "System registered", true, f.registered, "Registered.", "Register the system on the Prepare step.", "prepare");
+  add("categorized", "C-3", "Categorization approved", true, f.categorizationApproved, "Approved by the AO.", "Route the categorization for ISSM and AO approval.", "categorize");
+  add("controls", "S-2", "Controls selected", true, f.controls > 0, `${f.controls} controls selected.`, "Select a control baseline.", "select");
+  add("conmon", "S-5", "Continuous monitoring strategy", true, f.conmonStrategy, "Documented.", "Document the system's ConMon strategy on the Select step.", "select");
+  add("statements", "S-4, I-1", "Implementation statements", true, f.controls > 0 && !f.statementsMissing.length, "Every control the system implements has a statement.",
+    `${f.statementsMissing.length} control(s) have no implementation statement: ${list(f.statementsMissing)}.`, "controls");
+  add("ssp", "S-6", "Security and privacy plan approved", true, f.sspApproved, "Approved.", "Route the SSP for ISSM and AO approval.", "select");
+  add("implemented", "I-2", "Controls implemented", false, f.controls > 0 && f.notImplemented === 0, "No control is planned or not implemented.", `${f.notImplemented} control(s) are planned, partially or not implemented; each needs a POA&M item or a risk decision.`, "implement");
+  add("sap", "A-2", "Assessment plan approved", true, f.sapApproved, "Approved.", "Route the security assessment plan for approval.", "assess");
+  add("assessed", "A-3, A-4", "Assessment complete", true, f.assessmentsComplete > 0 && f.notAssessed === 0, "Every control has an assessment result.",
+    f.assessmentsComplete ? `${f.notAssessed} control(s) have no assessment result.` : "No assessment is marked complete; complete it so the results roll up and the SAR is final.", "assess");
+  add("poam-coverage", "A-6, R-3", "Findings on the POA&M", true, !f.otsWithoutPoam.length, "Every Other Than Satisfied control has a POA&M item.",
+    `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
+  add("poam-dates", "R-3", "POA&M completion dates", true, !f.poamNoDate, "Every open item has a scheduled completion date.", `${f.poamNoDate} open POA&M item(s) have no scheduled completion date.`, "poam");
+  add("poam-milestones", "R-3", "POA&M milestones", false, !f.poamNoMilestones, "Every open item has milestones.", `${f.poamNoMilestones} open POA&M item(s) have no milestones.`, "poam");
+  add("poam-late", "R-3", "POA&M items on schedule", false, !f.poamLate, "No open item is past its scheduled completion.", `${f.poamLate} open POA&M item(s) are past their scheduled completion.`, "poam");
+  add("risk", "P-14, R-2", "Risk assessment", true, f.risks > 0, `${f.risks} risk(s) recorded.`, "Record the system's risks in the risk register.", "risks");
+  const pv = f.privacy;
+  add("pta", "P-10, RA-8", "Privacy threshold analysis", true, pv.started && pv.required !== null, pv.required ? "Completed; a PIA is required." : "Completed; no PIA is required.", "Complete the PTA on the Privacy tab.", "privacy");
+  add("pia", "RA-8", "Privacy impact assessment approved", true, pv.required === true ? pv.piaApproved : null, pv.required === true ? "Approved by the privacy officer." : "Not required by the PTA.", "The PTA requires a PIA; get it approved by the privacy officer.", "privacy");
+  add("agreements", "CA-3", "Interconnection agreements", false, f.interconnections.active ? !f.interconnections.withoutAgreement : null, f.interconnections.active ? "Every active connection has a current agreement." : "No active interconnections.", `${f.interconnections.withoutAgreement} active connection(s) lack a signed, current agreement.`, "interconnections");
+  add("contingency", "CP-2, CP-4", "Contingency plan and test", false, !f.contingencyGaps, "No gaps in the contingency plan or its testing.", `${f.contingencyGaps} contingency planning gap(s) on the Contingency tab.`, "contingency");
+  add("inventory", "CM-8", "Component inventory", false, f.components > 0 && !f.unsupported, `${f.components} component(s), none unsupported.`, f.components ? `${f.unsupported} component(s) are past vendor end of support.` : "No hardware or software inventory recorded.", "inventory");
+  add("scans", "RA-5", "Current vulnerability scans", false, f.scanHosts > 0 && !f.staleHosts, `${f.scanHosts} host(s) scanned within 30 days.`, f.scanHosts ? `${f.staleHosts} host(s) not scanned in 30 days.` : "No vulnerability scans imported.", "scans");
+  add("stigs", "CM-6", "STIG checklists", false, f.stigChecklists > 0, `${f.stigChecklists} checklist(s) imported.`, "No STIG checklists imported.", "stigs");
+  add("registration", "P-18", "Registration profile consistent", false, !f.registrationConflicts, "No conflicts in the registration profile.", `${f.registrationConflicts} conflict(s) in the registration profile.`, "prepare#registration");
+  add("cssp", "DoDI 8530.01", "CSSP alignment current", false, f.dod ? f.csspCurrent : null, f.dod ? "Aligned under a current agreement." : "Not a DoD system.", "Record a current CSSP agreement in the registration profile.", "prepare#registration");
+  add("reviews", "CA-7", "Recurring reviews current", false, !f.reviewsOverdue, "No recurring test or review is overdue.", `${f.reviewsOverdue} recurring test(s) or review(s) overdue.`, "reviews");
+  return out;
+}
+
+export function summary(cs: Check[]) {
+  const req = cs.filter((c) => c.required && c.status !== "na");
+  return { required: req.length, requiredPass: req.filter((c) => c.status === "pass").length, failing: cs.filter((c) => c.status === "fail"), warnings: cs.filter((c) => c.status === "warn"), ready: !cs.some((c) => c.status === "fail") };
+}
