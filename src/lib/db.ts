@@ -1206,6 +1206,7 @@ CREATE TABLE IF NOT EXISTS personnel_security (
   cv_enrolled INTEGER NOT NULL DEFAULT 0,      -- enrolled in continuous vetting
   nda_signed_on TEXT,                          -- SF 312, Classified Information Nondisclosure Agreement
   debriefed_on TEXT,                           -- security debriefing when access ended (PS-4)
+  interim INTEGER NOT NULL DEFAULT 0,          -- the eligibility is an interim determination
   verified_on TEXT, verified_in TEXT NOT NULL DEFAULT '',   -- last checked against the system of record (for example DISS)
   notes TEXT NOT NULL DEFAULT '',
   updated_by INTEGER,
@@ -1593,6 +1594,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("73", 73);
   // v74: facilities and their approval for classified processing (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("74", 74);
+  // v75: interim eligibility on a personnel security record
+  add("personnel_security", { interim: "INTEGER NOT NULL DEFAULT 0" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("75", 75);
 }
 
 export function db(): DatabaseSync {

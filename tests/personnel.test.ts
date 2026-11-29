@@ -74,3 +74,10 @@ test("administrators get counts, never names or dates, in the reminder digest", 
 test("the singular reminder reads correctly", () => {
   assert.equal(personnelReminders({ notCleared: 1, investigationsDue: 0, leavers: 0 })[0].title, "1 account holds a role on a classified system without the eligibility or SF 312 it needs (PS-3, PS-6).");
 });
+
+test("interim eligibility counts toward the level and is flagged", () => {
+  const k = checkPerson(p({ interim: 1 }), "Secret", today);
+  assert.equal(k.problems.length, 0);
+  assert.match(k.warnings.join(), /Interim Secret eligibility: access rests on it until the final determination/);
+  assert.equal(checkPerson(p({ interim: 1, eligibility: "None" }), "CUI", today).tone, "ok", "interim with no eligibility says nothing");
+});

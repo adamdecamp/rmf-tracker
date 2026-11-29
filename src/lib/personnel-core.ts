@@ -22,6 +22,7 @@ export type PersonRecord = {
   cv_enrolled: number;            // enrolled in continuous vetting
   nda_signed_on: string | null;   // SF 312, Classified Information Nondisclosure Agreement
   debriefed_on?: string | null;   // security debriefing when access ended (PS-4)
+  interim?: number;               // the eligibility is an interim determination, pending final adjudication
   verified_on: string | null;     // last checked against the system of record (for example DISS)
   verified_in: string;
   notes: string;
@@ -64,6 +65,8 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
     }
     const due = investigationDue(p);
     if (due && due <= today) out.warnings.push(`${p.investigation} investigation from ${p.investigated_on} was due for reinvestigation on ${due}, and the person is not enrolled in continuous vetting.`);
+    if (p.interim && p.eligibility && p.eligibility !== "None")
+      out.warnings.push(`Interim ${p.eligibility} eligibility: access rests on it until the final determination; record that when it comes.`);
     if (p.eligibility === "Top Secret" && p.investigation && !["Tier 5", "Other"].includes(p.investigation))
       out.warnings.push(`Top Secret eligibility rests on a Tier 5 investigation; the record shows ${p.investigation}.`);
     if ((p.eligibility === "Secret" || p.eligibility === "Confidential") && (p.investigation === "Tier 1" || p.investigation === "Tier 2"))
@@ -108,15 +111,15 @@ export function personnelReminders(n: { notCleared: number; investigationsDue: n
 
 /* ---------- spreadsheet export and import ---------- */
 
-export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes"];
+export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes", "Interim"];
 
 export function personCsvRow(u: { username: string; display_name: string; email: string | null }, r: Partial<PersonRecord> | undefined): string[] {
   return [u.username, u.display_name, u.email ?? "", r?.eligibility ?? "", r?.investigation ?? "", r?.investigated_on ?? "", r ? (r.cv_enrolled ? "Yes" : "No") : "",
-    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? ""];
+    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? "", r ? (r.interim ? "Yes" : "No") : ""];
 }
 
 /** The record fields an import can set, by the column that sets them. */
-type Field = "eligibility" | "investigation" | "investigated_on" | "cv_enrolled" | "nda_signed_on" | "debriefed_on" | "verified_on" | "verified_in" | "notes";
+type Field = "eligibility" | "investigation" | "investigated_on" | "cv_enrolled" | "nda_signed_on" | "debriefed_on" | "verified_on" | "verified_in" | "notes" | "interim";
 const COLUMNS: [Field, RegExp][] = [
   ["eligibility", /^(eligibility|clearance( level)?)$/i],
   ["investigation", /^(investigation( type| tier)?|tier)$/i],
@@ -127,13 +130,17 @@ const COLUMNS: [Field, RegExp][] = [
   ["verified_on", /^((last )?verified( on)?)$/i],
   ["verified_in", /^(verified in|source|system of record)$/i],
   ["notes", /^notes?$/i],
+  ["interim", /^(interim( eligibility)?)$/i],
 ];
 const DATE_FIELDS: Field[] = ["investigated_on", "nda_signed_on", "debriefed_on", "verified_on"];
 
-/** Eligibility from a spreadsheet's words: the listed values, plus TS and TS/SCI (SCI is an access, the eligibility is Top Secret). */
+/**
+ * Eligibility from a spreadsheet's words: the listed values, plus TS and TS/SCI (SCI is an access, the eligibility is
+ * Top Secret). "Interim Secret" and the like read as the level; interimOf says whether the cell said interim.
+ */
 export function eligibilityOf(v: string): string | null {
-  const s = v.trim();
-  if (!s) return "";
+  const s = v.trim().replace(/^interim\s+/i, "");
+  if (!s) return v.trim() ? null : "";
   if (/^ts(\/sci)?$|^top secret\/sci$/i.test(s)) return "Top Secret";
   return oneOf(ELIGIBILITY, s) || null;
 }
@@ -145,6 +152,7 @@ export function investigationOf(v: string): string | null {
   if (m) return `Tier ${m[1]}`;
   return oneOf(INVESTIGATIONS, s) || null;
 }
+export const interimOf = (v: string) => /^interim\s+/i.test(v.trim());
 const yesNo = (v: string): number | null => (/^(yes|y|true|1|enrolled|x)$/i.test(v.trim()) ? 1 : /^(no|n|false|0|not enrolled|)$/i.test(v.trim()) ? 0 : null);
 
 export type PersonImport = { user_id: number; username: string; fields: Partial<Record<Field, string | number | null>> };
@@ -162,6 +170,8 @@ export function parsePersonnel(rows: string[][], users: { id: number; username: 
   const ui = head.findIndex((c) => /^(user ?name|login|account)$/i.test(c)), ei = head.findIndex((c) => /^e-?mail$/i.test(c));
   const cols = COLUMNS.map(([f, re]) => [f, head.findIndex((c) => re.test(c))] as const).filter(([, i]) => i >= 0);
   if (!cols.length) return { entries, errors: ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."] };
+  // An Interim column decides interim; without one, the eligibility cell does ("Interim Secret").
+  const hasInterimCol = cols.some(([f]) => f === "interim");
   const byName = new Map(users.map((u) => [u.username.toLowerCase(), u])), byEmail = new Map(users.filter((u) => u.email).map((u) => [u.email!.toLowerCase(), u]));
   const seen = new Set<number>();
   rows.slice(hi + 1).forEach((r, k) => {
@@ -175,7 +185,12 @@ export function parsePersonnel(rows: string[][], users: { id: number; username: 
     const fields: PersonImport["fields"] = {};
     for (const [f, i] of cols) {
       const v = cell(i);
-      if (f === "eligibility") { const x = eligibilityOf(v); if (x === null) errors.push(`Row ${line}: eligibility "${v}" is not one of ${ELIGIBILITY.join(", ")}.`); else fields.eligibility = x; }
+      if (f === "eligibility") {
+        const x = eligibilityOf(v);
+        if (x === null) errors.push(`Row ${line}: eligibility "${v}" is not one of ${ELIGIBILITY.join(", ")}, or one of them marked Interim.`);
+        else { fields.eligibility = x; if (!hasInterimCol) fields.interim = interimOf(v) ? 1 : 0; }
+      }
+      else if (f === "interim") { const x = yesNo(v); if (x === null) errors.push(`Row ${line}: interim "${v}" is not yes or no.`); else fields.interim = x; }
       else if (f === "investigation") { const x = investigationOf(v); if (x === null) errors.push(`Row ${line}: investigation "${v}" is not Tier 1 to Tier 5 or Other.`); else fields.investigation = x; }
       else if (f === "cv_enrolled") { const x = yesNo(v); if (x === null) errors.push(`Row ${line}: continuous vetting "${v}" is not yes or no.`); else fields.cv_enrolled = x; }
       else if (DATE_FIELDS.includes(f)) {

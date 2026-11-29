@@ -4036,6 +4036,7 @@ export async function savePersonnel(fd: FormData) {
       investigation: pick(INVESTIGATIONS, "investigation", "Investigation"),
       investigated_on: date("investigated_on", "Investigation date"),
       cv_enrolled: fd.get("cv_enrolled") ? 1 : 0,
+      interim: fd.get("interim") ? 1 : 0,
       nda_signed_on: date("nda_signed_on", "SF 312 date"),
       debriefed_on: date("debriefed_on", "Debriefing date"),
       verified_on: date("verified_on", "Verified on"),
@@ -4047,7 +4048,7 @@ export async function savePersonnel(fd: FormData) {
       ON CONFLICT(user_id) DO UPDATE SET ${cols.map((k) => `${k} = excluded.${k}`).join(", ")}, updated_by = excluded.updated_by, updated_at = datetime('now')`,
       uid, ...cols.map((k) => r[k]), a.id);
     // The audit entry names what changed in outline only; dates and notes stay out of the log.
-    audit(a, "Updated personnel security record", { entity: "user", id: who.username, details: { eligibility: r.eligibility, investigation: r.investigation, cv: !!r.cv_enrolled, sf312: !!r.nda_signed_on } });
+    audit(a, "Updated personnel security record", { entity: "user", id: who.username, details: { eligibility: r.eligibility, interim: !!r.interim, investigation: r.investigation, cv: !!r.cv_enrolled, sf312: !!r.nda_signed_on } });
     return withParam("/admin/personnel", "ok", `Record saved for ${who.username}.`);
   });
 }

@@ -258,18 +258,19 @@ Many DoD Components require some roles to be appointed in writing, for example t
 
 Administrators keep one record per account under **Administration > Personnel security**. A record holds:
 
-- eligibility (None, Confidential, Secret or Top Secret);
+- eligibility (None, Confidential, Secret or Top Secret), and whether it is an interim determination;
 - the investigation tier and when it closed;
 - enrollment in continuous vetting;
 - when the SF 312 (Classified Information Nondisclosure Agreement) was signed;
 - when and where the record was last verified, for example in DISS.
 
-The app doesn't connect to DISS or any other system of record; copy the values in. Records can also be imported from a CSV or Excel sheet, such as a security office roster, matched by username or email. TS/SCI reads as Top Secret eligibility, and T3 or T5R as the tier. Only the columns present are changed, a blank cell clears that value (a row left blank for an account with no record is skipped), and any problem stops the whole import; "Check only" shows what would change. The export writes every account in the same columns, with the classification banner above the header. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
+The app doesn't connect to DISS or any other system of record; copy the values in. Records can also be imported from a CSV or Excel sheet, such as a security office roster, matched by username or email. TS/SCI reads as Top Secret eligibility, "Interim Secret" as Secret marked interim (or use an Interim column), and T3 or T5R as the tier. Only the columns present are changed, a blank cell clears that value (a row left blank for an account with no record is skipped), and any problem stops the whole import; "Check only" shows what would change. The export writes every account in the same columns, with the classification banner above the header. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
 
 Each account is checked against the classification in the registration profile of every system it holds a role on, directly or through its organization unit:
 
 - On a Confidential, Secret or Top Secret system, a person needs eligibility at that level or higher and a signed SF 312. Missing either marks the person "Not cleared".
 - A Tier 3 investigation more than 10 years old, or a Tier 5 more than 5 years old, is flagged when the person isn't enrolled in continuous vetting.
+- Interim eligibility counts toward the system's level and is flagged, to record the final determination when it comes.
 - Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
 
 On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.

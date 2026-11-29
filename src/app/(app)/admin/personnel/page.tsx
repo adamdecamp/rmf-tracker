@@ -39,7 +39,10 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
           <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
           <p className="small mut" style={{ marginTop: 0 }}>Copy the values from the system of record (for example DISS); this app doesn&apos;t connect to it. {editing && !("highest" in editing) ? "The account is disabled." : editingHighest ? `Holds a role on a ${editingHighest} system.` : "Holds no role on a classified system."}</p>
           <div className="grid g3" style={{ gap: 10 }}>
-            <Field label="Eligibility"><KeyedSelect name="eligibility" defaultValue={rec?.eligibility ?? ""}><option value="">Not recorded</option>{opts(ELIGIBILITY)}</KeyedSelect></Field>
+            <div>
+              <Field label="Eligibility"><KeyedSelect name="eligibility" defaultValue={rec?.eligibility ?? ""}><option value="">Not recorded</option>{opts(ELIGIBILITY)}</KeyedSelect></Field>
+              <label className="chk"><input type="checkbox" name="interim" value="1" defaultChecked={!!rec?.interim} /> Interim, pending final adjudication</label>
+            </div>
             <Field label="Investigation" hint="Tier 3 supports Confidential and Secret; Tier 5 supports Top Secret"><KeyedSelect name="investigation" defaultValue={rec?.investigation ?? ""}><option value="">Not recorded</option>{opts(INVESTIGATIONS)}</KeyedSelect></Field>
             <Field label="Investigation closed on"><input type="date" name="investigated_on" max={today} defaultValue={rec?.investigated_on ?? ""} /></Field>
           </div>
@@ -86,7 +89,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         <Back to={back} />
         <h2>Import or export</h2>
         <p className="small mut" style={{ marginTop: 0 }}>
-          A CSV or Excel sheet, such as a roster from the security office, with a Username or Email column and any of these: Eligibility (TS/SCI reads as Top Secret), Investigation (Tier 3, T5R),
+          A CSV or Excel sheet, such as a roster from the security office, with a Username or Email column and any of these: Eligibility (TS/SCI reads as Top Secret, and "Interim Secret" as Secret marked interim), Interim (yes or no), Investigation (Tier 3, T5R),
           Investigation Closed, Continuous Vetting (yes or no), SF 312 Signed, Security Debriefing, Verified On, Verified In and Notes. Only the columns present are changed, and a blank cell clears that value.
           Any problem stops the whole import. <a href="/api/admin/personnel">Export every account (CSV)</a> in the same columns.
         </p>
@@ -107,7 +110,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
             return (
               <tr key={p.id}>
                 <td>{p.display_name}<div className="small mut">{p.username}{p.highest ? ` · roles on a ${p.highest} system` : p.systems ? ` · ${p.systems} system${p.systems === 1 ? "" : "s"}` : ""}</div></td>
-                <td>{p.rec?.eligibility || <span className="mut">Not recorded</span>}</td>
+                <td>{p.rec?.eligibility ? <>{p.rec.eligibility}{p.rec.interim ? <div className="small mut">Interim</div> : null}</> : <span className="mut">Not recorded</span>}</td>
                 <td>{p.rec?.investigation ? <>{p.rec.investigation}{p.rec.investigated_on ? `, ${p.rec.investigated_on}` : ""}{p.rec.cv_enrolled ? <div className="small">Continuous vetting</div> : due ? <div className="small mut">{due <= today ? `Reinvestigation was due ${due}` : `Current until ${due}`}</div> : null}</> : <span className="mut">Not recorded</span>}</td>
                 <td>{p.rec?.nda_signed_on ?? <span className="mut">None</span>}</td>
                 <td>{p.rec?.verified_on ? <>{p.rec.verified_on}{p.rec.verified_in ? <div className="small mut">{p.rec.verified_in}</div> : null}</> : <span className="mut">Never</span>}</td>
