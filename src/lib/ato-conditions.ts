@@ -2,6 +2,17 @@ import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
+import { notifyUsers } from "./notify";
+import { getSystem } from "./systems";
+
+/** Tell a new owner, as POA&M and control owners are told (e-mail when SMTP is set up). */
+function tellOwner(u: User, systemId: number, ownerId: number | null, text: string, due: string | null) {
+  if (!ownerId || ownerId === u.id) return;
+  const sys = getSystem(systemId);
+  if (!sys) return;
+  notifyUsers([ownerId], `A condition of the authorization of ${sys.acronym || sys.name} was assigned to you`,
+    `${u.display_name} made you the owner of a condition of the authorization of ${sys.name}${due ? `, due ${due}` : ""}: ${text.slice(0, 300)}`, `/systems/${systemId}/authorize#conditions`);
+}
 
 export type ConditionRow = Condition & { system_id: number; authorization_id: number | null; owner: string | null; closer: string | null; created_at: string; updated_at: string };
 
@@ -20,6 +31,7 @@ export function addCondition(u: User, systemId: number, x: { text: string; due_d
   const auth = get<{ id: number }>("SELECT id FROM authorizations WHERE system_id = ? ORDER BY id DESC LIMIT 1", systemId);
   const id = Number(run("INSERT INTO ato_conditions(system_id, authorization_id, text, due_date, owner_id, created_by) VALUES (?,?,?,?,?,?)", systemId, auth?.id ?? null, text, x.due_date || null, x.owner_id, u.id).lastInsertRowid);
   audit(u, "Added a condition of authorization", { system: systemId, entity: "ato_condition", id, details: { text, due_date: x.due_date || null } });
+  tellOwner(u, systemId, x.owner_id, text, x.due_date || null);
   return id;
 }
 
@@ -64,6 +76,7 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
     if (x.due_date && !DATE.test(x.due_date)) throw new Error("Give the due date as a date.");
     if (!ownerOk(c.system_id, x.owner_id)) throw new Error("The owner needs a role on this system.");
     run("UPDATE ato_conditions SET due_date = ?, owner_id = ?, updated_at = datetime('now') WHERE id = ?", x.due_date || null, x.owner_id, id);
+    if (x.owner_id !== c.owner_id) tellOwner(u, c.system_id, x.owner_id, c.text, x.due_date || null);
   } else throw new Error("Unknown action.");
   audit(u, "Updated a condition of authorization", { system: c.system_id, entity: "ato_condition", id, details: { op, due_date: x.due_date || null, owner_id: x.owner_id, on: op === "met" || op === "waive" ? on : undefined } });
   return c.system_id;
