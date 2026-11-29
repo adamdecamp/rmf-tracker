@@ -159,3 +159,11 @@ test("DoD systems: CSSP alignment and DISN connection approvals", async () => {
   const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return `${m.value}/${m.of}`; };
   assert.deepEqual([v("dod_systems"), v("cssp_current"), v("disn_current")], ["3/4", "2/3", "1/2"]);
 });
+
+test("maintenance: records needing attention and remote sessions without MFA", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!mx([s({}), s({ maint: { records: 0, attention: 0, noMfa90: 0 } })]).some((g) => g.title === "Maintenance"), "no log kept: no group");
+  const g = mx([s({ maint: { records: 5, attention: 2, noMfa90: 1 } }), s({ maint: { records: 3, attention: 0, noMfa90: 0 } }), s({})]).find((x) => x.title === "Maintenance")!;
+  const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return m.of == null ? String(m.value) : `${m.value}/${m.of}`; };
+  assert.deepEqual([v("maint_systems"), v("maint_attention"), v("maint_no_mfa")], ["2/3", "2/8", "1"]);
+});

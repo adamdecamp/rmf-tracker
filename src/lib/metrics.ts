@@ -22,6 +22,7 @@ import { lifecycle, target as fwTarget } from "./frameworks-core";
 import { cryptoItems, cryptoMetricFacts } from "./crypto";
 import { systemDirectives, DONE } from "./directives";
 import { iaPicture } from "./niap";
+import { maintenancePicture } from "./maintenance";
 /** A system's required frameworks, as the metrics count them. */
 export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
   const req = systemStandings(systemId, today);
@@ -66,6 +67,10 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
   return {
     impact: overallImpact(s), authorized: AUTHORIZED.includes(s.ato_status) && (atoDays == null || atoDays >= 0), atoDays, notAuthorized: s.ato_status === "Not Authorized",
     hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true, operatedBy: reg.operated_by,
+    maint: (() => {
+      const m = maintenancePicture(s.id), since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+      return { records: m.summary.total, attention: m.summary.attention, noMfa90: m.list.filter((r) => r.mode === "Nonlocal (remote)" && !r.mfa && r.performed_on >= since).length };
+    })(),
     dod: isDod(reg) ? { csspCurrent: rgp.cssp.status === "Current" || rgp.cssp.status === "Expiring", disn: reg.networks.some((x) => x === "NIPRNet" || x === "SIPRNet"), disnCurrent: rgp.conn.status === "Current" || rgp.conn.status === "Expiring" } : undefined,
     assessedWithinYear: !!get("SELECT 1 AS x FROM assessments WHERE system_id = ? AND status = 'Complete' AND COALESCE(end_date, start_date, created_at) >= ?", s.id, yearAgo),
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,

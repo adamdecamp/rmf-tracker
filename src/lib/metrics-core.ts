@@ -7,6 +7,8 @@ export type SysFacts = {
   operatedBy?: string;
   /** DoD systems: aligned to a CSSP under a current agreement; on NIPRNet or SIPRNet, with a current ATC or IATC. */
   dod?: { csspCurrent: boolean; disn: boolean; disnCurrent: boolean };
+  /** Maintenance log: records, those needing attention, and nonlocal sessions in the last 90 days without multifactor authentication. */
+  maint?: { records: number; attention: number; noMfa90: number };
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
@@ -169,6 +171,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
     ] },
     ...(xs.some((s) => s.dod) ? [dodGroup(xs)] : []),
+    ...(xs.some((s) => s.maint?.records) ? [maintGroup(xs)] : []),
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
@@ -236,5 +239,15 @@ function dodGroup(xs: SysFacts[]): Group {
     { key: "dod_systems", label: "DoD systems", value: dod.length, of: xs.length },
     { key: "cssp_current", label: "Aligned to a CSSP under a current agreement (DoDI 8530.01)", value: count(dod, (s) => s.dod!.csspCurrent), of: dod.length, better: "up" },
     { key: "disn_current", label: "On NIPRNet or SIPRNet with a current ATC or IATC", value: count(disn, (s) => s.dod!.disnCurrent), of: disn.length, better: "up" },
+  ] };
+}
+
+/** Maintenance (MA-2, MA-4, MA-5): records needing attention, and remote sessions without multifactor authentication. */
+function maintGroup(xs: SysFacts[]): Group {
+  const kept = xs.filter((s) => s.maint?.records);
+  return { title: "Maintenance", metrics: [
+    { key: "maint_systems", label: "Systems keeping a maintenance log", value: kept.length, of: xs.length, better: "up" },
+    { key: "maint_attention", label: "Maintenance records needing attention", value: sum(kept, (s) => s.maint!.attention), of: sum(kept, (s) => s.maint!.records), better: "down" },
+    { key: "maint_no_mfa", label: "Nonlocal maintenance sessions in the last 90 days without multifactor authentication", value: sum(kept, (s) => s.maint!.noMfa90), better: "down" },
   ] };
 }
