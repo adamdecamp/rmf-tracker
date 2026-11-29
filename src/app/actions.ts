@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
-import { cryptoPicture, cryptoWeakness, cryptoFromRows, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
+import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
@@ -1946,20 +1946,7 @@ export async function importCryptoCsv(fd: FormData) {
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
     if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
-    const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
-    const { items, errors, notes } = cryptoFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/^name$|^where/i)).rows, comps, isoDate);
-    if (!items.length) throw new Error(errors[0] ?? "No cryptographic uses found.");
-    let added = 0, skipped = 0;
-    tx(() => {
-      const have = new Set(all<{ name: string }>("SELECT name FROM crypto_items WHERE system_id = ?", id).map((r) => r.name.toLowerCase()));
-      for (const c of items) {
-        if (have.has(c.name.toLowerCase())) { skipped++; continue; }
-        have.add(c.name.toLowerCase());
-        run(`INSERT INTO crypto_items(system_id, ${CRYPTO_FIELDS.join(", ")}, updated_by, updated_at) VALUES (?, ${CRYPTO_FIELDS.map(() => "?").join(",")}, ?, datetime('now'))`, id, ...CRYPTO_FIELDS.map((k) => c[k]), u.id);
-        added++;
-      }
-    });
-    audit(u, "Imported cryptographic inventory", { system: id, entity: "crypto", details: { file: f.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20) } });
+    const { added, skipped, errors, notes } = importCrypto(u, id, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
     return `${added} cryptographic use(s) imported${skipped ? `, ${skipped} already listed` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}${notes.length > 2 ? ` and ${notes.length - 2} more note(s)` : ""}` : ""}.`;
   });
 }

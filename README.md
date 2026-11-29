@@ -736,6 +736,8 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/frameworks` | read | A system's required frameworks, 800-171 / CMMC assessments, published system security plans and CMMC scope |
 | `GET /api/v1/systems/{id}/frameworks/{aid}` | read | One assessment with every requirement's result, objectives, notes and POA&M item |
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
+| `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
+| `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |
