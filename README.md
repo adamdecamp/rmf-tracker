@@ -306,6 +306,12 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
 - **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
 - **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
+- **Security tool findings and coverage** (shown once any system has tool data or inventoried hardware):
+  - systems receiving data from security tool connectors;
+  - open vulnerability and configuration findings, open CAT I findings, findings past their due date, and known exploited vulnerabilities past due (BOD 22-01);
+  - mean days to remediate, overall and for CAT I. This runs from first detection to a person's verification, for findings verified in the last 12 months;
+  - inventoried hardware with a vulnerability scan or an endpoint agent seen in the last 30 days, and systems with every inventoried host scanned;
+  - hosts seen by tools but missing from the inventory, and failing connectors.
 
 The figures can be limited to an organization unit or to FISMA-reportable systems (from the registration profile), and they download as CSV with the classification banner.
 

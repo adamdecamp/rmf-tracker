@@ -11,10 +11,24 @@ import { scanSummary } from "./scan";
 import { privacyPicture } from "./privacy";
 import { incidentPicture } from "./incidents";
 import { interconnectPicture } from "./interconnect";
-import { metrics, snapshotOf, type SysFacts, type Snapshot } from "./metrics-core";
+import { inventoryPicture, hardwareCoverage } from "./inventory";
+import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts } from "./metrics-core";
 export * from "./metrics-core";
 
 const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
+
+/** Security tool figures for one system, or connected: false when no connector or tool data is tied to it. */
+function integFacts(systemId: number): IntegFacts {
+  const connectors = get<{ n: number; failing: number }>(`SELECT COUNT(*) AS n, SUM(CASE WHEN enabled = 1 AND last_error IS NOT NULL AND (last_success_at IS NULL OR last_attempt_at > last_success_at) THEN 1 ELSE 0 END) AS failing
+    FROM integ_connectors WHERE system_id = ? AND impl != 'analyst'`, systemId)!;
+  const assets = get<{ n: number }>("SELECT COUNT(*) AS n FROM integ_assets WHERE system_id = ? AND merged_into IS NULL", systemId)!.n;
+  const today = new Date().toISOString().slice(0, 10);
+  const f = integFindingFacts(all("SELECT type, severity, status, kev, due_date, first_seen, verified_at FROM integ_findings WHERE system_id = ?", systemId) as never, today);
+  const inv = inventoryPicture(systemId);
+  const cov = hardwareCoverage(inv.comps, inv.hosts, today, 30);
+  return { connected: connectors.n > 0 || assets > 0, ...f, hardware: cov.length, vulnCovered: cov.filter((r) => r.state.vuln === "Current").length,
+    agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: inv.unmanaged.length, connectorsFailing: connectors.failing ?? 0 };
+}
 
 function facts(s: { id: number; conf: string | null; integ: string | null; avail: string | null; ato_status: string; ato_expiration: string | null; conmon_strategy: string }): SysFacts {
   const reg = registration(s.id), sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
@@ -30,6 +44,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     cat1Open: sc.cat1, kevOverdue: sc.kevOverdue, vulnOverdue: sc.overdue, poamOpen: st.poamOpen, poamLate: st.poamLate,
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
+    integ: integFacts(s.id),
   };
 }
 

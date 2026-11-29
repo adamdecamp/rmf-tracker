@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { metrics, snapshotOf, delta, pct, csv, type SysFacts } from "../src/lib/metrics-core.ts";
+import { metrics, snapshotOf, delta, pct, csv, integFindingFacts, type SysFacts, type IntegFacts } from "../src/lib/metrics-core.ts";
 
 const base: SysFacts = {
   impact: "Moderate", authorized: true, atoDays: 400, notAuthorized: false, hva: false, nss: false, cloud: false, fisma: true,
@@ -51,4 +51,37 @@ test("CSV", () => {
   assert.deepEqual(rows[0], ["Group", "Metric", "Value", "Of", "Percent", "As of", "Change since snapshot"]);
   const auth = rows.find((r) => r[1] === "Current authorization (ATO, ATO with conditions or IATT)")!;
   assert.deepEqual(auth.slice(2), [2, 4, 50, "2026-11-28", "up 16.7 pts"]);
+});
+
+test("security tool findings: open, overdue, KEV and time to remediate", () => {
+  const f = (o: Record<string, unknown>) => ({ type: "vulnerability", severity: "medium", status: "Open", kev: 0, due_date: null, first_seen: "2026-01-01T00:00:00Z", verified_at: null, ...o });
+  const r = integFindingFacts([
+    f({ severity: "critical", kev: 1, due_date: "2026-11-01" }),
+    f({ severity: "high", due_date: "2026-12-31" }),
+    f({ type: "configuration", due_date: "2026-11-27" }),
+    f({ type: "alert", severity: "critical", due_date: "2026-01-02" }),
+    f({ status: "Exception", due_date: "2026-01-02" }),
+    f({ status: "Closed - verified", severity: "high", first_seen: "2026-10-01", verified_at: "2026-10-31 12:00:00" }),
+    f({ status: "Closed - verified", first_seen: "2026-09-01T00:00:00Z", verified_at: "2026-09-11T00:00:00Z" }),
+    f({ status: "Closed - verified", first_seen: "2024-01-01", verified_at: "2025-01-01" }),
+  ], "2026-11-28");
+  assert.deepEqual(r, { open: 3, catIOpen: 2, overdue: 2, kevOverdue: 1, closedCount: 2, closedDays: 40, catIClosedCount: 1, catIClosedDays: 30 });
+});
+
+test("the security tool group appears only with tool data or hardware, and sums coverage across systems", () => {
+  assert.ok(!metrics(xs).some((g) => g.title === "Security tool findings and coverage"));
+  const i = (o: Partial<IntegFacts>): IntegFacts => ({ connected: true, open: 0, catIOpen: 0, overdue: 0, kevOverdue: 0, closedCount: 0, closedDays: 0, catIClosedCount: 0, catIClosedDays: 0, hardware: 0, vulnCovered: 0, agentCovered: 0, unmanaged: 0, connectorsFailing: 0, ...o });
+  const m = flat(metrics([
+    s({ integ: i({ open: 4, catIOpen: 1, overdue: 2, kevOverdue: 1, closedCount: 2, closedDays: 40, catIClosedCount: 1, catIClosedDays: 30, hardware: 3, vulnCovered: 3, agentCovered: 1, unmanaged: 2, connectorsFailing: 1 }) }),
+    s({ integ: i({ connected: false, hardware: 2, vulnCovered: 1 }) }),
+    s({}),
+  ]));
+  assert.deepEqual([m.get("integ_systems")!.value, m.get("integ_systems")!.of], [1, 3]);
+  assert.deepEqual([m.get("integ_overdue")!.value, m.get("integ_overdue")!.of], [2, 4]);
+  assert.equal(m.get("integ_mttr")!.value, 20);
+  assert.equal(m.get("integ_mttr_cat1")!.value, 30);
+  assert.deepEqual([m.get("integ_vuln_covered")!.value, m.get("integ_vuln_covered")!.of], [4, 5], "coverage counts systems without connectors too");
+  assert.deepEqual([m.get("integ_full_scan")!.value, m.get("integ_full_scan")!.of], [1, 2]);
+  assert.equal(m.get("integ_unmanaged")!.value, 2);
+  assert.equal(m.get("integ_connectors_failing")!.value, 1);
 });

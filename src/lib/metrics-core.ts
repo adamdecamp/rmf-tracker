@@ -7,7 +7,40 @@ export type SysFacts = {
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
+  integ?: IntegFacts;
 };
+
+/** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
+export type IntegFacts = {
+  connected: boolean; open: number; catIOpen: number; overdue: number; kevOverdue: number;
+  closedCount: number; closedDays: number; catIClosedCount: number; catIClosedDays: number;
+  hardware: number; vulnCovered: number; agentCovered: number; unmanaged: number; connectorsFailing: number;
+};
+
+type FindingFact = { type: string; severity: string | null; status: string; kev: number | boolean; due_date: string | null; first_seen: string; verified_at: string | null };
+const day = (t: string) => Date.parse(t.slice(0, 10));
+
+/**
+ * Remediation figures from integration findings. Only vulnerabilities and configuration findings count; alerts and
+ * incidents are measured under incident handling. Open means Open status (not pending verification, exception or false
+ * positive). Time to remediate runs from first detection to the person's verification, for findings verified in the
+ * 12 months before today.
+ */
+export function integFindingFacts(rows: FindingFact[], today: string) {
+  const fs = rows.filter((r) => r.type === "vulnerability" || r.type === "configuration");
+  const open = fs.filter((r) => r.status === "Open");
+  const catI = (r: FindingFact) => r.severity === "critical" || r.severity === "high";
+  const yearAgo = day(today) - 365 * 86_400_000;
+  const closed = fs.filter((r) => r.status === "Closed - verified" && r.verified_at && day(r.verified_at) >= yearAgo);
+  const days = (r: FindingFact) => Math.max(0, Math.round((day(r.verified_at!) - day(r.first_seen)) / 86_400_000));
+  return {
+    open: open.length, catIOpen: open.filter(catI).length,
+    overdue: open.filter((r) => r.due_date && r.due_date < today).length,
+    kevOverdue: open.filter((r) => !!r.kev && r.due_date && r.due_date < today).length,
+    closedCount: closed.length, closedDays: closed.reduce((a, r) => a + days(r), 0),
+    catIClosedCount: closed.filter(catI).length, catIClosedDays: closed.filter(catI).reduce((a, r) => a + days(r), 0),
+  };
+}
 
 export type Metric = { key: string; label: string; value: number; of?: number; better?: "up" | "down" };
 export type Group = { title: string; metrics: Metric[] };
@@ -57,12 +90,37 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "poam_open", label: "Open POA&M items", value: sum(xs, (s) => s.poamOpen), better: "down" },
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
     ] },
+    ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },
       { key: "incident_reports_overdue", label: "Incident reports overdue", value: sum(xs, (s) => s.incidentReportsOverdue), better: "down" },
     ] },
   ];
+}
+
+function integGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.integ?.connected).map((s) => s.integ!);
+  const t = (f: (i: IntegFacts) => number) => ys.reduce((a, i) => a + f(i), 0);
+  // Coverage counts every system with inventoried hardware, connected or not (ACAS scans on the Scans tab count too).
+  const all = xs.map((s) => s.integ).filter((i): i is IntegFacts => !!i);
+  const a = (f: (i: IntegFacts) => number) => all.reduce((n, i) => n + f(i), 0);
+  const withHw = all.filter((i) => i.hardware > 0);
+  const closed = t((i) => i.closedCount), catIClosed = t((i) => i.catIClosedCount);
+  return { title: "Security tool findings and coverage", metrics: [
+    { key: "integ_systems", label: "Systems receiving security tool data", value: ys.length, of: xs.length, better: "up" },
+    { key: "integ_open", label: "Open vulnerability and configuration findings", value: t((i) => i.open), better: "down" },
+    { key: "integ_cat1_open", label: "Open CAT I findings (critical or high)", value: t((i) => i.catIOpen), better: "down" },
+    { key: "integ_overdue", label: "Open findings past their due date", value: t((i) => i.overdue), of: t((i) => i.open), better: "down" },
+    { key: "integ_kev_overdue", label: "Known exploited vulnerabilities past due (BOD 22-01)", value: t((i) => i.kevOverdue), better: "down" },
+    ...(closed ? [{ key: "integ_mttr", label: `Mean days to remediate, verified in the last 12 months (${closed} finding${closed === 1 ? "" : "s"})`, value: Math.round(t((i) => i.closedDays) / closed), better: "down" as const }] : []),
+    ...(catIClosed ? [{ key: "integ_mttr_cat1", label: `Mean days to remediate CAT I (${catIClosed})`, value: Math.round(t((i) => i.catIClosedDays) / catIClosed), better: "down" as const }] : []),
+    { key: "integ_vuln_covered", label: "Inventoried hardware scanned for vulnerabilities in 30 days", value: a((i) => i.vulnCovered), of: a((i) => i.hardware), better: "up" },
+    { key: "integ_agent_covered", label: "Inventoried hardware with an endpoint agent seen in 30 days", value: a((i) => i.agentCovered), of: a((i) => i.hardware), better: "up" },
+    { key: "integ_full_scan", label: "Systems with every inventoried host scanned in 30 days", value: withHw.filter((i) => i.vulnCovered === i.hardware).length, of: withHw.length, better: "up" },
+    { key: "integ_unmanaged", label: "Hosts seen by tools but not in the inventory", value: a((i) => i.unmanaged), better: "down" },
+    { key: "integ_connectors_failing", label: "Connectors failing", value: t((i) => i.connectorsFailing), better: "down" },
+  ] };
 }
 
 export type Snapshot = Record<string, { value: number; of?: number }>;
