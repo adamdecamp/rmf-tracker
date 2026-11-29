@@ -113,3 +113,20 @@ export function crmPlan(crm: CrmControl[], local: LocalCtl[], providerId: number
     return { ...base, setImplemented, action: same ? "Unchanged" as const : "Update" as const, fromType: l.control_type, note: "" };
   });
 }
+
+export type InheritedProvider = { id: number; name: string; ato_status: string; ato_expiration: string | null; disposed_at: string | null; controls: number };
+
+/**
+ * Internal common control providers this system inherits controls from whose own authorization no longer covers them:
+ * decommissioned, never or not currently authorized, or past their authorization's end. The inherited controls rest on it.
+ */
+export function providerProblems(providers: InheritedProvider[], today: string): string[] {
+  const out: string[] = [];
+  const n = (k: number, still = false) => `${k} inherited control${k === 1 ? "" : "s"}${still ? " still" : ""} ${k === 1 ? "comes" : "come"} from it`;
+  for (const p of providers) {
+    if (p.disposed_at) out.push(`${p.name} is decommissioned, but ${n(p.controls, true)}.`);
+    else if (!["ATO", "ATO with Conditions", "IATT"].includes(p.ato_status)) out.push(`${p.name} is not authorized (${p.ato_status}), but ${n(p.controls)}.`);
+    else if (p.ato_expiration && p.ato_expiration < today) out.push(`${p.name}'s ${p.ato_status} ended ${p.ato_expiration}, but ${n(p.controls)}.`);
+  }
+  return out;
+}

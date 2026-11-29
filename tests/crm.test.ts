@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { controlKey, classify, combine, parseCrm, isCrmHeader, crmPlan, type LocalCtl } from "../src/lib/crm-core.ts";
+import { controlKey, classify, combine, parseCrm, isCrmHeader, crmPlan, providerProblems, type LocalCtl } from "../src/lib/crm-core.ts";
 
 test("control IDs in the forms CRMs use", () => {
   assert.equal(controlKey("AC-2"), "ac-2");
@@ -81,4 +81,13 @@ test("errors", () => {
   assert.throws(() => parseCrm([["Name", "Responsibility"], ["x", "y"]]), /Control ID/);
   assert.throws(() => parseCrm([["Control ID", "Notes"], ["AC-1", "y"]]), /responsibility column/);
   assert.throws(() => parseCrm([["Control ID", "Responsibility"], ["AC-1", "who knows"]]), /No controls/);
+});
+
+test("inherited controls rest on the provider's own authorization", () => {
+  const p = (o: Partial<Parameters<typeof providerProblems>[0][number]>) => ({ id: 1, name: "Enterprise Common Services", ato_status: "ATO", ato_expiration: "2028-01-01", disposed_at: null, controls: 12, ...o });
+  assert.deepEqual(providerProblems([p({})], "2026-11-29"), []);
+  assert.deepEqual(providerProblems([p({ ato_status: "Not Authorized", ato_expiration: null })], "2026-11-29"), ["Enterprise Common Services is not authorized (Not Authorized), but 12 inherited controls come from it."]);
+  assert.deepEqual(providerProblems([p({ ato_expiration: "2026-10-01", controls: 1 })], "2026-11-29"), ["Enterprise Common Services's ATO ended 2026-10-01, but 1 inherited control comes from it."]);
+  assert.deepEqual(providerProblems([p({ disposed_at: "2026-09-01" })], "2026-11-29"), ["Enterprise Common Services is decommissioned, but 12 inherited controls still come from it."]);
+  assert.deepEqual(providerProblems([p({ ato_status: "IATT", ato_expiration: "2027-01-01" })], "2026-11-29"), []);
 });

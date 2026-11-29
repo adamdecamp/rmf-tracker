@@ -1167,6 +1167,8 @@ For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement →
   - controls the provider marks not applicable, which are listed for review.
 - **Providers:** each is recorded with its authorization (for example "FedRAMP High P-ATO; DoD IL5 PA") and the CRM's file name and SHA-256. A control can also be linked to an external provider by hand on its page.
 
+**Internal providers:** when a system inherits controls from a common control provider in the tracker, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
+
 ## OSCAL SSP import
 
 On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.

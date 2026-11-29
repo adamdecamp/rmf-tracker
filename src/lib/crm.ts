@@ -6,7 +6,7 @@ import { EDITOR_ROLES } from "./rmf";
 import { getSystem } from "./systems";
 import { bareId, withRev } from "./rev";
 import { readTable } from "./table-core";
-import { parseCrm, isCrmHeader, crmPlan, type ParsedCrm, type LocalCtl } from "./crm-core";
+import { parseCrm, isCrmHeader, crmPlan, type ParsedCrm, type LocalCtl, providerProblems, type InheritedProvider } from "./crm-core";
 export * from "./crm-core";
 
 export type Provider = { id: number; name: string; authorization: string; crm_filename: string; crm_sha256: string; imported_at: string | null; controls: number };
@@ -83,3 +83,10 @@ export const PROVIDER_PREFIX = "ext:";
 export const providerOptionsFor = (systemId: number) => providersFor(systemId).map((p) => ({ v: `${PROVIDER_PREFIX}${p.id}`, l: `${p.name}${p.authorization ? ` (${p.authorization})` : ""} — external` }));
 
 export const TABLE_EXT_CRM = /\.(csv|tsv|txt|xlsx)$/i;
+
+/** The internal common control providers this system inherits from, with their authorization and how many controls come from each. */
+export const inheritedProviders = (systemId: number) => all<InheritedProvider>(
+  `SELECT p.id, p.name, p.ato_status, p.ato_expiration, p.disposed_at, COUNT(*) AS controls FROM system_controls sc JOIN systems p ON p.id = sc.inherited_from
+   WHERE sc.system_id = ? AND sc.included = 1 GROUP BY p.id ORDER BY p.name`, systemId);
+
+export const inheritanceProblems = (systemId: number) => providerProblems(inheritedProviders(systemId), new Date().toISOString().slice(0, 10));

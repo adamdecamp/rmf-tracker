@@ -28,6 +28,7 @@ import { appointmentPicture } from "@/lib/appointments";
 import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
 import { maintenancePicture } from "@/lib/maintenance";
+import { inheritanceProblems } from "@/lib/crm";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -50,6 +51,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const base = `/systems/${sys.id}`;
   const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
+  for (const p of inheritanceProblems(sys.id)) next.push([`${base}/select`, `Inheritance: ${p}`]);
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
   { const ia = iaPicture(sys.id); if (ia.required && ia.summary.attention) next.push([`${base}/inventory/niap`, `${ia.summary.attention} IA or IA-enabled product(s) don't meet SA-4(7): NIAP evaluation, or validated cryptography where no protection profile exists.`]); }
   for (const x of systemDirectives(sys.id)) {
