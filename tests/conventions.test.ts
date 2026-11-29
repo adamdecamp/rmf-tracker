@@ -35,9 +35,12 @@ test("every internal link's query parameters are read by the page it opens", () 
   const pages = src.filter((f) => /[\\/](page\.tsx|route\.ts)$/.test(f)).map((f) => {
     const rel = path.relative(app, path.dirname(f)).split(path.sep).filter((s) => !/^\(.*\)$/.test(s));
     return { file: f, rel, re: new RegExp("^/" + rel.map((s) => (s.startsWith("[") ? "[^/]+" : esc(s))).join("/") + "$") };
-  // Like Next.js, a static segment wins over a dynamic one at the same depth (/frameworks/ssp before /frameworks/[aid]).
-  // Directory order differs by file system, so without this the target page depends on the OS.
-  }).sort((x, y) => { for (let i = 0; i < Math.min(x.rel.length, y.rel.length); i++) { const d = Number(x.rel[i].startsWith("[")) - Number(y.rel[i].startsWith("[")); if (d) return d; } return 0; });
+  });
+  // Like Next.js, a static segment wins over a dynamic one (/frameworks/ssp over /frameworks/[aid]). Pages that match the
+  // same path have the same depth, so the first segment where they differ decides. Directory order differs by file
+  // system, so taking the first match would make the target page depend on the OS.
+  const dyn = (s: string) => Number(s.startsWith("["));
+  const moreStatic = (x: (typeof pages)[number], y: (typeof pages)[number]) => { const i = x.rel.findIndex((s, k) => dyn(s) !== dyn(y.rel[k])); return i >= 0 && dyn(x.rel[i]) < dyn(y.rel[i]); };
   const reads = (f: string) => {
     const t = fs.readFileSync(f, "utf8"), out = new Set<string>();
     for (const m of t.matchAll(/\bsp\??\.([a-zA-Z_]\w*)/g)) out.add(m[1]);
@@ -57,7 +60,7 @@ test("every internal link's query parameters are read by the page it opens", () 
       const base = m[1] === "/" ? "/" : vars[m[2]];
       if (base == null) continue;
       const p = (base + m[3]).replace(/\$\{[^}]+\}/g, "X").replace(/\/+$/, "") || "/";
-      const target = pages.find((pg) => pg.re.test(p));
+      const target = pages.filter((pg) => pg.re.test(p)).reduce<(typeof pages)[number] | undefined>((best, pg) => (!best || moreStatic(pg, best) ? pg : best), undefined);
       if (!target) continue;
       checked++;
       const r = reads(target.file);
