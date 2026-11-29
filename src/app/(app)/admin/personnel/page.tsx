@@ -21,6 +21,11 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const recorded = people.filter((p) => p.rec).length;
   const onClassified = people.filter((p) => p.highest);
   const short = onClassified.filter((p) => p.check.tone === "bad").length;
+  // Which accounts the list shows: everyone, those with a problem or warning, those on classified systems, or those without a record.
+  const FILTERS = [["all", "All"], ["attention", "Needs attention"], ["classified", "On classified systems"], ["none", "No record"]] as const;
+  const show = FILTERS.some(([k]) => k === sp.show) ? sp.show : "all";
+  const pick: Record<string, (p: (typeof people)[number]) => boolean> = { all: () => true, attention: (p) => p.check.tone !== "ok", classified: (p) => !!p.highest, none: (p) => !p.rec };
+  const shown = people.filter(pick[show]);
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <>
@@ -102,10 +107,13 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
 
       <div className="card">
         <h2>Accounts</h2>
+        <nav className="actions" aria-label="Show accounts" style={{ marginBottom: 8 }}>{FILTERS.map(([k, label]) => (
+          <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${k}`}>{label} ({people.filter(pick[k]).length})</Link>
+        ))}</nav>
         <p className="small mut" style={{ marginTop: 0 }}>Each account is checked against the highest classification among the systems it holds a role on, from their registration profiles. A system&apos;s own list is on its Prepare tab.</p>
         <div className="tx"><table>
           <thead><tr><th scope="col">Person</th><th scope="col">Eligibility</th><th scope="col">Investigation</th><th scope="col">SF 312</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{people.map((p) => {
+          <tbody>{!shown.length && <tr><td colSpan={7} className="mut">No accounts match.</td></tr>}{shown.map((p) => {
             const due = p.rec ? investigationDue(p.rec) : null;
             return (
               <tr key={p.id}>
