@@ -16,6 +16,7 @@ import { setStep } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
+import { artifactPicture } from "@/lib/artifacts";
 
 
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -38,6 +39,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const base = `/systems/${sys.id}`;
   const next: [string, string][] = [];
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
+  { const ap = artifactPicture(sys.id); if (ap.overdue) next.push([`${base}/artifacts?state=overdue`, `${ap.overdue} artifact(s) are past their review date.`]); }
   for (const f of schedulePicture(sys.id).flags) next.push([`${base}/schedule`, `Schedule: ${f.text}`]);
   for (const c of registrationPicture(sys.id).checks) next.push([`${base}/prepare#registration`, `Registration: ${c.text}`]);
   if (!sys.conf) next.push([`${base}/categorize`, "Add information types to categorize the system (C-2)."]);

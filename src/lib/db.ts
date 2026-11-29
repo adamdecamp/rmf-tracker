@@ -1025,6 +1025,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("38", 38);
   // v39: API tokens (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("39", 39);
+  // v40: artifact versions and reviews
+  add("artifacts", { supersedes_id: "INTEGER", superseded_at: "TEXT", superseded_by: "INTEGER", reviewed_at: "TEXT", reviewed_by: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("40", 40);
 }
 
 export function db(): DatabaseSync {

@@ -9,6 +9,7 @@ export type Facts = {
   interconnections: { active: number; withoutAgreement: number };
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
+  artifactsOverdue?: number;
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -48,6 +49,7 @@ export function checks(f: Facts): Check[] {
   add("stigs", "CM-6", "STIG checklists", false, f.stigChecklists > 0, `${f.stigChecklists} checklist(s) imported.`, "No STIG checklists imported.", "stigs");
   add("registration", "P-18", "Registration profile consistent", false, !f.registrationConflicts, "No conflicts in the registration profile.", `${f.registrationConflicts} conflict(s) in the registration profile.`, "prepare#registration");
   add("cssp", "DoDI 8530.01", "CSSP alignment current", false, f.dod ? f.csspCurrent : null, f.dod ? "Aligned under a current agreement." : "Not a DoD system.", "Record a current CSSP agreement in the registration profile.", "prepare#registration");
+  add("artifacts", "PL-2, CA-7", "Artifacts reviewed", false, !f.artifactsOverdue, "No plan, diagram or evidence file is past its review date.", `${f.artifactsOverdue} artifact(s) are past their review date.`, "artifacts");
   add("reviews", "CA-7", "Recurring reviews current", false, !f.reviewsOverdue, "No recurring test or review is overdue.", `${f.reviewsOverdue} recurring test(s) or review(s) overdue.`, "reviews");
   return out;
 }

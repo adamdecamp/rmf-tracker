@@ -337,6 +337,25 @@ An **emergency change** may be implemented before approval, but must be approved
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
 
+## Artifacts: versions and reviews
+
+A system's **Artifacts** tab keeps plans, diagrams and evidence current, not just stored.
+- **Review dates:** each artifact can have a review-by date. Without one, policies, procedures, the SSP and privacy plan, contingency, incident response and configuration management plans, and network and data flow diagrams get a date a year out. Other evidence has none unless one is set.
+- **Status:** each artifact shows Current, Review due soon (within 30 days), Review overdue, or no review date. The tab can be filtered to each of these, or to all versions with history.
+- **Manage:** opens an artifact's panel.
+  - **Details:** edit the title, category, related control and review date without uploading again.
+  - **Record a review:** confirms the artifact is still accurate and moves the date on, by the category's cycle or a chosen number of months.
+  - **Upload a new version:** replaces the file but keeps the old one as history, with its hash and uploader. The new version inherits the old one's links to a control, POA&M item or assessment. The version list shows every file.
+- **Deleting:** deleting the current version makes the previous one current again, and deleting an older version keeps the chain intact.
+- **Where else it shows:** control and POA&M pages list current versions only.
+- **Overdue artifacts are flagged:**
+  - in the overview's next actions;
+  - on the ConMon report, as "watch";
+  - in reminder emails to the ISSO and ISSM, which also cover reviews due within 30 days;
+  - in the package readiness check, as a recommended item.
+
+Editing, reviewing and uploading versions are open to editors and SCAs, and every action is audited.
+
 ## Offline assessment workbook
 
 Assessors often test where the app can't go: an enclave without network access, or a site visit. Each assessment's page offers a **workbook (.xlsx)** for that.

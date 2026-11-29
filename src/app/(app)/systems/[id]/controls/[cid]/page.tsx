@@ -41,7 +41,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const results = all<{ assessment_id: number; name: string; objective_id: string; result: string; finding: string; assessed_at: string }>(
     "SELECT r.*, a.name FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.control_id = ? ORDER BY r.assessed_at DESC", sys.id, cid);
   const poams = all<{ id: number; weakness: string; status: string; severity: string; scheduled_completion: string | null }>("SELECT * FROM poam_items WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
-  const arts = all<{ id: number; title: string; filename: string; uploaded_at: string; sha256: string }>("SELECT * FROM artifacts WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);
+  const arts = all<{ id: number; title: string; filename: string; uploaded_at: string; sha256: string }>("SELECT * FROM artifacts WHERE system_id = ? AND control_id = ? AND superseded_at IS NULL ORDER BY id DESC", sys.id, cid);
   const reqs = requestsFor(sys.id, { control: cid });
   const stig = currentFindings(sys.id, { control: cid });
   const stigOpen = stig.filter((f) => f.status === "Open");

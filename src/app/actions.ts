@@ -34,6 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
@@ -795,7 +796,7 @@ export async function uploadArtifact(fd: FormData) {
     if (!files.length) throw new Error("Choose a file to upload.");
     await storeArtifacts(u, id, files, {
       control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: n(fd, "poam_id") || null, assessment_id: n(fd, "assessment_id") || null,
-      evidence_request_id: null, title: s(fd, "title"), category: s(fd, "category"), expires_at: opt(fd, "expires_at"),
+      evidence_request_id: null, title: s(fd, "title"), category: s(fd, "category"), expires_at: artifactReviewDate(opt(fd, "expires_at"), s(fd, "category"), new Date().toISOString().slice(0, 10)),
     });
     return `${files.length} file(s) uploaded.`;
   });
@@ -806,9 +807,16 @@ export async function deleteArtifact(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete artifacts");
     const a = get<{ stored_name: string; filename: string; sha256: string }>("SELECT * FROM artifacts WHERE id = ? AND system_id = ?", n(fd, "artifact_id"), id);
     if (!a) throw new Error("Artifact not found.");
-    run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
+    // Keep the version chain whole: a deleted current version restores the one it replaced; a deleted older one is skipped over.
+    const v = get<{ supersedes_id: number | null; superseded_at: string | null }>("SELECT supersedes_id, superseded_at FROM artifacts WHERE id = ?", n(fd, "artifact_id"))!;
+    tx(() => {
+      run("UPDATE artifacts SET supersedes_id = ? WHERE supersedes_id = ? AND system_id = ?", v.supersedes_id, n(fd, "artifact_id"), id);
+      if (!v.superseded_at && v.supersedes_id) run("UPDATE artifacts SET superseded_at = NULL, superseded_by = NULL WHERE id = ?", v.supersedes_id);
+      run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
+    });
     fs.rmSync(path.join(UPLOAD_DIR, path.basename(a.stored_name)), { force: true });
     audit(u, "Deleted artifact", { system: id, entity: "artifact", details: { file: a.filename, sha256: a.sha256 } });
+    return v.superseded_at || !v.supersedes_id ? "Artifact deleted." : "Artifact deleted; the previous version is current again.";
   });
 }
 
@@ -2878,4 +2886,28 @@ export async function apiTokenAction(fd: FormData) {
 
 export async function apiSettingsAction(fd: FormData) {
   await handle(fd, async () => { const a = await requireAdmin(); saveApiSettings(a, !!fd.get("api_enabled"), n(fd, "api_max_days")); return "API settings saved."; });
+}
+
+/* ---------- Artifact lifecycle ---------- */
+
+export async function artifactAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd), aid = n(fd, "artifact_id"), op = s(fd, "op");
+    const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Review date: enter a date."); } };
+    if (op === "edit") { updateArtifact(u, id, aid, { title: s(fd, "title"), category: s(fd, "category"), control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, expires_at: date("expires_at") }); return "Artifact updated."; }
+    if (op === "review") { const next = reviewArtifact(u, id, aid, n(fd, "months") || null); return `Review recorded; next review ${next}.`; }
+    if (op === "version") {
+      assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
+      const old = artifactById(id, aid);
+      if (!old) throw new Error("Artifact not found.");
+      if (old.superseded_at) throw new Error("That version was already replaced; add the new version to the current one.");
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose the new version's file.");
+      const [nid] = await storeArtifacts(u, id, [f], { control_id: old.control_id, poam_id: old.poam_id, assessment_id: old.assessment_id, evidence_request_id: null, title: s(fd, "title") || old.title, category: old.category,
+        expires_at: artifactReviewDate(date("expires_at"), old.category, new Date().toISOString().slice(0, 10)) });
+      supersedeArtifact(u, id, aid, nid);
+      return withParam(`/systems/${id}/artifacts?a=${nid}#manage`, "ok", "New version uploaded; the previous one is kept as history.");
+    }
+    throw new Error("Unknown action.");
+  });
 }

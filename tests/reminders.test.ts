@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -163,4 +163,15 @@ test("schedule milestone reminders", () => {
   assert.equal(r[0].urgency, "Overdue");
   assert.match(r[0].title, /Assessment plan approved was planned for 2026-11-01/);
   assert.equal(r[1].path, "/systems/1/schedule");
+});
+
+test("artifact review reminders", () => {
+  const r = artifactReminders([
+    { system_id: 1, system: "DMA", title: "Contingency plan v2", category: "Contingency Plan", expires_at: "2026-11-01", state: "Review overdue" },
+    { system_id: 1, system: "DMA", title: "Network diagram", category: "Network Diagram", expires_at: "2026-12-10", state: "Review due soon" },
+    { system_id: 1, system: "DMA", title: "Scan", category: "Evidence", expires_at: null, state: "No review date" },
+  ]);
+  assert.equal(r.length, 2);
+  assert.match(r[0].title, /Contingency Plan: Contingency plan v2 was due for review 2026-11-01/);
+  assert.deepEqual(r[0].roles, ["ISSO", "ISSM"]);
 });

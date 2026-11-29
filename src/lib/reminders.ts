@@ -9,8 +9,9 @@ import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
 import { allActiveReviews } from "./reviews";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
+import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { policyDocs, stateOf as policyState } from "./policies";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -57,6 +58,7 @@ export function gatherReminders(day = today()): Reminder[] {
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
     if (cr) out.push(cr);
+    out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));

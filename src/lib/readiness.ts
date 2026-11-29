@@ -10,6 +10,7 @@ import { scanSummary } from "./scan";
 import { stigSummary } from "./stig";
 import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
+import { artifactPicture } from "./artifacts";
 import { checks, summary, type Facts } from "./readiness-core";
 export * from "./readiness-core";
 
@@ -39,6 +40,7 @@ export function facts(systemId: number): Facts {
     contingencyGaps: contingencyGaps(systemId).length, components: inv.hw + inv.sw + inv.other, unsupported: inv.unsupported,
     scanHosts: sc.hosts, staleHosts: sc.stale, stigChecklists: stigSummary(systemId).checklists,
     registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
+    artifactsOverdue: artifactPicture(systemId).overdue,
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
   };
 }

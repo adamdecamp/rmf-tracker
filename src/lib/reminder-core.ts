@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact";
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[] };
 
 export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
@@ -80,6 +80,15 @@ export function milestoneReminders(rows: { system_id: number; system: string; ti
   }));
 }
 
+/** Artifacts (plans, diagrams, evidence) whose review date has passed or is within 30 days. */
+export function artifactReminders(rows: { system_id: number; system: string; title: string; category: string; expires_at: string | null; state: string }[]): Reminder[] {
+  return rows.filter((a) => a.state === "Review overdue" || a.state === "Review due soon").map((a) => ({
+    system_id: a.system_id, system: a.system, kind: "Artifact", path: `/systems/${a.system_id}/artifacts`, roles: ["ISSO", "ISSM"],
+    urgency: a.state === "Review overdue" ? "Overdue" : "Due soon", due: a.expires_at,
+    title: `${a.category}: ${a.title} ${a.state === "Review overdue" ? "was due for review" : "is due for review"} ${a.expires_at}.`,
+  }));
+}
+
 export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
   const d = days(w.submitted_at, today);
   return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
@@ -116,7 +125,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "Review", "Privacy", "Schedule", "Agreement", "POA&M", "Policy"] as ReminderKind[]) {
+    for (const k of ["Authorization", "Approval", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);

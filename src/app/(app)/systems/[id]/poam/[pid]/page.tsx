@@ -19,7 +19,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   if (!p) notFound();
   const back = `/systems/${sys.id}/poam/${p.id}`;
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
-  const arts = all<{ id: number; title: string; uploaded_at: string }>("SELECT * FROM artifacts WHERE poam_id = ? ORDER BY id DESC", p.id);
+  const arts = all<{ id: number; title: string; uploaded_at: string }>("SELECT * FROM artifacts WHERE poam_id = ? AND superseded_at IS NULL ORDER BY id DESC", p.id);
   const edit = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
   const me = await requireUser();
   const pending = pendingClosure(p.id);
