@@ -100,7 +100,7 @@ export default async function Certificates({ params, searchParams }: { params: P
           {dod ? " This is a DoD system (from its registration profile), so certificates from a commercial or internal CA are flagged unless an approved exception is noted (DoDI 8520.02)." : ""}
         </p>
         {rows.length === 0 ? <p className="small mut">No certificates recorded.</p> : (
-          <table>
+          <div className="tx"><table>
             <thead><tr><th scope="col">Where used</th><th scope="col">Subject and issuer</th><th scope="col">Expires</th><th scope="col">Key</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{rows.map(({ c, k }) => (
               <tr key={c.id}>
@@ -112,7 +112,7 @@ export default async function Certificates({ params, searchParams }: { params: P
                 {edit && <td><Link className="btn sm" href={`${back}?edit=${c.id}#cert-form`}>Edit</Link></td>}
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

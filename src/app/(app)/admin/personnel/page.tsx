@@ -68,7 +68,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         <div className="card" id="disabled">
           <h2>Disabled accounts with something left to do <span className="small mut" style={{ fontWeight: 400 }}>{leavers.length}</span></h2>
           <p className="small mut" style={{ marginTop: 0 }}>When a person leaves or no longer needs access (PS-4): remove their roles on each system&apos;s Prepare tab, and record the security debriefing for anyone who signed an SF 312.</p>
-          <table>
+          <div className="tx"><table>
             <thead><tr><th scope="col">Person</th><th scope="col">Disabled</th><th scope="col">Left to do</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{leavers.map((p) => (
               <tr key={p.id}>
@@ -78,7 +78,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td><Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </div>
       )}
 
@@ -100,7 +100,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
       <div className="card">
         <h2>Accounts</h2>
         <p className="small mut" style={{ marginTop: 0 }}>Each account is checked against the highest classification among the systems it holds a role on, from their registration profiles. A system&apos;s own list is on its Prepare tab.</p>
-        <table>
+        <div className="tx"><table>
           <thead><tr><th scope="col">Person</th><th scope="col">Eligibility</th><th scope="col">Investigation</th><th scope="col">SF 312</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{people.map((p) => {
             const due = p.rec ? investigationDue(p.rec) : null;
@@ -116,7 +116,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
               </tr>
             );
           })}</tbody>
-        </table>
+        </table></div>
       </div>
     </>
   );

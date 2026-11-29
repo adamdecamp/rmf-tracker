@@ -62,7 +62,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
       <div className="card">
         <h2>Facilities</h2>
         {rows.length === 0 ? <p className="small mut">No facilities recorded.</p> : (
-          <table>
+          <div className="tx"><table>
             <thead><tr><th scope="col">Facility</th><th scope="col">Kind</th><th scope="col">Approved for</th><th scope="col">Review due</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{rows.map(({ f, k }) => (
               <tr key={f.id}>
@@ -74,7 +74,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
                 {edit && <td><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link></td>}
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </>

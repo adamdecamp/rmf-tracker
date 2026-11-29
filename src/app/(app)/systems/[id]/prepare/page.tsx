@@ -146,7 +146,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             {u.is_admin ? <>Records are kept on <Link href="/admin/personnel">Personnel security</Link>.</> : "Administrators keep the records."}
           </p>
           {people.rows.length === 0 ? <p className="small mut">No one holds a role on this system yet.</p> : (
-            <table>
+            <div className="tx"><table>
               <thead><tr><th scope="col">Person</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
               <tbody>{people.rows.map((p) => (
                 <tr key={p.user_id}>
@@ -155,7 +155,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
                   <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={p.check.tone} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
         </div>
       )}
