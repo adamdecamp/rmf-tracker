@@ -2,6 +2,7 @@ import "server-only";
 import { all } from "./db";
 import { getSystem, overallImpact } from "./systems";
 import { checkInterconnection, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
+import { ppsEntries } from "./ppsm";
 export * from "./interconnect-core";
 
 /** A tracker system's authorization decision in the register's terms. */
@@ -27,7 +28,8 @@ export const inboundLinks = (systemId: number) => all<{ id: number; system_id: n
 export function interconnectPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
   const list = interconnections(systemId);
-  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today)]));
+  const registry = ppsEntries(systemId, false);
+  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today, registry)]));
   const live = list.filter((c) => c.status !== "Disconnected");
   const count = (s: string) => live.filter((c) => check.get(c.id)!.state === s).length;
   return {

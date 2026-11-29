@@ -37,8 +37,37 @@ export type IcCheck = { state: IcState; issues: string[]; partnerIssue: string |
 const days = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 export function addDays(d: string, n: number) { return new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10); }
 
-/** Agreement status of one interconnection on a given day. */
-export function checkInterconnection(c: Interconnection, today: string): IcCheck {
+/** A port or range named in an interconnection's free-text ports field, with its protocol when the text gives one. */
+export type PortRef = { protocol: string | null; lo: number; hi: number };
+
+/**
+ * The ports named in text such as "TCP/636 LDAPS", "443/tcp, 8443" or "UDP 500-501". Numbers inside words or versions
+ * ("SNMPv3", "TLS 1.2", "X.509") are not ports.
+ */
+export function portsIn(text: string): PortRef[] {
+  const out: PortRef[] = [];
+  for (const m of text.matchAll(/(?:\b(tcp|udp|sctp)\s*[/:]?\s*)?(?<![\w.])(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?(?![\w.])(?:\s*\/\s*(tcp|udp|sctp)\b)?/gi)) {
+    const lo = Number(m[2]), hi = Number(m[3] ?? m[2]);
+    if (hi > 65535 || lo > hi) continue;
+    const p = (m[1] ?? m[4] ?? "").toUpperCase();
+    out.push({ protocol: p || null, lo, hi });
+  }
+  return out;
+}
+
+export const portRefText = (r: PortRef) => `${r.protocol ? `${r.protocol} ` : ""}${r.lo === r.hi ? r.lo : `${r.lo}-${r.hi}`}`;
+
+/** The ports an interconnection names that no PPSM registry entry in use covers (DoDI 8551.01). */
+export function unregisteredPorts(text: string, registry: { port_low: number; port_high: number; protocol: string; status: string }[]): PortRef[] {
+  const live = registry.filter((e) => e.status !== "Removed" && ["TCP", "UDP", "SCTP"].includes(e.protocol.toUpperCase()));
+  return portsIn(text).filter((r) => !live.some((e) => (!r.protocol || e.protocol.toUpperCase() === r.protocol) && e.port_low <= r.lo && e.port_high >= r.hi));
+}
+
+/**
+ * Agreement status of one interconnection on a given day. With the system's PPSM registry (when it keeps one), the ports
+ * the connection names are also checked against it.
+ */
+export function checkInterconnection(c: Interconnection, today: string, registry: { port_low: number; port_high: number; protocol: string; status: string }[] = []): IcCheck {
   if (c.status === "Disconnected") return { state: "Disconnected", issues: [], partnerIssue: null, due: null };
   const issues: string[] = [];
   let state: IcState = "Current";
@@ -62,6 +91,10 @@ export function checkInterconnection(c: Interconnection, today: string): IcCheck
     if (!c.cds_product.trim()) issues.push("Name the cross-domain solution and its version.");
     if (!c.cds_baseline) issues.push("Record whether the cross-domain solution is on the NCDSMO Baseline List (DoDI 8540.01).");
     else if (c.cds_baseline === "Not on the list") issues.push("The cross-domain solution is not on the NCDSMO Baseline List: it needs an approved exception, or a solution from the list (DoDI 8540.01).");
+  }
+  if (registry.some((e) => e.status !== "Removed")) {
+    const gaps = unregisteredPorts(c.ports, registry);
+    if (gaps.length) issues.push(`${gaps.length === 1 ? "Port" : "Ports"} ${gaps.map(portRefText).join(", ")} ${gaps.length === 1 ? "crosses" : "cross"} this connection but ${gaps.length === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`);
   }
   return { state, issues, partnerIssue, due };
 }

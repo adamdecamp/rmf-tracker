@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkInterconnection, interconnectControlResult, needsAction, icCsvRow, IC_CSV_HEAD, addDays, type Interconnection } from "../src/lib/interconnect-core.ts";
+import { checkInterconnection, interconnectControlResult, needsAction, icCsvRow, IC_CSV_HEAD, addDays, portsIn, unregisteredPorts, portRefText, type Interconnection } from "../src/lib/interconnect-core.ts";
 
 const today = "2026-11-28";
 let id = 1;
@@ -63,4 +63,30 @@ test("a cross-domain solution names its product and NCDSMO Baseline List status 
   assert.deepEqual(cdsIssues({ cds_product: "Guard X 4.2", cds_baseline: "Not on the list, with an approved exception" }), []);
   assert.match(cdsIssues({ cds_product: "Homegrown filter", cds_baseline: "Not on the list" })[0], /not on the NCDSMO Baseline List/);
   assert.deepEqual(checkInterconnection(ic({}), today).issues.filter((x) => /NCDSMO/.test(x)), [], "a connection within one domain needs none of this");
+});
+
+test("ports named on an interconnection, read from free text", () => {
+  const txt = (s: string) => portsIn(s).map(portRefText);
+  assert.deepEqual(txt("TCP/636 LDAPS"), ["TCP 636"]);
+  assert.deepEqual(txt("443/tcp, 8443; udp 500-501"), ["TCP 443", "8443", "UDP 500-501"]);
+  assert.deepEqual(txt("HTTPS (443) over TLS 1.2, SNMPv3 traps, X.509 certificates"), ["443"], "versions and names are not ports");
+  assert.deepEqual(txt("Port 70000 and 1521-1525"), ["1521-1525"], "numbers above 65535 are skipped");
+  assert.deepEqual(txt(""), []);
+});
+
+test("ports crossing a connection must be in the PPSM registry (DoDI 8551.01)", () => {
+  const reg = [
+    { port_low: 443, port_high: 443, protocol: "TCP", status: "Registered" },
+    { port_low: 1521, port_high: 1525, protocol: "TCP", status: "Registered" },
+    { port_low: 636, port_high: 636, protocol: "TCP", status: "Removed" },
+    { port_low: 500, port_high: 500, protocol: "UDP", status: "Pending review" },
+  ];
+  assert.deepEqual(unregisteredPorts("TCP/443, TCP 1522, UDP 500", reg).map(portRefText), []);
+  assert.deepEqual(unregisteredPorts("TCP/636 LDAPS, 443/udp", reg).map(portRefText), ["TCP 636", "UDP 443"], "a removed entry does not count; the protocol must match");
+  assert.deepEqual(unregisteredPorts("1523", reg).map(portRefText), [], "no protocol given: any registered entry covering it");
+  assert.deepEqual(unregisteredPorts("1520-1526", reg).map(portRefText), ["1520-1526"], "a range wider than any entry");
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636 LDAPS" }), today, reg).issues, ["Port TCP 636 crosses this connection but is not in the PPSM registry (DoDI 8551.01)."]);
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636, TCP 8080" }), today, reg).issues, ["Ports TCP 636, TCP 8080 cross this connection but are not in the PPSM registry (DoDI 8551.01)."]);
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636" }), today, []).issues, [], "a system that keeps no PPSM registry is not asked");
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636", status: "Disconnected" }), today, reg).issues, []);
 });
