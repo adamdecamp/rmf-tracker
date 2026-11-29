@@ -10,6 +10,7 @@ import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } fr
 import { sodSettings } from "@/lib/sod";
 import { ChangePanel } from "@/components/ChangePanel";
 import { TaskList } from "@/components/TaskList";
+import { disposalPicture } from "@/lib/disposal";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
 export const metadata = { title: "Monitor" };
@@ -93,6 +94,10 @@ export default async function Monitor({ params, searchParams }: { params: Promis
       {can(["SO", "AO"]) && !sys.disposed_at && (
         <details className="card">
           <summary>System disposal (M-7)</summary>
+          <h3 style={{ marginBottom: 4 }}>Before decommissioning</h3>
+          <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>
+            {disposalPicture(sys.id).map((x) => <li key={x.id}><Chip v={x.done ? "Done" : "To do"} tone={x.done ? "ok" : "warn"} /> <Link href={`/systems/${sys.id}/${x.path}`}>{x.title}</Link>: {x.detail}</li>)}
+          </ul>
           <form action={disposeSystem} style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
             <p className="small">Decommissioning marks the system disposed and its authorization decommissioned. All records are kept. Record each drive and device sanitized or destroyed in the <Link href={`/systems/${sys.id}/inventory/sanitization`}>media sanitization log</Link> first.</p>
