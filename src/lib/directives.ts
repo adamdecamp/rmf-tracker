@@ -4,8 +4,10 @@ import { getSystem } from "./systems";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { parseControlId } from "./rev";
 import { findPackages } from "./packages";
+import { readTable, hasColumns } from "./table-core";
+import { isoDate } from "./inventory-core";
 import {
-  DONE, addDays, mergeResponse, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
+  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
   type Directive, type DirectiveInput, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
@@ -108,6 +110,25 @@ export function recordDirectiveReport(u: User, id: number, on: string, ref: stri
   run("UPDATE directives SET reported_on = ?, reported_by = ?, report_ref = ?, updated_at = datetime('now') WHERE id = ?", on || null, on ? u.id : null, on ? ref.trim().slice(0, 300) : "", id);
   audit(u, on ? "Recorded directive compliance report" : "Cleared directive compliance report", { entity: "directive", id, details: { number: d.number, on: on || undefined, ref: on ? ref.trim().slice(0, 300) : undefined } });
   return d.number;
+}
+
+/** Import directives from a spreadsheet; a number already recorded is skipped. */
+export function importDirectives(u: User, file: { name: string; data: Buffer }) {
+  if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
+  const { items, errors } = directivesFromRows(readTable(file.name, file.data, hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
+  if (!items.length) throw new Error(errors[0] ?? "No directives found.");
+  let added = 0, skipped = 0;
+  tx(() => {
+    const have = new Set(all<{ number: string }>("SELECT number FROM directives").map((r) => r.number.trim().toLowerCase()));
+    for (const d of items) {
+      if (have.has(d.number.trim().toLowerCase())) { skipped++; continue; }
+      have.add(d.number.trim().toLowerCase());
+      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u.id);
+      added++;
+    }
+  });
+  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added, skipped, errors: errors.slice(0, 20) } });
+  return { added, skipped, errors };
 }
 
 export function deleteDirective(u: User, id: number) {

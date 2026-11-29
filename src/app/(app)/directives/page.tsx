@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { directiveList, canManageDirectives, reportState, packageCandidates } from "@/lib/directives";
 import { DirectiveForm } from "@/components/DirectiveForm";
+import { directiveAction } from "@/app/actions";
+import { Back, Hidden } from "@/components/ui";
 import { Chip, Flash, Kpi } from "@/components/ui";
 
 export const metadata = { title: "Security directives" };
@@ -35,6 +37,15 @@ export default async function Directives({ searchParams }: { searchParams: Promi
         </div>
       </div>
       {manage && sp.new && <DirectiveForm key="new" back="/directives" />}
+      {manage && sp.new && (
+        <form action={directiveAction} className="card">
+          <Back to="/directives?new=1" /><Hidden name="op" value="import" />
+          <h2>Import from a spreadsheet</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx), such as an existing TASKORD tracker. Each row needs a <b>Number</b> and a <b>Title</b>. <b>Kind</b>, <b>Issuer</b>, <b>Issued</b>, <b>Acknowledge by</b>, <b>Comply by</b> (or <b>Suspense</b>), <b>Report by</b>, <b>Required actions</b>, <b>Reference</b> and <b>Related controls</b> are read when present, and the kind can come from the number (&ldquo;FRAGORD 26-0107&rdquo;, &ldquo;ED 24-01&rdquo;). A number already recorded is skipped.</p>
+          <input type="file" name="file" aria-label="Directive spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+          <button>Import</button>
+        </form>
+      )}
       <div className="grid g4">
         <Kpi l="Open directives" v={open.length} h={<>{every.length - open.length} closed{reportsLate > 0 && <span style={{ color: "var(--bad)" }}> · {reportsLate} compliance report(s) overdue</span>}</>} />
         <Kpi l="Responses overdue" v={<span style={{ color: tot("overdue") ? "var(--bad)" : undefined }}>{tot("overdue")}</span>} h={`${tot("dueSoon")} more due within a week`} />

@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
-import { recordDirectiveReport, assignableSystems } from "@/lib/directives";
+import { recordDirectiveReport, assignableSystems, importDirectives } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
@@ -3825,6 +3825,13 @@ function directiveInput(fd: FormData) {
 export async function directiveAction(fd: FormData) {
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "directive_id") || null;
+    if (op === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const r = importDirectives(u, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
+      return `${r.added} directive(s) imported${r.skipped ? `, ${r.skipped} already recorded` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}. Add the systems each applies to.`;
+    }
     if (op === "save") {
       const nid = saveDirective(u, id, directiveInput(fd));
       return id ? "Directive saved." : `/directives/${nid}?ok=${encodeURIComponent("Directive recorded. Now add the systems it applies to.")}`;

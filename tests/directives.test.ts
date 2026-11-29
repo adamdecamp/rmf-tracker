@@ -92,3 +92,25 @@ test("the compliance report to the issuer (SI-5 d)", () => {
   assert.equal(rs({ report_due: null }, "2026-12-03"), null, "no report asked for");
   assert.equal(rs({ status: "Closed" }, "2026-12-03"), null, "closed unreported: nothing due");
 });
+
+test("directives from a TASKORD tracker spreadsheet", async () => {
+  const { directivesFromRows, kindOf } = await import("../src/lib/directives-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const { items, errors } = directivesFromRows([
+    ["Number", "Title", "Issued By", "Issued", "Suspense", "Report By", "Required Actions", "Related Controls"],
+    ["TASKORD 26-0042", "Patch VPN concentrators", "JFHQ-DODIN", "11/01/2026", "2026-11-30", "2026-12-02", "Apply the fix.", "SI-2"],
+    ["ED 24-01", "Mitigate gateway vulnerabilities", "CISA", "2024-01-19", "2024-01-22", "", "", ""],
+    ["", "", "", "", "", "", "", ""],
+    ["FRAGORD 26-0107", "", "", "", "", "", "", ""],
+    ["CTO 10-084", "Old order", "", "yesterday", "", "", "", ""],
+    ["X-1", "Comply before issue", "", "2026-12-01", "2026-11-01", "", "", ""],
+  ], isoDate);
+  assert.deepEqual(items.map((d) => [d.number, d.kind, d.issued_on, d.comply_due, d.report_due, d.controls]), [
+    ["TASKORD 26-0042", "TASKORD", "2026-11-01", "2026-11-30", "2026-12-02", "SI-2"],
+    ["ED 24-01", "CISA Emergency Directive", "2024-01-19", "2024-01-22", null, ""],
+  ]);
+  assert.deepEqual(errors, ["Row 5: Give the directive a title.", "Row 6: issued isn't a date.", "Row 7: The compliance date is before the date issued."]);
+  assert.deepEqual([kindOf("", "BOD 22-01"), kindOf("Fragmentary order", "FRAGO 3"), kindOf("taskord", ""), kindOf("Agency memo", "M-24-01"), kindOf("", "Q-1")],
+    ["CISA Binding Operational Directive", "FRAGORD", "TASKORD", "Agency directive or memo", "Other"]);
+  assert.deepEqual(directivesFromRows([["Order", "Due"]], isoDate).errors, ['Need a "Number" and a "Title" column in the first row.']);
+});

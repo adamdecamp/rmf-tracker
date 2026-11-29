@@ -145,3 +145,57 @@ export function directiveCsvRow(d: Directive, r: DirResponse & { system: string 
   return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? "", r.system, r.status, k.state, k.due ?? "",
     r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
 }
+
+/** The kind a tracker's own words or the order's number name ("FRAGORD 26-0107", "ED 24-01", "BOD 22-01"). */
+export function kindOf(kind: string, number: string): string {
+  const exact = (KINDS as readonly string[]).find((k) => k.toLowerCase() === kind.trim().toLowerCase());
+  if (exact) return exact;
+  const t = `${kind} ${number}`;
+  if (/\bTASKORD\b/i.test(t)) return "TASKORD";
+  if (/\bFRAGORD\b|\bFRAGO\b/i.test(t)) return "FRAGORD";
+  if (/\bOPORD\b/i.test(t)) return "OPORD";
+  if (/\bEXORD\b/i.test(t)) return "EXORD";
+  if (/\bWARNORD\b/i.test(t)) return "WARNORD";
+  if (/\bCTO\b/i.test(t)) return "CTO";
+  if (/emergency directive|\bED\s*\d/i.test(t)) return "CISA Emergency Directive";
+  if (/binding operational|\bBOD\s*\d/i.test(t)) return "CISA Binding Operational Directive";
+  if (/memo|directive/i.test(kind)) return "Agency directive or memo";
+  return "Other";
+}
+
+/**
+ * Directives from a spreadsheet whose first row is its header, such as a cyber operations center's TASKORD tracker:
+ * Number and Title are required; Kind, Issuer, Issued, Acknowledge by, Comply by (or Suspense), Report by, Required
+ * actions, Reference and Related controls are read when present. A row that would be refused is reported, not guessed.
+ */
+export function directivesFromRows(rows: string[][], isoDate: (v: string) => string | null): { items: DirectiveInput[]; errors: string[] } {
+  const [head, ...body] = rows;
+  if (!head) return { items: [], errors: ["The file is empty."] };
+  const h = head.map((x) => (x ?? "").trim().toLowerCase());
+  const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
+  const c = {
+    number: col(/^(number|no\.?|id|order( number)?|directive( number)?|taskord)$/, /number|taskord/), kind: col(/^(kind|type)$/), title: col(/^(title|subject)$/, /title|subject/),
+    issuer: col(/^(issuer|issued by|from|originator)$/), issued: col(/^(issued|issued on|date issued|dtg)$/), ack: col(/acknowledge/),
+    comply: col(/^(comply by|compliance date|suspense|due|due date)$/, /comply|compliance|suspense/), report: col(/report/), actions: col(/action|requirement/),
+    reference: col(/^(reference|link|location)$/), controls: col(/control/),
+  };
+  if (c.number < 0 || c.title < 0) return { items: [], errors: ['Need a "Number" and a "Title" column in the first row.'] };
+  const items: DirectiveInput[] = [], errors: string[] = [];
+  body.forEach((r, i) => {
+    const g = (k: number, max = 300) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
+    const row = i + 2;
+    if (!g(c.number) && !g(c.title)) return; // blank line
+    const date = (k: number) => { try { return isoDate(g(k)); } catch { return "bad"; } };
+    const d: DirectiveInput = {
+      number: g(c.number, 100), kind: kindOf(g(c.kind), g(c.number)), title: g(c.title), issuer: g(c.issuer, 200),
+      issued_on: date(c.issued), ack_due: date(c.ack), comply_due: date(c.comply), report_due: date(c.report),
+      actions: g(c.actions, 8000), reference: g(c.reference, 500), controls: g(c.controls), pkg_query: "", pkg_versions: "",
+    };
+    const bad = (["issued_on", "ack_due", "comply_due", "report_due"] as const).filter((k) => d[k] === "bad");
+    if (bad.length) { errors.push(`Row ${row}: ${bad.map((k) => ({ issued_on: "issued", ack_due: "acknowledge-by", comply_due: "comply-by", report_due: "report-by" })[k]).join(", ")} isn't a date.`); return; }
+    const p = directiveProblem(d);
+    if (p) { errors.push(`Row ${row}: ${p}`); return; }
+    items.push(d);
+  });
+  return { items, errors };
+}
