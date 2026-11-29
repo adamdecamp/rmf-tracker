@@ -16,7 +16,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const { pid } = await params;
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
-  const p = get<PoamRow & { owner_id: number | null }>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
+  const p = get<PoamRow & { owner_id: number | null; updated_at: string }>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
   if (!p) notFound();
   const back = `/systems/${sys.id}/poam/${p.id}`;
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
@@ -52,7 +52,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
       )}
       <p className="small mut">Opened {fmtDate(p.created_at)}{p.completed_at && ` · completed ${fmtDate(p.completed_at)}`}</p>
       <div className="grid g-21">
-        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
+        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm key={`${p.status}|${p.updated_at}`} sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
         <div>
           <div className="card">
             <h2>Milestones</h2>
