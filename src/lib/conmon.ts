@@ -20,6 +20,7 @@ import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core
 import { cryptoItems, cryptoPosture } from "./crypto";
 import { systemDirectives } from "./directives";
 import { iaPicture } from "./niap";
+import { maintenancePicture } from "./maintenance";
 /** Security tool measures, only for systems with tool data or inventoried hardware (so other systems show nothing new). */
 function toolPosture(systemId: number): Partial<Posture> {
   const f = integFacts(systemId);
@@ -57,6 +58,10 @@ export function posture(systemId: number): Posture {
     ...toolPosture(systemId),
     ...(() => { const c = cryptoPosture(cryptoItems(systemId), new Date().toISOString().slice(0, 10)); return { cryptoCui: c.cui, cryptoRevoked: c.revoked, cryptoLapsed: c.lapsed, cryptoPqOverdue: c.pqOverdue }; })(),
     ...(() => { const before = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10); return { sbomStale: sboms(systemId).filter((d) => (d.created || d.imported_at).slice(0, 10) < before).length }; })(),
+    ...(() => {
+      const m = maintenancePicture(systemId), since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+      return { maintAttention: m.summary.attention, maintNoMfa: m.list.filter((r) => r.mode === "Nonlocal (remote)" && !r.mfa && r.performed_on >= since).length };
+    })(),
     ...(() => { const ia = iaPicture(systemId); return { iaNotMet: ia.summary.attention, iaRequired: ia.required ? 1 : 0 }; })(),
     ...(() => { const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed"); return { directivesOverdue: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, directivesNotMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
   };

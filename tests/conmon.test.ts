@@ -81,3 +81,10 @@ test("an expired or expiring DISN connection approval is a concern", () => {
   assert.deepEqual(concerns({ ...base, connectionExpired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | DISN connection approval (ATC or IATC) expired"]);
   assert.deepEqual(concerns({ ...base, connectionExpiring: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | DISN connection approval (ATC or IATC) expires within 90 days"]);
 });
+
+test("maintenance records: remote sessions without MFA act now, other gaps are watched", () => {
+  assert.deepEqual(concerns({ ...base, maintAttention: 0, maintNoMfa: 0 }), []);
+  assert.deepEqual(concerns({ ...base, maintAttention: 3, maintNoMfa: 1 }).map((c) => `${c.level} | ${c.text}`),
+    ["red | 1 nonlocal maintenance session in the last 90 days without multifactor authentication (MA-4c)", "amber | 3 maintenance records need attention (MA-2, MA-5)"]);
+  assert.deepEqual(concerns({ ...base, maintAttention: 1 }).map((c) => c.text), ["1 maintenance record needs attention (MA-2, MA-5)"]);
+});
