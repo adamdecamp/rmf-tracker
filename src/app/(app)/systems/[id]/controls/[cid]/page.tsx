@@ -29,6 +29,9 @@ import { maintenancePicture, maintenanceControlLine, MAINT_CONTROLS } from "@/li
 import { orgParams } from "@/lib/params";
 import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
+import { personnelCounts, personnelControlLine, PERSONNEL_CONTROLS } from "@/lib/personnel";
+import { certPicture, certControlLine, CERT_CONTROLS } from "@/lib/certs";
+import { facilityPicture, facilityControlLine, FACILITY_CONTROLS } from "@/lib/facility";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -64,6 +67,9 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cryptoUses = CRYPTO_USES[bareId(cid)];
   const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
   const maint = (MAINT_CONTROLS as readonly string[]).includes(bareId(cid)) ? maintenancePicture(sys.id).summary : null;
+  const psCounts = (PERSONNEL_CONTROLS as readonly string[]).includes(bareId(cid)) ? personnelCounts(sys.id) : null;
+  const certSum = (CERT_CONTROLS as readonly string[]).includes(bareId(cid)) ? certPicture(sys.id).summary : null;
+  const facPic = (FACILITY_CONTROLS as readonly string[]).includes(bareId(cid)) ? facilityPicture(sys.id) : null;
   const dirs = bareId(cid) === "si-5" ? systemDirectives(sys.id) : null;
   const ia = ["sa-4", "sa-4.7"].includes(bareId(cid)) ? iaPicture(sys.id) : null;
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
@@ -274,6 +280,30 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Media sanitization log</h2>
               {san.total ? <p className="small">{san.lastYear} record(s) in the last year ({san.byMethod.Clear} clear, {san.byMethod.Purge} purge, {san.byMethod.Destroy} destroy); last {san.last}. {san.unverified ? `${san.unverified} not verified. ` : ""}{san.attention ? `${san.attention} need attention.` : ""}</p> : <p className="small mut">Nothing recorded yet.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+            </div>
+          )}
+
+          {psCounts && (
+            <div className="card">
+              <h2>Personnel security</h2>
+              <p className="small">{personnelControlLine(bareId(cid), psCounts)}</p>
+              <Link className="small" href={`/systems/${sys.id}/prepare#personnel`}>Role holders&apos; status →</Link>
+            </div>
+          )}
+
+          {certSum && (
+            <div className="card">
+              <h2>PKI certificates</h2>
+              <p className={`small${certSum.inUse ? "" : " mut"}`}>{certControlLine(certSum)}</p>
+              <Link className="small" href={`/systems/${sys.id}/crypto/certificates`}>PKI certificates →</Link>
+            </div>
+          )}
+
+          {facPic && (
+            <div className="card">
+              <h2>Facilities</h2>
+              <p className="small">{facilityControlLine(facPic.classification, facPic.rows, facPic.problems)}</p>
+              <Link className="small" href={`/systems/${sys.id}/inventory/facilities`}>Facilities →</Link>
             </div>
           )}
 

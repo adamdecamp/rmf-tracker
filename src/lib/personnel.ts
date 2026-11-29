@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { csv } from "./oscal";
-import { checkPerson, separationProblems, parsePersonnel, personCsvRow, PERSON_CSV_HEAD, type PersonCheck, type PersonRecord } from "./personnel-core";
+import { checkPerson, separationProblems, eligibilityNeeded, parsePersonnel, personCsvRow, PERSON_CSV_HEAD, type PersonCheck, type PersonRecord } from "./personnel-core";
 export * from "./personnel-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -84,4 +84,11 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   // Counts and column names only: no clearance details in the audit log.
   audit(a, "Imported personnel security records", { details: { added: created, updated, columns: [...new Set(entries.flatMap((e) => Object.keys(e.fields)))] } });
   return `Imported: ${counts}.`;
+}
+
+/** The counts a control or requirement page shows (no names). */
+export function personnelCounts(systemId: number) {
+  const p = systemPersonnel(systemId);
+  return { classified: !!eligibilityNeeded(p.classification), holders: p.rows.length, notCleared: p.bad, unscreened: p.rows.filter((r) => !r.rec?.investigation).length,
+    noSf312: p.rows.filter((r) => !r.rec?.nda_signed_on).length, disabledRoles: disabledRoleHolders(systemId).length };
 }

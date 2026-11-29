@@ -75,3 +75,12 @@ export function facilityReminders(s: { id: number; name: string }, rows: (Facili
       title: left < 0 ? `${f.name}: the ${f.approved_level} approval review was due ${f.review_due}.` : `${f.name}: the ${f.approved_level} approval review is due ${f.review_due}.` }];
   });
 }
+
+export const FACILITY_CONTROLS = ["pe-2", "pe-3", "pe-18"] as const;
+export function facilityControlLine(classification: string, rows: { f: Facility; k: FacilityCheck }[], problems: string[]): string {
+  const live = rows.filter((x) => x.f.status === "In use");
+  if (!live.length) return problems[0] ?? "No facilities recorded.";
+  const head = `${live.length} facilit${live.length === 1 ? "y" : "ies"} in use`;
+  if (!NEEDED[classification]) return `${head}; the system is not classified, so approvals for classified processing are not checked.`;
+  return problems.length ? `${head}; ${problems.length} not approved for ${classification} or missing an approval.` : `${head}, each approved for ${classification} or higher.`;
+}

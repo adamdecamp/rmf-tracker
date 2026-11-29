@@ -80,3 +80,9 @@ export function certCsvRow(c: Cert & { component_name: string | null; source: st
   return [c.name, c.use, c.status, c.component_name ?? "", c.subject, c.issuer, c.issuer_type, c.serial, c.not_before ?? "", c.not_after ?? "", k.daysLeft ?? "",
     key, c.sans, c.sha256, c.source, k.state, k.problems.join(" "), k.warnings.join(" "), c.notes];
 }
+
+export const CERT_CONTROLS = ["sc-12", "sc-17"] as const;
+export function certControlLine(s: { inUse: number; expired: number; expiring: number; attention: number }): string {
+  if (!s.inUse) return "No PKI certificates recorded in use.";
+  return `${s.inUse} certificate${s.inUse === 1 ? "" : "s"} in use; ${s.expired} expired, ${s.expiring} expiring within 60 days, ${s.attention} needing attention.`;
+}

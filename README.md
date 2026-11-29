@@ -273,7 +273,9 @@ Each account is checked against the classification in the registration profile o
 - Interim eligibility counts toward the system's level and is flagged, to record the final determination when it comes.
 - Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
 
-On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.
+On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. The PS-3, PS-4, PS-5 and PS-6 control pages and SP 800-171 requirements 3.9.1 and 3.9.2 show what the records say: role holders not cleared or with no investigation recorded, roles held by disabled accounts, and missing SF 312s, as counts.
+
+Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.
 
 When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", the system overview lists them in next actions, and the Personnel security page lists disabled accounts that still hold roles or signed an SF 312 without a recorded security debriefing.
 
@@ -702,7 +704,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 - a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
 - a missing approval reference.
 
-Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
+The PE-2, PE-3 and PE-18 control pages and SP 800-171 requirements 3.10.1 and 3.10.2 show how many facilities are in use and how many lack an approval at the system's level. Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
 
 ## PKI certificates (SC-12, SC-17)
 
@@ -722,7 +724,7 @@ The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Governm
 - **Key strength:** RSA keys under 2048 bits and DSA keys are problems (SP 800-131A). Elliptic curves other than P-256, P-384 and P-521 are flagged.
 - **Issuer:** a self-signed certificate is flagged. On a DoD system (from its registration profile), a commercial or internal issuer is flagged unless an approved exception is noted (DoDI 8520.02).
 
-Retired certificates stay listed but aren't checked. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
+Retired certificates stay listed but aren't checked. The SC-12 and SC-17 control pages and SP 800-171 requirement 3.13.10 show how many certificates are in use, expired, expiring and needing attention. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
 
 ## Media sanitization log (MP-6, SP 800-171 3.8.3)
 

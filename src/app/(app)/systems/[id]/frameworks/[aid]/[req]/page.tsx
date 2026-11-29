@@ -13,6 +13,9 @@ import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { cryptoPicture } from "@/lib/crypto";
 import { sanitizationPicture } from "@/lib/sanitize";
 import { maintenancePicture } from "@/lib/maintenance";
+import { personnelCounts, personnelControlLine } from "@/lib/personnel";
+import { certPicture, certControlLine } from "@/lib/certs";
+import { facilityPicture, facilityControlLine } from "@/lib/facility";
 export async function generateMetadata({ params }: { params: Promise<{ req: string }> }) {
   return { title: decodeURIComponent((await params).req) };
 }
@@ -48,6 +51,10 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const crypto = r.nist.includes("3.13.11") || r.id === "03.13.11" ? cryptoPicture(sys.id) : null;
   const san = r.nist.includes("3.8.3") || r.id === "03.08.03" ? sanitizationPicture(sys.id) : null;
   const maint = r.nist.some((x) => x.startsWith("3.7.")) || r.id.startsWith("03.07.") ? maintenancePicture(sys.id) : null;
+  const is = (r2: string[], r3: string[]) => r.nist.some((x) => r2.includes(x)) || r3.includes(r.id);
+  const psReq = is(["3.9.1", "3.9.2"], ["03.09.01", "03.09.02"]) ? { line: r.nist.includes("3.9.1") || r.id === "03.09.01" ? "ps-3" : "ps-4", c: personnelCounts(sys.id) } : null;
+  const certReq = is(["3.13.10"], ["03.13.10"]) ? certPicture(sys.id).summary : null;
+  const facReq = is(["3.10.1", "3.10.2"], ["03.10.01", "03.10.02"]) ? facilityPicture(sys.id) : null;
   const cuiCrypto = crypto ? crypto.list.filter((c) => c.protects_cui && c.status !== "Retired") : [];
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
@@ -102,6 +109,27 @@ export default async function FwRequirement({ params, searchParams }: { params: 
               <tbody>{san.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.media_type}{x.serial ? ` ${x.serial}` : ""}</td><td>{x.method}{x.technique ? `, ${x.technique.toLowerCase()}` : ""}</td><td>{x.verified_by || "No"}</td></tr>)}</tbody></table></div>
           </> : <p className="small mut">Nothing recorded yet.</p>}
           <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+        </div>
+      )}
+      {psReq && (
+        <div className="card">
+          <h2>Personnel security</h2>
+          <p className="small">{personnelControlLine(psReq.line, psReq.c)}</p>
+          <Link className="small" href={`/systems/${sys.id}/prepare#personnel`}>Role holders&apos; status →</Link>
+        </div>
+      )}
+      {certReq && (
+        <div className="card">
+          <h2>PKI certificates</h2>
+          <p className={`small${certReq.inUse ? "" : " mut"}`}>{certControlLine(certReq)}</p>
+          <Link className="small" href={`/systems/${sys.id}/crypto/certificates`}>PKI certificates →</Link>
+        </div>
+      )}
+      {facReq && (
+        <div className="card">
+          <h2>Facilities</h2>
+          <p className="small">{facilityControlLine(facReq.classification, facReq.rows, facReq.problems)}</p>
+          <Link className="small" href={`/systems/${sys.id}/inventory/facilities`}>Facilities →</Link>
         </div>
       )}
       {maint && (

@@ -205,3 +205,25 @@ export function parsePersonnel(rows: string[][], users: { id: number; username: 
   if (!entries.length && !errors.length) errors.push("No rows to import.");
   return { entries, errors };
 }
+
+/* ---------- what the records say about a control (counts only: control pages are open to the system's viewers) ---------- */
+
+export const PERSONNEL_CONTROLS = ["ps-3", "ps-4", "ps-5", "ps-6"] as const;
+export type PersonnelCounts = { classified: boolean; holders: number; notCleared: number; unscreened: number; noSf312: number; disabledRoles: number };
+
+export function personnelControlLine(control: string, s: PersonnelCounts): string {
+  const n = (v: number, one: string, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
+  switch (control) {
+    case "ps-3":
+      if (!s.holders) return "No one holds a role on the system yet.";
+      return s.classified
+        ? `${n(s.holders, "role holder")}; ${s.notCleared} not cleared at the system's level, ${s.unscreened} with no investigation recorded.`
+        : `${n(s.holders, "role holder")}; ${s.unscreened} with no investigation (screening) recorded.`;
+    case "ps-4": case "ps-5":
+      return s.disabledRoles ? `${n(s.disabledRoles, "role")} on the system held by disabled accounts.` : "No disabled account holds a role on the system.";
+    case "ps-6":
+      if (!s.classified) return "The system is not classified, so SF 312s are not checked here.";
+      return s.noSf312 ? `${n(s.noSf312, "role holder")} without a recorded SF 312.` : `Every role holder (${s.holders}) has a recorded SF 312.`;
+    default: return "";
+  }
+}
