@@ -52,7 +52,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/crypto`;
-  const { list, check, summary: s, result, today } = cryptoPicture(sys.id);
+  const { list, check, summary: s, result, today, nss } = cryptoPicture(sys.id);
   const editing = edit && sp.edit ? list.find((c) => c.id === Number(sp.edit)) : undefined;
   const comps = all<{ id: number; name: string; kind: string }>("SELECT id, name, kind FROM components WHERE system_id = ? AND kind <> 'Interconnection' ORDER BY kind, name", sys.id);
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Retired");
@@ -81,6 +81,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
               <h2>Use the inventory</h2>
               <p className="small">List every place the system uses cryptography: TLS on each interface, VPN and SSH, disk, database and backup encryption, code signing, and PKI. For each, record the algorithms, the module that implements them, and the module&apos;s CMVP certificate.</p>
               <p className="small">This page treats FIPS-validated (FIPS 140-2 or 140-3) or NSA-approved cryptography as meeting SC-13, the two kinds the control&apos;s discussion names; check the value your organization assigns. SP 800-171 Rev 2 requirement 3.13.11 requires FIPS-validated cryptography wherever it protects the confidentiality of CUI. Modules on the CMVP Historical list are not for new procurements; keeping one in use is a risk decision to record.</p>
+              {nss && <p className="small"><b>National security system.</b> CNSSP 15 calls for the NSA&apos;s CNSA suite: AES-256, SHA-384, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0. Uses that name weaker algorithms are flagged.</p>}
               <p className="small">RSA, Diffie-Hellman and elliptic-curve algorithms can be broken by a large quantum computer. NIST has standardized ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204 and 205) to replace them, and federal agencies inventory the systems that still rely on them (NSM-10, OMB M-23-02). Record a migration plan for each such use.</p>
               {result?.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{result.finding.slice(0, 700)}</p>}
               <div className="actions">

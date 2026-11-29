@@ -125,3 +125,15 @@ test("scan plugins about cryptography are recognized by name", async () => {
     "SSL/TLS Diffie-Hellman Modulus <= 1024 Bits (Logjam)", "TLS Version 1.1 Deprecated Protocol"]) assert.ok(isCryptoPlugin(n), n);
   for (const n of ["Apache Tomcat 9.0.0.M1 < 9.0.83 Multiple Vulnerabilities", "Microsoft Windows SMB Server (2017-03) Multiple Vulnerabilities", "KB5034441: Windows 10 Security Update", "Oracle Java SE Multiple Vulnerabilities (January 2024 CPU)", "Sshd configuration"]) assert.ok(!isCryptoPlugin(n), n);
 });
+
+test("national security systems: names below CNSA are flagged", async () => {
+  const { belowCnsa } = await import("../src/lib/crypto-core.ts");
+  assert.deepEqual(belowCnsa("TLS 1.3: ECDHE P-384, AES-256-GCM, SHA-384; RSA-3072 certificate"), []);
+  assert.deepEqual(belowCnsa("TLS 1.2: ECDHE P-256, AES-128-GCM, SHA-256; RSA-2048"), ["AES-128", "SHA-256", "curves below P-384", "RSA or DH under 3072 bits"]);
+  assert.deepEqual(belowCnsa("SSH: curve25519-sha256, ssh-ed25519"), ["SHA-256", "Curve25519 or Curve448"]);
+  assert.deepEqual(belowCnsa("ML-KEM-768 hybrid, ML-DSA-65"), ["ML-KEM below ML-KEM-1024", "ML-DSA below ML-DSA-87"]);
+  assert.deepEqual(belowCnsa("ML-KEM-1024, ML-DSA-87, AES-256, SHA-512"), []);
+  const k = (nss: boolean) => checkCrypto(c({ algorithms: "TLS 1.2: ECDHE P-256, AES-128-GCM", pq_plan: "x" }), today, { nss }).warnings;
+  assert.deepEqual(k(false), []);
+  assert.match(k(true)[0], /^National security system: names AES-128, curves below P-384, below the CNSA suite that CNSSP 15 calls for/);
+});

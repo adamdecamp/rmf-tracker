@@ -45,6 +45,21 @@ const LEGACY: [RegExp, string][] = [
   [/\bTLS\s?v?1\.[01]\b/i, "TLS 1.0 or 1.1"],
 ];
 
+// Names below the CNSA suite that CNSSP 15 calls for on national security systems: CNSA 1.0 is AES-256, SHA-384, ECDH and
+// ECDSA on P-384, and RSA or DH of 3072 bits or more; CNSA 2.0 adds ML-KEM-1024 and ML-DSA-87.
+const BELOW_CNSA: [RegExp, string][] = [
+  [/\bAES-?128\b/i, "AES-128"],
+  [/\bAES-?192\b/i, "AES-192"],
+  [/\bSHA-?256\b|\bSHA2-256\b/i, "SHA-256"],
+  [/\bP-?(?:192|224|256)\b|\bsecp(?:192|224|256)[rk]1\b|\bprime256v1\b/i, "curves below P-384"],
+  [/\b(?:X|Ed|Curve)(?:25519|448)\b/i, "Curve25519 or Curve448"],
+  [/\b(?:RSA|DHE?|DSA)[- ]?(?:512|768|1024|1536|2048)\b/i, "RSA or DH under 3072 bits"],
+  [/\bML-?KEM-?(?:512|768)\b/i, "ML-KEM below ML-KEM-1024"],
+  [/\bML-?DSA-?(?:44|65)\b/i, "ML-DSA below ML-DSA-87"],
+];
+/** Algorithm names below CNSA, for national security systems. */
+export const belowCnsa = (algorithms: string) => BELOW_CNSA.filter(([re]) => re.test(algorithms ?? "")).map(([, l]) => l);
+
 /**
  * How exposed the algorithms are to a quantum computer, read from their names: classical public-key algorithms (RSA, DH,
  * elliptic curves) are vulnerable; a named post-quantum algorithm alongside one is a hybrid. A protocol that normally
@@ -72,8 +87,11 @@ export const isValidated = (v: string) => v === "FIPS 140-3" || v === "FIPS 140-
 
 export type CryptoCheck = { issues: string[]; warnings: string[]; quantum: Quantum; legacy: string[]; lapsed: boolean };
 
-/** What is wrong (issues) or needs attention (warnings) with one cryptographic use on a given day. Retired uses are not judged. */
-export function checkCrypto(c: CryptoItem, today: string): CryptoCheck {
+/**
+ * What is wrong (issues) or needs attention (warnings) with one cryptographic use on a given day. Retired uses are not
+ * judged. On a national security system (`nss`), algorithm names below CNSA are flagged too.
+ */
+export function checkCrypto(c: CryptoItem, today: string, opts: { nss?: boolean } = {}): CryptoCheck {
   const { legacy } = classify(c.algorithms);
   const quantum = quantumOf(c);
   const issues: string[] = [], warnings: string[] = [];
@@ -90,6 +108,8 @@ export function checkCrypto(c: CryptoItem, today: string): CryptoCheck {
   else if (validated && c.sunset_date && !sunsetPassed && daysUntil(today, c.sunset_date) <= SUNSET_SOON_DAYS)
     warnings.push(`The module's validation sunsets ${c.sunset_date}; plan a replacement or record the decision to keep using it.`);
   if (legacy.length) warnings.push(`Names ${legacy.join(", ")}; confirm each is still allowed for this use (NIST SP 800-131A, SP 800-52).`);
+  const weak = opts.nss ? belowCnsa(c.algorithms) : [];
+  if (weak.length) warnings.push(`National security system: names ${weak.join(", ")}, below the CNSA suite that CNSSP 15 calls for (AES-256, SHA-384, P-384, RSA or DH of 3072 bits or more; ML-KEM-1024 and ML-DSA-87 under CNSA 2.0).`);
   if (quantum === "Quantum-vulnerable") {
     if (!c.pq_plan.trim()) warnings.push("Relies on quantum-vulnerable public-key cryptography with no migration plan.");
     else if (c.pq_target && c.pq_target < today) issues.push(`The planned post-quantum migration date (${c.pq_target}) has passed.`);
@@ -97,9 +117,9 @@ export function checkCrypto(c: CryptoItem, today: string): CryptoCheck {
   return { issues, warnings, quantum, legacy, lapsed };
 }
 
-export function cryptoSummary(list: CryptoItem[], today: string) {
+export function cryptoSummary(list: CryptoItem[], today: string, opts: { nss?: boolean } = {}) {
   const live = list.filter((c) => c.status !== "Retired");
-  const checks = live.map((c) => ({ c, k: checkCrypto(c, today) }));
+  const checks = live.map((c) => ({ c, k: checkCrypto(c, today, opts) }));
   return {
     total: live.length, inUse: live.filter((c) => c.status === "In use").length, planned: live.filter((c) => c.status === "Planned").length,
     cui: live.filter((c) => c.protects_cui).length,

@@ -1,5 +1,6 @@
 import "server-only";
 import { all } from "./db";
+import { registrationPicture } from "./registration";
 import { checkCrypto, cryptoSummary, cryptoControlResult, type CryptoItem, type CryptoCheck } from "./crypto-core";
 export * from "./crypto-core";
 
@@ -13,6 +14,7 @@ export const cryptoItems = (systemId: number) => all<CryptoRow>(
 export function cryptoPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
   const list = cryptoItems(systemId);
-  const check = new Map<number, CryptoCheck>(list.map((c) => [c.id, checkCrypto(c, today)]));
-  return { list, check, today, summary: cryptoSummary(list, today), result: cryptoControlResult(list, today) };
+  const nss = registrationPicture(systemId).reg.nss;
+  const check = new Map<number, CryptoCheck>(list.map((c) => [c.id, checkCrypto(c, today, { nss })]));
+  return { list, check, today, nss, summary: cryptoSummary(list, today, { nss }), result: cryptoControlResult(list, today) };
 }
