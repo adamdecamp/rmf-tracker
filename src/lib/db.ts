@@ -1158,6 +1158,23 @@ CREATE TABLE IF NOT EXISTS maintenance_personnel (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
+-- Facilities a system runs in (PE-2, PE-3, PE-18) and each area's approval for classified processing.
+CREATE TABLE IF NOT EXISTS facilities (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,                          -- "Bldg 12, Room 104"
+  location TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT '',               -- SCIF | Open storage area | Closed area | Controlled area | Data center | Cloud provider | Other
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Planned | Retired
+  approved_level TEXT NOT NULL DEFAULT '',     -- None | Confidential | Secret | Top Secret | Top Secret/SCI
+  approval_ref TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
+  approved_on TEXT, review_due TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS facilities_system ON facilities(system_id);
 -- PKI certificates a system presents or relies on (SC-12, SC-17). Fields only: the certificate file is not stored.
 CREATE TABLE IF NOT EXISTS certificates (
   id INTEGER PRIMARY KEY,
@@ -1574,6 +1591,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("72", 72);
   // v73: PKI certificates (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("73", 73);
+  // v74: facilities and their approval for classified processing (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("74", 74);
 }
 
 export function db(): DatabaseSync {

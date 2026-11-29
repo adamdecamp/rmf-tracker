@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkFacility, facilityProblems, type Facility } from "../src/lib/facility-core.ts";
+
+const today = "2026-11-29";
+const f = (o: Partial<Facility> = {}): Facility => ({
+  name: "Bldg 12 Rm 104", location: "Fort Example", kind: "Open storage area", status: "In use", approved_level: "Secret",
+  approval_ref: "OSA-2025-031", approved_by: "Installation security office", approved_on: "2025-03-01", review_due: "2027-09-01", notes: "", ...o,
+});
+
+test("a classified system needs a facility approved at its level", () => {
+  assert.equal(checkFacility(f(), "Secret", today).tone, "ok");
+  assert.equal(checkFacility(f(), "Confidential", today).tone, "ok", "a higher approval covers a lower classification");
+  assert.match(checkFacility(f(), "Top Secret", today).problems.join(), /Approved for Secret; the system is Top Secret/);
+  assert.equal(checkFacility(f({ kind: "SCIF", approved_level: "Top Secret/SCI" }), "Top Secret", today).tone, "ok");
+  assert.match(checkFacility(f({ approved_level: "" }), "Secret", today).problems.join(), /Approval not recorded/);
+  assert.match(checkFacility(f({ approved_level: "None" }), "Secret", today).problems.join(), /Not approved for classified processing/);
+  assert.equal(checkFacility(f({ approved_level: "" }), "CUI", today).tone, "ok", "no approval needed below Confidential");
+});
+
+test("the kind of area and the approval reference", () => {
+  assert.match(checkFacility(f({ kind: "Data center" }), "Secret", today).warnings.join(), /a data center approved for Secret/i);
+  assert.match(checkFacility(f({ approval_ref: "" }), "Secret", today).warnings.join(), /approval reference/);
+});
+
+test("approval reviews come due", () => {
+  assert.match(checkFacility(f({ review_due: "2026-11-01" }), "Secret", today).problems.join(), /review was due 2026-11-01/);
+  assert.match(checkFacility(f({ review_due: "2027-01-15" }), "Secret", today).warnings.join(), /review due 2027-01-15 \(47 days\)/);
+  assert.equal(checkFacility(f({ review_due: "2026-11-01", status: "Retired" }), "Secret", today).tone, "", "retired facilities aren't judged");
+});
+
+test("a classified system with no facility in use is a problem in itself", () => {
+  assert.match(facilityProblems("Secret", [])[0], /no facility recorded/);
+  assert.deepEqual(facilityProblems("CUI", []), []);
+  const planned = f({ status: "Planned" });
+  assert.match(facilityProblems("Secret", [{ f: planned, k: checkFacility(planned, "Secret", today) }])[0], /no facility recorded/, "planned doesn't count");
+  const low = f({ name: "Annex", approved_level: "Confidential" });
+  assert.deepEqual(facilityProblems("Secret", [{ f: low, k: checkFacility(low, "Secret", today) }]), ["Annex: Approved for Confidential; the system is Secret (PE-3)."]);
+});

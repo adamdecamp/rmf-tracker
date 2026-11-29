@@ -681,6 +681,20 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - missed migration dates;
   - validations that sunset within 90 days.
 
+## Facilities (PE-2, PE-3, PE-18)
+
+The **Facilities** page, linked from the Inventory tab, records where a system runs. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
+
+A system classified Confidential, Secret or Top Secret in its registration profile needs every facility in use approved at its level or higher: a SCIF (ICD 705), an open storage area (DoDM 5200.01, Volume 3) or a contractor closed area (32 CFR 117.15). The page flags:
+
+- a classified system with no facility in use;
+- a facility not approved at the system's level, or whose approval isn't recorded;
+- an approval review that is past due, or due within 90 days;
+- a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
+- a missing approval reference.
+
+Problems appear in the system overview's next actions and as a recommended package readiness check. Planned and retired facilities aren't judged.
+
 ## PKI certificates (SC-12, SC-17)
 
 The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload a PEM file (one certificate or a chain) or a DER certificate, or enter one by hand. For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:

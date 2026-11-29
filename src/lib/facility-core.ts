@@ -1,0 +1,59 @@
+// Where a system physically sits (PE-2, PE-3, PE-18): its facilities and the approval each holds for classified
+// processing. A classified system needs every facility it runs in approved at or above its classification: a SCIF
+// (ICD 705), an open storage area (DoDM 5200.01, Volume 3), or a contractor closed area (32 CFR 117.15). Pure.
+
+export const FACILITY_KINDS = ["SCIF", "Open storage area", "Closed area", "Controlled area", "Data center", "Cloud provider", "Other"] as const;
+export const APPROVED_LEVELS = ["None", "Confidential", "Secret", "Top Secret", "Top Secret/SCI"] as const;
+export const FACILITY_STATUSES = ["In use", "Planned", "Retired"] as const;
+/** Days before a facility approval's review date when it shows as due. */
+export const FACILITY_REVIEW_LEAD_DAYS = 90;
+
+export type Facility = {
+  name: string; location: string; kind: string; status: string;
+  approved_level: string;          // the highest classification the area is approved for ("" = not recorded)
+  approval_ref: string;            // accreditation or approval reference
+  approved_by: string;             // the approving authority (for example the cognizant security office)
+  approved_on: string | null;
+  review_due: string | null;       // when the approval is due for re-inspection or expires
+  notes: string;
+};
+export type FacilityCheck = { tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[] };
+
+const RANK: Record<string, number> = { None: 0, Confidential: 1, Secret: 2, "Top Secret": 3, "Top Secret/SCI": 3 };
+const NEEDED: Record<string, number> = { Confidential: 1, Secret: 2, "Top Secret": 3 };
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** Kinds of area that hold an approval for classified processing. */
+const APPROVING_KINDS = ["SCIF", "Open storage area", "Closed area"];
+
+/** Where one facility stands for a system of `classification` on `today`. */
+export function checkFacility(f: Facility, classification: string, today: string): FacilityCheck {
+  const out: FacilityCheck = { tone: "ok", problems: [], warnings: [] };
+  if (f.status === "Retired") return { ...out, tone: "" };
+  const need = NEEDED[classification];
+  const have = RANK[f.approved_level] ?? 0;
+  if (need) {
+    if (!f.approved_level) out.problems.push(`Approval not recorded; a ${classification} system needs a facility approved for ${classification} (PE-3).`);
+    else if (have < need) out.problems.push(`${f.approved_level === "None" ? "Not approved for classified processing" : `Approved for ${f.approved_level}`}; the system is ${classification} (PE-3).`);
+    else if (!APPROVING_KINDS.includes(f.kind)) out.warnings.push(`A ${f.kind.toLowerCase()} approved for ${f.approved_level}: classified processing is approved for a SCIF, an open storage area or a closed area; check the kind.`);
+    if (have >= need && !f.approval_ref.trim()) out.warnings.push("Record the accreditation or approval reference.");
+  }
+  if (have > 0 && f.review_due) {
+    const left = days(today, f.review_due);
+    if (left < 0) out.problems.push(`Approval review was due ${f.review_due}.`);
+    else if (left <= FACILITY_REVIEW_LEAD_DAYS) out.warnings.push(`Approval review due ${f.review_due} (${left} days).`);
+  }
+  if (f.approved_on && f.approved_on > today) out.warnings.push(`Approval date ${f.approved_on} is in the future.`);
+  out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
+  return out;
+}
+
+/**
+ * The system-level picture: a classified system with no facility recorded in use is itself a problem, so an empty list
+ * doesn't read as compliant. `facilities` are the system's records with their checks.
+ */
+export function facilityProblems(classification: string, facilities: { f: Facility; k: FacilityCheck }[]): string[] {
+  const live = facilities.filter((x) => x.f.status === "In use");
+  if (NEEDED[classification] && !live.length) return [`A ${classification} system with no facility recorded: record where it runs and the area's approval (PE-3).`];
+  return live.filter((x) => x.k.problems.length).map((x) => `${x.f.name}: ${x.k.problems.join(" ")}`);
+}

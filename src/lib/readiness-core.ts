@@ -24,6 +24,8 @@ export type Facts = {
   inheritance?: { providers: number; problems: string[] };
   /** On a classified system, how many role holders lack eligibility at its level or a signed SF 312 (PS-3, PS-6). A count only: the records are PII. */
   personnel?: { classified: boolean; holders: number; notCleared: number };
+  /** On a classified system, problems with the facilities it runs in: none recorded, or not approved at its level (PE-3). */
+  facilities?: { classified: boolean; problems: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -78,6 +80,10 @@ export function checks(f: Facts): Check[] {
   add("personnel", "PS-3, PS-6", "Role holders cleared for the system", false, ps && ps.classified && ps.holders ? !ps.notCleared : null,
     ps && ps.classified ? (ps.holders ? `Every role holder (${ps.holders}) has eligibility at the system's level and a signed SF 312.` : "No one holds a role yet.") : "The system is not classified.",
     ps?.notCleared ? `${ps.notCleared} of ${ps.holders} role holder${ps.holders === 1 ? "" : "s"} lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.` : "", "prepare#personnel");
+  const fa = f.facilities;
+  add("facilities", "PE-3", "Facilities approved for the classification", false, fa && fa.classified ? !fa.problems.length : null,
+    fa && fa.classified ? "Every facility in use is approved at the system's level, with a current review." : "The system is not classified.",
+    fa?.problems.join(" ") ?? "", "inventory/facilities");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

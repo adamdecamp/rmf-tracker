@@ -90,6 +90,7 @@ import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
+import { facility as facilityRow, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
 import { parseCertFile, certificate, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 /* ---------- helpers ---------- */
@@ -4140,5 +4141,48 @@ export async function deleteCertificate(fd: FormData) {
     if (!was || !run("DELETE FROM certificates WHERE id = ? AND system_id = ?", cid, id).changes) throw new Error("Certificate not found.");
     audit(u, "Deleted certificate", { system: id, entity: "certificate", id: cid, details: { name: was.name } });
     return withParam(`/systems/${id}/crypto/certificates`, "ok", "Certificate deleted.");
+  });
+}
+
+/* ---------- facilities (PE-2, PE-3, PE-18) ---------- */
+
+export async function saveFacility(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the facility list");
+    const fid = n(fd, "facility_id");
+    if (fid && !facilityRow(id, fid)) throw new Error("Facility not found.");
+    const name = s(fd, "name").slice(0, 300);
+    if (!name) throw new Error("Name the facility or room.");
+    const pick = <T extends readonly string[]>(list: T, k: string, label: string, dflt: T[number] | "") => {
+      const raw = s(fd, k); if (!raw) return dflt;
+      const v = oneOf(list, raw); if (!v) throw new Error(`${label}: choose one of the listed values.`); return v;
+    };
+    const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+    const r: Record<string, string | null> = {
+      name, location: s(fd, "location").slice(0, 300), kind: pick(FACILITY_KINDS, "kind", "Kind", ""), status: pick(FACILITY_STATUSES, "status", "Status", "In use"),
+      approved_level: pick(APPROVED_LEVELS, "approved_level", "Approved for", ""), approval_ref: s(fd, "approval_ref").slice(0, 200), approved_by: s(fd, "approved_by").slice(0, 200),
+      approved_on: date("approved_on", "Approved on"), review_due: date("review_due", "Review due"), notes: s(fd, "notes").slice(0, 4000),
+    };
+    if (r.approved_on && r.approved_on > new Date().toISOString().slice(0, 10)) throw new Error("The approval date is in the future.");
+    const cols = Object.keys(r);
+    if (fid) {
+      run(`UPDATE facilities SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), fid);
+      audit(u, "Updated facility", { system: id, entity: "facility", id: fid, details: { name, kind: r.kind, approved_level: r.approved_level, status: r.status } });
+      return withParam(`/systems/${id}/inventory/facilities`, "ok", "Facility saved.");
+    }
+    const nid = Number(run(`INSERT INTO facilities(system_id, ${cols.join(", ")}, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, ?)`, id, ...cols.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Added facility", { system: id, entity: "facility", id: nid, details: { name, kind: r.kind, approved_level: r.approved_level } });
+    return "Facility added.";
+  });
+}
+
+export async function deleteFacility(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the facility list");
+    const fid = n(fd, "facility_id");
+    const was = facilityRow(id, fid);
+    if (!was || !run("DELETE FROM facilities WHERE id = ? AND system_id = ?", fid, id).changes) throw new Error("Facility not found.");
+    audit(u, "Deleted facility", { system: id, entity: "facility", id: fid, details: { name: was.name } });
+    return withParam(`/systems/${id}/inventory/facilities`, "ok", "Facility deleted.");
   });
 }

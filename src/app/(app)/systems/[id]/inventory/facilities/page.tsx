@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { facilityPicture, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES, FACILITY_REVIEW_LEAD_DAYS, type FacilityRow } from "@/lib/facility";
+import { saveFacility, deleteFacility } from "@/app/actions";
+import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
+
+export const metadata = { title: "Facilities" };
+
+function FacilityForm({ sysId, back, f, today }: { sysId: number; back: string; f?: FacilityRow; today: string }) {
+  const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
+  return (
+    <form action={saveFacility} className="card" id="facility-form" key={`facility-${f?.id ?? "new"}`}>
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{f && <Hidden name="facility_id" value={f.id} />}
+      <h2>{f ? `Edit ${f.name}` : "Add a facility"}</h2>
+      <div className="grid g3" style={{ gap: 10 }}>
+        <Field label="Facility or room"><input name="name" required maxLength={300} defaultValue={f?.name} placeholder="Bldg 12, Room 104" /></Field>
+        <Field label="Location"><input name="location" maxLength={300} defaultValue={f?.location} placeholder="Installation, city" /></Field>
+        <Field label="Status"><KeyedSelect name="status" defaultValue={f?.status ?? "In use"}>{opts(FACILITY_STATUSES)}</KeyedSelect></Field>
+        <Field label="Kind of area"><KeyedSelect name="kind" defaultValue={f?.kind ?? ""}><option value="">Not recorded</option>{opts(FACILITY_KINDS)}</KeyedSelect></Field>
+        <Field label="Approved for" hint="The highest classification the area is approved to hold or process"><KeyedSelect name="approved_level" defaultValue={f?.approved_level ?? ""}><option value="">Not recorded</option>{opts(APPROVED_LEVELS)}</KeyedSelect></Field>
+        <Field label="Accreditation or approval reference"><input name="approval_ref" maxLength={200} defaultValue={f?.approval_ref} /></Field>
+        <Field label="Approved by" hint="Such as the cognizant security office"><input name="approved_by" maxLength={200} defaultValue={f?.approved_by} /></Field>
+        <Field label="Approved on"><input type="date" name="approved_on" max={today} defaultValue={f?.approved_on ?? ""} /></Field>
+        <Field label="Review or re-inspection due"><input type="date" name="review_due" defaultValue={f?.review_due ?? ""} /></Field>
+      </div>
+      <Field label="Notes" hint="Keep details of the area's protections in the security plan, not here"><textarea name="notes" rows={2} maxLength={4000} defaultValue={f?.notes} /></Field>
+      <div className="actions"><button className="pri">{f ? "Save" : "Add"}</button>{f && <Link className="btn" href={back}>Cancel</Link>}</div>
+    </form>
+  );
+}
+
+export default async function Facilities({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, edit } = await loadSystem(params);
+  const sp = await searchParams;
+  const back = `/systems/${sys.id}/inventory/facilities`;
+  const { classification, rows, problems } = facilityPicture(sys.id);
+  const editing = sp.edit ? rows.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
+  const today = new Date().toISOString().slice(0, 10);
+  const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
+  return (
+    <>
+      <div className="head"><div><h1>Facilities</h1><div className="sub">Where the system runs, and each area&apos;s approval for classified processing (PE-2, PE-3, PE-18). <Link href={`/systems/${sys.id}/inventory`}>Inventory</Link></div></div></div>
+      <Flash sp={sp} />
+      <div className="card">
+        <p className="small" style={{ margin: 0 }}>
+          {classified
+            ? <>A <b>{classification}</b> system (from its registration profile): every facility it runs in needs approval for {classification} or higher. That means a SCIF (ICD 705), an open storage area (DoDM 5200.01, Volume 3) or a contractor closed area (32 CFR 117.15). </>
+            : <>The registration profile gives the classification as {classification || "not set"}, so no approval for classified processing is checked. </>}
+          Reviews due within {FACILITY_REVIEW_LEAD_DAYS} days are flagged.
+        </p>
+        {problems.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "8px 0 0" }}>{problems.map((p, i) => <li key={i}><Chip v="Check" tone="bad" /> {p}</li>)}</ul>}
+      </div>
+
+      {edit && <FacilityForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#facility-form` : back} f={editing} today={today} />}
+      {edit && editing && (
+        <form action={deleteFacility} className="card tight">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="facility_id" value={editing.id} />
+          <button className="sm danger">Delete this facility</button> <span className="small mut">Mark it retired instead to keep the record.</span>
+        </form>
+      )}
+
+      <div className="card">
+        <h2>Facilities</h2>
+        {rows.length === 0 ? <p className="small mut">No facilities recorded.</p> : (
+          <table>
+            <thead><tr><th scope="col">Facility</th><th scope="col">Kind</th><th scope="col">Approved for</th><th scope="col">Review due</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
+            <tbody>{rows.map(({ f, k }) => (
+              <tr key={f.id}>
+                <td>{f.name}{f.location && <div className="small mut">{f.location}</div>}</td>
+                <td className="small">{f.kind || <span className="mut">Not recorded</span>}</td>
+                <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}</td>
+                <td>{f.review_due ?? <span className="mut">None</span>}</td>
+                <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={k.tone === "ok" ? "OK" : k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
+                {edit && <td><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link></td>}
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}

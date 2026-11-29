@@ -30,6 +30,7 @@ import { iaPicture } from "@/lib/niap";
 import { maintenancePicture } from "@/lib/maintenance";
 import { inheritanceProblems } from "@/lib/crm";
 import { systemPersonnel, eligibilityNeeded, disabledRoleHolders } from "@/lib/personnel";
+import { facilityPicture } from "@/lib/facility";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -95,6 +96,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   { const reg = ppsEntries(sys.id, false);
     const gaps = reg.length ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").reduce((n, c) => n + unregisteredPorts(c.ports, reg).length, 0) : 0;
     if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
+  for (const p of facilityPicture(sys.id).problems) next.push([`${base}/inventory/facilities`, `Facility: ${p}`]);
   { const d = disabledRoleHolders(sys.id);
     if (d.length) next.push([`${base}/prepare#roles`, `Held by a disabled account: ${d.slice(0, 3).map((x) => `${x.role} (${x.display_name})`).join(", ")}${d.length > 3 ? ` and ${d.length - 3} more` : ""}. Remove or reassign the role (PS-4, AC-2).`]); }
   { const p = systemPersonnel(sys.id);

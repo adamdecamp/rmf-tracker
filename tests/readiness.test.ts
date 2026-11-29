@@ -109,3 +109,13 @@ test("role holders on a classified system are cleared for it (recommended, a cou
   assert.equal(x.detail, "2 of 3 role holders lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.");
   assert.equal(x.path, "prepare#personnel");
 });
+
+test("facilities approved for a classified system (recommended)", () => {
+  assert.equal(by(ready).get("facilities")!.status, "na");
+  assert.equal(by({ ...ready, facilities: { classified: false, problems: [] } }).get("facilities")!.status, "na");
+  assert.equal(by({ ...ready, facilities: { classified: true, problems: [] } }).get("facilities")!.status, "pass");
+  const x = by({ ...ready, facilities: { classified: true, problems: ["Annex: Approved for Confidential; the system is Secret (PE-3)."] } }).get("facilities")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.path, "inventory/facilities");
+  assert.match(x.detail, /Annex: Approved for Confidential/);
+});
