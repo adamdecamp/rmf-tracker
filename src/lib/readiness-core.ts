@@ -18,6 +18,8 @@ export type Facts = {
   ia?: { total: number; failing: string[]; required: boolean };
   /** Open security directives that apply, those overdue or not acknowledged, and those reported not met (SI-5). */
   directives?: { open: number; late: string[]; notMet: string[] };
+  /** People holding the SCA role together with SO, ISSM or ISSO on the system (CA-2(1)). */
+  assessorsNotIndependent?: string[];
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -61,6 +63,9 @@ export function checks(f: Facts): Check[] {
   add("appointments", "P-1", "Role appointments in writing", false, ap && ap.required ? !ap.missing.length && !ap.ended.length : null,
     ap && ap.required ? `Every ${ap.required === 1 ? "holder" : `one of the ${ap.required} holders`} of a role your organization appoints in writing has a current appointment.` : "No role holder needs a written appointment.",
     [ap?.missing.length ? `No appointment recorded: ${list(ap.missing)}.` : "", ap?.ended.length ? `Appointment ended: ${list(ap.ended)}.` : ""].filter(Boolean).join(" "), "prepare#roles");
+  const ni = f.assessorsNotIndependent;
+  add("independence", "A-1", "Assessors independent of the system", false, ni ? !ni.length : null,
+    "No one assessing the system also owns, manages or operates it.", ni?.length ? `Also the system owner, ISSM or ISSO: ${list(ni)} (CA-2(1)).` : "", "prepare#roles");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

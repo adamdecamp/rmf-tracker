@@ -81,3 +81,11 @@ test("IA products NIAP-evaluated is recommended (SA-4(7))", () => {
   const bad = by({ ...ready, ia: { total: 3, failing: ["fw01", "vpn01"], required: true } }).get("niap")!;
   assert.deepEqual([bad.status, bad.required, bad.detail, bad.path], ["warn", false, "Not meeting SA-4(7): fw01, vpn01.", "inventory/niap"]);
 });
+
+test("assessor independence is a recommended check (CA-2(1))", () => {
+  assert.equal(by(ready).get("independence")!.status, "na", "not computed: not asked");
+  assert.equal(by({ ...ready, assessorsNotIndependent: [] }).get("independence")!.status, "pass");
+  const x = by({ ...ready, assessorsNotIndependent: ["Pat Lee"] }).get("independence")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "Also the system owner, ISSM or ISSO: Pat Lee (CA-2(1)).");
+});
