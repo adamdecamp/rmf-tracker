@@ -96,6 +96,9 @@ export function checkInterconnection(c: Interconnection, today: string, ctx: IcC
   if (c.partner_ato === "Not authorized") partnerIssue = "The partner system has no authorization.";
   else if (c.partner_ato_expiration && c.partner_ato_expiration < today && !c.partner_ato.startsWith("Commercial")) partnerIssue = `The partner system's authorization expired ${c.partner_ato_expiration}.`;
   else if (!c.partner_ato || c.partner_ato === "Unknown") partnerIssue = "The partner system's authorization status is unknown.";
+  // Not yet a problem with the connection, but worth knowing before it becomes one.
+  if (!partnerIssue && c.partner_ato_expiration && !c.partner_ato.startsWith("Commercial") && days(today, c.partner_ato_expiration) <= EXPIRING_DAYS)
+    issues.push(`The partner system's authorization ends ${c.partner_ato_expiration}, in ${days(today, c.partner_ato_expiration)} day${days(today, c.partner_ato_expiration) === 1 ? "" : "s"}.`);
   if (c.cds && c.method !== "Cross-domain solution") issues.push("Crosses security domains but the method is not a cross-domain solution.");
   if (c.cds || c.method === "Cross-domain solution") {
     if (!c.cds_product.trim()) issues.push("Name the cross-domain solution and its version.");

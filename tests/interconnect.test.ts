@@ -117,3 +117,12 @@ test("the partner system's own record of the connection should match the agreeme
     "ECS records the expiry as not recorded; this record says 2029-06-01.",
   ]);
 });
+
+test("a partner authorization ending within 90 days is noted, without making the connection need action", () => {
+  const k = checkInterconnection(ic({ partner_ato_expiration: "2027-01-15", ports: "" }), today);
+  assert.deepEqual(k.issues, ["The partner system's authorization ends 2027-01-15, in 48 days."]);
+  assert.equal(k.partnerIssue, null);
+  assert.equal(needsAction(k), false);
+  assert.deepEqual(checkInterconnection(ic({ partner_ato_expiration: "2027-06-01", ports: "" }), today).issues, []);
+  assert.deepEqual(checkInterconnection(ic({ partner_ato: "Commercial / FedRAMP", partner_ato_expiration: "2027-01-15", ports: "" }), today).issues, []);
+});
