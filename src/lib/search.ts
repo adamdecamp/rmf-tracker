@@ -25,6 +25,10 @@ const sysName = (r: Record<string, unknown>) => (r.acronym ? `${str(r.sys_name)}
 const SOURCES: Source[] = [
   { key: "systems", label: "Systems", from: "systems s", columns: ["s.name", "s.acronym", "s.description", "s.mission"], select: "s.id, s.name AS sys_name, s.acronym, s.description, s.disposed_at", order: "s.name",
     hit: (r, t) => ({ title: sysName(r), text: snippet(str(r.description), t), href: `/systems/${r.id}`, system: null, meta: r.disposed_at ? "Decommissioned" : undefined }) },
+  { key: "registration", label: "Registration identifiers", from: "registrations x JOIN systems s ON s.id = x.system_id",
+    columns: ["x.ditpr_id", "x.inventory_id", "x.hva_id", "x.connection_ref", "x.cssp_provider", "x.dod_component", "x.cloud_provider"],
+    select: "x.system_id, x.ditpr_id, x.inventory_id, x.hva_id, x.connection_ref, x.cssp_provider, x.cloud_provider, s.name AS sys_name, s.acronym", order: "s.name",
+    hit: (r) => ({ title: sysName(r), text: [r.ditpr_id && `DITPR ${str(r.ditpr_id)}`, r.inventory_id && `Inventory ${str(r.inventory_id)}`, r.hva_id && `HVA ${str(r.hva_id)}`, r.connection_ref && `DISN ${str(r.connection_ref)}`, r.cssp_provider && `CSSP ${str(r.cssp_provider)}`, r.cloud_provider && str(r.cloud_provider)].filter(Boolean).join(" · "), href: `/systems/${r.system_id}/prepare#registration`, system: sysName(r), meta: "Registration profile" }) },
   { key: "controls", label: "Control implementations", from: "system_controls sc JOIN controls c ON c.id = sc.control_id JOIN systems s ON s.id = sc.system_id", where: "sc.included = 1",
     columns: ["c.label", "c.title", "sc.impl_statement", "sc.responsible_role"], select: "sc.system_id, sc.control_id, c.label, c.title, sc.impl_statement, sc.impl_status, s.name AS sys_name, s.acronym", order: "s.name, c.sort_id",
     hit: (r, t) => ({ title: `${str(r.label)} ${str(r.title)}`, text: snippet(str(r.impl_statement), t), href: `/systems/${r.system_id}/controls/${r.control_id}`, system: sysName(r), meta: str(r.impl_status) }) },

@@ -303,6 +303,7 @@ CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact
 
 The search box at the top of the sidebar searches across every system the user can see. The results page can also be narrowed to one kind of record. It covers:
 - systems and control implementation statements;
+- registration identifiers: DITPR ID, agency inventory ID, HVA identifier, SNAP or SGS number, CSSP, DoD Component and cloud service offering;
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
