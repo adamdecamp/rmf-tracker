@@ -527,7 +527,7 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
 - **Active cyber defense:** CSSP alignment (DoD systems only), incident reports on time, KEV findings fixed by CISA's due dates, scan findings within their windows, endpoint agents on every host, and every host the tools see in the inventory. The tool measures show "N/A" where no security tool data exists.
 - **Secure software supply chain:** SBOMs on file and less than 180 days old, severe component vulnerabilities tracked, no prohibited sources, and changes analyzed and approved.
 
-The indicators show where this system's records stand. They are not the AO's determination or DoD's evaluation of a cATO request, and the DevSecOps pipeline itself is outside what the tool records.
+The indicators show where this system's records stand. They are not the AO's determination or DoD's evaluation of a cATO request, and the DevSecOps pipeline itself is outside what the tool records. For the current month, the organization's **Continuous monitoring** page shows each system's count of indicators in place and its gaps, linked to the system's page.
 
 ## Contingency planning (CP-2, CP-4, CP-6 through CP-9)
 
