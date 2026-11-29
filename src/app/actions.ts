@@ -90,6 +90,7 @@ import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
+import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
 import { parseCertFile, certificate, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
@@ -4184,5 +4185,17 @@ export async function deleteFacility(fd: FormData) {
     if (!was || !run("DELETE FROM facilities WHERE id = ? AND system_id = ?", fid, id).changes) throw new Error("Facility not found.");
     audit(u, "Deleted facility", { system: id, entity: "facility", id: fid, details: { name: was.name } });
     return withParam(`/systems/${id}/inventory/facilities`, "ok", "Facility deleted.");
+  });
+}
+
+/** Import personnel security records from a spreadsheet (administrators only); all rows or none. */
+export async function importPersonnelAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the spreadsheet (.csv or .xlsx).");
+    if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim())));
+    return withParam("/admin/personnel", "ok", importPersonnel(a, rows, !!fd.get("check_only")));
   });
 }

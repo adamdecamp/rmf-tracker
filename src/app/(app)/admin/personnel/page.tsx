@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
-import { savePersonnel, deletePersonnel } from "@/app/actions";
+import { savePersonnel, deletePersonnel, importPersonnelAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Personnel security" };
@@ -81,6 +81,21 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
+
+      <form action={importPersonnelAction} className="card">
+        <Back to={back} />
+        <h2>Import or export</h2>
+        <p className="small mut" style={{ marginTop: 0 }}>
+          A CSV or Excel sheet, such as a roster from the security office, with a Username or Email column and any of these: Eligibility (TS/SCI reads as Top Secret), Investigation (Tier 3, T5R),
+          Investigation Closed, Continuous Vetting (yes or no), SF 312 Signed, Security Debriefing, Verified On, Verified In and Notes. Only the columns present are changed, and a blank cell clears that value.
+          Any problem stops the whole import. <a href="/api/admin/personnel">Export every account (CSV)</a> in the same columns.
+        </p>
+        <div className="row">
+          <label className="f">Spreadsheet<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label>
+          <label className="chk auto"><input type="checkbox" name="check_only" defaultChecked /> Check only</label>
+          <button className="auto sm" style={{ marginBottom: 10 }}>Import</button>
+        </div>
+      </form>
 
       <div className="card">
         <h2>Accounts</h2>

@@ -1,6 +1,8 @@
 import "server-only";
-import { all, get } from "./db";
-import { checkPerson, separationProblems, type PersonCheck, type PersonRecord } from "./personnel-core";
+import { all, get, run, tx } from "./db";
+import { audit, type User } from "./auth";
+import { csv } from "./oscal";
+import { checkPerson, separationProblems, parsePersonnel, personCsvRow, PERSON_CSV_HEAD, type PersonCheck, type PersonRecord } from "./personnel-core";
 export * from "./personnel-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -51,3 +53,35 @@ export function disabledPersonnel() {
 /** Roles on the system held by disabled accounts (PS-4, AC-2): not PII, so shown to anyone who can view the system. */
 export const disabledRoleHolders = (systemId: number) => all<{ user_id: number; role: string; display_name: string }>(
   "SELECT r.user_id, r.role, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 0 ORDER BY r.role", systemId);
+
+/** Every account with its record, in the columns the import reads. */
+export function exportPersonnel(): string {
+  const recs = personRecords();
+  const users = all<{ id: number; username: string; display_name: string; email: string | null }>("SELECT id, username, display_name, email FROM users ORDER BY username COLLATE NOCASE");
+  return csv([PERSON_CSV_HEAD, ...users.map((u) => personCsvRow(u, recs.get(u.id)))]);
+}
+
+/** Apply a personnel spreadsheet: all rows or none. Returns what changed, or what would with checkOnly. */
+export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): string {
+  if (!a.is_admin) throw new Error("Only an administrator can import personnel records.");
+  const users = all<{ id: number; username: string; email: string | null }>("SELECT id, username, email FROM users");
+  const parsed = parsePersonnel(rows, users, today());
+  if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 8).join(" ")}${parsed.errors.length > 8 ? " …" : ""}`);
+  const existing = new Set(personRecords().keys());
+  // A blank row for an account with no record (as the export writes one) adds nothing, so it creates no empty record.
+  const blank = (e: (typeof parsed.entries)[number]) => Object.values(e.fields).every((v) => v === "" || v === null || v === 0);
+  const entries = parsed.entries.filter((e) => existing.has(e.user_id) || !blank(e)), skipped = parsed.entries.length - entries.length;
+  const created = entries.filter((e) => !existing.has(e.user_id)).length, updated = entries.length - created;
+  const counts = `${created} record(s) ${checkOnly ? "to add" : "added"}, ${updated} ${checkOnly ? "to update" : "updated"}${skipped ? `, ${skipped} blank row(s) for accounts without a record skipped` : ""}`;
+  if (checkOnly) return `Check only, nothing changed: ${counts}.`;
+  tx(() => {
+    for (const e of entries) {
+      if (!existing.has(e.user_id)) run("INSERT INTO personnel_security(user_id, updated_by) VALUES (?, ?)", e.user_id, a.id);
+      const cols = Object.keys(e.fields) as (keyof typeof e.fields)[];
+      run(`UPDATE personnel_security SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE user_id = ?`, ...cols.map((k) => e.fields[k] ?? null), a.id, e.user_id);
+    }
+  });
+  // Counts and column names only: no clearance details in the audit log.
+  audit(a, "Imported personnel security records", { details: { added: created, updated, columns: [...new Set(entries.flatMap((e) => Object.keys(e.fields)))] } });
+  return `Imported: ${counts}.`;
+}

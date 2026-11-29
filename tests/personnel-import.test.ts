@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parsePersonnel, personCsvRow, eligibilityOf, investigationOf, PERSON_CSV_HEAD } from "../src/lib/personnel-core.ts";
+
+const today = "2026-11-29";
+const users = [{ id: 1, username: "issm.test", email: "issm@example.mil" }, { id: 2, username: "isso.test", email: "isso@example.mil" }, { id: 3, username: "ao.test", email: null }];
+
+test("values from a security office roster", () => {
+  assert.equal(eligibilityOf("TS/SCI"), "Top Secret", "SCI is an access; the eligibility is Top Secret");
+  assert.equal(eligibilityOf("ts"), "Top Secret");
+  assert.equal(eligibilityOf("secret"), "Secret");
+  assert.equal(eligibilityOf(""), "");
+  assert.equal(eligibilityOf("Interim Secret"), null, "not guessed");
+  assert.equal(investigationOf("T5R"), "Tier 5");
+  assert.equal(investigationOf("tier 3"), "Tier 3");
+  assert.equal(investigationOf("SSBI"), null, "a legacy name is not mapped");
+});
+
+test("rows are matched by username, or by email when no username is given", () => {
+  const rows = [
+    ["Personnel roster"],
+    ["Username", "Email", "Clearance", "Tier", "CV", "SF-312", "Notes"],
+    ["ISSM.test", "", "Secret", "T3", "yes", "2020-01-15", "per DISS"],
+    ["", "isso@example.mil", "TS/SCI", "T5R", "no", "03/01/2021", ""],
+    [],
+  ];
+  const { entries, errors } = parsePersonnel(rows, users, today);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(entries, [
+    { user_id: 1, username: "issm.test", fields: { eligibility: "Secret", investigation: "Tier 3", cv_enrolled: 1, nda_signed_on: "2020-01-15", notes: "per DISS" } },
+    { user_id: 2, username: "isso.test", fields: { eligibility: "Top Secret", investigation: "Tier 5", cv_enrolled: 0, nda_signed_on: "2021-03-01", notes: "" } },
+  ], "only the columns present are set; header found below a title row");
+});
+
+test("every problem is reported", () => {
+  const rows = [
+    ["Username", "Eligibility", "Investigation Closed", "Continuous Vetting"],
+    ["nobody", "Secret", "", ""],
+    ["issm.test", "Interim Secret", "2027-01-01", "maybe"],
+    ["issm.test", "Secret", "", ""],
+    ["isso.test", "Secret", "not a date", ""],
+  ];
+  const { errors } = parsePersonnel(rows, users, today);
+  assert.deepEqual(errors, [
+    "Row 2: no account with username nobody.",
+    'Row 3: eligibility "Interim Secret" is not one of None, Confidential, Secret, Top Secret.',
+    "Row 3: 2027-01-01 is in the future.",
+    'Row 3: continuous vetting "maybe" is not yes or no.',
+    "Row 4: issm.test appears more than once.",
+    'Row 5: "not a date" is not a date.',
+  ]);
+  assert.deepEqual(parsePersonnel([["Name", "Eligibility"]], users, today).errors, ["No header row with a Username or Email column."]);
+  assert.deepEqual(parsePersonnel([["Username", "Name"], ["issm.test", "x"]], users, today).errors, ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."]);
+});
+
+test("the export reads back as the same record", () => {
+  const u = { username: "issm.test", display_name: "Test ISSM", email: "issm@example.mil" };
+  const rec = { eligibility: "Secret", investigation: "Tier 3", investigated_on: "2014-05-01", cv_enrolled: 1, nda_signed_on: "2014-06-01", debriefed_on: null, verified_on: "2026-11-01", verified_in: "DISS", notes: "" };
+  const row = personCsvRow(u, rec);
+  assert.equal(row.length, PERSON_CSV_HEAD.length);
+  const { entries, errors } = parsePersonnel([PERSON_CSV_HEAD, row], users, today);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(entries[0].fields, rec);
+  assert.deepEqual(personCsvRow(u, undefined).slice(3), ["", "", "", "", "", "", "", "", ""], "no record: blank cells");
+});

@@ -1,4 +1,5 @@
 import type { Reminder } from "./reminder-core.ts";
+import { isoDate } from "./inventory-core.ts";
 // Personnel security (PS-3 screening, PS-6 access agreements): each person's eligibility, investigation and classified
 // information nondisclosure agreement, and what that means for the systems they hold a role on. Pure: no database.
 
@@ -103,4 +104,89 @@ export function personnelReminders(n: { notCleared: number; investigationsDue: n
   if (n.investigationsDue) out.push({ ...base, title: `${n.investigationsDue} ${s(n.investigationsDue, "investigation is", "investigations are")} past the reinvestigation date without continuous vetting (PS-3).` });
   if (n.leavers) out.push({ ...base, path: "/admin/personnel#disabled", title: `${n.leavers} disabled ${s(n.leavers, "account still holds", "accounts still hold")} system roles or ${s(n.leavers, "owes", "owe")} a security debriefing (PS-4).` });
   return out;
+}
+
+/* ---------- spreadsheet export and import ---------- */
+
+export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes"];
+
+export function personCsvRow(u: { username: string; display_name: string; email: string | null }, r: Partial<PersonRecord> | undefined): string[] {
+  return [u.username, u.display_name, u.email ?? "", r?.eligibility ?? "", r?.investigation ?? "", r?.investigated_on ?? "", r ? (r.cv_enrolled ? "Yes" : "No") : "",
+    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? ""];
+}
+
+/** The record fields an import can set, by the column that sets them. */
+type Field = "eligibility" | "investigation" | "investigated_on" | "cv_enrolled" | "nda_signed_on" | "debriefed_on" | "verified_on" | "verified_in" | "notes";
+const COLUMNS: [Field, RegExp][] = [
+  ["eligibility", /^(eligibility|clearance( level)?)$/i],
+  ["investigation", /^(investigation( type| tier)?|tier)$/i],
+  ["investigated_on", /^(investigation (closed|date|completed)|investigated( on)?|closed)$/i],
+  ["cv_enrolled", /^(continuous vetting|cv( enrolled)?|enrolled in cv)$/i],
+  ["nda_signed_on", /^(sf[ -]?312( signed)?|nda( signed)?|nondisclosure( agreement)?)$/i],
+  ["debriefed_on", /^((security )?debrief(ing|ed)?( on| date)?)$/i],
+  ["verified_on", /^((last )?verified( on)?)$/i],
+  ["verified_in", /^(verified in|source|system of record)$/i],
+  ["notes", /^notes?$/i],
+];
+const DATE_FIELDS: Field[] = ["investigated_on", "nda_signed_on", "debriefed_on", "verified_on"];
+
+/** Eligibility from a spreadsheet's words: the listed values, plus TS and TS/SCI (SCI is an access, the eligibility is Top Secret). */
+export function eligibilityOf(v: string): string | null {
+  const s = v.trim();
+  if (!s) return "";
+  if (/^ts(\/sci)?$|^top secret\/sci$/i.test(s)) return "Top Secret";
+  return oneOf(ELIGIBILITY, s) || null;
+}
+/** Investigation tier from "Tier 3", "T3" or "T3R" (a reinvestigation at that tier). */
+export function investigationOf(v: string): string | null {
+  const s = v.trim();
+  if (!s) return "";
+  const m = /^(?:tier\s*|t)([1-5])r?$/i.exec(s);
+  if (m) return `Tier ${m[1]}`;
+  return oneOf(INVESTIGATIONS, s) || null;
+}
+const yesNo = (v: string): number | null => (/^(yes|y|true|1|enrolled|x)$/i.test(v.trim()) ? 1 : /^(no|n|false|0|not enrolled|)$/i.test(v.trim()) ? 0 : null);
+
+export type PersonImport = { user_id: number; username: string; fields: Partial<Record<Field, string | number | null>> };
+
+/**
+ * Read a personnel spreadsheet. Accounts are matched by username, or by email when there is no username column or cell.
+ * Only the columns present are applied, and a blank cell in one of them clears that value. Every problem is reported;
+ * the caller imports nothing when there are any.
+ */
+export function parsePersonnel(rows: string[][], users: { id: number; username: string; email: string | null }[], today: string): { entries: PersonImport[]; errors: string[] } {
+  const errors: string[] = [], entries: PersonImport[] = [];
+  const hi = rows.findIndex((r) => r.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim())));
+  if (hi < 0) return { entries, errors: ["No header row with a Username or Email column."] };
+  const head = rows[hi].map((c) => (c ?? "").trim());
+  const ui = head.findIndex((c) => /^(user ?name|login|account)$/i.test(c)), ei = head.findIndex((c) => /^e-?mail$/i.test(c));
+  const cols = COLUMNS.map(([f, re]) => [f, head.findIndex((c) => re.test(c))] as const).filter(([, i]) => i >= 0);
+  if (!cols.length) return { entries, errors: ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."] };
+  const byName = new Map(users.map((u) => [u.username.toLowerCase(), u])), byEmail = new Map(users.filter((u) => u.email).map((u) => [u.email!.toLowerCase(), u]));
+  const seen = new Set<number>();
+  rows.slice(hi + 1).forEach((r, k) => {
+    const line = hi + k + 2, cell = (i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
+    if (!r.some((c) => (c ?? "").trim())) return;
+    const name = cell(ui), mail = cell(ei);
+    const u = (name && byName.get(name.toLowerCase())) || (!name && mail ? byEmail.get(mail.toLowerCase()) : undefined);
+    if (!u) { errors.push(`Row ${line}: no account ${name ? `with username ${name}` : mail ? `with email ${mail}` : "named"}.`); return; }
+    if (seen.has(u.id)) { errors.push(`Row ${line}: ${u.username} appears more than once.`); return; }
+    seen.add(u.id);
+    const fields: PersonImport["fields"] = {};
+    for (const [f, i] of cols) {
+      const v = cell(i);
+      if (f === "eligibility") { const x = eligibilityOf(v); if (x === null) errors.push(`Row ${line}: eligibility "${v}" is not one of ${ELIGIBILITY.join(", ")}.`); else fields.eligibility = x; }
+      else if (f === "investigation") { const x = investigationOf(v); if (x === null) errors.push(`Row ${line}: investigation "${v}" is not Tier 1 to Tier 5 or Other.`); else fields.investigation = x; }
+      else if (f === "cv_enrolled") { const x = yesNo(v); if (x === null) errors.push(`Row ${line}: continuous vetting "${v}" is not yes or no.`); else fields.cv_enrolled = x; }
+      else if (DATE_FIELDS.includes(f)) {
+        let d: string | null = null;
+        try { d = isoDate(v); } catch { errors.push(`Row ${line}: "${v}" is not a date.`); continue; }
+        if (d && d > today) { errors.push(`Row ${line}: ${d} is in the future.`); continue; }
+        fields[f] = d;
+      } else fields[f] = v.slice(0, f === "notes" ? 2000 : 100);
+    }
+    entries.push({ user_id: u.id, username: u.username, fields });
+  });
+  if (!entries.length && !errors.length) errors.push("No rows to import.");
+  return { entries, errors };
 }
