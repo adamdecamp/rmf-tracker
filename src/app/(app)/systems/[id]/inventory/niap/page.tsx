@@ -12,14 +12,14 @@ const TONE: Record<string, string> = {
   "Not evaluated": "bad", "Crypto not validated": "bad",
 };
 
-function IaForm({ sysId, back, p, comps }: { sysId: number; back: string; p?: IaRow; comps: { id: number; name: string; kind: string }[] }) {
+function IaForm({ sysId, back, p, comps, pick }: { sysId: number; back: string; p?: IaRow; comps: { id: number; name: string; kind: string }[]; pick?: number }) {
   return (
     <form action={iaProductAction} className="card" id="ia-form">
       <Back to={p ? `${back}?edit=${p.component_id}#ia-form` : `${back}#ia-form`} /><Hidden name="system_id" value={sysId} /><Hidden name="op" value="save" />
       <h2>{p ? `Edit ${p.name}` : "Record an IA or IA-enabled product"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
         {p ? <Field label="Component"><Hidden name="component_id" value={p.component_id} /><input value={p.name} readOnly /></Field>
-          : <Field label="Component" hint="From the Inventory tab"><KeyedSelect name="component_id" defaultValue="" required><option value="">Choose a component</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.kind.toLowerCase()})</option>)}</KeyedSelect></Field>}
+          : <Field label="Component" hint="From the Inventory tab"><KeyedSelect name="component_id" defaultValue={pick && comps.some((c) => c.id === pick) ? pick : ""} required><option value="">Choose a component</option>{comps.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.kind.toLowerCase()})</option>)}</KeyedSelect></Field>}
         <Field label="Role" hint="IA products exist for security; IA-enabled products have security functions"><KeyedSelect name="role" defaultValue={p?.role ?? "IA product"}>{IA_ROLES.map((r) => <option key={r}>{r}</option>)}</KeyedSelect></Field>
         <Field label="Technology type" hint="As NIAP groups its protection profiles"><input name="technology" list="niap-tech" defaultValue={p?.technology} maxLength={200} autoComplete="off" /></Field>
       </div>
@@ -67,7 +67,8 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
         <Kpi l="SA-4(7) suggestion" v={x.result ? <Chip v={x.result.result} /> : "—"} h={x.result ? "From the list below" : "Nothing listed yet"} />
       </div>
 
-      {edit && (editing ? <IaForm key={editing.component_id} sysId={sys.id} back={back} p={editing} comps={comps} /> : comps.length > 0 && <IaForm key="new" sysId={sys.id} back={back} comps={comps} />)}
+      {edit && !editing && comps.some(looksLikeIa) && <p className="small">Inventory items that look like IA products but aren&apos;t listed: {comps.filter(looksLikeIa).slice(0, 12).map((c, i) => <span key={c.id}>{i > 0 && ", "}<Link href={`${back}?add=${c.id}#ia-form`} aria-label={`Record ${c.name} as an IA product`}>{c.name}</Link></span>)}.</p>}
+      {edit && (editing ? <IaForm key={editing.component_id} sysId={sys.id} back={back} p={editing} comps={comps} /> : comps.length > 0 && <IaForm key={`new-${sp.add ?? ""}`} sysId={sys.id} back={back} comps={comps} pick={Number(sp.add) || undefined} />)}
 
       {edit && !editing && (
         <form action={iaProductAction} className="card">
