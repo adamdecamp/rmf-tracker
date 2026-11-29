@@ -665,6 +665,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - a product in evaluation is flagged until it is listed;
   - a product not evaluated, though a protection profile exists for its technology, needs replacing or a recorded waiver;
   - where no protection profile exists, the product must rely on FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). This is checked against what the cryptographic inventory records for the same component.
+- **Importing a list:** CSV or Excel, such as the list's own export, with an inventory component on each row. Products already listed are updated, keeping anything the file has no column for, and a component not in the inventory is reported.
 - **Required or recommended:** NIAP evaluation is required on national security systems (CNSSP 11) and on DoD systems (DoDI 8500.01), going by the registration profile, and recommended elsewhere.
 - **Where it shows:** the SA-4 and SA-4(7) control pages suggest a result from the list, authorization package readiness recommends that every listed product meets SA-4(7), and for systems where it is required, products needing attention appear in the system's next actions. Continuous monitoring and the portfolio report raise products not meeting SA-4(7) as "act now" (red) where evaluation is required and "watch" (amber) elsewhere. Search finds products by name, technology, PCL entry or waiver. The list appears in the printed SSP and exports as CSV, also in the authorization package.
 

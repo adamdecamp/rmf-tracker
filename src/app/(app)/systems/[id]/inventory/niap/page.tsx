@@ -69,6 +69,16 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
 
       {edit && (editing ? <IaForm key={editing.component_id} sysId={sys.id} back={back} p={editing} comps={comps} /> : comps.length > 0 && <IaForm key="new" sysId={sys.id} back={back} comps={comps} />)}
 
+      {edit && !editing && (
+        <form action={iaProductAction} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="import" />
+          <h2>Import a list</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx), such as this list&apos;s own export. Each row names an inventory <b>Component</b>; <b>Role</b>, <b>Technology</b>, <b>NIAP Status</b>, <b>PCL Entry</b>, <b>Protection Profile</b>, <b>Assurance Maintenance Date</b>, <b>Waiver</b> and <b>Notes</b> are read when present. Products already listed are updated from the file.</p>
+          <input type="file" name="file" aria-label="IA product list (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+          <button>Import</button>
+        </form>
+      )}
+
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Products <span className="small mut" style={{ fontWeight: 400 }}>{x.list.length}</span></h2>{x.list.length > 0 && <a className="btn sm" href={`/api/systems/${sys.id}/export/ia-products.csv`}>Export (CSV)</a>}</div>
         {x.list.length ? (

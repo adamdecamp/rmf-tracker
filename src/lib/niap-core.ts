@@ -71,3 +71,47 @@ export const IA_CSV_HEAD = ["Component", "Kind", "Vendor", "Model or Version", "
 export function iaCsvRow(p: IaProduct & { name: string; kind: string; vendor: string; model: string; version: string }, k: IaCheck): string[] {
   return [p.name, p.kind, p.vendor, p.model || p.version, p.role, p.technology, p.niap || "Not recorded", p.pcl_id, p.pp, p.maintenance_date ?? "", p.waiver, k.state, k.problems.join(" "), p.notes];
 }
+
+/** A NIAP status from a spreadsheet's words, or "" when it doesn't say. */
+export function niapOf(v: string): string {
+  const s = v.trim().toLowerCase();
+  const exact = (NIAP_STATUSES as readonly string[]).find((x) => x.toLowerCase() === s);
+  if (exact) return exact;
+  if (/^(no pp|no protection profile|none)$/.test(s)) return "No protection profile";
+  if (/pending|in progress|in evaluation|evaluating/.test(s)) return "In evaluation";
+  if (/^not evaluated|^no$|not on (the )?pcl/.test(s)) return "Not evaluated";
+  if (/^(yes|evaluated|on (the )?pcl|pcl)$/.test(s)) return "Evaluated";
+  return "";
+}
+
+/**
+ * IA products from a spreadsheet (the list's own CSV, or the same columns). The component is matched by name in the
+ * system's inventory and is required; a row naming a component not in the inventory is reported.
+ */
+export function iaFromRows(rows: string[][], components: { id: number; name: string }[], isoDate: (v: string) => string | null): { items: IaProduct[]; errors: string[]; present: (keyof IaProduct)[] } {
+  const [head, ...body] = rows;
+  if (!head) return { items: [], errors: ["The file is empty."], present: [] };
+  const h = head.map((x) => (x ?? "").trim().toLowerCase());
+  const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
+  const c = { comp: col(/^(component|product|name|asset)$/, /component|product/), role: col(/^role$/), tech: col(/technology|type/), niap: col(/niap/, /status/),
+    pcl: col(/pcl|validation id/), pp: col(/protection profile|^pp$/), maint: col(/maintenance/), waiver: col(/waiver|exception/), notes: col(/^notes?$/) };
+  if (c.comp < 0) return { items: [], errors: ['Need a "Component" column naming the inventory component.'], present: [] };
+  // The fields the file has a column for: an update leaves the others as they are.
+  const present = ([["role", c.role], ["technology", c.tech], ["niap", c.niap], ["pcl_id", c.pcl], ["pp", c.pp], ["maintenance_date", c.maint], ["waiver", c.waiver], ["notes", c.notes]] as const).filter(([, i]) => i >= 0).map(([k]) => k as keyof IaProduct);
+  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const items: IaProduct[] = [], errors: string[] = [], seen = new Set<number>();
+  body.forEach((r, i) => {
+    const g = (k: number, max = 300) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
+    const row = i + 2, name = g(c.comp);
+    if (!name) return;
+    const id = byName.get(name.toLowerCase());
+    if (!id) { errors.push(`Row ${row}: "${name}" is not in the inventory.`); return; }
+    if (seen.has(id)) { errors.push(`Row ${row}: "${name}" is listed twice.`); return; }
+    let maintenance_date: string | null = null;
+    try { maintenance_date = isoDate(g(c.maint)); } catch { errors.push(`Row ${row}: the maintenance date isn't a date.`); return; }
+    seen.add(id);
+    const role = (IA_ROLES as readonly string[]).find((x) => x.toLowerCase() === g(c.role).toLowerCase()) ?? (/enabled/i.test(g(c.role)) ? "IA-enabled product" : "IA product");
+    items.push({ component_id: id, role, technology: g(c.tech, 200), niap: niapOf(g(c.niap)), pcl_id: g(c.pcl, 100), pp: g(c.pp), maintenance_date, waiver: g(c.waiver, 1000), notes: g(c.notes, 4000) });
+  });
+  return { items, errors, present };
+}

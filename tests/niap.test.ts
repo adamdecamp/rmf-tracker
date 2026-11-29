@@ -30,3 +30,23 @@ test("summary and the SA-4(7) suggestion", () => {
   assert.equal(iaControlResult([checkIaProduct(P(), today, null)])!.result, "Satisfied");
   assert.equal(iaControlResult([]), null);
 });
+
+test("an IA product list from a spreadsheet, including the list's own export", async () => {
+  const { iaFromRows, niapOf, IA_CSV_HEAD } = await import("../src/lib/niap-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const comps = [{ id: 1, name: "fw01" }, { id: 2, name: "vpn01" }, { id: 3, name: "db01" }];
+  const { items, errors } = iaFromRows([
+    ["Component", "Role", "Technology", "NIAP", "PCL", "Maintenance"],
+    ["FW01", "IA product", "Firewall", "Yes", "11234", "06/01/2027"],
+    ["vpn01", "IA-enabled", "VPN gateway", "pending", "", ""],
+    ["ghost9", "", "", "", "", ""],
+    ["fw01", "", "", "", "", ""],
+    ["db01", "", "", "no pp", "", "soon"],
+  ], comps, isoDate);
+  assert.deepEqual(items.map((x) => [x.component_id, x.role, x.technology, x.niap, x.pcl_id, x.maintenance_date]), [[1, "IA product", "Firewall", "Evaluated", "11234", "2027-06-01"], [2, "IA-enabled product", "VPN gateway", "In evaluation", "", null]]);
+  assert.deepEqual(errors, ['Row 4: "ghost9" is not in the inventory.', 'Row 5: "fw01" is listed twice.', "Row 6: the maintenance date isn't a date."]);
+  assert.deepEqual(iaFromRows([["Component", "Role", "Technology", "NIAP", "PCL", "Maintenance"]], comps, isoDate).present, ["role", "technology", "niap", "pcl_id", "maintenance_date"], "the columns a file has; an update keeps the rest");
+  assert.deepEqual(["Evaluated", "no protection profile", "Not on PCL", "maybe"].map(niapOf), ["Evaluated", "No protection profile", "Not evaluated", ""]);
+  const back = iaFromRows([IA_CSV_HEAD, ["fw01", "Hardware", "Palo Alto", "PA-3220", "IA product", "Firewall", "Evaluated", "11234", "NDcPP", "2027-06-01", "", "Evaluated", "", ""]], comps, isoDate);
+  assert.deepEqual(back.items.map((x) => [x.component_id, x.niap, x.pcl_id, x.pp, x.maintenance_date]), [[1, "Evaluated", "11234", "NDcPP", "2027-06-01"]], "the export re-imports");
+});
