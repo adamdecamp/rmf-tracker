@@ -1,6 +1,6 @@
 import { createSystem } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
-import { SYSTEM_ROLES } from "@/lib/rmf";
+import { SYSTEM_ROLES, SYSTEM_TYPES } from "@/lib/rmf";
 import { REVS } from "@/lib/rev";
 import { Back, Flash, Select } from "@/components/ui";
 
@@ -20,7 +20,7 @@ export default async function NewSystem({ searchParams }: { searchParams: Promis
           <label className="f">Acronym<input name="acronym" /></label>
         </div>
         <div className="row">
-          <label className="f">System type<Select name="system_type" required value="Major Application" options={["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"]} /></label>
+          <label className="f">System type<Select name="system_type" required value="Major Application" options={SYSTEM_TYPES} /></label>
           <label className="f">Your role on this system<Select name="my_role" required value="SO" options={SYSTEM_ROLES.map((r) => ({ v: r.id, l: `${r.id} — ${r.name}` }))} /></label>
         </div>
         <fieldset style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "10px 14px", marginBottom: 12 }}>

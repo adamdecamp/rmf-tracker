@@ -7,6 +7,8 @@
 export const RECORD_TYPES = ["vulnerability", "configuration", "alert", "incident", "control", "evidence"] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
+/** Kinds of evidence reference an analyst records (files kept elsewhere, referenced by location and hash). */
+export const EVIDENCE_KINDS = ["Packet capture", "Memory image", "Disk image", "Malware sample", "Tool report", "Log export", "Other"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 export type Provenance = "api" | "file" | "analyst";
 export type Confidence = "high" | "medium" | "low";

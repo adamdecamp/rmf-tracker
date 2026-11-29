@@ -9,7 +9,7 @@ import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db"
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
-import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
+import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
 import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
 import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
@@ -60,6 +60,7 @@ import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkS
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev, fillOdpsFromOrg, saveOrgOdps, allOdps } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
+import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
@@ -95,6 +96,7 @@ import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
 import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
+import { EVIDENCE_KINDS } from "@/lib/integ-core";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -312,9 +314,11 @@ export async function addRisk(fd: FormData) {
   await handle(fd, async (u) => {
     const id = n(fd, "system_id");
     if (id === 0) await requireAdmin(); else editor(u, sysId(fd), "record risks");
-    const lk = s(fd, "likelihood"), im = s(fd, "impact");
+    if (!s(fd, "title")) throw new Error("Give the risk a title.");
+    const lk = pickOne(fd, "likelihood", SEVERITIES, "Likelihood", "Moderate"), im = pickOne(fd, "impact", SEVERITIES, "Impact", "Moderate");
+    const response = pickOne(fd, "response", ["Accept", "Avoid", "Mitigate", "Share", "Transfer"] as const, "Response", "Mitigate");
     run("INSERT INTO risk_assessments(system_id, title, threat, vulnerability, likelihood, impact, risk, response, notes) VALUES (?,?,?,?,?,?,?,?,?)",
-      id, s(fd, "title"), s(fd, "threat"), s(fd, "vulnerability"), lk, im, riskLevel(lk, im), s(fd, "response"), s(fd, "notes"));
+      id, s(fd, "title").slice(0, 300), s(fd, "threat").slice(0, 2000), s(fd, "vulnerability").slice(0, 2000), lk, im, riskLevel(lk, im), response, s(fd, "notes").slice(0, 4000));
     audit(u, "Added risk", { system: id || null, entity: "risk", details: { title: s(fd, "title") } });
   });
 }
@@ -338,7 +342,7 @@ export async function createSystem(fd: FormData) {
     if (!SYSTEM_ROLES.some((r) => r.id === myRole)) throw new Error("Choose your role on the system.");
     const id = tx(() => {
       const rev = s(fd, "control_rev") === "rev4" ? "rev4" : "rev5";
-      const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), s(fd, "system_type") || "Major Application", fd.get("is_ccp") ? 1 : 0, rev);
+      const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), pickOne(fd, "system_type", SYSTEM_TYPES, "System type", "Major Application"), fd.get("is_ccp") ? 1 : 0, rev);
       const id = Number(r.lastInsertRowid);
       const role = myRole as RoleId;
       run("INSERT INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, u.id, role);
@@ -355,6 +359,9 @@ export async function updateSystem(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit system details");
     const sets: string[] = [], vals: (string | number | null)[] = [];
+    if (fd.has("name") && !s(fd, "name")) throw new Error("The system needs a name.");
+    if (fd.has("system_type")) pickOne(fd, "system_type", SYSTEM_TYPES, "System type");
+    if (fd.has("lifecycle")) pickOne(fd, "lifecycle", LIFECYCLES, "Life cycle phase");
     for (const k of SYSTEM_TEXT) if (fd.has(k)) { sets.push(`${k} = ?`); vals.push(s(fd, k)); }
     for (const k of ["is_ccp", "privacy_pii"]) if (fd.has(`${k}_present`)) { sets.push(`${k} = ?`); vals.push(fd.get(k) ? 1 : 0); }
     const rev = s(fd, "control_rev");
@@ -420,7 +427,8 @@ export async function setTaskStatus(fd: FormData) {
 export async function addComponent(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id);
-    run("INSERT INTO components(system_id, name, kind, vendor, version, location, ip_or_fqdn, notes) VALUES (?,?,?,?,?,?,?,?)", id, s(fd, "name"), s(fd, "kind"), s(fd, "vendor"), s(fd, "version"), s(fd, "location"), s(fd, "ip_or_fqdn"), s(fd, "notes"));
+    if (!s(fd, "name")) throw new Error("Name the component.");
+    run("INSERT INTO components(system_id, name, kind, vendor, version, location, ip_or_fqdn, notes) VALUES (?,?,?,?,?,?,?,?)", id, s(fd, "name").slice(0, 300), pickOne(fd, "kind", INV_KINDS, "Kind", "Hardware"), s(fd, "vendor"), s(fd, "version"), s(fd, "location"), s(fd, "ip_or_fqdn"), s(fd, "notes"));
     audit(u, "Added component", { system: id, details: { name: s(fd, "name") } });
   });
 }
@@ -862,7 +870,7 @@ export async function uploadArtifact(fd: FormData) {
     if (n(fd, "assessment_id") && !get("SELECT 1 AS x FROM assessments WHERE id = ? AND system_id = ?", n(fd, "assessment_id"), id)) throw new Error("Assessment not found on this system.");
     await storeArtifacts(u, id, files, {
       control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: n(fd, "poam_id") || null, assessment_id: n(fd, "assessment_id") || null,
-      evidence_request_id: null, title: s(fd, "title"), category: s(fd, "category"), expires_at: artifactReviewDate(opt(fd, "expires_at"), s(fd, "category"), new Date().toISOString().slice(0, 10)),
+      evidence_request_id: null, title: s(fd, "title"), category: pickOne(fd, "category", ARTIFACT_CATEGORIES, "Category", "Evidence"), expires_at: artifactReviewDate(opt(fd, "expires_at"), pickOne(fd, "category", ARTIFACT_CATEGORIES, "Category", "Evidence"), new Date().toISOString().slice(0, 10)),
     });
     return `${files.length} file(s) uploaded.`;
   });
@@ -3317,7 +3325,7 @@ export async function artifactAction(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd), aid = n(fd, "artifact_id"), op = s(fd, "op");
     const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Review date: enter a date."); } };
-    if (op === "edit") { updateArtifact(u, id, aid, { title: s(fd, "title"), category: s(fd, "category"), control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, expires_at: date("expires_at") }); return "Artifact updated."; }
+    if (op === "edit") { updateArtifact(u, id, aid, { title: s(fd, "title"), category: pickOne(fd, "category", ARTIFACT_CATEGORIES, "Category", "Evidence"), control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, expires_at: date("expires_at") }); return "Artifact updated."; }
     if (op === "review") { const next = reviewArtifact(u, id, aid, n(fd, "months") || null); return `Review recorded; next review ${next}.`; }
     if (op === "version") {
       assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
@@ -3597,7 +3605,7 @@ export async function integAnalystAction(fd: FormData) {
       assertEntryMarking(u, { name: "Evidence reference", system_id: sid }, s(fd, "marking"), "The evidence reference");
       screenRecords(u, { name: "Evidence reference", system_id: sid }, "an evidence reference (its text is not repeated)", [s(fd, "name"), s(fd, "location"), String(fd.get("notes") ?? "")]);
       const id = Number(run("INSERT INTO integ_evidence(system_id, kind, name, location, sha256, size_bytes, marking, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)",
-        sid, s(fd, "kind") || "other", s(fd, "name").slice(0, 300), s(fd, "location").slice(0, 1000), h || null, n(fd, "size_bytes") || null, s(fd, "marking"), String(fd.get("notes") ?? "").slice(0, 4000), u.id).lastInsertRowid);
+        sid, pickOne(fd, "kind", EVIDENCE_KINDS, "Kind", "Other"), s(fd, "name").slice(0, 300), s(fd, "location").slice(0, 1000), h || null, n(fd, "size_bytes") || null, s(fd, "marking"), String(fd.get("notes") ?? "").slice(0, 4000), u.id).lastInsertRowid);
       audit(u, "Recorded evidence reference", { system: sid, entity: "integ_evidence", id, details: { name: s(fd, "name"), kind: s(fd, "kind"), sha256: h || undefined } });
       return "Evidence reference recorded.";
     }

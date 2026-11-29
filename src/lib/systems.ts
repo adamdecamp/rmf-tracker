@@ -1,6 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
-import { TASKS, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
+import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { cnssiBaseline, overlayControls } from "./zt";
 import { revName, type Rev } from "./rev";
@@ -155,6 +155,7 @@ export function taskStatuses(systemId: number) {
 }
 export function setTask(systemId: number, taskId: string, status: string, userId: number, notes?: string) {
   if (!TASKS.some((t) => t.id === taskId)) throw new Error("Unknown task");
+  if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new Error("Choose a task status.");
   run(
     `INSERT INTO task_status(system_id, task_id, status, notes, updated_by, updated_at) VALUES (?,?,?,?,?,datetime('now'))
      ON CONFLICT(system_id, task_id) DO UPDATE SET status = excluded.status, notes = COALESCE(?, notes), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,

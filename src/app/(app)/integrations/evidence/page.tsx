@@ -5,8 +5,8 @@ import { integAnalystAction } from "@/app/actions";
 import { Back, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 import { IntegNav } from "@/components/IntegNav";
 
+import { EVIDENCE_KINDS } from "@/lib/integ-core";
 export const metadata = { title: "Analyst entries and evidence" };
-const KINDS = ["Packet capture", "Memory image", "Disk image", "Malware sample", "Tool report", "Log export", "Other"];
 
 export default async function Evidence({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
@@ -48,7 +48,7 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
           <h2>Reference an artifact</h2>
           <p className="small mut" style={{ marginTop: 0 }}>Packet captures, memory dumps, disk images and other large artifacts stay in your controlled evidence storage. Record where they are, their hash and their handling marking.</p>
           <div className="row">
-            <label className="f">Kind<KeyedSelect name="kind" defaultValue="Packet capture">{KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
+            <label className="f">Kind<KeyedSelect name="kind" defaultValue="Packet capture">{EVIDENCE_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
             {sysSelect}
           </div>
           <label className="f">Name<input name="name" required /></label>

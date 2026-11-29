@@ -104,6 +104,8 @@ export function highWater(...levels: (string | null | undefined)[]): Impact | nu
 export const IMPL_STATUSES = ["Planned", "Implemented", "Partially Implemented", "Not Implemented", "Alternative Implementation", "Not Applicable"] as const;
 export const CONTROL_TYPES = ["System-Specific", "Hybrid", "Common"] as const;
 export const ASSESS_RESULTS = ["Satisfied", "Other Than Satisfied", "Not Applicable"] as const;
+export const SYSTEM_TYPES = ["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"] as const;
+export const LIFECYCLES = ["Initiation", "Development", "Implementation", "Operations & Maintenance", "Disposed"] as const;
 export const ASSESSMENT_KINDS = ["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"] as const;
 export const ASSESSMENT_STATUSES = ["Planned", "In Progress", "Complete"] as const;
 export const SEVERITIES = ["Very Low", "Low", "Moderate", "High", "Very High"] as const;

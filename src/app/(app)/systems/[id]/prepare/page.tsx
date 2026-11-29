@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
+import { SYSTEM_ROLES, roleName, SEVERITIES, SYSTEM_TYPES, LIFECYCLES } from "@/lib/rmf";
 import { appointmentPicture, appointmentKey, appointmentState } from "@/lib/appointments";
 import { updateSystem, assignRole, removeRole, appointmentAction, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
 import { unitTree, unitPath } from "@/lib/orgs";
@@ -72,9 +72,9 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             <label className="f">Acronym<input name="acronym" defaultValue={sys.acronym ?? ""} disabled={ro} /></label>
           </div>
           <div className="row">
-            <label className="f">Type<Select name="system_type" required value={sys.system_type} options={["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"]} /></label>
+            <label className="f">Type<Select name="system_type" required value={sys.system_type} options={SYSTEM_TYPES} /></label>
             <label className="f">SP 800-53 revision<Select name="control_rev" required value={sys.control_rev} options={REVS.map((r) => ({ v: r.id, l: r.name }))} />{!!get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", sys.id) && <span className="hint">Locked: controls are selected</span>}</label>
-            <label className="f">Life cycle phase<Select name="lifecycle" required value={sys.lifecycle} options={["Initiation", "Development", "Implementation", "Operations & Maintenance", "Disposed"]} /></label>
+            <label className="f">Life cycle phase<Select name="lifecycle" required value={sys.lifecycle} options={LIFECYCLES} /></label>
           </div>
           <label className="f">Description<textarea name="description" defaultValue={sys.description} disabled={ro} /></label>
           <label className="f">Mission / business functions supported (P-8)<textarea name="mission" defaultValue={sys.mission} disabled={ro} /></label>
