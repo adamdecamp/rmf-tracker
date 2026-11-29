@@ -143,7 +143,7 @@ export function updateFwMeta(u: User, a: FwAssessment, m: FwMeta) {
   audit(u, "Updated framework assessment details", { system: a.system_id, entity: "fw_assessment", id: a.id, details: x });
 }
 
-export type ResultInput = { result: string; partial: boolean; objectives: Record<string, string>; note: string; artifact_ids: number[] };
+export type ResultInput = { result: string; partial: boolean; objectives: Record<string, string>; note: string; artifact_ids: number[]; keepCarried?: boolean };
 
 /**
  * Which results may change. An assessment in progress takes any result. A Conditional one, during its POA&M closeout,
@@ -185,10 +185,12 @@ export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInp
   if (a.status === "Completed" && !result) throw new Error("During the POA&M closeout a requirement keeps a result: MET or N/A once remediated, otherwise NOT MET.");
   const art = [...new Set(x.artifact_ids)].filter((id) => Number.isInteger(id) && get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", id, a.system_id));
   const closedOut = a.status === "Completed" && wasNotMet ? 1 : prior?.closed_out ?? 0;
-  run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, carried, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,0,?,datetime('now'))
+  // Saving confirms a carried-forward result, unless only its note changed (keepCarried) and the result stands as carried.
+  const carried = x.keepCarried && prior?.carried && (prior.result ?? null) === result && !!prior.partial === partial ? 1 : 0;
+  run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, carried, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
        ON CONFLICT(assessment_id, req_id) DO UPDATE SET result = excluded.result, partial = excluded.partial, objectives = excluded.objectives, note = excluded.note,
-       artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, carried = 0, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    a.id, reqId, result, partial ? 1 : 0, JSON.stringify(objectives), clip(x.note, 4000), JSON.stringify(art), closedOut, u.id);
+       artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, carried = excluded.carried, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    a.id, reqId, result, partial ? 1 : 0, JSON.stringify(objectives), clip(x.note, 4000), JSON.stringify(art), closedOut, carried, u.id);
   run("UPDATE fw_assessments SET updated_at = datetime('now') WHERE id = ?", a.id);
   if ((prior?.result ?? null) !== result || !!prior?.partial !== partial)
     audit(u, "Recorded a framework assessment result", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { requirement: reqId, from: prior?.result ?? null, to: result, partial, objectives: Object.keys(objectives).length } });
@@ -250,7 +252,7 @@ export function importResults(u: User, a: FwAssessment, name: string, data: Buff
       for (const c of changes) {
         const prior = res.get(c.req);
         saveResult(u, a, c.req, { result: c.resultChange ? c.result ?? "" : prior?.objectives && Object.keys(JSON.parse(prior.objectives)).length ? "" : prior?.result ?? "", partial: c.partial,
-          objectives: c.resultChange ? {} : JSON.parse(prior?.objectives ?? "{}"), note: c.note, artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]") });
+          objectives: c.resultChange ? {} : JSON.parse(prior?.objectives ?? "{}"), note: c.note, artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]"), keepCarried: !c.resultChange });
       }
     });
     audit(u, "Imported framework assessment results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { file: name, rows: p.rows.length, results, notes, problems: p.problems.length, skipped: skipped.length } });
@@ -320,7 +322,10 @@ export function reopenFwAssessment(u: User, a: FwAssessment, why: string) {
   if (a.closeout_on) throw new Error("A closed-out assessment can't be reopened; start a new assessment.");
   const reason = clip(why, 1000);
   if (!reason) throw new Error("Say why the assessment is being reopened.");
-  run("UPDATE fw_assessments SET status = 'In progress', outcome = NULL, score = NULL, assessed_on = NULL, status_date = NULL, updated_at = datetime('now') WHERE id = ?", a.id);
+  tx(() => {
+    run("UPDATE fw_assessments SET status = 'In progress', outcome = NULL, score = NULL, assessed_on = NULL, status_date = NULL, updated_at = datetime('now') WHERE id = ?", a.id);
+    run("UPDATE fw_results SET closed_out = 0 WHERE assessment_id = ?", a.id);
+  });
   audit(u, "Reopened a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { reason, was: { outcome: a.outcome, score: a.score, assessed_on: a.assessed_on, status_date: a.status_date } } });
 }
 
