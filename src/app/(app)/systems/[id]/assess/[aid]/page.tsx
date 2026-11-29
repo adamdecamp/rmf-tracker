@@ -118,7 +118,8 @@ export default async function AssessmentPage({ params, searchParams }: { params:
           {[["all", "All"], ["todo", "Not yet assessed"], ["ots", "Other than satisfied"]].map(([k, l]) => <Link key={k} className={`btn sm ${filter === k ? "pri" : ""}`} href={`${back}?f=${k}`}>{l}</Link>)}
         </div>
         {!isSca && <p className="small mut" style={{ padding: "8px 16px 0" }}>Only users with the SCA role on this system can record results.</p>}
-        <table>
+        {/* Layout only: one control's whole assessment block per row, so no header cells. */}
+        <table role="presentation">
           <tbody>{shown.map((c) => {
             const rs = byCtl.get(c.id) ?? [];
             const whole = rs.find((r) => !r.objective_id);
