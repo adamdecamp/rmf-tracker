@@ -192,6 +192,20 @@ Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without
 - **Updates:** CMMC defines "periodically" as at least once a year (32 CFR 170.4). The tab and the digests show when an update is due or overdue, and when no plan is published although SP 800-171 or CMMC Level 2 or 3 is required.
 - **In assessments:** each assessment requirement's page shows what the plan says about it. For Level 1, that is every SP 800-171 requirement it maps to.
 
+## Readiness for a CMMC assessment
+
+When a system must meet a CMMC level, its Frameworks tab opens with a readiness check for the highest level required. The check uses the latest assessment toward that level, or toward one that satisfies it. Each item is marked Ready, Review or Fix:
+- **System security plan:** a published SP 800-171 plan, updated within the year (CA.L2-3.12.4, 32 CFR 170.4), with the working plan complete.
+- **Scope:** every inventory component categorized, with no scoping gaps (32 CFR 170.19).
+- **Results:**
+  - every requirement assessed;
+  - for Level 2 and 3, the score against the Conditional threshold, and NOT MET requirements that 32 CFR 170.21 doesn't allow on a POA&M;
+  - for Level 1, every requirement MET.
+- **Evidence:** artifacts linked to each assessed requirement.
+- **Affirmation and SPRS:** the Affirming Official and the CAGE codes.
+- **Cryptography (Level 2 and 3):** uses protecting CUI without FIPS-validated cryptography, from the cryptographic inventory (SC.L2-3.13.11).
+- **Media sanitization:** records in the media sanitization log (MP.L1-b.1.vii, MP.L2-3.8.3).
+
 ## Assessments
 
 Start an assessment on the **Frameworks** tab against any of these:

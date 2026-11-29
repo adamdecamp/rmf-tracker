@@ -7,6 +7,7 @@ import { contractsOf } from "@/lib/contracts";
 import { summaryLine } from "@/lib/cmmc-scope-core";
 import { sspPicture, latestSsp } from "@/lib/ssp171";
 import { sspDue, sspRef } from "@/lib/ssp171-core";
+import { cmmcReadinessFor } from "@/lib/cmmc-ready";
 import { fwCreateAction, fwRequireAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { baselineName } from "@/lib/systems";
@@ -74,6 +75,24 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           Final Level 2 (C3PAO). A CMMC Level 2 assessment also shows where the system stands on SP 800-171 Rev 2, whose requirements it assesses (32 CFR 170.14(c)(3)).
         </p>
       </div>
+      {(() => {
+        const rd = cmmcReadinessFor(sys.id);
+        if (!rd) return null;
+        const TONE = { pass: "ok", warn: "warn", fail: "bad" } as const;
+        return (
+          <div className="card" id="readiness">
+            <h2>Ready for a {rd.target.label} assessment?</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>{rd.failing ? `${rd.failing} item(s) to fix` : "Nothing blocking"}{rd.warnings ? `, ${rd.warnings} to review` : ""}{rd.assessment ? `; results from "${rd.assessment.name}"` : ""}.</p>
+            <table className="small">
+              <thead className="sr-only"><tr><th scope="col">Status</th><th scope="col">Check</th></tr></thead>
+              <tbody>{rd.checks.map((c) => (
+                <tr key={c.id}><td style={{ width: 90 }}><Chip v={c.status === "pass" ? "Ready" : c.status === "warn" ? "Review" : "Fix"} tone={TONE[c.status]} /></td>
+                  <td><b>{c.title}</b> <span className="mut">({c.cite})</span><div>{c.detail}</div></td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        );
+      })()}
       <div className="card">
         <h2>CMMC Assessment Scope</h2>
         <p style={{ margin: "4px 0" }}>Level {sc.level} rules: <b>{sc.summary.inScope}</b> of {sc.summary.total} inventory components in scope ({summaryLine(sc.summary)}).
