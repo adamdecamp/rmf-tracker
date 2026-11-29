@@ -6,6 +6,7 @@ import { pendingClosuresForSystem } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Chip, Flash, Kpi, fmtDate } from "@/components/ui";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "POA&M" };
 
 export default async function Poam({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -13,6 +14,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   const back = `/systems/${sys.id}/poam`;
   const show = sp.show ?? "open";
+  const ctl = controlLinker(sys.id);
   const rows = all<PoamRow & { owner: string | null; unselected: number }>(
     `SELECT p.*, (SELECT display_name FROM users WHERE id = p.owner_id) AS owner, (p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)) AS unselected, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id) milestones, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status = 'Complete') ms_done
      FROM poam_items p WHERE p.system_id = ? ${show === "open" ? "AND p.status IN ('Open','Ongoing')" : show === "closed" ? "AND p.status NOT IN ('Open','Ongoing')" : ""}
@@ -38,7 +40,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
             <tr key={p.id}>
               <td>{p.id}</td>
               <td><Link href={`${back}/${p.id}`}>{p.weakness}</Link></td>
-              <td className="mono nowrap">{p.control_id ? <Link href={`/systems/${sys.id}/controls/${p.control_id}`}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}{!!p.unselected && <div><Chip v="Not selected" tone="warn" /></div>}</td>
+              <td className="mono nowrap">{p.control_id ? <Link href={ctl(p.control_id)}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}{!!p.unselected && <div><Chip v="Not selected" tone="warn" /></div>}</td>
               <td><Chip v={p.severity} /></td><td><Chip v={p.status} />{pending.includes(p.id) && <> <Chip v="Closure pending" tone="warn" /></>}</td>
               <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}</td>
               <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.owner ? <b>{p.owner}</b> : null}{p.owner && p.poc ? <div className="mut">{p.poc}</div> : !p.owner && p.poc}</td><td className="small mut">{p.source}</td>

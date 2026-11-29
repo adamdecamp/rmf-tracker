@@ -8,6 +8,7 @@ import { evidenceAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "Evidence requests" };
 
 const tone = (s: string) => (s === "Accepted" ? "ok" : s === "Returned" ? "bad" : s === "Submitted" ? "info" : s === "Cancelled" ? undefined : "warn");
@@ -43,7 +44,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           <h2>Request #{cur.id}: {cur.title} <Chip v={cur.status} tone={tone(cur.status)} />{overdue(cur, today) && <> <Chip v="Overdue" tone="bad" /></>}</h2>
           <p className="small mut">
             Requested by {cur.requester ?? "—"} on {fmtDate(cur.created_at)} from <b>{cur.assignee ?? "—"}</b>{cur.due_date && <>, due {cur.due_date}</>}.
-            {cur.control_label && <> Control <Link href={`/systems/${sys.id}/controls/${cur.control_id}`}>{cur.control_label}</Link>.</>}
+            {cur.control_label && <> Control <Link href={controlLinker(sys.id)(cur.control_id!)}>{cur.control_label}</Link>.</>}
             {cur.assessment && <> Assessment: {cur.assessment}.</>} <Link href={back}>Close</Link>
           </p>
           {cur.detail && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cur.detail}</p>}

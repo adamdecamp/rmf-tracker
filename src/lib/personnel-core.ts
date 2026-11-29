@@ -124,11 +124,11 @@ export function personCsvRow(u: { username: string; display_name: string; email:
 /** The record fields an import can set, by the column that sets them. */
 type Field = "eligibility" | "investigation" | "investigated_on" | "cv_enrolled" | "nda_signed_on" | "debriefed_on" | "verified_on" | "verified_in" | "notes" | "interim";
 const COLUMNS: [Field, RegExp][] = [
-  ["eligibility", /^(eligibility|clearance( level)?)$/i],
+  ["eligibility", /^(eligibility( level| determination)?|clearance( level)?)$/i],
   ["investigation", /^(investigation( type| tier)?|tier)$/i],
-  ["investigated_on", /^(investigation (closed|date|completed)|investigated( on)?|closed)$/i],
-  ["cv_enrolled", /^(continuous vetting|cv( enrolled)?|enrolled in cv)$/i],
-  ["nda_signed_on", /^(sf[ -]?312( signed)?|nda( signed)?|nondisclosure( agreement)?)$/i],
+  ["investigated_on", /^(investigation (closed|close date|closed date|date|completed|completion date)|investigated( on)?|closed)$/i],
+  ["cv_enrolled", /^(continuous (vetting|evaluation)|(cv|ce)( enrolled)?|enrolled in (cv|ce))$/i],
+  ["nda_signed_on", /^(sf[ -]?312( signed| date| signed date)?|nda( signed| date)?|nondisclosure( agreement)?)$/i],
   ["debriefed_on", /^((security )?debrief(ing|ed)?( on| date)?)$/i],
   ["verified_on", /^((last )?verified( on)?)$/i],
   ["verified_in", /^(verified in|source|system of record)$/i],
@@ -147,10 +147,16 @@ export function eligibilityOf(v: string): string | null {
   if (/^ts(\/sci)?$|^top secret\/sci$/i.test(s)) return "Top Secret";
   return oneOf(ELIGIBILITY, s) || null;
 }
-/** Investigation tier from "Tier 3", "T3" or "T3R" (a reinvestigation at that tier). */
+/**
+ * The tiers that replaced the earlier investigation types under the 2012 Federal Investigative Standards: Tier 3 for
+ * NACLC and ANACI, Tier 5 for SSBI (and their periodic reinvestigations).
+ */
+const LEGACY_TIERS: Record<string, string> = { naclc: "Tier 3", anaci: "Tier 3", ssbi: "Tier 5", "ssbi-pr": "Tier 5", ppr: "Tier 5" };
+/** Investigation tier from "Tier 3", "T3", "T3R" (a reinvestigation at that tier), or a legacy name such as SSBI. */
 export function investigationOf(v: string): string | null {
   const s = v.trim();
   if (!s) return "";
+  if (LEGACY_TIERS[s.toLowerCase()]) return LEGACY_TIERS[s.toLowerCase()];
   const m = /^(?:tier\s*|t)([1-5])r?$/i.exec(s);
   if (m) return `Tier ${m[1]}`;
   return oneOf(INVESTIGATIONS, s) || null;

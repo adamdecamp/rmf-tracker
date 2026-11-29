@@ -9,6 +9,7 @@ import { reviews, reviewEvents, suggestedTemplates, OUTCOMES, type ReviewFull } 
 import { addStandardReviews, saveReview, deleteReview, recordReview } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "Reviews" };
 
 const TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok", Paused: "" };
@@ -35,6 +36,7 @@ function EditForm({ sysId, back, r }: { sysId: number; back: string; r?: ReviewF
 
 export default async function Reviews({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
+  const ctl = controlLinker(sys.id);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/reviews`;
   const edit = can(EDITOR_ROLES);
@@ -99,7 +101,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
           <tbody>{list.map((r) => (
             <tr key={r.id} className={r.active ? undefined : "dim"}>
               <td className="small"><b>{r.title}</b>{r.notes && <div className="mut" style={{ maxWidth: 320 }}>{r.notes.slice(0, 140)}</div>}</td>
-              <td className="small nowrap">{r.control_id ? <Link href={`/systems/${sys.id}/controls/${r.control_id}`}>{controlAcronym(r.control_id)}</Link> : "—"}</td>
+              <td className="small nowrap">{r.control_id ? <Link href={ctl(r.control_id)}>{controlAcronym(r.control_id)}</Link> : "—"}</td>
               <td className="small nowrap">{r.months} mo</td>
               <td className="small">{r.owner_role}</td>
               <td className="small nowrap">{r.last_done ?? <span className="mut">never</span>}{r.lastEvent && <div><Chip v={r.lastEvent.outcome} tone={OUT_TONE[r.lastEvent.outcome]} /></div>}</td>

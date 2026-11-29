@@ -145,6 +145,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
               : "Problems found in the records of people holding roles here. "}
             {u.is_admin ? <>Records are kept on <Link href="/admin/personnel">Personnel security</Link>.</> : "Administrators keep the records."}
           </p>
+          {people.rows.length > 0 && <p className="small" style={{ margin: "0 0 6px" }}><b>{people.rows.length - people.bad}</b> of {people.rows.length} role holder{people.rows.length === 1 ? "" : "s"} with no problem{people.warn ? `; ${people.warn} to check` : ""}.</p>}
           {people.rows.length === 0 ? <p className="small mut">No one holds a role on this system yet.</p> : (
             <div className="tx"><table>
               <thead><tr><th scope="col">Person</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>

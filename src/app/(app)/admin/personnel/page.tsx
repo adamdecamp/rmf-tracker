@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
-import { get } from "@/lib/db";
+import { all, get } from "@/lib/db";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
 import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
@@ -23,6 +23,8 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) ?? leavers.find((p) => p.id === Number(sp.edit)) : undefined;
   const editingHighest = editing && "highest" in editing ? editing.highest : "";
   const rec = editing ? personRecord(editing.id) : undefined;
+  const heldRoles = editing ? all<{ role: string; name: string; unit: string | null }>(
+    "SELECT DISTINCT e.role, s.name, o.name AS unit FROM effective_roles e JOIN systems s ON s.id = e.system_id LEFT JOIN org_units o ON o.id = e.via_unit WHERE e.user_id = ? ORDER BY s.name, e.role", editing.id) : [];
   const updatedBy = rec?.updated_by ? get<{ username: string }>("SELECT username FROM users WHERE id = ?", rec.updated_by)?.username : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const recorded = people.filter((p) => p.rec).length;
@@ -43,12 +45,14 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         <Kpi l="With a record" v={recorded} />
         <Kpi l="On classified systems" v={onClassified.length} h="Holding a role on a Confidential, Secret or Top Secret system" />
         <Kpi l="Not cleared for them" v={short} h="Missing eligibility at the system's level, or an SF 312" />
+        <Kpi l="Investigations due" v={people.filter((p) => { const d = p.rec ? investigationDue(p.rec) : null; return !!d && d <= today; }).length} h="Past the reinvestigation date, not in continuous vetting" />
       </div>
 
       {editing && (
         <form action={savePersonnel} className="card" id="person-form" key={`person-${editing.id}`}>
           <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} />
           <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
+          <p className="small" style={{ margin: "0 0 4px" }}>{heldRoles.length ? <>Roles: {heldRoles.map((r) => `${r.role} on ${r.name}${r.unit ? ` (through ${r.unit})` : ""}`).join(", ")}.</> : <span className="mut">Holds no system roles.</span>}</p>
           {rec && <p className="small mut" style={{ margin: "0 0 4px" }}>Last updated {(rec.updated_at ?? "").slice(0, 16).replace("T", " ")} UTC{updatedBy ? ` by ${updatedBy}` : ""}.</p>}
           <p className="small mut" style={{ marginTop: 0 }}>Copy the values from the system of record (for example DISS); this app doesn&apos;t connect to it. {editing && !("highest" in editing) ? "The account is disabled." : editingHighest ? `Holds a role on a ${editingHighest} system.` : "Holds no role on a classified system."}</p>
           <div className="grid g3" style={{ gap: 10 }}>

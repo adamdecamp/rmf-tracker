@@ -14,7 +14,10 @@ test("values from a security office roster", () => {
   assert.equal(eligibilityOf("Interim"), null, "interim alone is not a level");
   assert.equal(investigationOf("T5R"), "Tier 5");
   assert.equal(investigationOf("tier 3"), "Tier 3");
-  assert.equal(investigationOf("SSBI"), null, "a legacy name is not mapped");
+  assert.equal(investigationOf("SSBI"), "Tier 5", "legacy names map to the tier that replaced them");
+  assert.equal(investigationOf("NACLC"), "Tier 3");
+  assert.equal(investigationOf("ANACI"), "Tier 3");
+  assert.equal(investigationOf("BI"), null, "anything else is not guessed");
 });
 
 test("rows are matched by username, or by email when no username is given", () => {
@@ -73,4 +76,10 @@ test("interim eligibility from the eligibility cell, or from an Interim column",
   const two = parsePersonnel([["Username", "Eligibility", "Interim"], ["issm.test", "Interim Secret", "no"], ["isso.test", "Top Secret", "yes"]], users, today);
   assert.deepEqual(two.entries.map((e) => e.fields), [{ eligibility: "Secret", interim: 0 }, { eligibility: "Top Secret", interim: 1 }], "the Interim column decides");
   assert.match(parsePersonnel([["Username", "Interim"], ["issm.test", "sometimes"]], users, today).errors[0], /interim "sometimes" is not yes or no/);
+});
+
+test("header names from other rosters, and CE for continuous vetting", () => {
+  const { entries, errors } = parsePersonnel([["Username", "Eligibility Level", "Investigation Close Date", "CE Enrolled", "SF 312 Date"], ["issm.test", "Secret", "2020-01-02", "yes", "2020-02-01"]], users, today);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(entries[0].fields, { eligibility: "Secret", interim: 0, investigated_on: "2020-01-02", cv_enrolled: 1, nda_signed_on: "2020-02-01" });
 });

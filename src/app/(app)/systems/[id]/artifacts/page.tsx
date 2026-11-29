@@ -6,6 +6,7 @@ import { uploadArtifact, deleteArtifact, artifactAction } from "@/app/actions";
 import { artifactHolds } from "@/lib/frameworks";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate, KeyedSelect } from "@/components/ui";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "Artifacts" };
 
 const TONE: Record<State, string> = { Current: "ok", "Review due soon": "warn", "Review overdue": "bad", "No review date": "", Superseded: "" };
@@ -14,6 +15,7 @@ const defaults = Object.entries(DEFAULT_REVIEW_MONTHS).map(([k]) => k).join(", "
 
 export default async function Artifacts({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can, edit } = await loadSystem(params);
+  const ctlFor = controlLinker(sys.id);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/artifacts`;
   const today = new Date().toISOString().slice(0, 10);
@@ -108,11 +110,11 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
         </div>
         <div className="tw"><table>
           <thead><tr><th>Title</th><th>Category</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Review</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{rows.map((a) => { const st = stateOf(a, today); return (
+          <tbody>{rows.map((a) => { const st = stateOf(a, today); const ctl = ctlFor; return (
             <tr key={a.id} className={a.superseded_at ? "dim" : undefined}>
               <td><a href={`/api/artifacts/${a.id}`}>{a.title}</a><div className="small mut">{a.filename}{a.supersedes_id && !a.superseded_at && " · new version"}</div></td>
               <td className="small">{a.category}</td>
-              <td className="small">{a.control_id && <Link href={`/systems/${sys.id}/controls/${a.control_id}`} className="mono">{bareId(a.control_id).toUpperCase()}</Link>} {a.poam_id && <Link href={`/systems/${sys.id}/poam/${a.poam_id}`}>POA&amp;M #{a.poam_id}</Link>} {a.assessment_id && <Link href={`/systems/${sys.id}/assess/${a.assessment_id}`}>Assessment #{a.assessment_id}</Link>}{holds.has(a.id) && <div title={holds.get(a.id)!.why}><Chip v={holds.get(a.id)!.until ? `Kept until ${holds.get(a.id)!.until}` : "In use as evidence"} tone="info" /></div>}</td>
+              <td className="small">{a.control_id && <Link href={ctl(a.control_id)} className="mono">{bareId(a.control_id).toUpperCase()}</Link>} {a.poam_id && <Link href={`/systems/${sys.id}/poam/${a.poam_id}`}>POA&amp;M #{a.poam_id}</Link>} {a.assessment_id && <Link href={`/systems/${sys.id}/assess/${a.assessment_id}`}>Assessment #{a.assessment_id}</Link>}{holds.has(a.id) && <div title={holds.get(a.id)!.why}><Chip v={holds.get(a.id)!.until ? `Kept until ${holds.get(a.id)!.until}` : "In use as evidence"} tone="info" /></div>}</td>
               <td className="small num">{(a.size / 1024).toFixed(0)} KB</td>
               <td className="small">{fmtDate(a.uploaded_at)}<div className="mut">{a.who}</div></td>
               <td className="small nowrap"><Chip v={st === "No review date" ? "—" : st} tone={TONE[st]} />{a.expires_at && !a.superseded_at && <div className="mut">{a.expires_at}</div>}</td>
