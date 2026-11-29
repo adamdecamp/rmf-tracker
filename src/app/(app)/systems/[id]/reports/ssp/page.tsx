@@ -15,6 +15,7 @@ import { registrationPicture } from "@/lib/registration";
 
 import { cryptoPicture } from "@/lib/crypto";
 import { iaPicture } from "@/lib/niap";
+import { facilityPicture, facilityCsvRow } from "@/lib/facility";
 import { appointments, appointmentKey } from "@/lib/appointments";
 export const metadata = { title: "System security plan" };
 
@@ -32,6 +33,8 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const rks = risksFor(sys.id).filter((r) => r.status !== "Closed");
   const cry = cryptoPicture(sys.id);
   const ia = iaPicture(sys.id);
+  const fac = facilityPicture(sys.id);
+  const facLive = fac.rows.filter((r) => r.f.status !== "Retired");
   const appts = appointments(sys.id);
   const cryUsed = cry.list.filter((c) => c.status !== "Retired");
   const ident: [string, string][] = [
@@ -84,6 +87,11 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
         <tbody>{ia.list.map((p) => { const k = ia.check.get(p.component_id)!; return <tr key={p.component_id}><td>{p.name}<div className="mut">{[p.vendor, p.model || p.version].filter(Boolean).join(" ")}</div></td><td>{p.role}{p.technology && `, ${p.technology}`}</td>
           <td>{p.niap || "Not recorded"}{p.pcl_id && `, PCL ${p.pcl_id}`}{p.waiver && <div className="mut">Waiver: {p.waiver}</div>}</td><td>{k.state}</td></tr>; })}</tbody></table></div>
         : <p className="small">No IA or IA-enabled products are listed{ia.required ? "; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)" : ""}.</p>}
+      <h3>Facilities (PE-2, PE-3)</h3>
+      {facLive.length ? <div className="tx"><table className="small"><thead><tr><th>Facility</th><th>Kind</th><th>Approved for</th><th>Approval</th><th>Review due</th><th>Where it stands</th></tr></thead>
+        <tbody>{facLive.map(({ f, k }) => <tr key={f.id}><td>{f.name}{f.location && <div className="mut">{f.location}</div>}</td><td>{f.kind || "Not recorded"}</td><td>{f.approved_level || "Not recorded"}</td>
+          <td>{[f.approval_ref, f.approved_by, f.approved_on].filter(Boolean).join(", ")}</td><td>{f.review_due ?? ""}</td><td>{facilityCsvRow(f, k)[9]}{k.problems.length > 0 && <div className="mut">{k.problems.join(" ")}</div>}</td></tr>)}</tbody></table></div>
+        : <p className="small">{fac.problems[0] ?? "No facilities recorded."}</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
       <h3>Recurring tests and reviews</h3>

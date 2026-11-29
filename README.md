@@ -704,7 +704,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 - a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
 - a missing approval reference.
 
-The PE-2, PE-3 and PE-18 control pages and SP 800-171 requirements 3.10.1 and 3.10.2 show how many facilities are in use and how many lack an approval at the system's level. Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
+The printed SSP lists the facilities in use or planned, with their approvals. The PE-2, PE-3 and PE-18 control pages and SP 800-171 requirements 3.10.1 and 3.10.2 show how many facilities are in use and how many lack an approval at the system's level. Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
 
 ## PKI certificates (SC-12, SC-17)
 
