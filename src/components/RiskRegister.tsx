@@ -6,7 +6,7 @@ import { Back, Chip, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 const tone = (l: string | null) => (l === "Very High" || l === "High" ? "bad" : l === "Moderate" ? "warn" : l ? "ok" : undefined);
 const cellBg = (li: number, ii: number) => { const v = [[0, 0, 0, 1, 1], [0, 1, 1, 1, 2], [0, 1, 2, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4]][li][ii]; return ["var(--ok-soft)", "var(--ok-soft)", "var(--warn-soft)", "var(--bad-soft)", "var(--bad-soft)"][v]; };
 
-function Heat({ title, grid }: { title: string; grid: number[][] }) {
+export function Heat({ title, grid }: { title: string; grid: number[][] }) {
   return (
     <div>
       <div className="small"><b>{title}</b></div>

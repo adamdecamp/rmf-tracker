@@ -16,7 +16,7 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning |
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP/SAR/POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAR, RAR and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
@@ -538,6 +538,7 @@ Each system has a **Risks** tab, and **Organization → Open the full register**
 - **Review (RA-3 d):** a risk is due for review yearly, and every 90 days when High or Very High; recording a review confirms the rating still holds.
 - **POA&M link:** mitigation can be tracked as a POA&M item (source "Risk Assessment"), linked to the risk.
 - **Reports:** the SSP lists open risks. The ConMon report flags expired acceptances as "act now", and open High or Very High risks and overdue reviews as "watch".
+- **Risk assessment report (RA-3, R-2):** **Reports & export → Risk Assessment Report** prints the register in the structure of an SP 800-30 Rev. 1 report. It has an executive summary, purpose and scope (description, mission, boundary and categorization), and the risk model and approach, with the organization's risk strategy and tolerance (PM-9) when set. The results give both heat maps and each open risk with its threat, vulnerability, ratings, response, residual risk, acceptance and review date. It closes with the conditions in the system's current posture to weigh against the register, and a review block. It is part of the authorization package ZIP.
 - **One scoring table:** the eMASS export's residual risk level now uses the same table. It previously had two wrong cells: Low × Very High gave Low instead of Moderate, and Moderate × Very High gave Moderate instead of High.
 
 ## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
@@ -743,7 +744,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
-- **Documents:** the SSP, SAR (latest assessment or a chosen one), POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Documents:** the SSP, SAR (latest assessment or a chosen one), risk assessment report, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
 - **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
 - **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.

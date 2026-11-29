@@ -13,7 +13,7 @@ export default async function Sar({ params, searchParams }: { params: Promise<{ 
   const { sys } = await loadSystem(params);
   const sp = await searchParams;
   const list = all<{ id: number; name: string }>("SELECT id, name FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
-  const aid = Number(sp.a) || list[0]?.id;
+  const aid = Number(sp.a ?? sp.assessment) || list[0]?.id; // ?assessment= is what the package bundle asks for
   const a = aid ? get<A>("SELECT a.*, u.display_name assessor FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.id = ? AND a.system_id = ?", aid, sys.id) : undefined;
   if (!a) return <div className="card empty">No assessments yet.</div>;
   const res = all<R>("SELECT r.*, c.label, c.title FROM assessment_results r JOIN controls c ON c.id = r.control_id WHERE r.assessment_id = ? ORDER BY c.family_id, c.sort_id, r.objective_id", a.id);

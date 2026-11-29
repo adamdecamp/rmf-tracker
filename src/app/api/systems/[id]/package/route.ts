@@ -40,6 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const docs: [string, string, string][] = [
     ["documents/ssp.html", `/systems/${s.id}/reports/ssp`, "System Security and Privacy Plan"],
     ["documents/sar.html", `/systems/${s.id}/reports/sar${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Report (assessment #${aid})` : "Security Assessment Report (latest assessment)"],
+    ["documents/rar.html", `/systems/${s.id}/reports/rar`, "Risk Assessment Report"],
     ["documents/poam.html", `/systems/${s.id}/reports/poam`, "Plan of Action and Milestones"],
     ["documents/pta-pia.html", `/systems/${s.id}/reports/pia`, "Privacy Threshold Analysis / Privacy Impact Assessment"],
   ];
