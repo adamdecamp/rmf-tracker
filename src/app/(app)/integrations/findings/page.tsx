@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { all } from "@/lib/db";
+import { findings, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
+import { Chip, Kpi } from "@/components/ui";
+import { IntegNav, SEV_TONE } from "@/components/IntegNav";
+
+export const metadata = { title: "Integration findings" };
+const TYPES: [string, string][] = [["", "All"], ["vulnerability", "Vulnerabilities"], ["configuration", "Configuration"], ["alert", "Alerts"], ["incident", "Incidents"]];
+
+export default async function Findings({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const f = { type: TYPES.some(([k]) => k === sp.type) ? sp.type : "", severity: (SEVERITIES as readonly string[]).includes(sp.severity) ? sp.severity : "", status: sp.status === "active" || (FINDING_STATUSES as readonly string[]).includes(sp.status) ? sp.status : sp.status === "all" ? "" : "active",
+    source: (sp.source ?? "").slice(0, 60), system: Number(sp.system) || undefined, asset: Number(sp.asset) || undefined, owner: sp.owner === "me" ? u.id : Number(sp.owner) || undefined, q: (sp.q ?? "").slice(0, 100), since: /^\d{4}-\d{2}-\d{2}$/.test(sp.since ?? "") ? sp.since : "" };
+  const rows = findings(u, { ...f, type: f.type || undefined, severity: f.severity || undefined, status: f.status || undefined, source: f.source || undefined, q: f.q || undefined, since: f.since || undefined });
+  const sources = all<{ product: string }>("SELECT DISTINCT product FROM integ_obs ORDER BY product").map((r) => r.product);
+  const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
+  const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["ok", "err"].includes(k))).toString();
+  const link = (k: string, v: string) => { const p = new URLSearchParams(qs); if (v) p.set(k, v); else p.delete(k); return `/integrations/findings?${p}`; };
+  return (
+    <>
+      <IntegNav on="/findings" />
+      <nav className="actions" aria-label="Record type" style={{ marginBottom: 10 }}>
+        {TYPES.map(([k, l]) => <Link key={k} className={`btn sm${f.type === k ? " pri" : ""}`} href={link("type", k)} aria-current={f.type === k ? "page" : undefined}>{l}</Link>)}
+        <a className="btn sm" href={`/api/integrations/findings${qs ? `?${qs}` : ""}`}>Download CSV</a>
+      </nav>
+      <div className="grid g4">
+        <Kpi l="Shown" v={rows.length} h={rows.length === 500 ? "First 500; narrow the filters" : "Matching the filters"} />
+        <Kpi l="Critical or high" v={rows.filter((r) => r.severity === "critical" || r.severity === "high").length} h="Normalized severity" />
+        <Kpi l="Known exploited (KEV)" v={rows.filter((r) => r.kev).length} h="CVE in the CISA KEV catalog" />
+        <Kpi l="Need review" v={rows.filter((r) => r.review).length} h="Uncertain asset match or narrative-report entry" />
+      </div>
+      <form method="get" className="card row noprint">
+        {f.type && <input type="hidden" name="type" value={f.type} />}
+        <label className="f">Contains<input name="q" defaultValue={f.q} placeholder="Title, CVE, STIG rule" /></label>
+        <label className="f">Source<select name="source" defaultValue={f.source}><option value="">Any</option>{sources.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="f">System<select name="system" defaultValue={f.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="f">Severity<select name="severity" defaultValue={f.severity}><option value="">Any</option>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="f">Status<select name="status" defaultValue={sp.status === "all" ? "all" : f.status}><option value="active">Open or fixed, pending verification</option><option value="all">All</option>{FINDING_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="f">Owner<select name="owner" defaultValue={sp.owner ?? ""}><option value="">Anyone</option><option value="me">Me</option></select></label>
+        <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
+        <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
+      </form>
+      <div className="card tight">
+        <table>
+          <thead><tr><th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.id}>
+              <td><Link href={`/integrations/findings/${r.id}`}>{r.title}</Link><div className="small mut">{r.type}{JSON.parse(r.cves).length ? ` · ${(JSON.parse(r.cves) as string[]).slice(0, 3).join(" ")}` : ""}{r.stig_rule ? ` · ${r.stig_rule}` : ""}{r.kev ? " · KEV" : ""}{r.review ? " · needs review" : ""}</div></td>
+              <td className="small">{r.asset_id ? <Link href={`/integrations/assets/${r.asset_id}`}>{r.asset}</Link> : "—"}<div className="mut">{r.system ?? "No system"}</div></td>
+              <td>{r.severity ? <Chip v={r.severity} tone={SEV_TONE[r.severity]} /> : <span className="small mut">unknown</span>}</td>
+              <td className="num">{r.risk ?? "—"}</td>
+              <td><Chip v={r.status} tone={r.status === "Open" ? "warn" : r.status === "Closed - verified" ? "ok" : r.status === "Fixed - pending verification" ? "info" : ""} />{r.owner && <div className="small mut">{r.owner}</div>}</td>
+              <td className="small">{r.sources}<div className="mut">{r.obs} observation(s)</div></td>
+              <td className="small nowrap" style={{ color: r.due_date && r.status === "Open" && r.due_date < new Date().toISOString().slice(0, 10) ? "var(--bad)" : undefined }}>{r.due_date ?? "—"}</td>
+              <td className="small nowrap">{(r.last_seen ?? r.first_seen).slice(0, 10)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!rows.length && <div className="empty">No findings match. If you expected some, check connector coverage on the Overview.</div>}
+      </div>
+    </>
+  );
+}

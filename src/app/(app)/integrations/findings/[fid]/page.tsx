@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { finding, observations } from "@/lib/integ";
+import { assignable } from "@/lib/assign";
+import { integFindingAction } from "@/app/actions";
+import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { IntegNav, SEV_TONE } from "@/components/IntegNav";
+
+export const metadata = { title: "Integration finding" };
+
+export default async function FindingPage({ params, searchParams }: { params: Promise<{ fid: string }>; searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const f = finding(u, Number((await params).fid));
+  if (!f) notFound();
+  const obs = observations(f.id);
+  const back = `/integrations/findings/${f.id}`;
+  const people = f.system_id ? assignable(f.system_id) : [];
+  const openObs = obs.filter((o) => o.state === "open").length;
+  const why = JSON.parse(f.risk_why) as string[];
+  const F = ({ op, children }: { op: string; children: React.ReactNode }) => <form action={integFindingAction}><Back to={back} /><Hidden name="finding_id" value={f.id} /><Hidden name="op" value={op} />{children}</form>;
+  return (
+    <>
+      <IntegNav on="/findings" sub={`${f.type[0].toUpperCase()}${f.type.slice(1)} finding`} />
+      <Flash sp={sp} />
+      <p className="small"><Link href="/integrations/findings">← Findings</Link></p>
+      <div className="grid g-21">
+        <div>
+          <div className="card">
+            <h2>{f.title} <Chip v={f.status} tone={f.status === "Open" ? "warn" : f.status === "Closed - verified" ? "ok" : "info"} /></h2>
+            <table className="small"><tbody>
+              <tr><th style={{ width: 190 }}>Type</th><td>{f.type} <span className="mut">(vulnerabilities, configuration failures, alerts and incidents are kept separate)</span></td></tr>
+              <tr><th>Asset</th><td>{f.asset_id ? <Link href={`/integrations/assets/${f.asset_id}`}>{f.asset}</Link> : "—"} · {f.system ? <Link href={`/systems/${f.system_id}`}>{f.system}</Link> : "No system"}</td></tr>
+              <tr><th>Normalized severity</th><td>{f.severity ? <Chip v={f.severity} tone={SEV_TONE[f.severity]} /> : "unknown"} <span className="mut">(highest across sources; each source&apos;s own rating is below)</span></td></tr>
+              <tr><th>Identifiers</th><td className="mono">{[...(JSON.parse(f.cves) as string[]), ...(JSON.parse(f.cwes) as string[]), f.stig_rule].filter(Boolean).join(" ") || "—"}{f.kev ? <> <Chip v="CISA KEV" tone="bad" /></> : null}</td></tr>
+              <tr><th>First / last seen</th><td>{f.first_seen.slice(0, 16)} / {(f.last_seen ?? "—").slice(0, 16)}</td></tr>
+              <tr><th>Due</th><td>{f.due_date ?? "—"} {f.owner && <>· owner <b>{f.owner}</b></>}</td></tr>
+              <tr><th>How it was grouped</th><td>{f.corr_why}</td></tr>
+              {f.marking && <tr><th>Marking</th><td>{f.marking}</td></tr>}
+              {f.status_note && <tr><th>Note</th><td>{f.status_note}{f.verifier && <> ({f.verifier}, {f.verified_at?.slice(0, 10)})</>}</td></tr>}
+              {f.exception_note && <tr><th>Exception</th><td>{f.exception_note} (until {f.exception_until}{f.exception_by && `, by ${f.exception_by}`})</td></tr>}
+            </tbody></table>
+          </div>
+          <section className="card tight" aria-labelledby="h-obs">
+            <h2 id="h-obs" style={{ padding: "10px 12px 0" }}>Source observations ({obs.length})</h2>
+            <p className="small mut" style={{ padding: "0 12px", margin: 0 }}>Each source&apos;s record is kept as reported. &ldquo;Not detected&rdquo; means the source re-checked the asset and did not report it; that waits for verification and never closes the finding by itself.</p>
+            {obs.map((o) => (
+              <div key={o.id} style={{ borderTop: "1px solid var(--line2)", padding: "8px 12px" }}>
+                <div><b>{o.product}</b> <span className="small mut">via {o.connector ?? "—"}{(JSON.parse(o.sources) as string[]).length > 1 && ` · also reported by ${(JSON.parse(o.sources) as string[]).filter((x) => x !== o.product).join(", ")} (same source family, counted once)`}</span> <Chip v={String(o.state)} tone={o.state === "open" ? "warn" : o.state === "not detected" || o.state === "resolved at source" ? "info" : ""} />{o.review ? <> <Chip v="Review" tone="warn" /></> : null}</div>
+                <div className="small">{String(o.title)}</div>
+                <table className="small" style={{ marginTop: 4 }}><tbody>
+                  <tr><th style={{ width: 170 }}>Severity</th><td>source: {o.severity_orig ?? "unknown"} → normalized: {o.severity ?? "unknown"}{o.cvss != null && <> · CVSS {o.cvss} ({o.cvss_version})</>}</td></tr>
+                  <tr><th>Source record</th><td className="mono">{String(o.source_id)}{o.source_ref && <> · {/^https?:\/\//.test(String(o.source_ref)) ? <a href={String(o.source_ref)} rel="noreferrer noopener" target="_blank">open in source</a> : String(o.source_ref)}</>}</td></tr>
+                  <tr><th>Times</th><td>detected {String(o.detected_at ?? "—").slice(0, 16)} · observed {String(o.observed_at ?? "—").slice(0, 16)} · ingested {String(o.ingested_at).slice(0, 16)} · first {String(o.first_seen ?? "—").slice(0, 10)} · last {String(o.last_seen ?? "—").slice(0, 10)}</td></tr>
+                  <tr><th>Source status</th><td>{o.status_orig ?? "—"} · provenance {o.provenance} · confidence {o.confidence}{o.marking ? ` · ${o.marking}` : ""}</td></tr>
+                  {o.remediation && <tr><th>Remediation</th><td style={{ whiteSpace: "pre-wrap" }}>{String(o.remediation)}</td></tr>}
+                </tbody></table>
+                {o.raw !== "{}" && <details><summary className="small">Original record</summary><pre className="small" style={{ whiteSpace: "pre-wrap", maxHeight: 240, overflow: "auto" }} tabIndex={0}>{JSON.stringify(JSON.parse(o.raw), null, 2)}</pre></details>}
+              </div>
+            ))}
+          </section>
+        </div>
+        <div>
+          <div className="card">
+            <h2>Risk score: {f.risk ?? "—"}</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>Operational priority, separate from the sources&apos; severity and from compliance status.</p>
+            <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{why.map((w) => <li key={w}>{w}</li>)}</ul>
+          </div>
+          <div className="card">
+            <h2>Remediation</h2>
+            <F op="assign">
+              <label className="f">Owner<select name="owner_id" defaultValue={f.owner_id ?? ""}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+              <label className="f">Due<input type="date" name="due_date" defaultValue={f.due_date ?? ""} /></label>
+              <button className="sm">Save owner and due date</button>
+            </F>
+            <hr />
+            {(f.status === "Fixed - pending verification" || (f.status === "Open" && !openObs)) && (
+              <F op="verify"><label className="f">Verified how<input name="note" required placeholder="e.g. rescan on 2026-12-01 shows the patch" /></label><button className="pri sm">Verify and close</button></F>
+            )}
+            {openObs > 0 && <p className="small mut">{openObs} source observation(s) still report this as present; it can be verified closed once they no longer do.</p>}
+            {f.status !== "Exception" && f.status !== "Closed - verified" && (
+              <F op="exception"><label className="f">Exception justification<input name="note" required placeholder="Compensating controls, approver" /></label><label className="f">Expires<input type="date" name="until" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} /></label><button className="sm">Record exception</button></F>
+            )}
+            {f.status !== "False positive" && f.status !== "Closed - verified" && <F op="false-positive"><label className="f">Why it is a false positive<input name="note" /></label><button className="sm">Mark false positive</button></F>}
+            {f.status !== "Open" && <F op="reopen"><label className="f">Reason to reopen<input name="note" /></label><button className="sm">Reopen</button></F>}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

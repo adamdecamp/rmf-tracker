@@ -348,6 +348,55 @@ CREATE TABLE IF NOT EXISTS metrics_snapshots (
   id INTEGER PRIMARY KEY, unit_id INTEGER, fisma_only INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '',
   user_id INTEGER, taken_at TEXT NOT NULL DEFAULT (datetime('now')), data TEXT NOT NULL
 );
+-- Unified cybersecurity integration layer: connectors, runs, assets, identities, observations, findings, evidence refs.
+CREATE TABLE IF NOT EXISTS integ_connectors (
+  id INTEGER PRIMARY KEY, product TEXT NOT NULL, impl TEXT NOT NULL, name TEXT NOT NULL, config TEXT NOT NULL DEFAULT '{}',
+  enabled INTEGER NOT NULL DEFAULT 1, schedule_minutes INTEGER, system_id INTEGER, environment TEXT NOT NULL DEFAULT 'default', marking TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), last_attempt_at TEXT, last_success_at TEXT, last_error TEXT, cursor TEXT
+);
+CREATE TABLE IF NOT EXISTS integ_runs (
+  id INTEGER PRIMARY KEY, connector_id INTEGER NOT NULL REFERENCES integ_connectors(id) ON DELETE CASCADE, kind TEXT NOT NULL, status TEXT NOT NULL,
+  started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT, label TEXT NOT NULL DEFAULT '', file_name TEXT, file_sha256 TEXT,
+  counts TEXT NOT NULL DEFAULT '{}', messages TEXT NOT NULL DEFAULT '[]', triggered_by INTEGER
+);
+CREATE TABLE IF NOT EXISTS integ_assets (
+  id INTEGER PRIMARY KEY, system_id INTEGER, environment TEXT NOT NULL DEFAULT 'default', kind TEXT NOT NULL DEFAULT 'host', name TEXT NOT NULL,
+  hostname TEXT, fqdn TEXT, ip TEXT, mac TEXT, os TEXT, app_id TEXT, ports TEXT, owner_id INTEGER,
+  first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, review INTEGER NOT NULL DEFAULT 0, match_note TEXT, merged_into INTEGER
+);
+CREATE TABLE IF NOT EXISTS integ_asset_ids (
+  asset_id INTEGER NOT NULL REFERENCES integ_assets(id) ON DELETE CASCADE, kind TEXT NOT NULL, value TEXT NOT NULL, environment TEXT NOT NULL,
+  first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, PRIMARY KEY (kind, value, environment, asset_id)
+);
+CREATE TABLE IF NOT EXISTS integ_identities (
+  id INTEGER PRIMARY KEY, account TEXT NOT NULL, domain TEXT NOT NULL DEFAULT '', upn TEXT, environment TEXT NOT NULL DEFAULT 'default',
+  first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, UNIQUE (account, domain, environment)
+);
+CREATE TABLE IF NOT EXISTS integ_findings (
+  id INTEGER PRIMARY KEY, type TEXT NOT NULL, fkey TEXT NOT NULL UNIQUE, title TEXT NOT NULL, asset_id INTEGER, identity_id INTEGER, system_id INTEGER,
+  severity TEXT, cves TEXT NOT NULL DEFAULT '[]', cwes TEXT NOT NULL DEFAULT '[]', stig_rule TEXT, kev INTEGER NOT NULL DEFAULT 0, exploit INTEGER,
+  status TEXT NOT NULL DEFAULT 'Open', status_note TEXT, first_seen TEXT NOT NULL, last_seen TEXT, owner_id INTEGER, due_date TEXT,
+  exception_note TEXT, exception_until TEXT, exception_by_id INTEGER, verified_at TEXT, verified_by INTEGER,
+  risk INTEGER, risk_why TEXT NOT NULL DEFAULT '[]', corr_why TEXT NOT NULL DEFAULT '', review INTEGER NOT NULL DEFAULT 0, marking TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS integ_findings_asset ON integ_findings(asset_id);
+CREATE TABLE IF NOT EXISTS integ_obs (
+  id INTEGER PRIMARY KEY, okey TEXT NOT NULL UNIQUE, finding_id INTEGER NOT NULL REFERENCES integ_findings(id) ON DELETE CASCADE,
+  connector_id INTEGER, run_id INTEGER, product TEXT NOT NULL, family TEXT NOT NULL, sources TEXT NOT NULL DEFAULT '[]', source_id TEXT NOT NULL, source_ref TEXT,
+  asset_id INTEGER, scope TEXT NOT NULL DEFAULT '', type TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+  severity_orig TEXT, severity TEXT, cvss REAL, cvss_version TEXT, cves TEXT NOT NULL DEFAULT '[]', cwes TEXT NOT NULL DEFAULT '[]',
+  stig_rule TEXT, stig_vuln_id TEXT, ccis TEXT NOT NULL DEFAULT '[]', plugin_id TEXT, port INTEGER, protocol TEXT, exploit INTEGER,
+  detected_at TEXT, observed_at TEXT, ingested_at TEXT NOT NULL, first_seen TEXT, last_seen TEXT, status_orig TEXT, state TEXT NOT NULL,
+  remediation TEXT, provenance TEXT NOT NULL, confidence TEXT NOT NULL, review INTEGER NOT NULL DEFAULT 0, marking TEXT NOT NULL DEFAULT '', raw TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS integ_obs_finding ON integ_obs(finding_id);
+CREATE INDEX IF NOT EXISTS integ_obs_asset ON integ_obs(asset_id, family, state);
+-- References to large artifacts (packet captures, memory and disk images); the files themselves stay in controlled storage.
+CREATE TABLE IF NOT EXISTS integ_evidence (
+  id INTEGER PRIMARY KEY, system_id INTEGER, kind TEXT NOT NULL, name TEXT NOT NULL, location TEXT NOT NULL, sha256 TEXT, size_bytes INTEGER,
+  marking TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1039,6 +1088,8 @@ function migrate(db: DatabaseSync) {
   add("poam_items", { owner_id: "INTEGER" });
   add("system_controls", { owner_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("42", 42);
+  // v43: unified cybersecurity integration layer (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("43", 43);
 }
 
 export function db(): DatabaseSync {

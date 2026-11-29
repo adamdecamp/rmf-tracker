@@ -1,0 +1,342 @@
+import "server-only";
+import { all, get, run, getSetting } from "./db";
+import type { User } from "./auth";
+import { networkMode } from "./network";
+import { parseCsv } from "./table-core";
+import { readScanUploads } from "./scan-core";
+import { parseScanCsv } from "./scan-csv-core";
+import { readUploads } from "./stig";
+import { fromNessus, fromChecklist, fromXccdf, fromSarif, fromNmap, fromSuricata, fromTenableSc, fromDefenderAlerts, fromDefenderVulns } from "./integ-parsers-core";
+import { emptyAsset, emptyObs, sevFromTenable, sevFromStig, stigBase, isoTime, normHost, type Batch, type Obs, type AssetObs } from "./integ-core";
+import { ingest, startRun, finishRun, alreadyImported, sha, configOf, type Connector } from "./integ";
+
+export type Parsed = { product: string; batch: Batch }[];
+export type Impl = {
+  key: string; label: string; kind: "file" | "api" | "internal";
+  /** File extensions accepted, for file connectors. */
+  accept?: string;
+  /** Settings the connector needs (non-secret values; secrets are environment variable names). */
+  fields?: { key: string; label: string; help?: string; secret?: boolean; required?: boolean; options?: string[] }[];
+  parse?: (files: { name: string; data: Buffer }[], c: Connector) => Parsed;
+};
+
+const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
+const text = (f: { data: Buffer }) => f.data.toString("utf8").replace(/^﻿/, "");
+
+export const IMPLS: Impl[] = [
+  { key: "nessus_file", label: "Nessus / ACAS scan files (.nessus, .zip)", kind: "file", accept: ".nessus,.zip",
+    parse: (files) => readScanUploads(files).map((s) => ({ product: "nessus", batch: fromNessus(s.scan, s.name) })) },
+  { key: "tenable_sc_csv", label: "Tenable Security Center vulnerability CSV export", kind: "file", accept: ".csv",
+    parse: (files) => files.map((f) => { const s = parseScanCsv(parseCsv(text(f)), f.name); const b = fromNessus(s, f.name); b.warnings.push(...s.warnings); return { product: "tenable_sc", batch: b }; }) },
+  { key: "tenable_sc_json", label: "Tenable Security Center analysis API response (saved JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { const j = JSON.parse(text(f)); if (j.error_code) throw new Error(`${f.name}: the response carries error ${j.error_code}: ${j.error_msg}`); return { product: "tenable_sc", batch: fromTenableSc(j.response?.results ?? [], f.name, false) }; }) },
+  { key: "stig_checklist", label: "DISA STIG Viewer checklists (.ckl, .cklb, .zip; also Evaluate-STIG output)", kind: "file", accept: ".ckl,.cklb,.zip",
+    parse: (files) => readUploads(files).map((x) => ({ product: "stig_viewer", batch: fromChecklist(x.cl, x.name) })) },
+  { key: "xccdf", label: "SCAP / XCCDF results (SCAP Compliance Checker, other SCAP tools)", kind: "file", accept: ".xml",
+    parse: (files) => files.map((f) => ({ product: "scc", batch: fromXccdf(text(f), f.name) })) },
+  { key: "sarif", label: "SARIF 2.1.0 (static analysis, dependency and container scanners)", kind: "file", accept: ".sarif,.json",
+    parse: (files) => files.flatMap((f) => fromSarif(text(f), f.name)) },
+  { key: "nmap", label: "Nmap XML (authorized discovery scans)", kind: "file", accept: ".xml",
+    parse: (files) => files.map((f) => ({ product: "nmap", batch: fromNmap(text(f), f.name) })) },
+  { key: "suricata_eve", label: "Suricata EVE JSON (also Security Onion and Malcolm EVE exports)", kind: "file", accept: ".json,.jsonl,.log",
+    parse: (files) => files.map((f) => ({ product: "suricata", batch: fromSuricata(text(f), f.name) })) },
+  { key: "defender_json", label: "Microsoft Defender for Endpoint API responses (saved alerts or machine-vulnerability JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => {
+      const v = JSON.parse(text(f)).value;
+      if (!Array.isArray(v)) throw new Error(`${f.name}: expecting an API response with a "value" array.`);
+      return { product: "defender_endpoint", batch: v[0]?.cveId !== undefined ? fromDefenderVulns(v, [], f.name, false) : fromDefenderAlerts(v, [], f.name) };
+    }) },
+  { key: "tenable_sc_api", label: "Tenable Security Center REST API (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Base URL", help: "https://acas.example.mil (the /rest path is added)", required: true },
+    { key: "accessKeyEnv", label: "Access key: environment variable name", help: "RMF_INTEG_..., set on the server", secret: true, required: true },
+    { key: "secretKeyEnv", label: "Secret key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "sourceType", label: "Source type", help: "The docs list individual, cumulative and patched; cumulative is the current state", options: ["cumulative", "patched"] },
+    { key: "lookbackDays", label: "Days of lastSeen to pull on each sync", help: "Blank for a full pull (needed to mark absent findings as not detected)" },
+    { key: "pageSize", label: "Records per page", help: "Default 1000" },
+  ] },
+  { key: "defender_api", label: "Microsoft Defender for Endpoint API (read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: ["commercial", "gcc", "gcc-high", "dod"], required: true },
+    { key: "tenantId", label: "Tenant ID", required: true },
+    { key: "clientId", label: "Application (client) ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "scope", label: "Token scope", help: "Commercial default: https://api.securitycenter.microsoft.com/.default. Microsoft does not document the US Government value; set the one your tenant issues tokens for." },
+    { key: "pull", label: "What to pull", options: ["alerts", "alerts+vulnerabilities"] },
+    { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the last alert update time" },
+    { key: "loginBase", label: "Sign-in base URL (optional override)", help: "Only for sovereign or proxied endpoints; defaults to the documented host for the chosen cloud" },
+    { key: "apiBase", label: "API base URL (optional override)", help: "Only for sovereign or proxied endpoints" },
+  ] },
+  { key: "acas_app", label: "This app's Scans tab (ACAS / Nessus already imported per system)", kind: "internal" },
+  { key: "stig_app", label: "This app's STIGs tab (checklists already imported per system)", kind: "internal" },
+  { key: "analyst", label: "Analyst entries (created automatically)", kind: "internal" },
+];
+export const impl = (key: string) => IMPLS.find((i) => i.key === key) ?? null;
+
+/* ---------- file imports ---------- */
+
+export function importFiles(u: User, c: Connector, files: { name: string; data: Buffer }[], opts: { preview: boolean; force: boolean }) {
+  const im = impl(c.impl);
+  if (!im?.parse) throw new Error("This connector does not take files.");
+  const hash = sha(Buffer.concat(files.map((f) => f.data)));
+  if (!opts.preview && !opts.force && alreadyImported(c.id, hash)) return { message: "These files were already imported by this connector; nothing changed. Tick \"import again\" to re-run them.", preview: null };
+  let parsed: Parsed;
+  try { parsed = im.parse(files, c); }
+  catch (e) {
+    if (!opts.preview) { const id = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash }); finishRun(c, id, "failed", {}, [e instanceof Error ? e.message : String(e)]); }
+    throw e;
+  }
+  if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+  const runId = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash });
+  return { message: finish(c, runId, parsed, []), preview: null };
+}
+
+/** One summary line for an import or sync: what was added, updated, no longer detected and left for review. */
+function resultText(verb: "Imported" | "Synced", status: string, totals: Record<string, number>, warnings: string[]) {
+  return `${status === "partial" ? `Partly ${verb.toLowerCase()}` : verb}: ${totals.obs_new ?? 0} new and ${totals.obs_updated ?? 0} updated observation(s), ${totals.findings_new ?? 0} new finding(s), ${totals.assets_new ?? 0} new and ${totals.assets_matched ?? 0} matched asset(s)` +
+    `${totals.not_detected ? `, ${totals.not_detected} no longer detected (pending verification)` : ""}${totals.refiled ? `, ${totals.refiled} observation(s) moved to a different finding because the source changed them` : ""}${totals.review ? `, ${totals.review} uncertain asset match(es) to review` : ""}.${warnings.length ? ` ${warnings.slice(0, 3).join(" ")}` : ""}`;
+}
+
+function finish(c: Connector, runId: number, parsed: Parsed, errors: string[], verb: "Imported" | "Synced" = "Imported") {
+  const totals: Record<string, number> = {}, warnings: string[] = [...errors];
+  for (const p of parsed) {
+    const counts = ingest(c, runId, p.product, p.batch);
+    for (const [k, v] of Object.entries(counts)) totals[k] = (totals[k] ?? 0) + v;
+    warnings.push(...p.batch.warnings.map((w) => `${p.batch.sourceLabel}: ${w}`));
+  }
+  const status = errors.length ? "partial" : "ok";
+  finishRun(c, runId, status, totals, warnings, parsed.map((p) => p.batch.sourceLabel).join(", "));
+  return resultText(verb, status, totals, warnings);
+}
+
+export function summarizePreview(parsed: Parsed) {
+  return parsed.map((p) => ({
+    product: p.product, label: p.batch.sourceLabel, assets: p.batch.assets.length, warnings: p.batch.warnings,
+    byType: p.batch.obs.reduce<Record<string, number>>((m, o) => ((m[o.type] = (m[o.type] ?? 0) + 1), m), {}),
+    sample: p.batch.obs.slice(0, 8).map((o) => ({ type: o.type, title: o.title, severity: o.severity, severityOrig: o.severityOrig, open: o.open, asset: p.batch.assets.find((a) => a.ref === o.assetRef)?.fqdn ?? p.batch.assets.find((a) => a.ref === o.assetRef)?.ip ?? o.assetRef, cves: o.cves.slice(0, 3), stigRule: o.stigRule })),
+  }));
+}
+
+/* ---------- this app's own scan and STIG data ---------- */
+
+export function syncInternal(u: User | null, c: Connector) {
+  if (!c.system_id) throw new Error("Set the system this connector reads from.");
+  const runId = startRun(c, "sync", u);
+  try {
+    let parsed: Parsed;
+    if (c.impl === "acas_app") {
+      const hosts = all<{ id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; scan_end: string | null }>("SELECT * FROM scan_hosts WHERE system_id = ? AND superseded = 0", c.system_id);
+      const assets: AssetObs[] = hosts.map((h) => emptyAsset({ ref: `h${h.id}`, hostname: normHost(h.name && !/^[\d.:]+$/.test(h.name) ? h.name : null), fqdn: normHost(h.fqdn), netbios: normHost(h.netbios), ip: h.ip || null, os: h.os || null }));
+      const obs: Obs[] = all<Record<string, any>>("SELECT f.* FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.system_id = ? AND h.superseded = 0", c.system_id).map((v) => emptyObs({
+        type: "vulnerability", assetRef: `h${v.host_id}`, sourceId: `${v.plugin_id}|${v.port}|${v.protocol}`, pluginId: String(v.plugin_id), port: v.port, protocol: v.protocol, title: v.plugin_name, description: v.synopsis ?? "",
+        severityOrig: `Nessus ${v.severity}`, severity: sevFromTenable(v.severity), cvss: v.cvss3 ?? null, cvssVersion: v.cvss3 != null ? "3.x" : null, cves: JSON.parse(v.cves || "[]"), exploit: v.exploit == null ? null : !!v.exploit,
+        firstSeen: isoTime(v.first_seen), lastSeen: isoTime(hosts.find((h) => h.id === v.host_id)?.scan_end), open: true, remediation: v.solution || null, raw: { family: v.family, iavm: JSON.parse(v.iavm || "[]"), from: "Scans tab" },
+      }));
+      parsed = [{ product: "acas_app", batch: { assets, identities: [], obs, coverage: [{ assetRefs: assets.map((a) => a.ref), scope: "vuln" }], warnings: [], sourceLabel: "Scans tab" } }];
+    } else {
+      const cls = all<{ id: number; host_name: string; host_ip: string; host_fqdn: string; stig_id: string; stig_title: string }>("SELECT * FROM stig_checklists WHERE system_id = ? AND superseded = 0", c.system_id);
+      parsed = cls.map((k) => {
+        const fs = all<Record<string, any>>("SELECT * FROM stig_findings WHERE checklist_id = ?", k.id);
+        return { product: "stig_viewer", batch: {
+          assets: [emptyAsset({ ref: "h0", hostname: normHost(k.host_name), fqdn: normHost(k.host_fqdn), ip: k.host_ip || null })], identities: [],
+          obs: fs.map((f) => emptyObs({ type: "configuration", assetRef: "h0", sourceId: `${k.stig_id}|${f.rule_id || f.vuln_id}`, title: f.rule_title, severityOrig: f.severity, severity: sevFromStig(f.severity_override || f.severity),
+            stigRule: stigBase(f.rule_id), stigVulnId: f.vuln_id, ccis: JSON.parse(f.ccis || "[]"), statusOrig: f.status, open: f.status === "Open" ? true : f.status === "NotAFinding" || f.status === "Not_Applicable" ? false : null,
+            remediation: f.fix_text || null, raw: { stigId: k.stig_id, stig: k.stig_title, from: "STIGs tab" } })),
+          coverage: [{ assetRefs: ["h0"], scope: `config:${k.stig_id}` }], warnings: [], sourceLabel: `${k.host_name}: ${k.stig_title}` } };
+      });
+    }
+    return finish(c, runId, parsed, [], "Synced");
+  } catch (e) { finishRun(c, runId, "failed", {}, [e instanceof Error ? e.message : String(e)]); throw e; }
+}
+
+/* ---------- HTTP for API connectors: guarded, retried, rate-limit aware ---------- */
+
+const SECRET_ENV = /^RMF_INTEG_[A-Z0-9_]{1,60}$/;
+export function secret(c: Connector, field: string) {
+  const name = configOf(c)[field] ?? "";
+  if (!SECRET_ENV.test(name)) throw new Error(`Set "${field}" to the name of an environment variable that starts with RMF_INTEG_ (secrets are never stored in the database).`);
+  const v = process.env[name];
+  if (!v) throw new Error(`The environment variable ${name} is not set on the server.`);
+  return v;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+
+/** The app's outbound rules: connected mode only, HTTPS, an allow-listed host, no redirects. */
+export const guardedFetch: Fetcher = async (url, init) => {
+  if (networkMode() !== "connected") throw new Error("Air-gapped mode is on: API connectors are disabled. Use a file import connector instead.");
+  const u = new URL(url);
+  const allowed = (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).filter(Boolean);
+  if (u.protocol !== "https:") throw new Error("API connectors use HTTPS only.");
+  if (!allowed.includes(u.hostname)) throw new Error(`Add ${u.hostname} to the outbound allow list (Settings & data) before this connector can reach it.`);
+  return fetch(u, { ...init, redirect: "error", signal: AbortSignal.timeout(60_000) });
+};
+
+/**
+ * Send a request with retries: network errors and 5xx back off (1, 2, 4 s); 429 waits for Retry-After (or 30 s, at
+ * most 2 minutes). 401 and 403 are not retried. Error messages never include request headers or bodies.
+ */
+export async function request(f: Fetcher, url: string, init: RequestInit, what: string, attempts = 4): Promise<Response> {
+  let last = "";
+  for (let i = 0; i < attempts; i++) {
+    let r: Response;
+    try { r = await f(url, init); }
+    catch (e) { last = e instanceof Error ? e.message : String(e); if (/allow list|Air-gapped|HTTPS only/.test(last)) throw e; await sleep(1000 * 2 ** i); continue; }
+    if (r.ok) return r;
+    if (r.status === 401 || r.status === 403) throw new Error(`${what}: HTTP ${r.status}. Check the credentials and that the account or application has read permission.`);
+    if (r.status === 429) {
+      const ra = r.headers.get("retry-after");
+      const wait = ra ? (/^\d+$/.test(ra) ? Number(ra) * 1000 : Math.max(0, Date.parse(ra) - Date.now())) : 30_000;
+      last = `HTTP 429 (rate limited)`; await sleep(Math.min(120_000, wait || 30_000)); continue;
+    }
+    if (r.status >= 500) { last = `HTTP ${r.status}`; await sleep(1000 * 2 ** i); continue; }
+    const body = (await r.text()).slice(0, 300).replace(/\s+/g, " ");
+    throw new Error(`${what}: HTTP ${r.status}${body ? ` (${body})` : ""}`);
+  }
+  throw new Error(`${what}: gave up after ${attempts} attempts (${last}).`);
+}
+
+/* ---------- Tenable Security Center ---------- */
+
+function tscBase(c: Connector) { const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "").replace(/\/rest$/, ""); if (!/^https:\/\//.test(b)) throw new Error("Set the base URL (https://...)."); return `${b}/rest`; }
+const tscHeaders = (c: Connector) => ({ "x-apikey": `accesskey=${secret(c, "accessKeyEnv")}; secretkey=${secret(c, "secretKeyEnv")};`, "Content-Type": "application/json", Accept: "application/json" });
+
+async function tscJson(f: Fetcher, c: Connector, path: string, body?: unknown) {
+  const r = await request(f, `${tscBase(c)}${path}`, { method: body ? "POST" : "GET", headers: tscHeaders(c), body: body ? JSON.stringify(body) : undefined }, `Tenable.sc ${path}`);
+  const j = await r.json() as { error_code?: number; error_msg?: string; response?: Record<string, any> };
+  if (j.error_code) throw new Error(`Tenable.sc ${path}: error ${j.error_code}: ${j.error_msg ?? ""}`.trim());
+  return j.response ?? {};
+}
+
+/** One page of POST /rest/analysis, type vuln, tool vulndetails (per the Tenable.sc API documentation). */
+function tscQuery(c: Connector, start: number, end: number) {
+  const cfg = configOf(c), days = Number(cfg.lookbackDays) || 0;
+  const filters = days > 0 ? [{ filterName: "lastSeen", operator: "=", value: `0:${days}` }] : [];
+  return { type: "vuln", sourceType: cfg.sourceType || "cumulative", query: { type: "vuln", tool: "vulndetails", filters, startOffset: start, endOffset: end }, startOffset: start, endOffset: end };
+}
+
+/* ---------- Microsoft Defender for Endpoint ---------- */
+
+const MDE: Record<string, { login: string; api: string; scope: string | null }> = {
+  commercial: { login: "https://login.microsoftonline.com", api: "https://api.security.microsoft.com", scope: "https://api.securitycenter.microsoft.com/.default" },
+  gcc: { login: "https://login.microsoftonline.com", api: "https://api-gcc.securitycenter.microsoft.us", scope: null },
+  "gcc-high": { login: "https://login.microsoftonline.us", api: "https://api-gov.securitycenter.microsoft.us", scope: null },
+  dod: { login: "https://login.microsoftonline.us", api: "https://api-gov.securitycenter.microsoft.us", scope: null },
+};
+async function mdeToken(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = MDE[cfg.cloud ?? "commercial"];
+  if (!base) throw new Error("Choose the cloud.");
+  const env = { ...base, login: (cfg.loginBase || base.login).replace(/\/+$/, ""), api: (cfg.apiBase || base.api).replace(/\/+$/, "") };
+  if (!/^https:\/\//.test(env.login) || !/^https:\/\//.test(env.api)) throw new Error("Endpoint overrides must be https:// URLs.");
+  const scope = cfg.scope || env.scope;
+  if (!scope) throw new Error("Microsoft does not document the token scope for US Government clouds; enter the scope your tenant uses.");
+  if (!/^[0-9a-f-]{36}$/i.test(cfg.tenantId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.clientId ?? "")) throw new Error("Enter the tenant ID and client ID (GUIDs).");
+  const body = new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv"), scope });
+  const r = await request(f, `${env.login}/${cfg.tenantId}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }, "Defender sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Defender sign-in returned no access token.");
+  return { token: j.access_token, api: env.api };
+}
+/** GET a Defender list with $top/$skip paging (the documented method), spacing calls to stay under 100 per minute. */
+async function mdeList(f: Fetcher, t: { token: string; api: string }, path: string, query: string, max = 100_000) {
+  const out: Record<string, any>[] = [];
+  const top = 10_000;
+  for (let skip = 0; skip < max; skip += top) {
+    const r = await request(f, `${t.api}${path}?${query ? `${query}&` : ""}$top=${top}&$skip=${skip}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, `Defender ${path}`).catch((e) => {
+      if (/HTTP 404/.test(String(e)) && path === "/api/machines") return null; // documented: 404 when there are no recent machines
+      throw e;
+    });
+    if (!r) break;
+    const v = ((await r.json()) as { value?: Record<string, any>[] }).value ?? [];
+    out.push(...v);
+    if (v.length < top) break;
+    await sleep(700);
+  }
+  return out;
+}
+
+/* ---------- running API connectors ---------- */
+
+export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
+  if (c.impl === "tenable_sc_api") { await tscJson(f, c, "/currentUser"); return "Connected: Tenable.sc accepted the API keys."; }
+  if (c.impl === "defender_api") {
+    const t = await mdeToken(f, c);
+    const r = await request(f, `${t.api}/api/machines?$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Defender /api/machines").catch((e) => { if (/HTTP 404/.test(String(e))) return null; throw e; });
+    return `Connected: signed in and read the machine list${r ? "" : " (no recent machines)"}.`;
+  }
+  throw new Error("This connector has no connection test.");
+}
+
+/**
+ * Pull from an API connector. Each page is stored as it arrives and the cursor saved, so a failure keeps what was
+ * stored and the next run continues; a full Tenable.sc pull marks absent findings "not detected" only when every page
+ * succeeded. `preview` reads one page and stores nothing.
+ */
+export async function syncApi(u: User | null, c: Connector, opts: { preview?: boolean } = {}, f: Fetcher = guardedFetch) {
+  const label = c.name;
+  if (c.impl === "tenable_sc_api") {
+    const size = Math.min(10_000, Math.max(50, Number(configOf(c).pageSize) || 1000)), full = !(Number(configOf(c).lookbackDays) > 0);
+    if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc(resp.results ?? [], label, false) }]) }; }
+    const runId = startRun(c, "sync", u);
+    const totals: Record<string, number> = {}, errors: string[] = [];
+    const seen: Record<string, any>[] = [];
+    let start = 0, total = Infinity;
+    try {
+      while (start < total) {
+        const resp = await tscJson(f, c, "/analysis", tscQuery(c, start, start + size));
+        const rows = (resp.results ?? []) as Record<string, any>[];
+        total = Number(resp.totalRecords ?? rows.length);
+        const counts = ingest(c, runId, "tenable_sc", fromTenableSc(rows, label, false));
+        for (const [k, v] of Object.entries(counts)) totals[k] = (totals[k] ?? 0) + v;
+        if (full) seen.push(...rows);
+        run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ offset: start + rows.length, total }), c.id);
+        if (!rows.length) break;
+        start += rows.length;
+      }
+      if (full) { const counts = ingest(c, runId, "tenable_sc", fromTenableSc(seen, label, true)); totals.not_detected = (totals.not_detected ?? 0) + counts.not_detected; }
+    } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+    const status = errors.length ? (Object.keys(totals).length ? "partial" : "failed") : "ok";
+    finishRun(c, runId, status, totals, errors.length ? [...errors, ...(full ? ["The full pull did not finish, so no findings were marked not detected."] : [])] : [], label);
+    if (status === "failed") throw new Error(errors[0]);
+    return { message: resultText("Synced", status, totals, errors), preview: null };
+  }
+  if (c.impl === "defender_api") {
+    const cfg = configOf(c), t = await mdeToken(f, c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { alertsSince?: string }; } catch { return {}; } })();
+    const since = cur.alertsSince ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString().replace(/\.\d+Z$/, "Z");
+    const machines = await mdeList(f, t, "/api/machines", "", opts.preview ? 1 : 100_000);
+    const alerts = await mdeList(f, t, "/api/alerts", `$filter=lastUpdateTime+ge+${since}`, opts.preview ? 1 : 100_000);
+    const vulns = cfg.pull === "alerts+vulnerabilities" ? await mdeList(f, t, "/api/vulnerabilities/machinesVulnerabilities", "", opts.preview ? 1 : 1_000_000) : [];
+    const parsed: Parsed = [{ product: "defender_endpoint", batch: fromDefenderAlerts(alerts, machines, `${label}: alerts`) }];
+    if (vulns.length || cfg.pull === "alerts+vulnerabilities") parsed.push({ product: "defender_endpoint", batch: fromDefenderVulns(vulns, machines, `${label}: vulnerabilities`, !opts.preview) });
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u);
+    const msg = finish(c, runId, parsed, [], "Synced");
+    const latest = alerts.map((a) => String(a.lastUpdateTime ?? "")).filter(Boolean).sort().pop();
+    if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ alertsSince: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  throw new Error("This connector does not sync from an API.");
+}
+
+/* ---------- schedule ---------- */
+
+type G = typeof globalThis & { __rmfIntegTimer?: NodeJS.Timeout; __rmfIntegBusy?: boolean };
+/** Every minute, run enabled API and internal connectors whose schedule is due. One at a time; failures are recorded on the run. */
+export function ensureIntegScheduler() {
+  const g = globalThis as G;
+  if (g.__rmfIntegTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
+  g.__rmfIntegTimer = setInterval(async () => {
+    if (g.__rmfIntegBusy) return;
+    g.__rmfIntegBusy = true;
+    try {
+      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND impl IN ('tenable_sc_api','defender_api','acas_app','stig_app') AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
+      for (const c of due) {
+        try { if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else await syncApi(null, c); }
+        catch (e) { console.error("[integrations]", c.name, e instanceof Error ? e.message : e); }
+      }
+    } finally { g.__rmfIntegBusy = false; }
+  }, 60_000);
+  g.__rmfIntegTimer.unref?.();
+}
+
+export const anyConnectors = () => !!get("SELECT 1 AS x FROM integ_connectors LIMIT 1");

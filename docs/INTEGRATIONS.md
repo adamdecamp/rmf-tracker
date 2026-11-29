@@ -1,0 +1,366 @@
+# Security tool integrations
+
+The Integrations area (sidebar → **Integrations**) receives findings from security tools, normalizes them into one data model, correlates them across tools, and shows them by asset, finding and system. Every source record is kept as reported, next to the normalized values.
+
+This page covers what is built and how to set it up. The **Catalog and status** tab in the app shows the same status matrix as the one at the end of this page.
+
+## What "status" means
+
+| Status | Meaning |
+| --- | --- |
+| Implemented and verified | Built from the vendor's documented format and tested end to end with sanitized, synthetic samples in that format (`tests/fixtures/integ/`). Not yet run against exports from your own environment. |
+| Implemented, awaiting credentials | Built from the vendor's API documentation. Tested only against a local mock of the documented responses, never against a live product. The first live sync should be watched (see the caveats below). |
+| Supported through file import | No dedicated connector. Data comes in through a generic format the tool can produce (SARIF, XCCDF, CSV), an analyst entry, or an evidence reference. |
+| Planned or unsupported | Not built. The catalog entry says why and what would unblock it. |
+
+Nothing appears as a live connection unless a configured connector has synced successfully. The Overview tab shows each connector's health: Healthy, Partial, Failing, Stale (more than three scheduled intervals late), Never run or Disabled.
+
+## Data model
+
+- **Assets** (hosts, applications, cloud resources) and **identities**.
+- **Findings** of five kinds, kept separate: vulnerabilities, configuration findings, alerts, incidents, and analyst entries.
+- **Observations**: one per source report. Each keeps the original severity, status, timestamps and raw record, plus the normalized values, the provenance (file, API, analyst, narrative) and the confidence.
+- **Evidence references** for large artifacts (packet captures, memory and disk images, forensic exports). Only the location, hash, size and marking are stored, never the artifact itself.
+
+Unknown values stay unknown. A missing severity is "unknown", not "info", and a missing exploit flag is not "no".
+
+## Correlation
+
+**Assets** match on the strongest shared identifier, only within the same environment or enclave:
+
+1. Agent, cloud resource or application ID
+2. FQDN
+3. MAC address
+4. NetBIOS name or host name
+5. IP address
+
+An IP-only match is marked low confidence and flagged for review. An IP already used by an asset with a different name becomes a separate asset, because addresses get reassigned. Conflicting strong identifiers are flagged too. Administrators can correct a match on the asset page, or merge two assets. Merging re-keys the assets' observations and findings so later reports don't create duplicates, and keeps every source record.
+
+**Related sources count once.**
+- ACAS family: Nessus files, Tenable.sc, Nessus agents, NNM and this app's Scans tab. These produce one observation per asset, plugin, port and protocol, listing every source that reported it.
+- ESS/HBSS family: Trellix ePO and ESS.
+
+**Findings group:**
+- vulnerabilities, by asset and CVE across tools (a scanner plugin and an EDR finding for the same CVE);
+- configuration findings, by asset and STIG rule (a checklist and an SCC result for the same rule);
+- alerts and incidents, never merged across tools.
+
+Each finding states how it was grouped. If a source later changes a record so it belongs elsewhere (for example, a plugin update adds a CVE), the observation moves and the import result says so.
+
+**Lifecycle.** The statuses are:
+- Open
+- Fixed - pending verification
+- Closed - verified
+- Exception (with an expiry date in the future)
+- False positive
+
+A full scan that re-checks an asset and no longer reports a finding marks that observation "not detected", and the finding moves to "Fixed - pending verification". It is never closed automatically: a person verifies the fix with a note. A source that stops reporting, or a failed connection, changes nothing. A re-detection reopens a closed finding. Exceptions and false positives hold until they expire or are reopened.
+
+**Risk** (0–100) is separate from source severity and compliance status. Each finding lists the reasons behind its score: severity, CISA KEV, an available exploit, system impact level, and overdue days. Default due dates are 30, 30, 90, 180 and 365 days for critical down to info, or the KEV due date if that is sooner.
+
+## Connector setup
+
+An administrator adds a connector on the Overview tab: type, product, system, environment or enclave, handling marking, and an optional sync schedule. API settings are entered on the connector's page after it is created.
+
+On a connector page you can:
+- **Test connection**: signs in and makes one read call.
+- **Preview sample**: fetches or parses a sample and stores nothing.
+- **Sync now** or **Import** files. Each import is hashed, so re-importing the same file does nothing unless "import again" is ticked.
+
+Every run records its counts, errors and warnings.
+
+Who can do what:
+- Administrators manage connectors.
+- Editors and assessors on a connector's system can import files into it.
+- Everyone else sees only connectors and findings for systems they hold a role on. The CSV export follows the same scope.
+
+### Supported file formats
+
+| Connector type | Files |
+| --- | --- |
+| Nessus / ACAS scan files | `.nessus` (v2), `.zip` of them |
+| Tenable.sc vulnerability CSV | CSV export from Analysis → Vulnerabilities |
+| Tenable.sc analysis response | Saved JSON from `POST /rest/analysis` (vulndetails) |
+| STIG checklists | STIG Viewer `.ckl`, `.cklb`, `.zip` (Evaluate-STIG writes the same formats) |
+| SCAP / XCCDF results | XCCDF results XML (SCC and other SCAP tools) |
+| SARIF 2.1.0 | Fortify, Checkmarx, Veracode, SonarQube, Snyk, CodeQL, Trivy, Semgrep and others that emit SARIF |
+| Nmap XML | `nmap -oX` output (assets and open ports only) |
+| Suricata EVE | EVE JSON lines, also from Security Onion and Malcolm (alerts grouped by signature and flow) |
+| Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
+
+The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
+
+### Network and secrets
+
+API connectors run only when the network mode is "connected" (shown in the sidebar and on the Overview tab). They use HTTPS only, follow no redirects, and reach only hosts on the allow-list. Add each vendor host to **Settings & data → Allowed outbound hosts**. In air-gapped mode API connectors are off and file imports still work.
+
+Secrets are never stored in the database or typed into the app. A connector stores the **name** of a server environment variable, which must match `RMF_INTEG_[A-Z0-9_]+`. For example:
+
+```powershell
+$env:RMF_INTEG_ACAS_ACCESS = "<access key>"
+```
+
+Set these in the service's environment, not on a command line others can see. Secrets never appear in run messages or logs.
+
+For a private or DoD certificate authority, point Node at the CA bundle before starting the server: `NODE_EXTRA_CA_CERTS=C:\path\to\dod-roots.pem`.
+
+Scheduled syncs run every minute when one is due. Set `RMF_DISABLE_SCHEDULER=1` to turn them off.
+
+### Tenable Security Center (REST API)
+
+Create an API key pair for a read-only analysis account (Tenable.sc 5.13 or later). In the connector, set:
+
+| Field | Value |
+| --- | --- |
+| Base URL | `https://acas.example.mil` (the app adds `/rest`) |
+| Access key / Secret key | Names of `RMF_INTEG_` environment variables |
+| Source type | `cumulative` (current state) or `patched` |
+| Days of lastSeen | Blank for a full pull. Only a full pull can mark absent findings "not detected". |
+| Records per page | Default 1000 |
+
+Requests are `GET /rest/currentUser` for the connection test and `POST /rest/analysis` (type `vuln`, tool `vulndetails`) to read data. The connector pages through results and saves its place after each page, so an interrupted sync resumes. A full pull marks absent findings only if every page succeeded. Retries:
+- network errors and 5xx: back off at 1, 2 and 4 seconds;
+- 429: honours `Retry-After` (default 30 s, at most 120 s);
+- 401 and 403: not retried, with a message saying what to check.
+
+To confirm on the first live sync:
+- that `firstSeen` and `lastSeen` arrive as epoch seconds (the documented samples suggest so);
+- that the chosen source type suits your repositories.
+
+### Microsoft Defender for Endpoint (REST API)
+
+Register an application in Entra ID with the Defender for Endpoint API permissions `Machine.Read.All` and, for vulnerabilities, `Vulnerability.Read.All`. For alerts, Microsoft documents only `Alert.ReadWrite.All` for applications; there is no read-only alert permission. The connector only ever reads, but the application holds write permission, so approve it accordingly.
+
+| Cloud | API host | Sign-in host |
+| --- | --- | --- |
+| Commercial | `api.security.microsoft.com` | `login.microsoftonline.com` |
+| GCC | `api-gcc.securitycenter.microsoft.us` | `login.microsoftonline.com` |
+| GCC High / DoD | `api-gov.securitycenter.microsoft.us` | `login.microsoftonline.us` |
+
+The commercial token scope is `https://api.securitycenter.microsoft.com/.default`. Microsoft does not document the US Government scope, so for GCC, GCC High and DoD it must be entered. The connector refuses to guess it.
+
+A sync:
+1. reads machines;
+2. reads alerts updated since the last one it saw (the first sync goes back "Days of alerts", default 7);
+3. optionally reads machine vulnerabilities.
+
+It requests at most 10,000 records per page with `$top` and `$skip`, and paces itself to stay under the documented 100 calls per minute.
+
+### eMASS
+
+The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings are not pushed to eMASS automatically; they inform the POA&M you maintain in the app, which that integration pushes.
+
+### Splunk Enterprise Security (blocked)
+
+Not built. The official Splunk REST documentation could not be read from this environment, and the connector will not be written from memory. To unblock it, provide one of these, plus a read-only token:
+- the `search/jobs/export` reference for your Splunk version;
+- a sanitized sample export of notable events.
+
+Until then, Splunk findings can come in as analyst entries.
+
+## Retention and handling
+
+- Normalized observations and findings are kept.
+- The raw source record stored with each observation is cleared after the retention period (Overview → Retention; default 365 days, range 30–3650).
+- Every connector, observation and finding carries the connector's handling marking.
+- Assets never match across environments, so separate enclaves stay separate.
+- Every connector change, import, sync, merge and finding decision is written to the audit log.
+
+## Testing
+
+`pnpm test` runs the parser, correlation, re-key and lifecycle tests against the synthetic fixtures in `tests/fixtures/integ/`. Those files are invented: the hosts, CVE numbers such as CVE-2026-1111, and plugin IDs do not describe real systems.
+
+## Status matrix
+
+Totals: 11 implemented and verified, 1 implemented, awaiting credentials, 45 supported through file import, 58 planned (115 products).
+
+### DoD vulnerability and compliance
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| ACAS (Tenable Security Center and Nessus) | Implemented and verified | Nessus files (.nessus, .zip): implemented and verified; This app's Scans tab: implemented and verified |
+| Tenable Security Center (Tenable.sc) | Implemented and verified | REST API (analysis, vulndetails): implemented, awaiting credentials; Vulnerability CSV export: implemented and verified; Saved analysis API response (JSON): implemented and verified |
+| Nessus scanners and agents | Implemented and verified | Nessus files (.nessus, .zip): implemented and verified |
+| Tenable Network Monitor (Nessus Network Monitor) | Implemented, awaiting credentials | Through Tenable.sc repositories: implemented, awaiting credentials; Direct API: planned |
+| eMASS | Implemented and verified | Existing eMASS integration: implemented and verified |
+| DISA STIG Viewer | Implemented and verified | Checklists (.ckl, .cklb, .zip): implemented and verified; This app's STIGs tab: implemented and verified |
+| SCAP Compliance Checker (SCC) | Implemented and verified | XCCDF results file: implemented and verified |
+| Evaluate-STIG | Implemented and verified | CKL / CKLB output: implemented and verified; XCCDF results: implemented and verified |
+
+### Endpoint protection and visibility
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| ESS / HBSS | Planned | Vendor REST API: planned |
+| Trellix / McAfee ePO | Planned | Vendor REST API: planned |
+| Microsoft Defender for Endpoint | Implemented and verified | REST API (alerts, machines, machine vulnerabilities): implemented, awaiting credentials; Saved API responses (JSON): implemented and verified |
+| CrowdStrike Falcon | Planned | Vendor REST API: planned |
+| SentinelOne | Planned | Vendor REST API: planned |
+| Tanium | Planned | Vendor REST API: planned |
+| HCL BigFix | Planned | Vendor REST API: planned |
+| Forescout | Planned | Vendor REST API: planned |
+| Microsoft Configuration Manager | Planned | Vendor REST API: planned |
+| Microsoft Intune | Planned | Vendor REST API: planned |
+
+### Security monitoring and automation
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Splunk Enterprise Security | Planned | REST API (search export of notable events): planned |
+| Microsoft Sentinel | Planned | Vendor REST API: planned |
+| Elastic Security | Planned | Vendor REST API: planned |
+| IBM QRadar | Planned | Vendor REST API: planned |
+| Splunk SOAR | Planned | Vendor REST API: planned |
+| Cortex XSOAR | Planned | Vendor REST API: planned |
+
+### Network security
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Palo Alto Networks | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Cisco Secure Firewall / Firepower | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Fortinet | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Check Point | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Cisco ISE | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Aruba ClearPass | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Zscaler | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Netskope | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Prisma Access | Planned | Syslog / CEF / LEEF or vendor API: planned |
+
+### Identity and privileged access
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Active Directory | Planned | Vendor REST API: planned |
+| Microsoft Entra ID | Planned | Vendor REST API: planned |
+| Okta | Planned | Vendor REST API: planned |
+| Ping Identity | Planned | Vendor REST API: planned |
+| CyberArk | Planned | Vendor REST API: planned |
+| BeyondTrust | Planned | Vendor REST API: planned |
+| Delinea | Planned | Vendor REST API: planned |
+| SailPoint | Planned | Vendor REST API: planned |
+| Saviynt | Planned | Vendor REST API: planned |
+
+### Email and data protection
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Microsoft Defender for Office 365 | Planned | Vendor REST API: planned |
+| Proofpoint | Planned | Vendor REST API: planned |
+| Mimecast | Planned | Vendor REST API: planned |
+| Microsoft Purview | Planned | Vendor REST API: planned |
+| Forcepoint DLP | Planned | Vendor REST API: planned |
+| Trellix DLP | Planned | Vendor REST API: planned |
+| Symantec DLP | Planned | Vendor REST API: planned |
+
+### Cloud security
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Microsoft Defender for Cloud | Planned | Vendor REST API: planned |
+| Prisma Cloud | Planned | Vendor REST API: planned |
+| Wiz | Planned | Vendor REST API: planned |
+| AWS GuardDuty | Planned | Vendor REST API: planned |
+| AWS Security Hub | Planned | Vendor REST API: planned |
+| Amazon Inspector | Planned | Vendor REST API: planned |
+| AWS Config | Planned | Vendor REST API: planned |
+
+### Additional vulnerability management
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Qualys | Planned | Vendor REST API: planned |
+| Rapid7 InsightVM / Nexpose | Planned | Vendor REST API: planned |
+
+### Governance and authorization
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Archer | Planned | Vendor REST API: planned |
+| ServiceNow Integrated Risk Management | Planned | Vendor REST API: planned |
+| Telos Xacta | Planned | Vendor REST API: planned |
+
+### Application and software security
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Any SARIF 2.1.0 producer | Implemented and verified | SARIF file: implemented and verified |
+| Trivy | Supported through file import | SARIF file: supported through file import |
+| Snyk | Supported through file import | SARIF file: supported through file import |
+| Checkmarx | Supported through file import | SARIF file: supported through file import |
+| Fortify | Supported through file import | SARIF file: supported through file import |
+| Veracode | Supported through file import | SARIF file: supported through file import |
+| Anchore (Grype) | Supported through file import | SARIF file: supported through file import |
+| JFrog Xray | Supported through file import | SARIF file: supported through file import |
+| OWASP ZAP | Supported through file import | SARIF file: supported through file import |
+| Black Duck | Supported through file import | SARIF file: supported through file import |
+| SonarQube | Planned | Vendor REST API: planned |
+| Burp Suite | Planned | Report import: planned |
+
+### Network analysis and investigation
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Suricata | Implemented and verified | EVE JSON: implemented and verified |
+| Security Onion | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
+| Malcolm | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
+| Zeek | Supported through file import | notice.log (JSON): planned; Analyst entry and evidence reference: supported through file import |
+| Snort | Supported through file import | Alert JSON output: planned; Analyst entry and evidence reference: supported through file import |
+| Wireshark | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| tcpdump | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| NetworkMiner | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Sysmon | Supported through file import | Analyst entry and evidence reference: supported through file import; Direct collection: planned |
+| Sysinternals | Supported through file import | Analyst entry and evidence reference: supported through file import; Direct collection: planned |
+| Velociraptor | Supported through file import | Analyst entry and evidence reference: supported through file import; Direct collection: planned |
+| osquery | Supported through file import | Analyst entry and evidence reference: supported through file import; Direct collection: planned |
+
+### Forensics and malware analysis
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| EnCase | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| FTK | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Autopsy | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| X-Ways | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Magnet AXIOM | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Volatility | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| MemProcFS | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Ghidra | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| IDA Pro | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| x64dbg | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| WinDbg | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| YARA | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| capa | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| CyberChef | Supported through file import | Analyst entry and evidence reference: supported through file import |
+
+### Authorized assessment outputs
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Nmap | Implemented and verified | XML output (-oX): implemented and verified |
+| Metasploit | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Cobalt Strike | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| MITRE Caldera | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| Atomic Red Team | Supported through file import | Analyst entry and evidence reference: supported through file import |
+| BloodHound | Supported through file import | Analyst entry and evidence reference: supported through file import |
+
+### OT security
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Dragos | Planned | Vendor REST API: planned |
+| Nozomi Networks | Planned | Vendor REST API: planned |
+| Claroty | Planned | Vendor REST API: planned |
+| Tenable OT Security | Planned | Vendor REST API: planned |
+
+### Government services and assessment tools
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| CDM dashboards | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| CISA Protective DNS | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| ScubaGear | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| ScubaGoggles | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| CSET | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| CISA Cyber Hygiene reports | Supported through file import | Analyst entry and evidence reference: supported through file import |
+

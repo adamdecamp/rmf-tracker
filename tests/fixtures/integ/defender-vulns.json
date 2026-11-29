@@ -1,0 +1,3 @@
+{"@odata.context":"https://api.security.microsoft.com/api/$metadata#Collection(microsoft.windowsDefenderATP.api.PublicAssetVulnerabilityDto)","value":[
+{"id":"1e5bc9d7e413ddd7902c2932e418702b84d0cc07-_-CVE-2026-1111-_-microsoft-_-windows_server_2022-_-10.0.20348.1-_-KB5099999","cveId":"CVE-2026-1111","machineId":"1e5bc9d7e413ddd7902c2932e418702b84d0cc07","fixingKbId":"KB5099999","productName":"windows_server_2022","productVendor":"microsoft","productVersion":"10.0.20348.1","severity":"Critical"}
+]}

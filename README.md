@@ -560,6 +560,16 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.
 - **Size:** packages are limited to 500 MB. Artifacts beyond that are listed but left out.
 
+## Security tool integrations
+
+**Integrations** in the sidebar brings findings from security tools into one view: ACAS / Nessus, Tenable.sc, STIG Viewer checklists, SCC and other XCCDF results, SARIF from AppSec tools, Nmap, Suricata, Defender for Endpoint, and analyst entries.
+- Each source report is kept as received and normalized into assets, vulnerabilities, configuration findings, alerts and incidents.
+- Reports are correlated across tools. Related ACAS sources count once.
+- Findings carry status, ownership, exceptions and a risk score with its reasons.
+- Absent findings wait for a person to verify them; nothing closes on its own.
+
+API connectors are read-only, run only in connected mode against allow-listed hosts, and take secrets from `RMF_INTEG_*` environment variables. Setup, supported formats, vendor caveats and the per-product status matrix are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
 ## API for scripts and integrations
 
 A small REST API lets scripts read from the app and feed scans into it, for example an ACAS server pushing each week's results. It is **off by default**; an administrator turns it on under **Settings & data → API access** and sets the longest token lifetime (90 days by default, at most 365).

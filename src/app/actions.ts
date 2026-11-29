@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import {
-  audit, assertRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -34,6 +34,9 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
+import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -2931,5 +2934,149 @@ export async function assignAction(fd: FormData) {
     const id = sysId(fd), owner = n(fd, "owner_id") || null;
     const changed = s(fd, "kind") === "control" ? setControlOwner(u, id, s(fd, "control_id"), owner) : setPoamOwner(u, id, n(fd, "poam_id"), owner);
     return changed ? (owner ? "Owner assigned." : "Owner removed.") : "No change.";
+  });
+}
+
+/* ---------- Cybersecurity integration layer ---------- */
+
+function integCanImport(u: User, c: IntegConnector) {
+  if (u.is_admin) return;
+  if (!c.system_id) throw new Error("Only an administrator can import into a connector that is not tied to a system.");
+  assertRole(u, c.system_id, [...EDITOR_ROLES, "SCA"], "import into this connector");
+}
+
+export async function integConnectorAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "connector_id");
+    if (op === "create" || op === "update") {
+      const a = await requireAdmin();
+      const im = integImpl(s(fd, "impl"));
+      if (!im) throw new Error("Choose a connector type.");
+      const cfg: Record<string, string> = {};
+      for (const f of im.fields ?? []) {
+        const v = s(fd, `cfg_${f.key}`);
+        // Required settings are entered on the connector after it is created, so they are checked when saved there.
+        if (f.required && !v && op === "update") throw new Error(`${f.label} is required.`);
+        if (f.secret && v && !/^RMF_INTEG_[A-Z0-9_]{1,60}$/.test(v)) throw new Error(`${f.label}: enter the name of an environment variable that starts with RMF_INTEG_, not the secret itself.`);
+        if (v) cfg[f.key] = v.slice(0, 500);
+      }
+      const name = s(fd, "name") || im.label;
+      const vals = [s(fd, "product") || im.key, im.key, name, JSON.stringify(cfg), n(fd, "schedule_minutes") || null, n(fd, "system_id") || null, s(fd, "environment") || "default", s(fd, "marking")] as const;
+      if (op === "create") {
+        const nid = Number(run("INSERT INTO integ_connectors(product, impl, name, config, schedule_minutes, system_id, environment, marking, created_by) VALUES (?,?,?,?,?,?,?,?,?)", ...vals, a.id).lastInsertRowid);
+        audit(a, "Created integration connector", { entity: "integ_connector", id: nid, details: { impl: im.key, name, settings: Object.keys(cfg) } });
+        return `/integrations/connectors/${nid}?ok=Connector+created.`;
+      }
+      run("UPDATE integ_connectors SET product = ?, impl = ?, name = ?, config = ?, schedule_minutes = ?, system_id = ?, environment = ?, marking = ? WHERE id = ?", ...vals, id);
+      audit(a, "Updated integration connector", { entity: "integ_connector", id, details: { name, settings: Object.keys(cfg) } });
+      return "Connector saved.";
+    }
+    const c = integConnector(id);
+    if (!c) throw new Error("Connector not found.");
+    if (op === "enable" || op === "disable") {
+      const a = await requireAdmin();
+      run("UPDATE integ_connectors SET enabled = ? WHERE id = ?", op === "enable" ? 1 : 0, id);
+      audit(a, `${op === "enable" ? "Enabled" : "Disabled"} integration connector`, { entity: "integ_connector", id });
+      return op === "enable" ? "Connector enabled." : "Connector disabled; its data stays.";
+    }
+    if (op === "delete") {
+      const a = await requireAdmin();
+      run("DELETE FROM integ_connectors WHERE id = ?", id);
+      audit(a, "Deleted integration connector", { entity: "integ_connector", id, details: { name: c.name } });
+      return "/integrations?ok=Connector+deleted.+Its+observations+stay+as+evidence.";
+    }
+    integCanImport(u, c);
+    if (op === "test") {
+      const rid = integStartRun(c, "test", u);
+      try { const m = await integTestApi(c); integFinishRun(c, rid, "ok", {}, [m]); return m; }
+      catch (e) { integFinishRun(c, rid, "failed", {}, [msg(e)]); throw e; }
+    }
+    if (op === "sync") {
+      if (!c.enabled) throw new Error("The connector is disabled.");
+      if (c.impl === "acas_app" || c.impl === "stig_app") return integSyncInternal(u, c);
+      return (await integSyncApi(u, c)).message ?? "Synced.";
+    }
+    if (op === "preview") {
+      const r = await integSyncApi(u, c, { preview: true });
+      const rid = integStartRun(c, "preview", u);
+      integFinishRun(c, rid, "ok", {}, [JSON.stringify(r.preview)], "Preview (nothing stored)");
+      return `/integrations/connectors/${id}?preview=${rid}#preview`;
+    }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function integImportAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const c = integConnector(n(fd, "connector_id"));
+    if (!c) throw new Error("Connector not found.");
+    integCanImport(u, c);
+    if (!c.enabled) throw new Error("The connector is disabled.");
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose a file.");
+    if (files.reduce((a, f) => a + f.size, 0) > 300 * 1024 * 1024) throw new Error("Files are larger than 300 MB in total; large artifacts belong in controlled storage, recorded as evidence references.");
+    const up = await Promise.all(files.map(async (f) => ({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) })));
+    const r = integImportFiles(u, c, up, { preview: s(fd, "mode") === "preview", force: !!fd.get("force") });
+    if (r.preview) {
+      const rid = integStartRun(c, "preview", u, { name: up.map((f) => f.name).join(", ").slice(0, 200), sha256: "" });
+      integFinishRun(c, rid, "ok", {}, [JSON.stringify(r.preview)], "Preview (nothing stored)");
+      return `/integrations/connectors/${c.id}?preview=${rid}#preview`;
+    }
+    return r.message ?? "Imported.";
+  });
+}
+
+export async function integFindingAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Enter a valid date."); } };
+    return integDecide(u, n(fd, "finding_id"), s(fd, "op"), { note: s(fd, "note"), until: date("until"), owner: n(fd, "owner_id") || null, due: date("due_date") });
+  });
+}
+
+export async function integAssetAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = n(fd, "asset_id");
+    if (s(fd, "op") === "merge") { integMerge(u, id, n(fd, "into")); return `/integrations/assets/${n(fd, "into")}?ok=Assets+merged.`; }
+    integSetAsset(u, id, { system_id: n(fd, "system_id") || null, owner: n(fd, "owner_id") || null, reviewed: !!fd.get("reviewed") });
+    return "Asset saved.";
+  });
+}
+
+/** Analyst entries (forensics, malware analysis, narrative reports) and references to large artifacts. */
+export async function integAnalystAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = n(fd, "system_id") || null;
+    if (!u.is_admin && (!sid || !hasRole(u, sid, [...EDITOR_ROLES, "SCA"]))) throw new Error("Choose a system where you hold an editor or SCA role.");
+    if (s(fd, "op") === "evidence") {
+      if (!s(fd, "name") || !s(fd, "location")) throw new Error("Give the artifact a name and where it is stored.");
+      const h = s(fd, "sha256").toLowerCase();
+      if (h && !/^[0-9a-f]{64}$/.test(h)) throw new Error("SHA-256 is 64 hexadecimal characters.");
+      const id = Number(run("INSERT INTO integ_evidence(system_id, kind, name, location, sha256, size_bytes, marking, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        sid, s(fd, "kind") || "other", s(fd, "name").slice(0, 300), s(fd, "location").slice(0, 1000), h || null, n(fd, "size_bytes") || null, s(fd, "marking"), String(fd.get("notes") ?? "").slice(0, 4000), u.id).lastInsertRowid);
+      audit(u, "Recorded evidence reference", { system: sid, entity: "integ_evidence", id, details: { name: s(fd, "name"), kind: s(fd, "kind"), sha256: h || undefined } });
+      return "Evidence reference recorded.";
+    }
+    if (!s(fd, "title")) throw new Error("Give the finding a title.");
+    const c = integAnalystConnector(u, sid);
+    const rid = integStartRun(c, "import", u);
+    const sev = s(fd, "severity"), type = s(fd, "type");
+    const b = integFromAnalyst({
+      type: (["vulnerability", "configuration", "alert", "incident"].includes(type) ? type : "vulnerability") as "vulnerability", title: s(fd, "title").slice(0, 300), description: String(fd.get("description") ?? "").slice(0, 8000),
+      severity: (["critical", "high", "medium", "low", "info"].includes(sev) ? sev : null) as "high" | null, host: s(fd, "host") || null, ip: s(fd, "ip") || null, cves: s(fd, "cves"), tool: s(fd, "tool"), reference: s(fd, "reference") || null, narrative: !!fd.get("narrative"),
+    }, s(fd, "tool") || "Analyst entry");
+    const counts = integIngest(c, rid, s(fd, "tool") ? `analyst:${s(fd, "tool").toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "analyst", b);
+    integFinishRun(c, rid, "ok", counts, b.warnings, s(fd, "title").slice(0, 120));
+    return fd.get("narrative") ? "Entry recorded and marked for review (from a narrative report)." : "Entry recorded.";
+  });
+}
+
+export async function integSettingsAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const d = n(fd, "raw_days");
+    if (!Number.isInteger(d) || d < 30 || d > 3650) throw new Error("Keep raw source records for 30 to 3,650 days.");
+    setSetting("integ_raw_days", String(d));
+    audit(a, "Changed integration retention", { details: { raw_days: d } });
+    return "Retention saved.";
   });
 }

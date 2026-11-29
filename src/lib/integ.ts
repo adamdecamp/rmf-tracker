@@ -1,0 +1,357 @@
+import "server-only";
+import crypto from "node:crypto";
+import { all, get, run, tx, getSetting } from "./db";
+import { audit, visibleSystemIds, type User } from "./auth";
+import { overallImpact, getSystem } from "./systems";
+import { kevMap } from "./kev";
+import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
+export * from "./integ-core";
+
+/* ---------- connectors and runs ---------- */
+
+export type Connector = {
+  id: number; product: string; impl: string; name: string; config: string; enabled: number; schedule_minutes: number | null; system_id: number | null;
+  environment: string; marking: string; created_at: string; last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; cursor: string | null;
+};
+export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; counts: string; messages: string; who: string | null };
+
+export const connectors = () => all<Connector>("SELECT * FROM integ_connectors ORDER BY name");
+export const connector = (id: number) => get<Connector>("SELECT * FROM integ_connectors WHERE id = ?", id) ?? null;
+export const runsFor = (id: number, limit = 25) => all<RunRow>("SELECT r.*, u.display_name AS who FROM integ_runs r LEFT JOIN users u ON u.id = r.triggered_by WHERE r.connector_id = ? ORDER BY r.id DESC LIMIT ?", id, limit);
+export const configOf = (c: Connector) => { try { return JSON.parse(c.config) as Record<string, string>; } catch { return {}; } };
+
+export function startRun(c: Connector, kind: "import" | "sync" | "test" | "preview", u: User | null, file?: { name: string; sha256: string }) {
+  run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id);
+  return Number(run("INSERT INTO integ_runs(connector_id, kind, status, label, file_name, file_sha256, triggered_by) VALUES (?,?,?,?,?,?,?)", c.id, kind, "running", "", file?.name ?? null, file?.sha256 ?? null, u?.id ?? null).lastInsertRowid);
+}
+
+/** Close a run. A partial run keeps what it stored and says what failed; secrets never reach these messages. */
+export function finishRun(c: Connector, runId: number, status: "ok" | "partial" | "failed", counts: Record<string, number>, messages: string[], label = "") {
+  run("UPDATE integ_runs SET finished_at = datetime('now'), status = ?, counts = ?, messages = ?, label = ? WHERE id = ?", status, JSON.stringify(counts), JSON.stringify(messages.slice(0, 50)), label.slice(0, 200), runId);
+  if (status === "failed") run("UPDATE integ_connectors SET last_error = ? WHERE id = ?", messages[0]?.slice(0, 500) ?? "Failed.", c.id);
+  else run("UPDATE integ_connectors SET last_success_at = datetime('now'), last_error = ? WHERE id = ?", status === "partial" ? messages[0]?.slice(0, 500) ?? null : null, c.id);
+}
+
+export const alreadyImported = (connectorId: number, sha256: string) => !!get("SELECT 1 AS x FROM integ_runs WHERE connector_id = ? AND file_sha256 = ? AND status IN ('ok','partial')", connectorId, sha256);
+export const sha = (b: Buffer | string) => crypto.createHash("sha256").update(b).digest("hex");
+
+/* ---------- ingest ---------- */
+
+type Counts = Record<"assets_new" | "assets_matched" | "obs_new" | "obs_updated" | "findings_new" | "not_detected" | "review", number> & { refiled?: number };
+const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+const j = (v: unknown) => JSON.stringify(v);
+const scopeOf = (o: Obs) => (o.type === "vulnerability" ? "vuln" : o.type === "configuration" ? `config:${String(o.raw.stigId ?? o.raw.benchmark ?? "")}` : o.type);
+const DUE_DAYS: Record<Severity, number> = { critical: 30, high: 30, medium: 90, low: 180, info: 365 };
+
+/**
+ * Store a normalized batch from one connector: resolve assets within the connector's environment, keep every source
+ * observation (related sources share one), group observations into findings, mark observations that this batch
+ * re-checked and did not report as "not detected", and recompute the affected findings. Nothing is closed.
+ */
+export function ingest(c: Connector, runId: number, product: string, b: Batch): Counts {
+  const counts: Counts = { assets_new: 0, assets_matched: 0, obs_new: 0, obs_updated: 0, findings_new: 0, not_detected: 0, review: 0 };
+  const env = c.environment || "default", ts = now(), fam = familyOf(product);
+  const touched = new Set<number>(), findings = new Set<number>();
+  tx(() => {
+    // Assets.
+    const refs = new Map<string, number>();
+    const lookup = (i: { kind: string; value: string }) => all<{ id: number; hostname: string | null; fqdn: string | null }>(
+      "SELECT DISTINCT a.id, a.hostname, a.fqdn FROM integ_asset_ids x JOIN integ_assets a ON a.id = x.asset_id WHERE x.kind = ? AND x.value = ? AND x.environment = ? AND a.merged_into IS NULL ORDER BY a.id", i.kind, i.value, env)
+      .map((a) => ({ id: a.id, names: [a.fqdn, a.hostname].filter((n): n is string => !!n) }));
+    for (const a of b.assets) {
+      const ids = identsOf(a, product);
+      const m = matchAsset(ids, lookup);
+      let id = m.assetId;
+      const name = a.fqdn ?? a.hostname ?? a.netbios ?? a.ip ?? a.appId ?? a.ref;
+      if (!id) {
+        id = Number(run(`INSERT INTO integ_assets(system_id, environment, kind, name, hostname, fqdn, ip, mac, os, app_id, ports, first_seen, last_seen, review, match_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          c.system_id, env, a.kind, name, a.hostname, a.fqdn, a.ip, a.mac, a.os, a.appId, a.ports ? j(a.ports) : null, ts, ts, m.review ? 1 : 0, m.review ? m.reason : null).lastInsertRowid);
+        counts.assets_new++;
+      } else {
+        run(`UPDATE integ_assets SET hostname = COALESCE(hostname, ?), fqdn = COALESCE(fqdn, ?), ip = COALESCE(?, ip), mac = COALESCE(mac, ?), os = COALESCE(?, os), app_id = COALESCE(app_id, ?),
+             ports = COALESCE(?, ports), system_id = COALESCE(system_id, ?), last_seen = ?, review = CASE WHEN ? THEN 1 ELSE review END, match_note = CASE WHEN ? THEN ? ELSE match_note END WHERE id = ?`,
+          a.hostname, a.fqdn, a.ip, a.mac, a.os, a.appId, a.ports ? j(a.ports) : null, c.system_id, ts, m.review ? 1 : 0, m.review ? 1 : 0, m.reason, id);
+        counts.assets_matched++;
+      }
+      if (m.review) counts.review++;
+      for (const i of ids) run("INSERT INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) VALUES (?,?,?,?,?,?) ON CONFLICT(kind, value, environment, asset_id) DO UPDATE SET last_seen = excluded.last_seen", id, i.kind, i.value, env, ts, ts);
+      refs.set(a.ref, id);
+    }
+    // Identities.
+    const idRefs = new Map<string, number>();
+    for (const i of b.identities) {
+      run("INSERT INTO integ_identities(account, domain, upn, environment, first_seen, last_seen) VALUES (?,?,?,?,?,?) ON CONFLICT(account, domain, environment) DO UPDATE SET last_seen = excluded.last_seen, upn = COALESCE(excluded.upn, upn)", i.account.toLowerCase(), (i.domain ?? "").toLowerCase(), i.upn, env, ts, ts);
+      idRefs.set(i.ref, get<{ id: number }>("SELECT id FROM integ_identities WHERE account = ? AND domain = ? AND environment = ?", i.account.toLowerCase(), (i.domain ?? "").toLowerCase(), env)!.id);
+    }
+    // Observations and findings.
+    for (const o of b.obs) {
+      const assetId = o.assetRef ? refs.get(o.assetRef) ?? null : null;
+      const okey = obsKey(product, assetId, o), state = obsState(o);
+      const prev = get<{ id: number; finding_id: number; sources: string }>("SELECT id, finding_id, sources FROM integ_obs WHERE okey = ?", okey);
+      let fid = prev?.finding_id;
+      const k = findingKey(o, assetId, product, (cve) => get<{ fkey: string }>("SELECT fkey FROM integ_findings WHERE type = 'vulnerability' AND asset_id IS ? AND cves LIKE ?", assetId, `%"${cve}"%`)?.fkey ?? null);
+      if (prev) {
+        // The source's record changed so that it belongs elsewhere (e.g. a plugin update added or dropped a CVE): re-file it.
+        const cur = get<{ fkey: string; cves: string; type: string }>("SELECT fkey, cves, type FROM integ_findings WHERE id = ?", prev.finding_id);
+        const stillFits = !!cur && cur.type === o.type && (cur.fkey === k.key || o.cves.some((c) => (JSON.parse(cur.cves) as string[]).includes(c)));
+        if (!stillFits) { findings.add(prev.finding_id); fid = undefined; counts.refiled = (counts.refiled ?? 0) + 1; }
+      }
+      if (!fid) {
+        const f = get<{ id: number }>("SELECT id FROM integ_findings WHERE fkey = ?", k.key);
+        if (f) fid = f.id;
+        else {
+          const sys = assetId ? get<{ system_id: number | null }>("SELECT system_id FROM integ_assets WHERE id = ?", assetId)?.system_id ?? c.system_id : c.system_id;
+          fid = Number(run("INSERT INTO integ_findings(type, fkey, title, asset_id, identity_id, system_id, severity, status, first_seen, last_seen, corr_why, marking) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            o.type, k.key, o.title.slice(0, 300), assetId, o.identityRef ? idRefs.get(o.identityRef) ?? null : null, sys, o.severity, "Open", o.firstSeen ?? o.detectedAt ?? o.observedAt ?? ts, o.lastSeen ?? o.observedAt ?? ts, k.why, c.marking).lastInsertRowid);
+          counts.findings_new++;
+        }
+      }
+      const vals = [o.type, o.title.slice(0, 300), o.description.slice(0, 8000), o.severityOrig, o.severity, o.cvss, o.cvssVersion, j(o.cves), j(o.cwes), o.stigRule, o.stigVulnId, j(o.ccis), o.pluginId, o.port, o.protocol,
+        o.exploit == null ? null : o.exploit ? 1 : 0, o.detectedAt, o.observedAt, o.firstSeen, o.lastSeen, o.statusOrig, state, o.remediation?.slice(0, 4000) ?? null, o.provenance, o.confidence, o.reviewNeeded ? 1 : 0, o.sourceRef, j(o.raw).slice(0, 20000)];
+      if (prev) {
+        const sources = [...new Set([...(JSON.parse(prev.sources) as string[]), product])];
+        run(`UPDATE integ_obs SET type = ?, title = ?, description = ?, severity_orig = ?, severity = ?, cvss = ?, cvss_version = ?, cves = ?, cwes = ?, stig_rule = ?, stig_vuln_id = ?, ccis = ?, plugin_id = ?, port = ?, protocol = ?,
+             exploit = ?, detected_at = COALESCE(detected_at, ?), observed_at = ?, first_seen = COALESCE(first_seen, ?), last_seen = COALESCE(?, last_seen), status_orig = ?, state = ?, remediation = ?, provenance = ?, confidence = ?, review = ?, source_ref = ?, raw = ?,
+             sources = ?, connector_id = ?, run_id = ?, ingested_at = ?, finding_id = ? WHERE id = ?`, ...vals, j(sources), c.id, runId, ts, fid, prev.id);
+        touched.add(prev.id); counts.obs_updated++;
+      } else {
+        const id = Number(run(`INSERT INTO integ_obs(type, title, description, severity_orig, severity, cvss, cvss_version, cves, cwes, stig_rule, stig_vuln_id, ccis, plugin_id, port, protocol, exploit, detected_at, observed_at, first_seen, last_seen,
+             status_orig, state, remediation, provenance, confidence, review, source_ref, raw, okey, finding_id, connector_id, run_id, product, family, sources, source_id, asset_id, scope, marking, ingested_at) VALUES (${Array(40).fill("?").join(",")})`,
+          ...vals, okey, fid, c.id, runId, product, fam, j([product]), o.sourceId.slice(0, 500), assetId, scopeOf(o), c.marking, ts).lastInsertRowid);
+        touched.add(id); counts.obs_new++;
+      }
+      findings.add(fid);
+    }
+    // Re-checked but not reported: "not detected" (pending verification), never closed.
+    for (const cov of b.coverage) {
+      const ids = cov.assetRefs.map((r) => refs.get(r)).filter((x): x is number => !!x);
+      for (const aid of ids) {
+        const scopeSql = cov.scope === "vuln" ? "scope = 'vuln'" : "scope = ?";
+        const args: (string | number)[] = cov.scope === "vuln" ? [] : [cov.scope.replace(/^config:/, "config:")];
+        const stale = all<{ id: number; finding_id: number }>(`SELECT id, finding_id FROM integ_obs WHERE family = ? AND asset_id = ? AND state = 'open' AND ${scopeSql}`, fam, aid, ...args).filter((x) => !touched.has(x.id));
+        for (const s of stale) { run("UPDATE integ_obs SET state = 'not detected', observed_at = ? WHERE id = ?", ts, s.id); findings.add(s.finding_id); counts.not_detected++; }
+      }
+    }
+    for (const fid of findings) {
+      // A finding emptied by re-filing has no evidence of its own; drop it unless someone has acted on it (kept for their record).
+      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get("SELECT 1 FROM integ_findings WHERE id = ? AND status IN ('Open', 'Fixed - pending verification') AND owner_id IS NULL AND exception_note IS NULL AND status_note IS NULL", fid)) {
+        run("DELETE FROM integ_findings WHERE id = ?", fid); continue;
+      }
+      recompute(fid);
+    }
+  });
+  pruneRaw();
+  return counts;
+}
+
+/** Recompute a finding from its observations: severity, CVEs, KEV, status, due date and risk (with reasons). */
+export function recompute(fid: number) {
+  const f = get<{ id: number; type: RecordType; status: FindingStatus; asset_id: number | null; system_id: number | null; due_date: string | null; exception_until: string | null; first_seen: string }>("SELECT * FROM integ_findings WHERE id = ?", fid);
+  if (!f) return;
+  const obs = all<{ severity: Severity | null; cves: string; cwes: string; exploit: number | null; state: string; first_seen: string | null; last_seen: string | null; observed_at: string | null; title: string; review: number; stig_rule: string | null }>("SELECT * FROM integ_obs WHERE finding_id = ?", fid);
+  const sev = maxSeverity(obs.map((o) => o.severity));
+  const cves = [...new Set(obs.flatMap((o) => JSON.parse(o.cves) as string[]))].sort();
+  const cwes = [...new Set(obs.flatMap((o) => JSON.parse(o.cwes) as string[]))].sort();
+  const kev = kevMap();
+  const kevHit = cves.map((c) => kev.get(c)).filter(Boolean).sort((a, b) => a!.due.localeCompare(b!.due))[0] ?? null;
+  const exploit = obs.some((o) => o.exploit === 1) ? true : obs.every((o) => o.exploit === 0) && obs.length ? false : null;
+  const today = new Date().toISOString().slice(0, 10);
+  const exceptionActive = !!f.exception_until && f.exception_until >= today;
+  const status = nextStatus(f.status, obs.map((o) => o.state as never), exceptionActive);
+  let due = f.due_date;
+  if (!due && (f.type === "vulnerability" || f.type === "configuration") && sev) {
+    const window = new Date(Date.parse(f.first_seen.replace(" ", "T") + (f.first_seen.includes("Z") ? "" : "Z")) + DUE_DAYS[sev] * 86400000).toISOString().slice(0, 10);
+    due = kevHit && kevHit.due < window ? kevHit.due : window;
+  }
+  const sys = f.system_id ? getSystem(f.system_id) : null;
+  const overdue = due && status === "Open" && due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 86400000) : null;
+  const r = riskScore({ severity: sev, kev: !!kevHit, exploit, systemImpact: sys ? overallImpact(sys) : null, internetFacing: null, overdueDays: overdue, type: f.type });
+  const top = [...obs].sort((a, b) => sevRank(b.severity) - sevRank(a.severity))[0];
+  const lastSeen = obs.map((o) => o.last_seen ?? o.observed_at).filter(Boolean).sort().pop() ?? null;
+  run(`UPDATE integ_findings SET severity = ?, cves = ?, cwes = ?, kev = ?, exploit = ?, status = ?, due_date = ?, risk = ?, risk_why = ?, title = COALESCE(?, title), last_seen = COALESCE(?, last_seen),
+       stig_rule = COALESCE(stig_rule, ?), review = ?, updated_at = datetime('now') WHERE id = ?`,
+    sev, j(cves), j(cwes), kevHit ? 1 : 0, exploit == null ? null : exploit ? 1 : 0, status, due, r.score, j(r.why), top?.title ?? null, lastSeen, obs.find((o) => o.stig_rule)?.stig_rule ?? null, obs.some((o) => o.review) ? 1 : 0, fid);
+}
+
+function pruneRaw() {
+  const days = Number(getSetting("integ_raw_days")) || 365;
+  run("UPDATE integ_obs SET raw = '{}' WHERE raw <> '{}' AND ingested_at < datetime('now', ?)", `-${days} days`);
+}
+
+/* ---------- reading, scoped to what the user may see ---------- */
+
+export function visibleSql(u: User, col = "system_id") {
+  const ids = visibleSystemIds(u);
+  if (ids === "all") return { sql: "1 = 1", args: [] as number[] };
+  if (!ids.length) return { sql: "0 = 1", args: [] as number[] };
+  return { sql: `${col} IN (${ids.map(() => "?").join(",")})`, args: ids };
+}
+
+export type FindingRow = { id: number; type: RecordType; title: string; asset_id: number | null; asset: string | null; system_id: number | null; system: string | null; severity: Severity | null; cves: string; kev: number; exploit: number | null;
+  status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string };
+
+export function findings(u: User, f: { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; limit?: number }) {
+  const v = visibleSql(u, "f.system_id");
+  const where = [v.sql], args: (string | number)[] = [...v.args];
+  if (f.type) { where.push("f.type = ?"); args.push(f.type); }
+  if (f.severity) { where.push("f.severity = ?"); args.push(f.severity); }
+  if (f.status === "active") where.push("f.status IN ('Open','Fixed - pending verification')");
+  else if (f.status) { where.push("f.status = ?"); args.push(f.status); }
+  if (f.source) { where.push("EXISTS (SELECT 1 FROM integ_obs o WHERE o.finding_id = f.id AND o.sources LIKE ?)"); args.push(`%"${f.source}"%`); }
+  if (f.system) { where.push("f.system_id = ?"); args.push(f.system); }
+  if (f.asset) { where.push("f.asset_id = ?"); args.push(f.asset); }
+  if (f.owner) { where.push("f.owner_id = ?"); args.push(f.owner); }
+  if (f.since) { where.push("COALESCE(f.last_seen, f.first_seen) >= ?"); args.push(f.since); }
+  if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
+  return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner,
+      (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.finding_id = f.id) AS sources, (SELECT COUNT(*) FROM integ_obs o WHERE o.finding_id = f.id) AS obs
+    FROM integ_findings f LEFT JOIN integ_assets a ON a.id = f.asset_id LEFT JOIN systems s ON s.id = f.system_id LEFT JOIN users u ON u.id = f.owner_id
+    WHERE ${where.join(" AND ")} ORDER BY CASE f.status WHEN 'Open' THEN 0 WHEN 'Fixed - pending verification' THEN 1 ELSE 2 END, COALESCE(f.risk, 0) DESC, f.id DESC LIMIT ?`, ...args, f.limit ?? 500);
+}
+
+export function finding(u: User, id: number) {
+  const v = visibleSql(u, "f.system_id");
+  return get<FindingRow & { cwes: string; risk_why: string; corr_why: string; exception_note: string | null; exception_until: string | null; exception_by: string | null; verified_at: string | null; verifier: string | null; status_note: string | null }>(
+    `SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, eu.display_name AS exception_by, vu.display_name AS verifier, NULL AS sources, 0 AS obs FROM integ_findings f LEFT JOIN integ_assets a ON a.id = f.asset_id
+     LEFT JOIN systems s ON s.id = f.system_id LEFT JOIN users u ON u.id = f.owner_id LEFT JOIN users eu ON eu.id = f.exception_by_id LEFT JOIN users vu ON vu.id = f.verified_by WHERE f.id = ? AND ${v.sql}`, id, ...v.args) ?? null;
+}
+export const observations = (findingId: number) => all<Record<string, string | number | null> & { id: number; product: string; sources: string; raw: string; connector: string | null }>(
+  "SELECT o.*, c.name AS connector FROM integ_obs o LEFT JOIN integ_connectors c ON c.id = o.connector_id WHERE o.finding_id = ? ORDER BY o.id", findingId);
+
+export type AssetRow = { id: number; system_id: number | null; system: string | null; environment: string; kind: string; name: string; hostname: string | null; fqdn: string | null; ip: string | null; mac: string | null; os: string | null; app_id: string | null;
+  ports: string | null; owner_id: number | null; first_seen: string; last_seen: string; review: number; match_note: string | null; merged_into: number | null; open: number; sources: string | null };
+export function assets(u: User, f: { system?: number; q?: string; review?: boolean; source?: string }) {
+  const v = visibleSql(u, "a.system_id");
+  const where = [v.sql, "a.merged_into IS NULL"], args: (string | number)[] = [...v.args];
+  if (f.system) { where.push("a.system_id = ?"); args.push(f.system); }
+  if (f.review) where.push("a.review = 1");
+  if (f.source) { where.push("EXISTS (SELECT 1 FROM integ_obs o WHERE o.asset_id = a.id AND o.sources LIKE ?)"); args.push(`%"${f.source}"%`); }
+  if (f.q) { where.push("(a.name LIKE ? OR a.ip LIKE ? OR a.hostname LIKE ? OR a.os LIKE ?)"); const p = `%${f.q}%`; args.push(p, p, p, p); }
+  return all<AssetRow>(`SELECT a.*, s.name AS system, (SELECT COUNT(*) FROM integ_findings x WHERE x.asset_id = a.id AND x.status IN ('Open','Fixed - pending verification')) AS open,
+      (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.asset_id = a.id) AS sources FROM integ_assets a LEFT JOIN systems s ON s.id = a.system_id WHERE ${where.join(" AND ")} ORDER BY a.review DESC, a.name LIMIT 1000`, ...args);
+}
+export function asset(u: User, id: number) {
+  const v = visibleSql(u, "a.system_id");
+  return get<AssetRow>(`SELECT a.*, s.name AS system, 0 AS open, NULL AS sources FROM integ_assets a LEFT JOIN systems s ON s.id = a.system_id WHERE a.id = ? AND ${v.sql}`, id, ...v.args) ?? null;
+}
+export const assetIds = (id: number) => all<{ kind: string; value: string; environment: string; first_seen: string; last_seen: string }>("SELECT * FROM integ_asset_ids WHERE asset_id = ? ORDER BY kind", id);
+
+/* ---------- people's decisions (audited) ---------- */
+
+function mayEdit(u: User, systemId: number | null) {
+  if (u.is_admin) return;
+  if (!systemId) throw new Error("Only an administrator can change findings that are not tied to a system.");
+  const ok = all<{ role: string }>("SELECT DISTINCT role FROM effective_roles WHERE user_id = ? AND system_id = ?", u.id, systemId).some((r) => r.role !== "VIEW");
+  if (!ok) throw new Error("You need a role on this finding's system to change it.");
+}
+
+export function decide(u: User, id: number, op: string, x: { note: string; until: string | null; owner: number | null; due: string | null }) {
+  const f = get<{ id: number; system_id: number | null; status: FindingStatus; title: string }>("SELECT id, system_id, status, title FROM integ_findings WHERE id = ?", id);
+  if (!f) throw new Error("Finding not found.");
+  mayEdit(u, f.system_id);
+  const open = get<{ n: number }>("SELECT COUNT(*) AS n FROM integ_obs WHERE finding_id = ? AND state = 'open'", id)!.n;
+  if (op === "verify") {
+    if (open) throw new Error(`${open} source observation(s) still report this as present; it can't be verified closed yet.`);
+    if (!x.note.trim()) throw new Error("Say how the fix was verified (rescan, manual check, evidence).");
+    run("UPDATE integ_findings SET status = 'Closed - verified', verified_at = datetime('now'), verified_by = ?, status_note = ? WHERE id = ?", u.id, x.note.trim().slice(0, 2000), id);
+  } else if (op === "exception") {
+    if (!x.note.trim() || !x.until) throw new Error("An exception needs a justification and an expiry date.");
+    if (x.until <= new Date().toISOString().slice(0, 10)) throw new Error("The exception's expiry date must be in the future.");
+    run("UPDATE integ_findings SET status = 'Exception', exception_note = ?, exception_until = ?, exception_by_id = ? WHERE id = ?", x.note.trim().slice(0, 2000), x.until, u.id, id);
+  } else if (op === "false-positive") {
+    if (!x.note.trim()) throw new Error("Say why this is a false positive.");
+    run("UPDATE integ_findings SET status = 'False positive', status_note = ? WHERE id = ?", x.note.trim().slice(0, 2000), id);
+  } else if (op === "reopen") {
+    run("UPDATE integ_findings SET status = 'Open', status_note = ?, exception_until = NULL, verified_at = NULL WHERE id = ?", x.note.trim().slice(0, 2000) || null, id);
+  } else if (op === "assign") {
+    run("UPDATE integ_findings SET owner_id = ?, due_date = COALESCE(?, due_date) WHERE id = ?", x.owner, x.due, id);
+  } else throw new Error("Unknown action.");
+  if (op !== "assign") recompute(id);
+  const done: Record<string, string> = { verify: "Verified closed.", exception: `Exception recorded until ${x.until}.`, "false-positive": "Marked as a false positive.", reopen: "Reopened.", assign: "Owner and due date saved." };
+  audit(u, `Integration finding: ${op}`, { system: f.system_id, entity: "integ_finding", id, details: { title: f.title.slice(0, 120), note: x.note.trim() || undefined, until: x.until ?? undefined, owner: x.owner ?? undefined, due: x.due ?? undefined } });
+  return done[op];
+}
+
+/** Correct an uncertain match: fold one asset into another (their observations and findings move with it). */
+export function mergeAssets(u: User, from: number, into: number) {
+  if (!u.is_admin) throw new Error("Only an administrator can merge assets.");
+  if (from === into) throw new Error("Choose a different asset.");
+  const a = get<{ environment: string; name: string }>("SELECT environment, name FROM integ_assets WHERE id = ? AND merged_into IS NULL", from), b = get<{ environment: string; name: string }>("SELECT environment, name FROM integ_assets WHERE id = ? AND merged_into IS NULL", into);
+  if (!a || !b) throw new Error("Asset not found.");
+  if (a.environment !== b.environment) throw new Error("Assets in different environments can't be merged.");
+  tx(() => {
+    run("UPDATE integ_assets SET merged_into = ?, review = 0 WHERE id = ?", into, from);
+    run("INSERT OR IGNORE INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ?", into, from);
+    run("DELETE FROM integ_asset_ids WHERE asset_id = ?", from);
+    // Keys embed the asset, so re-key them; otherwise the next report of the same host would duplicate everything.
+    // Where both assets already had the same observation, the older copy keeps its source record under a unique key.
+    for (const o of all<{ id: number; okey: string }>("SELECT id, okey FROM integ_obs WHERE asset_id = ?", from)) {
+      const k = rekeyAsset(o.okey, from, into, "obs");
+      run("UPDATE integ_obs SET asset_id = ?, okey = ? WHERE id = ?", into, k !== o.okey && get("SELECT 1 FROM integ_obs WHERE okey = ?", k) ? `${o.okey}|merged:${o.id}` : k, o.id);
+    }
+    const touched = new Set<number>();
+    for (const f of all<{ id: number; fkey: string; status: string; owner_id: number | null; exception_note: string | null; status_note: string | null }>("SELECT id, fkey, status, owner_id, exception_note, status_note FROM integ_findings WHERE asset_id = ?", from)) {
+      const k = rekeyAsset(f.fkey, from, into, "finding");
+      const same = k !== f.fkey ? get<{ id: number }>("SELECT id FROM integ_findings WHERE fkey = ?", k) : undefined;
+      if (!same) { run("UPDATE integ_findings SET asset_id = ?, fkey = ? WHERE id = ?", into, k, f.id); touched.add(f.id); continue; }
+      // The same finding exists on the surviving asset: its observations join that one.
+      run("UPDATE integ_obs SET finding_id = ? WHERE finding_id = ?", same.id, f.id);
+      touched.add(same.id);
+      const actedOn = !["Open", "Fixed - pending verification"].includes(f.status) || f.owner_id || f.exception_note || f.status_note;
+      if (actedOn) { run("UPDATE integ_findings SET asset_id = ?, fkey = ? WHERE id = ?", into, `${f.fkey}|merged:${f.id}`, f.id); touched.add(f.id); }
+      else run("DELETE FROM integ_findings WHERE id = ?", f.id);
+    }
+    run("UPDATE integ_findings SET asset_id = ? WHERE asset_id = ?", into, from);
+    for (const fid of touched) recompute(fid);
+  });
+  audit(u, "Merged integration assets", { entity: "integ_asset", id: into, details: { from: a.name, into: b.name } });
+}
+
+export function setAsset(u: User, id: number, x: { system_id: number | null; owner: number | null; reviewed: boolean }) {
+  const a = get<{ system_id: number | null; name: string }>("SELECT system_id, name FROM integ_assets WHERE id = ?", id);
+  if (!a) throw new Error("Asset not found.");
+  if (!u.is_admin) { mayEdit(u, a.system_id); if (x.system_id !== a.system_id) throw new Error("Only an administrator can move an asset between systems."); }
+  tx(() => {
+    run("UPDATE integ_assets SET system_id = ?, owner_id = ?, review = CASE WHEN ? THEN 0 ELSE review END, match_note = CASE WHEN ? THEN NULL ELSE match_note END WHERE id = ?", x.system_id, x.owner, x.reviewed ? 1 : 0, x.reviewed ? 1 : 0, id);
+    run("UPDATE integ_findings SET system_id = ? WHERE asset_id = ?", x.system_id, id);
+  });
+  for (const f of all<{ id: number }>("SELECT id FROM integ_findings WHERE asset_id = ?", id)) recompute(f.id);
+  audit(u, "Updated integration asset", { system: x.system_id, entity: "integ_asset", id, details: { name: a.name, system: x.system_id, owner: x.owner, reviewed: x.reviewed || undefined } });
+}
+
+/* ---------- coverage: what data each system has, and what is missing ---------- */
+
+export const COVERAGE_KINDS: { key: string; label: string; types: RecordType[]; families?: string[] }[] = [
+  { key: "vuln", label: "Vulnerability scanning", types: ["vulnerability"], families: ["acas", "tenable_sc", "defender_endpoint", "qualys", "rapid7"] },
+  { key: "config", label: "Configuration compliance (STIG/SCAP)", types: ["configuration"] },
+  { key: "edr", label: "Endpoint detection (EDR) alerts", types: ["alert"], families: ["defender_endpoint", "crowdstrike", "sentinelone", "ess"] },
+  { key: "nids", label: "Network detection alerts", types: ["alert"], families: ["suricata", "zeek", "snort", "security_onion"] },
+  { key: "appsec", label: "Application and software security", types: ["vulnerability"], families: ["trivy", "snyk", "checkmarx", "fortify", "veracode", "sonarqube", "codeql", "semgrep", "owasp_zap", "anchore", "jfrog_xray", "black_duck", "burp"] },
+];
+export function coverage(u: User) {
+  const v = visibleSql(u, "s.id");
+  const systems = all<{ id: number; name: string; acronym: string | null }>(`SELECT s.id, s.name, s.acronym FROM systems s WHERE s.disposed_at IS NULL AND ${v.sql} ORDER BY s.name`, ...v.args);
+  const rows = all<{ system_id: number | null; family: string; type: string; last: string }>("SELECT f.system_id, o.family, o.type, MAX(o.ingested_at) AS last FROM integ_obs o JOIN integ_findings f ON f.id = o.finding_id GROUP BY f.system_id, o.family, o.type");
+  const assetsBy = all<{ system_id: number | null; n: number }>("SELECT system_id, COUNT(*) AS n FROM integ_assets WHERE merged_into IS NULL GROUP BY system_id");
+  return systems.map((s) => ({
+    ...s, assets: assetsBy.find((a) => a.system_id === s.id)?.n ?? 0,
+    kinds: COVERAGE_KINDS.map((k) => {
+      const hit = rows.filter((r) => r.system_id === s.id && k.types.includes(r.type as RecordType) && (!k.families || k.families.some((fm) => r.family === fm || r.family.startsWith("sarif:"))));
+      return { key: k.key, last: hit.map((h) => h.last).sort().pop() ?? null };
+    }),
+  }));
+}
+
+export function evidenceRefs(u: User) {
+  const v = visibleSql(u, "e.system_id");
+  return all<{ id: number; system_id: number | null; system: string | null; kind: string; name: string; location: string; sha256: string | null; size_bytes: number | null; marking: string; notes: string; who: string | null; created_at: string }>(
+    `SELECT e.*, s.name AS system, u.display_name AS who FROM integ_evidence e LEFT JOIN systems s ON s.id = e.system_id LEFT JOIN users u ON u.id = e.created_by WHERE ${v.sql} ORDER BY e.id DESC`, ...v.args);
+}
+
+/** The built-in connector analyst entries are recorded under (one per system), so every entry has provenance. */
+export function analystConnector(u: User, systemId: number | null): Connector {
+  const c = get<Connector>("SELECT * FROM integ_connectors WHERE impl = 'analyst' AND system_id IS ?", systemId);
+  if (c) return c;
+  const id = Number(run("INSERT INTO integ_connectors(product, impl, name, config, system_id, created_by) VALUES ('analyst', 'analyst', ?, '{}', ?, ?)", `Analyst entries${systemId ? "" : " (no system)"}`, systemId, u.id).lastInsertRowid);
+  return connector(id)!;
+}

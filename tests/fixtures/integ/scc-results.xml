@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cdf:Benchmark xmlns:cdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_mil.disa.stig_benchmark_TEST_Windows_Server_STIG">
+  <cdf:title>TEST Windows Server STIG (synthetic)</cdf:title>
+  <cdf:Group id="xccdf_mil.disa.stig_group_V-900001"><cdf:Rule id="xccdf_mil.disa.stig_rule_SV-900001r2_rule" severity="high"><cdf:title>The server must use FIPS-validated cryptography.</cdf:title><cdf:fixtext>Enable FIPS mode &amp; reboot.</cdf:fixtext></cdf:Rule></cdf:Group>
+  <cdf:Group id="xccdf_mil.disa.stig_group_V-900002"><cdf:Rule id="xccdf_mil.disa.stig_rule_SV-900002r2_rule" severity="medium"><cdf:title>Security configuration settings must be applied.</cdf:title></cdf:Rule></cdf:Group>
+  <cdf:Group id="xccdf_mil.disa.stig_group_V-900003"><cdf:Rule id="xccdf_mil.disa.stig_rule_SV-900003r2_rule" severity="medium"><cdf:title>Accounts must be disabled after 35 days of inactivity.</cdf:title></cdf:Rule></cdf:Group>
+  <cdf:Group id="xccdf_mil.disa.stig_group_V-900005"><cdf:Rule id="xccdf_mil.disa.stig_rule_SV-900005r2_rule" severity="medium"><cdf:title>Data at rest must be encrypted.</cdf:title></cdf:Rule></cdf:Group>
+  <cdf:TestResult id="xccdf_mil.disa.stig_testresult_web01" start-time="2026-11-20T14:00:00Z" end-time="2026-11-20T14:05:00Z">
+    <cdf:benchmark href="#xccdf_mil.disa.stig_benchmark_TEST_Windows_Server_STIG"/>
+    <cdf:target>WEB01</cdf:target>
+    <cdf:target-address>127.0.0.1</cdf:target-address>
+    <cdf:target-address>10.0.0.5</cdf:target-address>
+    <cdf:target-facts>
+      <cdf:fact name="urn:xccdf:fact:asset:identifier:fqdn" type="string">web01.example.test</cdf:fact>
+      <cdf:fact name="urn:xccdf:fact:asset:identifier:host_name" type="string">WEB01</cdf:fact>
+      <cdf:fact name="urn:xccdf:fact:asset:identifier:ipv4" type="string">10.0.0.5</cdf:fact>
+    </cdf:target-facts>
+    <cdf:rule-result idref="xccdf_mil.disa.stig_rule_SV-900001r2_rule" severity="high" time="2026-11-20T14:01:00Z"><cdf:result>fail</cdf:result><cdf:ident system="http://cyber.mil/cci">CCI-002450</cdf:ident></cdf:rule-result>
+    <cdf:rule-result idref="xccdf_mil.disa.stig_rule_SV-900002r2_rule" severity="medium" time="2026-11-20T14:01:00Z"><cdf:result>pass</cdf:result><cdf:ident system="http://cyber.mil/cci">CCI-000366</cdf:ident></cdf:rule-result>
+    <cdf:rule-result idref="xccdf_mil.disa.stig_rule_SV-900003r2_rule" severity="medium" time="2026-11-20T14:01:00Z"><cdf:result>notapplicable</cdf:result></cdf:rule-result>
+    <cdf:rule-result idref="xccdf_mil.disa.stig_rule_SV-900005r2_rule" severity="medium" time="2026-11-20T14:01:00Z"><cdf:result>notchecked</cdf:result></cdf:rule-result>
+  </cdf:TestResult>
+</cdf:Benchmark>

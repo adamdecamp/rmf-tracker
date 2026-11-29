@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -sV -oX nmap.xml 10.0.0.0/29" start="1764340000" version="7.95">
+<host starttime="1764340001" endtime="1764340010"><status state="up" reason="arp-response"/>
+<address addr="10.0.0.5" addrtype="ipv4"/><address addr="00:50:56:AA:BB:01" addrtype="mac" vendor="VMware"/>
+<hostnames><hostname name="web01.example.test" type="PTR"/></hostnames>
+<ports><port protocol="tcp" portid="443"><state state="open" reason="syn-ack"/><service name="https" product="Microsoft IIS httpd" version="10.0"/></port>
+<port protocol="tcp" portid="3389"><state state="open" reason="syn-ack"/><service name="ms-wbt-server"/></port>
+<port protocol="tcp" portid="25"><state state="closed" reason="reset"/><service name="smtp"/></port></ports>
+<os><osmatch name="Microsoft Windows Server 2022" accuracy="96"/></os></host>
+<host><status state="down" reason="no-response"/><address addr="10.0.0.6" addrtype="ipv4"/></host>
+<host><status state="up" reason="arp-response"/><address addr="10.0.0.7" addrtype="ipv4"/></host>
+</nmaprun>

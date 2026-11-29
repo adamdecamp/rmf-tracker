@@ -1,0 +1,119 @@
+// Integration catalog: every product the layer is meant to cover, how it connects, and the honest status of each path.
+// Status meanings:
+//   verified  - implemented and verified with sanitized representative data (tests and the browser)
+//   awaiting  - implemented against the vendor's documented API, not yet verified against a live product; needs credentials
+//   file      - supported through a generic file import, an analyst entry or an evidence reference (no product-specific connector)
+//   planned   - not implemented; the note says the intended method and what is needed
+// Pure data.
+
+export type PathStatus = "verified" | "awaiting" | "file" | "planned";
+export type Path = { method: string; status: PathStatus; impl?: string; note?: string };
+export type Product = { key: string; name: string; category: string; paths: Path[]; family?: string; note?: string };
+
+export const STATUS_LABEL: Record<PathStatus, string> = {
+  verified: "Implemented and verified", awaiting: "Implemented, awaiting credentials", file: "Supported through file import", planned: "Planned",
+};
+const ORDER: Record<PathStatus, number> = { verified: 0, awaiting: 1, file: 2, planned: 3 };
+export const bestStatus = (p: Product): PathStatus => p.paths.reduce<PathStatus>((b, x) => (ORDER[x.status] < ORDER[b] ? x.status : b), "planned");
+
+const P = (method: string, note: string): Path => ({ method, status: "planned", note });
+const ANALYST: Path = { method: "Analyst entry and evidence reference", status: "file", impl: "analyst", note: "Record extracted findings by hand with a reference to the stored artifact; entries from narrative reports are marked for review." };
+const SARIF = (note = "Import the tool's SARIF 2.1.0 output; confirm your version and license can produce it."): Path => ({ method: "SARIF file", status: "file", impl: "sarif", note });
+const API = (what: string) => P("Vendor REST API", `Needs the vendor's API documentation for your version (to be verified before building), a read-only account, and sanitized sample responses${what ? `; ${what}` : ""}.`);
+const SIEM = "Usually reaches the layer through the SIEM; direct connector planned.";
+
+export const CATALOG: Product[] = [
+  // DoD vulnerability and compliance
+  { key: "acas", name: "ACAS (Tenable Security Center and Nessus)", category: "DoD vulnerability and compliance", family: "acas", paths: [
+    { method: "Nessus files (.nessus, .zip)", status: "verified", impl: "nessus_file" },
+    { method: "This app's Scans tab", status: "verified", impl: "acas_app", note: "Brings scans already imported per system into the unified view." },
+  ], note: "ACAS components are one source family: the same plugin on the same host and port from a Nessus file and from Tenable.sc is one observation." },
+  { key: "tenable_sc", name: "Tenable Security Center (Tenable.sc)", category: "DoD vulnerability and compliance", family: "acas", paths: [
+    { method: "REST API (analysis, vulndetails)", status: "awaiting", impl: "tenable_sc_api", note: "Built from the Tenable.sc API documentation (API keys, 5.13 or later). Not yet run against a live Tenable.sc. To confirm on first use: that firstSeen and lastSeen are epoch seconds (the samples suggest so), and that the cumulative source type suits your repositories." },
+    { method: "Vulnerability CSV export", status: "verified", impl: "tenable_sc_csv" },
+    { method: "Saved analysis API response (JSON)", status: "verified", impl: "tenable_sc_json" },
+  ] },
+  { key: "nessus", name: "Nessus scanners and agents", category: "DoD vulnerability and compliance", family: "acas", paths: [{ method: "Nessus files (.nessus, .zip)", status: "verified", impl: "nessus_file", note: "Agent results come through the same .nessus export." }] },
+  { key: "tenable_nnm", name: "Tenable Network Monitor (Nessus Network Monitor)", category: "DoD vulnerability and compliance", family: "acas", paths: [{ method: "Through Tenable.sc repositories", status: "awaiting", impl: "tenable_sc_api", note: "Its results are pulled with the Tenable.sc connector when stored in Tenable.sc." }, P("Direct API", "Planned.")] },
+  { key: "emass", name: "eMASS", category: "DoD vulnerability and compliance", paths: [{ method: "Existing eMASS integration", status: "verified", note: "Uses the app's eMASS REST API push and eMASS import workbooks (the system's eMASS tab and Reports & export)." }] },
+  { key: "stig_viewer", name: "DISA STIG Viewer", category: "DoD vulnerability and compliance", paths: [
+    { method: "Checklists (.ckl, .cklb, .zip)", status: "verified", impl: "stig_checklist" },
+    { method: "This app's STIGs tab", status: "verified", impl: "stig_app" },
+  ] },
+  { key: "scc", name: "SCAP Compliance Checker (SCC)", category: "DoD vulnerability and compliance", paths: [{ method: "XCCDF results file", status: "verified", impl: "xccdf", note: "Rules match STIG checklist findings by rule (SV-number), so a checklist and an SCC scan of the same host share one configuration finding per rule." }] },
+  { key: "evaluate_stig", name: "Evaluate-STIG", category: "DoD vulnerability and compliance", paths: [{ method: "CKL / CKLB output", status: "verified", impl: "stig_checklist" }, { method: "XCCDF results", status: "verified", impl: "xccdf" }] },
+  // Endpoint protection and visibility
+  { key: "ess_hbss", name: "ESS / HBSS", category: "Endpoint protection and visibility", family: "ess", paths: [API("ePO-managed products share one source family so the same event is counted once")] },
+  { key: "trellix_epo", name: "Trellix / McAfee ePO", category: "Endpoint protection and visibility", family: "ess", paths: [API("part of the ESS/HBSS family")] },
+  { key: "defender_endpoint", name: "Microsoft Defender for Endpoint", category: "Endpoint protection and visibility", paths: [
+    { method: "REST API (alerts, machines, machine vulnerabilities)", status: "awaiting", impl: "defender_api", note: "Built from Microsoft Learn: client-credentials token, /api/alerts, /api/machines and /api/vulnerabilities/machinesVulnerabilities with $top/$skip, commercial, GCC, GCC High and DoD hosts. Microsoft documents only Alert.ReadWrite.All (not a read-only alert permission) for applications; the connector only ever reads. The US Government token scope is not documented and must be entered." },
+    { method: "Saved API responses (JSON)", status: "verified", impl: "defender_json" },
+  ] },
+  ...([["crowdstrike", "CrowdStrike Falcon"], ["sentinelone", "SentinelOne"], ["tanium", "Tanium"], ["bigfix", "HCL BigFix"], ["forescout", "Forescout"], ["mecm", "Microsoft Configuration Manager"], ["intune", "Microsoft Intune"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: [API("")] })),
+  // Security monitoring and automation
+  { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: [P("REST API (search export of notable events)", "Blocked: the official Splunk REST documentation could not be read from this environment (docs.splunk.com refused automated access), so the connector was not built from memory. To unblock: the search/jobs/export reference for your Splunk version, or a sanitized sample export of notable events, plus a read-only token.")] },
+  ...([["sentinel", "Microsoft Sentinel"], ["elastic", "Elastic Security"], ["qradar", "IBM QRadar"], ["splunk_soar", "Splunk SOAR"], ["xsoar", "Cortex XSOAR"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: [API("read-only; response actions stay disabled")] })),
+  // Network security
+  ...([["palo_alto", "Palo Alto Networks"], ["cisco_firepower", "Cisco Secure Firewall / Firepower"], ["fortinet", "Fortinet"], ["checkpoint", "Check Point"], ["cisco_ise", "Cisco ISE"], ["clearpass", "Aruba ClearPass"], ["zscaler", "Zscaler"], ["netskope", "Netskope"], ["prisma_access", "Prisma Access"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Network security", paths: [P("Syslog / CEF / LEEF or vendor API", `${SIEM} A syslog receiver for CEF and LEEF is planned.`)] })),
+  // Identity and privileged access
+  ...([["active_directory", "Active Directory"], ["entra_id", "Microsoft Entra ID"], ["okta", "Okta"], ["ping", "Ping Identity"], ["cyberark", "CyberArk"], ["beyondtrust", "BeyondTrust"], ["delinea", "Delinea"], ["sailpoint", "SailPoint"], ["saviynt", "Saviynt"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Identity and privileged access", paths: [API("identity records exist in the model (from Defender alerts today)")] })),
+  // Email and data protection
+  ...([["defender_o365", "Microsoft Defender for Office 365"], ["proofpoint", "Proofpoint"], ["mimecast", "Mimecast"], ["purview", "Microsoft Purview"], ["forcepoint_dlp", "Forcepoint DLP"], ["trellix_dlp", "Trellix DLP"], ["symantec_dlp", "Symantec DLP"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: [API("")] })),
+  // Cloud security
+  ...([["defender_cloud", "Microsoft Defender for Cloud"], ["prisma_cloud", "Prisma Cloud"], ["wiz", "Wiz"], ["aws_guardduty", "AWS GuardDuty"], ["aws_security_hub", "AWS Security Hub"], ["aws_inspector", "Amazon Inspector"], ["aws_config", "AWS Config"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Cloud security", paths: [API("cloud resource IDs are already a stable asset identifier in the model")] })),
+  // Additional vulnerability management
+  { key: "qualys", name: "Qualys", category: "Additional vulnerability management", paths: [API("")] },
+  { key: "rapid7", name: "Rapid7 InsightVM / Nexpose", category: "Additional vulnerability management", paths: [API("")] },
+  // Governance and authorization
+  ...([["archer", "Archer"], ["servicenow_irm", "ServiceNow Integrated Risk Management"], ["xacta", "Telos Xacta"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Governance and authorization", paths: [API("this app already exports OSCAL SSP, POA&M and assessment results, which may be the simpler exchange")] })),
+  // Application and software security
+  { key: "sarif_any", name: "Any SARIF 2.1.0 producer", category: "Application and software security", paths: [{ method: "SARIF file", status: "verified", impl: "sarif", note: "Verified with synthetic SARIF shaped like a container scanner (security-severity) and a code scanner (CWE tags). Severity uses security-severity when present; otherwise the result level, marked medium confidence." }] },
+  { key: "trivy", name: "Trivy", category: "Application and software security", paths: [SARIF("Run with --format sarif.")] },
+  { key: "snyk", name: "Snyk", category: "Application and software security", paths: [SARIF("Run the CLI with --sarif.")] },
+  { key: "checkmarx", name: "Checkmarx", category: "Application and software security", paths: [SARIF()] },
+  { key: "fortify", name: "Fortify", category: "Application and software security", paths: [SARIF("If your Fortify version cannot export SARIF, a converter is needed; native FPR import is planned.")] },
+  { key: "veracode", name: "Veracode", category: "Application and software security", paths: [SARIF("Pipeline scan results converted to SARIF.")] },
+  { key: "anchore", name: "Anchore (Grype)", category: "Application and software security", paths: [SARIF("Grype: -o sarif.")] },
+  { key: "jfrog_xray", name: "JFrog Xray", category: "Application and software security", paths: [SARIF()] },
+  { key: "owasp_zap", name: "OWASP ZAP", category: "Application and software security", paths: [SARIF("Use a SARIF report; its native XML/JSON report import is planned.")] },
+  { key: "black_duck", name: "Black Duck", category: "Application and software security", paths: [SARIF()] },
+  { key: "sonarqube", name: "SonarQube", category: "Application and software security", paths: [API("SonarQube is not known to export SARIF natively")] },
+  { key: "burp", name: "Burp Suite", category: "Application and software security", paths: [P("Report import", "Planned: Burp's XML issue export; not yet verified.")] },
+  // Network analysis and investigation
+  { key: "suricata", name: "Suricata", category: "Network analysis and investigation", paths: [{ method: "EVE JSON", status: "verified", impl: "suricata_eve", note: "Alerts are grouped per signature, source and destination within a file, with counts." }] },
+  { key: "security_onion", name: "Security Onion", category: "Network analysis and investigation", paths: [{ method: "Suricata EVE JSON export", status: "file", impl: "suricata_eve" }, P("Direct API", "Planned.")] },
+  { key: "malcolm", name: "Malcolm", category: "Network analysis and investigation", paths: [{ method: "Suricata EVE JSON export", status: "file", impl: "suricata_eve" }, P("Direct API", "Planned.")] },
+  { key: "zeek", name: "Zeek", category: "Network analysis and investigation", paths: [P("notice.log (JSON)", "Planned parser."), ANALYST] },
+  { key: "snort", name: "Snort", category: "Network analysis and investigation", paths: [P("Alert JSON output", "Planned parser; needs a sample of your Snort version's output."), ANALYST] },
+  ...([["wireshark", "Wireshark"], ["tcpdump", "tcpdump"], ["networkminer", "NetworkMiner"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Network analysis and investigation", paths: [{ ...ANALYST, note: "Packet captures stay in controlled storage and are recorded as evidence references; findings drawn from them are analyst entries." }] })),
+  ...([["sysmon", "Sysmon"], ["sysinternals", "Sysinternals"], ["velociraptor", "Velociraptor"], ["osquery", "osquery"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Network analysis and investigation", paths: [ANALYST, P("Direct collection", SIEM)] })),
+  // Forensics and malware analysis
+  ...([["encase", "EnCase"], ["ftk", "FTK"], ["autopsy", "Autopsy"], ["xways", "X-Ways"], ["axiom", "Magnet AXIOM"], ["volatility", "Volatility"], ["memprocfs", "MemProcFS"], ["ghidra", "Ghidra"], ["ida", "IDA Pro"], ["x64dbg", "x64dbg"], ["windbg", "WinDbg"], ["yara", "YARA"], ["capa", "capa"], ["cyberchef", "CyberChef"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Forensics and malware analysis", paths: [{ ...ANALYST, note: "Disk images, memory dumps and other large artifacts are not loaded into the database: record a reference (location, hash, size, marking) and the findings extracted from them." }] })),
+  // Authorized assessment outputs
+  { key: "nmap", name: "Nmap", category: "Authorized assessment outputs", paths: [{ method: "XML output (-oX)", status: "verified", impl: "nmap", note: "Hosts and open services go to the asset inventory; open ports are not recorded as vulnerabilities." }] },
+  ...([["metasploit", "Metasploit"], ["cobalt_strike", "Cobalt Strike"], ["caldera", "MITRE Caldera"], ["atomic_red_team", "Atomic Red Team"], ["bloodhound", "BloodHound"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Authorized assessment outputs", paths: [{ ...ANALYST, note: "For authorized engagements only: record results as analyst entries with the engagement reference." }] })),
+  // OT security
+  ...([["dragos", "Dragos"], ["nozomi", "Nozomi Networks"], ["claroty", "Claroty"], ["tenable_ot", "Tenable OT Security"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "OT security", paths: [API("OT assets will use the same asset model with their own environment label")] })),
+  // Government services and assessment tools
+  ...([["cdm", "CDM dashboards"], ["cisa_pdns", "CISA Protective DNS"], ["scubagear", "ScubaGear"], ["scubagoggles", "ScubaGoggles"], ["cset", "CSET"]] as [string, string][])
+    .map(([key, name]) => ({ key, name, category: "Government services and assessment tools", paths: [P("Report or export import", "Planned: needs the output format for your version and a sanitized sample."), ANALYST] })),
+  { key: "cyber_hygiene", name: "CISA Cyber Hygiene reports", category: "Government services and assessment tools", paths: [{ ...ANALYST, note: "Report findings are entered as analyst entries from the narrative report and marked for review." }] },
+];
+
+export const CATEGORIES = [...new Set(CATALOG.map((p) => p.category))];
+export function matrix() {
+  const n = (s: PathStatus) => CATALOG.filter((p) => bestStatus(p) === s).length;
+  return { verified: n("verified"), awaiting: n("awaiting"), file: n("file"), planned: n("planned"), total: CATALOG.length };
+}

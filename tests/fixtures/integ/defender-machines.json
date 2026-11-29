@@ -1,0 +1,3 @@
+{"@odata.context":"https://api.security.microsoft.com/api/$metadata#Machines","value":[
+{"id":"1e5bc9d7e413ddd7902c2932e418702b84d0cc07","computerDnsName":"web01.example.test","firstSeen":"2026-01-01T00:00:00Z","lastSeen":"2026-11-27T12:00:00Z","osPlatform":"WindowsServer2022","version":"21H2","lastIpAddress":"10.0.0.5","healthStatus":"Active","riskScore":"Medium","exposureLevel":"Medium","ipAddresses":[{"ipAddress":"10.0.0.5","macAddress":"005056AABB01","operationalStatus":"Up"}]}
+]}
