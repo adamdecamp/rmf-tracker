@@ -315,11 +315,13 @@ export async function createSystem(fd: FormData) {
   await handle(fd, (u) => {
     const name = s(fd, "name");
     if (!name) throw new Error("System name is required.");
+    const myRole = s(fd, "my_role") || "SO";
+    if (!SYSTEM_ROLES.some((r) => r.id === myRole)) throw new Error("Choose your role on the system.");
     const id = tx(() => {
       const rev = s(fd, "control_rev") === "rev4" ? "rev4" : "rev5";
       const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), s(fd, "system_type") || "Major Application", fd.get("is_ccp") ? 1 : 0, rev);
       const id = Number(r.lastInsertRowid);
-      const role = (s(fd, "my_role") || "SO") as RoleId;
+      const role = myRole as RoleId;
       run("INSERT INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, u.id, role);
       return id;
     });
