@@ -15,9 +15,10 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
   const today = new Date().toISOString().slice(0, 10);
   const unit = Number(sp.unit) || null;
   const under = unit ? systemIdsUnder(unit) : null;
-  const all = facilitiesAcross(u).filter((x) => !under || under.has(x.s.id));
+  const mine = sp.mine === "1";
+  const all = facilitiesAcross(u).filter((x) => (!under || under.has(x.s.id)) && (!mine || x.f.owner_id === u.id));
   // Filter links and the CSV keep the unit.
-  const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); const s = p.toString(); return s ? `?${s}` : ""; };
+  const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; };
   const rows = all.filter((x) => facilityMatches(x.f, x.k, show, today));
   const back = "/facilities";
   const missing = classifiedWithoutFacility(u);
@@ -42,7 +43,8 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
           {FACILITY_FILTERS.map(([k, label]) => (
             <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => facilityMatches(x.f, x.k, k, today)).length})</Link>
           ))}
-          <a className="btn sm" href={`/api/facilities/csv?show=${show}${unit ? `&unit=${unit}` : ""}`}>Download CSV</a>
+          <a className="btn sm" href={`/api/facilities/csv?show=${show}${unit ? `&unit=${unit}` : ""}${mine ? "&mine=1" : ""}`}>Download CSV</a>
+          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me</Link>
         </nav>
         {rows.length === 0 ? <p className="small mut">No facilities match.</p> : (
           <div className="tx"><table>

@@ -13,7 +13,8 @@ export async function GET(req: Request) {
   const show = certFilterOf(new URL(req.url).searchParams.get("show"));
   const unit = Number(new URL(req.url).searchParams.get("unit")) || null;
   const under = unit ? systemIdsUnder(unit) : null;
-  const rows = certsAcross(u).filter((x) => !under || under.has(x.s.id)).filter((x) => certMatches(x.k, show)).map(({ s, c, k }) => [s.name, s.acronym ?? "", ...certCsvRow(c, k)]);
+  const mine = new URL(req.url).searchParams.get("mine") === "1";
+  const rows = certsAcross(u).filter((x) => (!under || under.has(x.s.id)) && (!mine || x.c.owner_id === u.id)).filter((x) => certMatches(x.k, show)).map(({ s, c, k }) => [s.name, s.acronym ?? "", ...certCsvRow(c, k)]);
   const banner = getSetting("classification_banner") || "";
   audit(u, "Exported certificates across systems", { details: { rows: rows.length, show } });
   return new Response(csv([...(banner ? [[banner]] : []), ["System", "Acronym", ...CERT_CSV_HEAD], ...rows, ...(banner ? [[banner]] : [])]), {

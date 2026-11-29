@@ -94,3 +94,8 @@ test("a facility's owner gets its review reminder instead of the system's leads"
   const row = facilityCsvRow({ ...f(), owner_name: "Sam Ortiz" }, checkFacility(f(), "Secret", today));
   assert.equal(row[FACILITY_CSV_HEAD.indexOf("Owner")], "Sam Ortiz");
 });
+
+test("a disabled owner's facility reminders go back to the system's leads", () => {
+  const [r] = facilityReminders({ id: 9, name: "DMA" }, [{ ...f({ review_due: "2027-01-15", owner_id: 4, owner_active: 0 }), id: 1 }], today);
+  assert.deepEqual([r.users, r.roles], [undefined, ["ISSM", "ISSO", "SO"]]);
+});

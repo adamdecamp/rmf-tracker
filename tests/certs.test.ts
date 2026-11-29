@@ -84,3 +84,9 @@ test("a certificate's owner gets its reminder instead of the system's leads", ()
   const row = certCsvRow({ ...rows[0], component_name: null, source: "Entered", owner_name: "Pat Lee" }, checkCert(rows[0], today, true));
   assert.equal(row[CERT_CSV_HEAD.indexOf("Owner")], "Pat Lee");
 });
+
+test("a disabled owner's certificate reminders go back to the system's leads", () => {
+  const [r] = certReminders({ id: 3, name: "DMA" }, [c({ not_after: "2026-12-10", owner_id: 7, owner_active: 0 })], today, true);
+  assert.deepEqual([r.users, r.roles], [undefined, ["ISSM", "ISSO", "SO"]]);
+  assert.match(r.title, /^Certificate /);
+});

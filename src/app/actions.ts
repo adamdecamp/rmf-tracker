@@ -4228,16 +4228,25 @@ export async function removeAllRolesAction(fd: FormData) {
     const held = all<{ system_id: number; role: string }>("SELECT DISTINCT system_id, role FROM effective_roles WHERE user_id = ?", uid);
     const direct = all<{ system_id: number; role: string }>("SELECT system_id, role FROM system_roles WHERE user_id = ?", uid);
     const units = all<{ org_unit_id: number; role: string; name: string }>("SELECT r.org_unit_id, r.role, o.name FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id WHERE r.user_id = ?", uid);
-    if (!direct.length && !units.length) throw new Error(`${who.username} holds no roles.`);
+    const ownedCerts = all<{ id: number; system_id: number; name: string }>("SELECT id, system_id, name FROM certificates WHERE owner_id = ?", uid);
+    const ownedFacs = all<{ id: number; system_id: number; name: string }>("SELECT id, system_id, name FROM facilities WHERE owner_id = ?", uid);
+    if (!direct.length && !units.length && !ownedCerts.length && !ownedFacs.length) throw new Error(`${who.username} holds no roles.`);
     tx(() => {
       run("DELETE FROM system_roles WHERE user_id = ?", uid);
       run("DELETE FROM org_roles WHERE user_id = ?", uid);
+      // An owner must hold a role on the system, so ownership goes with the roles; the leads get the reminders again.
+      run("UPDATE certificates SET owner_id = NULL WHERE owner_id = ?", uid);
+      run("UPDATE facilities SET owner_id = NULL WHERE owner_id = ?", uid);
+      for (const c of ownedCerts) audit(a, "Cleared certificate owner", { system: c.system_id, entity: "certificate", id: c.id, details: { name: c.name, reason: "disabled account (PS-4)" } });
+      for (const f of ownedFacs) audit(a, "Cleared facility owner", { system: f.system_id, entity: "facility", id: f.id, details: { name: f.name, reason: "disabled account (PS-4)" } });
       for (const r of direct) audit(a, "Removed role", { system: r.system_id, details: { user_id: uid, role: r.role, reason: "disabled account (PS-4)" } });
       for (const r of units) audit(a, "Removed organization role", { entity: "user", id: who.username, details: { unit: r.name, role: r.role, reason: "disabled account (PS-4)" } });
       for (const h of held) removeAppointment(a, h.system_id, uid, h.role);
     });
-    const parts = [direct.length && `${direct.length} system role${direct.length === 1 ? "" : "s"}`, units.length && `${units.length} unit role${units.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
-    return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.`);
+    const parts = [direct.length && `${direct.length} system role${direct.length === 1 ? "" : "s"}`, units.length && `${units.length} unit role${units.length === 1 ? "" : "s"}`,
+      ownedCerts.length + ownedFacs.length && `ownership of ${ownedCerts.length + ownedFacs.length} certificate(s) and facilit(ies)`].filter(Boolean).join(", ");
+    const poams = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE owner_id = ? AND status IN ('Open','Ongoing')", uid)?.n ?? 0;
+    return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.${poams ? ` ${poams} open POA&M item(s) still name them as owner; reassign those on each system's POA&M.` : ""}`);
   });
 }
 

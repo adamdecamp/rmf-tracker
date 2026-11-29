@@ -44,7 +44,7 @@ export function parseCertFile(buf: Buffer): ParsedCert[] {
 }
 
 export const certificates = (systemId: number) => all<CertRow>(
-  `SELECT c.*, k.name AS component_name, o.display_name AS owner_name FROM certificates c LEFT JOIN components k ON k.id = c.component_id LEFT JOIN users o ON o.id = c.owner_id WHERE c.system_id = ?
+  `SELECT c.*, k.name AS component_name, o.display_name AS owner_name, o.active AS owner_active FROM certificates c LEFT JOIN components k ON k.id = c.component_id LEFT JOIN users o ON o.id = c.owner_id WHERE c.system_id = ?
    ORDER BY c.status = 'Retired', c.not_after IS NULL, c.not_after, c.name COLLATE NOCASE`, systemId);
 
 export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name, NULL AS owner_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);

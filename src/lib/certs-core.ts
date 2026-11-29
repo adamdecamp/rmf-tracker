@@ -13,6 +13,7 @@ export type Cert = {
   not_before: string | null; not_after: string | null; key_alg: string; key_size: number | null; curve: string;
   sans: string; sha256: string; notes: string;
   owner_id?: number | null;
+  owner_active?: number | null;  // 0 when the owner's account is disabled
 };
 export type CertCheck = { state: "OK" | "Expiring" | "Expired" | "Attention" | "Retired"; tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[]; daysLeft: number | null };
 
@@ -72,8 +73,9 @@ export function certReminders(s: { id: number; name: string }, rows: Cert[], tod
     .filter(({ k }) => k.state !== "Retired" && k.daysLeft !== null && k.daysLeft <= EXPIRY_URGENT_DAYS)
     .map(({ c, k }) => {
       // A named owner gets it instead of the system's ISSM, ISSO and SO.
-      const who = c.owner_id ? { users: [c.owner_id], roles: [] as string[] } : {};
-      const pre = c.owner_id ? "Assigned to you: certificate" : "Certificate";
+      const owned = !!c.owner_id && c.owner_active !== 0;
+      const who = owned ? { users: [c.owner_id!], roles: [] as string[] } : {};
+      const pre = owned ? "Assigned to you: certificate" : "Certificate";
       return k.daysLeft! < 0
         ? { ...base, ...who, urgency: "Overdue" as const, due: c.not_after!.slice(0, 10), title: `${pre} ${c.name} expired ${c.not_after!.slice(0, 10)}.` }
         : { ...base, ...who, urgency: "Due soon" as const, due: c.not_after!.slice(0, 10), title: `${pre} ${c.name} expires ${c.not_after!.slice(0, 10)} (${k.daysLeft} day${k.daysLeft === 1 ? "" : "s"}).` };

@@ -41,13 +41,16 @@ export function allPersonnel() {
 /** Disabled accounts with what is left to do for them (PS-4): roles still held and a debriefing owed. Only those with something left. */
 export function disabledPersonnel() {
   const recs = personRecords();
-  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number; units: number }>(
+  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number; units: number; own_poams: number; own_certs: number; own_facilities: number }>(
     `SELECT u.id, u.display_name, u.username, u.disabled_reason, (SELECT COUNT(DISTINCT r.system_id) FROM system_roles r WHERE r.user_id = u.id) AS systems,
-       (SELECT COUNT(DISTINCT o.org_unit_id) FROM org_roles o WHERE o.user_id = u.id) AS units
+       (SELECT COUNT(DISTINCT o.org_unit_id) FROM org_roles o WHERE o.user_id = u.id) AS units,
+       (SELECT COUNT(*) FROM poam_items p WHERE p.owner_id = u.id AND p.status IN ('Open','Ongoing')) AS own_poams,
+       (SELECT COUNT(*) FROM certificates c WHERE c.owner_id = u.id AND c.status = 'In use') AS own_certs,
+       (SELECT COUNT(*) FROM facilities f WHERE f.owner_id = u.id AND f.status <> 'Retired') AS own_facilities
      FROM users u WHERE u.active = 0 ORDER BY u.display_name COLLATE NOCASE`,
   ).map((u) => {
     const rec = recs.get(u.id);
-    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
+    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, owns: { poams: u.own_poams, certs: u.own_certs, facilities: u.own_facilities }, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
   }).filter((u) => u.problems.length);
 }
 

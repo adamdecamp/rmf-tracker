@@ -87,3 +87,9 @@ test("unit roles held by a disabled account are flagged too (PS-4)", () => {
   assert.match(separationProblems({ systems: 0, units: 1, nda_signed_on: null, debriefed_on: null })[0], /on 1 organization unit,/);
   assert.deepEqual(separationProblems({ systems: 0, units: 0, nda_signed_on: null, debriefed_on: null }), []);
 });
+
+test("what a disabled account still owns is left to do (PS-4)", () => {
+  assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 2, certs: 1, facilities: 0 }, nda_signed_on: null, debriefed_on: null }),
+    ["Still owns 2 open POA&M items, 1 certificate; give them a new owner (PS-4)."]);
+  assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0 }, nda_signed_on: null, debriefed_on: null }), []);
+});

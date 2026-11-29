@@ -98,7 +98,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td>
                   <div className="actions">
                     <Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link>
-                    {(p.systems > 0 || p.units > 0) && (
+                    {(p.systems > 0 || p.units > 0 || p.own_certs > 0 || p.own_facilities > 0) && (
                       <form action={removeAllRolesAction}><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
                         <button className="sm danger" aria-label={`Remove every system and unit role from ${p.display_name}`}>Remove all roles</button>
                       </form>
