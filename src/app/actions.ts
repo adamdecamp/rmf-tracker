@@ -34,7 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
@@ -3132,6 +3132,11 @@ export async function integAssetAction(fd: FormData) {
   await handle(fd, (u) => {
     const id = n(fd, "asset_id");
     if (s(fd, "op") === "merge") { integMerge(u, id, n(fd, "into")); return `/integrations/assets/${n(fd, "into")}?ok=Assets+merged.`; }
+    if (s(fd, "op") === "separate") {
+      const idents = fd.getAll("ident").map(String).map((v) => { const i = v.indexOf("|"); return { kind: v.slice(0, i), value: decodeURIComponent(v.slice(i + 1)) }; }).filter((i) => i.kind && i.value);
+      const to = integSeparate(u, id, { obsIds: fd.getAll("obs_id").map(Number).filter((x) => Number.isInteger(x) && x > 0), sources: fd.getAll("source").map(String), idents, into: n(fd, "into") || null, newName: s(fd, "new_name") });
+      return `/integrations/assets/${to}?ok=${encodeURIComponent("Records separated. Later imports that carry the moved identifiers match this asset.")}`;
+    }
     integSetAsset(u, id, { system_id: n(fd, "system_id") || null, owner: n(fd, "owner_id") || null, reviewed: !!fd.get("reviewed") });
     return "Asset saved.";
   });

@@ -34,7 +34,12 @@ Unknown values stay unknown. A missing severity is "unknown", not "info", and a 
 4. NetBIOS name or host name
 5. IP address
 
-An IP-only match is marked low confidence and flagged for review. An IP already used by an asset with a different name becomes a separate asset, because addresses get reassigned. Conflicting strong identifiers are flagged too. Administrators can correct a match on the asset page, or merge two assets. Merging re-keys the assets' observations and findings so later reports don't create duplicates, and keeps every source record.
+An IP-only match is marked low confidence and flagged for review. An IP already used by an asset with a different name becomes a separate asset, because addresses get reassigned. Conflicting strong identifiers are flagged too. Administrators correct matches on the asset page in either direction:
+- **Merge** two assets that are the same machine. Merging re-keys their observations and findings so later reports don't create duplicates, and keeps every source record.
+- **Separate wrongly matched records:** move observations, picked one by one or everything from a source, to a new asset or an existing one in the same environment.
+  - Tick the identifiers that caused the wrong match (for example the reassigned IP) to move them too, so later imports carrying them match the other asset.
+  - A finding whose observations all move goes with them, keeping its owner, exception, notes and POA&M or incident links. A finding split between assets gets a counterpart on the other asset. One left empty is removed unless someone acted on it.
+  - If a source later reports a moved identifier for the first asset again, both assets hold it. An address-only match then picks the asset that reported it most recently, and is flagged for review.
 
 **Related sources count once.**
 - ACAS family: Nessus files, Tenable.sc, Nessus agents, NNM and this app's Scans tab. These produce one observation per asset, plugin, port and protocol, listing every source that reported it.

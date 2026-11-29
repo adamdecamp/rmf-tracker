@@ -7,7 +7,7 @@ import { assertMarking } from "./handling";
 import { exposureOf } from "./inventory-coverage-core";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
-import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
+import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, movedKey, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
 export * from "./integ-core";
 
 /* ---------- connectors and runs ---------- */
@@ -74,7 +74,7 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
     // Assets.
     const refs = new Map<string, number>();
     const lookup = (i: { kind: string; value: string }) => all<{ id: number; hostname: string | null; fqdn: string | null }>(
-      "SELECT DISTINCT a.id, a.hostname, a.fqdn FROM integ_asset_ids x JOIN integ_assets a ON a.id = x.asset_id WHERE x.kind = ? AND x.value = ? AND x.environment = ? AND a.merged_into IS NULL ORDER BY a.id", i.kind, i.value, env)
+      "SELECT DISTINCT a.id, a.hostname, a.fqdn FROM integ_asset_ids x JOIN integ_assets a ON a.id = x.asset_id WHERE x.kind = ? AND x.value = ? AND x.environment = ? AND a.merged_into IS NULL ORDER BY x.last_seen DESC, a.id", i.kind, i.value, env)
       .map((a) => ({ id: a.id, names: [a.fqdn, a.hostname].filter((n): n is string => !!n) }));
     for (const a of b.assets) {
       const ids = identsOf(a, product);
@@ -349,6 +349,81 @@ export function mergeAssets(u: User, from: number, into: number) {
     for (const fid of touched) recompute(fid);
   });
   audit(u, "Merged integration assets", { entity: "integ_asset", id: into, details: { from: a.name, into: b.name } });
+}
+
+/**
+ * Correct a wrong match: move observations (picked one by one, or every one from chosen sources) and the identifiers
+ * that caused the match to another asset, new or existing in the same environment. Moving the identifiers means later
+ * imports match the right asset. Findings keyed by asset are re-filed onto the target; findings left empty are removed
+ * unless someone acted on them. Returns the target asset's id.
+ */
+export function separateAsset(u: User, fromId: number, x: { obsIds: number[]; sources: string[]; idents: { kind: string; value: string }[]; into: number | null; newName: string }) {
+  if (!u.is_admin) throw new Error("Only an administrator can separate assets.");
+  const from = get<{ id: number; name: string; environment: string; system_id: number | null; kind: string; hostname: string | null; fqdn: string | null; ip: string | null; mac: string | null }>(
+    "SELECT id, name, environment, system_id, kind, hostname, fqdn, ip, mac FROM integ_assets WHERE id = ? AND merged_into IS NULL", fromId);
+  if (!from) throw new Error("Asset not found.");
+  const picked = new Set(x.obsIds);
+  const onAsset = all<{ id: number; okey: string; finding_id: number; connector_id: number; product: string }>("SELECT id, okey, finding_id, connector_id, product FROM integ_obs WHERE asset_id = ?", fromId);
+  const moving = onAsset.filter((o) => picked.has(o.id) || x.sources.includes(o.product));
+  // Whether any of a finding's observations stay behind decides if the finding moves whole or is split.
+  const staysBehind = new Set(onAsset.filter((o) => !moving.includes(o)).map((o) => o.finding_id));
+  const idents = x.idents.filter((i) => get("SELECT 1 FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ?", fromId, i.kind, i.value, from.environment));
+  if (!moving.length && !idents.length) throw new Error("Choose the observations or identifiers that belong to another asset.");
+  let target: number;
+  if (x.into) {
+    const t = get<{ environment: string }>("SELECT environment FROM integ_assets WHERE id = ? AND merged_into IS NULL", x.into);
+    if (!t || x.into === fromId) throw new Error("Choose a different asset.");
+    if (t.environment !== from.environment) throw new Error("Assets in different environments can't share data.");
+    target = x.into;
+  } else if (!x.newName.trim()) throw new Error("Name the new asset (for example its host name or address).");
+  else target = 0;
+  const findingsTouched = new Set<number>();
+  tx(() => {
+    if (!target) {
+      const val = (k: string) => idents.find((i) => i.kind === k)?.value ?? null;
+      target = Number(run(`INSERT INTO integ_assets(system_id, environment, kind, name, hostname, fqdn, ip, mac, first_seen, last_seen, review, match_note, seen_by)
+        VALUES (?,?,?,?,?,?,?,?,datetime('now'),datetime('now'),0,?,?)`, from.system_id, from.environment, from.kind, x.newName.trim().slice(0, 200), val("hostname"), val("fqdn"), val("ip"), val("mac"),
+        `Separated from ${from.name} by ${u.username}.`, [...new Set(moving.map((o) => o.connector_id))].join(",") || null).lastInsertRowid);
+    }
+    for (const i of idents) {
+      run("INSERT OR IGNORE INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ?", target, fromId, i.kind, i.value, from.environment);
+      run("DELETE FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ?", fromId, i.kind, i.value, from.environment);
+      // The asset's own columns stop claiming an identifier that was never its own.
+      const col = ({ ip: "ip", hostname: "hostname", fqdn: "fqdn", mac: "mac" } as Record<string, string>)[i.kind];
+      if (col) run(`UPDATE integ_assets SET ${col} = NULL WHERE id = ? AND ${col} = ?`, fromId, i.value);
+    }
+    const okeyTaken = (k: string) => !!get("SELECT 1 FROM integ_obs WHERE okey = ?", k);
+    for (const o of moving) {
+      run("UPDATE integ_obs SET asset_id = ?, okey = ? WHERE id = ?", target, movedKey(o.okey, fromId, target, "obs", okeyTaken, o.id), o.id);
+      const f = get<{ id: number; fkey: string; type: string; title: string; severity: string | null; first_seen: string; last_seen: string | null; corr_why: string; marking: string; identity_id: number | null }>("SELECT * FROM integ_findings WHERE id = ?", o.finding_id)!;
+      const k = rekeyAsset(f.fkey, fromId, target, "finding");
+      const stays = staysBehind.has(f.id);
+      const sysOf = "COALESCE((SELECT system_id FROM integ_assets WHERE id = ?), system_id)";
+      if (k === f.fkey && !stays) { run(`UPDATE integ_findings SET asset_id = ?, system_id = ${sysOf} WHERE id = ?`, target, target, f.id); findingsTouched.add(f.id); continue; }
+      // Every observation moves and the target has no such finding yet: the finding itself moves, keeping its owner,
+      // exception, notes and POA&M or incident links.
+      if (!stays && !get("SELECT 1 FROM integ_findings WHERE fkey = ?", k)) { run(`UPDATE integ_findings SET asset_id = ?, fkey = ?, system_id = ${sysOf} WHERE id = ?`, target, k, target, f.id); findingsTouched.add(f.id); continue; }
+      // Keyed by asset (or shared with observations that stay): file it under a finding on the target asset.
+      const key = k === f.fkey ? `${f.fkey}|moved:${f.id}` : k;
+      let fid = get<{ id: number }>("SELECT id FROM integ_findings WHERE fkey = ?", key)?.id;
+      if (!fid) {
+        const sys = get<{ system_id: number | null }>("SELECT system_id FROM integ_assets WHERE id = ?", target)?.system_id ?? null;
+        fid = Number(run("INSERT INTO integ_findings(type, fkey, title, asset_id, identity_id, system_id, severity, status, first_seen, last_seen, corr_why, marking) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+          f.type, key, f.title, target, f.identity_id, sys, f.severity, "Open", f.first_seen, f.last_seen, `Separated from ${from.name}: ${f.corr_why}`.slice(0, 500), f.marking).lastInsertRowid);
+      }
+      run("UPDATE integ_obs SET finding_id = ? WHERE id = ?", fid, o.id);
+      findingsTouched.add(f.id); findingsTouched.add(fid);
+    }
+    run("UPDATE integ_assets SET review = 0, match_note = ? WHERE id = ?", `Records were separated to another asset by ${u.username}.`, fromId);
+    for (const fid of findingsTouched) {
+      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get("SELECT 1 FROM integ_findings WHERE id = ? AND status IN ('Open', 'Fixed - pending verification') AND owner_id IS NULL AND exception_note IS NULL AND status_note IS NULL", fid)) {
+        run("DELETE FROM integ_findings WHERE id = ?", fid); continue;
+      }
+      recompute(fid);
+    }
+  });
+  audit(u, "Separated records from integration asset", { entity: "integ_asset", id: fromId, details: { from: from.name, to: target, observations: moving.length, identifiers: idents.map((i) => `${i.kind}:${i.value}`) } });
+  return target;
 }
 
 export function setAsset(u: User, id: number, x: { system_id: number | null; owner: number | null; reviewed: boolean }) {

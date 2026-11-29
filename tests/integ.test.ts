@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { identsOf, matchAsset, findingKey, obsKey, rekeyAsset, riskScore, nextStatus, stigBase, isoTime, sevFromTenable, sevFromDefender, sevFromCvss, emptyAsset, emptyObs, type Ident } from "../src/lib/integ-core.ts";
+import { identsOf, matchAsset, findingKey, obsKey, rekeyAsset, movedKey, riskScore, nextStatus, stigBase, isoTime, sevFromTenable, sevFromDefender, sevFromCvss, emptyAsset, emptyObs, type Ident } from "../src/lib/integ-core.ts";
 import { fromXccdf, fromSarif, fromNmap, fromSuricata, fromTenableSc, fromDefenderAlerts, fromDefenderVulns, fromChecklist, sarifProduct } from "../src/lib/integ-parsers-core.ts";
 import { parseCkl } from "../src/lib/stig-core.ts";
 import { makeCkl } from "./stig/fixtures.ts";
@@ -185,4 +185,11 @@ test("a configuration check that never failed is not a finding; once it fails, a
   assert.equal(nextStatus("Open", ["resolved at source", "unknown"], false, true), "Open", "a check not yet reviewed is not cleared");
   assert.equal(nextStatus("Open", ["not detected"], false, true), "Fixed - pending verification", "no longer reported is not the same as passed");
   assert.equal(nextStatus("False positive", ["resolved at source"], false, true), "False positive");
+});
+
+test("moving a record to another asset re-keys it, and keeps it unique when the target already has one", () => {
+  assert.equal(movedKey("acas|4|990004|0|icmp", 4, 9, "obs", () => false, 7), "acas|9|990004|0|icmp");
+  assert.equal(movedKey("acas|4|990004|0|icmp", 4, 9, "obs", (k) => k === "acas|9|990004|0|icmp", 7), "acas|9|990004|0|icmp|moved:7", "both records stay as evidence");
+  assert.equal(movedKey("vuln|4|CVE-2026-1111", 4, 9, "finding", () => false, 3), "vuln|9|CVE-2026-1111");
+  assert.equal(movedKey("alert|suricata|1:2|a|b", 4, 9, "finding", () => true, 3), "alert|suricata|1:2|a|b", "keys without an asset do not change");
 });

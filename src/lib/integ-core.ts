@@ -134,7 +134,7 @@ export function matchAsset(ids: Ident[], lookup: (i: Ident) => { id: number; nam
   const strong = STRENGTH[best.i.kind] >= 4;
   return {
     assetId: id, confidence: conflict || dupes ? "medium" : strong ? "high" : "medium",
-    reason: `Matched on ${best.i.kind} ${best.i.value}${dupes ? ` (${best.assets.length} assets share it; picked the first)` : ""}${conflict ? "; another strong identifier points to a different asset" : ""}.`,
+    reason: `Matched on ${best.i.kind} ${best.i.value}${dupes ? ` (${best.assets.length} assets share it; picked the one that reported it most recently)` : ""}${conflict ? "; another strong identifier points to a different asset" : ""}.`,
     review: conflict || dupes || !strong,
   };
 }
@@ -163,6 +163,15 @@ export function rekeyAsset(key: string, from: number, into: number, kind: "obs" 
   if (i < 0 || p[i] !== String(from)) return key;
   p[i] = String(into);
   return p.join("|");
+}
+
+/**
+ * The key a record gets when it moves to another asset: re-keyed onto the new asset, or, if a record with that key is
+ * already there, kept unique with a suffix (both records stay, as evidence from different reports).
+ */
+export function movedKey(key: string, from: number, to: number, kind: "obs" | "finding", taken: (k: string) => boolean, id: number) {
+  const k = rekeyAsset(key, from, to, kind);
+  return k !== key && !taken(k) ? k : k === key ? key : `${k}|moved:${id}`;
 }
 
 /**
