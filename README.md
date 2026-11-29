@@ -1187,9 +1187,11 @@ On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1
 
 ## Spreadsheet imports
 
-The SCTM, inventory, PPSM, cryptographic inventory and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
+The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintenance, IA product, security directive, account roster and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
 - Title rows above the table are skipped.
 - In a workbook, the first sheet with the expected column headings is used.
+- Excel date cells (stored as serial day numbers) are read as dates; a value that is not a real date is refused rather than stored.
+- The apostrophe the app's CSV exports put before values a spreadsheet would run as formulas (=, +, -, @) is removed on import, so an export re-imports unchanged.
 - Older `.xls` files need to be saved as `.xlsx`.
 
 ## Known limits
