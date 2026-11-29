@@ -1016,6 +1016,17 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- The organization's values for SP 800-53 parameters (policy, or values DoD, CNSSI 1253 or a customer assigns), per
+-- catalog revision, which each system's controls can start from.
+CREATE TABLE IF NOT EXISTS org_params (
+  rev TEXT NOT NULL,                           -- rev5 | rev4
+  param_id TEXT NOT NULL,                      -- the catalog's parameter id: ac-02_odp.01 (Rev 5), ac-2_prm_1 (Rev 4)
+  value TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (rev, param_id)
+);
 -- The organization's own values for the SP 800-171 Rev 3 parameters (policy, or values DoD or a customer sets), which a
 -- system's plan can start from.
 CREATE TABLE IF NOT EXISTS org_odp (
@@ -1401,6 +1412,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("59", 59);
   // v60: organization values for the SP 800-171 Rev 3 parameters (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("60", 60);
+  // v61: organization values for SP 800-53 parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("61", 61);
 }
 
 export function db(): DatabaseSync {

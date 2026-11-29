@@ -26,7 +26,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="head">
-        <div><h1>NIST SP 800-53 catalog</h1><div className="sub">{meta ? `${meta.title} · version ${meta.version} · ${meta.source}` : "Not loaded"}</div></div>
+        <div><h1>NIST SP 800-53 catalog</h1><div className="sub">{meta ? `${meta.title} · version ${meta.version} · ${meta.source}` : "Not loaded"} · <Link href={`/catalog/parameters?rev=${rev}`}>Organization values for the parameters</Link></div></div>
         <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "pri" : ""}`} href={`/catalog?rev=${r.id}`}>{r.name}</Link>)}</div>
       </div>
       <form className="card row" method="get">

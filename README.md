@@ -22,6 +22,12 @@ Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk
 
 Each system picks its revision when it is registered (it can change only while no controls are selected). Both catalogs, with SP 800-53A objectives, ship with the app. Rev. 4 systems get the Rev. 4 Low/Moderate/High baselines. The privacy baseline, CNSSI 1253, Zero Trust and classified overlays are published against Rev. 5, so they are offered only for Rev. 5 systems. The Zero Trust view still works for Rev. 4 systems, matched by control number and labeled approximate.
 
+**Organization values for parameters:** most organization-defined parameter values are set once, by policy or by DoD, CNSSI 1253 or a customer.
+- **Recording them:** administrators record them for each revision under **800-53 catalog → Organization values for the parameters**, family by family, with the source of each.
+  - Values can also be imported from a CSV or Excel file with Parameter and Value columns. The parameter is the catalog id, such as ac-02_odp.01.
+  - The export lists every parameter in that shape.
+- **Using them on a system:** each control page shows the organization value as the placeholder of a blank parameter. On the Controls tab, **Fill blank parameters** copies the values into the system's selected controls. Values already set for the system stay.
+
 ### NIST SP 800-171 and CMMC
 
 A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. **Contracts** records the CMMC status each contract requires and shows whether its linked systems make it eligible, and whether its subcontractors meet the flow-down of 32 CFR 170.23. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.

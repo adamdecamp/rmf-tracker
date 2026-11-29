@@ -24,6 +24,7 @@ import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDa
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
 import { odpFromRows } from "@/lib/ssp171-core";
+import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, cryptoFromRows, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -3638,6 +3639,35 @@ export async function fwSspAction(fd: FormData) {
       fd.getAll("o").map(String).map((id) => ({ id, value: s(fd, `ov:${id}`) })));
     const parts = [n.changed ? `${n.changed} requirement(s)` : "", n.params ? `${n.params} parameter value(s)` : ""].filter(Boolean);
     return parts.length ? `${parts.join(" and ")} saved.` : "No changes to save.";
+  });
+}
+
+/** The organization's values for SP 800-53 parameters (administrators): one family from the form, or a spreadsheet. */
+export async function orgParamAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const rev: Rev = s(fd, "rev") === "rev4" ? "rev4" : "rev5";
+    if (s(fd, "op") === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const known = new Set(catalogParams(rev).flatMap((c) => c.params.map((p) => p.id)));
+      const { values, errors } = paramsFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/param|odp|identifier/i, /value|assignment/i)).rows, known);
+      if (!values.length) throw new Error(errors[0] ?? "No parameter values found.");
+      const n = saveOrgParams(a, rev, values, { clearBlank: false });
+      return `${n} organization value(s) imported${values.length > n ? `, ${values.length - n} unchanged` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.`;
+    }
+    const n = saveOrgParams(a, rev, fd.getAll("p").map(String).map((id) => ({ id, value: String(fd.get(`pv:${id}`) ?? ""), source: s(fd, "source") })), { clearBlank: true });
+    return n ? `${n} organization value(s) saved.` : "No changes to save.";
+  });
+}
+
+/** Fill a system's blank control parameters from the organization's values. */
+export async function fillParamsAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit control parameters");
+    const r = fillSystemParams(u, id, revFor(id));
+    return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
   });
 }
 

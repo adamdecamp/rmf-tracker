@@ -25,6 +25,7 @@ import { OwnerPicker } from "@/components/OwnerPicker";
 
 import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
 import { sanitizationPicture } from "@/lib/sanitize";
+import { orgParams } from "@/lib/params";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -37,6 +38,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const back = `/systems/${sys.id}/controls/${cid}`;
   const ps: Param[] = JSON.parse(c.params);
   const values: Record<string, string> = JSON.parse(row.param_values);
+  const orgVals = orgParams(sys.control_rev);
   const smt: StatementItem | null = JSON.parse(c.statement);
   const objectives: Objective[] = JSON.parse(c.objectives);
   const providers = all<{ id: number; name: string; impl_status: string; assess_status: string }>(
@@ -106,8 +108,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
                 <div style={{ marginTop: 8 }}>{ps.map((p) => (
                   <label key={p.id} className="f">
                     <span><span className="mono">{p.id}</span> — {p.label}</span>
-                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={`Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
-                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={p.guideline ?? p.label} disabled={!edit} />}
+                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : `Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
+                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : p.guideline ?? p.label} disabled={!edit} />}
                     {p.choices && <datalist id={`dl-${p.id}`}>{p.choices.map((x) => <option key={x} value={x} />)}</datalist>}
                   </label>
                 ))}</div>

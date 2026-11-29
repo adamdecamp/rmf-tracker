@@ -2,14 +2,16 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { systemControls, effImpl, effAssess } from "@/lib/systems";
 import { families } from "@/lib/catalog";
-import { IMPL_STATUSES, ASSESS_RESULTS } from "@/lib/rmf";
+import { IMPL_STATUSES, ASSESS_RESULTS, EDITOR_ROLES } from "@/lib/rmf";
 import { toZtId, ztData } from "@/lib/zt";
-import { Chip, Flash, KeyedSelect } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
+import { systemParamFill, orgParams } from "@/lib/params";
+import { fillParamsAction } from "@/app/actions";
 
 export const metadata = { title: "Controls" };
 
 export default async function Controls({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { u, sys } = await loadSystem(params);
+  const { u, sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const zt = ztData().ctrls;
   const fams = families(sys.control_rev);
@@ -37,6 +39,18 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
+      {(() => {
+        const orgSet = orgParams(sys.control_rev).size;
+        if (!orgSet || !can(EDITOR_ROLES)) return null;
+        const f = systemParamFill(sys.id, sys.control_rev);
+        return (
+          <form action={fillParamsAction} className="card row" style={{ alignItems: "center" }}>
+            <Back to={`/systems/${sys.id}/controls`} /><Hidden name="system_id" value={sys.id} />
+            <p className="small" style={{ margin: 0, flex: 1 }}>The organization has values for {orgSet} parameter(s) (<Link href={`/catalog/parameters?rev=${sys.control_rev}`}>see them</Link>). {f.total ? `${f.total} blank parameter(s) in ${f.controls.length} of this system's selected controls can be filled from them; values already set here stay.` : "Every parameter they cover in this system's selected controls already has a value here."}</p>
+            <button className="auto" disabled={!f.total}>Fill {f.total ? `${f.total} ` : ""}blank parameter{f.total === 1 ? "" : "s"}</button>
+          </form>
+        );
+      })()}
       <div className="card tight">
         <h2>{rows.length} controls</h2>
         {rows.length === 0 ? <div className="empty">No controls. <Link href={`/systems/${sys.id}/select`}>Select a baseline</Link> first.</div> : (
