@@ -16,7 +16,7 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning |
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAP, SAR, RAR, contingency plan summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
@@ -439,6 +439,8 @@ An **emergency change** may be implemented before approval, but must be approved
 - The ConMon report flags approved changes that need reauthorization, and emergency changes past their approval deadline, as "act now". Controls awaiting reassessment after a change are flagged "watch".
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
+
+**Printing the analysis:** each change links to a printable **Security Impact Analysis** (also under **Reports & export**, for the latest or a chosen change). It gives the proposed change, the impact and analysis, the controls affected with their titles, any controls queued for reassessment, the reauthorization finding and who decides, the decision, implementation and verification, the record of actions from the audit log, and a signature block for the analyst and the change board chair or AO.
 
 ## Artifacts: versions and reviews
 

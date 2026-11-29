@@ -17,7 +17,7 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
   return (
     <div className="card" id="change">
       <h2>Change #{c.id}: {c.title} <Chip v={c.status} tone={c.status === "Rejected" ? "bad" : c.status === "Verified" ? "ok" : "info"} />{!!c.emergency && <> <Chip v="Emergency" tone="warn" /></>}{!!c.reauth_required && <> <Chip v="Reauthorization" tone="bad" /></>}</h2>
-      <p className="small mut">Requested {fmtDate(c.created_at)} by {c.requester ?? "—"}. {nextStep(c) && <>Next: <b>{nextStep(c)}</b>.</>} <Link href={back.split("?")[0]}>Close</Link></p>
+      <p className="small mut">Requested {fmtDate(c.created_at)} by {c.requester ?? "—"}. {nextStep(c) && <>Next: <b>{nextStep(c)}</b>.</>} <Link href={`/systems/${sysId}/reports/sia?change=${c.id}`}>Print the security impact analysis</Link> · <Link href={back.split("?")[0]}>Close</Link></p>
       {emergencyOverdue(c, today) && <p className="small" style={{ color: "var(--bad)" }}>This emergency change was implemented more than {EMERGENCY_DAYS} days ago and has not been approved.</p>}
       {c.description && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{c.description}</p>}
 

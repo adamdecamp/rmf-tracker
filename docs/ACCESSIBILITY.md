@@ -15,7 +15,7 @@ Section 508 edition, based on VPAT® 2.5 Rev 508 (Information Technology Industr
 
 This is a **self-assessment by the project maintainers**. It has not been independently audited. Agencies should test with their own tools and assistive technology before relying on it.
 
-- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 103 pages, found by following every link from the dashboard as an administrator (one page per kind), covering every page an administrator can reach, including each tab of a system, detail pages and the printable reports, in both light and dark themes. The checks cover:
+- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 104 pages, found by following every link from the dashboard as an administrator (one page per kind), covering every page an administrator can reach, including each tab of a system, detail pages and the printable reports, in both light and dark themes. The checks cover:
   - page language and titles;
   - accessible names for form fields, buttons and links, and link and button purpose;
   - image alternatives and duplicate IDs;
@@ -24,7 +24,7 @@ This is a **self-assessment by the project maintainers**. It has not been indepe
   - text contrast computed against the actual background, including transparency.
 
   After the fixes in this release, both themes report no failures.
-- **200% zoom check** on the same 103 pages, every page an administrator can reach plus detail pages and the printable reports, with every disclosure opened:
+- **200% zoom check** on the same 104 pages, every page an administrator can reach plus detail pages and the printable reports, with every disclosure opened:
   - each page is laid out 640 CSS pixels wide, as a 1280-pixel window is at 200% browser zoom;
   - the check flags any text that is clipped, and any content pushed past the right edge outside a scrolling region.
 
