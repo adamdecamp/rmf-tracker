@@ -502,7 +502,7 @@ A system's **Artifacts** tab keeps plans, diagrams and evidence current, not jus
 - **Manage:** opens an artifact's panel.
   - **Details:** edit the title, category, related control and review date without uploading again.
   - **Record a review:** confirms the artifact is still accurate and moves the date on, by the category's cycle or a chosen number of months.
-  - **Upload a new version:** replaces the file but keeps the old one as history, with its hash and uploader. The new version inherits the old one's links to a control, POA&M item or assessment. The version list shows every file.
+  - **Upload a new version:** replaces the file but keeps the old one as history, with its hash and uploader. The new version inherits the old one's links to a control, POA&M item or assessment. The version list shows every file. Records that link a document as evidence (a facility approval, a maintenance work order, a sanitization certificate, an appointment letter or a directive response) keep pointing at the version they chose. Their forms list it as an older version so saving keeps the link, and a facility whose approval document has a newer version is flagged.
 - **Deleting:** deleting the current version makes the previous one current again, and deleting an older version keeps the chain intact.
 - **Where else it shows:** control and POA&M pages list current versions only.
 - **Overdue artifacts are flagged:**

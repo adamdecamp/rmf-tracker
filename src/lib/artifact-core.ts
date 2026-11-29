@@ -24,6 +24,16 @@ export function reviewDateFor(given: string | null, category: string, today: str
 }
 
 export type State = "Current" | "Review due soon" | "Review overdue" | "No review date" | "Superseded";
+/**
+ * The documents a picker offers: the current ones, plus any already linked that aren't among them (an older version,
+ * or one past the list's limit), so saving the form keeps the link. Older versions are labelled.
+ */
+export function pickerChoices<T extends { id: number; title: string; superseded_at?: string | null }>(current: T[], linked: T[]): { id: number; title: string }[] {
+  const have = new Set(current.map((a) => a.id));
+  const extra = linked.filter((a, i) => !have.has(a.id) && linked.findIndex((b) => b.id === a.id) === i);
+  return [...current, ...extra].map((a) => ({ id: a.id, title: a.superseded_at ? `${a.title} (older version)` : a.title }));
+}
+
 export function stateOf(a: { expires_at: string | null; superseded_at?: string | null }, today: string): State {
   if (a.superseded_at) return "Superseded";
   if (!a.expires_at) return "No review date";

@@ -165,3 +165,8 @@ test("the No owner filter lists facilities in use with no owner or a disabled on
   assert.equal(m({ status: "Planned" }), false);
   assert.equal(facilityFilterOf("unowned"), "unowned");
 });
+
+test("a linked approval document replaced by a newer version is flagged", () => {
+  assert.ok(checkFacility(f({ artifact_id: 7, artifact_superseded: "2026-10-01 10:00:00" }), "Secret", today).warnings.some((x) => x.includes("newer version")));
+  assert.equal(checkFacility(f({ artifact_id: 7, artifact_superseded: null }), "Secret", today).tone, "ok");
+});

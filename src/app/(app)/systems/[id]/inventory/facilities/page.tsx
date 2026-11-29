@@ -7,6 +7,7 @@ import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { all } from "@/lib/db";
 import { visibleSystemIds } from "@/lib/auth";
 import { assignable } from "@/lib/assign";
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Facilities" };
 
 function FacilityForm({ sysId, back, f, today, people, arts }: { sysId: number; back: string; f?: FacilityRow; today: string; people: { id: number; name: string }[]; arts: { id: number; title: string }[] }) {
@@ -45,7 +46,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
   const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
-  const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const arts = artifactChoices(sys.id, [editing?.artifact_id]);
   // Facilities other visible systems list that this one doesn't, for copying.
   const ids = visibleSystemIds(u), mine = new Set(every.map((r) => r.f.name.toLowerCase()));
   const others = all<{ id: number; name: string; system_id: number; system: string; approved_level: string }>(

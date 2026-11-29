@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reviewDateFor, stateOf, summary, nextAfterReview, editProblem, addMonths } from "../src/lib/artifact-core.ts";
+import { reviewDateFor, stateOf, summary, nextAfterReview, editProblem, addMonths, pickerChoices } from "../src/lib/artifact-core.ts";
 
 const today = "2026-11-28";
 
@@ -29,4 +29,12 @@ test("editing", () => {
   assert.match(editProblem({ title: " ", category: "Policy", expires_at: null }, today)!, /title/);
   assert.match(editProblem({ title: "x", category: "Memo", expires_at: null }, today)!, /category/);
   assert.match(editProblem({ title: "x", category: "Policy", expires_at: "2026-01-01" }, today)!, /record a review/);
+});
+
+
+test("pickerChoices keeps a linked older version so saving a form keeps the link", () => {
+  const cur = [{ id: 3, title: "Letter v2", superseded_at: null }, { id: 4, title: "SOP", superseded_at: null }];
+  assert.deepEqual(pickerChoices(cur, []), [{ id: 3, title: "Letter v2" }, { id: 4, title: "SOP" }]);
+  assert.deepEqual(pickerChoices(cur, [{ id: 2, title: "Letter", superseded_at: "2026-01-01" }, { id: 2, title: "Letter", superseded_at: "2026-01-01" }, { id: 3, title: "Letter v2", superseded_at: null }]),
+    [{ id: 3, title: "Letter v2" }, { id: 4, title: "SOP" }, { id: 2, title: "Letter (older version)" }], "once each, current ones not repeated");
 });

@@ -14,6 +14,7 @@ import { systemRequests } from "@/lib/access";
 import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
 import { hasRole } from "@/lib/auth";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Prepare" };
 
 export default async function Prepare({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -31,7 +32,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const ro = !edit;
   const pendingAccess = systemRequests(sys.id);
   const ap = appointmentPicture(sys.id);
-  const letters = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const letters = artifactChoices(sys.id, all<{ artifact_id: number | null }>("SELECT artifact_id FROM role_appointments WHERE system_id = ?", sys.id).map((r) => r.artifact_id));
   const appoint = can(["SO", "ISSM"]);
   const Appt = ({ userId, role, name }: { userId: number; role: string; name: string }) => {
     if (role === "VIEW") return null;

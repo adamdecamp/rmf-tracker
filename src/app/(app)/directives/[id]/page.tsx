@@ -11,6 +11,7 @@ import { directiveAction } from "@/app/actions";
 import { DirectiveForm } from "@/components/DirectiveForm";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +40,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const pre = new Set([...(cand?.affected ?? []), ...(cand?.unknown ?? [])]);
   const respond = Number(sp.respond) || null;
   const editing = respond ? rows.find((r) => r.system_id === respond && canRespond(u, r.system_id)) : undefined;
-  const arts = editing ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", editing.system_id) : [];
+  const arts = editing ? artifactChoices(editing.system_id, [editing.artifact_id]) : [];
   const mine = open ? rows.filter((r) => canRespond(u, r.system_id)) : [];
   const pkgHref = d.pkg_query ? `/packages?${new URLSearchParams({ q: d.pkg_query, versions: d.pkg_versions })}` : null;
   const rep = reportState(d, today);

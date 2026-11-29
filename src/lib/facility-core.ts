@@ -21,6 +21,7 @@ export type Facility = {
   owner_id?: number | null;        // who keeps the approval current
   owner_active?: number | null;    // 0 when the owner's account is disabled
   artifact_id?: number | null;     // the approval letter or accreditation record, from the Artifacts tab
+  artifact_superseded?: string | null; // set when that document has been replaced by a newer version
 };
 export type FacilityCheck = { tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[] };
 
@@ -47,6 +48,7 @@ export function checkFacility(f: Facility, classification: string, today: string
     if (have >= need && !f.approval_ref.trim()) out.warnings.push("Record the accreditation or approval reference.");
     if (have >= need && !f.approved_on) out.warnings.push("Record when the approval was granted.");
     if (have >= need && !f.review_due) out.warnings.push("Record when the approval is due for re-inspection or expires, so the review is flagged in time.");
+    if (have >= need && f.artifact_id && f.artifact_superseded) out.warnings.push("The linked approval document has a newer version on the Artifacts tab; link the current one.");
     if (have >= need && f.artifact_id === null) out.warnings.push("Link the approval letter or accreditation record (upload it on the Artifacts tab).");
   }
   if (have > 0 && f.review_due) {
