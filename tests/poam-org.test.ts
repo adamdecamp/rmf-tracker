@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFilter, applyFilter, summarize, bySystem, csvRow, late, DEFAULT_FILTER, type Item } from "../src/lib/poam-org-core.ts";
+
+const today = "2026-11-28";
+let n = 0;
+const it = (o: Partial<Item> = {}): Item => ({ id: ++n, system_id: 1, system: "Demo Mission Application", acronym: "DMA", control: "AC-2", weakness: "Weakness", severity: "Moderate", status: "Open", source: "Assessment",
+  poc: "ISSO", scheduled_completion: "2027-01-15", created_at: "2026-10-01 00:00:00", completed_at: null, milestones: 1, milestones_done: 0, ...o });
+
+const items = [
+  it({ weakness: "Late high", severity: "High", scheduled_completion: "2026-11-01", created_at: "2025-06-01 00:00:00" }),
+  it({ weakness: "Soon", scheduled_completion: "2026-12-10", source: "ACAS / Nessus", milestones: 0 }),
+  it({ weakness: "Accepted", status: "Risk Accepted", severity: "Low" }),
+  it({ weakness: "Done", status: "Completed", completed_at: "2026-11-20 00:00:00" }),
+  it({ weakness: "Other system", system_id: 2, system: "Enterprise Common Services", acronym: "ECS", severity: "Very High", scheduled_completion: "2027-03-01", poc: "J. Smith" }),
+];
+
+test("reading filters", () => {
+  assert.deepEqual(readFilter({}), DEFAULT_FILTER);
+  const f = readFilter({ status: "all", sev: "High", due: "30", overdue: "1", sort: "age", system: "2", q: " smith ", source: "STIG" });
+  assert.deepEqual([f.status, f.minSeverity, f.dueWithin, f.overdue, f.sort, f.system, f.q, f.source], ["all", "High", 30, true, "age", 2, "smith", "STIG"]);
+  assert.equal(readFilter({ status: "drop table", sev: "Huge", due: "7" }).status, "open");
+  assert.equal(readFilter({ due: "7" }).dueWithin, null);
+});
+
+test("filtering and sorting", () => {
+  const names = (f: Partial<typeof DEFAULT_FILTER>) => applyFilter(items, { ...DEFAULT_FILTER, ...f }, today).map((i) => i.weakness);
+  assert.deepEqual(names({}), ["Late high", "Soon", "Other system"]);
+  assert.deepEqual(names({ minSeverity: "High" }), ["Late high", "Other system"]);
+  assert.deepEqual(names({ overdue: true }), ["Late high"]);
+  assert.deepEqual(names({ dueWithin: 30 }), ["Soon"]);
+  assert.deepEqual(names({ status: "accepted" }), ["Accepted"]);
+  assert.deepEqual(names({ status: "closed" }), ["Done"]);
+  assert.deepEqual(names({ q: "smith" }), ["Other system"]);
+  assert.deepEqual(names({ source: "ACAS / Nessus" }), ["Soon"]);
+  assert.deepEqual(names({ system: 2 }), ["Other system"]);
+  assert.deepEqual(names({ sort: "severity" }), ["Other system", "Late high", "Soon"]);
+  assert.deepEqual(names({ sort: "age" }), ["Late high", "Soon", "Other system"]);
+});
+
+test("summary, aging and roll-up", () => {
+  const s = summarize(items, today);
+  assert.deepEqual([s.open, s.late, s.high, s.accepted, s.dueIn30, s.noMilestones], [3, 1, 2, 1, 1, 1]);
+  assert.equal(s.oldest, 545);
+  assert.equal(s.medianAge, 58);
+  assert.deepEqual(s.aging.map((b) => b.n), [0, 2, 0, 0, 1]);
+  const r = bySystem(items, today);
+  assert.deepEqual(r.map((x) => [x.acronym, x.open, x.late, x.high]), [["DMA", 2, 1, 1], ["ECS", 1, 0, 1]]);
+});
+
+test("CSV rows", () => {
+  const row = csvRow(items[0], today);
+  assert.equal(row[10], "Yes");
+  assert.equal(row[11], 545);
+  assert.ok(late(items[0], today) && !late(items[2], today));
+});

@@ -45,7 +45,7 @@ export function RiskRegister({ systemId, back, canEdit, canAccept, acceptLabel }
           <tbody>{list.map((r) => {
             const acc = acceptanceState(r, today), due = reviewDue(r);
             return (
-              <tr key={r.id} className={r.status === "Closed" ? "dim" : undefined}>
+              <tr key={r.id} id={`risk-${r.id}`} className={r.status === "Closed" ? "dim" : undefined}>
                 <td><b>{r.title}</b> {r.status !== "Open" && <Chip v={r.status} />}<div className="small mut">{[r.threat_type, r.threat].filter(Boolean).join(": ")}{r.owner && ` · owner ${r.owner}`}</div></td>
                 <td><Chip v={r.risk} tone={tone(r.risk)} /><div className="small mut">L {r.likelihood} · I {r.impact}</div></td>
                 <td className="small">{r.response}{r.poam_id && <div><Link href={`/systems/${r.system_id}/poam/${r.poam_id}`}>POA&amp;M #{r.poam_id}</Link></div>}</td>

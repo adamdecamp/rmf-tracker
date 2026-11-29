@@ -31,7 +31,7 @@ const SOURCES: Source[] = [
     hit: (r, t) => ({ title: `#${r.id} ${str(r.weakness)}`, text: snippet(str(r.description), t), href: `/systems/${r.system_id}/poam/${r.id}`, system: sysName(r), meta: `${str(r.status)} · ${str(r.severity)}` }) },
   { key: "risks", label: "Risks", from: "risk_assessments x JOIN systems s ON s.id = x.system_id", columns: ["x.title", "x.threat", "x.vulnerability", "x.notes", "x.response_plan"],
     select: "x.id, x.system_id, x.title, x.threat, x.vulnerability, x.risk, s.name AS sys_name, s.acronym", order: "x.id DESC",
-    hit: (r, t) => ({ title: str(r.title), text: snippet(`${str(r.threat)} ${str(r.vulnerability)}`, t), href: `/systems/${r.system_id}/risks`, system: sysName(r), meta: `Risk ${str(r.risk)}` }) },
+    hit: (r, t) => ({ title: str(r.title), text: snippet(`${str(r.threat)} ${str(r.vulnerability)}`, t), href: `/systems/${r.system_id}/risks#risk-${r.id}`, system: sysName(r), meta: `Risk ${str(r.risk)}` }) },
   { key: "artifacts", label: "Artifacts", from: "artifacts a JOIN systems s ON s.id = a.system_id", columns: ["a.title", "a.filename", "a.category", "a.sha256"],
     select: "a.id, a.system_id, a.title, a.filename, a.category, a.uploaded_at, s.name AS sys_name, s.acronym", order: "a.id DESC",
     hit: (r) => ({ title: str(r.title), text: `${str(r.filename)} · ${str(r.category)}`, href: `/api/artifacts/${r.id}`, system: sysName(r), meta: str(r.uploaded_at).slice(0, 10) }) },

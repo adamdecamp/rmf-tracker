@@ -296,6 +296,15 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Filters:** Portfolio (and its CSV), Continuous monitoring and Approvals can be filtered to one unit and everything below it.
 - **Auditing:** every unit change, role grant and removal, and system move is audited.
 
+## POA&M across systems
+
+**POA&M (all systems)** in the sidebar lists every POA&M item on the live systems the user can see, for the CISO, AO or ISSM looking after many systems.
+- **Headline numbers:** open items, high or very high items, risk-accepted items, items past their scheduled completion and due within 30 days, the median and oldest age of open items, and open items with no milestones.
+- **Aging:** open items grouped by how long they have been open, from 0–30 days to over a year.
+- **By system:** open, late and high items per system, worst first. Selecting a system filters the list to it.
+- **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
+- **CSV export:** the filtered list downloads as CSV with the classification banner. It includes days open and milestone progress.
+
 ## Portfolio report
 
 **Portfolio report** (in the sidebar and on the dashboard) rolls up every system the signed-in user can see. It is meant for AOs, ISSMs and CISOs, and can be printed or downloaded as CSV.
