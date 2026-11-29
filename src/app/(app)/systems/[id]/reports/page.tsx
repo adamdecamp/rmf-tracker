@@ -19,6 +19,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
   const items: [string, string, string][] = [
     ["System Security & Privacy Plan", `${b}/ssp`, "Printable SSP: description, categorization, roles, control implementations and parameters."],
     ["Privacy Threshold Analysis / Privacy Impact Assessment", `${b}/pia`, "Printable PTA and, when PII is handled, PIA: determination, Privacy Act, SORN and PRA answers, requirements and contacts."],
+    ["Security Assessment Plan", `${b}/sap`, "Printable SAP for the latest (or a chosen) assessment: approval history, team and schedule, scope, methodology and the controls in scope (A-2)."],
     ["Security Assessment Report", `${b}/sar`, "Printable SAR for the latest (or a chosen) assessment with findings."],
     ["Risk Assessment Report", `${b}/rar`, "Printable RAR from the risk register (RA-3): threats, vulnerabilities, likelihood, impact, responses, residual risk and acceptances, with the conditions in the current posture."],
     ["Authorization decision document", `${b}/authorization`, "Memorandum for the AO's decision (R-4): decision, termination date, conditions, residual risk, the package review and the risk as it stood on the decision date."],

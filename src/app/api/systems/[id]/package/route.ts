@@ -39,6 +39,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const cssCache = new Map<string, string | null>();
   const docs: [string, string, string][] = [
     ["documents/ssp.html", `/systems/${s.id}/reports/ssp`, "System Security and Privacy Plan"],
+    ["documents/sap.html", `/systems/${s.id}/reports/sap${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Plan (assessment #${aid})` : "Security Assessment Plan (latest assessment)"],
     ["documents/sar.html", `/systems/${s.id}/reports/sar${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Report (assessment #${aid})` : "Security Assessment Report (latest assessment)"],
     ["documents/rar.html", `/systems/${s.id}/reports/rar`, "Risk Assessment Report"],
     ["documents/poam.html", `/systems/${s.id}/reports/poam`, "Plan of Action and Milestones"],
