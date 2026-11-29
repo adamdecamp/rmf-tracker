@@ -6,6 +6,8 @@ import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
 import type { Bundle } from "./frameworks-build-core";
+import { readTable } from "./table-core";
+import { isResultsHeader, parseResults } from "./fw-import-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
 import { summaryLine } from "./cmmc-scope-core";
 import {
@@ -214,6 +216,41 @@ export function saveQuick(u: User, a: FwAssessment, input: { req: string; result
     }
   });
   return { changed, skipped };
+}
+
+/**
+ * Import requirement results and notes from a spreadsheet (this app's results CSV, or any table with Requirement and Result
+ * columns). Check only by default: it reports what would change. Results decided by recorded objectives are left alone.
+ */
+export function importResults(u: User, a: FwAssessment, name: string, data: Buffer, apply: boolean) {
+  const t = mustTarget(a);
+  if (a.status === "Completed") throw new Error("Results can be imported into an assessment in progress.");
+  const { rows } = readTable(name, data, isResultsHeader);
+  const p = parseResults(rows, reqs(t.set));
+  if (!p.rows.length && p.problems.length) throw new Error(p.problems.slice(0, 3).join(" "));
+  const res = fwResults(a.id);
+  const changes: { req: string; result: Result | null; partial: boolean; note: string; resultChange: boolean; noteChange: boolean }[] = [];
+  const skipped: string[] = [];
+  for (const r of p.rows) {
+    const prior = res.get(r.req);
+    const resultChange = r.result !== null && (r.result !== (prior?.result ?? null) || (r.result === "NOT MET" && r.partial !== !!prior?.partial));
+    const noteChange = r.note !== null && r.note !== (prior?.note ?? "");
+    if (!resultChange && !noteChange) continue;
+    if (resultChange && Object.keys(JSON.parse(prior?.objectives ?? "{}")).length) { skipped.push(`${r.req}: its objectives decide the result`); continue; }
+    changes.push({ req: r.req, result: resultChange ? r.result : prior?.result ?? null, partial: resultChange ? r.partial : !!prior?.partial, note: noteChange ? r.note! : prior?.note ?? "", resultChange, noteChange });
+  }
+  const results = changes.filter((c) => c.resultChange).length, notes = changes.filter((c) => c.noteChange).length;
+  if (apply) {
+    tx(() => {
+      for (const c of changes) {
+        const prior = res.get(c.req);
+        saveResult(u, a, c.req, { result: c.resultChange ? c.result ?? "" : prior?.objectives && Object.keys(JSON.parse(prior.objectives)).length ? "" : prior?.result ?? "", partial: c.partial,
+          objectives: c.resultChange ? {} : JSON.parse(prior?.objectives ?? "{}"), note: c.note, artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]") });
+      }
+    });
+    audit(u, "Imported framework assessment results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { file: name, rows: p.rows.length, results, notes, problems: p.problems.length, skipped: skipped.length } });
+  }
+  return { read: p.rows.length, results, notes, problems: p.problems, skipped, changes };
 }
 
 /** Complete the assessment: every requirement needs a result. The outcome and score are kept as they stood then. */

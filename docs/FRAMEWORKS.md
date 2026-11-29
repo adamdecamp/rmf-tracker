@@ -162,6 +162,11 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Confirming:** each carried-forward result is marked until someone confirms it or changes it, and the assessment can't be completed while any remain.
   - **Where to confirm:** the list can save changes and confirm the rest of the results shown in one action. Saving a requirement's own page also confirms it.
 - **Results:** each requirement is MET, NOT MET or N/A. The list takes requirement-level results quickly, which helps when transcribing a findings report.
+- **Importing results:** results and notes can be imported from a .csv, .tsv or .xlsx file.
+  - **Format:** it needs a Requirement column, using either the assessment's identifier or the SP 800-171 number, and a Result column (MET, NOT MET or N/A). Notes and Partially effective columns are optional.
+  - **Round trip:** the assessment's own Results CSV is in this form, so it can be filled in offline and imported back.
+  - **Check first:** the import is a check by default and reports what would change. Unknown or repeated requirements and unreadable results are listed.
+  - **What it won't change:** blank results change nothing, and results decided by recorded objectives are left alone.
 - **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).
 - **Notes and evidence:** a requirement can also take notes and evidence artifacts from the system's artifact store.
 - **Rev 3 source controls:** a Rev 3 requirement's page lists its SP 800-53 Rev 5 source controls as they stand on the system, to draw on as evidence. They do not decide the result. The list shows:
