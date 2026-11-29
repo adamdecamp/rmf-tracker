@@ -267,6 +267,7 @@ The search box at the top of the sidebar searches across every system the user c
 - systems and control implementation statements;
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
+- the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
 - SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
 - comments and organization policies;
@@ -375,6 +376,7 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - unsupported components, stale scans and reassessments due.
   - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
 - **Table:** one row per system with the same measures.
+- **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
 
 ## Change control (CM-3, CM-4)
 
@@ -519,6 +521,47 @@ Each system has a **Supply chain** tab.
   - Reassessment is due every 12, 24 or 36 months for High, Moderate or Low criticality.
   - Inventory vendors not yet in the register are listed.
 - **ConMon:** prohibited-source items are flagged "act now". Critical or high SBOM vulnerabilities with no POA&M item are flagged "watch".
+
+## Cryptographic inventory (SC-13, SP 800-171 3.13.11, post-quantum migration)
+
+Each system has a **Cryptography** tab that lists every place the system uses cryptography.
+- **Each use records:**
+  - where it is used and what for (data in transit or at rest, remote access, signatures, authentication, key management, hashing);
+  - the inventory component it runs on;
+  - the algorithms, key sizes and protocol versions;
+  - the cryptographic module and vendor;
+  - its validation (FIPS 140-3, FIPS 140-2, NSA-approved, not validated or unknown);
+  - the CMVP certificate number, the status the CMVP lists (active, historical or revoked) and the sunset date;
+  - whether it protects the confidentiality of CUI.
+- **Checks:**
+  - **CUI:** a use that protects CUI without FIPS-validated cryptography is an issue (SP 800-171 Rev 2 3.13.11).
+  - **Certificates:**
+    - a revoked certificate is an issue;
+    - a historical one, or one past its sunset date, is a warning: not for new procurements, so record the risk decision to keep it or plan a replacement;
+    - a sunset within 180 days is flagged.
+  - **Legacy algorithms:** these are named with a warning to confirm they are still allowed (SP 800-131A, SP 800-52): MD5, SHA-1, DES and TDEA, RC4, RSA or DH keys under 2048 bits, SSL, and TLS 1.0 or 1.1.
+- **Quantum exposure:** each use is classed as quantum-vulnerable, hybrid, post-quantum or no public-key, read from the algorithm names; a recorded value overrides it.
+  - RSA, Diffie-Hellman and elliptic-curve algorithms are vulnerable.
+  - ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are post-quantum.
+  - TLS, SSH, IPsec and PKI count as classical unless a post-quantum algorithm is named.
+  - A vulnerable use without a migration plan is flagged. A missed migration date is an issue.
+- **SC-13:** the tab and the SC-13 control page show what the inventory suggests.
+  - Satisfied when every use in service is FIPS-validated or NSA-approved, the two kinds the control's discussion names, and no certificate is revoked. Check the value your organization assigns.
+  - **Record as an SC-13 assessment** turns that suggestion into an assessment result.
+  - **Create POA&M items** opens one item per use that needs it, against SC-13, with severity:
+    - High for CUI without FIPS-validated cryptography;
+    - Moderate for a revoked certificate or cryptography that is not validated;
+    - Low for an unknown validation or a missed migration date.
+  - The SC-8, SC-12 and SC-28 control pages list the matching uses.
+- **CMMC and SP 800-171 assessments:** requirement 3.13.11 (SC.L2-3.13.11, 03.13.11) shows each use that protects CUI, with its module, validation and checks.
+- **Exports:** the tab exports the system's inventory as CSV.
+  - The **Portfolio report** exports every visible system's inventory, or only the quantum-vulnerable uses, which is what agencies inventory each year under NSM-10 and OMB M-23-02.
+  - The CSV columns are the inventory's own, not a reporting template.
+- **Reminders:** the digests carry these items:
+  - uses protecting CUI without FIPS-validated cryptography;
+  - revoked certificates;
+  - missed migration dates;
+  - validations that sunset within 90 days.
 
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 

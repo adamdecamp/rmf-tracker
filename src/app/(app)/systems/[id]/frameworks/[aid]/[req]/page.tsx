@@ -10,6 +10,7 @@ import { EDITOR_ROLES } from "@/lib/rmf";
 import { label53 } from "@/components/FwReq";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
+import { cryptoPicture } from "@/lib/crypto";
 export async function generateMetadata({ params }: { params: Promise<{ req: string }> }) {
   return { title: decodeURIComponent((await params).req) };
 }
@@ -42,6 +43,8 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const planRev = v.t.set === "r3" ? "r3" : "r2";
   const planAll = sspEntries(sys.id, planRev);
   const plan = (planRev === "r3" ? [r.id] : r.nist).map((n) => ({ n, e: planAll.get(n) })).filter((x) => x.e?.status || x.e?.statement);
+  const crypto = r.nist.includes("3.13.11") || r.id === "03.13.11" ? cryptoPicture(sys.id) : null;
+  const cuiCrypto = crypto ? crypto.list.filter((c) => c.protects_cui && c.status !== "Retired") : [];
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
   return (
@@ -84,6 +87,22 @@ export default async function FwRequirement({ params, searchParams }: { params: 
             </div>
           ))}
           <Link className="small" href={`/systems/${sys.id}/frameworks/ssp?rev=${planRev}&family=${encodeURIComponent(planRev === "r3" ? r.family : plan[0].n.split(".").slice(0, 2).join("."))}`}>Edit the plan</Link>
+        </div>
+      )}
+      {crypto && (
+        <div className="card">
+          <h2>Cryptography protecting CUI</h2>
+          {cuiCrypto.length ? (
+            <table className="small">
+              <thead><tr><th>Where</th><th>Algorithms</th><th>Module and validation</th><th>Checks</th></tr></thead>
+              <tbody>{cuiCrypto.map((c) => { const k = crypto.check.get(c.id)!; return (
+                <tr key={c.id}><td>{c.name}<div className="mut">{c.use}{c.status === "Planned" ? " · planned" : ""}</div></td><td>{c.algorithms || "Not recorded"}</td>
+                  <td>{c.module || "Module not recorded"} <Chip v={c.validation || "Unknown"} />{c.cmvp_cert && <div className="mono">CMVP {c.cmvp_cert}{c.cert_status ? ` (${c.cert_status})` : ""}</div>}</td>
+                  <td>{[...k.issues, ...k.warnings].join(" ") || "None"}</td></tr>
+              ); })}</tbody>
+            </table>
+          ) : <p className="small mut">No cryptographic use on this system is marked as protecting CUI.</p>}
+          <Link className="small" href={`/systems/${sys.id}/crypto`}>Cryptographic inventory →</Link>
         </div>
       )}
       <form action={fwResultAction} className="card" key={`${r.id}|${res?.updated_at ?? ""}|${a.status}`}>

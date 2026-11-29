@@ -23,6 +23,7 @@ import { Discussion } from "@/components/Discussion";
 import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 import { OwnerPicker } from "@/components/OwnerPicker";
 
+import { cryptoPicture } from "@/lib/crypto";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -53,6 +54,10 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const invRes = ["cm-8", "sa-22"].includes(bareId(cid)) ? inventoryResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const privRes = sys.control_rev === "rev5" && (PRIVACY_CONTROLS as readonly string[]).includes(bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const icPic = bareId(cid) === "ca-3" ? interconnectPicture(sys.id) : undefined;
+  const CRYPTO_USES: Record<string, string[]> = { "sc-13": [], "sc-12": ["Key establishment and management"], "sc-8": ["Data in transit", "Remote access"], "sc-8.1": ["Data in transit", "Remote access"], "sc-28": ["Data at rest"], "sc-28.1": ["Data at rest"] };
+  const cryptoUses = CRYPTO_USES[bareId(cid)];
+  const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
+  const cryptoRows = cryptoPic && cryptoUses.length ? cryptoPic.list.filter((c) => c.status === "In use" && cryptoUses.includes(c.use)) : [];
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
@@ -230,6 +235,17 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Inventory</h2>
               {invRes ? <><p className="small">Inventory and current scans suggest: <Chip v={invRes.result} /></p><p className="small">{invRes.evidence}</p>{invRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{invRes.finding.slice(0, 800)}</p>}</> : <p className="small mut">No components and no scans.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory`}>Inventory →</Link>
+            </div>
+          )}
+
+          {cryptoPic && (
+            <div className="card">
+              <h2>Cryptographic inventory</h2>
+              {!cryptoUses.length
+                ? (cryptoPic.result ? <><p className="small">The inventory suggests: <Chip v={cryptoPic.result.result} /></p><p className="small">{cryptoPic.result.evidence}</p>{cryptoPic.result.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cryptoPic.result.finding.slice(0, 800)}</p>}</> : <p className="small mut">No cryptographic use is in service.</p>)
+                : cryptoRows.length ? cryptoRows.slice(0, 12).map((c) => <div key={c.id} className="small" style={{ marginBottom: 4 }}><b>{c.name}</b>: {c.algorithms || "algorithms not recorded"} <Chip v={c.validation || "Unknown"} />{c.cmvp_cert && <span className="mono"> CMVP {c.cmvp_cert}</span>}</div>)
+                : <p className="small mut">No {cryptoUses.join(" or ").toLowerCase()} cryptography in service is recorded.</p>}
+              <Link className="small" href={`/systems/${sys.id}/crypto`}>Cryptographic inventory →</Link>
             </div>
           )}
 

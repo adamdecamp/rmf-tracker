@@ -8,6 +8,7 @@ import { iavmNotices, effectiveDue } from "./iavm";
 import { ppsmPicture, PPS_CSV_HEAD, ppsCsvRow } from "./ppsm";
 import { components, HW_HEAD, SW_HEAD, hwRow, swRow } from "./inventory";
 import { interconnectPicture, IC_CSV_HEAD, icCsvRow } from "./interconnect";
+import { cryptoPicture, CRYPTO_CSV_HEAD, cryptoCsvRow } from "./crypto";
 import { kevMap, kevMatches } from "./kev";
 
 const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
@@ -43,7 +44,7 @@ function ztCsv(s: System, mode: ZtMode, t: number) {
   ]);
 }
 
-export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
+export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
 
 /** A CSV export by file name, or null when the name is unknown. */
 export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number } = { mode: "standard", t: 80 }): string | null {
@@ -54,6 +55,7 @@ export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number
     case "scans.csv": return scanCsv(s);
     case "ppsm.csv": return ppsmCsv(s);
     case "interconnections.csv": { const p = interconnectPicture(s.id); return csv([IC_CSV_HEAD, ...p.list.map((c) => icCsvRow(c, p.check.get(c.id)!))]); }
+    case "crypto.csv": { const p = cryptoPicture(s.id); return csv([CRYPTO_CSV_HEAD, ...p.list.map((c) => cryptoCsvRow(c, p.check.get(c.id)!))]); }
     case "hardware.csv": return csv([HW_HEAD, ...components(s.id).filter((c) => c.kind === "Hardware").map(hwRow)]);
     case "software.csv": return csv([SW_HEAD, ...components(s.id).filter((c) => c.kind === "Software").map(swRow)]);
     case "zt.csv": return ztCsv(s, zt.mode, zt.t);

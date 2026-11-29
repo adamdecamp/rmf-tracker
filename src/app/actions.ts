@@ -22,6 +22,7 @@ import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
+import { cryptoPicture, cryptoWeakness, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
@@ -1807,6 +1808,108 @@ export async function interconnectToAssessment(fd: FormData) {
     });
     audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Cryptographic inventory ---------- */
+
+const CRYPTO_FIELDS = ["component_id", "name", "use", "protects_cui", "algorithms", "module", "vendor", "validation", "cmvp_cert", "cert_status", "sunset_date", "quantum", "pq_plan", "pq_target", "status", "notes"] as const;
+const CRYPTO_SOURCE = "Cryptographic inventory";
+
+function cryptoFromForm(fd: FormData, id: number): CryptoDraft {
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const name = t("name");
+  if (!name) throw new Error("Say where the cryptography is used, for example Portal TLS.");
+  let comp: number | null = n(fd, "component_id") || null;
+  if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) comp = null;
+  const validation = one("validation", CRYPTO_VALIDATIONS, "Unknown");
+  const fips = validation === "FIPS 140-3" || validation === "FIPS 140-2";
+  return {
+    component_id: comp, name, use: one("use", CRYPTO_USES, "Other"), protects_cui: fd.get("protects_cui") ? 1 : 0, algorithms: t("algorithms", 1000), module: t("module"), vendor: t("vendor", 200),
+    validation, cmvp_cert: fips ? t("cmvp_cert", 100) : "", cert_status: fips ? one("cert_status", CRYPTO_CERT_STATUSES, "") : "", sunset_date: fips ? date("sunset_date", "Validation sunset") : null,
+    quantum: (CRYPTO_QUANTUM as readonly string[]).includes(s(fd, "quantum")) ? s(fd, "quantum") : "", pq_plan: t("pq_plan", 2000), pq_target: date("pq_target", "Planned migration"),
+    status: one("status", CRYPTO_STATUSES, "In use"), notes: t("notes", 4000),
+  };
+}
+
+export async function saveCryptoItem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the cryptographic inventory");
+    const cid = n(fd, "crypto_id");
+    if (cid && !get("SELECT 1 AS x FROM crypto_items WHERE id = ? AND system_id = ?", cid, id)) throw new Error("Cryptographic use not found.");
+    const c = cryptoFromForm(fd, id);
+    if (cid) {
+      run(`UPDATE crypto_items SET ${CRYPTO_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`, ...CRYPTO_FIELDS.map((k) => c[k]), u.id, cid);
+      audit(u, "Updated cryptographic use", { system: id, entity: "crypto", id: cid, details: { name: c.name, validation: c.validation, status: c.status } });
+      return withParam(`/systems/${id}/crypto`, "ok", `${c.name} saved.`);
+    }
+    const nid = Number(run(`INSERT INTO crypto_items(system_id, ${CRYPTO_FIELDS.join(", ")}, updated_by, updated_at) VALUES (?, ${CRYPTO_FIELDS.map(() => "?").join(",")}, ?, datetime('now'))`, id, ...CRYPTO_FIELDS.map((k) => c[k]), u.id).lastInsertRowid);
+    audit(u, "Added cryptographic use", { system: id, entity: "crypto", id: nid, details: { name: c.name, validation: c.validation } });
+    return `${c.name} added.`;
+  });
+}
+
+export async function deleteCryptoItem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete cryptographic uses");
+    const cid = n(fd, "crypto_id");
+    const row = get<{ name: string }>("SELECT name FROM crypto_items WHERE id = ? AND system_id = ?", cid, id);
+    if (!row) throw new Error("Cryptographic use not found.");
+    run("DELETE FROM crypto_items WHERE id = ?", cid);
+    audit(u, "Deleted cryptographic use", { system: id, entity: "crypto", id: cid, details: { name: row.name } });
+    return `${row.name} deleted. Mark a use Retired instead to keep its record.`;
+  });
+}
+
+/** POA&M items (SC-13) for uses in service that call for one (see cryptoWeakness), one open item per use. */
+export async function cryptoPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const { list, check, today } = cryptoPicture(id);
+    const bad = list.map((c) => ({ c, w: cryptoWeakness(c, today) })).filter((x) => x.w);
+    if (!bad.length) throw new Error("No cryptographic use in service needs a POA&M item.");
+    const rev = revFor(id);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const { c, w } of bad) {
+        const k = check.get(c.id)!;
+        const weak = `Cryptography ${c.name}: ${w!.weakness}`.slice(0, 300);
+        const desc = [`Source: ${CRYPTO_SOURCE}`, `Use: ${c.use}${c.module ? `; module ${c.module}` : ""}${c.cmvp_cert ? ` (CMVP ${c.cmvp_cert})` : ""}`, `Validation: ${c.validation || "Unknown"}`, `Algorithms: ${c.algorithms || "not recorded"}`, ...k.issues, ...k.warnings].join("\n");
+        const severity = w!.severity, plan = w!.plan;
+        const days = severity === "High" ? 30 : severity === "Moderate" ? 90 : 180;
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, CRYPTO_SOURCE, `Cryptography ${c.name}:%`);
+        if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
+          id, withRev(rev, "sc-13"), weak, desc, CRYPTO_SOURCE, severity, icAddDays(today, days), plan);
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items for cryptographic uses", { system: id, details: { created: made, updated } });
+    return `${made} POA&M item(s) created, ${updated} refreshed (SC-13).`;
+  });
+}
+
+export async function cryptoToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record cryptographic inventory results as an assessment");
+    const cid = withRev(revFor(id), "sc-13");
+    if (!systemControls(id).some((r) => r.included && r.control_id === cid)) throw new Error("SC-13 is not selected for this system.");
+    const r = cryptoPicture(id).result;
+    if (!r) throw new Error("No cryptographic use is in service.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Cryptographic inventory review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "Cryptographic uses in service recorded in the system's cryptographic inventory.",
+        "Automated review of the cryptographic inventory. SC-13 is Satisfied when every use in service relies on FIPS-validated (FIPS 140-2 or 140-3) or NSA-approved cryptography and no module's CMVP certificate is revoked.",
+        JSON.stringify([cid])).lastInsertRowid);
+      run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, cid, "", r.result, "Examine", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded cryptographic inventory results as assessment", { system: id, entity: "assessment", id: aid });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Cryptographic inventory results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
 

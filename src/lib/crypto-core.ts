@@ -1,0 +1,173 @@
+// Cryptographic inventory: where a system uses cryptography, with which algorithms and modules, whether the modules are
+// validated, and which uses rely on public-key algorithms that a cryptographically relevant quantum computer could break.
+// Pure logic: checks, the SC-13 suggestion, CSV rows and reminders. No database access.
+// Sources: NIST SP 800-53 Rev 5 SC-13 (cryptographic protection); SP 800-171 Rev 2 3.13.11 (FIPS-validated cryptography to
+// protect CUI); FIPS 140-2 and 140-3 and the NIST Cryptographic Module Validation Program (CMVP), whose Historical list is
+// not for new procurements; SP 800-131A (algorithm and key-length transitions); SP 800-52 (TLS 1.2 or later); FIPS 203, 204
+// and 205 (ML-KEM, ML-DSA, SLH-DSA); NSM-10 and OMB M-23-02 (inventories of quantum-vulnerable cryptography).
+import type { Reminder } from "./reminder-core.ts";
+
+export const USES = ["Data in transit", "Data at rest", "Remote access", "Digital signatures", "Authentication", "Key establishment and management", "Hashing and integrity", "Other"] as const;
+export const VALIDATIONS = ["FIPS 140-3", "FIPS 140-2", "NSA-approved", "Not validated", "Unknown"] as const;
+export const CERT_STATUSES = ["", "Active", "Historical", "Revoked"] as const;
+export const STATUSES = ["In use", "Planned", "Retired"] as const;
+export const QUANTUM = ["Quantum-vulnerable", "Hybrid", "Post-quantum", "No public-key"] as const;
+export type Quantum = (typeof QUANTUM)[number];
+/** A validation sunset this close is flagged so a replacement module can be planned. */
+export const SUNSET_SOON_DAYS = 180;
+
+export type CryptoItem = {
+  id: number; component_id: number | null; name: string; use: string; protects_cui: number; algorithms: string; module: string; vendor: string;
+  validation: string; cmvp_cert: string; cert_status: string; sunset_date: string | null; quantum: string; pq_plan: string; pq_target: string | null;
+  status: string; notes: string;
+};
+export type CryptoDraft = Omit<CryptoItem, "id">;
+
+/* ---------------- what the algorithms say ---------------- */
+
+// Post-quantum algorithms (FIPS 203/204/205, draft FIPS 206, and the stateful hash-based signatures of SP 800-208).
+const PQ = /\b(?:ML-?KEM|ML-?DSA|SLH-?DSA|FN-?DSA|Kyber|Dilithium|SPHINCS\+?|Falcon|LMS|HSS|XMSS(?:\^?MT)?)(?:-\w+)*/gi;
+// Named hybrid key exchanges (a classical and a post-quantum key share together).
+const HYBRID = /\b(?:X25519MLKEM768|SecP256r1MLKEM768|SecP384r1MLKEM1024|X25519Kyber768\w*)\b/gi;
+// Public-key algorithms based on factoring or discrete logarithms.
+const CLASSICAL = /\b(?:RSA\w*|DSA|ECDSA|EdDSA|Ed25519|Ed448|ECDHE?|DHE?|FFDHE?\d*|Diffie-?Hellman|X25519|X448|Curve25519|Curve448|ECMQV|ECIES|ECC|ElGamal|P-?(?:192|224|256|384|521)|secp\d+[rk]1|brainpool\w*)\b/i;
+// Protocols that establish keys with public-key cryptography unless told otherwise.
+const PK_PROTOCOL = /\b(?:TLS|SSL|DTLS|SSH|IKEv?\d?|IPsec|S\/MIME|OpenPGP|PGP|X\.509|PKI|CAC|PIV)\b/i;
+
+const LEGACY: [RegExp, string][] = [
+  [/\bMD5\b/i, "MD5"],
+  [/\bSHA-?1\b/i, "SHA-1"],
+  [/\b(?:3DES|TDES|TDEA|Triple[- ]?DES|DES-?EDE\d?)\b/i, "TDEA (3DES)"],
+  [/\bDES\b/i, "DES"],
+  [/\bRC4\b/i, "RC4"],
+  [/\b(?:RSA|DSA|DHE?)[- ]?(?:512|768|1024|1536)\b/i, "keys under 2048 bits"],
+  [/\bSSL\s?v?[23](?:\.0)?\b/i, "SSL"],
+  [/\bTLS\s?v?1\.[01]\b/i, "TLS 1.0 or 1.1"],
+];
+
+/**
+ * How exposed the algorithms are to a quantum computer, read from their names: classical public-key algorithms (RSA, DH,
+ * elliptic curves) are vulnerable; a named post-quantum algorithm alongside one is a hybrid. A protocol that normally
+ * establishes keys with public-key cryptography (TLS, SSH, IPsec) counts as classical unless a post-quantum algorithm is
+ * named. Also lists legacy algorithms and protocol versions NIST has deprecated or disallowed for federal use.
+ */
+export function classify(algorithms: string): { quantum: Quantum; legacy: string[] } {
+  const s = algorithms ?? "";
+  const hybrid = HYBRID.test(s); HYBRID.lastIndex = 0;
+  const rest = s.replace(HYBRID, " ");
+  const pq = PQ.test(rest); PQ.lastIndex = 0;
+  const classical = CLASSICAL.test(rest.replace(PQ, " ")) || (!pq && PK_PROTOCOL.test(rest));
+  const quantum: Quantum = hybrid || (pq && classical) ? "Hybrid" : pq ? "Post-quantum" : classical ? "Quantum-vulnerable" : "No public-key";
+  return { quantum, legacy: LEGACY.filter(([re]) => re.test(s)).map(([, l]) => l) };
+}
+
+/** The exposure recorded for the item, or the one read from its algorithms. */
+export const quantumOf = (c: Pick<CryptoItem, "quantum" | "algorithms">): Quantum => ((QUANTUM as readonly string[]).includes(c.quantum) ? (c.quantum as Quantum) : classify(c.algorithms).quantum);
+
+/* ---------------- checks ---------------- */
+
+const day = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
+const daysUntil = (today: string, d: string) => Math.round((day(d) - day(today)) / 86_400_000);
+export const isValidated = (v: string) => v === "FIPS 140-3" || v === "FIPS 140-2";
+
+export type CryptoCheck = { issues: string[]; warnings: string[]; quantum: Quantum; legacy: string[]; lapsed: boolean };
+
+/** What is wrong (issues) or needs attention (warnings) with one cryptographic use on a given day. Retired uses are not judged. */
+export function checkCrypto(c: CryptoItem, today: string): CryptoCheck {
+  const { legacy } = classify(c.algorithms);
+  const quantum = quantumOf(c);
+  const issues: string[] = [], warnings: string[] = [];
+  if (c.status === "Retired") return { issues, warnings, quantum, legacy, lapsed: false };
+  const validated = isValidated(c.validation);
+  if (c.protects_cui && !validated) issues.push("Protects CUI without FIPS-validated cryptography (SP 800-171 3.13.11).");
+  else if (!c.validation || c.validation === "Unknown") warnings.push("Validation status is not recorded.");
+  if (validated && !c.cmvp_cert.trim()) warnings.push("No CMVP certificate number is recorded for the module.");
+  if (validated && c.cert_status === "Revoked") issues.push(`CMVP certificate ${c.cmvp_cert || "(no number)"} was revoked; the module no longer counts as validated.`);
+  const sunsetPassed = !!c.sunset_date && c.sunset_date < today;
+  const lapsed = validated && (c.cert_status === "Historical" || sunsetPassed);
+  if (lapsed && c.cert_status !== "Revoked")
+    warnings.push(`The module's validation is historical${c.sunset_date ? ` (sunset ${c.sunset_date})` : ""}: not for new procurements, so record the risk decision for continued use or plan a replacement.`);
+  else if (validated && c.sunset_date && !sunsetPassed && daysUntil(today, c.sunset_date) <= SUNSET_SOON_DAYS)
+    warnings.push(`The module's validation sunsets ${c.sunset_date}; plan a replacement or record the decision to keep using it.`);
+  if (legacy.length) warnings.push(`Names ${legacy.join(", ")}; confirm each is still allowed for this use (NIST SP 800-131A, SP 800-52).`);
+  if (quantum === "Quantum-vulnerable") {
+    if (!c.pq_plan.trim()) warnings.push("Relies on quantum-vulnerable public-key cryptography with no migration plan.");
+    else if (c.pq_target && c.pq_target < today) issues.push(`The planned post-quantum migration date (${c.pq_target}) has passed.`);
+  }
+  return { issues, warnings, quantum, legacy, lapsed };
+}
+
+export function cryptoSummary(list: CryptoItem[], today: string) {
+  const live = list.filter((c) => c.status !== "Retired");
+  const checks = live.map((c) => ({ c, k: checkCrypto(c, today) }));
+  return {
+    total: live.length, inUse: live.filter((c) => c.status === "In use").length, planned: live.filter((c) => c.status === "Planned").length,
+    cui: live.filter((c) => c.protects_cui).length,
+    notValidated: live.filter((c) => !isValidated(c.validation) && c.validation !== "NSA-approved").length,
+    cuiNotValidated: live.filter((c) => c.protects_cui && !isValidated(c.validation)).length,
+    lapsing: checks.filter(({ c, k }) => k.lapsed || c.cert_status === "Revoked" || (!!c.sunset_date && c.sunset_date >= today && daysUntil(today, c.sunset_date) <= SUNSET_SOON_DAYS)).length,
+    vulnerable: checks.filter(({ k }) => k.quantum === "Quantum-vulnerable").length,
+    planned_pq: checks.filter(({ c, k }) => k.quantum === "Quantum-vulnerable" && c.pq_plan.trim()).length,
+    issues: checks.filter(({ k }) => k.issues.length).length,
+  };
+}
+
+export type CryptoResult = { control: "sc-13"; result: "Satisfied" | "Other Than Satisfied"; evidence: string; finding: string; severity: "Low" | "Moderate" | "High" | null };
+
+/**
+ * SC-13 from the inventory. DoD assigns SC-13 FIPS-validated or NSA-approved cryptography, so every use in service must be
+ * one or the other, with no revoked certificate. Planned uses are listed but not judged; null when nothing is in use.
+ */
+export function cryptoControlResult(list: CryptoItem[], today: string): CryptoResult | null {
+  const used = list.filter((c) => c.status === "In use");
+  if (!used.length) return null;
+  const bad = used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked"));
+  const by = (v: string) => used.filter((c) => c.validation === v).length;
+  const hist = used.filter((c) => checkCrypto(c, today).lapsed).length;
+  const vuln = used.filter((c) => quantumOf(c) === "Quantum-vulnerable");
+  return {
+    control: "sc-13",
+    result: bad.length ? "Other Than Satisfied" : "Satisfied",
+    evidence: `${used.length} cryptographic use(s) in service: ${by("FIPS 140-3")} FIPS 140-3, ${by("FIPS 140-2")} FIPS 140-2${hist ? ` (${hist} historical)` : ""}, ${by("NSA-approved")} NSA-approved, ${used.length - by("FIPS 140-3") - by("FIPS 140-2") - by("NSA-approved")} other. ${vuln.length} rely on quantum-vulnerable public-key algorithms (${vuln.filter((c) => c.pq_plan.trim()).length} with a migration plan).`,
+    finding: bad.map((c) => `${c.name}: ${c.validation === "Not validated" || c.validation === "Unknown" || !c.validation ? `${c.validation || "validation not recorded"}${c.module ? ` (${c.module})` : ""}` : `CMVP certificate ${c.cmvp_cert || "(no number)"} revoked`}${c.protects_cui ? "; protects CUI" : ""}.`).join("\n"),
+    severity: bad.length ? (bad.some((c) => c.protects_cui) ? "High" : "Moderate") : null,
+  };
+}
+
+/**
+ * The POA&M weakness a use in service calls for, the most severe one first, or null: CUI without FIPS-validated
+ * cryptography, a revoked certificate, cryptography that is neither FIPS-validated nor NSA-approved (what fails the SC-13
+ * suggestion), or a missed post-quantum migration date.
+ */
+export function cryptoWeakness(c: CryptoItem, today: string): { weakness: string; severity: "High" | "Moderate" | "Low"; plan: string } | null {
+  if (c.status !== "In use") return null;
+  const validated = isValidated(c.validation);
+  if (c.protects_cui && !validated) return { weakness: "CUI not protected by FIPS-validated cryptography", severity: "High", plan: "Use FIPS-validated cryptography (a module with an active CMVP certificate, operated in its approved mode) and record the certificate." };
+  if (validated && c.cert_status === "Revoked") return { weakness: "CMVP certificate revoked", severity: "Moderate", plan: "Move to a module with an active CMVP certificate, or document the risk decision for continued use." };
+  if (c.validation === "Not validated") return { weakness: "not FIPS-validated or NSA-approved", severity: "Moderate", plan: "Use FIPS-validated or NSA-approved cryptography, or record why this use falls outside the SC-13 assignment." };
+  if (!validated && c.validation !== "NSA-approved") return { weakness: "validation not established", severity: "Low", plan: "Identify the cryptographic module and record its CMVP certificate or NSA approval." };
+  if (c.pq_target && c.pq_target < today && quantumOf(c) === "Quantum-vulnerable") return { weakness: "post-quantum migration overdue", severity: "Low", plan: c.pq_plan.trim() || "Complete the planned move to post-quantum or hybrid algorithms, or set a new date with the reason." };
+  return null;
+}
+
+/* ---------------- export and reminders ---------------- */
+
+export const CRYPTO_CSV_HEAD = ["Name", "Use", "Status", "Protects CUI", "Component", "Algorithms", "Quantum Exposure", "Legacy Algorithms", "Module", "Vendor", "Validation", "CMVP Certificate", "Certificate Status", "Validation Sunset", "Migration Plan", "Planned Migration", "Issues", "Warnings", "Notes"];
+export function cryptoCsvRow(c: CryptoItem & { component_name?: string | null }, k: CryptoCheck): string[] {
+  return [c.name, c.use, c.status, c.protects_cui ? "Yes" : "No", c.component_name ?? "", c.algorithms, k.quantum, k.legacy.join("; "), c.module, c.vendor, c.validation, c.cmvp_cert, c.cert_status,
+    c.sunset_date ?? "", c.pq_plan, c.pq_target ?? "", k.issues.join(" "), k.warnings.join(" "), c.notes];
+}
+
+/** Digest items: uses protecting CUI without validated cryptography, revoked certificates, passed migration dates, and validations about to sunset. */
+export function cryptoReminders(s: { id: number; name: string }, list: CryptoItem[], today: string): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Cryptography" as const, path: `/systems/${s.id}/crypto`, roles: ["ISSM", "ISSO", "SO"] };
+  const out: Reminder[] = [];
+  for (const c of list.filter((x) => x.status === "In use")) {
+    if (c.protects_cui && !isValidated(c.validation)) out.push({ ...base, urgency: "Overdue", due: null, title: `${c.name} protects CUI without FIPS-validated cryptography (3.13.11).` });
+    if (isValidated(c.validation) && c.cert_status === "Revoked") out.push({ ...base, urgency: "Overdue", due: null, title: `${c.name}: CMVP certificate ${c.cmvp_cert || "(no number)"} was revoked; replace the module.` });
+    if (c.pq_target && c.pq_target < today && quantumOf(c) === "Quantum-vulnerable") out.push({ ...base, urgency: "Overdue", due: c.pq_target, title: `${c.name}: the post-quantum migration planned for ${c.pq_target} has not happened.` });
+    if (isValidated(c.validation) && c.cert_status !== "Historical" && c.cert_status !== "Revoked" && c.sunset_date && c.sunset_date >= today && daysUntil(today, c.sunset_date) <= 90)
+      out.push({ ...base, urgency: "Due soon", due: c.sunset_date, title: `${c.name}: the module's FIPS validation sunsets ${c.sunset_date}.` });
+  }
+  return out;
+}

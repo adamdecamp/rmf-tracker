@@ -1025,6 +1025,32 @@ CREATE TABLE IF NOT EXISTS fw_ssp_odp (
   updated_at TEXT,
   PRIMARY KEY (system_id, odp_id)
 );
+-- Cryptographic inventory: where the system uses cryptography, the algorithms and module, the module's CMVP validation,
+-- and the plan to replace quantum-vulnerable public-key algorithms (SC-13, SP 800-171 3.13.11, OMB M-23-02).
+CREATE TABLE IF NOT EXISTS crypto_items (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER,                        -- the inventory component that performs it, if any
+  name TEXT NOT NULL,                          -- where it is used: "Portal TLS", "Database encryption"
+  use TEXT NOT NULL DEFAULT '',                -- Data in transit | Data at rest | Remote access | Digital signatures | ...
+  protects_cui INTEGER NOT NULL DEFAULT 0,     -- protects the confidentiality of CUI (3.13.11)
+  algorithms TEXT NOT NULL DEFAULT '',         -- algorithms, key sizes and protocol versions
+  module TEXT NOT NULL DEFAULT '',             -- the cryptographic module and version
+  vendor TEXT NOT NULL DEFAULT '',
+  validation TEXT NOT NULL DEFAULT '',         -- FIPS 140-3 | FIPS 140-2 | NSA-approved | Not validated | Unknown
+  cmvp_cert TEXT NOT NULL DEFAULT '',
+  cert_status TEXT NOT NULL DEFAULT '',        -- Active | Historical | Revoked ('' = not recorded)
+  sunset_date TEXT,
+  quantum TEXT NOT NULL DEFAULT '',            -- recorded exposure; '' = read from the algorithms
+  pq_plan TEXT NOT NULL DEFAULT '',            -- how quantum-vulnerable algorithms will be replaced
+  pq_target TEXT,
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Planned | Retired
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS crypto_items_system ON crypto_items(system_id);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1296,6 +1322,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("54", 54);
   // v55: values for the SP 800-171 Rev 3 organization-defined parameters (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("55", 55);
+  // v56: the cryptographic inventory (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("56", 56);
 }
 
 export function db(): DatabaseSync {
