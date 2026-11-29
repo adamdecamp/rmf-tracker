@@ -413,6 +413,8 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 - **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
 - **CSV export:** the filtered list downloads as CSV with the classification banner. It includes days open and milestone progress.
 
+**POA&M items for controls no longer selected:** an open item whose control was tailored out of the system's selection is marked "Not selected" on the POA&M tab and counted in the system's next actions, so it is closed or tied to a selected control.
+
 ## Portfolio report
 
 **Portfolio report** (in the sidebar and on the dashboard) rolls up every system the signed-in user can see. It is meant for AOs, ISSMs and CISOs, and can be printed or downloaded as CSV.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName } from "@/lib/systems";
 import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
-import { all } from "@/lib/db";
+import { all, get } from "@/lib/db";
 import { ztReadiness } from "@/lib/zt";
 import { raptorEvidence } from "@/lib/raptor";
 import { stigSummary } from "@/lib/stig";
@@ -93,6 +93,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (pps.mismatched) next.push([`${base}/ppsm`, `${pps.mismatched} PPSM registry entr${pps.mismatched === 1 ? "y disagrees" : "ies disagree"} with the registration profile's networks or classification.`]);
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
+  { const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", sys.id)?.n ?? 0;
+    if (n) next.push([`${base}/poam`, `${n} open POA&M item${n === 1 ? " is" : "s are"} for ${n === 1 ? "a control" : "controls"} no longer selected for the system: close ${n === 1 ? "it" : "them"} or tie ${n === 1 ? "it" : "them"} to a selected control.`]); }
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
   { const cs = conditionSummary(conditionsFor(sys.id), new Date().toISOString().slice(0, 10)); if (cs.overdue) next.push([`${base}/authorize#conditions`, `${cs.overdue} condition(s) of the authorization past due.`]); else if (cs.soon) next.push([`${base}/authorize#conditions`, `${cs.soon} condition(s) of the authorization due within 14 days.`]); }
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
