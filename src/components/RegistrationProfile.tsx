@@ -1,12 +1,13 @@
-import { registrationPicture, CLASSIFICATIONS, NETWORKS, CRITICALITY, CLOUD_MODELS, CLOUD_LEVELS } from "@/lib/registration";
+import { registrationPicture, CLASSIFICATIONS, NETWORKS, CRITICALITY, CLOUD_MODELS, CLOUD_LEVELS, CONNECTION_APPROVALS } from "@/lib/registration";
 import { saveRegistrationAction } from "@/app/actions";
 import { Back, Chip, Hidden, Select, fmtDate } from "@/components/ui";
 
 const CSSP_TONE: Record<string, string> = { Current: "ok", Expiring: "warn", Expired: "bad", "No dates": "warn", None: "" };
+const CONN_TONE: Record<string, string> = { Current: "ok", Expiring: "warn", Expired: "bad", "No dates": "warn", None: "warn", Pending: "warn", "Not required": "", "Not needed": "" };
 
 /** Registration profile (P-18): the attributes eMASS and agency FISMA inventories record, with consistency checks. */
 export function RegistrationProfile({ systemId, back, edit }: { systemId: number; back: string; edit: boolean }) {
-  const { reg: r, cssp, checks } = registrationPicture(systemId);
+  const { reg: r, cssp, conn, checks } = registrationPicture(systemId);
   const ro = !edit;
   return (
     <form action={saveRegistrationAction} className="card" id="registration">
@@ -54,6 +55,12 @@ export function RegistrationProfile({ systemId, back, edit }: { systemId: number
           <label className="f">Agreement signed<input type="date" name="cssp_signed" defaultValue={r.cssp_signed ?? ""} /></label>
           <label className="f">Agreement expires<input type="date" name="cssp_expires" defaultValue={r.cssp_expires ?? ""} /></label>
           <div className="f"><span>CSSP status</span><div style={{ paddingTop: 6 }}><Chip v={cssp.status === "None" ? "Not aligned" : cssp.status} tone={CSSP_TONE[cssp.status]} /></div></div>
+        </div>
+        <div className="row">
+          <label className="f">DISN connection approval<Select name="connection_approval" value={r.connection_approval} options={CONNECTION_APPROVALS} /></label>
+          <label className="f">SNAP or SGS number<input name="connection_ref" defaultValue={r.connection_ref} placeholder="Connection registration" /></label>
+          <label className="f">Approval expires<input type="date" name="connection_expires" defaultValue={r.connection_expires ?? ""} /></label>
+          <div className="f"><span>Connection status</span><div style={{ paddingTop: 6 }}><Chip v={conn.status === "None" ? "Not recorded" : conn.status} tone={CONN_TONE[conn.status]} /></div></div>
         </div>
       </fieldset>
       {edit && <button className="pri">Save registration profile</button>}

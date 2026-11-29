@@ -285,6 +285,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   hva INTEGER NOT NULL DEFAULT 0, hva_id TEXT NOT NULL DEFAULT '',
   cloud_model TEXT NOT NULL DEFAULT '', cloud_level TEXT NOT NULL DEFAULT '', cloud_provider TEXT NOT NULL DEFAULT '',
   cssp_provider TEXT NOT NULL DEFAULT '', cssp_signed TEXT, cssp_expires TEXT,
+  connection_approval TEXT NOT NULL DEFAULT '', connection_ref TEXT NOT NULL DEFAULT '', connection_expires TEXT, -- DISN ATC or IATC, SNAP or SGS number
   dod_component TEXT NOT NULL DEFAULT '', ditpr_id TEXT NOT NULL DEFAULT '', inventory_id TEXT NOT NULL DEFAULT '',
   updated_at TEXT, updated_by INTEGER
 );
@@ -1506,6 +1507,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("66", 66);
   // v67: the maintenance log (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("67", 67);
+  // v68: the DISN connection approval in the registration profile
+  add("registrations", { connection_approval: "TEXT NOT NULL DEFAULT ''", connection_ref: "TEXT NOT NULL DEFAULT ''", connection_expires: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("68", 68);
 }
 
 export function db(): DatabaseSync {

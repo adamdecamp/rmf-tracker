@@ -62,6 +62,16 @@ export function csspReminder(x: { system_id: number; system: string; provider: s
   };
 }
 
+/** A DISN connection approval (ATC or IATC) that has expired or expires within 90 days, to the ISSM and system owner. */
+export function connectionReminder(x: { system_id: number; system: string; approval: string; status: string; expires: string | null }): Reminder | null {
+  if (x.status !== "Expired" && x.status !== "Expiring") return null;
+  return {
+    system_id: x.system_id, system: x.system, kind: "Authorization", path: `/systems/${x.system_id}/prepare#registration`, roles: ["ISSM", "SO"],
+    urgency: x.status === "Expired" ? "Overdue" : "Due soon", due: x.expires,
+    title: `DISN connection approval (${x.approval}) ${x.status === "Expired" ? "expired" : "expires"} ${x.expires}.`,
+  };
+}
+
 /** Organization policy documents whose periodic review is overdue or due within 60 days; they go to administrators (system 0). */
 export const ORG = { system_id: 0, system: "Organization" } as const;
 export function policyReminders(docs: { id: number; family: string; title: string; state: string; next: string | null }[]): Reminder[] {

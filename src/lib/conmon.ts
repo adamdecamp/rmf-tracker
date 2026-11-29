@@ -43,7 +43,7 @@ export const ACK_ROLES = ["AO", "AODR"] as const;
 /** The system's security posture now (CA-7). */
 export function posture(systemId: number): Posture {
   const s = get<{ ato_status: string; ato_expiration: string | null }>("SELECT ato_status, ato_expiration FROM systems WHERE id = ?", systemId)!;
-  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId), evp = evidencePicture(systemId), cs = registrationPicture(systemId).cssp, sch = schedulePicture(systemId);
+  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId), evp = evidencePicture(systemId), rgp = registrationPicture(systemId), cs = rgp.cssp, cn = rgp.conn, sch = schedulePicture(systemId);
   const over180 = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing') AND julianday('now') - julianday(created_at) > 180", systemId)!.n;
   return {
     atoStatus: s.ato_status, atoDays: daysUntil(s.ato_expiration),
@@ -52,7 +52,8 @@ export function posture(systemId: number): Posture {
     cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
-    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, artifactsOverdue: artifactPicture(systemId).overdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
+    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0,
+    connectionExpired: cn.status === "Expired" ? 1 : 0, connectionExpiring: cn.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, artifactsOverdue: artifactPicture(systemId).overdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
     ...toolPosture(systemId),
     ...(() => { const c = cryptoPosture(cryptoItems(systemId), new Date().toISOString().slice(0, 10)); return { cryptoCui: c.cui, cryptoRevoked: c.revoked, cryptoLapsed: c.lapsed, cryptoPqOverdue: c.pqOverdue }; })(),
     ...(() => { const before = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10); return { sbomStale: sboms(systemId).filter((d) => (d.created || d.imported_at).slice(0, 10) < before).length }; })(),

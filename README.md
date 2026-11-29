@@ -257,7 +257,8 @@ The **Prepare** step has a registration profile with the inventory attributes th
 - national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
 - mission criticality, DoD Component or agency, DITPR ID and agency inventory ID;
 - cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
-- the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01).
+- the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01);
+- the DISN connection approval from DISA for a system on NIPRNet or SIPRNet: an authorization to connect (ATC), an interim one (IATC), pending or not required, with the SNAP or SGS number and the expiry date.
 
 The SO, ISSM or ISSO edits it, and each save is audited with only the fields that changed.
 
@@ -268,6 +269,7 @@ The profile is checked against itself and against the categorization and baselin
 - CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
 - a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
 - an expired CSSP agreement;
+- an expired ATC or IATC;
 - confidentiality categorized Low on a system marked CUI or required to meet SP 800-171 or CMMC Level 2 or 3; CUI is protected at no less than Moderate (32 CFR 2002.14(c)(2)).
 
 **Checks** (amber) include:
@@ -275,6 +277,8 @@ The profile is checked against itself and against the categorization and baselin
 - High confidentiality at IL2 or IL4;
 - a cloud model with no impact level;
 - a CSSP agreement expiring within 90 days or without dates;
+- a system on NIPRNet or SIPRNet with no connection approval recorded, one pending, or one marked not required;
+- an ATC or IATC expiring within 90 days, without an expiry date, recorded for a system on neither NIPRNet nor SIPRNet, or running past the system's authorization;
 - an HVA without an identifier;
 - a Mission Critical system with Low availability;
 - a registered system with an incomplete profile.
@@ -283,10 +287,10 @@ CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact
 
 **Where it appears:**
 - the system overview's next actions;
-- the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and ten new CSV columns;
+- the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and CSV columns for each attribute, including the CSSP and the DISN connection approval;
 - the SSP's system identification table;
-- the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch";
-- reminder emails to the system's ISSM and system owner while the CSSP agreement is expired or expiring within 90 days.
+- the ConMon report, which flags an expired CSSP agreement or connection approval as "act now" and one expiring within 90 days as "watch";
+- reminder emails to the system's ISSM and system owner while the CSSP agreement, or the ATC or IATC, is expired or expiring within 90 days.
 
 ## Search
 

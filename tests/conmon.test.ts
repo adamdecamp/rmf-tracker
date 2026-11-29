@@ -75,3 +75,9 @@ test("SBOMs over 180 days old are a concern to watch (SR-4)", () => {
   assert.deepEqual(concerns({ ...base, sbomStale: 0 }), []);
   assert.deepEqual(concerns({ ...base, sbomStale: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 SBOMs more than 180 days old (SR-4)"]);
 });
+
+test("an expired or expiring DISN connection approval is a concern", () => {
+  assert.deepEqual(concerns({ ...base, connectionExpired: 0, connectionExpiring: 0 }), []);
+  assert.deepEqual(concerns({ ...base, connectionExpired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | DISN connection approval (ATC or IATC) expired"]);
+  assert.deepEqual(concerns({ ...base, connectionExpiring: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | DISN connection approval (ATC or IATC) expires within 90 days"]);
+});

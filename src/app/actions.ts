@@ -3053,6 +3053,7 @@ export async function saveRegistrationAction(fd: FormData) {
       mission_criticality: s(fd, "mission_criticality"), hva: !!fd.get("hva"), hva_id: s(fd, "hva_id"),
       cloud_model: s(fd, "cloud_model"), cloud_level: s(fd, "cloud_level"), cloud_provider: s(fd, "cloud_provider"),
       cssp_provider: s(fd, "cssp_provider"), cssp_signed: date("cssp_signed", "CSSP agreement signed"), cssp_expires: date("cssp_expires", "CSSP agreement expires"),
+      connection_approval: s(fd, "connection_approval"), connection_ref: s(fd, "connection_ref"), connection_expires: date("connection_expires", "Connection approval expires"),
       dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
     });
     return k ? "Registration profile saved." : "No changes.";

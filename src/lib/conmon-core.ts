@@ -14,6 +14,7 @@ export type Posture = {
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
   evidenceOverdue?: number;
   csspExpired?: number; csspExpiring?: number;
+  connectionExpired?: number; connectionExpiring?: number; // DISN ATC or IATC
   milestonesLate?: number;
   kevOpen?: number; kevOverdue?: number;
   artifactsOverdue?: number;
@@ -110,6 +111,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
   if (p.csspExpired) red("CSSP agreement expired (DoDI 8530.01)");
   if (p.csspExpiring) amber("CSSP agreement expires within 90 days");
+  if (p.connectionExpired) red("DISN connection approval (ATC or IATC) expired");
+  if (p.connectionExpiring) amber("DISN connection approval (ATC or IATC) expires within 90 days");
   if (p.milestonesLate) amber(`${p.milestonesLate} RMF schedule milestone${p.milestonesLate === 1 ? "" : "s"} late`);
   if (p.artifactsOverdue) amber(`${p.artifactsOverdue} artifact${p.artifactsOverdue === 1 ? "" : "s"} past review date`);
   if (p.evidenceOverdue) amber(`${p.evidenceOverdue} evidence request${p.evidenceOverdue === 1 ? "" : "s"} overdue`);
@@ -136,7 +139,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "risksHigh", label: "Open High / Very High risks" }, { key: "riskAcceptancesExpired", label: "Risk acceptances expired" }, { key: "riskReviewsOverdue", label: "Risk reviews overdue" },
   { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
   { key: "evidenceOverdue", label: "Evidence requests overdue" },
-  { key: "csspExpired", label: "CSSP agreement expired" },
+  { key: "csspExpired", label: "CSSP agreement expired" }, { key: "connectionExpired", label: "DISN connection approval expired" },
   { key: "milestonesLate", label: "Schedule milestones late" },
   { key: "kevOverdue", label: "CISA KEV past due" },
   { key: "artifactsOverdue", label: "Artifacts past review date" },

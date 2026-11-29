@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checks, csspStatus, inputProblem, isDod, EMPTY, type Registration } from "../src/lib/registration-core.ts";
+import { checks, csspStatus, connectionStatus, inputProblem, isDod, EMPTY, type Registration } from "../src/lib/registration-core.ts";
+import { connectionReminder } from "../src/lib/reminder-core.ts";
 
 const today = "2026-11-28";
 const r = (o: Partial<Registration> = {}): Registration => ({ ...EMPTY, ...o });
@@ -14,7 +15,7 @@ test("classification and networks", () => {
   assert.doesNotMatch(t, /SIPRNet carries/);
   assert.match(texts(checks(r({ classification: "CUI", networks: ["SIPRNet"] }), sys(), today)), /SIPRNet carries Secret data, but the system is marked CUI/);
   assert.match(texts(checks(r({ classification: "Secret", nss: true, networks: ["JWICS"] }), sys({ baseline: "cnssi-moderate" }), today)), /JWICS carries Top Secret/);
-  assert.equal(checks(r({ classification: "Secret", nss: true, networks: ["SIPRNet"], cssp_provider: "DISA", cssp_expires: "2027-06-01", mission_criticality: "Mission Support" }), sys({ baseline: "cnssi-moderate" }), today).length, 0);
+  assert.equal(checks(r({ classification: "Secret", nss: true, networks: ["SIPRNet"], cssp_provider: "DISA", cssp_expires: "2027-06-01", connection_approval: "ATC", connection_expires: "2027-06-01", mission_criticality: "Mission Support" }), sys({ baseline: "cnssi-moderate" }), today).length, 0);
   assert.match(texts(checks(r({ networks: ["Standalone", "Internet (public-facing)"] }), sys(), today)), /standalone/);
 });
 
@@ -59,4 +60,34 @@ test("CUI needs at least Moderate confidentiality (32 CFR 2002.14(c)(2))", () =>
   assert.match(texts(checks(r({ classification: "Unclassified" }), sys({ conf: "Low", cui: true }), today)), /red: Required to meet SP 800-171 or CMMC Level 2 or 3, but confidentiality is categorized Low/);
   assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ conf: "Moderate" }), today)), /2002\.14/);
   assert.doesNotMatch(texts(checks(r({ classification: "Unclassified" }), sys({ conf: "Low" }), today)), /2002\.14/);
+});
+
+test("DISN connection approval (ATC or IATC)", () => {
+  const nipr = (o: Partial<Registration> = {}) => r({ networks: ["NIPRNet"], cssp_provider: "DISA", cssp_expires: "2027-11-01", ...o });
+  assert.deepEqual(connectionStatus(r({ networks: ["Agency intranet"] }), today), { status: "Not needed", days: null });
+  assert.equal(connectionStatus(nipr(), today).status, "None");
+  assert.equal(connectionStatus(nipr({ connection_approval: "ATC" }), today).status, "No dates");
+  assert.deepEqual(connectionStatus(nipr({ connection_approval: "ATC", connection_expires: "2027-01-15" }), today), { status: "Expiring", days: 48 });
+  assert.equal(connectionStatus(nipr({ connection_approval: "IATC", connection_expires: "2026-11-01" }), today).status, "Expired");
+  assert.equal(connectionStatus(nipr({ connection_approval: "ATC", connection_expires: "2027-11-01" }), today).status, "Current");
+  const t = (o: Partial<Registration>, s = {}) => texts(checks(nipr(o), sys(s), today));
+  assert.match(t({}), /amber: Connected to NIPRNet, but no DISN connection approval \(ATC or IATC\) is recorded\./);
+  assert.match(t({ networks: ["NIPRNet", "SIPRNet"], classification: "Secret", nss: true }, { baseline: "cnssi-moderate" }), /Connected to NIPRNet and SIPRNet/);
+  assert.match(t({ connection_approval: "Pending" }), /amber: The DISN connection approval for NIPRNet is pending\./);
+  assert.match(t({ connection_approval: "Not required" }), /marked not required, but the system connects to NIPRNet/);
+  assert.match(t({ connection_approval: "IATC", connection_expires: "2026-11-01" }), /red: The IATC expired 27 day\(s\) ago; the DISN connection is no longer approved\./);
+  assert.match(t({ connection_approval: "ATC", connection_expires: "2027-01-15" }), /amber: The ATC expires in 48 day\(s\)\./);
+  assert.match(t({ connection_approval: "ATC" }), /amber: An ATC is recorded, but no expiration date\./);
+  assert.match(t({ connection_approval: "ATC", connection_expires: "2028-06-01" }, { ato_expires: "2027-09-30" }), /amber: The ATC \(expires 2028-06-01\) outlasts the authorization it rests on, which ends 2027-09-30\./);
+  assert.doesNotMatch(t({ connection_approval: "ATC", connection_expires: "2027-09-30" }, { ato_expires: "2027-09-30" }), /outlasts|DISN|ATC/);
+  assert.match(texts(checks(r({ connection_approval: "ATC", connection_expires: "2027-09-30" }), sys(), today)), /An ATC is recorded, but neither NIPRNet nor SIPRNet is among the networks/);
+  assert.doesNotMatch(texts(checks(r({ networks: ["JWICS"], classification: "Top Secret", nss: true }), sys({ baseline: "cnssi-high" }), today)), /DISN/, "JWICS is not asked about");
+  assert.match(inputProblem(r({ connection_approval: "ATO" }))!, /Unknown connection approval/);
+  assert.match(inputProblem(r({ connection_approval: "Pending", connection_expires: "2027-01-01" }))!, /goes with an ATC or IATC/);
+  assert.equal(inputProblem(r({ networks: ["NIPRNet"], connection_approval: "IATC", connection_expires: "2027-01-01" })), null);
+  const rem = (status: string) => connectionReminder({ system_id: 4, system: "DMA", approval: "IATC", status, expires: "2026-12-20" });
+  assert.equal(rem("Current"), null);
+  assert.deepEqual(rem("Expiring") && { k: rem("Expiring")!.kind, u: rem("Expiring")!.urgency, t: rem("Expiring")!.title, p: rem("Expiring")!.path },
+    { k: "Authorization", u: "Due soon", t: "DISN connection approval (IATC) expires 2026-12-20.", p: "/systems/4/prepare#registration" });
+  assert.equal(rem("Expired")!.urgency, "Overdue");
 });
