@@ -39,6 +39,7 @@ export default async function Frameworks({ searchParams }: { searchParams: Promi
       <div className="card">
         <h2>{SET_NAMES[set]}</h2>
         <p style={{ margin: 0 }}>{ABOUT[set]}</p>
+        {set === "r3" && <p className="small" style={{ margin: "8px 0 0" }}><Link href="/frameworks/odp">Organization values for the Rev 3 parameters</Link>: record them once, and each system&apos;s plan can start from them.</p>}
         {set === "l2" && (
           <p className="small mut" style={{ margin: "8px 0 0" }}>
             Point values (32 CFR 170.24(c)(2)(i)(B)): {l2.filter((r) => r.points === 5 && !r.partial).length} requirements at 5, {l2.filter((r) => r.points === 3).length} at 3,

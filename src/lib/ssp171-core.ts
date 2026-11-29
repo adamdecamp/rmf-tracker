@@ -120,3 +120,43 @@ export function draftFromRev2(sources: { r2: string; statement: string; same: bo
 export function draftFromControls(controls: { label: string; impl_status: string | null; impl_statement: string; included: boolean }[]): string {
   return controls.filter((c) => c.included && c.impl_statement.trim()).map((c) => `${c.label} (${c.impl_status ?? "status not set"}): ${c.impl_statement.trim()}`).join("\n\n");
 }
+
+/* ---------------- organization values for Rev 3 parameters ---------------- */
+
+/**
+ * A parameter identifier as SP 800-171A Rev 3 numbers it ("A.03.01.01.ODP[01]"), from that form or the ones plans and
+ * spreadsheets use ("03.01.01.ODP[01]", "03.01.01 ODP 1"). Null when it isn't one.
+ */
+export function normalizeOdpId(v: string): string | null {
+  const m = (v ?? "").trim().match(/^(?:A\.)?(\d{2})\.(\d{2})\.(\d{2})[.\s-]*ODP\s*\[?\s*(\d{1,2})\s*\]?$/i);
+  return m ? `A.${m[1]}.${m[2]}.${m[3]}.ODP[${m[4].padStart(2, "0")}]` : null;
+}
+
+/**
+ * Organization values from a spreadsheet whose first row is its header: a parameter column and a value column, and an
+ * optional source column (the policy or memorandum that sets the value). Parameters not in Rev 3 are reported; blank
+ * values are skipped.
+ */
+export function odpFromRows(rows: string[][], known: Set<string>): { values: { id: string; value: string; source: string }[]; errors: string[] } {
+  const [head, ...body] = rows;
+  if (!head) return { values: [], errors: ["The file is empty."] };
+  const h = head.map((x) => (x ?? "").trim().toLowerCase());
+  const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
+  const id = col(/^odp/, /parameter (id|identifier)/, /^identifier$/, /^parameter$/), val = col(/value/, /assignment/), src = col(/^source/, /basis/, /authority/);
+  if (id < 0 || val < 0) return { values: [], errors: ['Need a parameter column (such as "ODP") and a "Value" column in the first row.'] };
+  const values: { id: string; value: string; source: string }[] = [], errors: string[] = [];
+  body.forEach((r, i) => {
+    const raw = (r[id] ?? "").trim(), value = (r[val] ?? "").trim().slice(0, 1000);
+    if (!raw && !value) return;
+    const odp = normalizeOdpId(raw);
+    if (!odp || !known.has(odp)) { errors.push(`Row ${i + 2}: "${raw}" is not an SP 800-171 Rev 3 parameter.`); return; }
+    if (!value) return;
+    values.push({ id: odp, value, source: src < 0 ? "" : (r[src] ?? "").trim().slice(0, 300) });
+  });
+  return { values, errors };
+}
+
+/** The parameters a system's plan leaves blank that the organization has a value for. */
+export function odpFill(ids: string[], system: Map<string, { value: string }>, org: Map<string, { value: string }>): { id: string; value: string }[] {
+  return ids.filter((id) => !system.get(id)?.value.trim() && org.get(id)?.value.trim()).map((id) => ({ id, value: org.get(id)!.value }));
+}

@@ -129,3 +129,18 @@ test("comparing published Rev 3 plans lists changed parameter values", async () 
   const old = { system: {}, scope: { summary: "" }, requirements: [{ ...req([]), odps: undefined }] };
   assert.deepEqual(diffSnapshots(old, b).map((c) => c.field), ["Parameter ODP[01]", "Parameter ODP[02]"], "a version published before parameters were recorded");
 });
+
+test("organization parameter values: identifiers, spreadsheet rows, and filling a plan", async () => {
+  const { normalizeOdpId, odpFromRows, odpFill } = await import("../src/lib/ssp171-core.ts");
+  assert.equal(normalizeOdpId("A.03.01.01.ODP[01]"), "A.03.01.01.ODP[01]");
+  assert.equal(normalizeOdpId("03.01.01.ODP[1]"), "A.03.01.01.ODP[01]");
+  assert.equal(normalizeOdpId(" 03.05.07 ODP 12 "), "A.03.05.07.ODP[12]");
+  assert.equal(normalizeOdpId("03.01.01"), null);
+  assert.equal(normalizeOdpId("AC-2"), null);
+  const known = new Set(["A.03.01.01.ODP[01]", "A.03.01.01.ODP[02]"]);
+  const r = odpFromRows([["Requirement", "ODP", "DoD value", "Source"], ["03.01.01", "03.01.01.ODP[01]", "35 days", "DoD ODP memo"], ["03.01.01", "03.01.01.ODP[02]", "", ""], ["", "03.99.01.ODP[01]", "x", ""], ["", "", "", ""]], known);
+  assert.deepEqual(r, { values: [{ id: "A.03.01.01.ODP[01]", value: "35 days", source: "DoD ODP memo" }], errors: ['Row 4: "03.99.01.ODP[01]" is not an SP 800-171 Rev 3 parameter.'] });
+  assert.deepEqual(odpFromRows([["Name", "Text"]], known).errors, ['Need a parameter column (such as "ODP") and a "Value" column in the first row.']);
+  const fill = odpFill(["A.03.01.01.ODP[01]", "A.03.01.01.ODP[02]", "A.03.01.01.ODP[03]"], new Map([["A.03.01.01.ODP[01]", { value: "30 days" }], ["A.03.01.01.ODP[02]", { value: " " }]]), new Map([["A.03.01.01.ODP[01]", { value: "35 days" }], ["A.03.01.01.ODP[02]", { value: "24 hours" }]]));
+  assert.deepEqual(fill, [{ id: "A.03.01.01.ODP[02]", value: "24 hours" }], "only blanks are filled; the system's own values stay");
+});

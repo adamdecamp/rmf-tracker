@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { sspPicture, sspVersions, isSspRev } from "@/lib/ssp171";
+import { sspPicture, sspVersions, isSspRev, orgOdps } from "@/lib/ssp171";
 import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef, odpsOf, odpShort, odpLabel } from "@/lib/ssp171-core";
 import { fwSspAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -31,6 +31,8 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
   const entriesKey = `${entries.size}|${latest([...entries.values()])}|${odps.size}|${latest([...odps.values()])}`;
   const famProblems = (f: string) => list.filter((r) => r.family === f && entryProblems(entries.get(r.id), gaps.get(r.id) ?? 0).length).length;
   const odpCount = list.reduce((n, r) => n + odpsOf(r.objectives).length, 0);
+  const org = rev === "r3" ? orgOdps() : new Map<string, { value: string }>();
+  const fillable = rev === "r3" ? list.flatMap((r) => odpsOf(r.objectives)).filter((o) => !odps.get(o.id)?.value.trim() && org.get(o.id)?.value.trim()).length : 0;
   return (
     <>
       <Flash sp={sp} />
@@ -92,7 +94,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
                         {ps.map((o) => (
                           <div key={o.id}>
                             <Hidden name="o" value={o.id} />
-                            <label className="f"><span><span className="mono">{odpShort(o.id)}</span> {odpLabel(o.text)}</span><input name={`ov:${o.id}`} maxLength={1000} defaultValue={odps.get(o.id)?.value ?? ""} /></label>
+                            <label className="f"><span><span className="mono">{odpShort(o.id)}</span> {odpLabel(o.text)}</span><input name={`ov:${o.id}`} maxLength={1000} defaultValue={odps.get(o.id)?.value ?? ""} placeholder={org.get(o.id)?.value ? `Organization value: ${org.get(o.id)!.value}` : undefined} /></label>
                           </div>
                         ))}
                         {(() => {
@@ -116,6 +118,14 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
           {edit && <div className="actions"><button className="pri">Save {fams.find(([f]) => f === fam)?.[1]}</button></div>}
         </form>
       </div>
+      {edit && rev === "r3" && (
+        <form action={fwSspAction} className="card">
+          <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value="r3" /><Hidden name="op" value="odp-org" />
+          <h2>Parameter values from the organization</h2>
+          <p className="small" style={{ marginTop: 0 }}>{org.size ? <>The organization has values for {org.size} of the {odpCount} parameters (<Link href="/frameworks/odp">see them</Link>). {fillable ? `${fillable} of this plan's blank parameters can be filled from them; values already entered here stay.` : "None of this plan's blank parameters has an organization value."}</> : <>The organization hasn&apos;t recorded values for the Rev 3 parameters yet (<Link href="/frameworks/odp">record them</Link>).</>}</p>
+          <button disabled={!fillable}>Fill {fillable ? `${fillable} ` : ""}blank parameter{fillable === 1 ? "" : "s"} from the organization&apos;s values</button>
+        </form>
+      )}
       {edit && rev === "r3" && (
         <form action={fwSspAction} className="card">
           <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value="r3" /><Hidden name="op" value="draft" />

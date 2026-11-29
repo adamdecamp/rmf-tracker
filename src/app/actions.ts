@@ -23,6 +23,7 @@ import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, 
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
+import { odpFromRows } from "@/lib/ssp171-core";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, cryptoFromRows, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -50,7 +51,7 @@ import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc
 import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
 import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem, saveSub as saveContractSub, deleteSub as deleteContractSub } from "@/lib/contracts";
-import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
+import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev, fillOdpsFromOrg, saveOrgOdps, allOdps } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -1373,7 +1374,7 @@ export async function importPpsCsv(fd: FormData) {
     });
     startTask(id, "I-1", u.id);
     audit(u, "Imported PPSM registry", { system: id, entity: "ppsm", details: { file: f.name, added, skipped, removed, errors: errors.slice(0, 20) } });
-    return `${added} PPSM entr${added === 1 ? "y" : "ies"} imported${skipped ? `, ${skipped} already registered` : ""}${removed ? `, ${removed} earlier entries replaced` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+    return `${added} PPSM entr${added === 1 ? "y" : "ies"} imported${skipped ? `, ${skipped} already registered` : ""}${removed ? `, ${removed} earlier entries replaced` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
   });
 }
 
@@ -1486,7 +1487,7 @@ export async function importInventoryCsv(fd: FormData) {
     startTask(id, "P-10", u.id);
     integRecomputeSystem(id);
     audit(u, "Imported inventory", { system: id, entity: "component", details: { file: f.name, added, skipped, errors: errors.slice(0, 20) } });
-    return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+    return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
   });
 }
 
@@ -1954,7 +1955,7 @@ export async function importCryptoCsv(fd: FormData) {
       }
     });
     audit(u, "Imported cryptographic inventory", { system: id, entity: "crypto", details: { file: f.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20) } });
-    return `${added} cryptographic use(s) imported${skipped ? `, ${skipped} already listed` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ")}${notes.length > 2 ? ` and ${notes.length - 2} more note(s)` : ""}` : ""}.`;
+    return `${added} cryptographic use(s) imported${skipped ? `, ${skipped} already listed` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}${notes.length > 2 ? ` and ${notes.length - 2} more note(s)` : ""}` : ""}.`;
   });
 }
 
@@ -3613,6 +3614,11 @@ export async function fwSspAction(fd: FormData) {
       return `Version published. SHA-256 ${r.sha256.slice(0, 16)}…`;
     }
     assertRole(u, sid, EDITOR_ROLES, "edit the system security plan");
+    if (op === "odp-org") {
+      if (rev !== "r3") throw new Error("Parameters belong to the Rev 3 plan.");
+      const n = fillOdpsFromOrg(u, sid);
+      return n ? `${n} parameter value(s) filled from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+    }
     if (op === "draft-r2") {
       if (rev !== "r3") throw new Error("Drafting from the Rev 2 plan fills the Rev 3 plan.");
       const n = draftSsp171FromRev2(u, sid);
@@ -3628,6 +3634,25 @@ export async function fwSspAction(fd: FormData) {
       fd.getAll("o").map(String).map((id) => ({ id, value: s(fd, `ov:${id}`) })));
     const parts = [n.changed ? `${n.changed} requirement(s)` : "", n.params ? `${n.params} parameter value(s)` : ""].filter(Boolean);
     return parts.length ? `${parts.join(" and ")} saved.` : "No changes to save.";
+  });
+}
+
+/** The organization's values for the SP 800-171 Rev 3 parameters (administrators): one family from the form, or a spreadsheet. */
+export async function orgOdpAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 5 * 1024 * 1024) throw new Error("The file is larger than 5 MB.");
+      const known = new Set(allOdps().map((o) => o.id));
+      const { values, errors } = odpFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/odp|parameter|identifier/i, /value|assignment/i)).rows, known);
+      if (!values.length) throw new Error(errors[0] ?? "No parameter values found.");
+      const n = saveOrgOdps(a, values, { clearBlank: false });
+      return `${n} organization value(s) imported${values.length > n ? `, ${values.length - n} unchanged` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.`;
+    }
+    const n = saveOrgOdps(a, fd.getAll("o").map(String).map((id) => ({ id, value: String(fd.get(`ov:${id}`) ?? ""), source: s(fd, "source") })), { clearBlank: true });
+    return n ? `${n} organization value(s) saved.` : "No changes to save.";
   });
 }
 

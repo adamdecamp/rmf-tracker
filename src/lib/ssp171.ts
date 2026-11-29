@@ -8,7 +8,7 @@ import { reqs, sourceControls, systemStandings } from "./frameworks";
 import { scopePicture } from "./cmmc-scope";
 import { summaryLine, rule, type Category } from "./cmmc-scope-core";
 import { interconnectPicture } from "./interconnect";
-import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, odpsOf, odpGaps, type SspEntry, type SspRev } from "./ssp171-core";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, odpsOf, odpGaps, odpFill, type SspEntry, type SspRev } from "./ssp171-core";
 
 export const isSspRev = (v: unknown): v is SspRev => v === "r2" || v === "r3";
 
@@ -128,6 +128,53 @@ export function draftRev3FromRev2(u: User, systemId: number) {
   });
   if (drafted) audit(u, "Drafted SP 800-171 Rev 3 plan text from the Rev 2 plan", { system: systemId, details: { drafted } });
   return drafted;
+}
+
+/* ---------------- organization values for the Rev 3 parameters ---------------- */
+
+export type OrgOdp = { odp_id: string; value: string; source: string; updated_by: string | null; updated_at: string | null };
+
+/** Every Rev 3 parameter with its requirement. */
+export const allOdps = () => reqs("r3").flatMap((r) => odpsOf(r.objectives).map((o) => ({ ...o, req: r.id, family: r.family, familyTitle: r.familyTitle, title: r.title })));
+
+export function orgOdps(): Map<string, OrgOdp> {
+  const rows = all<OrgOdp>("SELECT o.odp_id, o.value, o.source, u.display_name AS updated_by, o.updated_at FROM org_odp o LEFT JOIN users u ON u.id = o.updated_by");
+  return new Map(rows.map((r) => [r.odp_id, r]));
+}
+
+/**
+ * Set organization values (administrators). A row without a source keeps the one already recorded; a blank value removes
+ * the organization value when `clearBlank` (the form) and is skipped otherwise (an import).
+ */
+export function saveOrgOdps(u: User, rows: { id: string; value: string; source: string }[], opts: { clearBlank: boolean }) {
+  const known = new Set(allOdps().map((o) => o.id));
+  const prior = orgOdps();
+  let changed = 0;
+  tx(() => {
+    for (const r of rows) {
+      if (!known.has(r.id)) continue;
+      const p = prior.get(r.id);
+      const value = r.value.trim().slice(0, 1000), source = (r.source.trim() || p?.source || "").slice(0, 300);
+      if (!value) { if (opts.clearBlank && p) { run("DELETE FROM org_odp WHERE odp_id = ?", r.id); changed++; } continue; }
+      if (p && p.value === value && p.source === source) continue;
+      run(`INSERT INTO org_odp(odp_id, value, source, updated_by, updated_at) VALUES (?,?,?,?,datetime('now'))
+        ON CONFLICT(odp_id) DO UPDATE SET value = excluded.value, source = excluded.source, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, r.id, value, source, u.id);
+      changed++;
+    }
+  });
+  if (changed) audit(u, "Set organization values for SP 800-171 Rev 3 parameters", { details: { changed } });
+  return changed;
+}
+
+/** Fill the parameters a system's Rev 3 plan leaves blank with the organization's values; the plan's own values stay. */
+export function fillOdpsFromOrg(u: User, systemId: number) {
+  const fill = odpFill(allOdps().map((o) => o.id), sspOdps(systemId), orgOdps());
+  tx(() => {
+    for (const f of fill) run(`INSERT INTO fw_ssp_odp(system_id, odp_id, value, updated_by, updated_at) VALUES (?,?,?,?,datetime('now'))
+      ON CONFLICT(system_id, odp_id) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, systemId, f.id, f.value, u.id);
+  });
+  if (fill.length) audit(u, "Filled SP 800-171 Rev 3 parameters from the organization's values", { system: systemId, details: { filled: fill.length } });
+  return fill.length;
 }
 
 /* ---------------- published versions ---------------- */

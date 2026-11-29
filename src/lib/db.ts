@@ -1016,6 +1016,15 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- The organization's own values for the SP 800-171 Rev 3 parameters (policy, or values DoD or a customer sets), which a
+-- system's plan can start from.
+CREATE TABLE IF NOT EXISTS org_odp (
+  odp_id TEXT PRIMARY KEY,                     -- A.03.01.01.ODP[01]
+  value TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',             -- the policy or memorandum that sets it
+  updated_by INTEGER,
+  updated_at TEXT
+);
 -- Values the organization assigns to the SP 800-171 Rev 3 organization-defined parameters (ODPs), per system.
 CREATE TABLE IF NOT EXISTS fw_ssp_odp (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1390,6 +1399,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("58", 58);
   // v59: subcontractors on contracts and their CMMC status (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("59", 59);
+  // v60: organization values for the SP 800-171 Rev 3 parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("60", 60);
 }
 
 export function db(): DatabaseSync {
