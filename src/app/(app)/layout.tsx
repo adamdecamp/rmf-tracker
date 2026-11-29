@@ -31,6 +31,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <aside className="side">
           <a href="/" className="brand">RMF Tracker<small>{getSetting("org_name")}</small></a>
           <span className={`mode ${mode === "airgapped" ? "air" : "con"}`} title="Network mode">{mode === "airgapped" ? "Air-gapped" : "Connected"}</span>
+          <form action="/search" method="get" role="search" className="side-search">
+            <label htmlFor="q-side" className="sr-only">Search</label>
+            <input id="q-side" name="q" type="search" placeholder="Search…" autoComplete="off" />
+          </form>
           <nav>
             <div className="sec">Work</div>
             <NavLink href="/" exact>Dashboard</NavLink>

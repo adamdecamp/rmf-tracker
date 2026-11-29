@@ -247,6 +247,19 @@ CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact
 - the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch";
 - reminder emails to the system's ISSM and system owner while the CSSP agreement is expired or expiring within 90 days.
 
+## Search
+
+The search box at the top of the sidebar searches across every system the user can see. The results page can also be narrowed to one kind of record. It covers:
+- systems and control implementation statements;
+- POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
+- change requests, interconnections and inventory, such as host names and IP addresses;
+- current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
+- comments and organization policies.
+
+Every word must appear in the result, and a "quoted phrase" is matched as written. Matches are highlighted, and each result links to where the record lives. Results are grouped by kind, 25 per group, with a link to show more.
+
+Users without a role on a system see nothing from it. Administrators see everything, as they do elsewhere.
+
 ## Policy and procedure library (the -1 controls)
 
 **Organization → Policy and procedure library** holds the organization documents behind each control family's first control (AC-1, AT-1, … SR-1). Each document records:

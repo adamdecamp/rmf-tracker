@@ -107,3 +107,8 @@ main:focus { outline: none; }
 /* Comment threads */
 button.link { background: none; border: 0; padding: 0; color: var(--pri); text-decoration: underline; cursor: pointer; font: inherit; min-height: 0; }
 .mention { color: var(--pri); background: var(--pri-soft); border-radius: 4px; padding: 0 3px; font-weight: 600; }
+/* Sidebar search */
+.side-search { margin: 0 4px 10px; }
+.side-search input { width: 100%; background: #0e1b2c; border: 1px solid #2c4058; color: #e5ecf4; border-radius: 6px; padding: 6px 9px; font-size: 13px; }
+.side-search input::placeholder { color: #93a3b8; }
+mark { background: var(--warn-soft); color: inherit; padding: 0 1px; border-radius: 2px; }

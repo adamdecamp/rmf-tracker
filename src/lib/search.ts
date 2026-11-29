@@ -1,0 +1,87 @@
+import "server-only";
+import { all } from "./db";
+import { visibleSystemIds, type User } from "./auth";
+import { matchClause, snippet } from "./search-core";
+import { linkFor as commentLink, labelFor as commentLabel, type Entity } from "./comments";
+export * from "./search-core";
+
+export const PER_GROUP = 25;
+
+export type Hit = { title: string; text: string; href: string; system: string | null; meta?: string };
+export type Group = { key: string; label: string; hits: Hit[]; more: boolean };
+
+type Source = {
+  key: string; label: string;
+  /** FROM/JOIN clause; must expose the system as s (id, name, acronym) unless `org` is set. */
+  from: string; columns: string[]; select: string; where?: string; order: string; org?: boolean;
+  hit: (r: Record<string, unknown>, terms: string[]) => Hit;
+};
+
+const str = (v: unknown) => (v == null ? "" : String(v));
+const sysName = (r: Record<string, unknown>) => (r.acronym ? `${str(r.sys_name)} (${str(r.acronym)})` : str(r.sys_name));
+
+const SOURCES: Source[] = [
+  { key: "systems", label: "Systems", from: "systems s", columns: ["s.name", "s.acronym", "s.description", "s.mission"], select: "s.id, s.name AS sys_name, s.acronym, s.description, s.disposed_at", order: "s.name",
+    hit: (r, t) => ({ title: sysName(r), text: snippet(str(r.description), t), href: `/systems/${r.id}`, system: null, meta: r.disposed_at ? "Decommissioned" : undefined }) },
+  { key: "controls", label: "Control implementations", from: "system_controls sc JOIN controls c ON c.id = sc.control_id JOIN systems s ON s.id = sc.system_id", where: "sc.included = 1",
+    columns: ["c.label", "c.title", "sc.impl_statement", "sc.responsible_role"], select: "sc.system_id, sc.control_id, c.label, c.title, sc.impl_statement, sc.impl_status, s.name AS sys_name, s.acronym", order: "s.name, c.sort_id",
+    hit: (r, t) => ({ title: `${str(r.label)} ${str(r.title)}`, text: snippet(str(r.impl_statement), t), href: `/systems/${r.system_id}/controls/${r.control_id}`, system: sysName(r), meta: str(r.impl_status) }) },
+  { key: "poam", label: "POA&M items", from: "poam_items p JOIN systems s ON s.id = p.system_id", columns: ["p.weakness", "p.description", "p.remediation_plan", "p.poc", "p.source"],
+    select: "p.id, p.system_id, p.weakness, p.description, p.status, p.severity, s.name AS sys_name, s.acronym", order: "p.status IN ('Completed','Closed'), p.id DESC",
+    hit: (r, t) => ({ title: `#${r.id} ${str(r.weakness)}`, text: snippet(str(r.description), t), href: `/systems/${r.system_id}/poam/${r.id}`, system: sysName(r), meta: `${str(r.status)} · ${str(r.severity)}` }) },
+  { key: "risks", label: "Risks", from: "risk_assessments x JOIN systems s ON s.id = x.system_id", columns: ["x.title", "x.threat", "x.vulnerability", "x.notes", "x.response_plan"],
+    select: "x.id, x.system_id, x.title, x.threat, x.vulnerability, x.risk, s.name AS sys_name, s.acronym", order: "x.id DESC",
+    hit: (r, t) => ({ title: str(r.title), text: snippet(`${str(r.threat)} ${str(r.vulnerability)}`, t), href: `/systems/${r.system_id}/risks`, system: sysName(r), meta: `Risk ${str(r.risk)}` }) },
+  { key: "artifacts", label: "Artifacts", from: "artifacts a JOIN systems s ON s.id = a.system_id", columns: ["a.title", "a.filename", "a.category", "a.sha256"],
+    select: "a.id, a.system_id, a.title, a.filename, a.category, a.uploaded_at, s.name AS sys_name, s.acronym", order: "a.id DESC",
+    hit: (r) => ({ title: str(r.title), text: `${str(r.filename)} · ${str(r.category)}`, href: `/api/artifacts/${r.id}`, system: sysName(r), meta: str(r.uploaded_at).slice(0, 10) }) },
+  { key: "evidence", label: "Evidence requests", from: "evidence_requests e JOIN systems s ON s.id = e.system_id", columns: ["e.title", "e.detail", "e.response"],
+    select: "e.id, e.system_id, e.title, e.detail, e.status, s.name AS sys_name, s.acronym", order: "e.id DESC",
+    hit: (r, t) => ({ title: `#${r.id} ${str(r.title)}`, text: snippet(str(r.detail), t), href: `/systems/${r.system_id}/evidence?r=${r.id}#request`, system: sysName(r), meta: str(r.status) }) },
+  { key: "incidents", label: "Incidents", from: "incidents i JOIN systems s ON s.id = i.system_id", columns: ["i.title", "i.description", "i.affected", "i.root_cause", "i.category"],
+    select: "i.id, i.system_id, i.title, i.description, i.stage, i.category, s.name AS sys_name, s.acronym", order: "i.id DESC",
+    hit: (r, t) => ({ title: str(r.title), text: snippet(str(r.description), t), href: `/systems/${r.system_id}/incidents/${r.id}`, system: sysName(r), meta: `${str(r.category)} · ${str(r.stage)}` }) },
+  { key: "changes", label: "Change requests", from: "change_requests x JOIN systems s ON s.id = x.system_id", columns: ["x.title", "x.description", "x.analysis"],
+    select: "x.id, x.system_id, x.title, x.description, x.status, s.name AS sys_name, s.acronym", order: "x.id DESC",
+    hit: (r, t) => ({ title: str(r.title), text: snippet(str(r.description), t), href: `/systems/${r.system_id}/monitor?change=${r.id}`, system: sysName(r), meta: str(r.status) }) },
+  { key: "interconnections", label: "Interconnections", from: "interconnections x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.partner_system", "x.partner_poc", "x.ports", "x.notes"],
+    select: "x.id, x.system_id, x.name, x.partner_system, x.agreement_type, x.status, s.name AS sys_name, s.acronym", order: "x.name",
+    hit: (r) => ({ title: str(r.name), text: `${str(r.partner_system)} · ${str(r.agreement_type)}`, href: `/systems/${r.system_id}/interconnections`, system: sysName(r), meta: str(r.status) }) },
+  { key: "components", label: "Inventory", from: "components x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.ip_or_fqdn", "x.vendor", "x.version", "x.location", "x.notes"],
+    select: "x.id, x.system_id, x.name, x.kind, x.vendor, x.version, x.ip_or_fqdn, s.name AS sys_name, s.acronym", order: "x.name",
+    hit: (r) => ({ title: str(r.name), text: [r.vendor, r.version, r.ip_or_fqdn].map(str).filter(Boolean).join(" · "), href: `/systems/${r.system_id}/inventory`, system: sysName(r), meta: str(r.kind) }) },
+  { key: "vulns", label: "Vulnerabilities (current scans)", from: "scan_findings f JOIN scan_hosts h ON h.id = f.host_id JOIN systems s ON s.id = h.system_id", where: "h.superseded = 0",
+    columns: ["f.plugin_name", "CAST(f.plugin_id AS TEXT)", "f.cves", "f.iavm", "h.host_key", "h.ip"], select: "h.system_id, f.plugin_id, f.plugin_name, f.cves, h.host_key, f.cat, s.name AS sys_name, s.acronym", order: "f.cat = 'low', f.cat = 'medium', f.plugin_id",
+    hit: (r) => ({ title: `${str(r.plugin_id)} ${str(r.plugin_name)}`, text: `${str(r.host_key)}${str(r.cves) !== "[]" ? ` · ${(JSON.parse(str(r.cves)) as string[]).slice(0, 6).join(", ")}` : ""}`, href: `/systems/${r.system_id}/scans?host=${encodeURIComponent(str(r.host_key))}`, system: sysName(r), meta: r.cat === "high" ? "CAT I" : r.cat === "medium" ? "CAT II" : "CAT III" }) },
+  { key: "stigs", label: "STIG findings (current checklists)", from: "stig_findings f JOIN stig_checklists k ON k.id = f.checklist_id JOIN systems s ON s.id = k.system_id", where: "k.superseded = 0",
+    columns: ["f.vuln_id", "f.rule_id", "f.rule_ver", "f.rule_title", "k.host_name", "k.stig_title"], select: "k.system_id, f.vuln_id, f.rule_title, f.status, k.host_name, k.stig_title, s.name AS sys_name, s.acronym", order: "f.status <> 'Open', f.vuln_id",
+    hit: (r) => ({ title: `${str(r.vuln_id)} ${str(r.rule_title)}`, text: `${str(r.host_name)} · ${str(r.stig_title)}`, href: `/systems/${r.system_id}/stigs`, system: sysName(r), meta: str(r.status).replace(/_/g, " ") }) },
+  { key: "comments", label: "Comments", from: "comments m JOIN systems s ON s.id = m.system_id LEFT JOIN users au ON au.id = m.author_id", where: "m.deleted_at IS NULL", columns: ["m.body"],
+    select: "m.id, m.system_id, m.entity, m.ref, m.body, au.display_name AS author, m.created_at, s.name AS sys_name, s.acronym", order: "m.id DESC",
+    hit: (r, t) => ({ title: `${str(r.author) || "Former user"} on ${commentLabel(r.entity as Entity, str(r.ref))}`, text: snippet(str(r.body), t), href: commentLink(Number(r.system_id), r.entity as Entity, str(r.ref)), system: sysName(r), meta: str(r.created_at).slice(0, 10) }) },
+  { key: "policies", label: "Organization policies", org: true, from: "policy_docs d", columns: ["d.title", "d.owner", "d.notes", "d.location", "d.family"],
+    select: "d.id, d.title, d.kind, d.family, d.status", order: "d.family, d.title",
+    hit: (r) => ({ title: str(r.title), text: `${str(r.family).toUpperCase()}-1 · ${str(r.kind)}`, href: `/organization/policies?d=${r.id}#doc`, system: null, meta: str(r.status) }) },
+];
+
+export function search(u: User, terms: string[], only?: string): Group[] {
+  const ids = visibleSystemIds(u);
+  const out: Group[] = [];
+  for (const src of SOURCES) {
+    if (only && src.key !== only) continue;
+    const m = matchClause(src.columns, terms);
+    const where = [m.sql, ...(src.where ? [src.where] : [])];
+    const args: (string | number)[] = [...m.args];
+    if (!src.org && ids !== "all") {
+      if (!ids.length) continue;
+      where.push(`s.id IN (${ids.map(() => "?").join(",")})`);
+      args.push(...ids);
+    }
+    const limit = only ? 200 : PER_GROUP;
+    const rows = all<Record<string, unknown>>(`SELECT ${src.select} FROM ${src.from} WHERE ${where.join(" AND ")} ORDER BY ${src.order} LIMIT ${limit + 1}`, ...args);
+    if (rows.length) out.push({ key: src.key, label: src.label, hits: rows.slice(0, limit).map((r) => src.hit(r, terms)), more: rows.length > limit });
+  }
+  return out;
+}
+
+export const GROUPS = SOURCES.map((s) => ({ key: s.key, label: s.label }));
