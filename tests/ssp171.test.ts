@@ -65,3 +65,20 @@ test("Rev 3 drafts from the Rev 2 plan: same number, plus what Rev 3 folded in",
   assert.equal(draftFromRev2([{ r2: "3.13.8", statement: "TLS 1.2+ everywhere.", same: true }, { r2: "3.1.13", statement: "", same: false }, { r2: "3.8.6", statement: "Encrypted removable media.", same: false }]),
     "From the Rev 2 plan, 3.13.8: TLS 1.2+ everywhere.\n\nFrom the Rev 2 plan, 3.8.6 (withdrawn in Rev 3 and folded into this requirement): Encrypted removable media.");
 });
+
+test("comparing two published plans lists what changed", async () => {
+  const { diffSnapshots } = await import("../src/lib/ssp171-core.ts");
+  const req = (id: string, o: Record<string, string> = {}) => ({ id, status: "Implemented", statement: "x", responsible: "ISSO", provided_by: "Organization", provider: "", planned_date: "", ...o });
+  const a = { system: { name: "DMA", description: "Old" }, scope: { summary: "6 CUI Assets" }, requirements: [req("3.1.1"), req("3.1.2", { status: "Planned", planned_date: "2027-01-01" })] };
+  const b = { system: { name: "DMA", description: "New" }, scope: { summary: "6 CUI Assets" }, requirements: [req("3.1.1"), req("3.1.2", { statement: "Enforced by RBAC." }), req("3.1.3")] };
+  assert.deepEqual(diffSnapshots(a, b).map((c) => `${c.where} | ${c.field} | ${c.before} -> ${c.after}`), [
+    "System | Description | Old -> New",
+    "3.1.2 | Status | Planned -> Implemented",
+    "3.1.2 | Implementation | x -> Enforced by RBAC.",
+    "3.1.2 | Planned completion | 2027-01-01 -> ",
+    "3.1.3 | Status |  -> Implemented",
+    "3.1.3 | Implementation |  -> x",
+    "3.1.3 | Responsible |  -> ISSO",
+    "3.1.3 | Provided by |  -> Organization",
+  ]);
+});

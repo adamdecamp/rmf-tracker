@@ -161,6 +161,7 @@ Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without
   - **Integrity:** each version is kept with the SHA-256 of its content. Its print view warns if the stored content no longer matches.
   - **Citing it:** assessments cite a version by its title, date and version number, and new assessments are given that reference by default.
 - **Printing:** the current draft can also be printed.
+- **Comparing versions:** **Changes** on a published version lists what differs from the version before it, field by field with the before and after text. That covers system details, the CMMC scope summary, and each requirement's status, implementation, planned date, responsible party and provider.
 - **Updates:** CMMC defines "periodically" as at least once a year (32 CFR 170.4). The tab and the digests show when an update is due or overdue, and when no plan is published although SP 800-171 or CMMC Level 2 or 3 is required.
 - **In assessments:** each assessment requirement's page shows what the plan says about it. For Level 1, that is every SP 800-171 requirement it maps to.
 

@@ -118,7 +118,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
               <tr key={v.id}>
                 <td className="nowrap">{v.version}</td><td className="small">{v.title}<div className="mut">Cite as: {sspRef(v)}</div></td>
                 <td className="nowrap small">{v.published_on}{v.published_by && <div className="mut">{v.published_by}</div>}</td><td className="small">{v.approved_by || "—"}</td>
-                <td className="mono small" title={v.sha256}>{v.sha256.slice(0, 16)}…</td><td><Link className="btn sm" href={`${base}/print?v=${v.id}`}>Print</Link></td>
+                <td className="mono small" title={v.sha256}>{v.sha256.slice(0, 16)}…</td><td className="nowrap"><Link className="btn sm" href={`${base}/print?v=${v.id}`} aria-label={`Print version ${v.version}`}>Print</Link>{versions.some((x) => x.id !== v.id && x.published_on <= v.published_on && x.id < v.id) && <> <Link className="btn sm" href={`${base}/compare?b=${v.id}`} aria-label={`Compare version ${v.version} with the one before`}>Changes</Link></>}</td>
               </tr>
             ))}</tbody>
           </table>

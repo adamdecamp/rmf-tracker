@@ -55,6 +55,27 @@ export function sspDue(latest: { published_on: string } | null, today: string): 
   return { state: days < 0 ? "Overdue" : days <= 30 ? "Due soon" : "Current", due };
 }
 
+/* ---------------- comparing two published versions ---------------- */
+
+type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string };
+type Snap = { system: Record<string, string>; scope: { summary: string }; requirements: SnapReq[] };
+export type SnapChange = { where: string; field: string; before: string; after: string };
+
+/** What changed from one published plan to another: system details, the scope summary, and each requirement's entry. */
+export function diffSnapshots(a: Snap, b: Snap): SnapChange[] {
+  const out: SnapChange[] = [];
+  const LABEL: Record<string, string> = { description: "Description", mission: "Mission and business functions", boundary: "Boundary", environment: "Operating environment", interconnections: "Interconnections", users: "Users", name: "Name", acronym: "Acronym", system_type: "System type" };
+  for (const k of Object.keys(LABEL)) if ((a.system?.[k] ?? "") !== (b.system?.[k] ?? "")) out.push({ where: "System", field: LABEL[k], before: a.system?.[k] ?? "", after: b.system?.[k] ?? "" });
+  if ((a.scope?.summary ?? "") !== (b.scope?.summary ?? "")) out.push({ where: "CMMC scope", field: "Asset categories", before: a.scope?.summary ?? "", after: b.scope?.summary ?? "" });
+  const prev = new Map((a.requirements ?? []).map((r) => [r.id, r]));
+  const F: [keyof SnapReq, string][] = [["status", "Status"], ["statement", "Implementation"], ["planned_date", "Planned completion"], ["responsible", "Responsible"], ["provided_by", "Provided by"], ["provider", "Service provider"]];
+  for (const r of b.requirements ?? []) {
+    const p = prev.get(r.id);
+    for (const [k, label] of F) if ((p?.[k] ?? "") !== (r[k] ?? "")) out.push({ where: r.id, field: label, before: p?.[k] ?? "", after: r[k] ?? "" });
+  }
+  return out;
+}
+
 /** A Rev 3 number in Rev 2 form: "03.01.01" is 3.1.1 (Rev 3 keeps Rev 2's numbering). */
 export const r2Number = (r3: string) => r3.split(".").map(Number).join(".");
 
