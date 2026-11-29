@@ -21,6 +21,8 @@ export type PortfolioRow = {
   conditionsOverdue?: number;
   /** Cryptographic uses in service: protecting CUI without FIPS validation, revoked or historical modules, missed post-quantum migrations. */
   crypto?: { cui: number; revoked: number; lapsed: number; pqOverdue: number };
+  /** Responses to open security directives: overdue or not acknowledged, and reported not met (SI-5). */
+  directives?: { late: number; notMet: number };
 };
 
 export type Flag = { level: "red" | "amber"; text: string };
@@ -43,6 +45,7 @@ export function flags(r: PortfolioRow): Flag[] {
   else if (r.kevOpen) amber(`${r.kevOpen} known exploited vulnerabilit${r.kevOpen === 1 ? "y" : "ies"} open (CISA KEV)`);
   if (r.stigCat1) red(`${r.stigCat1} open CAT I STIG finding(s)`);
   if (r.icNoAgreement) red(`${r.icNoAgreement} interconnection(s) without a signed, current agreement`);
+  if (r.directives?.late) red(`${r.directives.late} security directive response(s) overdue or not acknowledged (SI-5)`);
   if (r.crypto?.cui) red(`${r.crypto.cui} cryptographic use(s) protect CUI without FIPS-validated cryptography`);
   if (r.crypto?.revoked) red(`${r.crypto.revoked} cryptographic module(s) with a revoked CMVP certificate`);
   if (r.reviewsOverdue) amber(`${r.reviewsOverdue} recurring test(s) or review(s) overdue`);
@@ -50,6 +53,7 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.privacyAttention) amber(`Privacy: ${r.privacy}`);
   if (r.icRenewal) amber(`${r.icRenewal} interconnection agreement(s) need renewal or review`);
   if (r.unsupported) amber(`${r.unsupported} component(s) past vendor end of support`);
+  if (r.directives?.notMet) amber(`${r.directives.notMet} security directive(s) reported not met (SI-5)`);
   if (r.crypto?.lapsed) amber(`${r.crypto.lapsed} cryptographic module(s) on the CMVP Historical list or past sunset`);
   if (r.crypto?.pqOverdue) amber(`${r.crypto.pqOverdue} post-quantum migration(s) past the planned date`);
   if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);

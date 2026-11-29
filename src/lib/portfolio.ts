@@ -44,6 +44,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionSummary } from "./ato-conditions-core";
 
 import { cryptoItems, cryptoPosture } from "./crypto";
+import { systemDirectives } from "./directives";
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
   if (!p.ms.length) return {};
@@ -88,6 +89,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
       conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
       crypto: cryptoPosture(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+      directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };
   });
 }

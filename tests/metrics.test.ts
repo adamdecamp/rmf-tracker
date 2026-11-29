@@ -119,3 +119,14 @@ test("cryptography appears once a system has an inventory", async () => {
   assert.deepEqual(cryptoMetricFacts([item({}), item({ protects_cui: 1, validation: "Not validated", algorithms: "RSA-2048" }), item({ validation: "FIPS 140-2", cert_status: "Historical" }), item({ validation: "NSA-approved", algorithms: "TLS 1.2", pq_plan: "plan" }), item({ status: "Retired", validation: "Unknown" })], "2026-11-29"),
     { uses: 4, validated: 3, cui: 1, cuiNotValidated: 1, lapsed: 1, vulnerable: 2, vulnerablePlanned: 1 });
 });
+
+test("security directives appear once a system has one (SI-5)", () => {
+  assert.ok(!metrics(xs).some((g) => /directives/.test(g.title)));
+  assert.ok(!metrics([s({ dir: { open: 0, done: 0, late: 0, notMet: 0, finished: 0, onTime: 0 } })]).some((g) => /directives/.test(g.title)), "nothing recorded: no group");
+  const m = flat(metrics([s({ dir: { open: 3, done: 1, late: 1, notMet: 1, finished: 4, onTime: 3 } }), s({ dir: { open: 0, done: 0, late: 0, notMet: 0, finished: 2, onTime: 1 } }), s({})]));
+  assert.deepEqual([m.get("dir_systems")!.value, m.get("dir_systems")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_done")!.value, m.get("dir_done")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_late")!.value, m.get("dir_late")!.of, m.get("dir_late")!.better], [1, 3, "down"]);
+  assert.deepEqual([m.get("dir_not_met")!.value, m.get("dir_not_met")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_on_time")!.value, m.get("dir_on_time")!.of, m.get("dir_on_time")!.better], [4, 6, "up"]);
+});

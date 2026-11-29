@@ -40,3 +40,11 @@ test("cryptographic inventory flags", () => {
     "amber | 3 post-quantum migration(s) past the planned date",
   ]);
 });
+
+test("security directive flags (SI-5)", () => {
+  assert.deepEqual(flags(row({ directives: { late: 0, notMet: 0 } })), []);
+  assert.deepEqual(flags(row({ directives: { late: 2, notMet: 1 } })).map((f) => `${f.level} | ${f.text}`), [
+    "red | 2 security directive response(s) overdue or not acknowledged (SI-5)",
+    "amber | 1 security directive(s) reported not met (SI-5)",
+  ]);
+});

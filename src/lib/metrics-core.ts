@@ -10,7 +10,14 @@ export type SysFacts = {
   integ?: IntegFacts;
   fw?: FwFacts;
   crypto?: CryptoFacts;
+  dir?: DirectiveFacts;
 };
+
+/**
+ * Per-system figures for security directives (SI-5): responses to open directives (done, overdue or not acknowledged,
+ * reported not met) and, over every directive, responses done and how many by their due date.
+ */
+export type DirectiveFacts = { open: number; done: number; late: number; notMet: number; finished: number; onTime: number };
 
 /** Per-system figures from the cryptographic inventory, over uses in service. */
 export type CryptoFacts = { uses: number; validated: number; cui: number; cuiNotValidated: number; lapsed: number; vulnerable: number; vulnerablePlanned: number };
@@ -86,6 +93,19 @@ function cryptoGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** Security directives: carried out on time, or the gap reported (SI-5). */
+function directiveGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.dir).filter((d): d is DirectiveFacts => !!d);
+  const t = (k: keyof DirectiveFacts) => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "Security directives (SI-5)", metrics: [
+    { key: "dir_systems", label: "Systems with an open directive", value: ys.filter((d) => d.open).length, of: xs.length },
+    { key: "dir_done", label: "Responses to open directives done (compliant, mitigated or not applicable)", value: t("done"), of: t("open"), better: "up" },
+    { key: "dir_late", label: "Responses overdue or not acknowledged", value: t("late"), of: t("open"), better: "down" },
+    { key: "dir_not_met", label: "Responses reported not met", value: t("notMet"), of: t("open"), better: "down" },
+    { key: "dir_on_time", label: "Responses done by their due date (all directives)", value: t("onTime"), of: t("finished"), better: "up" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -130,6 +150,7 @@ export function metrics(xs: SysFacts[]): Group[] {
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
+    ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },
