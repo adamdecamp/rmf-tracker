@@ -15,7 +15,7 @@ Section 508 edition, based on VPAT® 2.5 Rev 508 (Information Technology Industr
 
 This is a **self-assessment by the project maintainers**. It has not been independently audited. Agencies should test with their own tools and assistive technology before relying on it.
 
-- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 47 pages, covering every page an administrator can reach, including each tab of a system, in both light and dark themes. The checks cover:
+- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 88 pages, covering every page an administrator can reach, including each tab of a system, detail pages and the printable reports, in both light and dark themes. The checks cover:
   - page language and titles;
   - accessible names for form fields, buttons and links, and link and button purpose;
   - image alternatives and duplicate IDs;
