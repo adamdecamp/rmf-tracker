@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { importWorkbook as importAssessmentWb } from "@/lib/assess-workbook";
 import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
 import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
@@ -2853,5 +2854,16 @@ export async function kevAction(fd: FormData) {
     const n = saveKev(c, source);
     audit(a, "Loaded CISA KEV catalog", { details: { version: c.version, entries: n, skipped: c.skipped || undefined, source } });
     return `Loaded ${n} known exploited vulnerabilities (catalog ${c.version}).${c.skipped ? ` Skipped ${c.skipped} incomplete entr${c.skipped === 1 ? "y" : "ies"}.` : ""}`;
+  });
+}
+
+/* ---------- Offline assessment workbook ---------- */
+
+export async function importAssessmentWorkbook(fd: FormData) {
+  await handle(fd, async (u) => {
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the filled-in workbook (.xlsx).");
+    if (f.size > 30 * 1024 * 1024) throw new Error("File is larger than 30 MB.");
+    return importAssessmentWb(u, n(fd, "assessment_id"), Buffer.from(await f.arrayBuffer()), !!fd.get("overwrite"));
   });
 }

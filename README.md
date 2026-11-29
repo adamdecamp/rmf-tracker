@@ -302,6 +302,17 @@ An **emergency change** may be implemented before approval, but must be approved
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
 
+## Offline assessment workbook
+
+Assessors often test where the app can't go: an enclave without network access, or a site visit. Each assessment's page offers a **workbook (.xlsx)** for that.
+- **The workbook:** the Results sheet has a row for every control in scope and every SP 800-53A objective. The determination statements are filled in with the system's parameter values. Each row has columns for Result, Methods, Evidence, Finding and Severity, plus the result the app had when the file was downloaded. The About sheet records the assessment and the export time, and explains the allowed values.
+- **Importing:** the SCA imports the filled-in file on the same page.
+  - Results can be written as Satisfied, Other Than Satisfied (or OTS) or Not Applicable (or N/A), or Clear to remove one. A blank result leaves the app's result alone.
+  - Methods are Examine, Interview and Test.
+  - The import is all or nothing. An unknown value, a missing finding on an Other Than Satisfied result, an edited key or a duplicated row rejects the whole file, with the rows to fix listed.
+- **Conflicts:** a result someone changed or cleared in the app after the workbook was downloaded is kept and reported, not overwritten, unless the assessor ticks "overwrite".
+- **Rules:** the same rules as entering results on the page apply. Only an SCA can import, and only while the assessment isn't complete. Downloads and imports are audited with counts of results added, updated, cleared, unchanged and in conflict.
+
 ## Evidence requests (CA-2)
 
 Assessors ask the system team for specific evidence on the **Evidence requests** tab of a system. This is the assessment "data call".

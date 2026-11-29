@@ -4,7 +4,7 @@ import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
 import { ASSESS_RESULTS, SEVERITIES } from "@/lib/rmf";
 import { renderProse, type Objective, type Param, type Method } from "@/lib/catalog";
-import { updateAssessment, recordResult, generatePoams, uploadArtifact } from "@/app/actions";
+import { updateAssessment, recordResult, generatePoams, uploadArtifact, importAssessmentWorkbook } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 import { requestsFor, tally } from "@/lib/evidence";
@@ -83,6 +83,19 @@ export default async function AssessmentPage({ params, searchParams }: { params:
               <Link className="btn sm" href={`/systems/${sys.id}/reports/sar?a=${a.id}`}>Assessment report (SAR)</Link>
               {ots > 0 && can(["SCA", "ISSM", "ISSO", "SO"]) && <form action={generatePoams}><Back to={back} /><Hidden name="assessment_id" value={a.id} /><button className="sm">Create POA&amp;M items from findings</button></form>}
             </div>
+          </div>
+          <div className="card">
+            <h2>Work offline</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>Download a workbook with a row for each control and SP 800-53A objective in scope, fill in results away from the app, then import it here. Blank results are left alone, and results someone changed in the app after you downloaded are kept unless you choose to overwrite them.</p>
+            <a className="btn sm" href={`/api/systems/${sys.id}/assessments/${a.id}`}>Download workbook (.xlsx)</a>
+            {!locked && (
+              <form action={importAssessmentWorkbook} style={{ marginTop: 10 }}>
+                <Back to={back} /><Hidden name="assessment_id" value={a.id} />
+                <input type="file" name="file" accept=".xlsx" required aria-label="Filled-in assessment workbook (.xlsx)" style={{ marginBottom: 6 }} />
+                <label className="chk"><input type="checkbox" name="overwrite" /> Overwrite results changed in the app since the workbook was downloaded</label>
+                <button className="sm pri">Import results</button>
+              </form>
+            )}
           </div>
           <WorkflowPanel u={u} systemId={sys.id} kind="sap" back={back} refId={a.id} note="Route the assessment plan to the AO (or designee) for approval before testing begins (A-2)." />
           <div className="card">
