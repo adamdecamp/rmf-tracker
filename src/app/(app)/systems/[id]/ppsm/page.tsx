@@ -3,6 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { ppsmPicture, ppsmResults, portText, cleartext, PROTOCOLS, DIRECTIONS, STATUSES, CAL, BOUNDARIES, CLASSIFICATIONS, type PpsEntry } from "@/lib/ppsm";
 import { savePps, deletePps, importPpsCsv, ppsFromScans, ppsmToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+import { interconnections, unregisteredPorts, portRefText } from "@/lib/interconnect";
 
 export const metadata = { title: "PPSM" };
 
@@ -41,6 +42,10 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   const back = `/systems/${sys.id}/ppsm`;
   const { entries, cmp, summary, problems } = ppsmPicture(sys.id);
+  // Ports named on live interconnections that no registry entry in use covers (DoDI 8551.01); checked once the registry has entries.
+  const icGaps = entries.some((e) => e.status !== "Removed")
+    ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").flatMap((c) => unregisteredPorts(c.ports, entries).map((r) => ({ port: portRefText(r), ic: c })))
+    : [];
   const [res] = ppsmResults(sys.id);
   const editing = edit && sp.edit ? entries.find((e) => e.id === Number(sp.edit)) : undefined;
   const show = sp.removed === "1" ? entries : entries.filter((e) => e.status !== "Removed");
@@ -80,6 +85,14 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {icGaps.length > 0 && (
+        <div className="card">
+          <h2>Named on interconnections, not registered <span className="small mut" style={{ fontWeight: 400 }}>{icGaps.length}</span></h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Ports an interconnection says it uses that no registry entry covers. Register each one at the boundary it crosses, or correct the interconnection record.</p>
+          <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{icGaps.map((g, i) => <li key={i}><span className="mono">{g.port}</span>: <Link href={`/systems/${sys.id}/interconnections?edit=${g.ic.id}`}>{g.ic.name}</Link></li>)}</ul>
         </div>
       )}
 
