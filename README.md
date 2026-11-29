@@ -13,7 +13,7 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
-| **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; decision history |
+| **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, decommissioning |
 
 Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP/SAR/POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.

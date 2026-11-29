@@ -44,6 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
+import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
 import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
@@ -849,9 +850,12 @@ export async function recordDecision(fd: FormData) {
     assertReviewSeparation(u, w.id);
     if (decision !== "DATO" && !opt(fd, "termination_date")) throw new Error("Set an authorization termination date.");
     if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
+    let listed = 0;
     tx(() => {
-      run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
-        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id);
+      const aid = Number(run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
+        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id).lastInsertRowid);
+      // Each line of the terms and conditions becomes a condition to track to closure (SP 800-37 Task R-4).
+      if (decision !== "DATO" && s(fd, "conditions")) listed = conditionsFromDecision(u, id, aid, s(fd, "conditions"));
       run("UPDATE systems SET ato_status = ?, ato_date = ?, ato_expiration = ?, current_step = CASE WHEN ? = 'DATO' THEN current_step ELSE 'monitor' END WHERE id = ?",
         decision === "DATO" ? "Denied" : decision, s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), decision, id);
       run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
@@ -859,7 +863,7 @@ export async function recordDecision(fd: FormData) {
       for (const t of ["R-1", "R-2", "R-3", "R-4"]) setTask(id, t, "Complete", u.id);
     });
     audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level") } });
-    return `Decision recorded: ${decision}.`;
+    return `Decision recorded: ${decision}.${listed ? ` ${listed} condition(s) listed to track; set their due dates and owners under Conditions of authorization.` : ""}`;
   });
 }
 
@@ -3420,6 +3424,22 @@ export async function fwDefaultsAction(fd: FormData) {
     const a = await requireAdmin();
     saveFwDefaults(a, { official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact"), cage_codes: s(fd, "cage_codes") });
     return "Defaults saved.";
+  });
+}
+
+/* ---------- Conditions of authorization ---------- */
+
+export async function atoConditionAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const op = s(fd, "op");
+    if (op === "add") {
+      const sid = sysId(fd);
+      assertRole(u, sid, ["ISSM", "SO", "AO", "AODR"], "add a condition of authorization");
+      addAtoCondition(u, sid, { text: s(fd, "text"), due_date: s(fd, "due_date"), owner_id: n(fd, "owner_id") || null });
+      return "Condition added.";
+    }
+    updateAtoCondition(u, n(fd, "condition_id"), op, { evidence: s(fd, "evidence"), due_date: s(fd, "due_date"), owner_id: n(fd, "owner_id") || null, on: s(fd, "on") });
+    return op === "met" ? "Condition recorded as met." : op === "waive" ? "Condition waived." : op === "reopen" ? "Condition reopened." : "Condition updated.";
   });
 }
 

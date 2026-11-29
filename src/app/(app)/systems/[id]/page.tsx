@@ -18,6 +18,8 @@ import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
 import { artifactPicture } from "@/lib/artifacts";
 import { systemStandings } from "@/lib/frameworks";
+import { conditionsFor } from "@/lib/ato-conditions";
+import { conditionSummary } from "@/lib/ato-conditions-core";
 import { revName } from "@/lib/rev";
 
 
@@ -65,6 +67,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
+  { const cs = conditionSummary(conditionsFor(sys.id), new Date().toISOString().slice(0, 10)); if (cs.overdue) next.push([`${base}/authorize#conditions`, `${cs.overdue} condition(s) of the authorization past due.`]); else if (cs.soon) next.push([`${base}/authorize#conditions`, `${cs.soon} condition(s) of the authorization due within 14 days.`]); }
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
   for (const r of fws) if (r.standing.tone !== "ok") next.push([`${base}/frameworks`, `${r.t.label} (required): ${r.standing.state}. ${r.standing.detail}`]);
   if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/raptor`, "RAPTOR personnel snapshot is more than 30 days old."]);

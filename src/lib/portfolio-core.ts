@@ -17,6 +17,8 @@ export type PortfolioRow = {
   kevOpen?: number; kevOverdue?: number;
   /** Frameworks the system must meet besides its RMF baseline, and where each stands. */
   frameworks?: { label: string; state: string; tone: "ok" | "warn" | "bad" }[];
+  /** Conditions of the authorization past due. */
+  conditionsOverdue?: number;
 };
 
 export type Flag = { level: "red" | "amber"; text: string };
@@ -31,6 +33,7 @@ export function flags(r: PortfolioRow): Flag[] {
   else if (authorized && r.atoDays != null && r.atoDays <= 90) red(`${r.atoStatus} expires in ${r.atoDays} day(s)`);
   else if (authorized && r.atoDays != null && r.atoDays <= 180) amber(`${r.atoStatus} expires in ${r.atoDays} day(s)`);
   else if (!authorized && r.atoStatus !== "Decommissioned") amber(/^not authorized$/i.test(r.atoStatus) ? "Not authorized" : `Not authorized (${r.atoStatus})`);
+  if (r.conditionsOverdue) red(`${r.conditionsOverdue} condition(s) of the authorization past due`);
   if (r.poamLate) red(`${r.poamLate} POA&M item(s) past scheduled completion`);
   if (r.scanOverdue) red(`${r.scanOverdue} vulnerability(ies) past remediation date${r.scanCat1 ? `; ${r.scanCat1} CAT I instance(s) open` : ""}`);
   else if (r.scanCat1) amber(`${r.scanCat1} CAT I vulnerability instance(s) open`);

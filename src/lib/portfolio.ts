@@ -40,6 +40,8 @@ import type { PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
 import { systemStandings } from "./frameworks";
+import { conditionsFor } from "./ato-conditions";
+import { conditionSummary } from "./ato-conditions-core";
 
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
@@ -83,6 +85,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       ...regFields(s.id),
       ...schedFields(s.id),
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
+      conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
     };
   });
 }

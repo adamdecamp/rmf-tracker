@@ -1016,6 +1016,23 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- Terms and conditions of an authorization, each tracked to a due date and closed with evidence (SP 800-37 Task R-4).
+CREATE TABLE IF NOT EXISTS ato_conditions (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  authorization_id INTEGER REFERENCES authorizations(id) ON DELETE SET NULL,
+  text TEXT NOT NULL,
+  due_date TEXT,
+  owner_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'Open',         -- Open | Met | Waived
+  evidence TEXT NOT NULL DEFAULT '',           -- how it was met, or why the AO waived it
+  closed_on TEXT,
+  closed_by INTEGER,
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ato_conditions_system ON ato_conditions(system_id);
 -- Contracts and the CMMC status they require, with the information systems that process their FCI or CUI.
 CREATE TABLE IF NOT EXISTS contracts (
   id INTEGER PRIMARY KEY,
@@ -1247,6 +1264,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("51", 51);
   // v52: contracts and the CMMC status they require (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("52", 52);
+  // v53: conditions of authorization tracked one by one (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("53", 53);
 }
 
 export function db(): DatabaseSync {
