@@ -188,7 +188,7 @@ export function visibleSql(u: User, col = "system_id") {
 }
 
 export type FindingRow = { id: number; type: RecordType; title: string; asset_id: number | null; asset: string | null; system_id: number | null; system: string | null; severity: Severity | null; cves: string; kev: number; exploit: number | null;
-  status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string };
+  status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string; poam_id: number | null; poam_status: string | null };
 
 export function findings(u: User, f: { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; limit?: number }) {
   const v = visibleSql(u, "f.system_id");
@@ -203,7 +203,7 @@ export function findings(u: User, f: { type?: string; severity?: string; status?
   if (f.owner) { where.push("f.owner_id = ?"); args.push(f.owner); }
   if (f.since) { where.push("COALESCE(f.last_seen, f.first_seen) >= ?"); args.push(f.since); }
   if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
-  return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner,
+  return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, (SELECT status FROM poam_items p WHERE p.id = f.poam_id) AS poam_status,
       (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.finding_id = f.id) AS sources, (SELECT COUNT(*) FROM integ_obs o WHERE o.finding_id = f.id) AS obs
     FROM integ_findings f LEFT JOIN integ_assets a ON a.id = f.asset_id LEFT JOIN systems s ON s.id = f.system_id LEFT JOIN users u ON u.id = f.owner_id
     WHERE ${where.join(" AND ")} ORDER BY CASE f.status WHEN 'Open' THEN 0 WHEN 'Fixed - pending verification' THEN 1 ELSE 2 END, COALESCE(f.risk, 0) DESC, f.id DESC LIMIT ?`, ...args, f.limit ?? 500);

@@ -148,7 +148,30 @@ It requests at most 10,000 records per page with `$top` and `$skip`, and paces i
 
 ### eMASS
 
-The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings are not pushed to eMASS automatically; they inform the POA&M you maintain in the app, which that integration pushes.
+The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings reach eMASS through the POA&M (next section); nothing is pushed straight from a finding.
+
+## POA&M items from findings
+
+A vulnerability or configuration finding on a system can be raised as a POA&M item, either from the finding's page or in bulk under **Findings** with a system filter. Bulk raising lets you choose the type and a minimum severity.
+
+Each finding becomes its own item, linked both ways:
+
+| POA&M field | From the finding |
+| --- | --- |
+| Weakness | DoD category and title (`CAT I …`), or `CAT II STIG SV-…: …` for configuration findings |
+| Control | SI-2 for vulnerabilities, CM-6 for configuration findings |
+| Severity | High for critical and high (CAT I), Moderate for medium (CAT II), Low for low and info (CAT III). An unknown severity becomes CAT II, and the description says it was assumed. |
+| Description | Integration finding number, sources, asset and IP, CVEs, CISA KEV due date, STIG rule, first and last seen, risk score with reasons, how it was grouped, handling marking |
+| Scheduled completion | The finding's due date |
+| Remediation plan | The source's fix text |
+| Owner | The finding's owner |
+
+Rules:
+- Raising again refreshes a linked item that is still open rather than creating a second one. A refresh can only move the scheduled completion earlier, for example to a new KEV due date.
+- Alerts and incidents are handled under incident response, not the POA&M. False positives and verified-closed findings can't be raised.
+- An active exception on a finding is written into the item as a requested risk acceptance. The item stays Open, because only the AO or AODR may accept risk on the POA&M.
+- **Complete items for verified findings** (ISSM, ISSO or SO) completes linked items whose finding a person verified closed, and adds the verification note as closure evidence. Where the separation-of-duties setting requires validation, it files a closure request for the ISSM or SCA instead. Items whose finding is only pending verification or is a false positive are listed for a decision; nothing else closes them.
+- The findings CSV includes each finding's POA&M item and its status.
 
 ### Splunk Enterprise Security (blocked)
 

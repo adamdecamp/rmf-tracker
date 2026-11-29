@@ -1090,6 +1090,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("42", 42);
   // v43: unified cybersecurity integration layer (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("43", 43);
+  // v44: integration findings linked to POA&M items
+  add("integ_findings", { poam_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("44", 44);
 }
 
 export function db(): DatabaseSync {

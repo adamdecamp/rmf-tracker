@@ -27,12 +27,14 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const history = closureHistory(p.id).filter((c) => c.status !== "Pending");
   const validator = can([...VALIDATOR_ROLES]);
   const blocked = pending ? closureDecisionProblem({ userId: me.id, requestedBy: pending.requested_by, hasValidatorRole: validator }) : null;
+  const linked = all<{ id: number; title: string; status: string }>("SELECT id, title, status FROM integ_findings WHERE poam_id = ?", p.id);
   const validation = !isClosed(p.status) && !pending && needsValidation(p.severity) ? "validated by the ISSM or SCA, not you" : undefined;
   return (
     <>
       <Flash sp={sp} />
       <p className="small"><Link href={`/systems/${sys.id}/poam`}>← POA&amp;M</Link></p>
       <h2>#{p.id} {p.weakness} <Chip v={p.status} /> <Chip v={p.severity} /></h2>
+      {linked.map((x) => <p key={x.id} className="small">From integration finding <Link href={`/integrations/findings/${x.id}`}>#{x.id} {x.title}</Link> <Chip v={x.status} tone={x.status === "Closed - verified" ? "ok" : x.status === "Open" ? "warn" : "info"} /></p>)}
       {pending && (
         <div className="card" style={{ borderColor: "var(--warn)" }}>
           <h2>Closure waiting for validation (AC-5)</h2>

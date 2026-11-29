@@ -37,6 +37,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
+import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -3023,6 +3024,39 @@ export async function integImportAction(fd: FormData) {
       return `/integrations/connectors/${c.id}?preview=${rid}#preview`;
     }
     return r.message ?? "Imported.";
+  });
+}
+
+/** POA&M items from integration findings: raise one, raise all matching on a system, or complete verified ones. */
+export async function integPoamAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const op = s(fd, "op");
+    if (op === "raise") {
+      const fid = n(fd, "finding_id");
+      const sid = get<{ system_id: number | null }>("SELECT system_id FROM integ_findings WHERE id = ?", fid)?.system_id;
+      if (!sid) throw new Error("Assign the finding's asset to a system before raising a POA&M item.");
+      assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+      const r = integRaisePoams(u, sid, [fid]);
+      if (r.skipped.length) throw new Error(`Not raised: ${r.skipped[0].replace(/^#\d+: /, "")}`);
+      return r.made ? "POA&M item created and linked." : "The linked POA&M item was refreshed.";
+    }
+    const sid = n(fd, "system_id");
+    if (!sid) throw new Error("Choose a system.");
+    if (op === "bulk") {
+      assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+      const type = ["vulnerability", "configuration"].includes(s(fd, "type")) ? s(fd, "type") : undefined;
+      const min = (["critical", "high", "medium", "low", "info"] as const).find((x) => x === s(fd, "min"));
+      const ids = integRaisable(sid, { type, minSeverity: min });
+      if (!ids.length) return "No findings to raise: every matching finding already has a live POA&M item.";
+      const r = integRaisePoams(u, sid, ids);
+      return `${r.made} POA&M item(s) created and linked, one per finding${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
+    }
+    if (op === "complete") {
+      assertRole(u, sid, ["ISSM", "ISSO", "SO"], "close POA&M items");
+      const r = integCompleteVerified(u, sid);
+      return `${r.done.length} POA&M item(s) marked Completed${r.requested.length ? `; ${r.requested.length} sent to the ISSM or SCA for closure validation` : ""}${r.decide.length ? `; ${r.decide.length} need a decision because the finding is not verified closed: ${r.decide.slice(0, 5).join(", ")}` : ""}.`;
+    }
+    throw new Error("Unknown action.");
   });
 }
 

@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { findings, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
-import { Chip, Kpi } from "@/components/ui";
+import { Back, Chip, Hidden, Kpi } from "@/components/ui";
+import { integPoamAction } from "@/app/actions";
+import { raisable } from "@/lib/integ-poam";
+import { EDITOR_ROLES } from "@/lib/rmf";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration findings" };
@@ -42,6 +45,24 @@ export default async function Findings({ searchParams }: { searchParams: Promise
         <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
+      {f.system && (u.is_admin || hasRole(u, f.system, [...EDITOR_ROLES, "SCA"])) && (() => {
+        const ready = raisable(f.system, {});
+        const back = `/integrations/findings?system=${f.system}`;
+        return (
+          <section className="card" aria-labelledby="h-poam">
+            <h2 id="h-poam">POA&amp;M for this system</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>Each vulnerability or configuration finding becomes its own POA&amp;M item (SI-2 or CM-6), linked both ways and carrying its asset, sources, CVEs, KEV date and risk reasons. Linked items are refreshed rather than duplicated; an active exception is noted on the item as a requested risk acceptance for the AO to decide. Alerts and incidents go to incident response instead. {ready.length} finding(s) have no live item yet.</p>
+            <div className="actions">
+              <form action={integPoamAction} className="actions"><Back to={back} /><Hidden name="op" value="bulk" /><Hidden name="system_id" value={f.system} />
+                <label className="small">Type <select name="type" defaultValue=""><option value="">Vulnerabilities and configuration</option><option value="vulnerability">Vulnerabilities</option><option value="configuration">Configuration</option></select></label>
+                <label className="small">At least <select name="min" defaultValue="medium">{(["critical", "high", "medium", "low", "info"] as const).map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+                <button className="pri sm">Raise POA&amp;M items</button>
+              </form>
+              {(u.is_admin || hasRole(u, f.system, ["ISSM", "ISSO", "SO"])) && <form action={integPoamAction}><Back to={back} /><Hidden name="op" value="complete" /><Hidden name="system_id" value={f.system} /><button className="sm">Complete items for verified findings</button></form>}
+            </div>
+          </section>
+        );
+      })()}
       <div className="card tight">
         <table>
           <thead><tr><th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
@@ -51,7 +72,7 @@ export default async function Findings({ searchParams }: { searchParams: Promise
               <td className="small">{r.asset_id ? <Link href={`/integrations/assets/${r.asset_id}`}>{r.asset}</Link> : "—"}<div className="mut">{r.system ?? "No system"}</div></td>
               <td>{r.severity ? <Chip v={r.severity} tone={SEV_TONE[r.severity]} /> : <span className="small mut">unknown</span>}</td>
               <td className="num">{r.risk ?? "—"}</td>
-              <td><Chip v={r.status} tone={r.status === "Open" ? "warn" : r.status === "Closed - verified" ? "ok" : r.status === "Fixed - pending verification" ? "info" : ""} />{r.owner && <div className="small mut">{r.owner}</div>}</td>
+              <td><Chip v={r.status} tone={r.status === "Open" ? "warn" : r.status === "Closed - verified" ? "ok" : r.status === "Fixed - pending verification" ? "info" : ""} />{r.owner && <div className="small mut">{r.owner}</div>}{r.poam_id && r.system_id ? <div className="small"><Link href={`/systems/${r.system_id}/poam/${r.poam_id}`}>POA&amp;M #{r.poam_id}</Link> <span className="mut">{r.poam_status}</span></div> : null}</td>
               <td className="small">{r.sources}<div className="mut">{r.obs} observation(s)</div></td>
               <td className="small nowrap" style={{ color: r.due_date && r.status === "Open" && r.due_date < new Date().toISOString().slice(0, 10) ? "var(--bad)" : undefined }}>{r.due_date ?? "—"}</td>
               <td className="small nowrap">{(r.last_seen ?? r.first_seen).slice(0, 10)}</td>

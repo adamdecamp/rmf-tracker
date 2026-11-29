@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { finding, observations } from "@/lib/integ";
 import { assignable } from "@/lib/assign";
-import { integFindingAction } from "@/app/actions";
+import { integFindingAction, integPoamAction } from "@/app/actions";
+import { poamBlocker } from "@/lib/integ-poam-core";
+import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
@@ -66,6 +68,21 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
             <h2>Risk score: {f.risk ?? "—"}</h2>
             <p className="small mut" style={{ marginTop: 0 }}>Operational priority, separate from the sources&apos; severity and from compliance status.</p>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{why.map((w) => <li key={w}>{w}</li>)}</ul>
+          </div>
+          <div className="card">
+            <h2>POA&amp;M</h2>
+            {(() => {
+              const p = f.poam_id ? get<{ id: number; status: string; scheduled_completion: string | null; system_id: number }>("SELECT id, status, scheduled_completion, system_id FROM poam_items WHERE id = ?", f.poam_id) : undefined;
+              const block = poamBlocker(f, f.system_id);
+              const live = p && ["Open", "Ongoing", "Risk Accepted"].includes(p.status);
+              return <>
+                {p ? <p className="small" style={{ marginTop: 0 }}><Link href={`/systems/${p.system_id}/poam/${p.id}`}>POA&amp;M item #{p.id}</Link> · <Chip v={p.status} tone={p.status === "Completed" || p.status === "Closed" ? "ok" : "info"} />{p.scheduled_completion && <> · scheduled {p.scheduled_completion}</>}</p>
+                  : <p className="small mut" style={{ marginTop: 0 }}>Not on the POA&amp;M.</p>}
+                {p && !live && f.status === "Open" && <p className="small" style={{ color: "var(--bad)" }}>The linked item is {p.status.toLowerCase()} but the finding is open again; raise a new item.</p>}
+                {block ? <p className="small mut">{block}</p> : !live && <form action={integPoamAction}><Back to={back} /><Hidden name="op" value="raise" /><Hidden name="finding_id" value={f.id} /><button className="sm">Raise POA&amp;M item</button></form>}
+                {live && !block && <form action={integPoamAction}><Back to={back} /><Hidden name="op" value="raise" /><Hidden name="finding_id" value={f.id} /><button className="sm">Refresh the item from this finding</button></form>}
+              </>;
+            })()}
           </div>
           <div className="card">
             <h2>Remediation</h2>

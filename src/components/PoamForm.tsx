@@ -5,6 +5,10 @@ import { Back, Hidden, Select } from "./ui";
 
 export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
 
+const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment"];
+/** The standard sources plus the item's own (e.g. "eMASS export"), so saving never silently changes where an item came from. */
+const sourceOptions = (cur?: string | null) => (cur && !SOURCES.includes(cur) ? [cur, ...SOURCES] : SOURCES);
+
 export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean; validation?: string }) {
   return (
     <form action={savePoam}>
@@ -15,7 +19,7 @@ export function PoamForm({ sysId, p, back, control, canAccept, validation }: { s
       </div>
       <label className="f">Description<textarea name="description" defaultValue={p?.description} /></label>
       <div className="row">
-        <label className="f">Source<Select name="source" required value={p?.source ?? "Self-Identified"} options={["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment"]} /></label>
+        <label className="f">Source<Select name="source" required value={p?.source ?? "Self-Identified"} options={sourceOptions(p?.source)} /></label>
         <label className="f">Severity<Select name="severity" required value={p?.severity ?? "Moderate"} options={SEVERITIES} /></label>
         <label className="f">Likelihood<Select name="likelihood" value={p?.likelihood} options={SEVERITIES} /></label>
         <label className="f">Impact<Select name="impact" value={p?.impact} options={SEVERITIES} /></label>
