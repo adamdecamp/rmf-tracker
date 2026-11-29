@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
+import { directiveList } from "@/lib/directives";
 import { STEPS, WORKFLOWS } from "@/lib/rmf";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 
@@ -15,6 +16,8 @@ export default async function Dashboard() {
   const authorized = live.filter((r) => ["ATO", "ATO with Conditions", "IATT"].includes(r.s.ato_status) && (r.atoDays ?? 1) >= 0).length;
   const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
   const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
+  // Open directives where one of the user's systems is overdue, unacknowledged or due within a week (SI-5).
+  const dirs = directiveList(u).filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
   return (
     <>
       <div className="head">
@@ -33,6 +36,23 @@ export default async function Dashboard() {
           <table><tbody>{queue.map((w) => (
             <tr key={w.id}><td><Link href={`/systems/${w.system_id}/approvals#w${w.id}`}>{WORKFLOWS[w.kind]?.name}</Link></td><td>{w.system_name}</td><td className="mut">submitted {fmtDate(w.submitted_at)}</td><td><Chip v={WORKFLOWS[w.kind]?.stages[w.stage]} tone="info" /></td></tr>
           ))}</tbody></table>
+        </div>
+      )}
+      {dirs.length > 0 && (
+        <div className="card">
+          <h2>Security directives needing attention</h2>
+          <table>
+            <thead className="sr-only"><tr><th scope="col">Directive</th><th scope="col">Comply by</th><th scope="col">Done</th><th scope="col">Attention</th></tr></thead>
+            <tbody>{dirs.slice(0, 6).map((d) => (
+              <tr key={d.id}>
+                <td><Link href={`/directives/${d.id}`}>{d.number}</Link> <span className="small">{d.title}</span></td>
+                <td className="small nowrap">comply by {d.comply_due ?? "—"}</td>
+                <td className="small nowrap">{d.sum.done} of {d.sum.systems} done</td>
+                <td>{d.sum.overdue > 0 && <Chip v={`${d.sum.overdue} overdue`} tone="bad" />} {d.sum.notAcknowledged > 0 && <Chip v={`${d.sum.notAcknowledged} not acknowledged`} tone="bad" />} {d.sum.dueSoon > 0 && <Chip v={`${d.sum.dueSoon} due within a week`} tone="warn" />}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+          {dirs.length > 6 && <p className="small" style={{ marginBottom: 0 }}><Link href="/directives">All {dirs.length} directives needing attention</Link></p>}
         </div>
       )}
       <div className="card tight">

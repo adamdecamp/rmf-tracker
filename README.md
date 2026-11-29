@@ -672,6 +672,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - The list shows each directive's progress and what needs attention. The directive's page shows every system you can see, and exports as CSV: the compliance report the issuer asks for.
   - Responses waiting on you appear on **My work** and count toward its badge. Overdue, unacknowledged and due-soon responses appear in the system's next actions and in the reminder digests for its owner, ISSM and ISSO. New ones appear in the digests as well.
   - The SI-5 control page lists the system's directives as evidence. The same data is `GET /api/v1/directives`.
+  - The dashboard lists directives needing attention. In continuous monitoring, overdue or unacknowledged responses are an "act now" concern and those reported not met are "watch"; both are tracked month to month. Authorization package readiness recommends that no open directive be overdue or unacknowledged.
 
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 

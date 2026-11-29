@@ -14,6 +14,8 @@ export type Facts = {
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
   crypto?: { inUse: number; failing: string[] };
+  /** Open security directives that apply, those overdue or not acknowledged, and those reported not met (SI-5). */
+  directives?: { open: number; late: string[]; notMet: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -61,6 +63,10 @@ export function checks(f: Facts): Check[] {
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",
     `Not FIPS-validated or NSA-approved, or with a revoked certificate: ${list(cr?.failing ?? [])}.`, "crypto");
+  const dv = f.directives;
+  add("directives", "SI-5", "Security directives on schedule", false, dv && dv.open ? !dv.late.length : null,
+    dv && dv.open ? `Every one of the ${dv.open} open directive(s) is acknowledged and on schedule, or done${dv.notMet.length ? `; reported not met, with a POA&M item: ${list(dv.notMet)}` : ""}.` : "No open security directive applies to this system.",
+    `Overdue or not acknowledged: ${list(dv?.late ?? [])}. Carry them out, or report the degree of noncompliance to the issuer.`, "/directives");
   add("artifacts", "PL-2, CA-7", "Artifacts reviewed", false, !f.artifactsOverdue, "No plan, diagram or evidence file is past its review date.", `${f.artifactsOverdue} artifact(s) are past their review date.`, "artifacts");
   add("reviews", "CA-7", "Recurring reviews current", false, !f.reviewsOverdue, "No recurring test or review is overdue.", `${f.reviewsOverdue} recurring test(s) or review(s) overdue.`, "reviews");
   return out;

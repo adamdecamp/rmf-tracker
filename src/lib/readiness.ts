@@ -14,6 +14,7 @@ import { artifactPicture } from "./artifacts";
 import { appointmentPicture } from "./appointments";
 import { cryptoItems, isValidated } from "./crypto";
 import { checks, summary, type Facts } from "./readiness-core";
+import { systemDirectives } from "./directives";
 export * from "./readiness-core";
 
 const approved = (systemId: number, kind: string) => !!get("SELECT 1 AS x FROM workflows WHERE system_id = ? AND kind = ? AND status = 'Approved'", systemId, kind);
@@ -44,6 +45,10 @@ export function facts(systemId: number): Facts {
     registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
     artifactsOverdue: artifactPicture(systemId).overdue,
     appointments: (() => { const c = appointmentPicture(systemId).check; return { required: c.required, missing: c.missing, ended: c.ended }; })(),
+    directives: (() => {
+      const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed");
+      return { open: xs.length, late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").map((x) => x.d.number), notMet: xs.filter((x) => x.k.state === "Not met").map((x) => x.d.number) };
+    })(),
     crypto: (() => { const used = cryptoItems(systemId).filter((c) => c.status === "In use"); return { inUse: used.length, failing: used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked")).map((c) => c.name) }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
   };

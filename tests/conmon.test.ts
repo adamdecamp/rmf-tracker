@@ -56,3 +56,11 @@ test("cryptographic inventory concerns for the AO", () => {
     "amber | 2 post-quantum migrations past the planned date",
   ]);
 });
+
+test("security directive concerns for the AO (SI-5)", () => {
+  assert.deepEqual(concerns({ ...base, directivesOverdue: 0, directivesNotMet: 0 }), []);
+  assert.deepEqual(concerns({ ...base, directivesOverdue: 2, directivesNotMet: 1 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 2 security directive responses overdue or not acknowledged (SI-5)",
+    "amber | 1 security directive reported not met (SI-5)",
+  ]);
+});

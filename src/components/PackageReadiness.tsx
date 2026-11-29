@@ -22,7 +22,7 @@ export function PackageReadiness({ systemId }: { systemId: number }) {
         <thead><tr><th>Check</th><th>Task</th><th>Status</th><th>Detail</th></tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.id}>
-            <td><Link href={`/systems/${systemId}/${c.path}`}>{c.title}</Link>{!c.required && <div className="mut">Recommended</div>}</td>
+            <td><Link href={c.path.startsWith("/") ? c.path : `/systems/${systemId}/${c.path}`}>{c.title}</Link>{!c.required && <div className="mut">Recommended</div>}</td>
             <td className="nowrap mut">{c.task}</td>
             <td><Chip v={LABEL[c.status]} tone={TONE[c.status]} /></td>
             <td>{c.detail}</td>

@@ -18,6 +18,7 @@ export type Posture = {
   kevOpen?: number; kevOverdue?: number;
   artifactsOverdue?: number;
   cryptoCui?: number; cryptoRevoked?: number; cryptoLapsed?: number; cryptoPqOverdue?: number;
+  directivesOverdue?: number; directivesNotMet?: number; // security directives (SI-5); absent in older snapshots
   // Security tools (integration layer); absent for systems without tool data and in older snapshots
   toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
   unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number;
@@ -86,6 +87,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.prohibitedSources) red(`${p.prohibitedSources} item${p.prohibitedSources === 1 ? "" : "s"} from a prohibited source (SR-3)`);
   if (p.cryptoCui) red(`${p.cryptoCui} cryptographic use${p.cryptoCui === 1 ? "" : "s"} protect${p.cryptoCui === 1 ? "s" : ""} CUI without FIPS-validated cryptography (SC-13, 3.13.11)`);
   if (p.cryptoRevoked) red(`${p.cryptoRevoked} cryptographic module${p.cryptoRevoked === 1 ? "" : "s"} with a revoked CMVP certificate`);
+  if (p.directivesOverdue) red(`${p.directivesOverdue} security directive response${p.directivesOverdue === 1 ? "" : "s"} overdue or not acknowledged (SI-5)`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
   if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
   if (p.changesEmergencyOverdue) red(`${p.changesEmergencyOverdue} emergency change${p.changesEmergencyOverdue === 1 ? "" : "s"} implemented without approval past the deadline`);
@@ -111,6 +113,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.cryptoLapsed) amber(`${p.cryptoLapsed} cryptographic module${p.cryptoLapsed === 1 ? "" : "s"} on the CMVP Historical list or past sunset`);
   if (p.cryptoPqOverdue) amber(`${p.cryptoPqOverdue} post-quantum migration${p.cryptoPqOverdue === 1 ? "" : "s"} past the planned date`);
+  if (p.directivesNotMet) amber(`${p.directivesNotMet} security directive${p.directivesNotMet === 1 ? "" : "s"} reported not met (SI-5)`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
   return out;
@@ -134,6 +137,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "artifactsOverdue", label: "Artifacts past review date" },
   { key: "cryptoCui", label: "Cryptography protecting CUI without FIPS validation" }, { key: "cryptoRevoked", label: "Cryptographic modules with revoked certificates" },
   { key: "cryptoLapsed", label: "Cryptographic modules historical or past sunset" }, { key: "cryptoPqOverdue", label: "Post-quantum migrations past due" },
+  { key: "directivesOverdue", label: "Security directive responses overdue or not acknowledged" }, { key: "directivesNotMet", label: "Security directives reported not met" },
   { key: "toolCat1Open", label: "Open CAT I findings from security tools" }, { key: "toolOverdue", label: "Security tool findings past due" }, { key: "toolKevOverdue", label: "Security tool KEV findings past due" },
   { key: "alertsUntriaged", label: "High / critical alerts untriaged over a day" }, { key: "connectorsFailing", label: "Security tool connectors failing" },
   { key: "unmanagedHosts", label: "Hosts seen by tools, not in inventory" }, { key: "hwNoVulnScan", label: "Inventoried hosts not scanned in 30 days (any tool)" }, { key: "hwNoAgent", label: "Inventoried hosts without an endpoint agent in 30 days" },

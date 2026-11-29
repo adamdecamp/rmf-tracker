@@ -62,3 +62,13 @@ test("cryptography validated is recommended, from the inventory", () => {
   const c = by({ ...ready, crypto: { inUse: 4, failing: ["Backup encryption", "Legacy feed"] } }).get("crypto")!;
   assert.deepEqual([c.status, c.detail, c.path], ["warn", "Not FIPS-validated or NSA-approved, or with a revoked certificate: Backup encryption, Legacy feed.", "crypto"]);
 });
+
+test("security directives on schedule is recommended (SI-5)", () => {
+  assert.equal(by(ready).get("directives")!.status, "na");
+  assert.equal(by({ ...ready, directives: { open: 0, late: [], notMet: [] } }).get("directives")!.status, "na");
+  const ok = by({ ...ready, directives: { open: 2, late: [], notMet: ["FRAGORD 26-0007"] } }).get("directives")!;
+  assert.deepEqual([ok.status, ok.detail], ["pass", "Every one of the 2 open directive(s) is acknowledged and on schedule, or done; reported not met, with a POA&M item: FRAGORD 26-0007."]);
+  const late = by({ ...ready, directives: { open: 3, late: ["TASKORD 26-0042"], notMet: [] } }).get("directives")!;
+  assert.deepEqual([late.status, late.required, late.path], ["warn", false, "/directives"]);
+  assert.match(late.detail, /^Overdue or not acknowledged: TASKORD 26-0042\./);
+});
