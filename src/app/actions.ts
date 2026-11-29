@@ -44,7 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
-import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
+import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -3397,6 +3397,11 @@ export async function fwSspAction(fd: FormData) {
       return `Version published. SHA-256 ${r.sha256.slice(0, 16)}…`;
     }
     assertRole(u, sid, EDITOR_ROLES, "edit the system security plan");
+    if (op === "draft-r2") {
+      if (rev !== "r3") throw new Error("Drafting from the Rev 2 plan fills the Rev 3 plan.");
+      const n = draftSsp171FromRev2(u, sid);
+      return n ? `Drafted ${n} Rev 3 description(s) from the Rev 2 plan. Review each one against the Rev 3 wording and set its status.` : "Nothing to draft: every Rev 3 requirement already has a description, or the matching Rev 2 entries are empty.";
+    }
     if (op === "draft") {
       if (rev !== "r3") throw new Error("Drafting from SP 800-53 statements is available for Rev 3, which names its source controls.");
       const n = draftSsp171Rev3(u, sid);

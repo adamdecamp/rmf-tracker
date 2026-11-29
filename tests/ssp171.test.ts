@@ -49,3 +49,19 @@ test("Rev 3 drafts come from the source controls' implementation statements", ()
   ]), "AC-2 (Implemented): Accounts via directory.");
   assert.equal(draftFromControls([]), "");
 });
+
+test("Rev 3 drafts from the Rev 2 plan: same number, plus what Rev 3 folded in", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const { requirements } = await import("../src/lib/frameworks-core.ts");
+  const { rev2Sources, draftFromRev2, r2Number } = await import("../src/lib/ssp171-core.ts");
+  const B = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "data", "frameworks", "frameworks.json"), "utf8"));
+  assert.equal(r2Number("03.01.01"), "3.1.1");
+  assert.equal(r2Number("03.13.11"), "3.13.11");
+  const map = rev2Sources(requirements(B, "r3", { withdrawn: true }), new Set(requirements(B, "r2").map((r) => r.id)));
+  assert.deepEqual(map.get("03.01.01"), ["3.1.1", "3.13.3"], "Rev 3 withdrew 03.13.03 as addressed by 03.01.01");
+  assert.deepEqual(map.get("03.15.02"), ["3.12.4"], "Rev 3 moved the system security plan requirement to Planning");
+  assert.deepEqual(map.get("03.13.08")!.sort(), ["3.1.13", "3.13.16", "3.13.8", "3.8.6"].sort());
+  assert.equal(map.has("03.12.04"), false, "withdrawn Rev 3 numbers get no draft of their own");
+  assert.equal(draftFromRev2([{ r2: "3.13.8", statement: "TLS 1.2+ everywhere.", same: true }, { r2: "3.1.13", statement: "", same: false }, { r2: "3.8.6", statement: "Encrypted removable media.", same: false }]),
+    "From the Rev 2 plan, 3.13.8: TLS 1.2+ everywhere.\n\nFrom the Rev 2 plan, 3.8.6 (withdrawn in Rev 3 and folded into this requirement): Encrypted removable media.");
+});

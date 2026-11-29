@@ -55,6 +55,25 @@ export function sspDue(latest: { published_on: string } | null, today: string): 
   return { state: days < 0 ? "Overdue" : days <= 30 ? "Due soon" : "Current", due };
 }
 
+/** A Rev 3 number in Rev 2 form: "03.01.01" is 3.1.1 (Rev 3 keeps Rev 2's numbering). */
+export const r2Number = (r3: string) => r3.split(".").map(Number).join(".");
+
+/**
+ * For each Rev 3 requirement, the Rev 2 requirements whose plan text it can start from: the one with the same number, and
+ * those whose number Rev 3 withdrew into it ("incorporated into" or "addressed by", per the NIST catalog).
+ */
+export function rev2Sources(r3: { id: string; withdrawn: { how: string; to: string[] } | null }[], r2Ids: Set<string>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const r of r3) if (!r.withdrawn && r2Ids.has(r2Number(r.id))) out.set(r.id, [r2Number(r.id)]);
+  for (const r of r3) if (r.withdrawn && r2Ids.has(r2Number(r.id))) for (const to of r.withdrawn.to) out.set(to, [...(out.get(to) ?? []), r2Number(r.id)]);
+  return out;
+}
+
+/** Draft text for a Rev 3 requirement from Rev 2 plan entries, each labeled with where it came from. */
+export function draftFromRev2(sources: { r2: string; statement: string; same: boolean }[]): string {
+  return sources.filter((s) => s.statement.trim()).map((s) => `From the Rev 2 plan, ${s.r2}${s.same ? "" : " (withdrawn in Rev 3 and folded into this requirement)"}: ${s.statement.trim()}`).join("\n\n");
+}
+
 /** Draft text for a Rev 3 requirement from the implementation statements of its SP 800-53 source controls on the system. */
 export function draftFromControls(controls: { label: string; impl_status: string | null; impl_statement: string; included: boolean }[]): string {
   return controls.filter((c) => c.included && c.impl_statement.trim()).map((c) => `${c.label} (${c.impl_status ?? "status not set"}): ${c.impl_statement.trim()}`).join("\n\n");

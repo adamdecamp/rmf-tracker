@@ -95,9 +95,16 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
       {edit && rev === "r3" && (
         <form action={fwSspAction} className="card">
           <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value="r3" /><Hidden name="op" value="draft" />
-          <h2>Draft from SP 800-53</h2>
+          <h2>Draft the Rev 3 plan</h2>
           <p className="small" style={{ marginTop: 0 }}>Each Rev 3 requirement names the SP 800-53 Rev 5 controls it is drawn from. This fills every empty description with those controls&apos; implementation statements on this system, to edit and confirm; statuses are left for you to set.</p>
           <button>Draft empty descriptions from SP 800-53 statements</button>
+        </form>
+      )}
+      {edit && rev === "r3" && (
+        <form action={fwSspAction} className="card">
+          <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value="r3" /><Hidden name="op" value="draft-r2" />
+          <p className="small" style={{ marginTop: 0 }}>Moving from Rev 2: Rev 3 keeps Rev 2&apos;s numbering, and the NIST catalog records where each withdrawn requirement went. This fills every empty Rev 3 description from the Rev 2 plan entry with the same number, plus the Rev 2 entries Rev 3 folded into it, each labeled with its source; the responsible party and provider carry over. Rev 3 wording differs, so review each one and set its status.</p>
+          <button>Draft empty descriptions from the Rev 2 plan</button>
         </form>
       )}
       <div className="card">

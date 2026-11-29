@@ -8,7 +8,7 @@ import { reqs, sourceControls, systemStandings } from "./frameworks";
 import { scopePicture } from "./cmmc-scope";
 import { summaryLine, rule, type Category } from "./cmmc-scope-core";
 import { interconnectPicture } from "./interconnect";
-import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, type SspEntry, type SspRev } from "./ssp171-core";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, type SspEntry, type SspRev } from "./ssp171-core";
 
 export const isSspRev = (v: unknown): v is SspRev => v === "r2" || v === "r3";
 
@@ -72,6 +72,34 @@ export function draftRev3(u: User, systemId: number) {
     }
   });
   if (drafted) audit(u, "Drafted SP 800-171 Rev 3 plan text from SP 800-53 statements", { system: systemId, details: { drafted } });
+  return drafted;
+}
+
+/**
+ * Fill empty Rev 3 entries from the Rev 2 plan: the entry with the same number, plus those Rev 3 withdrew into it. The
+ * responsible party and provider carry over from the same-number entry; statuses are left for a person to set.
+ */
+export function draftRev3FromRev2(u: User, systemId: number) {
+  const r2 = sspEntries(systemId, "r2"), r3 = sspEntries(systemId, "r3");
+  const map = rev2Sources(reqs("r3", true), new Set(reqs("r2").map((r) => r.id)));
+  let drafted = 0;
+  tx(() => {
+    for (const r of reqs("r3")) {
+      if (r3.get(r.id)?.statement.trim()) continue;
+      const src = (map.get(r.id) ?? []).map((n) => ({ r2: n, statement: r2.get(n)?.statement ?? "", same: n === r2Number(r.id) }));
+      const text = draftFromRev2(src);
+      if (!text) continue;
+      const same = r2.get(r2Number(r.id));
+      run(`INSERT INTO fw_ssp(system_id, rev, req_id, statement, responsible, provided_by, provider_id, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,datetime('now'))
+           ON CONFLICT(system_id, rev, req_id) DO UPDATE SET statement = excluded.statement,
+           responsible = CASE WHEN responsible = '' THEN excluded.responsible ELSE responsible END,
+           provided_by = CASE WHEN provided_by = '' THEN excluded.provided_by ELSE provided_by END,
+           provider_id = COALESCE(provider_id, excluded.provider_id), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+        systemId, "r3", r.id, text.slice(0, 8000), same?.responsible ?? "", same?.provided_by ?? "", same?.provider_id ?? null, u.id);
+      drafted++;
+    }
+  });
+  if (drafted) audit(u, "Drafted SP 800-171 Rev 3 plan text from the Rev 2 plan", { system: systemId, details: { drafted } });
   return drafted;
 }
 
