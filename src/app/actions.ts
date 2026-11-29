@@ -90,6 +90,7 @@ import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
+import { notifyUsers } from "@/lib/notify";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
 import { parseCertFile, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
@@ -4135,11 +4136,13 @@ export async function saveCertificate(fd: FormData) {
     const cols = Object.keys(r);
     if (was) {
       run(`UPDATE certificates SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), cid);
-      audit(u, "Updated certificate", { system: id, entity: "certificate", id: cid, details: { name, status: common.status } });
+      audit(u, "Updated certificate", { system: id, entity: "certificate", id: cid, details: { name, status: common.status, owner: owner } });
+      notifyNewOwner(u, owner, was.owner_id, id, `certificate ${name}`, `/systems/${id}/crypto/certificates?edit=${cid}#cert-form`);
       return withParam(`/systems/${id}/crypto/certificates`, "ok", "Certificate saved.");
     }
     const nid = Number(run(`INSERT INTO certificates(system_id, ${cols.join(", ")}, source, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, 'Entered', ?)`, id, ...cols.map((k) => r[k]), u.id).lastInsertRowid);
-    audit(u, "Added certificate", { system: id, entity: "certificate", id: nid, details: { name } });
+    audit(u, "Added certificate", { system: id, entity: "certificate", id: nid, details: { name, owner } });
+    notifyNewOwner(u, owner, null, id, `certificate ${name}`, `/systems/${id}/crypto/certificates?edit=${nid}#cert-form`);
     return "Certificate added.";
   });
 }
@@ -4161,7 +4164,8 @@ export async function saveFacility(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const fid = n(fd, "facility_id");
-    if (fid && !facilityRow(id, fid)) throw new Error("Facility not found.");
+    const wasFac = fid ? facilityRow(id, fid) : undefined;
+    if (fid && !wasFac) throw new Error("Facility not found.");
     const name = s(fd, "name").slice(0, 300);
     if (!name) throw new Error("Name the facility or room.");
     const pick = <T extends readonly string[]>(list: T, k: string, label: string, dflt: T[number] | "") => {
@@ -4182,11 +4186,13 @@ export async function saveFacility(fd: FormData) {
     const cols = Object.keys(r);
     if (fid) {
       run(`UPDATE facilities SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), fid);
-      audit(u, "Updated facility", { system: id, entity: "facility", id: fid, details: { name, kind: r.kind, approved_level: r.approved_level, status: r.status } });
+      audit(u, "Updated facility", { system: id, entity: "facility", id: fid, details: { name, kind: r.kind, approved_level: r.approved_level, status: r.status, owner } });
+      notifyNewOwner(u, owner, wasFac?.owner_id, id, `facility ${name}`, `/systems/${id}/inventory/facilities?edit=${fid}#facility-form`);
       return withParam(`/systems/${id}/inventory/facilities`, "ok", "Facility saved.");
     }
     const nid = Number(run(`INSERT INTO facilities(system_id, ${cols.join(", ")}, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, ?)`, id, ...cols.map((k) => r[k]), u.id).lastInsertRowid);
-    audit(u, "Added facility", { system: id, entity: "facility", id: nid, details: { name, kind: r.kind, approved_level: r.approved_level } });
+    audit(u, "Added facility", { system: id, entity: "facility", id: nid, details: { name, kind: r.kind, approved_level: r.approved_level, owner } });
+    notifyNewOwner(u, owner, null, id, `facility ${name}`, `/systems/${id}/inventory/facilities?edit=${nid}#facility-form`);
     return "Facility added.";
   });
 }
@@ -4297,4 +4303,11 @@ export async function reassignOwnedAction(fd: FormData) {
     if (!r.moved && !r.kept) throw new Error("Nothing to reassign.");
     return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't own work on those systems (needs a role other than read-only).` : ""}`);
   });
+}
+
+/** Email a person newly made the owner of a certificate or facility, unless they made the change themselves. */
+function notifyNewOwner(u: User, ownerId: number | null, before: number | null | undefined, systemId: number, what: string, path: string) {
+  if (!ownerId || ownerId === before || ownerId === u.id) return;
+  const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId);
+  notifyUsers([ownerId], `You now own ${what} on ${sys?.acronym || sys?.name}`, `${u.display_name} made you the owner of ${what} on ${sys?.name}.`, path);
 }

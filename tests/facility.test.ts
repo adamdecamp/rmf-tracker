@@ -99,3 +99,8 @@ test("a disabled owner's facility reminders go back to the system's leads", () =
   const [r] = facilityReminders({ id: 9, name: "DMA" }, [{ ...f({ review_due: "2027-01-15", owner_id: 4, owner_active: 0 }), id: 1 }], today);
   assert.deepEqual([r.users, r.roles], [undefined, ["ISSM", "ISSO", "SO"]]);
 });
+
+test("the review-due warning starts with the words the overview looks for", () => {
+  const k = checkFacility(f({ review_due: "2027-01-15" }), "Secret", today);
+  assert.ok(k.warnings.some((w) => /^Approval review due/.test(w)), "src/app/(app)/systems/[id]/page.tsx matches /^Approval review due/");
+});

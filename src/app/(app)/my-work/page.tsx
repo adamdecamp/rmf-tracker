@@ -32,7 +32,7 @@ export default async function MyWork() {
         <Kpi l="POA&M items I own" v={w.poams.length} h={`${w.poams.filter((p) => p.state === "Late").length} late · ${w.poams.filter((p) => p.state === "Due soon").length} due within 14 days`} />
         <Kpi l="Controls I own" v={w.ownedControls} h={`${w.controls.length} need attention`} />
         <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
-        <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
+        <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions, overdue assessments, and certificates or facilities you own that need attention${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
       {w.directives.length > 0 && (
         <section className="card tight" aria-labelledby="h-dir">

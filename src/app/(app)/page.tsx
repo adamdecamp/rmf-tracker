@@ -6,6 +6,9 @@ import { directiveList, reportState, canManageDirectives } from "@/lib/directive
 import { STEPS, WORKFLOWS } from "@/lib/rmf";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 
+import { certsAcross, EXPIRY_URGENT_DAYS } from "@/lib/certs";
+import { facilitiesAcross } from "@/lib/facility";
+import { allPersonnel, disabledPersonnel } from "@/lib/personnel";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
@@ -20,6 +23,12 @@ export default async function Dashboard() {
   const allDirs = directiveList(u);
   const dirs = allDirs.filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
   // Compliance reports to issuers that are overdue: for those who record directives.
+  // PKI certificates expired or within the urgent window, and facilities needing attention, on the user's systems.
+  const certsDue = certsAcross(u).filter((x) => x.k.daysLeft !== null && x.k.daysLeft <= EXPIRY_URGENT_DAYS);
+  const facsDue = facilitiesAcross(u).filter((x) => x.k.tone !== "ok");
+  // Administrators keep personnel records: counts only.
+  const ps = u.is_admin ? allPersonnel() : [];
+  const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin ? disabledPersonnel().length : 0;
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   return (
     <>
@@ -43,6 +52,17 @@ export default async function Dashboard() {
       )}
       {lateReports.length > 0 && (
         <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
+      )}
+      {(certsDue.length > 0 || facsDue.length > 0 || psShort > 0 || psLeavers > 0) && (
+        <div className="card">
+          <h2>Certificates, facilities and personnel</h2>
+          <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
+            {certsDue.length > 0 && <li><Link href="/certificates">{certsDue.length} PKI certificate{certsDue.length === 1 ? "" : "s"}</Link> expired or expiring within {EXPIRY_URGENT_DAYS} days: {certsDue.slice(0, 3).map((x) => `${x.c.name} (${x.s.acronym || x.s.name})`).join(", ")}{certsDue.length > 3 ? ", …" : ""}</li>}
+            {facsDue.length > 0 && <li><Link href="/facilities">{facsDue.length} facilit{facsDue.length === 1 ? "y" : "ies"}</Link> needing attention: {facsDue.slice(0, 3).map((x) => `${x.f.name} (${x.s.acronym || x.s.name})`).join(", ")}{facsDue.length > 3 ? ", …" : ""}</li>}
+            {psShort > 0 && <li><Link href="/admin/personnel?show=attention">{psShort} account{psShort === 1 ? "" : "s"}</Link> on classified systems not cleared for them</li>}
+            {psLeavers > 0 && <li><Link href="/admin/personnel#disabled">{psLeavers} disabled account{psLeavers === 1 ? "" : "s"}</Link> with roles, owned work or a debriefing left</li>}
+          </ul>
+        </div>
       )}
       {dirs.length > 0 && (
         <div className="card">

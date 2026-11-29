@@ -98,8 +98,11 @@ export default async function Overview({ params, searchParams }: { params: Promi
     const gaps = reg.length ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").reduce((n, c) => n + unregisteredPorts(c.ports, reg).length, 0) : 0;
     if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
   { const cs = certPicture(sys.id).rows.filter(({ k }) => k.daysLeft !== null && k.daysLeft <= EXPIRY_URGENT_DAYS);
-    if (cs.length) next.push([`${base}/crypto/certificates`, `${cs.length} PKI certificate${cs.length === 1 ? "" : "s"} expired or expiring within ${EXPIRY_URGENT_DAYS} days: ${cs.slice(0, 3).map(({ c }) => c.name).join(", ")}${cs.length > 3 ? ` and ${cs.length - 3} more` : ""} (SC-17).`]); }
-  for (const p of facilityPicture(sys.id).problems) next.push([`${base}/inventory/facilities`, `Facility: ${p}`]);
+    if (cs.length) next.push([`${base}/crypto/certificates`, `${cs.length} PKI certificate${cs.length === 1 ? "" : "s"} expired or expiring within ${EXPIRY_URGENT_DAYS} days: ${cs.slice(0, 3).map(({ c }) => `${c.name}${c.owner_name ? ` (owner ${c.owner_name})` : ""}`).join(", ")}${cs.length > 3 ? ` and ${cs.length - 3} more` : ""} (SC-17).`]); }
+  { const fp = facilityPicture(sys.id);
+    for (const p of fp.problems) next.push([`${base}/inventory/facilities`, `Facility: ${p}`]);
+    const due = fp.rows.filter(({ f, k }) => f.status === "In use" && !k.problems.length && k.warnings.some((w) => /^Approval review due/.test(w)));
+    if (due.length) next.push([`${base}/inventory/facilities`, `Facility approval review due within 90 days: ${due.map(({ f }) => `${f.name} (${f.review_due})`).join(", ")}.`]); }
   { const d = disabledRoleHolders(sys.id);
     if (d.length) next.push([`${base}/prepare#roles`, `Held by a disabled account: ${d.slice(0, 3).map((x) => `${x.role} (${x.display_name}${x.unit ? `, through ${x.unit}` : ""})`).join(", ")}${d.length > 3 ? ` and ${d.length - 3} more` : ""}. Remove or reassign the role${d.some((x) => x.unit) ? "; roles that come through a unit are changed on the Organization page" : ""} (PS-4, AC-2).`]); }
   if (can(["AO", "SO", "ISSM", "ISSO"])) { const p = systemPersonnel(sys.id);
