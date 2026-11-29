@@ -46,7 +46,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
               <tr><th>How it was grouped</th><td>{f.corr_why}</td></tr>
               {f.marking && <tr><th>Marking</th><td>{f.marking}</td></tr>}
               {f.status_note && <tr><th>Note</th><td>{f.status_note}{f.verifier && <> ({f.verifier}, {f.verified_at?.slice(0, 10)})</>}</td></tr>}
-              {f.exception_note && <tr><th>Exception</th><td>{f.exception_note} (until {f.exception_until}{f.exception_by && `, by ${f.exception_by}`})</td></tr>}
+              {f.exception_note && <tr><th>Exception</th><td>{f.exception_note} ({f.exception_until && f.exception_until < new Date().toISOString().slice(0, 10) ? <b>expired {f.exception_until}</b> : <>until {f.exception_until}</>}{f.exception_by && `, by ${f.exception_by}`})</td></tr>}
             </tbody></table>
           </div>
           <section className="card tight" aria-labelledby="h-obs">

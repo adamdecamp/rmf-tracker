@@ -34,7 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { dailyMaintenance as integDailyMaintenance, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
@@ -3238,6 +3238,15 @@ export async function integHandlingAction(fd: FormData) {
     const a = await requireAdmin();
     const r = saveHandling(a, String(fd.get("markings") ?? ""), String(fd.get("indicators") ?? ""));
     return `Handling boundary saved: ${r.markings.length ? `${r.markings.length} authorized marking(s)` : "markings not enforced"}, ${r.indicators.length} spillage indicator(s).`;
+  });
+}
+
+/** Run the daily finding maintenance now (lapse expired exceptions, re-score overdue findings). */
+export async function integMaintenanceAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = integDailyMaintenance(a, true)!;
+    return `Maintenance run: ${r.lapsed} expired exception(s) lapsed, ${r.refreshed} overdue finding(s) re-scored.`;
   });
 }
 

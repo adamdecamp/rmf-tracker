@@ -56,8 +56,9 @@ function securityToolReminders(systems: { id: number; name: string }[], day: str
   for (const s of systems) {
     const connectors = all<IntegSystemInput["connectors"][number]>(`SELECT ${CONNECTOR_COLS} FROM integ_connectors WHERE system_id = ? AND impl != 'analyst'`, s.id);
     const findings = all<IntegSystemInput["findings"][number]>("SELECT id, type, title, severity, status, kev, due_date, created_at, first_seen, owner_id, incident_id FROM integ_findings WHERE system_id = ? AND status = 'Open'", s.id);
-    if (!connectors.length && !findings.length && !get("SELECT 1 FROM integ_assets WHERE system_id = ?", s.id) && !get("SELECT 1 FROM scan_hosts WHERE system_id = ?", s.id)) continue;
-    out.push(...integReminders({ system_id: s.id, system: s.name, connectors, findings, unmanaged: inventoryPicture(s.id).unmanaged.length }, day, since));
+    if (!connectors.length && !findings.length && !get("SELECT 1 FROM integ_assets WHERE system_id = ?", s.id) && !get("SELECT 1 FROM scan_hosts WHERE system_id = ?", s.id) && !get("SELECT 1 FROM integ_findings WHERE system_id = ? AND status = 'Exception'", s.id)) continue;
+    const exceptions = all<NonNullable<IntegSystemInput["exceptions"]>[number]>("SELECT id, title, exception_until, owner_id FROM integ_findings WHERE system_id = ? AND status = 'Exception'", s.id);
+    out.push(...integReminders({ system_id: s.id, system: s.name, connectors, findings, unmanaged: inventoryPicture(s.id).unmanaged.length, exceptions }, day, since));
   }
   const orgConnectors = all<IntegSystemInput["connectors"][number]>(`SELECT ${CONNECTOR_COLS} FROM integ_connectors WHERE system_id IS NULL AND impl != 'analyst'`);
   if (orgConnectors.length) out.push(...integReminders({ ...ORG, connectors: orgConnectors, findings: [], unmanaged: 0 }, day, since));

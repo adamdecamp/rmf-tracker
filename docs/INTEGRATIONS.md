@@ -72,6 +72,12 @@ A full scan that re-checks an asset and no longer reports a finding marks that o
 
 Default due dates are 30, 30, 90, 180 and 365 days for critical down to info, or the KEV due date if that is sooner.
 
+**Daily maintenance.** Once a day the integration scheduler does the following. It is claimed in the database, so only one server runs it, and administrators can also run it from the Overview.
+- **Exceptions past their expiry lapse.** The finding opens again, or waits for verification if no source reports it. Each lapse is audited, and the findings' owners and the system's ISSM and ISSO are emailed.
+- **Overdue findings are re-scored,** since days past due count toward risk.
+
+The email digests remind the ISSO, ISSM and SO, and each finding's owner, about exceptions that expire within 14 days or have expired.
+
 An import's result counts configuration checks that passed or are not applicable apart from new findings.
 
 ## Connector setup

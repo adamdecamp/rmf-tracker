@@ -5,7 +5,7 @@ import { visibleConnectors, coverage, COVERAGE_KINDS } from "@/lib/integ";
 import { IMPLS, impl } from "@/lib/integ-connectors";
 import { CATALOG } from "@/lib/integ-catalog-core";
 import { networkMode } from "@/lib/network";
-import { integConnectorAction, integSettingsAction, integHandlingAction } from "@/app/actions";
+import { integConnectorAction, integSettingsAction, integHandlingAction, integMaintenanceAction } from "@/app/actions";
 import { handlingSettings, markingProblem } from "@/lib/handling";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
@@ -108,6 +108,15 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
             <p className="small mut" style={{ marginTop: 0 }}>Normalized observations and findings are kept. The raw source record stored with each observation is cleared after this many days; packet captures, memory and disk images are never stored here, only referenced.</p>
             <label className="f">Keep raw source records (days)<input type="number" name="raw_days" min={30} max={3650} defaultValue={Number(getSetting("integ_raw_days")) || 365} /></label>
             <button className="sm">Save</button>
+          </form>
+          <form action={integMaintenanceAction} className="card">
+            <Back to="/integrations" />
+            <h2>Daily maintenance</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>
+              Once a day the scheduler lapses exceptions past their expiry (the findings open again, and owners and the system&apos;s ISSM and ISSO are emailed)
+              and re-scores overdue findings, since days past due count toward risk. Last run: {getSetting("integ_daily_last") || "never"}.
+            </p>
+            <button className="sm">Run it now</button>
           </form>
         </div>
       )}

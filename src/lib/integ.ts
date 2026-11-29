@@ -7,6 +7,11 @@ import { assertMarking } from "./handling";
 import { exposureOf } from "./inventory-coverage-core";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
+import { notifyUsers } from "./notify";
+
+// The KEV catalog is read once a minute at most, not once per finding (an import can recompute thousands).
+let kevCache: { at: number; map: ReturnType<typeof kevMap> } | null = null;
+const kevNow = () => { if (!kevCache || Date.now() - kevCache.at > 60_000) kevCache = { at: Date.now(), map: kevMap() }; return kevCache.map; };
 import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, movedKey, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
 export * from "./integ-core";
 
@@ -177,6 +182,40 @@ function exposureFor(assetId: number | null, systemId: number | null) {
   return exposureOf(a, comps);
 }
 
+/**
+ * Once a day: exceptions past their expiry lapse (the finding returns to Open, or to pending verification if no source
+ * reports it), and overdue findings are re-scored, since days past due count toward risk. Claimed per day in the
+ * database so only one server runs it; `force` runs it now (an administrator's button). Returns null when already run.
+ */
+export function dailyMaintenance(u: User | null, force = false) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!force) {
+    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('integ_daily_last', '')");
+    if (!run("UPDATE settings SET value = ? WHERE key = 'integ_daily_last' AND value <> ?", today, today).changes) return null;
+  }
+  const expired = all<{ id: number; system_id: number | null; title: string; owner_id: number | null; exception_until: string }>(
+    "SELECT id, system_id, title, owner_id, exception_until FROM integ_findings WHERE status = 'Exception' AND exception_until < ?", today);
+  const overdue = all<{ id: number }>("SELECT id FROM integ_findings WHERE status = 'Open' AND due_date < ?", today);
+  tx(() => { for (const f of [...expired, ...overdue]) recompute(f.id); });
+  const bySystem = new Map<number | null, typeof expired>();
+  for (const f of expired) {
+    const now = get<{ status: string }>("SELECT status FROM integ_findings WHERE id = ?", f.id)?.status ?? "Open";
+    audit(u, "Integration finding exception expired", { system: f.system_id ?? undefined, entity: "integ_finding", id: f.id, details: { title: f.title.slice(0, 120), expired: f.exception_until, status: now } });
+    bySystem.set(f.system_id, [...(bySystem.get(f.system_id) ?? []), f]);
+  }
+  for (const [sid, fs] of bySystem) {
+    const staff = sid ? all<{ user_id: number }>("SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN ('ISSM','ISSO')", sid).map((r) => r.user_id) : all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((r) => r.id);
+    const owners = fs.map((f) => f.owner_id).filter((x): x is number => !!x);
+    const sys = sid ? get<{ name: string }>("SELECT name FROM systems WHERE id = ?", sid)?.name : null;
+    notifyUsers([...staff, ...owners], `${fs.length} finding exception${fs.length === 1 ? "" : "s"} expired${sys ? ` on ${sys}` : ""}`,
+      [`These exceptions reached their expiry date, so the findings are open again (or wait for verification if no source reports them):`,
+        ...fs.slice(0, 25).map((f) => `- #${f.id} ${f.title.slice(0, 120)} (expired ${f.exception_until})`), fs.length > 25 ? `...and ${fs.length - 25} more.` : "",
+        "Remediate them, or record a new exception with a fresh justification and expiry."].filter(Boolean).join("\n"),
+      sid ? `/integrations/findings?system=${sid}` : "/integrations/findings");
+  }
+  return { lapsed: expired.length, refreshed: overdue.length };
+}
+
 /** Recompute every finding on a system, e.g. after inventory flags change what its risk scores rest on. */
 export function recomputeSystem(systemId: number) {
   tx(() => { for (const f of all<{ id: number }>("SELECT id FROM integ_findings WHERE system_id = ?", systemId)) recompute(f.id); });
@@ -190,7 +229,7 @@ export function recompute(fid: number) {
   const sev = maxSeverity(obs.map((o) => o.severity));
   const cves = [...new Set(obs.flatMap((o) => JSON.parse(o.cves) as string[]))].sort();
   const cwes = [...new Set(obs.flatMap((o) => JSON.parse(o.cwes) as string[]))].sort();
-  const kev = kevMap();
+  const kev = kevNow();
   const kevHit = cves.map((c) => kev.get(c)).filter(Boolean).sort((a, b) => a!.due.localeCompare(b!.due))[0] ?? null;
   const exploit = obs.some((o) => o.exploit === 1) ? true : obs.every((o) => o.exploit === 0) && obs.length ? false : null;
   const today = new Date().toISOString().slice(0, 10);

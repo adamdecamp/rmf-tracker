@@ -8,7 +8,7 @@ import { parseScanCsv } from "./scan-csv-core";
 import { readUploads } from "./stig";
 import { fromNessus, fromChecklist, fromXccdf, fromSarif, fromNmap, fromSuricata, fromTenableSc, fromDefenderAlerts, fromDefenderVulns } from "./integ-parsers-core";
 import { emptyAsset, emptyObs, sevFromTenable, sevFromStig, stigBase, isoTime, normHost, type Batch, type Obs, type AssetObs } from "./integ-core";
-import { ingest, startRun, finishRun, alreadyImported, sha, configOf, type Connector } from "./integ";
+import { ingest, startRun, finishRun, alreadyImported, sha, configOf, dailyMaintenance, type Connector } from "./integ";
 import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 
@@ -364,6 +364,8 @@ export function ensureIntegScheduler() {
     if (g.__rmfIntegBusy) return;
     g.__rmfIntegBusy = true;
     try {
+      // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
+      try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
       const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND impl IN ('tenable_sc_api','defender_api','acas_app','stig_app') AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
       for (const c of due) {
         try { if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else await syncApi(null, c); }

@@ -53,3 +53,17 @@ test("organization connectors go to administrators, and the digest gets a Securi
   const [d] = buildDigests(r, [{ user_id: 1, email: "admin@example.test", name: "Admin", system_id: 0, role: "ADMIN" }]);
   assert.match(renderDigest(d, { org: "Test", baseUrl: "", today: "2026-11-28" }).text, /\nSecurity tools\n  \[Overdue\] Connector/);
 });
+
+test("exceptions expiring soon or already expired are reminded, and owners hear about their own", () => {
+  const r = integReminders({ system_id: 3, system: "Demo", unmanaged: 0, connectors: [], findings: [], exceptions: [
+    { id: 1, title: "a", exception_until: "2026-11-20", owner_id: 7 },
+    { id: 2, title: "b", exception_until: "2026-12-05", owner_id: null },
+    { id: 3, title: "c", exception_until: "2027-06-30", owner_id: 7 },
+  ] }, "2026-11-28", "2026-11-27", NOW);
+  assert.deepEqual(r.map((x) => `${x.urgency} | ${x.title} | ${x.users ? `users ${x.users}` : x.roles.join(",")}`), [
+    "Overdue | 1 finding exception expired (earliest 2026-11-20); the findings open again at the next daily run. | ISSO,ISSM,SO",
+    "Due soon | 1 finding exception expires by 2026-12-05: remediate, or renew with a fresh justification. | ISSO,ISSM,SO",
+    "Overdue | Assigned to you: 1 finding exception expiring or expired (earliest 2026-11-20). | users 7",
+  ], "an exception months away is not mentioned");
+  assert.ok(r.every((x) => x.path.endsWith("&status=Exception")));
+});
