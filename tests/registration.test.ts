@@ -105,3 +105,8 @@ test("records that mean CUI, against a profile that says Unclassified", () => {
   assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ cui: true, cuiCrypto: 2 }), today)), /highest classification recorded is Unclassified/);
   assert.doesNotMatch(texts(checks(r({ classification: "" }), sys({ cui: true, cuiCrypto: 2 }), today)), /highest classification recorded/, "not recorded yet: not asked");
 });
+
+test("who operates the system", () => {
+  assert.equal(inputProblem(r({ operated_by: "Contractor" })), null);
+  assert.match(inputProblem(r({ operated_by: "Vendor" }))!, /Unknown operator/);
+});

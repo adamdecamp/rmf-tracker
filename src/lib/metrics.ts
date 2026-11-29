@@ -65,7 +65,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
   const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   return {
     impact: overallImpact(s), authorized: AUTHORIZED.includes(s.ato_status) && (atoDays == null || atoDays >= 0), atoDays, notAuthorized: s.ato_status === "Not Authorized",
-    hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true,
+    hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true, operatedBy: reg.operated_by,
     assessedWithinYear: !!get("SELECT 1 AS x FROM assessments WHERE system_id = ? AND status = 'Complete' AND COALESCE(end_date, start_date, created_at) >= ?", s.id, yearAgo),
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,
     piaRequired: pv.det.required === true, piaApproved: pv.summary.status === "Approved", cpTestedWithinYear: !!cp && cp >= yearAgo,

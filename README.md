@@ -260,7 +260,7 @@ The **Prepare** step has a registration profile with the inventory attributes th
 - highest classification processed;
 - networks the system connects to (NIPRNet, SIPRNet, JWICS, Internet, agency intranet, commercial cloud, closed restricted network, standalone);
 - national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
-- mission criticality, DoD Component or agency, DITPR ID and agency inventory ID;
+- mission criticality, DoD Component or agency, whether the agency or a contractor operates it (as FISMA inventories count them), DITPR ID and agency inventory ID;
 - cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
 - the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01);
 - the DISN connection approval from DISA for a system on NIPRNet or SIPRNet: an authorization to connect (ATC), an interim one (IATC), pending or not required, with the SNAP or SGS number and the expiry date.
@@ -358,7 +358,7 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 ## Security metrics
 
 **Security metrics** in the sidebar rolls every live system the user can see into counts and percentages, in the style of the agency figures a CIO reports under FISMA:
-- **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted and FISMA-reportable.
+- **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted, FISMA-reportable, and operated by the agency or by a contractor.
 - **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
 - **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.

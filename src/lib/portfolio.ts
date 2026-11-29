@@ -56,7 +56,7 @@ function regFields(systemId: number): Partial<PortfolioRow> {
   const { reg, cssp, conn, checks } = registrationPicture(systemId);
   if (!reg.updated_at) return { regChecks: checks };
   return {
-    classification: reg.classification, nss: reg.nss, hva: reg.hva, missionCriticality: reg.mission_criticality, fisma: reg.fisma_reportable, cloudLevel: reg.cloud_level,
+    classification: reg.classification, nss: reg.nss, hva: reg.hva, missionCriticality: reg.mission_criticality, fisma: reg.fisma_reportable, operatedBy: reg.operated_by, cloudLevel: reg.cloud_level,
     cssp: reg.cssp_provider ? `${reg.cssp_provider} (${cssp.status})` : "", csspExpires: reg.cssp_expires, disn: reg.connection_approval ? `${reg.connection_approval} (${conn.status})` : conn.status === "None" ? "Not recorded" : "", disnExpires: reg.connection_expires, ditprId: reg.ditpr_id, inventoryId: reg.inventory_id, regChecks: checks,
   };
 }

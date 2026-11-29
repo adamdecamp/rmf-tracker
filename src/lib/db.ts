@@ -286,6 +286,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   cloud_model TEXT NOT NULL DEFAULT '', cloud_level TEXT NOT NULL DEFAULT '', cloud_provider TEXT NOT NULL DEFAULT '',
   cssp_provider TEXT NOT NULL DEFAULT '', cssp_signed TEXT, cssp_expires TEXT,
   connection_approval TEXT NOT NULL DEFAULT '', connection_ref TEXT NOT NULL DEFAULT '', connection_expires TEXT, -- DISN ATC or IATC, SNAP or SGS number
+  operated_by TEXT NOT NULL DEFAULT '',        -- Agency | Contractor (FISMA inventory)
   dod_component TEXT NOT NULL DEFAULT '', ditpr_id TEXT NOT NULL DEFAULT '', inventory_id TEXT NOT NULL DEFAULT '',
   updated_at TEXT, updated_by INTEGER
 );
@@ -1527,6 +1528,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("68", 68);
   // v69: the authorized maintenance personnel list (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("69", 69);
+  // v70: who operates the system (agency or contractor), for the FISMA inventory
+  add("registrations", { operated_by: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("70", 70);
 }
 
 export function db(): DatabaseSync {

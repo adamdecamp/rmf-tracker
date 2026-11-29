@@ -42,7 +42,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const yn = (b: boolean) => (b ? "Yes" : "No");
   if (rg.reg.updated_at) ident.push(
     ["Classification", rg.reg.classification || "Not recorded"], ["National security system", yn(rg.reg.nss)], ["Networks", rg.reg.networks.join(", ") || "Not recorded"],
-    ["Mission criticality", rg.reg.mission_criticality || "Not recorded"], ["High value asset", rg.reg.hva ? `Yes${rg.reg.hva_id ? ` (${rg.reg.hva_id})` : ""}` : "No"], ["FISMA reportable", yn(rg.reg.fisma_reportable)],
+    ["Mission criticality", rg.reg.mission_criticality || "Not recorded"], ["Operated by", rg.reg.operated_by || "Not recorded"], ["High value asset", rg.reg.hva ? `Yes${rg.reg.hva_id ? ` (${rg.reg.hva_id})` : ""}` : "No"], ["FISMA reportable", yn(rg.reg.fisma_reportable)],
     ...(rg.reg.cloud_model || rg.reg.cloud_level ? [["Cloud", [rg.reg.cloud_model, rg.reg.cloud_level, rg.reg.cloud_provider].filter(Boolean).join(" · ")] as [string, string]] : []),
     ...(rg.reg.cssp_provider ? [["CSSP alignment", `${rg.reg.cssp_provider}${rg.reg.cssp_expires ? `, agreement expires ${rg.reg.cssp_expires}` : ""}`] as [string, string]] : []),
     ...(rg.reg.connection_approval ? [["DISN connection approval", `${rg.reg.connection_approval}${rg.reg.connection_ref ? ` (${rg.reg.connection_ref})` : ""}${rg.reg.connection_expires ? `, expires ${rg.reg.connection_expires}` : ""}`] as [string, string]] : []),

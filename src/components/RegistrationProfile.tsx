@@ -1,4 +1,4 @@
-import { registrationPicture, CLASSIFICATIONS, NETWORKS, CRITICALITY, CLOUD_MODELS, CLOUD_LEVELS, CONNECTION_APPROVALS } from "@/lib/registration";
+import { registrationPicture, CLASSIFICATIONS, NETWORKS, CRITICALITY, CLOUD_MODELS, CLOUD_LEVELS, CONNECTION_APPROVALS, OPERATORS } from "@/lib/registration";
 import { saveRegistrationAction } from "@/app/actions";
 import { Back, Chip, Hidden, Select, fmtDate } from "@/components/ui";
 
@@ -28,6 +28,7 @@ export function RegistrationProfile({ systemId, back, edit }: { systemId: number
           <label className="f">Highest classification processed<Select name="classification" value={r.classification} options={CLASSIFICATIONS} /></label>
           <label className="f">Mission criticality<Select name="mission_criticality" value={r.mission_criticality} options={CRITICALITY} /></label>
           <label className="f">DoD Component or agency<input name="dod_component" defaultValue={r.dod_component} placeholder="e.g. DISA, Army, DHS" /></label>
+          <label className="f">Operated by<Select name="operated_by" value={r.operated_by} options={OPERATORS} /></label>
         </div>
         <fieldset style={{ border: "1px solid var(--line)", borderRadius: 6, padding: "6px 10px 0", marginBottom: 10 }}>
           <legend className="small">Networks the system connects to</legend>

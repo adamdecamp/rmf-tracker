@@ -8,6 +8,8 @@ export const CLOUD_MODELS = ["IaaS", "PaaS", "SaaS", "Hybrid"] as const;
 export const CLOUD_LEVELS = ["IL2", "IL4", "IL5", "IL6", "FedRAMP Low", "FedRAMP Moderate", "FedRAMP High", "FedRAMP Tailored (LI-SaaS)"] as const;
 /** DISA's approval to connect to the DISN: an authorization to connect (ATC) or an interim one (IATC). */
 export const CONNECTION_APPROVALS = ["ATC", "IATC", "Pending", "Not required"] as const;
+/** Who operates the system: FISMA covers systems used or operated by an agency or by a contractor on its behalf. */
+export const OPERATORS = ["Agency", "Contractor"] as const;
 /** The DISN networks among those listed, whose connections need that approval. */
 export const DISN = ["NIPRNet", "SIPRNet"] as const;
 
@@ -16,11 +18,12 @@ export type Registration = {
   hva: boolean; hva_id: string; cloud_model: string; cloud_level: string; cloud_provider: string;
   cssp_provider: string; cssp_signed: string | null; cssp_expires: string | null;
   connection_approval: string; connection_ref: string; connection_expires: string | null;
+  operated_by: string;
   dod_component: string; ditpr_id: string; inventory_id: string;
 };
 export const EMPTY: Registration = {
   classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
-  cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, dod_component: "", ditpr_id: "", inventory_id: "",
+  cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, operated_by: "", dod_component: "", ditpr_id: "", inventory_id: "",
 };
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
@@ -140,6 +143,7 @@ export function inputProblem(r: Registration) {
   if (r.cssp_signed && r.cssp_expires && r.cssp_expires < r.cssp_signed) return "The CSSP agreement expires before it was signed.";
   if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
   if (r.connection_approval && !(CONNECTION_APPROVALS as readonly string[]).includes(r.connection_approval)) return "Unknown connection approval.";
+  if (r.operated_by && !(OPERATORS as readonly string[]).includes(r.operated_by)) return "Unknown operator.";
   if (r.connection_expires && !approved(r)) return "An expiration date goes with an ATC or IATC; choose which one the system holds.";
   return null;
 }

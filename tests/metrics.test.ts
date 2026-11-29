@@ -139,3 +139,10 @@ test("IA products appear once a system lists any (SA-4(7))", () => {
   assert.deepEqual([m.get("ia_evaluated")!.value, m.get("ia_evaluated")!.of], [3, 6]);
   assert.deepEqual([m.get("ia_required_gaps")!.value, m.get("ia_required_gaps")!.of, m.get("ia_required_gaps")!.better], [1, 4, "down"]);
 });
+
+test("agency- and contractor-operated systems are counted", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  const g = mx([s({ operatedBy: "Agency" }), s({ operatedBy: "Contractor" }), s({ operatedBy: "Contractor" }), s({})]).find((x) => x.title === "Inventory")!;
+  const v = (k: string) => g.metrics.find((x) => x.key === k)!;
+  assert.deepEqual([v("agency_operated").value, v("contractor_operated").value, v("contractor_operated").of], [1, 2, 4]);
+});

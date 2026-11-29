@@ -3,6 +3,8 @@
 
 export type SysFacts = {
   impact: string | null; authorized: boolean; atoDays: number | null; notAuthorized: boolean; hva: boolean; nss: boolean; cloud: boolean; fisma: boolean;
+  /** Who operates the system ("" when not recorded). */
+  operatedBy?: string;
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
@@ -134,6 +136,8 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "nss", label: "National security systems", value: count(xs, (s) => s.nss), of: n },
       { key: "cloud", label: "Cloud-hosted", value: count(xs, (s) => s.cloud), of: n },
       { key: "fisma", label: "FISMA reportable", value: count(xs, (s) => s.fisma), of: n },
+      { key: "agency_operated", label: "Operated by the agency", value: count(xs, (s) => s.operatedBy === "Agency"), of: n },
+      { key: "contractor_operated", label: "Operated by a contractor", value: count(xs, (s) => s.operatedBy === "Contractor"), of: n },
     ] },
     { title: "Authorization", metrics: [
       { key: "authorized", label: "Current authorization (ATO, ATO with conditions or IATT)", value: count(xs, (s) => s.authorized), of: n, better: "up" },
