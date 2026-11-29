@@ -1065,6 +1065,31 @@ CREATE TABLE IF NOT EXISTS role_appointments (
   updated_at TEXT,
   PRIMARY KEY (system_id, user_id, role)
 );
+-- Media sanitization log (MP-6, 3.8.3): what was sanitized or destroyed, how, by whom, who verified it, and where it went.
+CREATE TABLE IF NOT EXISTS media_sanitization (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER,                        -- the inventory component the media came from, if any
+  media_type TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',        -- make and model
+  serial TEXT NOT NULL DEFAULT '',             -- serial or property number
+  classification TEXT NOT NULL DEFAULT '',
+  method TEXT NOT NULL,                        -- Clear | Purge | Destroy (SP 800-88)
+  technique TEXT NOT NULL DEFAULT '',
+  tool TEXT NOT NULL DEFAULT '',               -- tool and version, or the destruction service
+  performed_on TEXT NOT NULL,
+  performed_by TEXT NOT NULL DEFAULT '',
+  verified_on TEXT,
+  verified_by TEXT NOT NULL DEFAULT '',
+  verification TEXT NOT NULL DEFAULT '',       -- Full | Sampling
+  destination TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER,                         -- certificate of sanitization or destruction
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS media_sanitization_system ON media_sanitization(system_id);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1340,6 +1365,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("56", 56);
   // v57: written role appointments (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("57", 57);
+  // v58: the media sanitization log (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("58", 58);
 }
 
 export function db(): DatabaseSync {

@@ -23,6 +23,7 @@ import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, 
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
+import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, cryptoFromRows, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
@@ -1811,6 +1812,63 @@ export async function interconnectToAssessment(fd: FormData) {
     });
     audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Media sanitization ---------- */
+
+const SAN_FIELDS = ["component_id", "media_type", "description", "serial", "classification", "method", "technique", "tool", "performed_on", "performed_by", "verified_on", "verified_by", "verification", "destination", "artifact_id", "notes"] as const;
+
+function sanitizationFromForm(fd: FormData, id: number): SanitizationDraft {
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const method = one("method", SAN_METHODS, "");
+  if (!method) throw new Error("Choose the sanitization method: Clear, Purge or Destroy.");
+  const performed = date("performed_on", "Date");
+  if (!performed) throw new Error("Enter the date the media was sanitized.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (performed > today) throw new Error("The date is in the future.");
+  const verified = date("verified_on", "Verified on");
+  if (verified && (verified < performed || verified > today)) throw new Error("The verification date must be on or after the sanitization date, and not in the future.");
+  let comp: number | null = n(fd, "component_id") || null;
+  if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) comp = null;
+  let art: number | null = n(fd, "artifact_id") || null;
+  if (art && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", art, id)) art = null;
+  return {
+    component_id: comp, media_type: one("media_type", SAN_MEDIA, "Other"), description: t("description"), serial: t("serial", 200), classification: one("classification", SAN_CLASSIFICATIONS, ""),
+    method, technique: one("technique", SAN_TECHNIQUES, ""), tool: t("tool"), performed_on: performed, performed_by: t("performed_by", 200),
+    verified_on: verified, verified_by: t("verified_by", 200), verification: one("verification", SAN_VERIFICATIONS, ""), destination: one("destination", SAN_DESTINATIONS, ""), artifact_id: art, notes: t("notes", 4000),
+  };
+}
+
+export async function saveSanitization(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record media sanitization");
+    const rid = n(fd, "record_id");
+    if (rid && !get("SELECT 1 AS x FROM media_sanitization WHERE id = ? AND system_id = ?", rid, id)) throw new Error("Record not found.");
+    const r = sanitizationFromForm(fd, id);
+    const back = `/systems/${id}/inventory/sanitization`;
+    if (rid) {
+      run(`UPDATE media_sanitization SET ${SAN_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...SAN_FIELDS.map((k) => r[k]), rid);
+      audit(u, "Updated media sanitization record", { system: id, entity: "sanitization", id: rid, details: { serial: r.serial, method: r.method } });
+      return withParam(back, "ok", "Record saved.");
+    }
+    const nid = Number(run(`INSERT INTO media_sanitization(system_id, ${SAN_FIELDS.join(", ")}, created_by) VALUES (?, ${SAN_FIELDS.map(() => "?").join(",")}, ?)`, id, ...SAN_FIELDS.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Recorded media sanitization", { system: id, entity: "sanitization", id: nid, details: { media: r.media_type, serial: r.serial, method: r.method, performed_on: r.performed_on } });
+    return "Sanitization recorded.";
+  });
+}
+
+export async function deleteSanitization(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete sanitization records");
+    const rid = n(fd, "record_id");
+    const row = get<{ serial: string; method: string }>("SELECT serial, method FROM media_sanitization WHERE id = ? AND system_id = ?", rid, id);
+    if (!row) throw new Error("Record not found.");
+    run("DELETE FROM media_sanitization WHERE id = ?", rid);
+    audit(u, "Deleted media sanitization record", { system: id, entity: "sanitization", id: rid, details: row });
+    return "Record deleted.";
   });
 }
 

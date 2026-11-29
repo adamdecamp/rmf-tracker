@@ -66,6 +66,8 @@ export const PLACES: Place[] = [
     search: ["statement", "responsible"], redact: { statement: REMOVED, responsible: "" }, link: (r) => sys(r, `/frameworks/ssp?rev=${r.rev}`) },
   { key: "fw_ssp_odp", label: "SP 800-171 Rev 3 parameter values", table: "fw_ssp_odp", idCol: "rowid", select: "SELECT rowid AS id, system_id, odp_id, value FROM fw_ssp_odp",
     search: ["value"], redact: { value: REMOVED }, link: (r) => sys(r, `/frameworks/ssp?rev=r3&family=${String(r.odp_id).slice(2, 7)}`) },
+  { key: "media_sanitization", label: "Media sanitization records", table: "media_sanitization", select: "SELECT id, system_id, description, serial, tool, performed_by, verified_by, notes FROM media_sanitization",
+    search: ["description", "serial", "tool", "performed_by", "verified_by", "notes"], redact: { description: REMOVED, serial: "", tool: "", performed_by: "", verified_by: "", notes: "" }, link: (r) => sys(r, "/inventory/sanitization") },
   { key: "role_appointments", label: "Role appointments", table: "role_appointments", idCol: "rowid", select: "SELECT rowid AS id, system_id, appointed_by, reference FROM role_appointments",
     search: ["appointed_by", "reference"], redact: { appointed_by: REMOVED, reference: "" }, link: (r) => sys(r, "/prepare#roles") },
   { key: "crypto_items", label: "Cryptographic inventory", table: "crypto_items", select: "SELECT id, system_id, name, algorithms, module, vendor, cmvp_cert, pq_plan, notes FROM crypto_items",

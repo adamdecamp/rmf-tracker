@@ -95,7 +95,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
           <summary>System disposal (M-7)</summary>
           <form action={disposeSystem} style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
-            <p className="small">Decommissioning marks the system disposed and its authorization decommissioned. All records are kept.</p>
+            <p className="small">Decommissioning marks the system disposed and its authorization decommissioned. All records are kept. Record each drive and device sanitized or destroyed in the <Link href={`/systems/${sys.id}/inventory/sanitization`}>media sanitization log</Link> first.</p>
             <label className="f">Disposal notes (media sanitization, data retention, interconnection termination)<textarea name="notes" /></label>
             <label className="f">Type the system name to confirm<input name="confirm" required /></label>
             <button className="danger">Decommission system</button>

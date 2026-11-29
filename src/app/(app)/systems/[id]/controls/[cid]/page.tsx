@@ -24,6 +24,7 @@ import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 import { OwnerPicker } from "@/components/OwnerPicker";
 
 import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
+import { sanitizationPicture } from "@/lib/sanitize";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -56,6 +57,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const icPic = bareId(cid) === "ca-3" ? interconnectPicture(sys.id) : undefined;
   const CRYPTO_USES: Record<string, string[]> = { "sc-13": [], "sc-12": ["Key establishment and management"], "sc-8": ["Data in transit", "Remote access"], "sc-8.1": ["Data in transit", "Remote access"], "sc-28": ["Data at rest"], "sc-28.1": ["Data at rest"] };
   const cryptoUses = CRYPTO_USES[bareId(cid)];
+  const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
   const cryptoRows = cryptoPic && cryptoUses.length ? cryptoPic.list.filter((c) => c.status === "In use" && cryptoUses.includes(c.use)) : [];
   const cryptoScan = cryptoPic && !cryptoUses.length ? vulnsByPlugin(sys.id).filter((g) => isCryptoPlugin(g.plugin_name)).length : 0;
@@ -236,6 +238,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Inventory</h2>
               {invRes ? <><p className="small">Inventory and current scans suggest: <Chip v={invRes.result} /></p><p className="small">{invRes.evidence}</p>{invRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{invRes.finding.slice(0, 800)}</p>}</> : <p className="small mut">No components and no scans.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory`}>Inventory →</Link>
+            </div>
+          )}
+
+          {san && (
+            <div className="card">
+              <h2>Media sanitization log</h2>
+              {san.total ? <p className="small">{san.lastYear} record(s) in the last year ({san.byMethod.Clear} clear, {san.byMethod.Purge} purge, {san.byMethod.Destroy} destroy); last {san.last}. {san.unverified ? `${san.unverified} not verified. ` : ""}{san.attention ? `${san.attention} need attention.` : ""}</p> : <p className="small mut">Nothing recorded yet.</p>}
+              <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
             </div>
           )}
 

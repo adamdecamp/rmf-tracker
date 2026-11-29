@@ -11,6 +11,7 @@ import { label53 } from "@/components/FwReq";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 import { cryptoPicture } from "@/lib/crypto";
+import { sanitizationPicture } from "@/lib/sanitize";
 export async function generateMetadata({ params }: { params: Promise<{ req: string }> }) {
   return { title: decodeURIComponent((await params).req) };
 }
@@ -44,6 +45,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const planAll = sspEntries(sys.id, planRev);
   const plan = (planRev === "r3" ? [r.id] : r.nist).map((n) => ({ n, e: planAll.get(n) })).filter((x) => x.e?.status || x.e?.statement);
   const crypto = r.nist.includes("3.13.11") || r.id === "03.13.11" ? cryptoPicture(sys.id) : null;
+  const san = r.nist.includes("3.8.3") || r.id === "03.08.03" ? sanitizationPicture(sys.id) : null;
   const cuiCrypto = crypto ? crypto.list.filter((c) => c.protects_cui && c.status !== "Retired") : [];
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
@@ -87,6 +89,17 @@ export default async function FwRequirement({ params, searchParams }: { params: 
             </div>
           ))}
           <Link className="small" href={`/systems/${sys.id}/frameworks/ssp?rev=${planRev}&family=${encodeURIComponent(planRev === "r3" ? r.family : plan[0].n.split(".").slice(0, 2).join("."))}`}>Edit the plan</Link>
+        </div>
+      )}
+      {san && (
+        <div className="card">
+          <h2>Media sanitization log</h2>
+          {san.list.length ? <>
+            <p className="small">{san.summary.lastYear} record(s) in the last year; last {san.summary.last}. {san.summary.unverified ? `${san.summary.unverified} not verified. ` : ""}{san.summary.attention ? `${san.summary.attention} need attention.` : "Every record is complete."}</p>
+            <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Media</th><th>Method</th><th>Verified</th></tr></thead>
+              <tbody>{san.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.media_type}{x.serial ? ` ${x.serial}` : ""}</td><td>{x.method}{x.technique ? `, ${x.technique.toLowerCase()}` : ""}</td><td>{x.verified_by || "No"}</td></tr>)}</tbody></table></div>
+          </> : <p className="small mut">Nothing recorded yet.</p>}
+          <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
         </div>
       )}
       {crypto && (

@@ -284,6 +284,7 @@ The search box at the top of the sidebar searches across every system the user c
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
+- media sanitization records, by serial or property number;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
 - SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
 - comments and organization policies;
@@ -596,6 +597,29 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - revoked certificates;
   - missed migration dates;
   - validations that sunset within 90 days.
+
+## Media sanitization log (MP-6, SP 800-171 3.8.3)
+
+**Inventory → Media sanitization log** records each drive, device or other media sanitized or destroyed. Each record holds what an SP 800-88 certificate of sanitization asks for:
+- the media type, make and model, serial or property number, and highest classification;
+- the inventory component it came from;
+- the method (Clear, Purge or Destroy), technique, and tool or service;
+- who did it and when;
+- who verified it, when and how;
+- where the media went afterward;
+- the certificate, chosen from the Artifacts tab.
+
+**Checks** (each a warning):
+- no verification, or a verification by the person who did the work;
+- Clear on media leaving the organization's control, which needs Purge or Destroy;
+- degaussing flash media (SSDs, USB drives, memory cards, mobile devices), which it does not sanitize;
+- destroyed media marked for reuse;
+- classified media only cleared (NSA/CSS Policy Manual 9-12).
+
+**Where it shows:**
+- The MP-6 control page and assessment requirement 3.8.3 (MP.L1-b.1.vii, MP.L2-3.8.3, 03.08.03) show the log as evidence.
+- System disposal (M-7) points to it.
+- The log exports as CSV, and search finds records by serial number.
 
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 
