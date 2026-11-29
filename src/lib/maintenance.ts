@@ -1,6 +1,6 @@
 import "server-only";
 import { all } from "./db";
-import { maintenanceSummary, type MaintRecord } from "./maint-core";
+import { maintenanceSummary, type MaintRecord, type RosterEntry } from "./maint-core";
 export * from "./maint-core";
 
 export type MaintRow = MaintRecord & { component_name: string | null; artifact_title: string | null; sanitization_serial: string | null; sanitization_on: string | null; created_by_name: string | null; created_at: string };
@@ -12,8 +12,12 @@ export const maintenanceRecords = (systemId: number) => all<MaintRow>(
    LEFT JOIN media_sanitization ms ON ms.id = m.sanitization_id AND ms.system_id = m.system_id
    LEFT JOIN users u ON u.id = m.created_by WHERE m.system_id = ? ORDER BY m.performed_on DESC, m.id DESC`, systemId);
 
+/** The authorized maintenance organizations and personnel (MA-5a), people before whole organizations. */
+export const maintenanceRoster = (systemId: number) => all<RosterEntry>(
+  "SELECT id, name, organization, access, unescorted, authorized_until, notes FROM maintenance_personnel WHERE system_id = ? ORDER BY name = '', lower(name), lower(organization)", systemId);
+
 export function maintenancePicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
-  const list = maintenanceRecords(systemId);
-  return { list, today, summary: maintenanceSummary(list, today) };
+  const list = maintenanceRecords(systemId), roster = maintenanceRoster(systemId);
+  return { list, roster, today, summary: maintenanceSummary(list, today, roster) };
 }

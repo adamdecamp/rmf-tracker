@@ -26,7 +26,7 @@ import { cryptoItems, cryptoReminders } from "./crypto";
 import { roleHolders, appointments, appointmentReminders } from "./appointments";
 import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
-import { maintenanceRecords, maintenanceReminders } from "./maintenance";
+import { maintenanceRecords, maintenanceReminders, maintenanceRoster } from "./maintenance";
 import { subReminders } from "./contracts-core";
 import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
 import { iaProducts, iaReminders } from "./niap";
@@ -105,7 +105,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...cryptoReminders(s, cryptoItems(s.id), day));
     out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
     out.push(...sanitizationReminders(s, sanitizationRecords(s.id), day));
-    out.push(...maintenanceReminders(s, maintenanceRecords(s.id), day));
+    out.push(...maintenanceReminders(s, maintenanceRecords(s.id), day, maintenanceRoster(s.id)));
     out.push(...iaReminders(s, iaProducts(s.id), day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));

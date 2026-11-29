@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { maintenancePicture, checkMaintenance, KINDS, MODES, DIAG_MEDIA, OFFSITE_MEDIA, type MaintRow } from "@/lib/maintenance";
-import { saveMaintenance, deleteMaintenance } from "@/app/actions";
+import { maintenancePicture, checkMaintenance, rosterMatch, rosterState, KINDS, MODES, DIAG_MEDIA, OFFSITE_MEDIA, type MaintRow, type RosterEntry } from "@/lib/maintenance";
+import { saveMaintenance, deleteMaintenance, maintPersonAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Maintenance log" };
@@ -11,7 +11,8 @@ const MODE_TONE: Record<string, string> = { "On site": "info", "Nonlocal (remote
 
 type Opt = { id: number; name: string };
 
-function MaintForm({ sysId, back, r, comps, arts, sans, today }: { sysId: number; back: string; r?: MaintRow; comps: Opt[]; arts: { id: number; title: string }[]; sans: Opt[]; today: string }) {
+function MaintForm({ sysId, back, r, comps, arts, sans, today, roster }: { sysId: number; back: string; r?: MaintRow; comps: Opt[]; arts: { id: number; title: string }[]; sans: Opt[]; today: string; roster: RosterEntry[] }) {
+  const names = [...new Set(roster.map((e) => e.name.trim()).filter(Boolean))], orgs = [...new Set(roster.map((e) => e.organization.trim()).filter(Boolean))];
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <form action={saveMaintenance} className="card" id="maint-form">
@@ -28,12 +29,14 @@ function MaintForm({ sysId, back, r, comps, arts, sans, today }: { sysId: number
       <Field label="Components removed or replaced" hint="With serial or property numbers"><input name="removed" defaultValue={r?.removed} maxLength={1000} /></Field>
       <h3>People (MA-2, MA-5)</h3>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Performed by" hint="Name, or the team"><input name="performed_by" defaultValue={r?.performed_by} maxLength={200} /></Field>
-        <Field label="Organization" hint="Your own, or the vendor"><input name="organization" defaultValue={r?.organization} maxLength={200} /></Field>
+        <Field label="Performed by" hint={roster.length ? "Name, or the team; suggestions come from the authorized list" : "Name, or the team"}><input name="performed_by" list="maint-people" defaultValue={r?.performed_by} maxLength={200} /></Field>
+        <Field label="Organization" hint="Your own, or the vendor"><input name="organization" list="maint-orgs" defaultValue={r?.organization} maxLength={200} /></Field>
+        <datalist id="maint-people">{names.map((x) => <option key={x} value={x} />)}</datalist>
+        <datalist id="maint-orgs">{orgs.map((x) => <option key={x} value={x} />)}</datalist>
         <Field label="Approved by" hint="For off-site work, who approved removing it"><input name="approved_by" defaultValue={r?.approved_by} maxLength={200} /></Field>
       </div>
       <div className="grid g2" style={{ gap: 10 }}>
-        <label className="f" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" name="authorized" value="1" defaultChecked={!!r?.authorized} /> On the authorized maintenance list, with the required access</label>
+        <label className="f" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" name="authorized" value="1" defaultChecked={!!r?.authorized} /> On the authorized maintenance list, with the required access{roster.length ? " (checked against the list below)" : ""}</label>
         <Field label="Escort or monitor" hint="Who supervised personnel without the required access, or monitored the remote session"><input name="escort" defaultValue={r?.escort} maxLength={200} /></Field>
       </div>
       <h3>Tools and connections (MA-3, MA-4)</h3>
@@ -67,13 +70,14 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/inventory/maintenance`;
-  const { list, today, summary: s } = maintenancePicture(sys.id);
+  const { list, roster, today, summary: s } = maintenancePicture(sys.id);
+  const person = edit && sp.person ? roster.find((e) => e.id === Number(sp.person)) : undefined;
   const editing = edit && sp.edit ? list.find((r) => r.id === Number(sp.edit)) : undefined;
   const comps = all<Opt>("SELECT id, name FROM components WHERE system_id = ? AND kind IN ('Hardware', 'Software') ORDER BY name", sys.id);
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
   const sans = all<Opt>("SELECT id, performed_on || ' · ' || media_type || CASE WHEN serial <> '' THEN ' ' || serial ELSE '' END AS name FROM media_sanitization WHERE system_id = ? ORDER BY performed_on DESC, id DESC LIMIT 200", sys.id);
   // Keyed by record so switching between a new record and an edit remounts the form instead of reusing its inputs.
-  const form = (r?: MaintRow) => <MaintForm key={r?.id ?? "new"} sysId={sys.id} back={back} r={r} comps={comps} arts={arts} sans={sans} today={today} />;
+  const form = (r?: MaintRow) => <MaintForm key={r?.id ?? "new"} sysId={sys.id} back={back} r={r} comps={comps} arts={arts} sans={sans} today={today} roster={roster} />;
   return (
     <>
       <Flash sp={sp} />
@@ -103,14 +107,15 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
           <table>
             <thead><tr><th>Date</th><th>Work</th><th>Where</th><th>People</th><th>Afterward</th><th>Attention</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{list.map((r) => {
-              const k = checkMaintenance(r);
+              const k = checkMaintenance(r, roster);
+              const listed = roster.length ? rosterMatch(r, roster) : null;
               const remote = r.mode === "Nonlocal (remote)";
               return (
                 <tr key={r.id}>
                   <td className="small nowrap">{r.performed_on}</td>
                   <td className="small" style={{ maxWidth: 320 }}><b>{r.kind}</b>{r.component_name && ` · ${r.component_name}`}<div>{r.description}</div>{r.removed && <div className="mut">Removed or replaced: {r.removed}</div>}</td>
                   <td className="small"><Chip v={r.mode} tone={MODE_TONE[r.mode]} />{remote && <div className="mut">{r.mfa ? "Multifactor" : "No multifactor"} · {r.session_ended ? "ended" : "not recorded as ended"}</div>}{r.mode === "Off site" && <div className="mut">{r.offsite_media || "Media handling not recorded"}</div>}{r.mode === "Off site" && r.sanitization_on && <div><Link href={`/systems/${sys.id}/inventory/sanitization?edit=${r.sanitization_id}`}>Sanitization record of {r.sanitization_on}{r.sanitization_serial ? `, ${r.sanitization_serial}` : ""}</Link></div>}</td>
-                  <td className="small">{r.performed_by || <span className="mut">Not recorded</span>}{r.organization && <span className="mut">, {r.organization}</span>}<div className="mut">{r.authorized ? "On the authorized list" : r.escort ? `Escorted by ${r.escort}` : "Not on the list, no escort"}</div>{r.approved_by && <div className="mut">Approved by {r.approved_by}</div>}</td>
+                  <td className="small">{r.performed_by || <span className="mut">Not recorded</span>}{r.organization && <span className="mut">, {r.organization}</span>}<div className="mut">{listed ? `On the list${listed.unescorted ? "" : " (escort required)"}` : roster.length ? "Not on the list" : r.authorized ? "On the authorized list" : "Not on the list"}{r.escort ? `; escorted by ${r.escort}` : !roster.length && r.authorized ? "" : listed?.unescorted ? "" : ", no escort"}</div>{r.approved_by && <div className="mut">Approved by {r.approved_by}</div>}</td>
                   <td className="small">{r.checked_by ? <>Checked by {r.checked_by}{r.checked_on ? ` ${r.checked_on}` : ""}</> : <span className="mut">No check recorded</span>}{r.artifact_id && r.artifact_title && <div><a href={`/api/artifacts/${r.artifact_id}`}>{r.artifact_title}</a></div>}</td>
                   <td className="small" style={{ maxWidth: 300 }}>{k.length ? k.map((x, i) => <div key={i} style={{ color: "var(--warn)" }}>{x}</div>) : <Chip v="Complete" tone="ok" />}</td>
                   <td className="nowrap">{edit && <>
@@ -123,6 +128,53 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
           </table>
         </div>
         {!list.length && <div className="empty">No maintenance recorded yet.</div>}
+      </div>
+
+      <div className="card tight" id="personnel">
+        <div style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0 }}>Authorized maintenance personnel (MA-5) <span className="small mut" style={{ fontWeight: 400 }}>{roster.length}</span></h2>
+          <p className="small mut" style={{ margin: "4px 0 0" }}>
+            The organizations and people allowed to maintain this system (MA-5a), and whether each holds the access to work without an escort (MA-5b). A whole organization can be listed by leaving the name blank.
+            Once the list has entries, each record above is checked against it by name, or by organization, for the date of the work.
+          </p>
+        </div>
+        <div className="tx">
+          <table>
+            <thead><tr><th>Name</th><th>Organization</th><th>Access held</th><th>Without an escort</th><th>Authorized until</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{roster.map((e) => {
+              const st = rosterState(e, today);
+              return (
+                <tr key={e.id} className={st === "Expired" ? "dim" : undefined}>
+                  <td className="small">{e.name || <span className="mut">Whole organization</span>}{e.notes && <div className="mut">{e.notes}</div>}</td>
+                  <td className="small">{e.organization || "—"}</td>
+                  <td className="small">{e.access || <span className="mut">Not recorded</span>}</td>
+                  <td className="small">{e.unescorted ? "Yes" : "No, escort required"}</td>
+                  <td className="small nowrap">{e.authorized_until ?? "No end date"} {st === "Expired" && <Chip v="Expired" tone="bad" />}</td>
+                  <td className="nowrap">{edit && <>
+                    <Link className="btn sm" aria-label={`Edit the list entry for ${e.name || e.organization}`} href={`${back}?person=${e.id}#personnel`}>Edit</Link>{" "}
+                    {can(["SO", "ISSM", "ISSO"]) && <form action={maintPersonAction} style={{ display: "inline" }}><Back to={`${back}#personnel`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="delete" /><Hidden name="person_id" value={e.id} /><button className="sm danger" aria-label={`Remove ${e.name || e.organization} from the list`}>Remove</button></form>}
+                  </>}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
+        {!roster.length && <div className="empty">No one is listed yet. Until someone is, each record's own &ldquo;on the authorized list&rdquo; answer is used.</div>}
+        {edit && (
+          <form action={maintPersonAction} key={person?.id ?? "new-person"} style={{ padding: "0 16px 14px" }}>
+            <Back to={`${back}#personnel`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="save" />{person && <Hidden name="person_id" value={person.id} />}
+            <h3>{person ? `Edit ${person.name || person.organization}` : "Add to the list"}</h3>
+            <div className="grid g3" style={{ gap: 10 }}>
+              <Field label="Name" hint="Blank to list the whole organization"><input name="name" defaultValue={person?.name} maxLength={200} /></Field>
+              <Field label="Organization"><input name="organization" defaultValue={person?.organization} maxLength={200} /></Field>
+              <Field label="Access held" hint="Such as a Secret clearance and a privileged account"><input name="access" defaultValue={person?.access} maxLength={300} /></Field>
+              <Field label="Authorized until"><input type="date" name="authorized_until" defaultValue={person?.authorized_until ?? ""} /></Field>
+              <Field label="Notes"><input name="notes" defaultValue={person?.notes} maxLength={2000} /></Field>
+              <label className="f" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" name="unescorted" value="1" defaultChecked={!!person?.unescorted} /> May work without an escort</label>
+            </div>
+            <div className="actions"><button className="pri">{person ? "Save" : "Add"}</button>{person && <Link className="btn" href={`${back}#personnel`}>Cancel</Link>}</div>
+          </form>
+        )}
       </div>
     </>
   );

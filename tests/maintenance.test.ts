@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, MAINT_CSV_HEAD, type MaintRecord } from "../src/lib/maint-core.ts";
+import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, rosterMatch, rosterState, mayWorkAlone, MAINT_CSV_HEAD, type MaintRecord, type RosterEntry } from "../src/lib/maint-core.ts";
 
 const r = (o: Partial<MaintRecord>): MaintRecord => ({
   id: 1, component_id: null, performed_on: "2026-11-02", kind: "Corrective", mode: "On site", description: "Replaced a failed power supply", performed_by: "Pat Lee",
@@ -70,4 +70,36 @@ test("CSV rows line up with the header and leave remote-only columns blank on si
   assert.equal(at("Work Order"), "Work order 4471");
   assert.match(at("Attention"), /MA-2e/);
   assert.equal(maintCsvRow(r({ mode: "Nonlocal (remote)", mfa: 1 }))[MAINT_CSV_HEAD.indexOf("Session Ended")], "No");
+});
+
+test("the authorized maintenance list decides who may work unescorted (MA-5a, MA-5b)", () => {
+  const e = (o: Partial<RosterEntry>): RosterEntry => ({ id: 1, name: "", organization: "", access: "", unescorted: 0, authorized_until: null, notes: "", ...o });
+  const roster = [
+    e({ id: 1, name: "Pat Lee", organization: "Example Field Services", unescorted: 1, authorized_until: "2027-03-31" }),
+    e({ id: 2, organization: "Example Storage Co.", unescorted: 0 }),
+    e({ id: 3, name: "Lee Park", unescorted: 1, authorized_until: "2026-10-01" }),
+  ];
+  assert.equal(rosterMatch(r({ performed_by: " pat lee " }), roster)?.id, 1, "names match without case or spaces");
+  assert.equal(rosterMatch(r({ performed_by: "Vendor engineer", organization: "Example Storage Co." }), roster)?.id, 2, "an organization listed as a whole");
+  assert.equal(rosterMatch(r({ performed_by: "Lee Park", organization: "", performed_on: "2026-11-02" }), roster), null, "an entry that ended before the work");
+  assert.equal(rosterMatch(r({ performed_by: "Lee Park", organization: "", performed_on: "2026-09-15" }), roster)?.id, 3);
+  assert.equal(rosterState(roster[2], "2026-11-29"), "Expired");
+  assert.equal(rosterState(roster[0], "2026-11-29"), "Current");
+  // With a list, the list decides; the checkbox no longer does.
+  assert.deepEqual(checkMaintenance(r({ authorized: 0 }), roster), [], "Pat Lee is listed for unescorted work");
+  assert.ok(mayWorkAlone(r({ authorized: 0 }), roster));
+  assert.deepEqual(checkMaintenance(r({ performed_by: "Vendor engineer", organization: "Example Storage Co.", authorized: 1 }), roster),
+    ["On the list only with an escort: record who escorted the work (MA-5b, MA-5c)."]);
+  assert.deepEqual(checkMaintenance(r({ performed_by: "Vendor engineer", organization: "Example Storage Co.", mode: "Nonlocal (remote)", mfa: 1, session_ended: 1 }), roster),
+    ["On the list only with supervision: record who monitored the session (MA-4a, MA-5b)."]);
+  assert.deepEqual(checkMaintenance(r({ performed_by: "Sam Unknown", organization: "Other Co.", authorized: 1, escort: "Kim Diaz" }), roster),
+    ["Marked as on the authorized list, but no current entry on the list matches the maintainer or their organization (MA-5a)."]);
+  assert.deepEqual(checkMaintenance(r({ performed_by: "Sam Unknown", organization: "Other Co.", authorized: 1 }), roster), [
+    "Marked as on the authorized list, but no current entry on the list matches the maintainer or their organization (MA-5a).",
+    "The maintainer is not on the authorized list: record the escort with the required access who supervised the work (MA-5c; 3.7.6).",
+  ]);
+  const s = maintenanceSummary([r({ authorized: 0 }), r({ id: 2, performed_by: "Vendor engineer", organization: "Example Storage Co." })], today, roster);
+  assert.equal(s.unescorted, 1);
+  const row = maintCsvRow(r({ authorized: 0 }), roster);
+  assert.equal(row[MAINT_CSV_HEAD.indexOf("On Authorized List")], "Yes", "the CSV reports what the list says");
 });

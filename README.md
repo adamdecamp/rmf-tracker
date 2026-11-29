@@ -695,6 +695,8 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 
 Answers that apply only to remote sessions or off-site work are cleared when the record is for another kind of work.
 
+**Authorized maintenance personnel (MA-5):** below the log, the list of organizations and people allowed to maintain the system (MA-5a), with the access each holds, whether they may work without an escort (MA-5b), and an end date. A whole organization can be listed by leaving the name blank. Once the list has entries it decides, for the date of each record, whether the maintainer could work alone: a named person matches first, then their organization. A record marked "on the authorized list" that no current entry matches is flagged (MA-5a), and so is work by someone listed only with an escort when no escort is recorded. The form suggests listed names and organizations, and the API returns the list with the log.
+
 **Where it shows:**
 - The MA-2, MA-3, MA-3(2), MA-4 and MA-5 control pages show what the log says about each control.
 - Assessment requirements 3.7.1 to 3.7.6 (MA.L2-3.7.x, 03.07.04 to 03.07.06) show the log as evidence.

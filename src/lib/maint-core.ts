@@ -20,14 +20,36 @@ export type MaintRecord = {
 };
 export type MaintDraft = Omit<MaintRecord, "id">;
 
+/** One entry on the list of authorized maintenance organizations or personnel (MA-5a). A blank name lists the whole organization. */
+export type RosterEntry = { id: number; name: string; organization: string; access: string; unescorted: number; authorized_until: string | null; notes: string };
+
+const same = (a: string, b: string) => !!a.trim() && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The list entry covering a record's maintainer on its date: the named person first, else their organization listed as a whole. */
+export function rosterMatch(r: Pick<MaintRecord, "performed_by" | "organization" | "performed_on">, roster: RosterEntry[]): RosterEntry | null {
+  const current = roster.filter((e) => !e.authorized_until || e.authorized_until >= r.performed_on);
+  return current.find((e) => e.name.trim() && same(e.name, r.performed_by)) ?? current.find((e) => !e.name.trim() && same(e.organization, r.organization)) ?? null;
+}
+
+/**
+ * Whether the maintainer could work without an escort. With a list kept, the list decides (an entry allowing unescorted
+ * work, current on the date); without one, the record's own "on the authorized list" answer stands.
+ */
+export const mayWorkAlone = (r: MaintRecord, roster: RosterEntry[] = []) => (roster.length ? !!rosterMatch(r, roster)?.unescorted : !!r.authorized);
+
+export const rosterState = (e: RosterEntry, today: string) => (e.authorized_until && e.authorized_until < today ? "Expired" : "Current");
+
 /** What needs attention in one record. */
-export function checkMaintenance(r: MaintRecord): string[] {
+export function checkMaintenance(r: MaintRecord, roster: RosterEntry[] = []): string[] {
   const out: string[] = [];
   const offsite = r.mode === "Off site", remote = r.mode === "Nonlocal (remote)";
+  const listed = roster.length ? rosterMatch(r, roster) : null;
   if (!r.approved_by.trim()) out.push(offsite ? "Removing equipment for off-site maintenance needs explicit approval; record who approved it (MA-2c)." : "Record who approved the maintenance (MA-2b).");
-  if (!r.authorized && !r.escort.trim()) out.push(remote
-    ? "The maintainer is not on the authorized list: record who monitored the session (MA-4a, MA-5c; 3.7.6)."
-    : "The maintainer is not on the authorized list: record the escort with the required access who supervised the work (MA-5c; 3.7.6).");
+  if (roster.length && !listed && r.authorized) out.push("Marked as on the authorized list, but no current entry on the list matches the maintainer or their organization (MA-5a).");
+  if (!mayWorkAlone(r, roster) && !r.escort.trim()) out.push(listed
+    ? (remote ? "On the list only with supervision: record who monitored the session (MA-4a, MA-5b)." : "On the list only with an escort: record who escorted the work (MA-5b, MA-5c).")
+    : remote ? "The maintainer is not on the authorized list: record who monitored the session (MA-4a, MA-5c; 3.7.6)."
+      : "The maintainer is not on the authorized list: record the escort with the required access who supervised the work (MA-5c; 3.7.6).");
   if (remote && !r.mfa) out.push("Nonlocal maintenance sessions need multifactor authentication (MA-4c; 3.7.5).");
   if (remote && !r.session_ended) out.push("Record that the nonlocal sessions and network connections were ended when the work was done (MA-4e; 3.7.5).");
   if (offsite && !r.offsite_media) out.push("Equipment leaving for off-site maintenance must have its media removed or sanitized first (MA-2d; 3.7.3).");
@@ -36,18 +58,18 @@ export function checkMaintenance(r: MaintRecord): string[] {
   return out;
 }
 
-export function maintenanceSummary(list: MaintRecord[], today: string) {
+export function maintenanceSummary(list: MaintRecord[], today: string, roster: RosterEntry[] = []) {
   const yearAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
   const recent = list.filter((r) => r.performed_on >= yearAgo);
   const remote = list.filter((r) => r.mode === "Nonlocal (remote)");
   return {
     total: list.length, lastYear: recent.length,
-    attention: list.filter((r) => checkMaintenance(r).length).length,
+    attention: list.filter((r) => checkMaintenance(r, roster).length).length,
     nonlocal: recent.filter((r) => r.mode === "Nonlocal (remote)").length,
     offsite: recent.filter((r) => r.mode === "Off site").length,
     noMfa: remote.filter((r) => !r.mfa).length,
     openSession: remote.filter((r) => !r.session_ended).length,
-    unescorted: list.filter((r) => !r.authorized && !r.escort.trim()).length,
+    unescorted: list.filter((r) => !mayWorkAlone(r, roster) && !r.escort.trim()).length,
     unapproved: list.filter((r) => !r.approved_by.trim()).length,
     offsiteMedia: list.filter((r) => r.mode === "Off site" && !r.offsite_media).length,
     unscanned: list.filter((r) => r.diag_media === "Not scanned").length,
@@ -82,9 +104,9 @@ export function maintenanceControlLine(control: string, s: MaintSummary): string
 export const SETTLE_DAYS = 7;
 
 /** One digest item per system for maintenance records still needing attention a week after the work, to the ISSO and ISSM. */
-export function maintenanceReminders(s: { id: number; name: string }, list: MaintRecord[], today: string): Reminder[] {
+export function maintenanceReminders(s: { id: number; name: string }, list: MaintRecord[], today: string, roster: RosterEntry[] = []): Reminder[] {
   const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - SETTLE_DAYS * 86_400_000).toISOString().slice(0, 10);
-  const late = list.filter((r) => r.performed_on <= cutoff && checkMaintenance(r).length);
+  const late = list.filter((r) => r.performed_on <= cutoff && checkMaintenance(r, roster).length);
   if (!late.length) return [];
   const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late[0].performed_on);
   return [{ system_id: s.id, system: s.name, kind: "Review", urgency: "Waiting", due: null, path: `/systems/${s.id}/inventory/maintenance`, roles: ["ISSO", "ISSM"],
@@ -94,10 +116,10 @@ export function maintenanceReminders(s: { id: number; name: string }, list: Main
 export const MAINT_CSV_HEAD = ["Date", "Kind", "Where", "Component", "Description", "Performed By", "Organization", "On Authorized List", "Escort or Monitor",
   "Approved By", "Tools", "Diagnostic Media", "Multifactor Authentication", "Session Ended", "Removed or Replaced", "Media Before Leaving", "Controls Checked By",
   "Checked On", "Work Order", "Attention", "Notes"];
-export function maintCsvRow(r: MaintRecord & { component_name?: string | null; artifact_title?: string | null }): string[] {
+export function maintCsvRow(r: MaintRecord & { component_name?: string | null; artifact_title?: string | null }, roster: RosterEntry[] = []): string[] {
   const remote = r.mode === "Nonlocal (remote)";
-  const yn = (v: number) => (v ? "Yes" : "No");
-  return [r.performed_on, r.kind, r.mode, r.component_name ?? "", r.description, r.performed_by, r.organization, yn(r.authorized), r.escort, r.approved_by, r.tools,
+  const yn = (v: number | boolean) => (v ? "Yes" : "No");
+  return [r.performed_on, r.kind, r.mode, r.component_name ?? "", r.description, r.performed_by, r.organization, yn(mayWorkAlone(r, roster)), r.escort, r.approved_by, r.tools,
     r.diag_media, remote ? yn(r.mfa) : "", remote ? yn(r.session_ended) : "", r.removed, r.offsite_media, r.checked_by, r.checked_on ?? "", r.artifact_title ?? "",
-    checkMaintenance(r).join(" "), r.notes];
+    checkMaintenance(r, roster).join(" "), r.notes];
 }

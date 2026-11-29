@@ -1964,6 +1964,36 @@ export async function saveMaintenance(fd: FormData) {
   });
 }
 
+/** The authorized maintenance personnel list (MA-5a): op "save" adds or updates an entry, op "delete" removes one. */
+export async function maintPersonAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op"), pid = n(fd, "person_id");
+    if (pid && !get("SELECT 1 AS x FROM maintenance_personnel WHERE id = ? AND system_id = ?", pid, id)) throw new Error("Entry not found.");
+    const back = `/systems/${id}/inventory/maintenance#personnel`;
+    if (op === "delete") {
+      assertRole(u, id, ["SO", "ISSM", "ISSO"], "remove authorized maintenance personnel");
+      const row = get<{ name: string; organization: string }>("SELECT name, organization FROM maintenance_personnel WHERE id = ?", pid);
+      run("DELETE FROM maintenance_personnel WHERE id = ?", pid);
+      audit(u, "Removed authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: pid, details: row });
+      return withParam(back, "ok", "Removed from the list.");
+    }
+    editor(u, id, "keep the authorized maintenance personnel list");
+    const name = s(fd, "name").slice(0, 200), organization = s(fd, "organization").slice(0, 200);
+    if (!name && !organization) throw new Error("Enter a name, or an organization to list as a whole.");
+    let until: string | null = null;
+    try { until = isoDate(s(fd, "authorized_until")); } catch { throw new Error("Authorized until: enter a date."); }
+    const v = [name, organization, s(fd, "access").slice(0, 300), fd.get("unescorted") ? 1 : 0, until, s(fd, "notes").slice(0, 2000)] as const;
+    if (pid) {
+      run("UPDATE maintenance_personnel SET name = ?, organization = ?, access = ?, unescorted = ?, authorized_until = ?, notes = ?, updated_at = datetime('now') WHERE id = ?", ...v, pid);
+      audit(u, "Updated authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: pid, details: { name, organization, unescorted: !!v[3], until } });
+      return withParam(back, "ok", "Entry saved.");
+    }
+    const nid = Number(run("INSERT INTO maintenance_personnel(system_id, name, organization, access, unescorted, authorized_until, notes, created_by) VALUES (?,?,?,?,?,?,?,?)", id, ...v, u.id).lastInsertRowid);
+    audit(u, "Added authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: nid, details: { name, organization, unescorted: !!v[3], until } });
+    return withParam(back, "ok", "Added to the list.");
+  });
+}
+
 export async function deleteMaintenance(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete maintenance records");

@@ -1142,6 +1142,21 @@ CREATE TABLE IF NOT EXISTS maintenance_records (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS maintenance_records_system ON maintenance_records(system_id);
+-- Authorized maintenance organizations and personnel (MA-5a): who may maintain the system, and whether without an escort.
+CREATE TABLE IF NOT EXISTS maintenance_personnel (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',               -- blank for an organization listed as a whole
+  organization TEXT NOT NULL DEFAULT '',
+  access TEXT NOT NULL DEFAULT '',             -- the access authorizations held (clearance, accounts)
+  unescorted INTEGER NOT NULL DEFAULT 0,       -- may work without an escort: holds the required access (MA-5b)
+  authorized_until TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
 -- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
 CREATE TABLE IF NOT EXISTS directives (
   id INTEGER PRIMARY KEY,
@@ -1510,6 +1525,8 @@ function migrate(db: DatabaseSync) {
   // v68: the DISN connection approval in the registration profile
   add("registrations", { connection_approval: "TEXT NOT NULL DEFAULT ''", connection_ref: "TEXT NOT NULL DEFAULT ''", connection_expires: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("68", 68);
+  // v69: the authorized maintenance personnel list (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("69", 69);
 }
 
 export function db(): DatabaseSync {
