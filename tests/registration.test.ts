@@ -91,3 +91,10 @@ test("DISN connection approval (ATC or IATC)", () => {
     { k: "Authorization", u: "Due soon", t: "DISN connection approval (IATC) expires 2026-12-20.", p: "/systems/4/prepare#registration" });
   assert.equal(rem("Expired")!.urgency, "Overdue");
 });
+
+test("public-facing components agree with the networks", () => {
+  assert.match(texts(checks(r({ networks: ["NIPRNet"] }), sys({ publicFacing: 2 }), today)), /amber: 2 inventory components are marked public-facing, but the Internet is not among the system's networks\./);
+  assert.doesNotMatch(texts(checks(r({ networks: ["NIPRNet", "Internet (public-facing)"] }), sys({ publicFacing: 2 }), today)), /public-facing, but/);
+  assert.doesNotMatch(texts(checks(r({ networks: [] }), sys({ publicFacing: 1 }), today)), /public-facing/, "networks not recorded yet: not asked");
+  assert.match(texts(checks(r({ networks: ["Standalone"] }), sys({ publicFacing: 1 }), today)), /Marked standalone, but inventory components are marked public-facing\./);
+});

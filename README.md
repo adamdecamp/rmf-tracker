@@ -284,6 +284,7 @@ The profile is checked against itself and against the categorization and baselin
 - an ATC or IATC expiring within 90 days, without an expiry date, recorded for a system on neither NIPRNet nor SIPRNet, or running past the system's authorization;
 - an HVA without an identifier;
 - a Mission Critical system with Low availability;
+- inventory components marked public-facing when the Internet is not among the system's networks, or on a system marked standalone;
 - a registered system with an incomplete profile.
 
 CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact level, or with a DoD Component, DITPR ID or CSSP recorded.
