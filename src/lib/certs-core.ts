@@ -86,3 +86,12 @@ export function certControlLine(s: { inUse: number; expired: number; expiring: n
   if (!s.inUse) return "No PKI certificates recorded in use.";
   return `${s.inUse} certificate${s.inUse === 1 ? "" : "s"} in use; ${s.expired} expired, ${s.expiring} expiring within 60 days, ${s.attention} needing attention.`;
 }
+
+export const CERT_FILTERS = [["attention", "Needs attention"], ["expired", "Expired"], ["expiring", "Expiring within 60 days"], ["all", "All in use"]] as const;
+export type CertFilter = (typeof CERT_FILTERS)[number][0];
+export const certFilterOf = (v: string | null | undefined): CertFilter => (CERT_FILTERS.some(([k]) => k === v) ? (v as CertFilter) : "attention");
+/** Whether a certificate in use belongs under the filter. Retired certificates are never listed. */
+export function certMatches(k: CertCheck, f: CertFilter): boolean {
+  if (k.state === "Retired") return false;
+  return f === "all" ? true : f === "expired" ? k.state === "Expired" : f === "expiring" ? k.state === "Expiring" : k.tone !== "ok";
+}

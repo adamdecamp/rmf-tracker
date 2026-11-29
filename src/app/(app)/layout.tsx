@@ -49,6 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/compliance">Frameworks (all systems)</NavLink>
             <NavLink href="/directives">Security directives</NavLink>
             <NavLink href="/packages">Software packages</NavLink>
+            <NavLink href="/certificates">PKI certificates</NavLink>
             <NavLink href="/metrics">Security metrics</NavLink>
             <NavLink href="/integrations">Integrations</NavLink>
             <NavLink href="/conmon">Continuous monitoring</NavLink>

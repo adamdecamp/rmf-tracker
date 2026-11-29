@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCert, certSummary, certReminders, guessIssuerType, certCsvRow, CERT_CSV_HEAD, type Cert } from "../src/lib/certs-core.ts";
+import { checkCert, certSummary, certReminders, guessIssuerType, certCsvRow, certMatches, certFilterOf, CERT_CSV_HEAD, type Cert } from "../src/lib/certs-core.ts";
 
 const today = "2026-11-29";
 const c = (o: Partial<Cert> = {}): Cert => ({
@@ -58,4 +58,16 @@ test("the CSV row carries the check", () => {
   assert.equal(row.length, CERT_CSV_HEAD.length);
   assert.deepEqual([row[0], row[3], row[9], row[10], row[15]], ["Portal TLS", "web01", "2026-12-10", 11, "Expiring"]);
   assert.match(String(row[16]), /Expires in 11 days/);
+});
+
+test("the cross-system filter", () => {
+  const k = (o: Partial<Cert>) => checkCert(c(o), today, true);
+  const gone = k({ not_after: "2026-11-01" }), soon = k({ not_after: "2026-12-20" }), weak = k({ key_size: 1024 }), fine = k({}), retired = k({ status: "Retired" });
+  assert.deepEqual([gone, soon, weak, fine, retired].map((x) => certMatches(x, "attention")), [true, true, true, false, false]);
+  assert.deepEqual([gone, soon, weak, fine, retired].map((x) => certMatches(x, "expired")), [true, false, false, false, false]);
+  assert.deepEqual([gone, soon, weak, fine, retired].map((x) => certMatches(x, "expiring")), [false, true, false, false, false]);
+  assert.deepEqual([gone, soon, weak, fine, retired].map((x) => certMatches(x, "all")), [true, true, true, true, false]);
+  assert.equal(certFilterOf("expired"), "expired");
+  assert.equal(certFilterOf("bogus"), "attention");
+  assert.equal(certFilterOf(null), "attention");
 });

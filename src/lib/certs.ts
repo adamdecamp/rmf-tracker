@@ -3,6 +3,7 @@ import { X509Certificate } from "node:crypto";
 import { all, get } from "./db";
 import { checkCert, certSummary, guessIssuerType, type Cert, type CertCheck } from "./certs-core";
 import { registration, isDod } from "./registration";
+import { visibleSystemIds, type User } from "./auth";
 export * from "./certs-core";
 
 export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string };
@@ -54,4 +55,17 @@ export function certPicture(systemId: number) {
   const dod = systemIsDod(systemId), day = today();
   const rows = certificates(systemId).map((c) => ({ c, k: checkCert(c, day, dod) as CertCheck }));
   return { dod, rows, summary: certSummary(rows.map((r) => r.k)) };
+}
+
+/** Certificates in use on every active system the user can see, soonest expiry first. */
+export function certsAcross(u: User) {
+  const day = today();
+  // The same visibility rule as the portfolio, read here so certs.ts and portfolio.ts don't import each other.
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  return systems.flatMap((s) => {
+    const dod = systemIsDod(s.id);
+    return certificates(s.id).map((c) => ({ s: { id: s.id, name: s.name, acronym: s.acronym }, c, k: checkCert(c, day, dod) }));
+  }).filter((x) => x.k.state !== "Retired")
+    .sort((a, b) => (a.k.daysLeft ?? Infinity) - (b.k.daysLeft ?? Infinity) || a.s.name.localeCompare(b.s.name));
 }
