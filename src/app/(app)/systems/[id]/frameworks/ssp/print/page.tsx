@@ -50,7 +50,13 @@ export default async function SspPrint({ params, searchParams }: { params: Promi
       <h2>6. Interconnections</h2>
       {snap.connections.length ? <table className="small"><thead><tr><th>Connection</th><th>Partner</th><th>Direction</th><th>Agreement</th><th>Expires</th></tr></thead>
         <tbody>{snap.connections.map((x, i) => <tr key={i}><td>{x.name}</td><td>{x.partner}</td><td>{x.direction}</td><td>{x.agreement}</td><td>{x.expires}</td></tr>)}</tbody></table> : <p>None recorded.</p>}
-      <h2>7. Security requirements</h2>
+      {snap.crypto && <>
+        <h2>7. Cryptography protecting CUI</h2>
+        {snap.crypto.length ? <div className="tx"><table className="small"><thead><tr><th>Use</th><th>Algorithms</th><th>Module</th><th>Validation</th><th>CMVP certificate</th></tr></thead>
+          <tbody>{snap.crypto.map((c, i) => <tr key={i}><td>{c.name}<div className="mut">{c.use}</div></td><td>{c.algorithms}</td><td>{[c.module, c.vendor].filter(Boolean).join(", ")}</td><td>{c.validation}</td><td>{c.cmvp_cert}{c.cert_status && ` (${c.cert_status.toLowerCase()})`}</td></tr>)}</tbody></table></div>
+          : <p>None recorded in the cryptographic inventory.</p>}
+      </>}
+      <h2>{snap.crypto ? 8 : 7}. Security requirements</h2>
       <p>{snap.summary.documented} of {snap.summary.total} requirements documented: {snap.summary.Implemented} implemented, {snap.summary["Partially implemented"]} partially implemented, {snap.summary.Planned} planned, {snap.summary["Not applicable"]} not applicable.</p>
       {fams.map((f) => (
         <div key={f}>

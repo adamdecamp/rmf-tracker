@@ -10,6 +10,7 @@ import { summaryLine, rule, type Category } from "./cmmc-scope-core";
 import { interconnectPicture } from "./interconnect";
 import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, odpsOf, odpGaps, odpFill, type SspEntry, type SspRev } from "./ssp171-core";
 
+import { cryptoItems } from "./crypto";
 export const isSspRev = (v: unknown): v is SspRev => v === "r2" || v === "r3";
 
 export function sspEntries(systemId: number, rev: SspRev): Map<string, SspEntry & { updated_by: string | null }> {
@@ -198,6 +199,8 @@ export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: stri
       assets: sc.assets.filter((a) => a.category).map((a) => ({ name: a.name, kind: a.kind, category: a.category, specialized: a.specialized, in_scope: rule(sc.level, a.category as Category).inScope, diagram: !!a.diagram, note: a.note })) },
     providers: sc.services.filter((x) => x.t.esp).map((x) => ({ name: x.a.name, vendor: x.a.vendor, csp: !!x.a.esp_csp, handles: x.a.esp_data, fedramp: x.a.esp_fedramp, crm: !!x.a.esp_crm, treatment: x.t.treatment })),
     connections: interconnectPicture(systemId).list.filter((x) => x.status !== "Disconnected").map((x) => ({ name: x.name, partner: [x.partner_system, x.partner_org].filter(Boolean).join(", "), direction: x.direction, agreement: [x.agreement_type, x.agreement_ref].filter(Boolean).join(" "), expires: x.expiration_date ?? "" })),
+    crypto: cryptoItems(systemId).filter((c) => c.status === "In use" && c.protects_cui).map((c) => ({ name: c.name, use: c.use, algorithms: c.algorithms, module: c.module, vendor: c.vendor,
+      validation: c.validation || "Unknown", cmvp_cert: c.cmvp_cert, cert_status: c.cert_status })),
     summary: { total: c.total, documented: c.documented, ...c.by },
     requirements: list.map((r) => {
       const e = entries.get(r.id);

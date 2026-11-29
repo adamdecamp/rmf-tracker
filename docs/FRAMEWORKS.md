@@ -184,7 +184,7 @@ Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without
   - **From SP 800-53:** Rev 3 names its SP 800-53 source controls, so a description can be drafted from those controls' implementation statements on the system.
   - **From the Rev 2 plan, when moving to Rev 3:** Rev 3 keeps Rev 2's numbering, and the NIST catalog records where each withdrawn requirement went. A description is drafted from the Rev 2 entry with the same number, plus the Rev 2 entries Rev 3 folded into it (for example 3.12.4 into 03.15.02), each labeled with its source. The responsible party and provider carry over.
 - **Publishing:** an ISSM or system owner publishes a version, with title, version number, date and approver, once every entry is complete.
-  - **What the version holds:** a fixed snapshot of the plan with the system's identification, description and roles; its required frameworks; its CMMC scope and external service providers; its interconnections; and every requirement, with the parameter values for Rev 3.
+  - **What the version holds:** a fixed snapshot of the plan with the system's identification, description and roles; its required frameworks; its CMMC scope and external service providers; its interconnections; the cryptography protecting CUI, from the cryptographic inventory, with each module's validation and CMVP certificate (3.13.11); and every requirement, with the parameter values for Rev 3.
   - **Integrity:** each version is kept with the SHA-256 of its content. Its print view warns if the stored content no longer matches.
   - **Citing it:** assessments cite a version by its title, date and version number, and new assessments are given that reference by default.
 - **Printing:** the current draft can also be printed.
