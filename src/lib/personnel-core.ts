@@ -114,11 +114,11 @@ export function personnelReminders(n: { notCleared: number; investigationsDue: n
 
 /* ---------- spreadsheet export and import ---------- */
 
-export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes", "Interim", "Account Active"];
+export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes", "Interim", "Account Active", "DoD ID (EDIPI)"];
 
-export function personCsvRow(u: { username: string; display_name: string; email: string | null; active?: number }, r: Partial<PersonRecord> | undefined): string[] {
+export function personCsvRow(u: { username: string; display_name: string; email: string | null; active?: number; edipi?: string | null }, r: Partial<PersonRecord> | undefined): string[] {
   return [u.username, u.display_name, u.email ?? "", r?.eligibility ?? "", r?.investigation ?? "", r?.investigated_on ?? "", r ? (r.cv_enrolled ? "Yes" : "No") : "",
-    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? "", r ? (r.interim ? "Yes" : "No") : "", u.active === undefined ? "" : u.active ? "Yes" : "No"];
+    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? "", r ? (r.interim ? "Yes" : "No") : "", u.active === undefined ? "" : u.active ? "Yes" : "No", u.edipi ?? ""];
 }
 
 /** The record fields an import can set, by the column that sets them. */
@@ -171,24 +171,27 @@ export type PersonImport = { user_id: number; username: string; fields: Partial<
  * Only the columns present are applied, and a blank cell in one of them clears that value. Every problem is reported;
  * the caller imports nothing when there are any.
  */
-export function parsePersonnel(rows: string[][], users: { id: number; username: string; email: string | null }[], today: string): { entries: PersonImport[]; errors: string[] } {
+export function parsePersonnel(rows: string[][], users: { id: number; username: string; email: string | null; edipi?: string | null }[], today: string): { entries: PersonImport[]; errors: string[] } {
   const errors: string[] = [], entries: PersonImport[] = [];
-  const hi = rows.findIndex((r) => r.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim())));
-  if (hi < 0) return { entries, errors: ["No header row with a Username or Email column."] };
+  const ID_HEAD = /^(edipi|dod ?id( \(edipi\))?( number)?)$/i;
+  const hi = rows.findIndex((r) => r.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim()) || ID_HEAD.test((c ?? "").trim())));
+  if (hi < 0) return { entries, errors: ["No header row with a Username, Email or DoD ID column."] };
   const head = rows[hi].map((c) => (c ?? "").trim());
-  const ui = head.findIndex((c) => /^(user ?name|login|account)$/i.test(c)), ei = head.findIndex((c) => /^e-?mail$/i.test(c));
+  const ui = head.findIndex((c) => /^(user ?name|login|account)$/i.test(c)), ei = head.findIndex((c) => /^e-?mail$/i.test(c)), di = head.findIndex((c) => ID_HEAD.test(c));
   const cols = COLUMNS.map(([f, re]) => [f, head.findIndex((c) => re.test(c))] as const).filter(([, i]) => i >= 0);
   if (!cols.length) return { entries, errors: ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."] };
   // An Interim column decides interim; without one, the eligibility cell does ("Interim Secret").
   const hasInterimCol = cols.some(([f]) => f === "interim");
+  const byId = new Map(users.filter((u) => u.edipi).map((u) => [String(u.edipi).replace(/\D/g, ""), u]));
   const byName = new Map(users.map((u) => [u.username.toLowerCase(), u])), byEmail = new Map(users.filter((u) => u.email).map((u) => [u.email!.toLowerCase(), u]));
   const seen = new Set<number>();
   rows.slice(hi + 1).forEach((r, k) => {
     const line = hi + k + 2, cell = (i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
     if (!r.some((c) => (c ?? "").trim())) return;
-    const name = cell(ui), mail = cell(ei);
-    const u = (name && byName.get(name.toLowerCase())) || (!name && mail ? byEmail.get(mail.toLowerCase()) : undefined);
-    if (!u) { errors.push(`Row ${line}: no account ${name ? `with username ${name}` : mail ? `with email ${mail}` : "named"}.`); return; }
+    // Username first, then DoD ID (security office rosters key on it), then email.
+    const name = cell(ui), mail = cell(ei), dodid = cell(di).replace(/\D/g, "");
+    const u = (name && byName.get(name.toLowerCase())) || (!name && dodid ? byId.get(dodid) : undefined) || (!name && !dodid && mail ? byEmail.get(mail.toLowerCase()) : undefined);
+    if (!u) { errors.push(`Row ${line}: no account ${name ? `with username ${name}` : dodid ? `with DoD ID ${dodid}` : mail ? `with email ${mail}` : "named"}.`); return; }
     if (seen.has(u.id)) { errors.push(`Row ${line}: ${u.username} appears more than once.`); return; }
     seen.add(u.id);
     const fields: PersonImport["fields"] = {};

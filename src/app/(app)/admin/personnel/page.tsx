@@ -42,7 +42,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Active accounts" v={people.length} />
-        <Kpi l="With a record" v={recorded} />
+        <Kpi l="With a record" v={recorded} h={`${people.filter((p) => p.rec?.interim).length} with interim eligibility`} />
         <Kpi l="On classified systems" v={onClassified.length} h="Holding a role on a Confidential, Secret or Top Secret system" />
         <Kpi l="Not cleared for them" v={short} h="Missing eligibility at the system's level, or an SF 312" />
         <Kpi l="Investigations due" v={people.filter((p) => { const d = p.rec ? investigationDue(p.rec) : null; return !!d && d <= today; }).length} h="Past the reinvestigation date, not in continuous vetting" />

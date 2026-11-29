@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { facilitiesAcross, classifiedWithoutFacility, facilityFilterOf, facilityMatches, facilityCsvRow, FACILITY_FILTERS } from "@/lib/facility";
 import { Chip, Kpi } from "@/components/ui";
 
+import { systemIdsUnder } from "@/lib/orgs";
+import { UnitFilter } from "@/components/UnitFilter";
 export const metadata = { title: "Facilities (all systems)" };
 export const dynamic = "force-dynamic";
 
@@ -11,13 +13,18 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const show = facilityFilterOf(sp.show);
   const today = new Date().toISOString().slice(0, 10);
-  const all = facilitiesAcross(u);
+  const unit = Number(sp.unit) || null;
+  const under = unit ? systemIdsUnder(unit) : null;
+  const all = facilitiesAcross(u).filter((x) => !under || under.has(x.s.id));
+  // Filter links and the CSV keep the unit.
+  const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); const s = p.toString(); return s ? `?${s}` : ""; };
   const rows = all.filter((x) => facilityMatches(x.f, x.k, show, today));
   const back = "/facilities";
   const missing = classifiedWithoutFacility(u);
   return (
     <>
       <div className="head"><div><h1>Facilities</h1><div className="sub">Facilities in use on every system you can see, with their approval for classified processing, soonest review first (PE-2, PE-3). Each system keeps its own list under its inventory.</div></div></div>
+      <UnitFilter unit={unit} keep={show === "attention" ? {} : { show }} />
       <div className="grid g4">
         <Kpi l="In use" v={all.length} />
         <Kpi l="Not approved" v={all.filter((x) => x.k.tone === "bad").length} h="For a classified system: not approved at its level, or review past due" />
@@ -33,9 +40,9 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
       <div className="card">
         <nav className="actions" aria-label="Show facilities" style={{ marginBottom: 8 }}>
           {FACILITY_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "attention" ? back : `${back}?show=${k}`}>{label} ({all.filter((x) => facilityMatches(x.f, x.k, k, today)).length})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => facilityMatches(x.f, x.k, k, today)).length})</Link>
           ))}
-          <a className="btn sm" href={`/api/facilities/csv?show=${show}`}>Download CSV</a>
+          <a className="btn sm" href={`/api/facilities/csv?show=${show}${unit ? `&unit=${unit}` : ""}`}>Download CSV</a>
         </nav>
         {rows.length === 0 ? <p className="small mut">No facilities match.</p> : (
           <div className="tx"><table>

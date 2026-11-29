@@ -53,7 +53,7 @@ test("every problem is reported", () => {
     "Row 4: issm.test appears more than once.",
     'Row 5: "not a date" is not a date.',
   ]);
-  assert.deepEqual(parsePersonnel([["Name", "Eligibility"]], users, today).errors, ["No header row with a Username or Email column."]);
+  assert.deepEqual(parsePersonnel([["Name", "Eligibility"]], users, today).errors, ["No header row with a Username, Email or DoD ID column."]);
   assert.deepEqual(parsePersonnel([["Username", "Name"], ["issm.test", "x"]], users, today).errors, ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."]);
 });
 
@@ -66,7 +66,7 @@ test("the export reads back as the same record", () => {
   assert.deepEqual(errors, []);
   assert.deepEqual(entries[0].fields, rec);
   assert.deepEqual(personCsvRow(u, undefined).slice(3), Array(PERSON_CSV_HEAD.length - 3).fill(""), "no record: blank cells");
-  assert.equal(personCsvRow({ ...u, active: 0 }, rec).at(-1), "No", "the account's state is exported");
+  assert.equal(personCsvRow({ ...u, active: 0 }, rec)[PERSON_CSV_HEAD.indexOf("Account Active")], "No", "the account's state is exported");
   assert.equal(parsePersonnel([PERSON_CSV_HEAD, personCsvRow({ ...u, active: 0 }, rec)], users, today).errors.length, 0, "and ignored on import");
 });
 
@@ -82,4 +82,12 @@ test("header names from other rosters, and CE for continuous vetting", () => {
   const { entries, errors } = parsePersonnel([["Username", "Eligibility Level", "Investigation Close Date", "CE Enrolled", "SF 312 Date"], ["issm.test", "Secret", "2020-01-02", "yes", "2020-02-01"]], users, today);
   assert.deepEqual(errors, []);
   assert.deepEqual(entries[0].fields, { eligibility: "Secret", interim: 0, investigated_on: "2020-01-02", cv_enrolled: 1, nda_signed_on: "2020-02-01" });
+});
+
+test("rows can be matched by DoD ID (EDIPI)", () => {
+  const withIds = [{ id: 1, username: "issm.test", email: null, edipi: "1234567890" }, { id: 2, username: "isso.test", email: null, edipi: null }];
+  const { entries, errors } = parsePersonnel([["DoD ID (EDIPI)", "Eligibility"], ["1234567890", "Secret"], ["9999999999", "Secret"]], withIds, today);
+  assert.deepEqual(entries.map((e) => e.username), ["issm.test"]);
+  assert.deepEqual(errors, ["Row 3: no account with DoD ID 9999999999."]);
+  assert.equal(personCsvRow({ username: "a", display_name: "A", email: null, edipi: "1234567890" }, undefined).at(-1), "1234567890");
 });

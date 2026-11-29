@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { facilityPicture, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES, FACILITY_REVIEW_LEAD_DAYS, type FacilityRow } from "@/lib/facility";
-import { saveFacility, deleteFacility } from "@/app/actions";
+import { saveFacility, deleteFacility, copyFacility, retireFacility } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
+import { all } from "@/lib/db";
+import { visibleSystemIds } from "@/lib/auth";
 export const metadata = { title: "Facilities" };
 
 function FacilityForm({ sysId, back, f, today }: { sysId: number; back: string; f?: FacilityRow; today: string }) {
@@ -30,13 +32,18 @@ function FacilityForm({ sysId, back, f, today }: { sysId: number; back: string; 
 }
 
 export default async function Facilities({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, edit } = await loadSystem(params);
+  const { u, sys, edit } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/inventory/facilities`;
   const { classification, rows, problems } = facilityPicture(sys.id);
   const editing = sp.edit ? rows.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
+  // Facilities other visible systems list that this one doesn't, for copying.
+  const ids = visibleSystemIds(u), mine = new Set(rows.map((r) => r.f.name.toLowerCase()));
+  const others = all<{ id: number; name: string; system_id: number; system: string; approved_level: string }>(
+    "SELECT f.id, f.name, f.system_id, s.name AS system, f.approved_level FROM facilities f JOIN systems s ON s.id = f.system_id WHERE f.system_id <> ? AND f.status = 'In use' AND s.disposed_at IS NULL ORDER BY f.name, s.name", sys.id)
+    .filter((o) => (ids === "all" || ids.includes(o.system_id)) && !mine.has(o.name.toLowerCase()));
   return (
     <>
       <div className="head"><div><h1>Facilities</h1><div className="sub">Where the system runs, and each area&apos;s approval for classified processing (PE-2, PE-3, PE-18). <Link href={`/systems/${sys.id}/inventory`}>Inventory</Link> · <a href={`/api/systems/${sys.id}/export/facilities.csv`}>Download CSV</a> · <Link href="/facilities">All systems</Link></div></div></div>
@@ -51,6 +58,15 @@ export default async function Facilities({ params, searchParams }: { params: Pro
         {problems.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "8px 0 0" }}>{problems.map((p, i) => <li key={i}><Chip v="Check" tone="bad" /> {p}</li>)}</ul>}
       </div>
 
+      {edit && !editing && others.length > 0 && (
+        <form action={copyFacility} className="card tight" style={{ padding: 12 }}>
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <div className="row">
+            <label className="f">Copy a facility another system lists (the same building or SCIF), with its approval<KeyedSelect name="source_id" required defaultValue=""><option value="" disabled>Choose…</option>{others.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.system}{o.approved_level ? `, approved for ${o.approved_level}` : ""})</option>)}</KeyedSelect></label>
+            <button className="auto sm" style={{ marginBottom: 10 }}>Copy</button>
+          </div>
+        </form>
+      )}
       {edit && <FacilityForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#facility-form` : back} f={editing} today={today} />}
       {edit && editing && (
         <form action={deleteFacility} className="card tight">
@@ -71,7 +87,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
                 <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}</td>
                 <td>{f.review_due ? <>{f.review_due}<div className="small mut">{(() => { const d = Math.round((Date.parse(f.review_due) - Date.parse(today)) / 86400000); return d < 0 ? `${-d} days ago` : `in ${d} days`; })()}</div></> : <span className="mut">None</span>}{f.approved_on && <div className="small mut">Approved {f.approved_on}</div>}</td>
                 <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={k.tone === "ok" ? "OK" : k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
-                {edit && <td><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link></td>}
+                {edit && <td><div className="actions"><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link>{f.status !== "Retired" && <form action={retireFacility}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="facility_id" value={f.id} /><button className="sm" aria-label={`Retire ${f.name}`}>Retire</button></form>}</div></td>}
               </tr>
             ))}</tbody>
           </table></div>

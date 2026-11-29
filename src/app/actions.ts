@@ -4080,8 +4080,11 @@ export async function importCertificates(fd: FormData) {
     const leaves = ends.length ? ends : parsed, cas = parsed.length - leaves.length;
     const use = oneOf(CERT_USES, s(fd, "use")) || "TLS server";
     let added = 0, known = 0;
+    const renewals: string[] = [];
     tx(() => {
       for (const p of leaves) {
+        const older = p.subject ? all<{ name: string; not_after: string | null }>("SELECT name, not_after FROM certificates WHERE system_id = ? AND status = 'In use' AND subject = ? AND sha256 <> ? AND (not_after IS NULL OR not_after < ?)", id, p.subject, p.sha256, p.not_after ?? "9999") : [];
+        for (const o of older) renewals.push(`${o.name}${o.not_after ? ` (expires ${o.not_after})` : ""}`);
         if (get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256)) { known++; continue; }
         run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
@@ -4093,7 +4096,8 @@ export async function importCertificates(fd: FormData) {
     const parts = [`${added} certificate${added === 1 ? "" : "s"} added`];
     if (known) parts.push(`${known} already listed`);
     if (cas) parts.push(`${cas} CA certificate${cas === 1 ? "" : "s"} in the chain skipped`);
-    return `${parts.join("; ")}.`;
+    const renew = renewals.length ? ` Same subject as ${[...new Set(renewals)].join(", ")}: retire the older certificate once the new one is in place.` : "";
+    return `${parts.join("; ")}.${renew}`;
   });
 }
 
@@ -4228,5 +4232,44 @@ export async function removeAllRolesAction(fd: FormData) {
     });
     const parts = [direct.length && `${direct.length} system role${direct.length === 1 ? "" : "s"}`, units.length && `${units.length} unit role${units.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
     return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.`);
+  });
+}
+
+/** Add to this system a copy of a facility another system lists (the same building or SCIF), including its approval. */
+export async function copyFacility(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the facility list");
+    const src = get<{ id: number; system_id: number; system: string } & Record<string, string | null>>("SELECT f.*, s.name AS system FROM facilities f JOIN systems s ON s.id = f.system_id WHERE f.id = ?", n(fd, "source_id"));
+    if (!src || src.system_id === id || !canView(u, src.system_id)) throw new Error("Facility not found.");
+    if (get("SELECT 1 AS x FROM facilities WHERE system_id = ? AND name = ? COLLATE NOCASE", id, src.name)) throw new Error(`This system already lists ${src.name}.`);
+    const cols = ["name", "location", "kind", "approved_level", "approval_ref", "approved_by", "approved_on", "review_due"];
+    const nid = Number(run(`INSERT INTO facilities(system_id, ${cols.join(", ")}, status, notes, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, 'In use', ?, ?)`,
+      id, ...cols.map((k) => src[k]), `Copied from ${src.system}.${src.notes ? " " + src.notes : ""}`.slice(0, 4000), u.id).lastInsertRowid);
+    audit(u, "Copied facility", { system: id, entity: "facility", id: nid, details: { name: src.name, from_system: src.system_id } });
+    return withParam(`/systems/${id}/inventory/facilities`, "ok", `Added ${src.name}, copied from ${src.system}.`);
+  });
+}
+
+/** Retire a certificate in one click (it stays listed, unchecked). */
+export async function retireCertificate(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the certificate list");
+    const cid = n(fd, "certificate_id"), was = certificate(id, cid);
+    if (!was) throw new Error("Certificate not found.");
+    run("UPDATE certificates SET status = 'Retired', updated_at = datetime('now') WHERE id = ? AND system_id = ?", cid, id);
+    audit(u, "Retired certificate", { system: id, entity: "certificate", id: cid, details: { name: was.name } });
+    return withParam(`/systems/${id}/crypto/certificates`, "ok", `Retired ${was.name}.`);
+  });
+}
+
+/** Retire a facility in one click (it stays listed, unchecked). */
+export async function retireFacility(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the facility list");
+    const fid = n(fd, "facility_id"), was = facilityRow(id, fid);
+    if (!was) throw new Error("Facility not found.");
+    run("UPDATE facilities SET status = 'Retired', updated_at = datetime('now') WHERE id = ? AND system_id = ?", fid, id);
+    audit(u, "Retired facility", { system: id, entity: "facility", id: fid, details: { name: was.name } });
+    return withParam(`/systems/${id}/inventory/facilities`, "ok", `Retired ${was.name}.`);
   });
 }

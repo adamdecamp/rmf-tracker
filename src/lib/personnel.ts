@@ -67,7 +67,7 @@ export function disabledRoleHolders(systemId: number) {
 /** Every account with its record, in the columns the import reads. */
 export function exportPersonnel(): string {
   const recs = personRecords();
-  const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number }>("SELECT id, username, display_name, email, active FROM users ORDER BY username COLLATE NOCASE");
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number; edipi: string | null }>("SELECT id, username, display_name, email, active, cert_edipi AS edipi FROM users ORDER BY username COLLATE NOCASE");
   return csv([PERSON_CSV_HEAD, ...users.map((u) => personCsvRow(u, recs.get(u.id)))]);
 }
 
@@ -77,7 +77,7 @@ const COLUMN_NAMES: Record<string, string> = { eligibility: "eligibility", inter
 /** Apply a personnel spreadsheet: all rows or none. Returns what changed, or what would with checkOnly. */
 export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): string {
   if (!a.is_admin) throw new Error("Only an administrator can import personnel records.");
-  const users = all<{ id: number; username: string; email: string | null }>("SELECT id, username, email FROM users");
+  const users = all<{ id: number; username: string; email: string | null; edipi: string | null }>("SELECT id, username, email, cert_edipi AS edipi FROM users");
   const parsed = parsePersonnel(rows, users, today());
   if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 8).join(" ")}${parsed.errors.length > 8 ? " …" : ""}`);
   const existing = new Set(personRecords().keys());

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { certPicture, ISSUER_TYPES, CERT_USES, CERT_STATUSES, EXPIRY_WARN_DAYS, EXPIRY_URGENT_DAYS, type CertRow } from "@/lib/certs";
-import { importCertificates, saveCertificate, deleteCertificate } from "@/app/actions";
+import { importCertificates, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "PKI certificates" };
@@ -115,7 +115,7 @@ export default async function Certificates({ params, searchParams }: { params: P
                 <td>{c.not_after ?? <span className="mut">Not recorded</span>}{k.daysLeft !== null && c.status !== "Retired" && <div className="small mut">{k.daysLeft < 0 ? `${-k.daysLeft} days ago` : `in ${k.daysLeft} days`}</div>}</td>
                 <td className="small">{keyText(c) || <span className="mut">Not recorded</span>}</td>
                 <td><Chip v={k.state} tone={STATE_TONE[k.state]} />{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
-                {edit && <td><Link className="btn sm" href={`${back}?edit=${c.id}#cert-form`}>Edit</Link></td>}
+                {edit && <td><div className="actions"><Link className="btn sm" href={`${back}?edit=${c.id}#cert-form`}>Edit</Link>{c.status !== "Retired" && <form action={retireCertificate}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="certificate_id" value={c.id} /><button className="sm" aria-label={`Retire ${c.name}`}>Retire</button></form>}</div></td>}
               </tr>
             ))}</tbody>
           </table></div>

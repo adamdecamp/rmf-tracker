@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { certsAcross, certFilterOf, certMatches, CERT_FILTERS, EXPIRY_WARN_DAYS } from "@/lib/certs";
 import { Chip, Kpi } from "@/components/ui";
 
+import { systemIdsUnder } from "@/lib/orgs";
+import { UnitFilter } from "@/components/UnitFilter";
 export const metadata = { title: "PKI certificates (all systems)" };
 export const dynamic = "force-dynamic";
 
@@ -12,12 +14,17 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
   const u = await requireUser();
   const sp = await searchParams;
   const show = certFilterOf(sp.show);
-  const all = certsAcross(u);
+  const unit = Number(sp.unit) || null;
+  const under = unit ? systemIdsUnder(unit) : null;
+  const all = certsAcross(u).filter((x) => !under || under.has(x.s.id));
+  // Filter links and the CSV keep the unit.
+  const qs = (show: string) => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); const s = p.toString(); return s ? `?${s}` : ""; };
   const rows = all.filter((x) => certMatches(x.k, show));
   const back = "/certificates";
   return (
     <>
       <div className="head"><div><h1>PKI certificates</h1><div className="sub">Certificates in use on every system you can see, soonest expiry first (SC-12, SC-17). Each system keeps its own list under its cryptographic inventory.</div></div></div>
+      <UnitFilter unit={unit} keep={show === "attention" ? {} : { show }} />
       <div className="grid g4">
         <Kpi l="In use" v={all.length} />
         <Kpi l="Expired" v={all.filter((x) => x.k.state === "Expired").length} />
@@ -27,9 +34,9 @@ export default async function Certificates({ searchParams }: { searchParams: Pro
       <div className="card">
         <nav className="actions" aria-label="Show certificates" style={{ marginBottom: 8 }}>
           {CERT_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "attention" ? back : `${back}?show=${k}`}>{label} ({all.filter((x) => certMatches(x.k, k)).length})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => certMatches(x.k, k)).length})</Link>
           ))}
-          <a className="btn sm" href={`/api/certificates/csv?show=${show}`}>Download CSV</a>
+          <a className="btn sm" href={`/api/certificates/csv?show=${show}${unit ? `&unit=${unit}` : ""}`}>Download CSV</a>
         </nav>
         {rows.length === 0 ? <p className="small mut">No certificates match.</p> : (
           <div className="tx"><table>
