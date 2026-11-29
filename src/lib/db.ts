@@ -343,6 +343,11 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL,
   last_used_at TEXT, last_used_ip TEXT, revoked_at TEXT, revoked_by INTEGER
 );
+-- Saved organization metrics, for comparing periods.
+CREATE TABLE IF NOT EXISTS metrics_snapshots (
+  id INTEGER PRIMARY KEY, unit_id INTEGER, fisma_only INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '',
+  user_id INTEGER, taken_at TEXT NOT NULL DEFAULT (datetime('now')), data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1028,6 +1033,8 @@ function migrate(db: DatabaseSync) {
   // v40: artifact versions and reviews
   add("artifacts", { supersedes_id: "INTEGER", superseded_at: "TEXT", superseded_by: "INTEGER", reviewed_at: "TEXT", reviewed_by: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("40", 40);
+  // v41: metrics snapshots (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("41", 41);
 }
 
 export function db(): DatabaseSync {

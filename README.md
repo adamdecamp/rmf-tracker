@@ -296,6 +296,22 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Filters:** Portfolio (and its CSV), Continuous monitoring and Approvals can be filtered to one unit and everything below it.
 - **Auditing:** every unit change, role grant and removal, and system move is audited.
 
+## Security metrics
+
+**Security metrics** in the sidebar rolls every live system the user can see into counts and percentages, in the style of the agency figures a CIO reports under FISMA:
+- **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted and FISMA-reportable.
+- **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
+- **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
+- **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
+- **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
+- **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
+
+The figures can be limited to an organization unit or to FISMA-reportable systems (from the registration profile), and they download as CSV with the classification banner.
+
+**Snapshots:** an administrator saves a snapshot at the end of each reporting period, with an optional label such as "FY27 Q1". The page then shows each figure's change since a chosen snapshot, in percentage points for shares. Improvements show in green and regressions in red. Snapshots are kept per unit and system selection.
+
+The metric names describe what the app measures; they are not the official FISMA CIO metric numbering, so map them to your agency's reporting template.
+
 ## POA&M across systems
 
 **POA&M (all systems)** in the sidebar lists every POA&M item on the live systems the user can see, for the CISO, AO or ISSM looking after many systems.

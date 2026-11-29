@@ -34,6 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
@@ -2909,5 +2910,15 @@ export async function artifactAction(fd: FormData) {
       return withParam(`/systems/${id}/artifacts?a=${nid}#manage`, "ok", "New version uploaded; the previous one is kept as history.");
     }
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- Security metrics snapshots ---------- */
+
+export async function metricsAction(fd: FormData) {
+  await handle(fd, (u) => {
+    if (s(fd, "op") === "delete") { deleteMetricsSnapshot(u, n(fd, "snapshot_id")); return "Snapshot deleted."; }
+    saveMetricsSnapshot(u, n(fd, "unit") || null, s(fd, "fisma") === "1", s(fd, "label"));
+    return "Snapshot saved.";
   });
 }
