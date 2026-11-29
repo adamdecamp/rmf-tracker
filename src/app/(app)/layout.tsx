@@ -9,6 +9,7 @@ import { NavLink } from "@/components/NavLink";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
+import { accessWaitingOn } from "@/lib/access";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const u = await requireUser();
   ensureReady();
   const ev = evidenceWaitingOn(u);
-  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length;
+  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })();
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();

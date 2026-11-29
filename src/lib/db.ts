@@ -318,6 +318,18 @@ CREATE TABLE IF NOT EXISTS schedule_milestones (
   title TEXT NOT NULL, planned TEXT, baseline TEXT, actual TEXT, notes TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0,
   UNIQUE (system_id, key)
 );
+-- Access requests (DD Form 2875 / SAAR style): supervisor, then system approver; approval grants the role.
+CREATE TABLE IF NOT EXISTS access_requests (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  role TEXT NOT NULL, justification TEXT NOT NULL,
+  supervisor_id INTEGER, rob_version TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending supervisor',   -- Pending supervisor | Pending approval | Approved | Denied | Withdrawn
+  supervisor_decided_by INTEGER, supervisor_decided_at TEXT, supervisor_note TEXT NOT NULL DEFAULT '',
+  approver_id INTEGER, approved_at TEXT, approver_note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -993,6 +1005,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("35", 35);
   // v36: RMF schedule (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("36", 36);
+  // v37: access requests (table in SCHEMA) and rules-of-behavior acknowledgement (PL-4)
+  add("users", { rob_version: "TEXT", rob_ack_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("37", 37);
 }
 
 export function db(): DatabaseSync {

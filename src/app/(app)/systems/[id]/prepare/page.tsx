@@ -9,6 +9,7 @@ import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
+import { systemRequests } from "@/lib/access";
 
 export const metadata = { title: "Prepare" };
 
@@ -23,6 +24,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const ro = !edit;
+  const pendingAccess = systemRequests(sys.id);
   return (
     <>
       <Flash sp={sp} />
@@ -71,6 +73,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </div>
           <div className="card">
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
+            {pendingAccess.length > 0 && <p className="small"><Chip v={`${pendingAccess.length} access request(s) pending`} tone="warn" /> {pendingAccess.map((a) => `${a.requester} (${a.role}, ${a.status.toLowerCase()})`).join("; ")}. <Link href="/approvals">Approvals</Link></p>}
             <table><thead className="sr-only"><tr><th scope="col">Role</th><th scope="col">Person</th><th scope="col">Actions</th></tr></thead><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
                 <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div></td>

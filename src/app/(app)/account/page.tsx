@@ -6,6 +6,7 @@ import { changePassword, bindMyCert, saveMyNotifications } from "@/app/actions";
 import { get } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Flash } from "@/components/ui";
+import { robStatus } from "@/lib/access";
 
 export const metadata = { title: "Account" };
 
@@ -21,13 +22,14 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         OR (user_id IS NULL AND action = 'Login failed' AND json_extract(details, '$.username') = ? COLLATE NOCASE)
      ORDER BY id DESC LIMIT 15`, u.id, u.username);
   const last = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
+  const rb = robStatus(u.id);
   const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
   return (
     <>
       <div className="head"><div><h1>Account</h1><div className="sub">{u.display_name} ({u.username})</div></div></div>
       <Flash sp={sp} />
       <div className="grid g2">
-        <div className="card"><h2>Your system roles</h2>{roles.map((r, i) => <div key={i}><Link href={`/systems/${r.system_id}`}>{r.name}</Link> — {roleName(r.role)}</div>)}{!roles.length && <p className="mut">None assigned.</p>}</div>
+        <div className="card"><h2>Your system roles</h2>{roles.map((r, i) => <div key={i}><Link href={`/systems/${r.system_id}`}>{r.name}</Link> — {roleName(r.role)}</div>)}{!roles.length && <p className="mut">None assigned.</p>}<p className="small" style={{ marginTop: 8 }}><Link href="/access">Request access to a system</Link>{rb.current ? <span className="mut"> · Rules of behavior acknowledged {rb.ackAt?.slice(0, 10)}</span> : <span style={{ color: "var(--warn)" }}> · Rules of behavior not acknowledged for the current version</span>}</p></div>
         {certOn && (
           <form action={bindMyCert} className="card">
             <Back to="/account" />

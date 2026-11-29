@@ -134,6 +134,24 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Access requests and rules of behavior (AC-2, PL-4)
+
+Any signed-in user can ask for a role on a system from **Request access**. It's linked from the account page, and from the dashboard for users who hold no role yet. It works like a DD Form 2875 (SAAR):
+1. **Request:** the user picks the system and role, writes a justification, names their supervisor, and acknowledges the rules of behavior.
+2. **Supervisor:** the named supervisor approves or denies it in **Approvals**. A denial needs a reason.
+3. **System approver:** roles that decide or attest (AO, AODR, system owner, ISSM, SCA) are approved by the system's AO. The others (ISSO, CCP, PO, read-only) are approved by its ISSM or system owner.
+   - The approver must be a different person from both the requester and the supervisor (AC-5).
+   - Administrators can stand in at either step. They see a request in Approvals only when nobody on the system can approve it.
+4. **Grant:** approval grants the role, recorded as granted by request. Single sign-on group sync leaves these roles alone.
+
+**Other behavior:**
+- Approvers are warned when the new role conflicts with one the requester already holds on the system: an SCA who is also the SO, ISSM, ISSO or CCP (assessor independence, CA-2(1)), or an AO who is also an owner or security manager (AC-5).
+- Requesters can withdraw a pending request.
+- Pending requests show on the system's Prepare page and in the sidebar count.
+- Every step is audited.
+
+**Rules of behavior:** administrators edit them under **Settings & data**; the app ships with a short default. Every edit makes a new version, and the settings card shows how many active users have acknowledged the current one. Users acknowledge with each request or from the Request access page. The account page shows whether their acknowledgement is current.
+
 ## RMF schedule (ATO timeline)
 
 A system's **Schedule** tab plans the current authorization cycle.

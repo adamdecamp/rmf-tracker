@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration } from "@/lib/registration";
@@ -2800,6 +2801,23 @@ export async function scheduleAction(fd: FormData) {
     if (op === "rebaseline") { const k = rebaseline(u, id, s(fd, "reason")); return `Re-baselined ${k} milestone(s).`; }
     if (op === "add") { addMilestone(u, id, s(fd, "title"), date("planned", "Planned")); return "Milestone added."; }
     if (op === "delete") { deleteMilestone(u, id, n(fd, "milestone_id")); return "Milestone deleted."; }
+    throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- Access requests and rules of behavior ---------- */
+
+export async function accessAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const op = s(fd, "op");
+    if (op === "request") {
+      const id = createAccessRequest(u, { system_id: n(fd, "system_id"), role: s(fd, "role"), justification: s(fd, "justification"), supervisor_id: n(fd, "supervisor_id") || null, rob_version: s(fd, "rob_version"), rob_ack: !!fd.get("rob_ack") });
+      return withParam(`/access#r${id}`, "ok", "Request sent to your supervisor.");
+    }
+    if (op === "approve" || op === "deny") return decideAccessRequest(u, n(fd, "request_id"), op === "approve", s(fd, "note"));
+    if (op === "withdraw") { withdrawAccessRequest(u, n(fd, "request_id")); return "Request withdrawn."; }
+    if (op === "acknowledge") { acknowledgeRob(u, s(fd, "rob_version")); return "Rules of behavior acknowledged."; }
+    if (op === "save-rob") { return saveRob(u, String(fd.get("rob_text") ?? "")) ? "Rules of behavior updated; everyone acknowledges the new version on their next request." : "No changes."; }
     throw new Error("Unknown action.");
   });
 }

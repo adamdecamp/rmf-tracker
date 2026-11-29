@@ -18,6 +18,7 @@ import { saveSettings, importCatalog, updateCatalogOnline, installZt, installCci
 import { cciMap, cciIsOverride } from "@/lib/stig";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
+import { RobSettings } from "@/components/RobSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -52,6 +53,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />
       <SodSettings back={back} />
+      <RobSettings back={back} />
       <IncidentSettings back={back} />
       <ProhibitedSettings back={back} />
 

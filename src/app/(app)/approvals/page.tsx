@@ -10,6 +10,9 @@ import { systemIdsUnder } from "@/lib/orgs";
 import { evidenceWaitingOn, overdue as overdueEvidence } from "@/lib/evidence";
 import { mentionsFor, labelFor } from "@/lib/comments";
 import { commentAction } from "@/app/actions";
+import { accessWaitingOn, roleConflicts } from "@/lib/access";
+import { systemRoles } from "@/lib/auth";
+import { accessAction } from "@/app/actions";
 
 export const metadata = { title: "Approvals" };
 
@@ -25,9 +28,35 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const ev = [...evw.toAnswer.map((r) => ({ r, what: "Respond" })), ...evw.toReview.map((r) => ({ r, what: "Review" }))].filter((x) => inUnit(x.r));
   const today = new Date().toISOString().slice(0, 10);
   const mentions = mentionsFor(u).filter(inUnit);
+  const aw = accessWaitingOn(u);
+  const access = [...aw.asSupervisor.map((r) => ({ r, as: "Supervisor" })), ...aw.asApprover.map((r) => ({ r, as: "System approver" }))].filter((x) => inUnit(x.r));
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
+      {access.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Access requests (AC-2)</h2>
+          <table>
+            <thead><tr><th>Requester</th><th>System and role</th><th>Justification</th><th>Your step</th><th><span className="sr-only">Decision</span></th></tr></thead>
+            <tbody>{access.map(({ r, as }) => (
+              <tr key={r.id}>
+                <td><b>{r.requester}</b><div className="small mut">{r.requester_username} · {fmtDate(r.created_at)}</div></td>
+                <td><Link href={`/systems/${r.system_id}`}>{r.system_name}</Link><div><Chip v={r.role} tone="info" /> <span className="small">{roleName(r.role)}</span></div></td>
+                <td className="small" style={{ maxWidth: 320 }}>{r.justification}{(() => { const c = roleConflicts(r.role, systemRoles(r.user_id, r.system_id)); return c ? <div style={{ color: "var(--warn)" }}><Chip v="Conflict" tone="warn" /> {c}</div> : null; })()}{r.supervisor_decider && <div className="mut">Supervisor approval: {r.supervisor_decider}{r.supervisor_note ? ` — ${r.supervisor_note}` : ""}</div>}</td>
+                <td className="small">{as}</td>
+                <td>
+                  <form action={accessAction} className="actions" style={{ flexWrap: "nowrap" }}>
+                    <Back to="/approvals" /><Hidden name="request_id" value={r.id} />
+                    <input name="note" aria-label={`Note on the request from ${r.requester}`} placeholder="Note (required to deny)" style={{ minWidth: 160 }} />
+                    <button className="sm pri" name="op" value="approve" aria-label={`Approve ${r.role} on ${r.system_name} for ${r.requester}`}>Approve</button>
+                    <button className="sm danger" name="op" value="deny" aria-label={`Deny ${r.role} on ${r.system_name} for ${r.requester}`}>Deny</button>
+                  </form>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
       {mentions.length > 0 && (
         <div className="card tight">
           <div className="actions" style={{ padding: "10px 12px 0" }}>
