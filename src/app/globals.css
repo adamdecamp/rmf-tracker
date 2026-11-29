@@ -104,3 +104,6 @@ details > summary { cursor: pointer; font-weight: 600; } details { margin-bottom
 /* Inactive rows: muted text that still meets 4.5:1, instead of opacity (which lowers contrast). */
 .dim, .dim td, .dim a, .dim b { color: var(--mut); }
 main:focus { outline: none; }
+/* Comment threads */
+button.link { background: none; border: 0; padding: 0; color: var(--pri); text-decoration: underline; cursor: pointer; font: inherit; min-height: 0; }
+.mention { color: var(--pri); background: var(--pri-soft); border-radius: 4px; padding: 0 3px; font-weight: 600; }

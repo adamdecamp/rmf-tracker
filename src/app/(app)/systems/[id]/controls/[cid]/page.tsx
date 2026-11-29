@@ -19,12 +19,13 @@ import { cadenceForControl } from "@/lib/reviews";
 import { providerOptionsFor } from "@/lib/crm";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 import { requestsFor } from "@/lib/evidence";
+import { Discussion } from "@/components/Discussion";
 
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
   const { cid } = await params;
-  const { sys, edit, can } = await loadSystem(params);
+  const { u, sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const c = getControl(cid);
   const row = systemControls(sys.id, "AND sc.control_id = ?", cid)[0];
@@ -120,6 +121,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               ))}</tbody></table>
             </div>
           )}
+          <Discussion u={u} systemId={sys.id} entity="control" record={cid} back={back} label={c.label} />
         </div>
 
         <div>

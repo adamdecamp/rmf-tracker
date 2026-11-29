@@ -4,10 +4,12 @@ import { myQueue } from "@/lib/systems";
 import { closuresWaitingOn } from "@/lib/sod";
 import { changesWaitingOn, needsAo } from "@/lib/changes";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
-import { Chip, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, fmtDate } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { systemIdsUnder } from "@/lib/orgs";
 import { evidenceWaitingOn, overdue as overdueEvidence } from "@/lib/evidence";
+import { mentionsFor, labelFor } from "@/lib/comments";
+import { commentAction } from "@/app/actions";
 
 export const metadata = { title: "Approvals" };
 
@@ -22,9 +24,30 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const evw = evidenceWaitingOn(u);
   const ev = [...evw.toAnswer.map((r) => ({ r, what: "Respond" })), ...evw.toReview.map((r) => ({ r, what: "Review" }))].filter((x) => inUnit(x.r));
   const today = new Date().toISOString().slice(0, 10);
+  const mentions = mentionsFor(u).filter(inUnit);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
+      {mentions.length > 0 && (
+        <div className="card tight">
+          <div className="actions" style={{ padding: "10px 12px 0" }}>
+            <h2 style={{ margin: 0, flex: 1 }}>Mentions</h2>
+            <form action={commentAction}><Back to="/approvals" /><Hidden name="op" value="read-all" /><button className="sm">Mark all read</button></form>
+          </div>
+          <table>
+            <thead><tr><th>Comment</th><th>On</th><th>System</th><th>When</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{mentions.map((m) => (
+              <tr key={m.comment_id}>
+                <td className="small"><b>{m.author ?? "Former user"}:</b> {m.body.length > 160 ? m.body.slice(0, 160) + "…" : m.body}</td>
+                <td className="small nowrap">{labelFor(m.entity, m.ref)}</td>
+                <td><Link href={`/systems/${m.system_id}`}>{m.system_name}</Link></td>
+                <td className="small nowrap">{fmtDate(m.created_at)}</td>
+                <td><form action={commentAction}><Back to="/approvals" /><Hidden name="op" value="read-mention" /><Hidden name="comment_id" value={m.comment_id} /><button className="sm pri" aria-label={`Open comment from ${m.author ?? "former user"} on ${labelFor(m.entity, m.ref)}`}>Open</button></form></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
       <div className="card tight">
         <table>
           <thead><tr><th>Review</th><th>System</th><th>Your stage</th><th>Submitted</th><th><span className="sr-only">Actions</span></th></tr></thead>

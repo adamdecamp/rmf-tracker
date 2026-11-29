@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
@@ -2698,4 +2699,24 @@ export async function evidenceAction(fd: FormData) {
 function respondEvidenceCheck(r: { status: string; due_date: string | null; requested_by: number | null; assignee_id: number | null; responded_by: number | null }, x: { response: string; files: number }) {
   const p = respondEvidenceProblem(r, x);
   if (p) throw new Error(p);
+}
+
+/* ---------- Comment threads and @mentions ---------- */
+
+export async function commentAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op");
+    if (op === "read-mention") { const c = readMention(u, n(fd, "comment_id")); return commentLink(c.system_id, c.entity, c.ref); }
+    if (op === "read-all") { const k = readAllMentions(u); return `${k} mention(s) marked read.`; }
+    const id = sysId(fd);
+    if (op === "add" || op === "reply") {
+      const entity = s(fd, "entity");
+      if (!isCommentEntity(entity)) throw new Error("Unknown record type.");
+      addComment(u, id, { entity, ref: s(fd, "ref"), body: String(fd.get("body") ?? ""), parent_id: op === "reply" ? n(fd, "parent_id") || null : null });
+      return op === "reply" ? "Reply posted." : "Comment posted.";
+    }
+    if (op === "delete") { deleteComment(u, id, n(fd, "comment_id")); return "Comment deleted."; }
+    if (op === "resolve" || op === "reopen") { resolveThread(u, id, n(fd, "comment_id"), op === "resolve"); return op === "resolve" ? "Thread resolved." : "Thread reopened."; }
+    throw new Error("Unknown action.");
+  });
 }

@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { pendingClosure, closureHistory, needsValidation, closureDecisionProblem, isClosed, VALIDATOR_ROLES } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Discussion } from "@/components/Discussion";
 
 export async function generateMetadata({ params }: { params: Promise<{ pid: string }> }) { return { title: `POA&M #${Number((await params).pid)}` }; }
 
@@ -70,6 +71,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
             {history.length > 0 && <div className="small" style={{ marginTop: 8 }}><b>Closure decisions</b>{history.map((c) => <div key={c.id}>{fmtDate(c.decided_at)}: {c.status} by {c.decider ?? "—"} (requested by {c.requester}){c.decision_note ? ` — ${c.decision_note}` : ""}</div>)}</div>}
             {edit && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" aria-label="POA&M closure evidence files" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
           </div>
+          <Discussion u={me} systemId={sys.id} entity="poam" record={String(p.id)} back={back} label={`POA&M #${p.id}`} />
         </div>
       </div>
     </>

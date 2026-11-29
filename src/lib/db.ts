@@ -260,6 +260,24 @@ CREATE TABLE IF NOT EXISTS evidence_requests (
   reviewed_by INTEGER, reviewed_at TEXT, review_note TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  entity TEXT NOT NULL,                        -- control | poam | evidence
+  ref TEXT NOT NULL,                           -- control ID, POA&M item ID or evidence request ID
+  parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,   -- NULL for the first comment of a thread
+  author_id INTEGER, body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  deleted_at TEXT, deleted_by INTEGER,         -- the text is kept for the record but hidden
+  resolved_at TEXT, resolved_by INTEGER        -- thread roots only
+);
+CREATE INDEX IF NOT EXISTS comments_record ON comments(system_id, entity, ref);
+CREATE TABLE IF NOT EXISTS comment_mentions (
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  seen_at TEXT,
+  PRIMARY KEY (comment_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -927,6 +945,8 @@ function migrate(db: DatabaseSync) {
   // v32: evidence requests (assessment data calls); artifacts can answer one
   add("artifacts", { evidence_request_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("32", 32);
+  // v33: comment threads and @mentions (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("33", 33);
 }
 
 export function db(): DatabaseSync {

@@ -6,6 +6,7 @@ import { controlAcronym } from "@/lib/emass-core";
 import { requestsFor, requestById, requestFiles, tally, overdue, isOpen, reviewProblem } from "@/lib/evidence";
 import { evidenceAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Discussion } from "@/components/Discussion";
 
 export const metadata = { title: "Evidence requests" };
 
@@ -72,6 +73,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           {(isOpen(cur.status) || cur.status === "Submitted") && canAsk && <F op="cancel"><button className="sm">Cancel request</button></F>}
         </div>
       )}
+      {cur && <Discussion u={u} systemId={sys.id} entity="evidence" record={String(cur.id)} back={`${back}?r=${cur.id}#discussion`} label={`request #${cur.id}`} />}
       <div className="card tight">
         <div className="actions" style={{ padding: "12px 12px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Evidence requests (CA-2)</h2>

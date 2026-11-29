@@ -195,6 +195,17 @@ An SCA or the ISSM can cancel a request that is still open.
 
 Every step is audited.
 
+## Comments and @mentions
+
+Controls, POA&M items and evidence requests each have a **Discussion** card for threaded comments. Anyone who can see the system can comment, including read-only reviewers.
+- **Mentions:** type `@username` to notify someone. The card lists who can be mentioned. A mention must name an active user who can see the system; otherwise the comment is refused, so nobody is pointed at a record they can't open. E-mail addresses are not treated as mentions.
+- **Where mentions show up:** unread mentions appear under **Mentions** in **Approvals** and in the sidebar count. **Open** marks one read and goes to the thread; **Mark all read** clears them all. When SMTP is set up and the person has an e-mail address, they also get an e-mail with an excerpt, marked with the classification banner.
+- **Clearing mentions:** replying in a thread clears your own mentions in it. Resolving a thread clears all of its mentions.
+- **Resolving:** the person who started a thread, or anyone with a role other than read-only on the system, can resolve it or reopen it. A reply to a resolved thread reopens it.
+- **Deleting:** authors can delete their own comments, and administrators can remove any comment. The text stays in the database for the record but is no longer shown.
+
+Every comment, reply, deletion and resolution is audited with the comment's SHA-256 hash and who was mentioned.
+
 ## Continuous monitoring reports (CA-7, PM-31)
 
 Each system has a **ConMon** tab with a printable monthly report for the authorizing official.
