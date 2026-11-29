@@ -1166,6 +1166,7 @@ CREATE TABLE IF NOT EXISTS personnel_security (
   investigated_on TEXT,                        -- when the investigation closed
   cv_enrolled INTEGER NOT NULL DEFAULT 0,      -- enrolled in continuous vetting
   nda_signed_on TEXT,                          -- SF 312, Classified Information Nondisclosure Agreement
+  debriefed_on TEXT,                           -- security debriefing when access ended (PS-4)
   verified_on TEXT, verified_in TEXT NOT NULL DEFAULT '',   -- last checked against the system of record (for example DISS)
   notes TEXT NOT NULL DEFAULT '',
   updated_by INTEGER,
@@ -1546,6 +1547,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("70", 70);
   // v71: personnel security records (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("71", 71);
+  // v72: the security debriefing when a person's access ends (PS-4)
+  add("personnel_security", { debriefed_on: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("72", 72);
 }
 
 export function db(): DatabaseSync {

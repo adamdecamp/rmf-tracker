@@ -1,6 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
-import { checkPerson, type PersonCheck, type PersonRecord } from "./personnel-core";
+import { checkPerson, separationProblems, type PersonCheck, type PersonRecord } from "./personnel-core";
 export * from "./personnel-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -35,3 +35,19 @@ export function allPersonnel() {
     return { ...u, highest, rec: recs.get(u.id), check: checkPerson(recs.get(u.id), highest, day) };
   });
 }
+
+/** Disabled accounts with what is left to do for them (PS-4): roles still held and a debriefing owed. Only those with something left. */
+export function disabledPersonnel() {
+  const recs = personRecords();
+  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number }>(
+    `SELECT u.id, u.display_name, u.username, u.disabled_reason, (SELECT COUNT(DISTINCT r.system_id) FROM system_roles r WHERE r.user_id = u.id) AS systems
+     FROM users u WHERE u.active = 0 ORDER BY u.display_name COLLATE NOCASE`,
+  ).map((u) => {
+    const rec = recs.get(u.id);
+    return { ...u, rec, problems: separationProblems({ systems: u.systems, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
+  }).filter((u) => u.problems.length);
+}
+
+/** Roles on the system held by disabled accounts (PS-4, AC-2): not PII, so shown to anyone who can view the system. */
+export const disabledRoleHolders = (systemId: number) => all<{ user_id: number; role: string; display_name: string }>(
+  "SELECT r.user_id, r.role, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 0 ORDER BY r.role", systemId);

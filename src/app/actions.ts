@@ -4034,6 +4034,7 @@ export async function savePersonnel(fd: FormData) {
       investigated_on: date("investigated_on", "Investigation date"),
       cv_enrolled: fd.get("cv_enrolled") ? 1 : 0,
       nda_signed_on: date("nda_signed_on", "SF 312 date"),
+      debriefed_on: date("debriefed_on", "Debriefing date"),
       verified_on: date("verified_on", "Verified on"),
       verified_in: s(fd, "verified_in").slice(0, 100),
       notes: s(fd, "notes").slice(0, 2000),

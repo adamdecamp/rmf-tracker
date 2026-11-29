@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPerson, eligibilityNeeded, investigationDue, oneOf, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
+import { checkPerson, eligibilityNeeded, investigationDue, oneOf, separationProblems, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
 
 const today = "2026-11-29";
 const p = (o: Partial<PersonRecord> = {}): PersonRecord => ({
@@ -48,4 +48,13 @@ test("eligibility and investigation tier should agree", () => {
 test("values are matched without regard to case and refused when unknown", () => {
   assert.equal(oneOf(ELIGIBILITY, " top secret "), "Top Secret");
   assert.equal(oneOf(ELIGIBILITY, "TS/SCI"), "");
+});
+
+test("a disabled account gives up its roles and is debriefed if it signed an SF 312 (PS-4)", () => {
+  assert.deepEqual(separationProblems({ systems: 0, nda_signed_on: null, debriefed_on: null }), []);
+  assert.deepEqual(separationProblems({ systems: 0, nda_signed_on: "2020-01-01", debriefed_on: "2026-11-01" }), []);
+  assert.match(separationProblems({ systems: 2, nda_signed_on: null, debriefed_on: null })[0], /Still holds roles on 2 systems/);
+  assert.match(separationProblems({ systems: 1, nda_signed_on: null, debriefed_on: null })[0], /on 1 system;/);
+  assert.match(separationProblems({ systems: 0, nda_signed_on: "2020-01-01", debriefed_on: null })[0], /no security debriefing/);
+  assert.match(separationProblems({ systems: 0, nda_signed_on: "2020-01-01", debriefed_on: "2019-01-01" })[0], /before the SF 312 date/);
 });

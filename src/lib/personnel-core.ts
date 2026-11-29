@@ -19,6 +19,7 @@ export type PersonRecord = {
   investigated_on: string | null; // date the investigation closed
   cv_enrolled: number;            // enrolled in continuous vetting
   nda_signed_on: string | null;   // SF 312, Classified Information Nondisclosure Agreement
+  debriefed_on?: string | null;   // security debriefing when access ended (PS-4)
   verified_on: string | null;     // last checked against the system of record (for example DISS)
   verified_in: string;
   notes: string;
@@ -76,3 +77,15 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
 /** Normalize a form or import value to one of the allowed values, or "" when it isn't one. */
 export const oneOf = <T extends readonly string[]>(list: T, v: string): T[number] | "" =>
   (list.find((x) => x.toLowerCase() === v.trim().toLowerCase()) ?? "") as T[number] | "";
+
+/**
+ * What is left to do for a disabled account (PS-4, personnel termination): roles it still holds on systems, and the
+ * security debriefing owed by anyone who signed an SF 312.
+ */
+export function separationProblems(x: { systems: number; nda_signed_on: string | null; debriefed_on: string | null }): string[] {
+  const out: string[] = [];
+  if (x.systems) out.push(`Still holds roles on ${x.systems} system${x.systems === 1 ? "" : "s"}; remove or reassign them (PS-4).`);
+  if (x.nda_signed_on && !x.debriefed_on) out.push("Signed an SF 312, but no security debriefing is recorded (PS-4).");
+  if (x.nda_signed_on && x.debriefed_on && x.debriefed_on < x.nda_signed_on) out.push(`Debriefing date ${x.debriefed_on} is before the SF 312 date ${x.nda_signed_on}.`);
+  return out;
+}
