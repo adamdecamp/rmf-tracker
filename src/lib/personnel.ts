@@ -85,15 +85,26 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   const users = all<{ id: number; username: string; email: string | null; edipi: string | null }>("SELECT id, username, email, cert_edipi AS edipi FROM users");
   const parsed = parsePersonnel(rows, users, today());
   if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 8).join(" ")}${parsed.errors.length > 8 ? " …" : ""}`);
-  const existing = new Set(personRecords().keys());
+  const recs = personRecords();
+  const existing = new Set(recs.keys());
   // A blank row for an account with no record (as the export writes one) adds nothing, so it creates no empty record.
   const blank = (e: (typeof parsed.entries)[number]) => Object.values(e.fields).every((v) => v === "" || v === null || v === 0);
   const entries = parsed.entries.filter((e) => existing.has(e.user_id) || !blank(e)), skipped = parsed.entries.length - entries.length;
+  // A row whose values already match the record changes nothing; name the first few that do change.
+  // Blank and null read the same; numbers compare as text (cv_enrolled 1 and "1").
+  const same = (e: (typeof entries)[number]) => { const r = recs.get(e.user_id) as Record<string, unknown> | undefined; return !!r && Object.entries(e.fields).every(([k, v]) => String(r[k] ?? "") === String(v ?? "")); };
+  const unchanged = entries.filter(same).length;
+  const preview = entries.filter((e) => !same(e)).slice(0, 5).map((e) => {
+    const r = recs.get(e.user_id) as Record<string, unknown> | undefined;
+    const diffs = Object.entries(e.fields).filter(([k, v]) => String(r?.[k] ?? "") !== String(v ?? "")).map(([k, v]) => `${COLUMN_NAMES[k] ?? k} ${r ? `${String(r[k] ?? "") || "blank"} → ` : ""}${String(v ?? "") || "blank"}`);
+    return `${e.username}: ${diffs.join(", ")}`;
+  });
   const created = entries.filter((e) => !existing.has(e.user_id)).length, updated = entries.length - created;
   const counts = `${created} record(s) ${checkOnly ? "to add" : "added"}, ${updated} ${checkOnly ? "to update" : "updated"}${skipped ? `, ${skipped} blank row(s) for accounts without a record skipped` : ""}`;
   const cols = [...new Set(entries.flatMap((e) => Object.keys(e.fields)))];
   const read = cols.length ? ` Fields set: ${cols.map((c) => COLUMN_NAMES[c] ?? c).join(", ")}.` : "";
-  if (checkOnly) return `Check only, nothing changed: ${counts}.${read}`;
+  const sameNote = unchanged ? ` ${unchanged} row(s) match the records already.` : "";
+  if (checkOnly) return `Check only, nothing changed: ${counts}.${sameNote}${read}${preview.length ? ` Changes: ${preview.join("; ")}${entries.length - unchanged > preview.length ? "; …" : ""}.` : ""}`;
   tx(() => {
     for (const e of entries) {
       if (!existing.has(e.user_id)) run("INSERT INTO personnel_security(user_id, updated_by) VALUES (?, ?)", e.user_id, a.id);
@@ -103,7 +114,7 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   });
   // Counts and column names only: no clearance details in the audit log.
   audit(a, "Imported personnel security records", { details: { added: created, updated, columns: [...new Set(entries.flatMap((e) => Object.keys(e.fields)))] } });
-  return `Imported: ${counts}.${read}`;
+  return `Imported: ${counts}.${sameNote}${read}`;
 }
 
 /** The counts a control or requirement page shows (no names). */

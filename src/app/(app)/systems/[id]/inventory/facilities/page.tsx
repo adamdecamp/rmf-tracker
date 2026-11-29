@@ -9,7 +9,7 @@ import { visibleSystemIds } from "@/lib/auth";
 import { assignable } from "@/lib/assign";
 export const metadata = { title: "Facilities" };
 
-function FacilityForm({ sysId, back, f, today, people }: { sysId: number; back: string; f?: FacilityRow; today: string; people: { id: number; name: string }[] }) {
+function FacilityForm({ sysId, back, f, today, people, arts }: { sysId: number; back: string; f?: FacilityRow; today: string; people: { id: number; name: string }[]; arts: { id: number; title: string }[] }) {
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <form action={saveFacility} className="card" id="facility-form" key={`facility-${f?.id ?? "new"}`}>
@@ -25,6 +25,7 @@ function FacilityForm({ sysId, back, f, today, people }: { sysId: number; back: 
         <Field label="Approved by" hint="Such as the cognizant security office"><input name="approved_by" maxLength={200} defaultValue={f?.approved_by} /></Field>
         <Field label="Approved on"><input type="date" name="approved_on" max={today} defaultValue={f?.approved_on ?? ""} /></Field>
         <Field label="Review or re-inspection due"><input type="date" name="review_due" defaultValue={f?.review_due ?? ""} /></Field>
+        <Field label="Approval document" hint="The approval letter or accreditation record; upload it on the Artifacts tab first"><KeyedSelect name="artifact_id" defaultValue={f?.artifact_id ?? ""}><option value="">None</option>{arts.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</KeyedSelect></Field>
         <Field label="Owner" hint="Who keeps the approval current; gets its review reminders instead of the ISSM and ISSO"><KeyedSelect name="owner_id" defaultValue={f?.owner_id ?? ""}><option value="">None</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></Field>
       </div>
       <Field label="Notes" hint="Keep details of the area's protections in the security plan, not here"><textarea name="notes" rows={2} maxLength={4000} defaultValue={f?.notes} /></Field>
@@ -42,6 +43,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
   const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
+  const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
   // Facilities other visible systems list that this one doesn't, for copying.
   const ids = visibleSystemIds(u), mine = new Set(rows.map((r) => r.f.name.toLowerCase()));
   const others = all<{ id: number; name: string; system_id: number; system: string; approved_level: string }>(
@@ -70,7 +72,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
           </div>
         </form>
       )}
-      {edit && <FacilityForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#facility-form` : back} f={editing} today={today} people={people} />}
+      {edit && <FacilityForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#facility-form` : back} f={editing} today={today} people={people} arts={arts} />}
       {edit && editing && (
         <form action={deleteFacility} className="card tight">
           <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="facility_id" value={editing.id} />
@@ -87,7 +89,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
               <tr key={f.id}>
                 <td>{f.name}{(f.location || f.owner_name) && <div className="small mut">{[f.location, f.owner_name && `owner ${f.owner_name}`].filter(Boolean).join(" · ")}</div>}</td>
                 <td className="small">{f.kind || <span className="mut">Not recorded</span>}</td>
-                <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}</td>
+                <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}{f.artifact_id && <div className="small"><a href={`/api/artifacts/${f.artifact_id}`}>{f.artifact_title ?? "Approval document"}</a></div>}</td>
                 <td>{f.review_due ? <>{f.review_due}<div className="small mut">{(() => { const d = Math.round((Date.parse(f.review_due) - Date.parse(today)) / 86400000); return d < 0 ? `${-d} days ago` : `in ${d} days`; })()}</div></> : <span className="mut">None</span>}{f.approved_on && <div className="small mut">Approved {f.approved_on}</div>}</td>
                 <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={k.tone === "ok" ? "OK" : k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
                 {edit && <td><div className="actions"><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link>{f.status !== "Retired" && <form action={retireFacility}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="facility_id" value={f.id} /><button className="sm" aria-label={`Retire ${f.name}`}>Retire</button></form>}</div></td>}

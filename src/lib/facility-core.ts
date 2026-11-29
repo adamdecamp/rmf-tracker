@@ -19,6 +19,7 @@ export type Facility = {
   notes: string;
   owner_id?: number | null;        // who keeps the approval current
   owner_active?: number | null;    // 0 when the owner's account is disabled
+  artifact_id?: number | null;     // the approval letter or accreditation record, from the Artifacts tab
 };
 export type FacilityCheck = { tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[] };
 
@@ -40,6 +41,7 @@ export function checkFacility(f: Facility, classification: string, today: string
     else if (have < need) out.problems.push(`${f.approved_level === "None" ? "Not approved for classified processing" : `Approved for ${f.approved_level}`}; the system is ${classification} (PE-3).`);
     else if (!APPROVING_KINDS.includes(f.kind)) out.warnings.push(`A ${f.kind.toLowerCase()} approved for ${f.approved_level}: classified processing is approved for a SCIF, an open storage area or a closed area; check the kind.`);
     if (have >= need && !f.approval_ref.trim()) out.warnings.push("Record the accreditation or approval reference.");
+    if (have >= need && f.artifact_id === null) out.warnings.push("Link the approval letter or accreditation record (upload it on the Artifacts tab).");
   }
   if (have > 0 && f.review_due) {
     const left = days(today, f.review_due);
@@ -62,10 +64,10 @@ export function facilityProblems(classification: string, facilities: { f: Facili
   return live.filter((x) => x.k.problems.length).map((x) => `${x.f.name}: ${x.k.problems.join(" ")}`);
 }
 
-export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes", "Owner"];
-export function facilityCsvRow(f: Facility & { owner_name?: string | null }, k: FacilityCheck): string[] {
+export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes", "Owner", "Approval Document"];
+export function facilityCsvRow(f: Facility & { owner_name?: string | null; artifact_title?: string | null }, k: FacilityCheck): string[] {
   const state = f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
-  return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes, f.owner_name ?? ""];
+  return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes, f.owner_name ?? "", f.artifact_title ?? ""];
 }
 
 /** Reminder digest entries: approvals of facilities in use whose review is past due or due within the lead time. */

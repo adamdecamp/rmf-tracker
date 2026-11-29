@@ -88,7 +88,7 @@ export default async function Certificates({ params, searchParams }: { params: P
           <h2>Upload certificates</h2>
           <p className="small mut" style={{ marginTop: 0 }}>A PEM file (one certificate or a chain) or a DER certificate. The app reads the subject, issuer, dates, key and fingerprint, and keeps only those; the file isn&apos;t stored. In a chain, the CA certificates above the end certificate are skipped; a file with a private key is refused.</p>
           <div className="row">
-            <label className="f">Certificate file<input type="file" name="file" required accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert,application/pkix-cert" /></label>
+            <label className="f">Certificate files<input type="file" name="file" multiple required accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert,application/pkix-cert" /></label>
             <label className="f">Use<KeyedSelect name="use" defaultValue="TLS server">{CERT_USES.map((x) => <option key={x} value={x}>{x}</option>)}</KeyedSelect></label>
             <button className="auto sm" style={{ marginBottom: 10 }}>Upload</button>
           </div>

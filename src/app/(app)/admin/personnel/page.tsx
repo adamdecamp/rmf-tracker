@@ -54,6 +54,14 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
           <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} />
           <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
           <p className="small" style={{ margin: "0 0 4px" }}>{heldRoles.length ? <>Roles: {heldRoles.map((r) => `${r.role} on ${r.name}${r.unit ? ` (through ${r.unit})` : ""}`).join(", ")}.</> : <span className="mut">Holds no system roles.</span>}</p>
+          {rec && (() => {
+            const due = investigationDue(rec);
+            const k = editing && "check" in editing ? editing.check : null;
+            return <>
+              {due && <p className="small" style={{ margin: "0 0 4px" }}>{due <= today ? <Chip v={`Reinvestigation was due ${due}`} tone="warn" /> : <>Current until {due} without continuous vetting.</>}</p>}
+              {k && k.tone !== "ok" && <ul className="small" style={{ paddingLeft: 18, margin: "0 0 6px" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}
+            </>;
+          })()}
           {rec && <p className="small mut" style={{ margin: "0 0 4px" }}>Last updated {(rec.updated_at ?? "").slice(0, 16).replace("T", " ")} UTC{updatedBy ? ` by ${updatedBy}` : ""}.</p>}
           <p className="small mut" style={{ marginTop: 0 }}>Copy the values from the system of record (for example DISS); this app doesn&apos;t connect to it. {editing && !("highest" in editing) ? "The account is disabled." : editingHighest ? `Holds a role on a ${editingHighest} system.` : "Holds no role on a classified system."}</p>
           <div className="grid g3" style={{ gap: 10 }}>

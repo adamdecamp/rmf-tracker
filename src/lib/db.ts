@@ -1171,6 +1171,7 @@ CREATE TABLE IF NOT EXISTS facilities (
   approved_on TEXT, review_due TEXT,
   notes TEXT NOT NULL DEFAULT '',
   owner_id INTEGER,                            -- who keeps the approval current: gets its review reminders, sees it on My work
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- the approval letter or accreditation record
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT
@@ -1605,6 +1606,9 @@ function migrate(db: DatabaseSync) {
   // v77: a facility's owner
   add("facilities", { owner_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("77", 77);
+  // v78: a facility's approval document
+  add("facilities", { artifact_id: "INTEGER REFERENCES artifacts(id) ON DELETE SET NULL" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("78", 78);
 }
 
 export function db(): DatabaseSync {

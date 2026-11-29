@@ -4071,17 +4071,22 @@ export async function deletePersonnel(fd: FormData) {
 export async function importCertificates(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
-    const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a certificate file.");
-    if (f.size > 1024 * 1024) throw new Error("The file is larger than 1 MB.");
-    const parsed = parseCertFile(Buffer.from(await f.arrayBuffer()));
+    const files = fd.getAll("file").filter((x): x is File => x instanceof File && x.size > 0);
+    if (!files.length) throw new Error("Choose a certificate file.");
+    if (files.length > 20) throw new Error("Upload at most 20 files at once.");
+    const parsed: ReturnType<typeof parseCertFile> = [];
+    for (const f of files) {
+      if (f.size > 1024 * 1024) throw new Error(`${f.name} is larger than 1 MB.`);
+      try { parsed.push(...parseCertFile(Buffer.from(await f.arrayBuffer()))); } catch (e) { throw new Error(`${f.name}: ${msg(e)}`); }
+    }
+    const f = { name: files.map((x) => x.name).join(", ") };
     // In a chain, keep the end-entity certificates and skip the CAs above them. A file of CA certificates only (a
     // self-signed certificate is often marked as a CA, or a CA certificate the system relies on) is kept whole.
     const ends = parsed.filter((p) => !p.ca);
     const leaves = ends.length ? ends : parsed, cas = parsed.length - leaves.length;
     const use = oneOf(CERT_USES, s(fd, "use")) || "TLS server";
     let added = 0, known = 0;
-    const renewals: string[] = [];
+    const renewals: string[] = [], names: string[] = [];
     tx(() => {
       for (const p of leaves) {
         const older = p.subject ? all<{ name: string; not_after: string | null }>("SELECT name, not_after FROM certificates WHERE system_id = ? AND status = 'In use' AND subject = ? AND sha256 <> ? AND (not_after IS NULL OR not_after < ?)", id, p.subject, p.sha256, p.not_after ?? "9999") : [];
@@ -4090,11 +4095,11 @@ export async function importCertificates(fd: FormData) {
         run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
           p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id);
-        added++;
+        added++; names.push(p.cn || p.subject || "Certificate");
       }
     });
     audit(u, "Imported certificates", { system: id, entity: "certificate", details: { file: f.name.slice(0, 200), added, known, ca_skipped: cas } });
-    const parts = [`${added} certificate${added === 1 ? "" : "s"} added`];
+    const parts = [`${added} certificate${added === 1 ? "" : "s"} added${names.length ? ` (${names.slice(0, 5).join(", ")}${names.length > 5 ? ", …" : ""})` : ""}`];
     if (known) parts.push(`${known} already listed`);
     if (cas) parts.push(`${cas} CA certificate${cas === 1 ? "" : "s"} in the chain skipped`);
     const renew = renewals.length ? ` Same subject as ${[...new Set(renewals)].join(", ")}: retire the older certificate once the new one is in place.` : "";
@@ -4183,6 +4188,9 @@ export async function saveFacility(fd: FormData) {
     const owner = n(fd, "owner_id") || null;
     if (owner) checkOwner(id, owner);
     (r as Record<string, string | number | null>).owner_id = owner;
+    const art = n(fd, "artifact_id") || null;
+    if (art && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", art, id)) throw new Error("Approval document not found on this system.");
+    (r as Record<string, string | number | null>).artifact_id = art;
     const cols = Object.keys(r);
     if (fid) {
       run(`UPDATE facilities SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), fid);

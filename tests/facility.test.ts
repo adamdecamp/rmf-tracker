@@ -104,3 +104,10 @@ test("the review-due warning starts with the words the overview looks for", () =
   const k = checkFacility(f({ review_due: "2027-01-15" }), "Secret", today);
   assert.ok(k.warnings.some((w) => /^Approval review due/.test(w)), "src/app/(app)/systems/[id]/page.tsx matches /^Approval review due/");
 });
+
+test("an approval with no document linked is flagged on a classified system", () => {
+  assert.match(checkFacility(f({ artifact_id: null }), "Secret", today).warnings.join(), /Link the approval letter/);
+  assert.doesNotMatch(checkFacility(f({ artifact_id: 12 }), "Secret", today).warnings.join(), /Link the approval letter/);
+  assert.doesNotMatch(checkFacility(f({ artifact_id: null }), "CUI", today).warnings.join(), /Link the approval letter/, "only where approval is needed");
+  assert.equal(facilityCsvRow({ ...f({ artifact_id: 12 }), artifact_title: "OSA approval memo" }, checkFacility(f({ artifact_id: 12 }), "Secret", today))[FACILITY_CSV_HEAD.indexOf("Approval Document")], "OSA approval memo");
+});
