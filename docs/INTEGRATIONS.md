@@ -343,15 +343,23 @@ The screen stops a spill at this instance. It can't undo what happened before th
   - security tool observations, findings, assets, identifiers, identities, evidence references, connector run records and errors;
   - scan imports, hosts and findings;
   - STIG checklists and results;
+  - system descriptions (mission, boundary, environment, users and the ConMon strategy);
+  - control implementations: statements, responsible roles, tailoring rationale, provider and customer responsibility text, and parameter values;
+  - assessment results, the risk register, interconnections and inventory components;
   - POA&M items and milestones;
   - incidents and their timelines;
+  - SP 800-171 and CMMC assessments, result notes, affirmations, CMMC scoping notes, system security plan entries, Rev 3 parameter values and published plans;
+  - contracts, their subcontractors, and each system's required frameworks;
+  - conditions of authorization and reciprocity records;
+  - the cryptographic inventory, the media sanitization log and role appointments;
+  - the organization's values for SP 800-53 and SP 800-171 Rev 3 parameters;
   - comments;
   - artifact titles and file names, and the audit log.
 - **How it matches:** the same way as the import screen.
 - **What it shows:** record links, and which terms matched by their position in the list. Never the matching text.
 
 **Redacting:**
-- **What changes:** the matched text in each redactable place is overwritten with "[removed: spillage cleanup]" or blanked. The record itself stays, so links and history still work, and empty fields stay empty.
+- **What changes:** in each matching record, the place's text fields are overwritten with "[removed: spillage cleanup]" or blanked, not only the field that matched. The record itself stays, so links and history still work, and empty fields stay empty.
 - **Safeguards:**
   - you must type `REDACT` to confirm;
   - the search runs again first, so only what still matches is changed;
