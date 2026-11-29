@@ -118,7 +118,7 @@ Where DoD gives specific guidance for a subcontract (170.23(b)), set the status 
 - its status has expired: Level 1 lasts a year, Levels 2 and 3 three years, and a Conditional status 180 days;
 - its last affirmation is more than a year old (170.22).
 
-The Contracts page counts subcontractors on active contracts that meet the flow-down. Administrators' digests list those that don't.
+The Contracts page counts subcontractors on active contracts that meet the flow-down. Administrators' digests list those that don't. **Export contracts and subcontractors (CSV)** writes one row per subcontractor, with the contract's eligibility and each subcontractor's standing.
 
 ## CMMC scoping (32 CFR 170.19)
 

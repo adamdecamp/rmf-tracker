@@ -72,6 +72,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
       <div className="head">
         <div><h1>Contracts</h1><div className="sub">The CMMC status each contract requires, and whether the information systems that process its FCI or CUI meet it. <Link href="/compliance">Frameworks (all systems)</Link></div></div>
+        <div className="actions"><a className="btn sm" href="/api/compliance/contracts">Export contracts and subcontractors (CSV)</a></div>
       </div>
       <div className="grid g4">
         <Kpi l="Active contracts requiring CMMC" v={active.length} h={`${list.length} contract(s) in all`} />
