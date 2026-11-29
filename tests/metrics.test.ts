@@ -85,3 +85,21 @@ test("the security tool group appears only with tool data or hardware, and sums 
   assert.equal(m.get("integ_unmanaged")!.value, 2);
   assert.equal(m.get("integ_connectors_failing")!.value, 1);
 });
+
+test("required frameworks appear once a system has any", () => {
+  assert.ok(!metrics(xs).some((g) => /Required frameworks/.test(g.title)));
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 2, met: 2, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  const m = flat(metrics([
+    s({ fw: fw({}) }),
+    s({ fw: fw({ met: 1, conditional: 1, affirmDue: 1, planCurrent: false, scopeGaps: 3 }) }),
+    s({ fw: fw({ required: 1, met: 0, cmmc: false, planNeeded: true, planCurrent: false }) }),
+    s({}),
+  ]));
+  assert.deepEqual([m.get("fw_systems")!.value, m.get("fw_systems")!.of], [3, 4]);
+  assert.deepEqual([m.get("fw_met")!.value, m.get("fw_met")!.of], [3, 5]);
+  assert.deepEqual([m.get("fw_systems_met")!.value, m.get("fw_systems_met")!.of], [1, 3]);
+  assert.equal(m.get("fw_conditional")!.value, 1);
+  assert.equal(m.get("fw_affirm_due")!.value, 1);
+  assert.deepEqual([m.get("fw_plans_current")!.value, m.get("fw_plans_current")!.of], [1, 3]);
+  assert.deepEqual([m.get("fw_scope_gaps")!.value, m.get("fw_scope_gaps")!.of], [1, 2]);
+});

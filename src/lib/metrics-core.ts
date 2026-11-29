@@ -8,7 +8,11 @@ export type SysFacts = {
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
+  fw?: FwFacts;
 };
+
+/** Per-system figures for the frameworks it must meet besides its RMF baseline (SP 800-171, CMMC). */
+export type FwFacts = { required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number };
 
 /** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
 export type IntegFacts = {
@@ -48,6 +52,21 @@ export type Group = { title: string; metrics: Metric[] };
 const count = (xs: SysFacts[], f: (s: SysFacts) => boolean) => xs.filter(f).length;
 const sum = (xs: SysFacts[], f: (s: SysFacts) => number) => xs.reduce((a, s) => a + f(s), 0);
 export const pct = (m: Metric) => (m.of ? Math.round((m.value / m.of) * 1000) / 10 : null);
+
+/** Required frameworks: met, conditional, affirmations, plans and scoping, over the systems that have any. */
+function fwGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.fw?.required).map((s) => s.fw!);
+  const cmmc = ys.filter((f) => f.cmmc), plans = ys.filter((f) => f.planNeeded);
+  return { title: "Required frameworks (SP 800-171, CMMC)", metrics: [
+    { key: "fw_systems", label: "Systems with required frameworks", value: ys.length, of: xs.length },
+    { key: "fw_met", label: "Required frameworks met", value: ys.reduce((a, f) => a + f.met, 0), of: ys.reduce((a, f) => a + f.required, 0), better: "up" },
+    { key: "fw_systems_met", label: "Systems meeting every required framework", value: ys.filter((f) => f.met === f.required).length, of: ys.length, better: "up" },
+    { key: "fw_conditional", label: "Conditional CMMC statuses (POA&M closeout pending)", value: ys.reduce((a, f) => a + f.conditional, 0), better: "down" },
+    { key: "fw_affirm_due", label: "CMMC affirmations due", value: ys.reduce((a, f) => a + f.affirmDue, 0), better: "down" },
+    { key: "fw_plans_current", label: "SP 800-171 system security plans current", value: plans.filter((f) => f.planCurrent).length, of: plans.length, better: "up" },
+    { key: "fw_scope_gaps", label: "Systems with CMMC scoping gaps", value: cmmc.filter((f) => f.scopeGaps > 0).length, of: cmmc.length, better: "down" },
+  ] };
+}
 
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
@@ -91,6 +110,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
     ] },
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
+    ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },

@@ -321,6 +321,7 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
 - **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
 - **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
+- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, and systems with CMMC scoping gaps.
 - **Security tool findings and coverage** (shown once any system has tool data or inventoried hardware):
   - systems receiving data from security tool connectors;
   - open vulnerability and configuration findings, open CAT I findings, findings past their due date, and known exploited vulnerabilities past due (BOD 22-01);

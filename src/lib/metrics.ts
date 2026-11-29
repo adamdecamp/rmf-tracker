@@ -12,7 +12,32 @@ import { privacyPicture } from "./privacy";
 import { incidentPicture } from "./incidents";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
-import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts } from "./metrics-core";
+import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
+import { systemStandings } from "./frameworks";
+import { latestSsp } from "./ssp171";
+import { sspDue } from "./ssp171-core";
+import { scopePicture } from "./cmmc-scope";
+import { lifecycle, target as fwTarget } from "./frameworks-core";
+
+/** A system's required frameworks, as the metrics count them. */
+export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
+  const req = systemStandings(systemId, today);
+  const needs = req.filter((r) => r.target !== "cmmc-l1");
+  const rev = needs.length && needs.every((r) => r.target === "nist-171r3") ? "r3" : "r2";
+  const cmmc = req.some((r) => r.t.level);
+  const affirmDue = req.filter((r) => {
+    const v = r.standing.via, t = v ? fwTarget(v.target) : undefined;
+    if (!v || !t?.level || (r.standing.state !== "Met" && r.standing.state !== "Conditional")) return false;
+    const d = lifecycle(t, v.dates, v.affirmed, today).affirmDue;
+    return !!d && d <= today;
+  }).length;
+  return {
+    required: req.length, met: req.filter((r) => r.standing.state === "Met" || (r.standing.state === "Assessed" && r.standing.tone === "ok")).length,
+    conditional: req.filter((r) => r.standing.state === "Conditional").length, cmmc, affirmDue,
+    planNeeded: needs.length > 0, planCurrent: needs.length > 0 && sspDue(latestSsp(systemId, rev), today).state !== "Overdue" && !!latestSsp(systemId, rev),
+    scopeGaps: cmmc ? (() => { const sc = scopePicture(systemId); return sc.gaps.length + sc.espProblems; })() : 0,
+  };
+}
 export * from "./metrics-core";
 
 const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
@@ -45,6 +70,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
+    fw: fwFacts(s.id),
   };
 }
 
