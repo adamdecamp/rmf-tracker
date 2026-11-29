@@ -84,3 +84,18 @@ export function facilityControlLine(classification: string, rows: { f: Facility;
   if (!NEEDED[classification]) return `${head}; the system is not classified, so approvals for classified processing are not checked.`;
   return problems.length ? `${head}; ${problems.length} not approved for ${classification} or missing an approval.` : `${head}, each approved for ${classification} or higher.`;
 }
+
+/**
+ * A facility as an OSCAL metadata location. Address always carries addr-lines (the location text, or the name), and the
+ * kind and approval go in remarks rather than invented property names.
+ */
+export function facilityLocation(f: Facility & { id: number }, uuid: string) {
+  const approval = f.approved_level && f.approved_level !== "None"
+    ? `Approved for ${f.approved_level}${[f.approval_ref, f.approved_by].filter(Boolean).length ? ` (${[f.approval_ref, f.approved_by].filter(Boolean).join(", ")})` : ""}${f.review_due ? `, review due ${f.review_due}` : ""}.`
+    : "No approval for classified processing recorded.";
+  return {
+    uuid, title: f.name,
+    address: { "addr-lines": [f.location.trim() || f.name] },
+    remarks: [f.kind ? `Kind: ${f.kind}.` : "", approval, f.status === "Planned" ? "Planned, not yet in use." : ""].filter(Boolean).join(" "),
+  };
+}

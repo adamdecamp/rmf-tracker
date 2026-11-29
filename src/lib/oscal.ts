@@ -4,6 +4,7 @@ import { all, getSetting } from "./db";
 import { systemControls, overallImpact, effImpl, effAssess, type System } from "./systems";
 import { bareId } from "./rev";
 import { roleName } from "./rmf";
+import { facilities, facilityLocation } from "./facility";
 
 const OSCAL_VERSION = "1.1.2";
 /** Stable UUIDs (RFC 4122 v5-style) so repeated exports keep identifiers. */
@@ -42,7 +43,11 @@ export function oscalSsp(s: System) {
   return {
     "system-security-plan": {
       uuid: uuidFor("ssp", s.id, now()),
-      metadata: metadata(s, `${s.name} System Security Plan`),
+      metadata: (() => {
+        // Where the system runs (PE-2, PE-3): facilities in use or planned, as OSCAL locations.
+        const locs = facilities(s.id).filter((f) => f.status !== "Retired").map((f) => facilityLocation(f, uuidFor("location", s.id, f.id)));
+        return { ...metadata(s, `${s.name} System Security Plan`), ...(locs.length ? { locations: locs } : {}) };
+      })(),
       "import-profile": { href: PROFILE_HREF(s) },
       "system-characteristics": {
         "system-ids": [{ "identifier-type": "https://ietf.org/rfc/rfc4122", id: uuidFor("system", s.id) }],

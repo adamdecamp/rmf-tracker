@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -58,4 +58,14 @@ test("approval reviews past due or within 90 days go into the reminder digest", 
     ["Overdue", "A: the Secret approval review was due 2026-11-01.", "/systems/9/inventory/facilities?edit=1#facility-form", "Facility"],
     ["Due soon", "B: the Secret approval review is due 2027-01-15.", "/systems/9/inventory/facilities?edit=2#facility-form", "Facility"],
   ]);
+});
+
+test("a facility as an OSCAL location", () => {
+  assert.deepEqual(facilityLocation({ ...f(), id: 1 }, "u-1"), {
+    uuid: "u-1", title: "Bldg 12 Rm 104", address: { "addr-lines": ["Fort Example"] },
+    remarks: "Kind: Open storage area. Approved for Secret (OSA-2025-031, Installation security office), review due 2027-09-01.",
+  });
+  const bare = facilityLocation({ ...f({ location: "", kind: "", approved_level: "", status: "Planned" }), id: 2 }, "u-2");
+  assert.deepEqual(bare.address, { "addr-lines": ["Bldg 12 Rm 104"] }, "the name stands in for an empty location");
+  assert.equal(bare.remarks, "No approval for classified processing recorded. Planned, not yet in use.");
 });
