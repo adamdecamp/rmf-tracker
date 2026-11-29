@@ -571,6 +571,7 @@ Each system has a **Supply chain** tab.
 - **Affected versions** are written as the advisory gives them: `<2.17.1`, `>=2.0-beta9 <2.15.0`, `2.0 to 2.14.1`, `before 2.17.1` or `2.14.x`, with alternatives separated by `||` or a comma. A package URL or CPE that names a version checks that version when no range is given.
   - Versions are ordered the way releases are: 2.10 after 2.9, 2.0-beta9 and 2.0-rc1 before 2.0, OpenSSL's 1.1.1k after 1.1.1, Debian revisions and service packs after their release, and epochs first.
   - A blank version, or one with no digits, shows as **Version unknown** to check by hand. It is never counted as safe.
+- **How current it is:** each SBOM result shows the date of its SBOM, since an old SBOM may not reflect what is installed now.
 - **What it can't see:** software components with no SBOM are searched by their inventory name only. The page lists them by system, so an empty result isn't read as proof of absence.
 - When an open security directive is about the same package, the page names it, so the response goes there. Administrators and ISSMs can also start a new directive from a search, with the package and affected versions filled in.
 - Results cover the active systems you have a role on (all of them for administrators) and export as CSV. The same search is `GET /api/v1/packages`. The global search also finds SBOM packages and links to this check.

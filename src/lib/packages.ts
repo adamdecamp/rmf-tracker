@@ -51,13 +51,13 @@ export function findPackages(u: User, q: string, versions: string, contains = fa
   const like = `%${query.kind === "name" ? query.name : query.kind === "purl" ? query.name : query.product}%`;
   const judge = (version: string) => (range.length ? inRange(version, range) : null);
   const hits: PkgHit[] = [];
-  for (const p of all<{ name: string; version: string; supplier: string; purl: string; cpe: string; hash: string; sbom_id: number; subject: string; filename: string; system_id: number; component: string | null; sys_name: string; acronym: string | null }>(
-    `SELECT p.name, p.version, p.supplier, p.purl, p.cpe, p.hash, d.id AS sbom_id, d.subject, d.filename, d.system_id, c.name AS component, s.name AS sys_name, s.acronym
+  for (const p of all<{ name: string; version: string; supplier: string; purl: string; cpe: string; hash: string; sbom_id: number; subject: string; filename: string; created: string; imported_at: string; system_id: number; component: string | null; sys_name: string; acronym: string | null }>(
+    `SELECT p.name, p.version, p.supplier, p.purl, p.cpe, p.hash, d.id AS sbom_id, d.subject, d.filename, d.created, d.imported_at, d.system_id, c.name AS component, s.name AS sys_name, s.acronym
      FROM sbom_packages p JOIN sbom_documents d ON d.id = p.sbom_id JOIN systems s ON s.id = d.system_id LEFT JOIN components c ON c.id = d.component_id
      WHERE ${active} AND (lower(p.name) LIKE ? OR lower(p.purl) LIKE ? OR lower(p.cpe) LIKE ?)`, like, like, like)) {
     if (!sbomPackageMatches(p, query, contains)) continue;
     hits.push({
-      system_id: p.system_id, system: sysLabel(p), source: "SBOM", where: `${p.subject || p.filename}${p.component ? ` (${p.component})` : ""}`,
+      system_id: p.system_id, system: sysLabel(p), source: "SBOM", where: `${p.subject || p.filename}${p.component ? ` (${p.component})` : ""}, SBOM of ${(p.created || p.imported_at).slice(0, 10)}`,
       href: `/systems/${p.system_id}/supply-chain?sbom=${p.sbom_id}#sbom-${p.sbom_id}`,
       name: p.name, version: p.version, supplier: p.supplier, identifier: p.purl || p.cpe || p.hash, affected: judge(p.version),
     });
