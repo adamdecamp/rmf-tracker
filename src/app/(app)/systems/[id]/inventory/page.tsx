@@ -94,7 +94,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <Kpi l="Suggests" v={res.length ? <span className="small">{res.map((r) => <div key={r.control}>{r.control.toUpperCase()} <Chip v={r.result} /></div>)}</span> : "—"} h={sum.unknown ? `${sum.unknown} hardware/software without an end-of-support date` : undefined} />
       </div>
 
-      <p className="small" style={{ margin: "0 0 10px" }}><Link href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log (MP-6)</Link>: record drives and devices sanitized or destroyed.</p>
+      <p className="small" style={{ margin: "0 0 10px" }}><Link href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log (MP-6)</Link>: record drives and devices sanitized or destroyed. <Link href={`/systems/${sys.id}/inventory/niap`}>IA products and NIAP evaluation (SA-4(7))</Link>: list firewalls, VPNs and other IA products with their NIAP listing.</p>
       {editing ? <ItemForm key={editing.id} sysId={sys.id} back={back} c={editing} kind={editing.kind} /> : (
         <div className="grid g2">
           {edit && <ItemForm key={`new-${sp.kind === "Software" ? "Software" : "Hardware"}`} sysId={sys.id} back={back} kind={sp.kind === "Software" ? "Software" : "Hardware"} />}

@@ -1139,6 +1139,21 @@ CREATE TABLE IF NOT EXISTS directive_systems (
   PRIMARY KEY (directive_id, system_id)
 );
 CREATE INDEX IF NOT EXISTS directive_systems_system ON directive_systems(system_id);
+-- IA and IA-enabled products and their NIAP evaluation (SA-4(7); CNSSP 11), one row per inventory component.
+CREATE TABLE IF NOT EXISTS ia_products (
+  component_id INTEGER PRIMARY KEY REFERENCES components(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'IA product',     -- IA product | IA-enabled product
+  technology TEXT NOT NULL DEFAULT '',         -- technology type, as NIAP groups protection profiles
+  niap TEXT NOT NULL DEFAULT '',               -- Evaluated | In evaluation | Not evaluated | No protection profile
+  pcl_id TEXT NOT NULL DEFAULT '',             -- Product Compliant List entry (NIAP validation ID)
+  pp TEXT NOT NULL DEFAULT '',                 -- protection profile(s) evaluated against
+  maintenance_date TEXT,                       -- PCL assurance maintenance date
+  waiver TEXT NOT NULL DEFAULT '',             -- waiver or risk acceptance when not evaluated
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER, updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ia_products_system ON ia_products(system_id);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1445,6 +1460,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("61", 61);
   // v62: security directives (SI-5) and each system's response (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("62", 62);
+  // v63: IA and IA-enabled products and their NIAP evaluation (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("63", 63);
 }
 
 export function db(): DatabaseSync {

@@ -19,7 +19,7 @@ test("a page that edits one record at a time keys its form by the record", () =>
   // second, and saving writes the first record's values over the second.
   const bad = files(SRC).filter((f) => {
     const t = fs.readFileSync(f, "utf8");
-    return /\bsp\.edit\b/.test(t) && !/<(?:[A-Z]\w*Form|form)\b[^>]*\bkey=\{[^}]*\.id\b/.test(t);
+    return /\bsp\.edit\b/.test(t) && !/<(?:[A-Z]\w*Form|form)\b[^>]*\bkey=\{[^}]*\.(?:\w+_)?id\b/.test(t);
   }).map((f) => path.relative(SRC, f));
   assert.deepEqual(bad, []);
 });

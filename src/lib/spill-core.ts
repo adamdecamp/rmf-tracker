@@ -167,6 +167,8 @@ export const PLACES: Place[] = [
     note: "The directive's number is kept so the record stays identifiable; correct it on the directive's page if it is itself spilled.", link: (r) => `/directives/${r.id}` },
   { key: "directive_systems", label: "Responses to security directives", table: "directive_systems", idCol: "rowid", select: "SELECT rowid AS id, directive_id, system_id, notes FROM directive_systems",
     search: ["notes"], redact: { notes: REMOVED }, link: (r) => `/directives/${r.directive_id}#s${r.system_id}` },
+  { key: "ia_products", label: "IA products (NIAP)", table: "ia_products", idCol: "component_id", select: "SELECT component_id AS id, system_id, technology, pcl_id, pp, waiver, notes FROM ia_products",
+    search: ["technology", "pcl_id", "pp", "waiver", "notes"], redact: { technology: "", pcl_id: "", pp: "", waiver: REMOVED, notes: "" }, link: (r) => sys(r, "/inventory/niap") },
   { key: "contract_subs", label: "Subcontractors on contracts", table: "contract_subs", select: "SELECT id, contract_id, name, cage, uid, poc, notes FROM contract_subs",
     search: ["name", "cage", "uid", "poc", "notes"], redact: { name: `${REMOVED} {id}`, uid: "", poc: "", notes: "" }, note: "The CAGE code is kept so the record stays identifiable; correct it on the Contracts page if it is itself spilled.", link: (r) => `/compliance/contracts#c${r.contract_id}` },
   { key: "contracts", label: "Contracts", table: "contracts", select: "SELECT id, number, title, customer, notes FROM contracts",

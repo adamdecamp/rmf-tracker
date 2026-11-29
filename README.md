@@ -653,6 +653,18 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - The log exports as CSV, and search finds records by serial number.
 - The digests remind the ISSO and ISSM about records still not verified a week after the work (MP-6(1)).
 
+## IA products and NIAP evaluation (SA-4(7))
+
+**Inventory → IA products and NIAP evaluation** lists the commercial IA products on a system and the IA-enabled products whose security functions it relies on. IA products include firewalls, VPN gateways and intrusion prevention. Each one records its NIAP evaluation.
+- **Each product records:** the inventory component, whether it is an IA or an IA-enabled product, its technology type, and its NIAP status. The status is Evaluated, In evaluation, Not evaluated, or No protection profile. It also records the Product Compliant List entry (validation ID), the protection profile, the assurance maintenance date, any waiver or risk acceptance, and notes.
+- **Checks (SA-4(7)):**
+  - an evaluated product needs its PCL entry, and one past its assurance maintenance date is flagged so someone checks whether NIAP archived the listing;
+  - a product in evaluation is flagged until it is listed;
+  - a product not evaluated, though a protection profile exists for its technology, needs replacing or a recorded waiver;
+  - where no protection profile exists, the product must rely on FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). This is checked against what the cryptographic inventory records for the same component.
+- **Required or recommended:** NIAP evaluation is required on national security systems (CNSSP 11) and on DoD systems (DoDI 8500.01), going by the registration profile, and recommended elsewhere.
+- **Where it shows:** the SA-4 and SA-4(7) control pages suggest a result from the list, authorization package readiness recommends that every listed product meets SA-4(7), and for systems where it is required, products needing attention appear in the system's next actions.
+
 ## Security directives (SI-5)
 
 **Security directives** tracks the orders and directives systems must carry out: JFHQ-DODIN TASKORDs and FRAGORDs, CISA emergency and binding operational directives, and agency memos. SI-5 asks that each be carried out within its time frame, or that the issuing organization be told the degree of noncompliance.

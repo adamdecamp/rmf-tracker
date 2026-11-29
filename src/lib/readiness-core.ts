@@ -14,6 +14,8 @@ export type Facts = {
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
   crypto?: { inUse: number; failing: string[] };
+  /** IA and IA-enabled products listed, those not meeting SA-4(7), and whether NIAP evaluation is required (NSS or DoD). */
+  ia?: { total: number; failing: string[]; required: boolean };
   /** Open security directives that apply, those overdue or not acknowledged, and those reported not met (SI-5). */
   directives?: { open: number; late: string[]; notMet: string[] };
 };
@@ -63,6 +65,10 @@ export function checks(f: Facts): Check[] {
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",
     `Not FIPS-validated or NSA-approved, or with a revoked certificate: ${list(cr?.failing ?? [])}.`, "crypto");
+  const ia = f.ia;
+  add("niap", "SA-4(7)", "IA products NIAP-evaluated", false, ia && ia.total ? !ia.failing.length : null,
+    ia && ia.total ? `All ${ia.total} IA or IA-enabled product(s) listed meet SA-4(7).` : `No IA or IA-enabled products listed${ia?.required ? "; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)" : ""}.`,
+    `Not meeting SA-4(7): ${list(ia?.failing ?? [])}.`, "inventory/niap");
   const dv = f.directives;
   add("directives", "SI-5", "Security directives on schedule", false, dv && dv.open ? !dv.late.length : null,
     dv && dv.open ? `Every one of the ${dv.open} open directive(s) is acknowledged and on schedule, or done${dv.notMet.length ? `; reported not met, with a POA&M item: ${list(dv.notMet)}` : ""}.` : "No open security directive applies to this system.",

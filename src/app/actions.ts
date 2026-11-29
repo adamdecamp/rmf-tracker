@@ -27,6 +27,7 @@ import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
+import { saveIaProduct, removeIaProduct } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -3850,5 +3851,17 @@ export async function directiveAction(fd: FormData) {
     }
     if (op === "poam") return `/systems/${sid}/poam/${responsePoam(u, id, sid)}`;
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- IA and IA-enabled products, NIAP evaluation (SA-4(7)) ---------- */
+
+export async function iaProductAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    if (s(fd, "op") === "remove") return `${removeIaProduct(u, id, n(fd, "component_id"))} removed from the IA product list.`;
+    const name = saveIaProduct(u, id, { component_id: n(fd, "component_id"), role: s(fd, "role"), technology: s(fd, "technology"), niap: s(fd, "niap"), pcl_id: s(fd, "pcl_id"), pp: s(fd, "pp"),
+      maintenance_date: s(fd, "maintenance_date") || null, waiver: s(fd, "waiver"), notes: s(fd, "notes") });
+    return `/systems/${id}/inventory/niap?ok=${encodeURIComponent(`${name} saved.`)}`;
   });
 }

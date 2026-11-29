@@ -15,6 +15,7 @@ import { appointmentPicture } from "./appointments";
 import { cryptoItems, isValidated } from "./crypto";
 import { checks, summary, type Facts } from "./readiness-core";
 import { systemDirectives } from "./directives";
+import { iaPicture } from "./niap";
 export * from "./readiness-core";
 
 const approved = (systemId: number, kind: string) => !!get("SELECT 1 AS x FROM workflows WHERE system_id = ? AND kind = ? AND status = 'Approved'", systemId, kind);
@@ -45,6 +46,7 @@ export function facts(systemId: number): Facts {
     registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
     artifactsOverdue: artifactPicture(systemId).overdue,
     appointments: (() => { const c = appointmentPicture(systemId).check; return { required: c.required, missing: c.missing, ended: c.ended }; })(),
+    ia: (() => { const x = iaPicture(systemId); return { total: x.list.length, failing: x.list.filter((p) => !x.check.get(p.component_id)!.ok).map((p) => p.name), required: x.required }; })(),
     directives: (() => {
       const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed");
       return { open: xs.length, late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").map((x) => x.d.number), notMet: xs.filter((x) => x.k.state === "Not met").map((x) => x.d.number) };

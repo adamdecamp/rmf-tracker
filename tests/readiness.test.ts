@@ -72,3 +72,12 @@ test("security directives on schedule is recommended (SI-5)", () => {
   assert.deepEqual([late.status, late.required, late.path], ["warn", false, "/directives"]);
   assert.match(late.detail, /^Overdue or not acknowledged: TASKORD 26-0042\./);
 });
+
+test("IA products NIAP-evaluated is recommended (SA-4(7))", () => {
+  assert.equal(by(ready).get("niap")!.status, "na");
+  const none = by({ ...ready, ia: { total: 0, failing: [], required: true } }).get("niap")!;
+  assert.deepEqual([none.status, none.detail], ["na", "No IA or IA-enabled products listed; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)."]);
+  assert.equal(by({ ...ready, ia: { total: 3, failing: [], required: true } }).get("niap")!.status, "pass");
+  const bad = by({ ...ready, ia: { total: 3, failing: ["fw01", "vpn01"], required: true } }).get("niap")!;
+  assert.deepEqual([bad.status, bad.required, bad.detail, bad.path], ["warn", false, "Not meeting SA-4(7): fw01, vpn01.", "inventory/niap"]);
+});
