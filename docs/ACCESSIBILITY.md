@@ -15,7 +15,7 @@ Section 508 edition, based on VPAT® 2.5 Rev 508 (Information Technology Industr
 
 This is a **self-assessment by the project maintainers**. It has not been independently audited. Agencies should test with their own tools and assistive technology before relying on it.
 
-- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 147 pages, found by following every link from the dashboard as an administrator (one page per kind, and each filtered or editing view of it), covering every page an administrator can reach, including each tab of a system, detail pages and the printable reports, in both light and dark themes. The checks cover:
+- **Automated checks** (`scripts/a11y-audit.js`) run in the browser on 153 pages, found by following every link from the dashboard as an administrator (one page per kind, and each filtered or editing view of it), covering every page an administrator can reach, including each tab of a system, detail pages and the printable reports, in both light and dark themes. The checks cover:
   - page language and titles;
   - accessible names for form fields, buttons and links, and link and button purpose;
   - image alternatives and duplicate IDs;
@@ -24,12 +24,12 @@ This is a **self-assessment by the project maintainers**. It has not been indepe
   - text contrast computed against the actual background, including transparency.
 
   After the fixes in this release, both themes report no failures. The latest full pass also found the controls list on an assessment with more than one control in scope marked up as a table without header cells; it is a layout table, now marked as one.
-- **200% zoom check** on the same 147 pages, every page an administrator can reach plus detail pages and the printable reports, with every disclosure opened:
+- **200% zoom check** on the same 153 pages, every page an administrator can reach plus detail pages and the printable reports, with every disclosure opened:
   - each page is laid out 640 CSS pixels wide, as a 1280-pixel window is at 200% browser zoom;
   - the check flags any text that is clipped, and any content pushed past the right edge outside a scrolling region.
 
   The first pass found tables clipped inside cards on 16 pages, and wide tables widening the whole page on the user, settings and printable report pages. Cards and report tables now scroll sideways on their own, and print in full. A later pass found the two-column detail layout widened by long host names on the security tool asset page; its columns now shrink to fit. The pass then reported nothing.
-- **Pages added since** were put through the automated checks in both themes and the 200% zoom check, with no failures. They are the cryptographic inventory, the media sanitization log, the organization values for SP 800-53 and SP 800-171 Rev 3 parameters, contracts with subcontractors, and the CMMC readiness checklist. The full pass above also covers the pages added later: software packages, security directives, IA products, the maintenance log, the cATO indicators, and the printable SAP, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and security categorization (the last two checked on their own after the full pass).
+- **Pages added since** were put through the automated checks in both themes and the 200% zoom check, with no failures. They are the cryptographic inventory, the media sanitization log, the organization values for SP 800-53 and SP 800-171 Rev 3 parameters, contracts with subcontractors, and the CMMC readiness checklist. The latest full pass also covers the pages added later: software packages, security directives, IA products, the maintenance log and its personnel list, the cATO indicators, and the printable SAP, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and security categorization.
 - **Manual keyboard checks** were done on a sample of pages. Tab order follows the visual order, every control shows a 2 px focus outline, and the "Skip to main content" link is the first tab stop and moves focus to the main region.
 - **Not yet done:**
   - testing with screen readers (JAWS, NVDA, VoiceOver);
