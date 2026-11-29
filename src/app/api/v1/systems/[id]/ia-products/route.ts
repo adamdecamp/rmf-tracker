@@ -20,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       const k = p.check.get(x.component_id)!;
       return {
         component_id: x.component_id, name: x.name, kind: x.kind, vendor: x.vendor || null, model: x.model || x.version || null, role: x.role, technology: x.technology || null,
-        niap: x.niap || null, pcl_id: x.pcl_id || null, protection_profile: x.pp || null, maintenance_date: x.maintenance_date, waiver: x.waiver || null,
+        niap: x.niap || null, pcl_id: x.pcl_id || null, protection_profile: x.pp || null, maintenance_date: x.maintenance_date, waiver: x.waiver || null, waiver_expires: x.waiver_expires,
         state: k.state, meets_sa4_7: k.ok, problems: k.problems, notes: x.notes || null, updated_at: x.updated_at,
       };
     }),
