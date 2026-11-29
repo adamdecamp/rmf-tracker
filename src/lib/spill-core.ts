@@ -60,6 +60,8 @@ export const PLACES: Place[] = [
     search: ["note"], redact: { note: REMOVED }, link: (r) => sys(r, `/frameworks/${r.assessment_id}/${encodeURIComponent(String(r.req_id))}`) },
   { key: "fw_affirmations", label: "CMMC affirmations", table: "fw_affirmations", select: "SELECT f.id, a.system_id, f.assessment_id, f.official, f.official_title, f.contact FROM fw_affirmations f JOIN fw_assessments a ON a.id = f.assessment_id",
     search: ["official", "official_title", "contact"], redact: { official: REMOVED, official_title: "", contact: "" }, link: (r) => sys(r, `/frameworks/${r.assessment_id}`) },
+  { key: "cmmc_assets", label: "CMMC asset scoping notes", table: "cmmc_assets", idCol: "component_id", select: "SELECT component_id AS id, system_id, note FROM cmmc_assets",
+    search: ["note"], redact: { note: REMOVED }, link: (r) => sys(r, "/frameworks/scope") },
   { key: "system_frameworks", label: "Required frameworks", table: "system_frameworks", idCol: "rowid", select: "SELECT rowid AS id, system_id, target, basis FROM system_frameworks",
     search: ["basis"], redact: { basis: REMOVED }, link: (r) => sys(r, "/frameworks") },
   { key: "comments", label: "Comments", table: "comments", select: "SELECT id, system_id, entity, ref, body FROM comments", search: ["body"], redact: { body: REMOVED } },

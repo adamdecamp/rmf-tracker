@@ -968,6 +968,23 @@ CREATE TABLE IF NOT EXISTS fw_results (
   updated_at TEXT,
   PRIMARY KEY (assessment_id, req_id)
 );
+-- CMMC scoping (32 CFR 170.19): each inventory component's asset category and, for services, how it counts as an
+-- External Service Provider.
+CREATE TABLE IF NOT EXISTS cmmc_assets (
+  component_id INTEGER PRIMARY KEY REFERENCES components(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  category TEXT NOT NULL DEFAULT '',
+  specialized TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',               -- treatment in the SSP, or why an asset is out of scope
+  diagram INTEGER NOT NULL DEFAULT 0,          -- shown in the network diagram of the CMMC Assessment Scope
+  esp_csp INTEGER NOT NULL DEFAULT 0,
+  esp_data TEXT NOT NULL DEFAULT '',           -- CUI | Security Protection Data only | Neither
+  esp_fedramp TEXT NOT NULL DEFAULT '',
+  esp_crm INTEGER NOT NULL DEFAULT 0,          -- service description and customer responsibility matrix on file
+  updated_by INTEGER,
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS cmmc_assets_system ON cmmc_assets(system_id);
 -- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
 CREATE TABLE IF NOT EXISTS system_frameworks (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1168,6 +1185,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("47", 47);
   // v48: NIST SP 800-171 and CMMC assessments (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("48", 48);
+  // v49: CMMC scoping of inventory components (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("49", 49);
 }
 
 export function db(): DatabaseSync {

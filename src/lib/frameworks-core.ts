@@ -349,6 +349,8 @@ export type FwReminderInput = {
   assessments: { id: number; name: string; target: string; dates: AssessmentDates; affirmed: Affirmed[]; notMetWithoutPoam: number }[];
   /** Frameworks the system must meet, with where each stands. */
   required?: { target: string; basis: string; standing: Standing }[];
+  /** CMMC scoping gaps (32 CFR 170.19), when a CMMC level is required. */
+  scope?: { level: number; gaps: number; espProblems: number };
 };
 /** Reassessments and affirmations due within this many days are flagged as due soon. */
 export const FW_LEAD_DAYS = 60;
@@ -368,6 +370,9 @@ export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
     else if (r.standing.state === "Not met")
       out.push({ ...base, path, urgency: "Overdue", due: null, title: `${t.label} is required${why}, but it is not met. ${r.standing.detail}` });
   }
+  if (x.scope && (x.scope.gaps || x.scope.espProblems))
+    out.push({ ...base, path: `/systems/${x.system_id}/frameworks/scope`, urgency: "Waiting", due: null,
+      title: `CMMC scope (Level ${x.scope.level} rules): ${[x.scope.gaps ? `${x.scope.gaps} scoping gap${x.scope.gaps === 1 ? "" : "s"}` : "", x.scope.espProblems ? `${x.scope.espProblems} service provider issue${x.scope.espProblems === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} to resolve before an assessment (32 CFR 170.19).` });
   for (const a of x.assessments) {
     const t = target(a.target);
     if (!t?.level) continue;

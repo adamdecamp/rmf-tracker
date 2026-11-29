@@ -43,6 +43,7 @@ import { integControlResults, rollupSeverity as integRollupSeverity } from "@/li
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
+import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -3347,6 +3348,20 @@ export async function fwDeleteAction(fd: FormData) {
     const a = fwFor(u, fd, FW_MANAGE, "delete the assessment");
     deleteFwAssessment(u, a);
     return `/systems/${a.system_id}/frameworks?ok=${encodeURIComponent("Assessment deleted.")}`;
+  });
+}
+
+/** CMMC scoping (32 CFR 170.19): asset categories, or how services count as External Service Providers. */
+export async function fwScopeAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, EDITOR_ROLES, "record the CMMC scope");
+    if (s(fd, "section") === "esp") {
+      const n = saveCmmcEsps(u, sid, fd.getAll("e").map(Number).map((id) => ({ id, csp: fd.get(`csp:${id}`) === "on", data: s(fd, `data:${id}`), fedramp: s(fd, `fr:${id}`), crm: fd.get(`crm:${id}`) === "on" })));
+      return `${n} service(s) updated.`;
+    }
+    const n = saveCmmcScope(u, sid, fd.getAll("c").map(Number).map((id) => ({ id, category: s(fd, `cat:${id}`), specialized: s(fd, `sp:${id}`), note: s(fd, `note:${id}`), diagram: fd.get(`dg:${id}`) === "on" })));
+    return `${n} asset(s) updated.`;
   });
 }
 

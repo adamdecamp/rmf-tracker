@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { fwAssessments, fwView, systemStandings, TARGETS } from "@/lib/frameworks";
+import { scopePicture } from "@/lib/cmmc-scope";
+import { summaryLine } from "@/lib/cmmc-scope-core";
 import { fwCreateAction, fwRequireAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { baselineName } from "@/lib/systems";
@@ -20,6 +22,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
   const current = TARGETS.filter((t) => t.level).map((t) => ({ t, x: list.filter(({ a }) => a.target === t.id && a.status === "Completed").sort((p, q) => (q.a.status_date ?? q.a.assessed_on ?? "").localeCompare(p.a.status_date ?? p.a.assessed_on ?? ""))[0] })).filter((c) => c.x);
   const edit = can([...EDITOR_ROLES, "SCA"]);
   const manage = can(["ISSM", "SO"]);
+  const sc = scopePicture(sys.id);
   const next = required.find((r) => r.standing.state !== "Met")?.target ?? required[0]?.target ?? "cmmc-l2-self";
   return (
     <>
@@ -62,6 +65,13 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           A higher CMMC status satisfies the lower ones for the same CMMC Assessment Scope (32 CFR 170.16(a), 170.17(a), 170.18(a)); Level 3 is kept only with a current
           Final Level 2 (C3PAO). A CMMC Level 2 assessment also shows where the system stands on SP 800-171 Rev 2, whose requirements it assesses (32 CFR 170.14(c)(3)).
         </p>
+      </div>
+      <div className="card">
+        <h2>CMMC Assessment Scope</h2>
+        <p style={{ margin: "4px 0" }}>Level {sc.level} rules: <b>{sc.summary.inScope}</b> of {sc.summary.total} inventory components in scope ({summaryLine(sc.summary)}).
+          {sc.gaps.length > 0 && <> <Chip v={`${sc.gaps.length} scoping gap${sc.gaps.length === 1 ? "" : "s"}`} tone="warn" /></>}
+          {sc.espProblems > 0 && <> <Chip v={`${sc.espProblems} service provider issue${sc.espProblems === 1 ? "" : "s"}`} tone="warn" /></>}</p>
+        <Link href={`${back}/scope`}>Categorize assets and service providers (32 CFR 170.19)</Link>
       </div>
       <div className="card">
         <h2>CMMC status</h2>

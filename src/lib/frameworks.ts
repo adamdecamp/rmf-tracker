@@ -6,6 +6,8 @@ import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
 import type { Bundle } from "./frameworks-build-core";
+import { scopePicture, cmmcRequired } from "./cmmc-scope";
+import { summaryLine } from "./cmmc-scope-core";
 import {
   requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, isResult, addDays, standing, TARGETS,
   type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done,
@@ -315,7 +317,8 @@ export function fwCsvRows(a: FwAssessment, file: (typeof FW_FILES)[number], sysN
     ["Assessment unique identifier", a.assessment_uid], ["System security plan (name, date, version)", a.ssp_ref], ["Status", a.status], ["Assessed on", a.assessed_on ?? ""],
     ...(v.t.level ? [["CMMC Status Date", a.status_date ?? ""], ["POA&M closeout", a.closeout_on ?? ""]] : []),
     ["Result", v.outcome.label], ...(pts ? [["Score", `${v.score.score} of ${v.score.max}`]] : []),
-    ["MET / NOT MET / N/A / not assessed", `${v.score.met} / ${v.score.notMet} / ${v.score.na} / ${v.score.unassessed}`], [],
+    ["MET / NOT MET / N/A / not assessed", `${v.score.met} / ${v.score.notMet} / ${v.score.na} / ${v.score.unassessed}`],
+    ...(v.t.level ? [[`Asset categories (32 CFR 170.19, Level ${v.t.level})`, summaryLine(scopePicture(a.system_id, v.t.level).summary)]] : []), [],
   ];
   const head = ["Requirement", "Family", "Title", "Requirement text", "Result", ...(pts ? ["Points deducted", "Partially effective"] : []), ...(v.t.level && v.t.level > 1 ? ["POA&M permitted"] : []), "POA&M item", "POA&M status", "Objectives assessed", "Notes", "Evidence artifacts", "Updated", "Updated by"];
   const ded = new Map(v.score.deductions.map((d) => [d.id, d.points]));
@@ -379,8 +382,9 @@ export function fwReminderInput(systemId: number, system: string): FwReminderInp
   for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));
   if (!latest.size && !required.length) return null;
+  const sc = cmmcRequired(systemId) ? scopePicture(systemId) : null;
   return {
-    system_id: systemId, system, required,
+    system_id: systemId, system, required, scope: sc ? { level: sc.level, gaps: sc.gaps.length, espProblems: sc.espProblems } : undefined,
     assessments: [...latest.values()].map((a) => {
       const v = fwView(a);
       return { id: a.id, name: a.name, target: a.target, dates: a, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), notMetWithoutPoam: v.notMetNoPoam.length };

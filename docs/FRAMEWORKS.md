@@ -64,6 +64,43 @@ Required frameworks also appear in these places:
 - the portfolio report's **Needs attention** list and its CSV;
 - the reminder digests, under **CMMC**.
 
+## CMMC scoping (32 CFR 170.19)
+
+The CMMC Assessment Scope must be specified before an assessment. **Frameworks → Categorize assets and service providers** lists the system's inventory components.
+
+- **Category:** each component is given one of these:
+  - CUI Asset;
+  - Security Protection Asset;
+  - Contractor Risk Managed Asset;
+  - Specialized Asset, which also names its kind: IoT, IIoT, OT, GFE, restricted information system or test equipment;
+  - Out-of-Scope Asset;
+  - FCI Asset, for Level 1.
+- **Network diagram:** whether the component is shown in the network diagram of the scope.
+- **Note:** its treatment in the SSP, or why it is out of scope.
+
+The page applies the Level 1, 2 or 3 rules. It defaults to the highest CMMC level the system must meet, or Level 2 when none is recorded. For each category it shows whether the category is in scope, what the organization must document, and how the assessor treats it, quoting Tables 3 and 5. For example, a Contractor Risk Managed Asset is reviewed through the SSP at Level 2 but counts as a CUI Asset at Level 3.
+
+**Gaps** are what would stall an assessment:
+- components with no category;
+- in-scope assets missing from the network diagram;
+- out-of-scope assets with no justification;
+- Contractor Risk Managed and Specialized Assets whose SSP treatment is not described;
+- Specialized Assets whose kind is not named.
+
+**Services** (inventory components of kind Service) are checked against Tables 4 and 6:
+- **What makes one an External Service Provider:** whether it is a cloud service provider, and whether it handles CUI or only security protection data.
+- **How it counts:**
+  - a CSP handling CUI must meet the FedRAMP requirements of DFARS 252.204-7012 (Moderate or higher, or equivalent);
+  - a non-CSP handling CUI is assessed as part of your assessment;
+  - a provider handling only security protection data is assessed as Security Protection Assets;
+  - one handling neither is not an External Service Provider.
+- **Flags:** a missing FedRAMP status, or a missing service description and customer responsibility matrix.
+
+The scope summary also appears in these places:
+- on the Frameworks tab;
+- in each CMMC assessment's results CSV;
+- as a digest reminder when a CMMC level is required and gaps remain.
+
 ## Assessments
 
 Start an assessment on the **Frameworks** tab against any of these:
