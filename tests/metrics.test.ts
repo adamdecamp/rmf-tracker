@@ -103,3 +103,19 @@ test("required frameworks appear once a system has any", () => {
   assert.deepEqual([m.get("fw_plans_current")!.value, m.get("fw_plans_current")!.of], [1, 3]);
   assert.deepEqual([m.get("fw_scope_gaps")!.value, m.get("fw_scope_gaps")!.of], [1, 2]);
 });
+
+test("cryptography appears once a system has an inventory", async () => {
+  assert.ok(!metrics(xs).some((g) => /Cryptography/.test(g.title)));
+  const cf = (o: Partial<NonNullable<SysFacts["crypto"]>>) => ({ uses: 4, validated: 3, cui: 2, cuiNotValidated: 1, lapsed: 1, vulnerable: 2, vulnerablePlanned: 1, ...o });
+  const m = flat(metrics([s({ crypto: cf({}) }), s({ crypto: cf({ uses: 1, validated: 1, cui: 0, cuiNotValidated: 0, lapsed: 0, vulnerable: 1, vulnerablePlanned: 1 }) }), s({ crypto: cf({ uses: 0 }) }), s({})]));
+  assert.deepEqual([m.get("crypto_systems")!.value, m.get("crypto_systems")!.of], [2, 4]);
+  assert.deepEqual([m.get("crypto_validated")!.value, m.get("crypto_validated")!.of], [4, 5]);
+  assert.deepEqual([m.get("crypto_cui_unvalidated")!.value, m.get("crypto_cui_unvalidated")!.of], [1, 2]);
+  assert.equal(m.get("crypto_lapsed")!.value, 1);
+  assert.deepEqual([m.get("crypto_vulnerable")!.value, m.get("crypto_vulnerable")!.of], [3, 5]);
+  assert.deepEqual([m.get("crypto_pq_planned")!.value, m.get("crypto_pq_planned")!.of], [2, 3]);
+  const { cryptoMetricFacts } = await import("../src/lib/crypto-core.ts");
+  const item = (o: Record<string, unknown>) => ({ id: 1, component_id: null, name: "x", use: "Data in transit", protects_cui: 0, algorithms: "AES-256", module: "", vendor: "", validation: "FIPS 140-3", cmvp_cert: "1", cert_status: "Active", sunset_date: null, quantum: "", pq_plan: "", pq_target: null, status: "In use", notes: "", ...o });
+  assert.deepEqual(cryptoMetricFacts([item({}), item({ protects_cui: 1, validation: "Not validated", algorithms: "RSA-2048" }), item({ validation: "FIPS 140-2", cert_status: "Historical" }), item({ validation: "NSA-approved", algorithms: "TLS 1.2", pq_plan: "plan" }), item({ status: "Retired", validation: "Unknown" })], "2026-11-29"),
+    { uses: 4, validated: 3, cui: 1, cuiNotValidated: 1, lapsed: 1, vulnerable: 2, vulnerablePlanned: 1 });
+});

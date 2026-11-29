@@ -9,7 +9,11 @@ export type SysFacts = {
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
   fw?: FwFacts;
+  crypto?: CryptoFacts;
 };
+
+/** Per-system figures from the cryptographic inventory, over uses in service. */
+export type CryptoFacts = { uses: number; validated: number; cui: number; cuiNotValidated: number; lapsed: number; vulnerable: number; vulnerablePlanned: number };
 
 /** Per-system figures for the frameworks it must meet besides its RMF baseline (SP 800-171, CMMC). */
 export type FwFacts = { required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number };
@@ -68,6 +72,20 @@ function fwGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** Cryptography: FIPS validation and post-quantum readiness, over the systems with a cryptographic inventory. */
+function cryptoGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.crypto?.uses).map((s) => s.crypto!);
+  const t = (k: keyof CryptoFacts) => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "Cryptography (SC-13, post-quantum readiness)", metrics: [
+    { key: "crypto_systems", label: "Systems with a cryptographic inventory", value: ys.length, of: xs.length, better: "up" },
+    { key: "crypto_validated", label: "Uses in service with FIPS-validated or NSA-approved cryptography", value: t("validated"), of: t("uses"), better: "up" },
+    { key: "crypto_cui_unvalidated", label: "Uses protecting CUI without FIPS-validated cryptography", value: t("cuiNotValidated"), of: t("cui"), better: "down" },
+    { key: "crypto_lapsed", label: "Validated modules historical, revoked or past sunset", value: t("lapsed"), better: "down" },
+    { key: "crypto_vulnerable", label: "Uses relying on quantum-vulnerable public-key algorithms", value: t("vulnerable"), of: t("uses"), better: "down" },
+    { key: "crypto_pq_planned", label: "Quantum-vulnerable uses with a migration plan", value: t("vulnerablePlanned"), of: t("vulnerable"), better: "up" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -111,6 +129,7 @@ export function metrics(xs: SysFacts[]): Group[] {
     ] },
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
+    ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },

@@ -19,6 +19,7 @@ import { sspDue } from "./ssp171-core";
 import { scopePicture } from "./cmmc-scope";
 import { lifecycle, target as fwTarget } from "./frameworks-core";
 
+import { cryptoItems, cryptoMetricFacts } from "./crypto";
 /** A system's required frameworks, as the metrics count them. */
 export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
   const req = systemStandings(systemId, today);
@@ -71,6 +72,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
     fw: fwFacts(s.id),
+    crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
   };
 }
 

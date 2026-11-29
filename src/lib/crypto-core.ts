@@ -176,6 +176,21 @@ const CRYPTO_SCAN = /\b(?:SSL|TLS|DTLS|SSH|ciphers?|RC4|SWEET32|POODLE|BEAST|FRE
 /** Whether a vulnerability scan plugin is about cryptography, from its name. */
 export const isCryptoPlugin = (name: string) => CRYPTO_SCAN.test(name);
 
+/** Figures for organization security metrics, over uses in service. */
+export function cryptoMetricFacts(list: CryptoItem[], today: string) {
+  const used = list.filter((c) => c.status === "In use");
+  const vul = used.filter((c) => quantumOf(c) === "Quantum-vulnerable");
+  return {
+    uses: used.length,
+    validated: used.filter((c) => (isValidated(c.validation) && c.cert_status !== "Revoked") || c.validation === "NSA-approved").length,
+    cui: used.filter((c) => c.protects_cui).length,
+    cuiNotValidated: used.filter((c) => c.protects_cui && !isValidated(c.validation)).length,
+    lapsed: used.filter((c) => isValidated(c.validation) && (c.cert_status === "Revoked" || checkCrypto(c, today).lapsed)).length,
+    vulnerable: vul.length,
+    vulnerablePlanned: vul.filter((c) => c.pq_plan.trim()).length,
+  };
+}
+
 /** Counts for roll-ups (portfolio, ConMon), over uses in service. */
 export function cryptoPosture(list: CryptoItem[], today: string) {
   const used = list.filter((c) => c.status === "In use");
