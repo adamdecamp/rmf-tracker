@@ -618,6 +618,13 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - where the media went afterward;
 - the certificate, chosen from the Artifacts tab.
 
+**Importing a list:** a destruction vendor's certificate listing, or the log's own CSV export, loads in one step (CSV or Excel).
+- Each row needs a **Date** and a **Method**. The method may be written as Clear, Purge or Destroy, or as the technique a vendor names: "Shredded" or "Crushed" is Destroy, "Degaussed" is Purge, "Wiped" is Clear. Other words aren't guessed; that row is skipped with its row number.
+- The technique is taken from the same words. Media types are read from common names ("SSD", "Thumb drive", "LTO-8", "DVD-R"), from the type column or the description.
+- A **Vendor** column fills the tool or service, and a **Witness** column fills "verified by".
+- Components are matched by name. An unknown name is noted and the record left unlinked.
+- Re-importing the same file adds nothing. A serial already logged on the same date is skipped. Records without a serial are matched one for one, so two identical unlabeled drives in a new file both count.
+
 **Checks** (each a warning):
 - no verification, or a verification by the person who did the work;
 - Clear on media leaving the organization's control, which needs Purge or Destroy;

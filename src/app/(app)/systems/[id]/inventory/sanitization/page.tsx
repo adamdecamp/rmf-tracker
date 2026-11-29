@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { sanitizationPicture, checkSanitization, MEDIA_TYPES, METHODS, TECHNIQUES, VERIFICATIONS, DESTINATIONS, CLASSIFICATIONS, type SanitizationRow } from "@/lib/sanitize";
-import { saveSanitization, deleteSanitization } from "@/app/actions";
+import { saveSanitization, deleteSanitization, importSanitizationCsv } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Media sanitization log" };
@@ -74,6 +74,15 @@ export default async function Sanitization({ params, searchParams }: { params: P
       </div>
 
       {editing ? form(editing) : edit && form()}
+      {edit && !editing && (
+        <form action={importSanitizationCsv} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <h2>Import a list</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx), such as a destruction vendor&apos;s certificate listing serial numbers, or this log&apos;s own export. Each row needs a <b>Date</b> and a <b>Method</b> (Clear, Purge or Destroy; &ldquo;shredded&rdquo; or &ldquo;degaussed&rdquo; are understood). <b>Serial</b>, <b>Media type</b>, <b>Vendor</b>, <b>Witness</b> or <b>Verified by</b>, <b>Destination</b> and the other export columns are read when present. A serial already logged on the same date is skipped.</p>
+          <input type="file" name="file" aria-label="Sanitization list (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+          <button>Import</button>
+        </form>
+      )}
 
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
