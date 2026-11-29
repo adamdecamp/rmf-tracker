@@ -57,3 +57,9 @@ export function facilityProblems(classification: string, facilities: { f: Facili
   if (NEEDED[classification] && !live.length) return [`A ${classification} system with no facility recorded: record where it runs and the area's approval (PE-3).`];
   return live.filter((x) => x.k.problems.length).map((x) => `${x.f.name}: ${x.k.problems.join(" ")}`);
 }
+
+export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes"];
+export function facilityCsvRow(f: Facility, k: FacilityCheck): string[] {
+  const state = f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
+  return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes];
+}

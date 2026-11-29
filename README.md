@@ -693,7 +693,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 - a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
 - a missing approval reference.
 
-Problems appear in the system overview's next actions and as a recommended package readiness check. Planned and retired facilities aren't judged.
+Problems appear in the system overview's next actions and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
 
 ## PKI certificates (SC-12, SC-17)
 
@@ -713,7 +713,7 @@ The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Governm
 - **Key strength:** RSA keys under 2048 bits and DSA keys are problems (SP 800-131A). Elliptic curves other than P-256, P-384 and P-521 are flagged.
 - **Issuer:** a self-signed certificate is flagged. On a DoD system (from its registration profile), a commercial or internal issuer is flagged unless an approved exception is noted (DoDI 8520.02).
 
-Retired certificates stay listed but aren't checked.
+Retired certificates stay listed but aren't checked. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
 
 ## Media sanitization log (MP-6, SP 800-171 3.8.3)
 
@@ -934,6 +934,8 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/registration` | read | The registration profile with CSSP alignment, DISN connection approval and the consistency checks |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/certificates` | read | PKI certificates with their subject, issuer, validity, key and fingerprint, where each stands on expiry, key strength and issuer, and the summary |
+| `GET /api/v1/systems/{id}/facilities` | read | The facilities the system runs in with each one's approval for classified processing and where it stands, and the system-level problems |
 | `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
 | `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |

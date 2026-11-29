@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -36,4 +36,12 @@ test("a classified system with no facility in use is a problem in itself", () =>
   assert.match(facilityProblems("Secret", [{ f: planned, k: checkFacility(planned, "Secret", today) }])[0], /no facility recorded/, "planned doesn't count");
   const low = f({ name: "Annex", approved_level: "Confidential" });
   assert.deepEqual(facilityProblems("Secret", [{ f: low, k: checkFacility(low, "Secret", today) }]), ["Annex: Approved for Confidential; the system is Secret (PE-3)."]);
+});
+
+test("the CSV row carries the check", () => {
+  const low = f({ name: "Annex", approved_level: "Confidential" });
+  const row = facilityCsvRow(low, checkFacility(low, "Secret", today));
+  assert.equal(row.length, FACILITY_CSV_HEAD.length);
+  assert.deepEqual([row[0], row[4], row[9]], ["Annex", "Confidential", "Not approved"]);
+  assert.equal(facilityCsvRow(f({ status: "Retired" }), checkFacility(f({ status: "Retired" }), "Secret", today))[9], "Retired");
 });

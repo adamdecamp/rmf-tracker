@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCert, certSummary, certReminders, guessIssuerType, type Cert } from "../src/lib/certs-core.ts";
+import { checkCert, certSummary, certReminders, guessIssuerType, certCsvRow, CERT_CSV_HEAD, type Cert } from "../src/lib/certs-core.ts";
 
 const today = "2026-11-29";
 const c = (o: Partial<Cert> = {}): Cert => ({
@@ -50,4 +50,12 @@ test("summary and reminders skip retired certificates", () => {
     ["Overdue", "Certificate Portal TLS expired 2026-11-01.", "/systems/3/crypto/certificates"],
     ["Due soon", "Certificate VPN expires 2026-12-10 (11 days).", "/systems/3/crypto/certificates"],
   ]);
+});
+
+test("the CSV row carries the check", () => {
+  const x = c({ not_after: "2026-12-10" });
+  const row = certCsvRow({ ...x, component_name: "web01", source: "Uploaded" }, checkCert(x, today, true));
+  assert.equal(row.length, CERT_CSV_HEAD.length);
+  assert.deepEqual([row[0], row[3], row[9], row[10], row[15]], ["Portal TLS", "web01", "2026-12-10", 11, "Expiring"]);
+  assert.match(String(row[16]), /Expires in 11 days/);
 });

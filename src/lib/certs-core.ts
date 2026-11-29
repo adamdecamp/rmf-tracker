@@ -72,3 +72,11 @@ export function certReminders(s: { id: number; name: string }, rows: Cert[], tod
       ? { ...base, urgency: "Overdue" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expired ${c.not_after!.slice(0, 10)}.` }
       : { ...base, urgency: "Due soon" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expires ${c.not_after!.slice(0, 10)} (${k.daysLeft} day${k.daysLeft === 1 ? "" : "s"}).` });
 }
+
+export const CERT_CSV_HEAD = ["Where Used", "Use", "Status", "Component", "Subject", "Issuer", "Issued By", "Serial", "Valid From", "Expires", "Days Left",
+  "Key", "Subject Alternative Names", "SHA-256 Fingerprint", "Source", "Where It Stands", "Problems", "Warnings", "Notes"];
+export function certCsvRow(c: Cert & { component_name: string | null; source: string }, k: CertCheck): (string | number)[] {
+  const key = [c.key_alg, c.key_size ? `${c.key_size} bits` : "", c.curve].filter(Boolean).join(" ");
+  return [c.name, c.use, c.status, c.component_name ?? "", c.subject, c.issuer, c.issuer_type, c.serial, c.not_before ?? "", c.not_after ?? "", k.daysLeft ?? "",
+    key, c.sans, c.sha256, c.source, k.state, k.problems.join(" "), k.warnings.join(" "), c.notes];
+}
