@@ -42,6 +42,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
             ))}
           </ul>
           {g.more && !only && <p className="small" style={{ padding: "0 12px 10px" }}>Showing the first {PER_GROUP}. <Link href={`/search?q=${encodeURIComponent(q)}&in=${g.key}`}>Show more {g.label.toLowerCase()}</Link></p>}
+          {g.key === "packages" && terms!.length === 1 && <p className="small" style={{ padding: "0 12px 10px" }}><Link href={`/packages?q=${encodeURIComponent(terms![0])}&contains=1`}>Check versions across all systems</Link>, including software inventories and an affected-version range.</p>}
         </section>
       ))}
     </>

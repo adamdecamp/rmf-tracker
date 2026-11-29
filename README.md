@@ -294,6 +294,7 @@ The search box at the top of the sidebar searches across every system the user c
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
 - media sanitization records, by serial or property number;
+- software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
 - SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
 - comments and organization policies;
@@ -556,6 +557,17 @@ Each system has a **Supply chain** tab.
   - Inventory vendors not yet in the register are listed.
 - **ConMon:** prohibited-source items are flagged "act now". Critical or high SBOM vulnerabilities with no POA&M item are flagged "watch".
 
+**Software packages (all systems)** answers "which of our systems include this, and are they running an affected version?", the question a vulnerability advisory, a tasking order or a data call asks.
+- **What to look for:** a package name (`log4j-core`), a package URL (`pkg:maven/org.apache.logging.log4j/log4j-core`) or a CPE (`cpe:2.3:a:apache:log4j`).
+  - A name matches SBOM packages with that exact name, that name after a Maven group, or that name in their package URL. A box widens it to names that contain it.
+  - A package URL matches on its type, namespace and name, so SBOM packages without one are matched only by a name search.
+  - Software inventory items are matched by vendor and name (for a CPE, its vendor and product).
+- **Affected versions** are written as the advisory gives them: `<2.17.1`, `>=2.0-beta9 <2.15.0`, `2.0 to 2.14.1`, `before 2.17.1` or `2.14.x`, with alternatives separated by `||` or a comma. A package URL or CPE that names a version checks that version when no range is given.
+  - Versions are ordered the way releases are: 2.10 after 2.9, 2.0-beta9 and 2.0-rc1 before 2.0, OpenSSL's 1.1.1k after 1.1.1, Debian revisions and service packs after their release, and epochs first.
+  - A blank version, or one with no digits, shows as **Version unknown** to check by hand. It is never counted as safe.
+- **What it can't see:** software components with no SBOM are searched by their inventory name only. The page lists them by system, so an empty result isn't read as proof of absence.
+- Results cover the active systems you have a role on (all of them for administrators) and export as CSV. The same search is `GET /api/v1/packages`. The global search also finds SBOM packages and links to this check.
+
 ## Cryptographic inventory (SC-13, SP 800-171 3.13.11, post-quantum migration)
 
 Each system has a **Cryptography** tab that lists every place the system uses cryptography.
@@ -747,6 +759,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
 | `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
+| `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |

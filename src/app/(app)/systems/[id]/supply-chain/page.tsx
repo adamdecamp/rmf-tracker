@@ -38,7 +38,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
       )}
       <div className="card">
         <h2>Software bills of materials (SR-4, CM-8)</h2>
-        <p className="small">Import CycloneDX JSON or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one.</p>
+        <p className="small">Import CycloneDX JSON or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one. <Link href="/packages">Find a package across all systems</Link>.</p>
         {edit && (
           <form action={uploadSbom} className="actions" style={{ marginBottom: 10 }}>
             <Sys />
@@ -66,7 +66,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
           </table>
         )}
         {x.docs.map((d) => (
-          <details key={d.id} style={{ marginTop: 6 }}><summary className="small">Packages in {d.subject || d.filename} ({d.packages})</summary>
+          <details key={d.id} id={`sbom-${d.id}`} open={sp.sbom === String(d.id)} style={{ marginTop: 6 }}><summary className="small">Packages in {d.subject || d.filename} ({d.packages})</summary>
             <table className="small"><thead><tr><th>Package</th><th>Version</th><th>Supplier</th><th>Identifier</th><th>License</th></tr></thead>
               <tbody>{sbomPackages(d.id).map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.version || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.supplier || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td className="mono" style={{ overflowWrap: "anywhere" }}>{p.purl || p.cpe || p.hash || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.licenses}</td></tr>)}</tbody></table>
           </details>

@@ -169,7 +169,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
             const hosts = p.hosts.filter((h) => componentMatches(c, h));
             const seol = hosts.flatMap((h) => seolBy.get(h.key) ?? []);
             return (
-              <tr key={c.id}>
+              <tr key={c.id} id={`c-${c.id}`}>
                 <td>{c.name}<div className="small mut mono">{c.ip_or_fqdn}</div>{(c.public_facing || c.virtual_asset || c.critical_asset) ? <div className="small mut">{[c.public_facing && "public facing", c.virtual_asset && "virtual", c.critical_asset && "critical"].filter(Boolean).join(" · ")}</div> : null}</td>
                 <td className="small">{c.component_type}</td>
                 <td className="small">{c.vendor} {c.model}</td>
@@ -190,7 +190,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <div className="tw"><table>
           <thead><tr><th>Vendor</th><th>Software</th><th>Version</th><th>Type</th><th>Approval</th><th>License</th><th>End of support</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sw.map((c) => (
-            <tr key={c.id}>
+            <tr key={c.id} id={`c-${c.id}`}>
               <td className="small">{c.vendor}</td><td>{c.name}{c.critical_asset ? <div className="small mut">critical</div> : null}</td><td className="small mono">{c.version}</td><td className="small">{c.software_type}</td>
               <td className="small">{c.approval_status}{c.approval_date && <div className="mut">{c.approval_date}</div>}</td><td className="small">{c.license}</td>
               {eolCell(c)}{rowActions(c)}
