@@ -279,6 +279,7 @@ The profile is checked against itself and against the categorization and baselin
 
 **Checks** (amber) include:
 - an NSS without the CNSSI 1253 baseline, or the reverse;
+- a classified system (Rev. 5) with controls of the CNSSI 1253 Classified System Overlay not selected;
 - High confidentiality at IL2 or IL4;
 - a cloud model with no impact level, or no cloud provider's customer responsibility matrix recorded on the Implement step;
 - a CSSP agreement expiring within 90 days or without dates;

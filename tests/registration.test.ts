@@ -118,3 +118,10 @@ test("a cloud-hosted system without the provider's customer responsibility matri
   assert.doesNotMatch(texts(checks(cloud, sys(), today)), /responsibility matrix/, "not counted: not asked");
   assert.doesNotMatch(texts(checks(r(), sys({ cloudProviders: 0 }), today)), /responsibility matrix/, "not cloud-hosted");
 });
+
+test("a classified system selects the CNSSI 1253 Classified System Overlay", () => {
+  const secret = r({ classification: "Secret", nss: true, networks: ["SIPRNet"] });
+  assert.match(texts(checks(secret, sys({ baseline: "cnssi-moderate", classifiedOverlayMissing: 12 }), today)), /amber: A Secret system, but 12 controls of the CNSSI 1253 Classified System Overlay are not selected/);
+  assert.doesNotMatch(texts(checks(secret, sys({ baseline: "cnssi-moderate", classifiedOverlayMissing: 0 }), today)), /Classified System Overlay/);
+  assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ classifiedOverlayMissing: 12 }), today)), /Classified System Overlay/, "only classified systems");
+});

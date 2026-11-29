@@ -1,8 +1,9 @@
 import "server-only";
-import { get, run } from "./db";
+import { all, get, run } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { getSystem, overallImpact } from "./systems";
 import { EMPTY, checks, csspStatus, connectionStatus, inputProblem, type Registration } from "./registration-core";
+import { overlayControls } from "./zt";
 export * from "./registration-core";
 
 type Row = Omit<Registration, "networks" | "nss" | "fisma_reportable" | "hva"> & { networks: string; nss: number; fisma_reportable: number; hva: number; updated_at: string | null };
@@ -33,6 +34,11 @@ export function registrationPicture(systemId: number) {
     checks: s.disposed_at ? [] : checks(reg, { impact: overallImpact(s), conf: s.conf, avail: s.avail, baseline: s.baseline, registered: !!s.registered_at,
       ato_expires: ["ATO", "ATO with Conditions", "IATT"].includes(s.ato_status) ? s.ato_expiration : null,
       publicFacing: get<{ n: number }>("SELECT COUNT(*) AS n FROM components WHERE system_id = ? AND public_facing = 1", systemId)?.n ?? 0,
+      classifiedOverlayMissing: (() => {
+        if (s.control_rev !== "rev5" || !get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND included = 1 LIMIT 1", systemId)) return 0;
+        const selected = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((r) => r.control_id));
+        return overlayControls("classified").filter((id) => !selected.has(id)).length;
+      })(),
       cloudProviders: get<{ n: number }>("SELECT COUNT(*) AS n FROM external_providers WHERE system_id = ?", systemId)?.n ?? 0,
       cuiCrypto: get<{ n: number }>("SELECT COUNT(*) AS n FROM crypto_items WHERE system_id = ? AND protects_cui = 1 AND status <> 'Retired'", systemId)?.n ?? 0,
       cui: !!get("SELECT 1 AS x FROM system_frameworks WHERE system_id = ? AND target IN ('cmmc-l2-self','cmmc-l2-c3pao','cmmc-l3','nist-171r2','nist-171r3')", systemId) }, today()),
