@@ -519,6 +519,13 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
+**Toward continuous authorization (cATO):** **ConMon → Toward continuous ATO (cATO)** groups 18 indicators under the three competencies the DoD CIO memorandum on continuous authorization to operate (February 2022) names. Each links to where it is fixed.
+- **Continuous monitoring and risk management:** a current ATO to build on (ATO with conditions is a check), a written monitoring strategy, monthly reports submitted and acknowledged, control assessments and recurring reviews on schedule, scans current and credentialed, POA&M items on time, and risk acceptances and reviews current.
+- **Active cyber defense:** CSSP alignment (DoD systems only), incident reports on time, KEV findings fixed by CISA's due dates, scan findings within their windows, endpoint agents on every host, and every host the tools see in the inventory. The tool measures show "N/A" where no security tool data exists.
+- **Secure software supply chain:** SBOMs on file and less than 180 days old, severe component vulnerabilities tracked, no prohibited sources, and changes analyzed and approved.
+
+The indicators show where this system's records stand. They are not the AO's determination or DoD's evaluation of a cATO request, and the DevSecOps pipeline itself is outside what the tool records.
+
 ## Contingency planning (CP-2, CP-4, CP-6 through CP-9)
 
 Each system has a **Contingency** tab.

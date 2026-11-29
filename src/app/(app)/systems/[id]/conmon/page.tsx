@@ -39,6 +39,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
       <div className="actions noprint" style={{ marginBottom: 12 }}>
         <form method="get" className="actions"><KeyedSelect name="month" aria-label="Month" defaultValue={month}>{choices.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</KeyedSelect><button className="sm">Show</button></form>
         <PrintButton />
+        <Link className="btn sm" href={`/systems/${sys.id}/conmon/cato`}>Toward continuous ATO (cATO)</Link>
       </div>
       <div className="card">
         {banner && <div className="small" style={{ textAlign: "center", fontWeight: 700 }}>{banner}</div>}
