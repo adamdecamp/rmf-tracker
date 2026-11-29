@@ -103,7 +103,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         </div>
         <label className="f">Notes (why, or what evidence shows)<textarea name="note" maxLength={4000} defaultValue={res?.note ?? ""} readOnly={!edit} style={{ minHeight: 70 }} /></label>
         <fieldset style={{ border: 0, padding: 0, margin: "6px 0" }}>
-          <legend className="small"><b>Evidence artifacts</b> <span className="mut">(listed with their SHA-256 in the artifact hash export)</span></legend>
+          <legend className="small"><b>Evidence artifacts</b> <span className="mut">(listed with their SHA-256 in the artifact hash export{v.t.level ? "; kept, and not deletable, for six years from the CMMC Status Date" : ""})</span></legend>
           {arts.length ? (
             <div style={{ maxHeight: 220, overflow: "auto", border: "1px solid var(--line)", borderRadius: 6, padding: "4px 8px" }}>
               {arts.map((x) => (

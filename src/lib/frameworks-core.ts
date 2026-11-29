@@ -273,6 +273,34 @@ export function poamFields(t: Target, r: Req, e: Entry & { note?: string }, a: {
   };
 }
 
+/* ---------------- evidence retention ---------------- */
+
+/** How long assessment evidence is kept: six years from the CMMC Status Date (32 CFR 170.15(c)(2), 170.16(c)(4), 170.17(c)(4), 170.18(c)(4)). */
+export const RETAIN_YEARS = 6;
+export type Hold = { until: string | null; why: string };
+
+/**
+ * Which artifacts must not be deleted, from the assessments that cite them: evidence for an assessment still in progress
+ * (held with no end date until it is completed), or for a completed CMMC assessment (held for six years from its status
+ * date, or its assessment date when no status date is recorded). Where several assessments cite one artifact, the
+ * longest hold wins.
+ */
+export function holdsFrom(rows: { artifact_id: number; name: string; target: string; status: string; status_date: string | null; assessed_on: string | null }[], today: string): Map<number, Hold> {
+  const out = new Map<number, Hold>();
+  for (const r of rows) {
+    let h: Hold | null = null;
+    if (r.status !== "Completed") h = { until: null, why: `evidence in the assessment "${r.name}", still in progress` };
+    else if (target(r.target)?.level && (r.status_date ?? r.assessed_on)) {
+      const until = addYears((r.status_date ?? r.assessed_on)!, RETAIN_YEARS);
+      if (until >= today) h = { until, why: `evidence for the ${target(r.target)!.label} assessment "${r.name}" (${r.status_date ? "status date" : "assessed"} ${r.status_date ?? r.assessed_on})` };
+    }
+    if (!h) continue;
+    const prior = out.get(r.artifact_id);
+    if (!prior || (prior.until !== null && (h.until === null || h.until > prior.until))) out.set(r.artifact_id, h);
+  }
+  return out;
+}
+
 /* ---------------- frameworks a system must meet ---------------- */
 
 /**

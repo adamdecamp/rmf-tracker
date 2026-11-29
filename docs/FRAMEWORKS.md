@@ -144,6 +144,14 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Artifact hash list CSV:** the evidence artifacts with their SHA-256 hashes and the algorithm, as 170.17(a)(1)(i)(J) asks.
 - **Reopening and deleting:** an ISSM or system owner can reopen a completed assessment to correct it, with a reason, unless it has been closed out. An assessment still in progress can be deleted. A completed one is kept as a record, because assessment artifacts are retained for six years.
 
+## Evidence retention
+
+Assessment artifacts are kept for six years from the CMMC Status Date (32 CFR 170.15(c)(2), 170.16(c)(4), 170.17(c)(4), 170.18(c)(4)). An artifact cited as evidence is held from deletion in these cases:
+- **CMMC assessment:** until six years after the status date, or after the assessment date if no status date is recorded.
+- **Assessment still in progress:** until the assessment is completed.
+
+The artifacts list shows the hold, and the server refuses the delete, citing the rule. A new version can still be uploaded; the held one is kept in its history.
+
 ## Reminders
 
 The digests have a **CMMC** section with these items:

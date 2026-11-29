@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Bundle } from "../src/lib/frameworks-build-core.ts";
 import { cmmcIds, parsePoamExclusions, parseL3, parseL1Map, parseFar, ecfrSections, oscalControlId, titleCase } from "../src/lib/frameworks-build-core.ts";
 import {
-  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, type Entry, type Result, type Done,
+  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, holdsFrom, RETAIN_YEARS, type Entry, type Result, type Done,
 } from "../src/lib/frameworks-core.ts";
 
 const B: Bundle = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "data", "frameworks", "frameworks.json"), "utf8"));
@@ -214,6 +214,27 @@ test("required frameworks: a higher CMMC status satisfies a lower one; Level 3 a
     "Waiting | NIST SP 800-171 Rev 3 is required, but no completed assessment is recorded.",
     `Overdue | CMMC Level 3 (DIBCAC) is required, but it is not met. ${standing("cmmc-l3", [l3], day).detail}`,
   ]);
+});
+
+test("assessment evidence is held: while an assessment is in progress, and six years after a CMMC status date", () => {
+  const row = (artifact_id: number, target: string, status: string, status_date: string | null, assessed_on: string | null = status_date) => ({ artifact_id, name: `a${artifact_id}`, target, status, status_date, assessed_on });
+  const h = holdsFrom([
+    row(1, "cmmc-l2-self", "Completed", "2026-11-29"),
+    row(2, "cmmc-l2-self", "In progress", null),
+    row(3, "nist-171r2", "Completed", null, "2026-01-10"),
+    row(4, "cmmc-l1", "Completed", "2019-05-01"),
+    row(5, "cmmc-l1", "Completed", null, "2026-03-01"),
+    row(6, "cmmc-l2-c3pao", "Completed", "2024-02-29"), row(6, "cmmc-l3", "Completed", "2026-06-01"),
+    row(7, "cmmc-l2-self", "Completed", "2026-01-01"), row(7, "nist-171r3", "In progress", null),
+  ], "2026-11-28");
+  assert.deepEqual(h.get(1), { until: "2032-11-29", why: 'evidence for the CMMC Level 2 (Self) assessment "a1" (status date 2026-11-29)' });
+  assert.deepEqual(h.get(2), { until: null, why: 'evidence in the assessment "a2", still in progress' });
+  assert.equal(h.has(3), false, "the six-year rule is CMMC's; a plain 800-171 assessment holds nothing once completed");
+  assert.equal(h.has(4), false, "a hold ends six years after the status date");
+  assert.equal(h.get(5)?.until, "2032-03-01", "without a status date, the assessment date counts");
+  assert.equal(h.get(6)?.until, "2032-06-01", "the longest hold wins");
+  assert.equal(h.get(7)?.until, null, "evidence in an assessment in progress is held with no end date");
+  assert.equal(RETAIN_YEARS, 6);
 });
 
 test("source parsers", () => {

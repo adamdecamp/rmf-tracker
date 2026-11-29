@@ -44,7 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -820,6 +820,8 @@ export async function deleteArtifact(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete artifacts");
     const a = get<{ stored_name: string; filename: string; sha256: string }>("SELECT * FROM artifacts WHERE id = ? AND system_id = ?", n(fd, "artifact_id"), id);
     if (!a) throw new Error("Artifact not found.");
+    const held = fwDeletionBlocked(id, n(fd, "artifact_id"));
+    if (held) throw new Error(held);
     // Keep the version chain whole: a deleted current version restores the one it replaced; a deleted older one is skipped over.
     const v = get<{ supersedes_id: number | null; superseded_at: string | null }>("SELECT supersedes_id, superseded_at FROM artifacts WHERE id = ?", n(fd, "artifact_id"))!;
     tx(() => {

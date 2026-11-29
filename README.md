@@ -30,6 +30,7 @@ A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. I
 - **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).
 - **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
 - **Exports:** results, objective results, and the SHA-256 artifact hash list that SPRS and the CMMC instance of eMASS ask for.
+- **Evidence retention:** artifacts cited by a CMMC assessment are held from deletion for six years from its CMMC Status Date.
 
 The requirements, objectives and CMMC rules come from the official NIST and eCFR sources, bundled for offline use. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md).
 

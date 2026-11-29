@@ -3,6 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { bareId } from "@/lib/rev";
 import { artifactsFor, artifactById, versions, summary, stateOf, CATEGORIES, DEFAULT_REVIEW_MONTHS, type State } from "@/lib/artifacts";
 import { uploadArtifact, deleteArtifact, artifactAction } from "@/app/actions";
+import { artifactHolds } from "@/lib/frameworks";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
 export const metadata = { title: "Artifacts" };
@@ -18,6 +19,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
   const today = new Date().toISOString().slice(0, 10);
   const filter = FILTERS.some(([k]) => k === sp.state) ? sp.state : "";
   const all = artifactsFor(sys.id, true);
+  const holds = artifactHolds(sys.id, today);
   const sum = summary(all, today);
   const rows = (filter === "history" ? all : all.filter((a) => !a.superseded_at)).filter((a) => {
     const st = stateOf(a, today);
@@ -110,14 +112,14 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
             <tr key={a.id} className={a.superseded_at ? "dim" : undefined}>
               <td><a href={`/api/artifacts/${a.id}`}>{a.title}</a><div className="small mut">{a.filename}{a.supersedes_id && !a.superseded_at && " · new version"}</div></td>
               <td className="small">{a.category}</td>
-              <td className="small">{a.control_id && <Link href={`/systems/${sys.id}/controls/${a.control_id}`} className="mono">{bareId(a.control_id).toUpperCase()}</Link>} {a.poam_id && <Link href={`/systems/${sys.id}/poam/${a.poam_id}`}>POA&amp;M #{a.poam_id}</Link>} {a.assessment_id && <Link href={`/systems/${sys.id}/assess/${a.assessment_id}`}>Assessment #{a.assessment_id}</Link>}</td>
+              <td className="small">{a.control_id && <Link href={`/systems/${sys.id}/controls/${a.control_id}`} className="mono">{bareId(a.control_id).toUpperCase()}</Link>} {a.poam_id && <Link href={`/systems/${sys.id}/poam/${a.poam_id}`}>POA&amp;M #{a.poam_id}</Link>} {a.assessment_id && <Link href={`/systems/${sys.id}/assess/${a.assessment_id}`}>Assessment #{a.assessment_id}</Link>}{holds.has(a.id) && <div title={holds.get(a.id)!.why}><Chip v={holds.get(a.id)!.until ? `Kept until ${holds.get(a.id)!.until}` : "In use as evidence"} tone="info" /></div>}</td>
               <td className="small num">{(a.size / 1024).toFixed(0)} KB</td>
               <td className="small">{fmtDate(a.uploaded_at)}<div className="mut">{a.who}</div></td>
               <td className="small nowrap"><Chip v={st === "No review date" ? "—" : st} tone={TONE[st]} />{a.expires_at && !a.superseded_at && <div className="mut">{a.expires_at}</div>}</td>
               <td className="mono small" title={a.sha256}>{a.sha256.slice(0, 12)}…</td>
               <td className="nowrap">
                 <Link className="btn sm" href={`${back}?a=${a.id}#manage`} aria-label={`Manage ${a.title}`}>Manage</Link>
-                {can(["ISSM", "ISSO", "SO"]) && <form action={deleteArtifact} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="artifact_id" value={a.id} /> <button className="sm danger" aria-label={`Delete ${a.title}`}>Delete</button></form>}
+                {can(["ISSM", "ISSO", "SO"]) && !holds.has(a.id) && <form action={deleteArtifact} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="artifact_id" value={a.id} /> <button className="sm danger" aria-label={`Delete ${a.title}`}>Delete</button></form>}
               </td>
             </tr>
           ); })}</tbody>

@@ -9,8 +9,8 @@ import type { Bundle } from "./frameworks-build-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
 import { summaryLine } from "./cmmc-scope-core";
 import {
-  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, isResult, addDays, standing, TARGETS,
-  type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done,
+  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, isResult, addDays, standing, holdsFrom, RETAIN_YEARS, TARGETS,
+  type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
 } from "./frameworks-core";
 
 /* ---------------- the bundled catalog ---------------- */
@@ -282,6 +282,30 @@ export function raiseFwPoams(u: User, a: FwAssessment) {
   });
   audit(u, "Raised POA&M items for NOT MET requirements", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { created: made } });
   return made;
+}
+
+/* ---------------- evidence retention ---------------- */
+
+
+/**
+ * Artifacts on a system that must not be deleted: evidence cited by an assessment still in progress (until it is
+ * completed), or by a completed CMMC assessment (for six years from its status date, or its assessment date when no
+ * status date is recorded yet). The latest hold wins.
+ */
+export function artifactHolds(systemId: number, today = new Date().toISOString().slice(0, 10)): Map<number, Hold> {
+  const rows = all<{ artifact_id: number; name: string; target: string; status: string; status_date: string | null; assessed_on: string | null }>(
+    `SELECT j.value AS artifact_id, a.name, a.target, a.status, a.status_date, a.assessed_on FROM fw_results r JOIN fw_assessments a ON a.id = r.assessment_id, json_each(r.artifact_ids) j
+     WHERE a.system_id = ?`, systemId);
+  return holdsFrom(rows, today);
+}
+
+/** Why an artifact can't be deleted yet, or null. */
+export function deletionBlocked(systemId: number, artifactId: number): string | null {
+  const h = artifactHolds(systemId).get(artifactId);
+  if (!h) return null;
+  return h.until
+    ? `This artifact is ${h.why}. Assessment artifacts are kept for ${RETAIN_YEARS} years from the CMMC Status Date, so it can't be deleted before ${h.until} (32 CFR 170.15(c)(2), 170.16(c)(4), 170.17(c)(4), 170.18(c)(4)). Upload a new version instead.`
+    : `This artifact is ${h.why}. Remove it from the requirement first, or upload a new version instead.`;
 }
 
 /* ---------------- exports ---------------- */
