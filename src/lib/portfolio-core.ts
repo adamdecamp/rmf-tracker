@@ -13,6 +13,8 @@ export type PortfolioRow = {
   // Registration profile (optional so older callers still type-check)
   classification?: string; nss?: boolean; hva?: boolean; missionCriticality?: string; fisma?: boolean; cloudLevel?: string;
   operatedBy?: string; cssp?: string; csspExpires?: string | null; disn?: string; disnExpires?: string | null; ditprId?: string; inventoryId?: string; regChecks?: Flag[];
+  /** Places the system's records disagree with each other (roles, inheritance, privacy, PPSM, POA&M), each a "watch" item. */
+  recordChecks?: string[];
   forecastDecision?: string | null; milestonesLate?: number; scheduleFlags?: Flag[];
   kevOpen?: number; kevOverdue?: number;
   /** Frameworks the system must meet besides its RMF baseline, and where each stands. */
@@ -65,6 +67,7 @@ export function flags(r: PortfolioRow): Flag[] {
   for (const f of r.frameworks ?? []) if (f.tone !== "ok") (f.tone === "bad" ? red : amber)(`${f.label} is required: ${f.state.toLowerCase()}`);
   for (const f of r.scheduleFlags ?? []) out.push({ level: f.level, text: `Schedule: ${f.text}` });
   for (const f of r.regChecks ?? []) out.push({ level: f.level, text: `Registration: ${f.text}` });
+  for (const t of r.recordChecks ?? []) amber(`Records: ${t}`);
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
 }
 

@@ -54,3 +54,8 @@ test("IA product flags (SA-4(7))", () => {
   assert.deepEqual(flags(row({ ia: { notMet: 2, required: true } })).map((f) => f.level), ["red"]);
   assert.deepEqual(flags(row({ ia: { notMet: 2, required: false } })).map((f) => `${f.level} | ${f.text}`), ["amber | 2 IA product(s) not meeting SA-4(7) NIAP evaluation"]);
 });
+
+test("record cross-checks show as watch items", () => {
+  const f = flags(row({ recordChecks: ["Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."] }));
+  assert.deepEqual(f.map((x) => [x.level, x.text]), [["amber", "Records: Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."]]);
+});

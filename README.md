@@ -432,6 +432,8 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 - **Table:** one row per system with the same measures.
 - **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
 
+**Record cross-checks:** "Needs attention" also lists, as watch items marked "Records", the places a system's records disagree with each other: an assessor who also owns, manages or operates the system, inherited controls on a provider that is no longer authorized, privacy records that contradict the PTA, PPSM entries that disagree with the registration profile, and open POA&M items for controls no longer selected.
+
 ## Change control (CM-3, CM-4)
 
 Changes are requested and worked on the **Monitor** step. Each moves through set stages.
