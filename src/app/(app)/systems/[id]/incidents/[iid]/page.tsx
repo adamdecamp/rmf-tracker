@@ -4,6 +4,7 @@ import { loadSystem } from "@/lib/page";
 import { incident, incidentEvents, statusOf, catName, reportTone, timeLeft, closeProblem, STAGES, INCIDENT_ROLES } from "@/lib/incidents";
 import { incidentAction } from "@/app/actions";
 import { IncidentForm } from "@/components/IncidentForm";
+import { incidentAlerts } from "@/lib/integ-incident";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ iid: string }> }) { return { title: `Incident #${Number((await params).iid)}` }; }
@@ -54,8 +55,8 @@ export default async function IncidentPage({ params, searchParams }: { params: P
             {edit && (
               <Act>
                 <Hidden name="op" value="stage" />
-                <select name="stage" defaultValue={STAGES[Math.min(STAGES.indexOf(i.stage as never) + 1, STAGES.length - 1)]}>{STAGES.filter((st) => st !== i.stage).map((st) => <option key={st} value={st}>{st}{st === "Closed" ? " (ISSM)" : ""}</option>)}</select>
-                <input name="note" placeholder="Note (optional)" style={{ width: 160 }} />
+                <select name="stage" aria-label="Next stage" defaultValue={STAGES[Math.min(STAGES.indexOf(i.stage as never) + 1, STAGES.length - 1)]}>{STAGES.filter((st) => st !== i.stage).map((st) => <option key={st} value={st}>{st}{st === "Closed" ? " (ISSM)" : ""}</option>)}</select>
+                <input name="note" aria-label="Stage change note (optional)" placeholder="Note (optional)" style={{ width: 160 }} />
                 <button className="sm">{closed ? "Reopen" : "Set stage"}</button>
               </Act>
             )}
@@ -63,10 +64,19 @@ export default async function IncidentPage({ params, searchParams }: { params: P
             {edit && !i.poam_id && (i.lessons || i.root_cause) && <Act><Hidden name="op" value="poam" /><button className="sm">Create a POA&amp;M item from the lessons learned</button></Act>}
             {i.poam_id && <p className="small">Tracked by <Link href={`/systems/${sys.id}/poam/${i.poam_id}`}>POA&amp;M item #{i.poam_id}</Link>.</p>}
           </div>
+          {(() => {
+            const alerts = incidentAlerts(i.id);
+            return alerts.length > 0 && (
+              <div className="card">
+                <h2>Security tool alerts ({alerts.length})</h2>
+                {alerts.map((a) => <div key={a.id} className="small" style={{ marginBottom: 4 }}><Link href={`/integrations/findings/${a.id}`}>#{a.id} {a.title}</Link> <span className="mut">· {a.severity ?? "unknown"} · {a.asset ?? "no asset"} · {a.sources ?? "—"} · {a.status}</span></div>)}
+              </div>
+            );
+          })()}
           <div className="card">
             <h2>Timeline</h2>
             {events.map((e) => <div key={e.id} className="small" style={{ marginBottom: 6 }}><span className="mut">{e.at.slice(0, 16)} · {e.username ?? "—"} · {e.kind}</span><div style={{ whiteSpace: "pre-wrap" }}>{e.text}</div></div>)}
-            {edit && <Act><Hidden name="op" value="note" /><input name="note" placeholder="Add a note to the timeline" style={{ flex: 1 }} /><button className="sm">Add</button></Act>}
+            {edit && <Act><Hidden name="op" value="note" /><input name="note" aria-label="Timeline note" placeholder="Add a note to the timeline" style={{ flex: 1 }} /><button className="sm">Add</button></Act>}
           </div>
         </div>
       </div>

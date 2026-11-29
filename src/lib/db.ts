@@ -1096,6 +1096,9 @@ function migrate(db: DatabaseSync) {
   // v45: which connectors reported each integration asset (for inventory reconciliation)
   add("integ_assets", { seen_by: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("45", 45);
+  // v46: security tool alerts linked to incident records
+  add("integ_findings", { incident_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("46", 46);
 }
 
 export function db(): DatabaseSync {

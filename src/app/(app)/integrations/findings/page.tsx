@@ -6,6 +6,9 @@ import { Back, Chip, Hidden, Kpi } from "@/components/ui";
 import { integPoamAction } from "@/app/actions";
 import { raisable } from "@/lib/integ-poam";
 import { EDITOR_ROLES } from "@/lib/rmf";
+import { INCIDENT_ROLES } from "@/lib/incidents";
+import { openIncidents } from "@/lib/integ-incident";
+import { EscalateForm } from "@/components/IntegEscalate";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration findings" };
@@ -45,7 +48,17 @@ export default async function Findings({ searchParams }: { searchParams: Promise
         <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
-      {f.system && (u.is_admin || hasRole(u, f.system, [...EDITOR_ROLES, "SCA"])) && (() => {
+      {(() => {
+        // Alerts and incidents on one system: pick rows with the checkboxes, then escalate them together.
+        if (!f.system || (f.type !== "alert" && f.type !== "incident") || !(u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES]))) return null;
+        return (
+          <section className="card" aria-labelledby="h-esc">
+            <h2 id="h-esc">Escalate selected {f.type}s to an incident (IR-4, IR-6)</h2>
+            <EscalateForm systemId={f.system} back={`/integrations/findings?type=${f.type}&system=${f.system}`} formId="esc" open={openIncidents(f.system)} />
+          </section>
+        );
+      })()}
+      {f.system && f.type !== "alert" && f.type !== "incident" && (u.is_admin || hasRole(u, f.system, [...EDITOR_ROLES, "SCA"])) && (() => {
         const ready = raisable(f.system, {});
         const back = `/integrations/findings?system=${f.system}`;
         return (
@@ -65,14 +78,15 @@ export default async function Findings({ searchParams }: { searchParams: Promise
       })()}
       <div className="card tight">
         <table>
-          <thead><tr><th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
+          <thead><tr>{f.system && (f.type === "alert" || f.type === "incident") && (u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES])) && <th><span className="sr-only">Select</span></th>}<th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
+              {f.system && (f.type === "alert" || f.type === "incident") && (u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES])) && <td><input type="checkbox" form="esc" name="finding_id" value={r.id} aria-label={`Select ${r.title}`} disabled={!!r.incident_id || r.status === "False positive"} /></td>}
               <td><Link href={`/integrations/findings/${r.id}`}>{r.title}</Link><div className="small mut">{r.type}{JSON.parse(r.cves).length ? ` · ${(JSON.parse(r.cves) as string[]).slice(0, 3).join(" ")}` : ""}{r.stig_rule ? ` · ${r.stig_rule}` : ""}{r.kev ? " · KEV" : ""}{r.review ? " · needs review" : ""}</div></td>
               <td className="small">{r.asset_id ? <Link href={`/integrations/assets/${r.asset_id}`}>{r.asset}</Link> : "—"}<div className="mut">{r.system ?? "No system"}</div></td>
               <td>{r.severity ? <Chip v={r.severity} tone={SEV_TONE[r.severity]} /> : <span className="small mut">unknown</span>}</td>
               <td className="num">{r.risk ?? "—"}</td>
-              <td><Chip v={r.status} tone={r.status === "Open" ? "warn" : r.status === "Closed - verified" ? "ok" : r.status === "Fixed - pending verification" ? "info" : ""} />{r.owner && <div className="small mut">{r.owner}</div>}{r.poam_id && r.system_id ? <div className="small"><Link href={`/systems/${r.system_id}/poam/${r.poam_id}`}>POA&amp;M #{r.poam_id}</Link> <span className="mut">{r.poam_status}</span></div> : null}</td>
+              <td><Chip v={r.status} tone={r.status === "Open" ? "warn" : r.status === "Closed - verified" ? "ok" : r.status === "Fixed - pending verification" ? "info" : ""} />{r.owner && <div className="small mut">{r.owner}</div>}{r.incident_id && r.system_id ? <div className="small"><Link href={`/systems/${r.system_id}/incidents/${r.incident_id}`}>Incident #{r.incident_id}</Link></div> : null}{r.poam_id && r.system_id ? <div className="small"><Link href={`/systems/${r.system_id}/poam/${r.poam_id}`}>POA&amp;M #{r.poam_id}</Link> <span className="mut">{r.poam_status}</span></div> : null}</td>
               <td className="small">{r.sources}<div className="mut">{r.obs} observation(s)</div></td>
               <td className="small nowrap" style={{ color: r.due_date && r.status === "Open" && r.due_date < new Date().toISOString().slice(0, 10) ? "var(--bad)" : undefined }}>{r.due_date ?? "—"}</td>
               <td className="small nowrap">{(r.last_seen ?? r.first_seen).slice(0, 10)}</td>

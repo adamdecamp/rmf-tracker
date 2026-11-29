@@ -511,6 +511,7 @@ Each system has an **Incidents** tab.
   - Only the ISSM can close an incident, and only once the root cause and lessons learned are recorded and any required report is in.
   - A closed incident is read-only until reopened.
 - **POA&M link:** the lessons learned can become a POA&M item (source "Incident Response"), linked both ways.
+- **From security tool alerts:** alerts from connected tools (Defender, Suricata, analyst entries and others) can open an incident or join an open one, prefilled and linked both ways. The person escalating chooses the category, impact and PII flag. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - **Timeline and audit (IR-5):** every detection, update, stage change, report and note is kept on the incident's timeline and in the audit log.
 - **ConMon:** the monthly report counts incidents still being handled, incident reports overdue (flagged "act now"), and incidents detected and closed in the month.
 

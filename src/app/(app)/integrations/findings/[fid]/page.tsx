@@ -5,6 +5,11 @@ import { finding, observations } from "@/lib/integ";
 import { assignable } from "@/lib/assign";
 import { integFindingAction, integPoamAction } from "@/app/actions";
 import { poamBlocker } from "@/lib/integ-poam-core";
+import { escalateBlocker, INCIDENT_TYPES } from "@/lib/integ-incident-core";
+import { draftFor, openIncidents } from "@/lib/integ-incident";
+import { EscalateForm } from "@/components/IntegEscalate";
+import { hasRole } from "@/lib/auth";
+import { INCIDENT_ROLES } from "@/lib/incidents";
 import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
@@ -69,7 +74,21 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
             <p className="small mut" style={{ marginTop: 0 }}>Operational priority, separate from the sources&apos; severity and from compliance status.</p>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{why.map((w) => <li key={w}>{w}</li>)}</ul>
           </div>
-          <div className="card">
+          {(INCIDENT_TYPES as readonly string[]).includes(f.type) ? (() => {
+            const inc = f.incident_id ? get<{ id: number; title: string; stage: string; category: number; system_id: number }>("SELECT id, title, stage, category, system_id FROM incidents WHERE id = ?", f.incident_id) : undefined;
+            const block = escalateBlocker(f, f.system_id);
+            const may = !!f.system_id && (u.is_admin || hasRole(u, f.system_id, [...INCIDENT_ROLES]));
+            return (
+              <div className="card">
+                <h2>Incident</h2>
+                {inc ? <p className="small" style={{ marginTop: 0 }}><Link href={`/systems/${inc.system_id}/incidents/${inc.id}`}>Incident #{inc.id}: {inc.title}</Link> · CAT {inc.category} · <Chip v={inc.stage} tone={inc.stage === "Closed" ? "ok" : "warn"} /></p>
+                  : <p className="small mut" style={{ marginTop: 0 }}>Not escalated to an incident.</p>}
+                {block ? <p className="small mut">{block}</p>
+                  : (!inc || inc.stage === "Closed") && (may ? <EscalateForm systemId={f.system_id!} back={back} findingId={f.id} draft={draftFor(f.system_id!, [f.id])} open={openIncidents(f.system_id!)} />
+                    : <p className="small mut">A system role (SO, ISSM, ISSO, CCP, PO or SCA) is needed to record an incident.</p>)}
+              </div>
+            );
+          })() : <div className="card">
             <h2>POA&amp;M</h2>
             {(() => {
               const p = f.poam_id ? get<{ id: number; status: string; scheduled_completion: string | null; system_id: number }>("SELECT id, status, scheduled_completion, system_id FROM poam_items WHERE id = ?", f.poam_id) : undefined;
@@ -83,7 +102,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
                 {live && !block && <form action={integPoamAction}><Back to={back} /><Hidden name="op" value="raise" /><Hidden name="finding_id" value={f.id} /><button className="sm">Refresh the item from this finding</button></form>}
               </>;
             })()}
-          </div>
+          </div>}
           <div className="card">
             <h2>Remediation</h2>
             <F op="assign">

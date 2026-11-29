@@ -190,7 +190,7 @@ export function visibleSql(u: User, col = "system_id") {
 }
 
 export type FindingRow = { id: number; type: RecordType; title: string; asset_id: number | null; asset: string | null; system_id: number | null; system: string | null; severity: Severity | null; cves: string; kev: number; exploit: number | null;
-  status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string; poam_id: number | null; poam_status: string | null };
+  status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string; poam_id: number | null; poam_status: string | null; incident_id: number | null };
 
 export function findings(u: User, f: { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; limit?: number }) {
   const v = visibleSql(u, "f.system_id");

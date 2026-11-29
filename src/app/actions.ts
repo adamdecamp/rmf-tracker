@@ -37,6 +37,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
+import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
@@ -2445,6 +2446,8 @@ export async function acknowledgeConmonReport(fd: FormData) {
 /* ---------- Incidents (IR-4, IR-5, IR-6) ---------- */
 
 function incidentInput(fd: FormData): IncidentInput {
+  // A blank category would read as 0 (training and exercises), which has no reporting deadline: refuse it instead.
+  if (!s(fd, "category").trim()) throw new Error("Choose a category.");
   return {
     title: s(fd, "title").slice(0, 200), category: n(fd, "category"), impact: s(fd, "impact"), pii: fd.get("pii") === "on",
     detected_at: formTime(s(fd, "detected_at")), description: s(fd, "description").slice(0, 8000), affected: s(fd, "affected").slice(0, 4000), affected_controls: s(fd, "affected_controls").slice(0, 500),
@@ -3057,6 +3060,28 @@ export async function integPoamAction(fd: FormData) {
       return `${r.done.length} POA&M item(s) marked Completed${r.requested.length ? `; ${r.requested.length} sent to the ISSM or SCA for closure validation` : ""}${r.decide.length ? `; ${r.decide.length} need a decision because the finding is not verified closed: ${r.decide.slice(0, 5).join(", ")}` : ""}.`;
     }
     throw new Error("Unknown action.");
+  });
+}
+
+/** Escalate security tool alerts into an incident record: a new one (category chosen by the person) or an open one. */
+export async function integIncidentAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = n(fd, "system_id");
+    const fids = [...new Set(fd.getAll("finding_id").map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 200);
+    if (!sid) throw new Error("Choose a system.");
+    if (!fids.length) throw new Error("Select at least one alert.");
+    const skippedText = (sk: string[]) => (sk.length ? `; ${sk.length} not linked (${sk.slice(0, 3).join("; ")})` : "");
+    if (s(fd, "op") === "attach") {
+      const iid = n(fd, "incident_id");
+      if (!iid) throw new Error("Choose an open incident.");
+      const r = integEscalateAttach(u, sid, fids, iid);
+      return `${r.linked} alert(s) linked to incident #${iid}${skippedText(r.skipped)}.`;
+    }
+    // Blank fields are filled from the selected alerts; the category, impact and PII flag always come from the form.
+    const d = integDraftFor(sid, fids);
+    const x = { ...incidentInput(fd), ...(s(fd, "detected_at") ? {} : { detected_at: formTime(d.detected_at ?? "") }) };
+    const r = integEscalateNew(u, sid, fids, { ...x, title: x.title.trim() || d.title, description: x.description.trim() || d.description, affected: x.affected.trim() || d.affected });
+    return `/systems/${sid}/incidents/${r.id}?ok=${encodeURIComponent(`Incident recorded from ${r.linked} alert(s)${skippedText(r.skipped)}. Check the category: the reporting deadline follows it.`)}`;
   });
 }
 

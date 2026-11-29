@@ -168,7 +168,7 @@ Each finding becomes its own item, linked both ways:
 
 Rules:
 - Raising again refreshes a linked item that is still open rather than creating a second one. A refresh can only move the scheduled completion earlier, for example to a new KEV due date.
-- Alerts and incidents are handled under incident response, not the POA&M. False positives and verified-closed findings can't be raised.
+- Alerts and incidents go to incident records instead (next section). False positives and verified-closed findings can't be raised.
 - An active exception on a finding is written into the item as a requested risk acceptance. The item stays Open, because only the AO or AODR may accept risk on the POA&M.
 - **Complete items for verified findings** (ISSM, ISSO or SO) completes linked items whose finding a person verified closed, and adds the verification note as closure evidence. Where the separation-of-duties setting requires validation, it files a closure request for the ISSM or SCA instead. Items whose finding is only pending verification or is a false positive are listed for a decision; nothing else closes them.
 - The findings CSV includes each finding's POA&M item and its status.
@@ -180,6 +180,24 @@ Not built. The official Splunk REST documentation could not be read from this en
 - a sanitized sample export of notable events.
 
 Until then, Splunk findings can come in as analyst entries.
+
+## Incidents from alerts
+
+Alerts and incidents reported by security tools can be escalated into the system's incident records (IR-4, IR-5, IR-6):
+- one at a time, from the alert's page;
+- several together, by ticking them on **Findings** filtered to alerts on one system.
+
+Each escalation either records a new incident or adds the alerts to an open incident on the same system.
+
+- **Category, impact and PII are chosen by the person escalating.** The external reporting deadline follows the CJCSM 6510.01B category and the PII flag, so they are never inferred from a tool's severity. A blank category is refused rather than read as CAT 0. CAT 8 (Investigating) fits an event still under analysis.
+- **Prefilled fields** are taken from the alerts and can be edited before saving:
+  - the title;
+  - the affected hosts (with IPs) and accounts;
+  - a description listing each alert with its source, severity, asset and times;
+  - the detection time.
+- **The detection time** is the earliest alert, so the reporting clock starts when the tools first saw it. Adjust it if your CSSP counts from confirmation instead.
+- **Adding alerts to an existing incident** appends any new hosts and accounts to its affected list.
+- **Links run both ways.** Each escalation is noted in the incident's timeline, and the alert's page shows the incident and its stage. An alert already on an open incident can't be added to a second one.
 
 ## Inventory reconciliation
 
