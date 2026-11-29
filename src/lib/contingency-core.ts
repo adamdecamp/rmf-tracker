@@ -72,3 +72,15 @@ export function hours(v: string): number | null {
   if (!Number.isFinite(n) || n < 0 || n > 8760) throw new Error(`"${v}" is not a number of hours between 0 and 8760.`);
   return Math.round(n * 100) / 100;
 }
+
+/** An objective in hours for print: whole days from 48 hours up, hours below. */
+export const hoursText = (h: number | null) => (h == null ? "—" : h >= 48 && h % 24 === 0 ? `${h / 24} days` : `${h} h`);
+
+/** How many measured functions in a test's stored outcomes recovered within their objectives, or "" if none was measured. */
+export function recoveredText(outcomesJson: string): string {
+  let list: Outcome[];
+  try { list = JSON.parse(outcomesJson || "[]"); } catch { return ""; }
+  const m = Array.isArray(list) ? list.filter((x) => x && x.met != null) : [];
+  if (!m.length) return "";
+  return `${m.filter((x) => x.met).length} of ${m.length} function${m.length === 1 ? "" : "s"} recovered within objectives`;
+}

@@ -16,7 +16,7 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning |
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAP, SAR, RAR and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAP, SAR, RAR, contingency plan summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
@@ -525,6 +525,7 @@ Each system has a **Contingency** tab.
   - Each missed objective can open a POA&M item (source "Contingency Plan Test", control CP-4).
   - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
 - **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
+- **Contingency plan summary (CP-2):** **Reports & export → Contingency Plan Summary** prints the tab in the order of an SP 800-34 Rev. 1 plan. It has the plan information, the system with its mission criticality and high value asset status, the business impact analysis, the recovery strategy (alternate storage and processing sites, telecommunications and backups), each function's recovery procedure, the system roles, each test with how many functions recovered within their objectives, the open gaps and a signature block. It summarizes the record; the approved plan document stays the authority. It is part of the authorization package ZIP.
 
 ## Risk register (RA-3, PM-9, PM-28)
 
@@ -767,7 +768,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
-- **Documents:** the SSP, the SAP and SAR (latest assessment or a chosen one), the risk assessment report, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Documents:** the SSP, the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
 - **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
 - **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.

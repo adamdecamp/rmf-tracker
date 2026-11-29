@@ -42,6 +42,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     ["documents/sap.html", `/systems/${s.id}/reports/sap${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Plan (assessment #${aid})` : "Security Assessment Plan (latest assessment)"],
     ["documents/sar.html", `/systems/${s.id}/reports/sar${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Report (assessment #${aid})` : "Security Assessment Report (latest assessment)"],
     ["documents/rar.html", `/systems/${s.id}/reports/rar`, "Risk Assessment Report"],
+    ["documents/contingency-plan-summary.html", `/systems/${s.id}/reports/cp`, "Information System Contingency Plan Summary"],
     ["documents/poam.html", `/systems/${s.id}/reports/poam`, "Plan of Action and Milestones"],
     ["documents/pta-pia.html", `/systems/${s.id}/reports/pia`, "Privacy Threshold Analysis / Privacy Impact Assessment"],
   ];
