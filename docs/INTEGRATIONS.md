@@ -348,7 +348,11 @@ The screen stops a spill at this instance. It can't undo what happened before th
   - assessments and their results, the risk register, interconnections and inventory components;
   - evidence requests, change requests, authorization decisions and approval comments;
   - privacy threshold and impact assessments, contingency plans, functions and tests, PPSM entries, suppliers, access requests, ConMon report text and recurring reviews;
-  - the policy and procedure library (titles and notes, not uploaded files);
+  - the policy and procedure library (titles and notes, not uploaded files) and policy review notes;
+  - the organization's risk management and ConMon strategy text, and the rules of behavior;
+  - information type justifications, RMF task notes, schedule milestones, POA&M closure requests, review results and account review notes;
+  - SBOM documents, packages and vulnerabilities;
+  - eMASS continuous monitoring fields, raw copies of imported eMASS files, and RAPTOR snapshots;
   - POA&M items and milestones;
   - incidents and their timelines;
   - SP 800-171 and CMMC assessments, result notes, affirmations, CMMC scoping notes, system security plan entries, Rev 3 parameter values and published plans;
@@ -370,10 +374,11 @@ The screen stops a spill at this instance. It can't undo what happened before th
 - **Report-only places**, which are never rewritten:
   - scanned hosts and STIG checklist identities, which tie imports together. Remove the import instead;
   - artifact files, because only their titles and names are searched;
-  - the tamper-evident audit log (AU-9).
+  - the tamper-evident audit log (AU-9);
+  - SBOM packages and RAPTOR snapshots, which are kept as imported. Delete the import or replace it with a corrected one.
 - **Outside its reach:** backups made before the cleanup (the page counts them), copies sent elsewhere such as eMASS or email, and storage-level remnants. Handle those through your spillage procedure.
 
-Searches and redactions are audited with counts and places only.
+Searches and redactions are audited with counts and places only. A test checks that every table is either searched or exempt for a stated reason (reference catalogs, credentials and sessions, links, and computed counts), so new records can't be left out.
 
 ## Retention and handling
 

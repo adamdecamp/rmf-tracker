@@ -42,3 +42,29 @@ test("redaction overwrites only text that is there, keeps identifiers unique, an
   assert.equal((db.prepare("SELECT value FROM integ_asset_ids").get() as { value: string }).value, `removed-${rid}`);
   assert.equal(redactStatement(PLACES.find((x) => x.key === "audit_log")!, 1), null);
 });
+
+test("every table is searched for spillage, or exempt for a stated reason", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const schema = fs.readFileSync(path.join(import.meta.dirname, "..", "src", "lib", "db.ts"), "utf8");
+  const tables = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((m) => m[1]);
+  const EXEMPT: Record<string, string> = {
+    users: "account identities; correct names and addresses on the Users page",
+    sessions: "sign-in sessions; they expire and can be ended",
+    oidc_states: "single sign-on state that lasts minutes",
+    api_tokens: "token names and fingerprints; revoke and recreate",
+    catalog_meta: "reference data from the official catalog", control_families: "reference data from the official catalog", controls: "reference data from the official catalog",
+    info_types: "reference data (SP 800-60)", kev_catalog: "reference data from CISA", iavm_notices: "reference data from DISA",
+    org_units: "unit names only; rename on the Organization page",
+    org_roles: "role assignments, no text", system_roles: "role assignments, no text", comment_mentions: "links between comments and people",
+    contract_systems: "links between contracts and systems", workflows: "approval states, no text (comments are in workflow_events)",
+    registrations: "identifiers and choices; edit the registration profile", schedules: "dates only",
+    external_providers: "provider names and the CRM file name; edit them on the Controls page",
+    metrics_snapshots: "computed counts", conmon_snapshots: "computed counts",
+    emass_ap_map: "eMASS bookkeeping", emass_test_sent: "eMASS bookkeeping", emass_control_sent: "eMASS bookkeeping", emass_push_log: "eMASS bookkeeping",
+    package_log: "hashes of generated packages", reminder_log: "email delivery log",
+    audit_archives: "tamper-evident archives of the audit log, which is report-only",
+  };
+  const covered = new Set(PLACES.map((p) => p.table));
+  assert.deepEqual(tables.filter((t) => !covered.has(t) && !(t in EXEMPT)), [], "add a place in spill-core.ts or an exemption with its reason");
+  assert.deepEqual(Object.keys(EXEMPT).filter((t) => covered.has(t) || !tables.includes(t)), [], "exemptions name only uncovered, existing tables");
+});
