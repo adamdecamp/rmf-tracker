@@ -67,7 +67,9 @@ export function unregisteredPorts(text: string, registry: { port_low: number; po
  * Agreement status of one interconnection on a given day. With the system's PPSM registry (when it keeps one), the ports
  * the connection names are also checked against it.
  */
-export function checkInterconnection(c: Interconnection, today: string, registry: { port_low: number; port_high: number; protocol: string; status: string }[] = []): IcCheck {
+const CLASS_RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
+
+export function checkInterconnection(c: Interconnection, today: string, registry: { port_low: number; port_high: number; protocol: string; status: string }[] = [], systemClassification = ""): IcCheck {
   if (c.status === "Disconnected") return { state: "Disconnected", issues: [], partnerIssue: null, due: null };
   const issues: string[] = [];
   let state: IcState = "Current";
@@ -92,6 +94,9 @@ export function checkInterconnection(c: Interconnection, today: string, registry
     if (!c.cds_baseline) issues.push("Record whether the cross-domain solution is on the NCDSMO Baseline List (DoDI 8540.01).");
     else if (c.cds_baseline === "Not on the list") issues.push("The cross-domain solution is not on the NCDSMO Baseline List: it needs an approved exception, or a solution from the list (DoDI 8540.01).");
   }
+  // A connection cannot carry data above the classification the system itself is registered to process (P-18).
+  if (systemClassification in CLASS_RANK && (CLASS_RANK[c.classification] ?? 0) > CLASS_RANK[systemClassification])
+    issues.push(`Carries ${c.classification} data, but the system is registered to process at most ${systemClassification}.`);
   if (registry.some((e) => e.status !== "Removed")) {
     const gaps = unregisteredPorts(c.ports, registry);
     if (gaps.length) issues.push(`${gaps.length === 1 ? "Port" : "Ports"} ${gaps.map(portRefText).join(", ")} ${gaps.length === 1 ? "crosses" : "cross"} this connection but ${gaps.length === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`);

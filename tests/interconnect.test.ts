@@ -90,3 +90,9 @@ test("ports crossing a connection must be in the PPSM registry (DoDI 8551.01)", 
   assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636" }), today, []).issues, [], "a system that keeps no PPSM registry is not asked");
   assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636", status: "Disconnected" }), today, reg).issues, []);
 });
+
+test("a connection cannot carry data above the system's registered classification", () => {
+  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, [], "CUI").issues, ["Carries Secret data, but the system is registered to process at most CUI."]);
+  assert.deepEqual(checkInterconnection(ic({ classification: "CUI", ports: "" }), today, [], "Secret").issues, []);
+  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, [], "").issues, [], "no classification registered: not asked");
+});

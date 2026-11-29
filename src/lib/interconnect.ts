@@ -3,6 +3,7 @@ import { all } from "./db";
 import { getSystem, overallImpact } from "./systems";
 import { checkInterconnection, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
 import { ppsEntries } from "./ppsm";
+import { registration } from "./registration";
 export * from "./interconnect-core";
 
 /** A tracker system's authorization decision in the register's terms. */
@@ -29,7 +30,8 @@ export function interconnectPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
   const list = interconnections(systemId);
   const registry = ppsEntries(systemId, false);
-  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today, registry)]));
+  const cls = registration(systemId).classification;
+  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today, registry, cls)]));
   const live = list.filter((c) => c.status !== "Disconnected");
   const count = (s: string) => live.filter((c) => check.get(c.id)!.state === s).length;
   return {
