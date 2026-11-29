@@ -28,3 +28,21 @@ test("concerns for the AO", () => {
   assert.equal(c[1].text, "3 vulnerabilities past remediation date");
   assert.match(concerns({ ...base, scanHosts: 0 })[0].text, /No current vulnerability scan/);
 });
+
+test("security tool concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, toolCat1Open: 0, toolOverdue: 0, toolKevOverdue: 0, alertsUntriaged: 0, connectorsFailing: 0, unmanagedHosts: 0, hwNoVulnScan: 0 }), [], "zero measures raise nothing");
+  const c = concerns({ ...base, toolCat1Open: 2, toolOverdue: 1, toolKevOverdue: 1, alertsUntriaged: 3, connectorsFailing: 1, unmanagedHosts: 4, hwNoVulnScan: 2, hwNoAgent: 1 });
+  assert.deepEqual(c.filter((x) => x.level === "red").map((x) => x.text), [
+    "1 known exploited vulnerability from security tools past the BOD 22-01 due date",
+    "1 security tool connector is failing, so tool data may be out of date",
+    "2 open CAT I findings from security tools",
+    "1 security tool finding past due",
+  ]);
+  assert.deepEqual(c.filter((x) => x.level === "amber").map((x) => x.text), [
+    "4 hosts seen by scans or security tools but not in the inventory (CM-8(3))",
+    "2 inventoried hosts with no vulnerability scan in 30 days",
+    "1 inventoried host with no endpoint agent seen in 30 days",
+    "3 high or critical alerts open more than a day, neither escalated nor closed",
+  ]);
+  assert.deepEqual(trend({ ...base, toolCat1Open: 4 }, { ...base, toolCat1Open: 2 }, "toolCat1Open"), { dir: "down", good: true, delta: -2 });
+});

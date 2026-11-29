@@ -18,7 +18,7 @@ export * from "./metrics-core";
 const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
 
 /** Security tool figures for one system, or connected: false when no connector or tool data is tied to it. */
-function integFacts(systemId: number): IntegFacts {
+export function integFacts(systemId: number): IntegFacts {
   const connectors = get<{ n: number; failing: number }>(`SELECT COUNT(*) AS n, SUM(CASE WHEN enabled = 1 AND last_error IS NOT NULL AND (last_success_at IS NULL OR last_attempt_at > last_success_at) THEN 1 ELSE 0 END) AS failing
     FROM integ_connectors WHERE system_id = ? AND impl != 'analyst'`, systemId)!;
   const assets = get<{ n: number }>("SELECT COUNT(*) AS n FROM integ_assets WHERE system_id = ? AND merged_into IS NULL", systemId)!.n;

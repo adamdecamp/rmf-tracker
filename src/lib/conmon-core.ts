@@ -17,6 +17,9 @@ export type Posture = {
   milestonesLate?: number;
   kevOpen?: number; kevOverdue?: number;
   artifactsOverdue?: number;
+  // Security tools (integration layer); absent for systems without tool data and in older snapshots
+  toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
+  unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -25,6 +28,7 @@ export type Activity = {
   controlsAssessed: number; controlsOts: number;
   reviewsDone: number; changes: number; changesReauth: number;
   incidentsDetected?: number; incidentsClosed?: number;
+  toolFindingsNew?: number; toolFindingsVerified?: number; alertsEscalated?: number; connectorRunsFailed?: number;
 };
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -71,8 +75,12 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   else if (authorized && p.atoDays != null && p.atoDays <= 180) amber(`Authorization expires in ${p.atoDays} days`);
   if (p.kevOverdue) red(`${p.kevOverdue} known exploited vulnerabilit${p.kevOverdue === 1 ? "y" : "ies"} past the CISA KEV due date (BOD 22-01)`);
   else if (p.kevOpen) amber(`${p.kevOpen} known exploited vulnerabilit${p.kevOpen === 1 ? "y" : "ies"} open (CISA KEV)`);
+  if (p.toolKevOverdue) red(`${p.toolKevOverdue} known exploited vulnerabilit${p.toolKevOverdue === 1 ? "y" : "ies"} from security tools past the BOD 22-01 due date`);
+  if (p.connectorsFailing) red(`${p.connectorsFailing} security tool connector${p.connectorsFailing === 1 ? " is" : "s are"} failing, so tool data may be out of date`);
   if (p.vulnOverdue) red(`${p.vulnOverdue} vulnerabilit${p.vulnOverdue === 1 ? "y" : "ies"} past remediation date`);
   if (p.cat1) red(`${p.cat1} CAT I vulnerability instance${p.cat1 === 1 ? "" : "s"} open`);
+  if (p.toolCat1Open) red(`${p.toolCat1Open} open CAT I finding${p.toolCat1Open === 1 ? "" : "s"} from security tools`);
+  if (p.toolOverdue) red(`${p.toolOverdue} security tool finding${p.toolOverdue === 1 ? "" : "s"} past due`);
   if (p.incidentReportsOverdue) red(`${p.incidentReportsOverdue} incident report${p.incidentReportsOverdue === 1 ? "" : "s"} overdue (IR-6)`);
   if (p.prohibitedSources) red(`${p.prohibitedSources} item${p.prohibitedSources === 1 ? "" : "s"} from a prohibited source (SR-3)`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
@@ -82,6 +90,10 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.scanHosts === 0) red("No current vulnerability scan results");
   else if (p.staleHosts) amber(`${p.staleHosts} host${p.staleHosts === 1 ? "" : "s"} not scanned in 30 days`);
   if (p.scanHosts && p.credentialedPct < 90) amber(`Only ${p.credentialedPct}% of hosts scanned with credentials`);
+  if (p.unmanagedHosts) amber(`${p.unmanagedHosts} host${p.unmanagedHosts === 1 ? "" : "s"} seen by scans or security tools but not in the inventory (CM-8(3))`);
+  if (p.hwNoVulnScan) amber(`${p.hwNoVulnScan} inventoried host${p.hwNoVulnScan === 1 ? "" : "s"} with no vulnerability scan in 30 days`);
+  if (p.hwNoAgent) amber(`${p.hwNoAgent} inventoried host${p.hwNoAgent === 1 ? "" : "s"} with no endpoint agent seen in 30 days`);
+  if (p.alertsUntriaged) amber(`${p.alertsUntriaged} high or critical alert${p.alertsUntriaged === 1 ? "" : "s"} open more than a day, neither escalated nor closed`);
   if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
   if (p.overdueAssessments) amber(`${p.overdueAssessments} control${p.overdueAssessments === 1 ? "" : "s"} overdue for reassessment`);
   if (p.openIncidents) amber(`${p.openIncidents} incident${p.openIncidents === 1 ? "" : "s"} still being handled`);
@@ -115,6 +127,9 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "milestonesLate", label: "Schedule milestones late" },
   { key: "kevOverdue", label: "CISA KEV past due" },
   { key: "artifactsOverdue", label: "Artifacts past review date" },
+  { key: "toolCat1Open", label: "Open CAT I findings from security tools" }, { key: "toolOverdue", label: "Security tool findings past due" }, { key: "toolKevOverdue", label: "Security tool KEV findings past due" },
+  { key: "alertsUntriaged", label: "High / critical alerts untriaged over a day" }, { key: "connectorsFailing", label: "Security tool connectors failing" },
+  { key: "unmanagedHosts", label: "Hosts seen by tools, not in inventory" }, { key: "hwNoVulnScan", label: "Inventoried hosts not scanned in 30 days (any tool)" }, { key: "hwNoAgent", label: "Inventoried hosts without an endpoint agent in 30 days" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
@@ -124,4 +139,6 @@ export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
   { key: "controlsAssessed", label: "Control assessment results recorded" }, { key: "controlsOts", label: "of which Other Than Satisfied" },
   { key: "reviewsDone", label: "Recurring tests and reviews completed" }, { key: "changes", label: "Changes recorded" }, { key: "changesReauth", label: "Changes flagged for reauthorization" },
   { key: "incidentsDetected", label: "Incidents and events detected" }, { key: "incidentsClosed", label: "Incidents closed" },
+  { key: "toolFindingsNew", label: "New findings from security tools" }, { key: "toolFindingsVerified", label: "Security tool findings verified closed" },
+  { key: "alertsEscalated", label: "Security tool alerts escalated to incidents" }, { key: "connectorRunsFailed", label: "Failed connector syncs or imports" },
 ];

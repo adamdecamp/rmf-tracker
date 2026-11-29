@@ -14,7 +14,24 @@ import { evidencePicture } from "./evidence";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
 import { artifactPicture } from "./artifacts";
+import { integFacts } from "./metrics";
 import { monthBounds, monthOf, type Activity, type Posture } from "./conmon-core";
+
+/** Security tool measures, only for systems with tool data or inventoried hardware (so other systems show nothing new). */
+function toolPosture(systemId: number): Partial<Posture> {
+  const f = integFacts(systemId);
+  const out: Partial<Posture> = {};
+  if (f.connected) {
+    out.toolCat1Open = f.catIOpen; out.toolOverdue = f.overdue; out.toolKevOverdue = f.kevOverdue; out.connectorsFailing = f.connectorsFailing;
+    out.alertsUntriaged = get<{ n: number }>(`SELECT COUNT(*) AS n FROM integ_findings WHERE system_id = ? AND type IN ('alert','incident') AND status = 'Open'
+      AND severity IN ('critical','high') AND incident_id IS NULL AND julianday('now') - julianday(created_at) >= 1`, systemId)!.n;
+  }
+  if (f.connected || f.hardware) out.unmanagedHosts = f.unmanaged;
+  if (f.hardware) out.hwNoVulnScan = f.hardware - f.vulnCovered;
+  // Only where agents report at all: a system without an endpoint tool connected would otherwise list every host.
+  if (f.hardware && f.agentCovered) out.hwNoAgent = f.hardware - f.agentCovered;
+  return out;
+}
 export * from "./conmon-core";
 
 export const REPORT_ROLES = ["ISSM", "ISSO"] as const;
@@ -33,6 +50,7 @@ export function posture(systemId: number): Posture {
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
     openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, artifactsOverdue: artifactPicture(systemId).overdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
+    ...toolPosture(systemId),
   };
 }
 
@@ -55,6 +73,12 @@ export function activity(systemId: number, month: string): Activity {
     changesReauth: n("SELECT COUNT(*) AS n FROM change_requests WHERE system_id = ? AND created_at >= ? AND created_at < ? AND reauth_required = 1", systemId, start, end),
     incidentsDetected: n("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ? AND detected_at < ?", systemId, start, end),
     incidentsClosed: n("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND closed_at >= ? AND closed_at < ?", systemId, start, end),
+    ...(get("SELECT 1 AS x FROM integ_connectors WHERE system_id = ? UNION SELECT 1 FROM integ_findings WHERE system_id = ?", systemId, systemId) ? {
+      toolFindingsNew: n("SELECT COUNT(*) AS n FROM integ_findings WHERE system_id = ? AND type IN ('vulnerability','configuration') AND status <> 'Not a finding' AND created_at >= ? AND created_at < ?", systemId, start, end),
+      toolFindingsVerified: n("SELECT COUNT(*) AS n FROM integ_findings WHERE system_id = ? AND verified_at >= ? AND verified_at < ?", systemId, start, end),
+      alertsEscalated: n("SELECT COUNT(*) AS n FROM integ_findings f JOIN incidents i ON i.id = f.incident_id WHERE f.system_id = ? AND i.created_at >= ? AND i.created_at < ?", systemId, start, end),
+      connectorRunsFailed: n("SELECT COUNT(*) AS n FROM integ_runs r JOIN integ_connectors c ON c.id = r.connector_id WHERE c.system_id = ? AND r.status = 'failed' AND r.kind IN ('import','sync') AND r.started_at >= ? AND r.started_at < ?", systemId, start, end),
+    } : {}),
   };
 }
 

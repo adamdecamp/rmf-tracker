@@ -447,6 +447,10 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - control results recorded (and how many Other Than Satisfied);
   - recurring reviews done;
   - changes recorded (and how many flagged for reauthorization).
+- **Security tools,** for systems with connected tools or inventoried hardware (other systems show nothing extra):
+  - measures: open CAT I findings, findings past due, KEV findings past due, high or critical alerts untriaged for over a day, failing connectors, hosts seen by tools but not in the inventory, and inventoried hosts with no vulnerability scan, or no endpoint agent, in 30 days. The agent measure only appears where agents report at all;
+  - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
+  - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 

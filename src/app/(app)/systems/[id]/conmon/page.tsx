@@ -57,7 +57,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
             <h3>Security posture</h3>
             <div className="tw"><table className="small">
               <thead><tr><th>Measure</th>{months.map((m) => <th key={m} className="num">{shortMonth(m)}</th>)}<th>vs last month</th></tr></thead>
-              <tbody>{POSTURE_ROWS.map(({ key, label }) => {
+              <tbody>{POSTURE_ROWS.filter(({ key }) => history.some((h) => h?.[key] != null)).map(({ key, label }) => {
                 const t = trend(prev, p, key);
                 return (
                   <tr key={key}><td>{label}</td>{history.map((h, i) => <td key={i} className="num" style={i === history.length - 1 ? { fontWeight: 700 } : undefined}>{h?.[key] ?? "—"}</td>)}
@@ -68,8 +68,8 @@ export default async function Conmon({ params, searchParams }: { params: Promise
           </>
         )}
         <h3>Activity in {monthLabel(month)}</h3>
-        <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Count</th></tr></thead><tbody>{ACTIVITY_ROWS.map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
-        <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link></p>
+        <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Count</th></tr></thead><tbody>{ACTIVITY_ROWS.filter(({ key }) => a[key] != null).map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
+        <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link> · <Link href={`/integrations/findings?system=${sys.id}`}>Security tool findings</Link></p>
       </div>
       {canReport && (p || report) && (
         <form action={submitConmonReport} className="card noprint">
