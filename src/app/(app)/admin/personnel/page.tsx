@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
-import { savePersonnel, deletePersonnel, importPersonnelAction } from "@/app/actions";
+import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Personnel security" };
@@ -83,7 +83,16 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td>{p.display_name}<div className="small mut">{p.username}</div></td>
                 <td className="small">{p.disabled_reason ?? "Disabled"}</td>
                 <td><ul className="small" style={{ paddingLeft: 16, margin: 0 }}>{p.problems.map((x, i) => <li key={i}>{x}</li>)}</ul></td>
-                <td><Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link></td>
+                <td>
+                  <div className="actions">
+                    <Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link>
+                    {(p.systems > 0 || p.units > 0) && (
+                      <form action={removeAllRolesAction}><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
+                        <button className="sm danger" aria-label={`Remove every system and unit role from ${p.display_name}`}>Remove all roles</button>
+                      </form>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}</tbody>
           </table></div>

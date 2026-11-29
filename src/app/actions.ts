@@ -4200,3 +4200,30 @@ export async function importPersonnelAction(fd: FormData) {
     return withParam("/admin/personnel", "ok", importPersonnel(a, rows, !!fd.get("check_only")));
   });
 }
+
+/**
+ * Remove every role a disabled account holds, on systems and on organization units, in one step (PS-4). Administrators
+ * only, and only for a disabled account. Each removal is audited; appointments for roles no longer held end with them.
+ */
+export async function removeAllRolesAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const uid = n(fd, "user_id");
+    const who = get<{ username: string; active: number }>("SELECT username, active FROM users WHERE id = ?", uid);
+    if (!who) throw new Error("User not found.");
+    if (who.active) throw new Error("Disable the account first; this removes the roles of disabled accounts only.");
+    const held = all<{ system_id: number; role: string }>("SELECT DISTINCT system_id, role FROM effective_roles WHERE user_id = ?", uid);
+    const direct = all<{ system_id: number; role: string }>("SELECT system_id, role FROM system_roles WHERE user_id = ?", uid);
+    const units = all<{ org_unit_id: number; role: string; name: string }>("SELECT r.org_unit_id, r.role, o.name FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id WHERE r.user_id = ?", uid);
+    if (!direct.length && !units.length) throw new Error(`${who.username} holds no roles.`);
+    tx(() => {
+      run("DELETE FROM system_roles WHERE user_id = ?", uid);
+      run("DELETE FROM org_roles WHERE user_id = ?", uid);
+      for (const r of direct) audit(a, "Removed role", { system: r.system_id, details: { user_id: uid, role: r.role, reason: "disabled account (PS-4)" } });
+      for (const r of units) audit(a, "Removed organization role", { entity: "user", id: who.username, details: { unit: r.name, role: r.role, reason: "disabled account (PS-4)" } });
+      for (const h of held) removeAppointment(a, h.system_id, uid, h.role);
+    });
+    const parts = [direct.length && `${direct.length} system role${direct.length === 1 ? "" : "s"}`, units.length && `${units.length} unit role${units.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
+    return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.`);
+  });
+}

@@ -277,7 +277,7 @@ On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and ad
 
 Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.
 
-When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", including roles that come through an organization unit. The system overview lists them in next actions, naming the unit where there is one. The Personnel security page lists disabled accounts that still hold system or unit roles or signed an SF 312 without a recorded security debriefing.
+When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", including roles that come through an organization unit. The system overview lists them in next actions, naming the unit where there is one. The Personnel security page lists disabled accounts that still hold system or unit roles (with a "Remove all roles" button that removes them all at once, each removal audited and any appointments for them ended) or signed an SF 312 without a recorded security debriefing.
 
 The system overview's next actions and the package readiness check (recommended, not required) give only the number of role holders not cleared, so they name no one.
 
