@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ownerProblem, poamState, controlNeed } from "../src/lib/assign-core.ts";
+import { ownerProblem, poamState, controlNeed, findingState, FINDING_ATTENTION } from "../src/lib/assign-core.ts";
 
 const today = "2026-11-28";
 
@@ -26,4 +26,18 @@ test("what a control owner needs to do", () => {
   assert.equal(controlNeed({ ...c, last_assessed: "2025-06-01" }, today), "Assessment overdue");
   assert.equal(controlNeed({ ...c, last_assessed: null, assess: "Not Assessed" }, today), "Never assessed");
   assert.equal(controlNeed({ ...c, impl: "Not Applicable", last_assessed: null }, today), null);
+});
+
+test("owned security tool findings: due state, verification and exception expiry", () => {
+  const t = "2026-11-28";
+  const f = (o: Partial<{ status: string; due_date: string | null; exception_until: string | null }>) => findingState({ status: "Open", due_date: null, exception_until: null, ...o }, t);
+  assert.equal(f({ due_date: "2026-11-01" }), "Late");
+  assert.equal(f({ due_date: "2026-12-05" }), "Due soon");
+  assert.equal(f({ due_date: "2027-03-01" }), "Open");
+  assert.equal(f({}), "No date");
+  assert.equal(f({ status: "Fixed - pending verification", due_date: "2026-01-01" }), "Verify", "a fixed finding waits for verification, not its due date");
+  assert.equal(f({ status: "Exception", exception_until: "2026-11-20" }), "Exception expired");
+  assert.equal(f({ status: "Exception", exception_until: "2026-12-10" }), "Exception expiring");
+  assert.equal(f({ status: "Exception", exception_until: "2027-06-30" }), "Exception");
+  assert.ok(FINDING_ATTENTION.has("Late") && FINDING_ATTENTION.has("Exception expiring") && !FINDING_ATTENTION.has("Verify"));
 });

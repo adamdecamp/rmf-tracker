@@ -5,7 +5,7 @@ import { EDITOR_ROLES } from "./rmf";
 import { notifyUsers } from "./notify";
 import { effImpl, effAssess, type SysControlRow } from "./systems";
 import { evidenceWaitingOn } from "./evidence";
-import { ownerProblem, poamState, controlNeed, ORDER } from "./assign-core";
+import { ownerProblem, poamState, controlNeed, findingState, FINDING_ATTENTION, ORDER } from "./assign-core";
 export * from "./assign-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -61,9 +61,15 @@ export function myWork(u: User) {
      LEFT JOIN system_controls ps ON ps.system_id = sc.inherited_from AND ps.control_id = sc.control_id WHERE sc.owner_id = ? AND sc.included = 1 AND s.disposed_at IS NULL`, u.id)
     .filter((c) => vis(c.system_id)).map((c) => ({ system_id: c.system_id, system: c.system, acronym: c.acronym, control_id: c.control_id, label: c.label, title: c.title, impl: effImpl(c), assess: effAssess(c), need: controlNeed({ impl: effImpl(c), assess: effAssess(c), last_assessed: c.last_assessed, assess_frequency_days: c.assess_frequency_days }, day) }));
   const evidence = evidenceWaitingOn(u).toAnswer.filter((e) => vis(e.system_id));
+  // Security tool findings assigned to this person, still to act on.
+  const findings = all<{ id: number; system_id: number; system: string; acronym: string | null; title: string; type: string; severity: string | null; risk: number | null; status: string; due_date: string | null; exception_until: string | null; kev: number }>(
+    `SELECT f.id, f.system_id, s.name AS system, s.acronym, f.title, f.type, f.severity, f.risk, f.status, f.due_date, f.exception_until, f.kev FROM integ_findings f JOIN systems s ON s.id = f.system_id
+     WHERE f.owner_id = ? AND f.status IN ('Open','Exception','Fixed - pending verification') AND s.disposed_at IS NULL`, u.id)
+    .filter((f) => vis(f.system_id)).map((f) => ({ ...f, state: findingState(f, day) }))
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (b.risk ?? 0) - (a.risk ?? 0));
   return {
-    poams, controls: ctrls.filter((c) => c.need).sort((a, b) => ORDER[a.need!] - ORDER[b.need!] || a.label.localeCompare(b.label)), ownedControls: ctrls.length, evidence,
-    attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length,
+    poams, controls: ctrls.filter((c) => c.need).sort((a, b) => ORDER[a.need!] - ORDER[b.need!] || a.label.localeCompare(b.label)), ownedControls: ctrls.length, evidence, findings,
+    attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length + findings.filter((f) => FINDING_ATTENTION.has(f.state)).length,
   };
 }
 

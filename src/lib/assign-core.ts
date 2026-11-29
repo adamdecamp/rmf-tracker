@@ -27,4 +27,21 @@ export function controlNeed(c: { impl: string; assess: string; last_assessed: st
   return days(c.last_assessed, today) > c.assess_frequency_days ? "Assessment overdue" : null;
 }
 
-export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2 };
+export type FindingState = "Late" | "Due soon" | "Open" | "No date" | "Verify" | "Exception" | "Exception expiring" | "Exception expired";
+/** Where an owned security tool finding stands: overdue or due soon, waiting for verification, or under an exception and when it lapses. */
+export function findingState(f: { status: string; due_date: string | null; exception_until: string | null }, today: string): FindingState {
+  if (f.status === "Exception") {
+    if (!f.exception_until) return "Exception";
+    const d = days(today, f.exception_until);
+    return d < 0 ? "Exception expired" : d <= DUE_SOON_DAYS ? "Exception expiring" : "Exception";
+  }
+  if (f.status === "Fixed - pending verification") return "Verify";
+  if (!f.due_date) return "No date";
+  const d = days(today, f.due_date);
+  return d < 0 ? "Late" : d <= DUE_SOON_DAYS ? "Due soon" : "Open";
+}
+/** Finding states that count toward "needs attention now". */
+export const FINDING_ATTENTION = new Set<FindingState>(["Late", "Due soon", "Exception expiring", "Exception expired"]);
+
+export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2,
+  "Exception expired": 0, "Exception expiring": 1, Verify: 2, Exception: 3 };

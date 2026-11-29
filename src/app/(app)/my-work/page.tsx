@@ -5,7 +5,8 @@ import { Chip, Kpi } from "@/components/ui";
 
 export const metadata = { title: "My work" };
 
-const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "" };
+const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
+  "Exception expired": "bad", "Exception expiring": "warn", Exception: "", Verify: "info" };
 
 export default async function MyWork() {
   const u = await requireUser();
@@ -13,12 +14,12 @@ export default async function MyWork() {
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
   return (
     <>
-      <div className="head"><div><h1>My work</h1><div className="sub">POA&amp;M items and controls you own, and evidence requests assigned to you. Reviews and approvals waiting on your role are under <Link href="/approvals">Approvals</Link>.</div></div></div>
+      <div className="head"><div><h1>My work</h1><div className="sub">POA&amp;M items, security tool findings and controls you own, and evidence requests assigned to you. Reviews and approvals waiting on your role are under <Link href="/approvals">Approvals</Link>.</div></div></div>
       <div className="grid g4">
         <Kpi l="POA&M items I own" v={w.poams.length} h={`${w.poams.filter((p) => p.state === "Late").length} late · ${w.poams.filter((p) => p.state === "Due soon").length} due within 14 days`} />
         <Kpi l="Controls I own" v={w.ownedControls} h={`${w.controls.length} need attention`} />
-        <Kpi l="Evidence requests" v={w.evidence.length} h="Waiting for your response" />
-        <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h="Late or due-soon items and overdue assessments" />
+        <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
+        <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
       <section className="card tight" aria-labelledby="h-poam">
         <h2 id="h-poam" style={{ padding: "10px 12px 0" }}>POA&amp;M items</h2>
@@ -29,6 +30,23 @@ export default async function MyWork() {
           ))}</tbody>
         </table>
         {!w.poams.length && <div className="empty">You don&apos;t own any open POA&amp;M items.</div>}
+      </section>
+      <section className="card tight" aria-labelledby="h-tf">
+        <h2 id="h-tf" style={{ padding: "10px 12px 0" }}>Security tool findings {w.findings.length > 0 && <Link className="small" style={{ fontWeight: 400 }} href="/integrations/findings?owner=me&status=all">All of them in Findings</Link>}</h2>
+        <table>
+          <thead><tr><th>System</th><th>Finding</th><th>Severity</th><th className="num">Risk</th><th>Due</th><th>State</th></tr></thead>
+          <tbody>{w.findings.map((f) => (
+            <tr key={f.id}>
+              <td className="small"><Link href={`/integrations/findings?system=${f.system_id}&owner=me`}>{sys(f)}</Link></td>
+              <td><Link href={`/integrations/findings/${f.id}`}>{f.title}</Link><div className="small mut">{f.type}{f.kev ? " · KEV" : ""}</div></td>
+              <td>{f.severity ? <Chip v={f.severity} /> : <span className="small mut">unknown</span>}</td>
+              <td className="num">{f.risk ?? "—"}</td>
+              <td className="small nowrap">{f.status === "Exception" ? `exception until ${f.exception_until ?? "—"}` : f.due_date ?? "—"}</td>
+              <td><Chip v={f.state} tone={TONE[f.state]} /></td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {!w.findings.length && <div className="empty">You don&apos;t own any open security tool findings.</div>}
       </section>
       <section className="card tight" aria-labelledby="h-ctl">
         <h2 id="h-ctl" style={{ padding: "10px 12px 0" }}>Controls needing attention</h2>

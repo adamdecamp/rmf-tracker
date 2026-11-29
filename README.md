@@ -330,10 +330,11 @@ POA&M items and controls can each have a **named owner**, set in the Owner card 
 
 **My work** in the sidebar shows what a person owns that needs attention, on the systems they can still see:
 - open POA&M items they own: late, due within 14 days, no date, or open;
+- open security tool findings they own (from Integrations): late, due within 14 days, waiting for verification, or under an exception that expires within 14 days or has expired, highest risk first;
 - controls they own that are not yet implemented, never assessed, or overdue for reassessment;
 - evidence requests waiting for their response.
 
-The sidebar count shows late or due-soon items and overdue assessments. Owners also get their late and due-soon POA&M items in the reminder e-mails, addressed to them by name rather than to everyone in a role.
+The sidebar count shows late or due-soon items, expiring exceptions and overdue assessments. Owners also get their late and due-soon POA&M items in the reminder e-mails, addressed to them by name rather than to everyone in a role.
 
 ## POA&M across systems
 
