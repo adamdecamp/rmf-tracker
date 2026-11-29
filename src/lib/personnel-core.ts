@@ -103,11 +103,11 @@ export const oneOf = <T extends readonly string[]>(list: T, v: string): T[number
  * What is left to do for a disabled account (PS-4, personnel termination): roles it still holds on systems, and the
  * security debriefing owed by anyone who signed an SF 312.
  */
-export function separationProblems(x: { systems: number; units?: number; owns?: { poams: number; certs: number; facilities: number; controls?: number; conditions?: number; findings?: number; evidence?: number }; nda_signed_on: string | null; debriefed_on: string | null }): string[] {
+export function separationProblems(x: { systems: number; units?: number; owns?: { poams: number; certs: number; facilities: number; controls?: number; conditions?: number; findings?: number; evidence?: number; assessments?: number }; nda_signed_on: string | null; debriefed_on: string | null }): string[] {
   const out: string[] = [];
   const o = x.owns, n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
   const owned = o ? [o.poams && n(o.poams, "open POA&M item", "open POA&M items"), o.controls && n(o.controls, "control", "controls"), o.conditions && n(o.conditions, "open condition of authorization", "open conditions of authorization"),
-    o.certs && n(o.certs, "certificate", "certificates"), o.facilities && n(o.facilities, "facility", "facilities"), o.findings && n(o.findings, "open integration finding", "open integration findings"), o.evidence && n(o.evidence, "evidence request to answer", "evidence requests to answer")].filter(Boolean) as string[] : [];
+    o.certs && n(o.certs, "certificate", "certificates"), o.facilities && n(o.facilities, "facility", "facilities"), o.findings && n(o.findings, "open integration finding", "open integration findings"), o.evidence && n(o.evidence, "evidence request to answer", "evidence requests to answer"), o.assessments && n(o.assessments, "assessment to lead", "assessments to lead")].filter(Boolean) as string[] : [];
   if (owned.length) out.push(`Still owns ${owned.join(", ")}; give them a new owner (PS-4).`);
   if (x.systems) out.push(`Still holds roles on ${x.systems} system${x.systems === 1 ? "" : "s"}; remove or reassign them (PS-4).`);
   if (x.units) out.push(`Still holds roles on ${x.units} organization unit${x.units === 1 ? "" : "s"}, which reach every system under them; remove them on the Organization page (PS-4).`);

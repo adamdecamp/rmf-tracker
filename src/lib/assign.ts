@@ -116,6 +116,8 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
       set: (id) => run("UPDATE evidence_requests SET assignee_id = ? WHERE id = ?", toId, id),
       // Evidence is answered by the system team, as when a request is made.
       may: (sid) => !!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role IN (" + EDITOR_ROLES.map(() => "?").join(",") + ")", sid, toId, ...EDITOR_ROLES) },
+    { label: "assessment", entity: "assessment", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM assessments WHERE assessor_id = ? AND status IN ('Planned','In Progress')", fromId),
+      set: (id) => run("UPDATE assessments SET assessor_id = ? WHERE id = ?", toId, id), may: (sid) => isSca(sid, toId) },
   ];
   let moved = 0, kept = 0;
   const can = new Map<number, boolean>();
@@ -127,7 +129,7 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
       audit(a, "Reassigned owned work", { system: r.system_id, entity: k.entity, id: r.id, details: { from: from.username, to: to.username, reason: "disabled account (PS-4)" } });
     }
   });
-  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities, integration findings or evidence requests).`, "/my-work");
+  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities, integration findings, evidence requests or assessments).`, "/my-work");
   return { moved, kept, to: to.display_name };
 }
 
@@ -143,4 +145,21 @@ export function ownerChoices(systemId: number, current?: number | null | (number
     return o ? [{ id, name: `${o.display_name} (${o.active ? "no role here now" : "account disabled"})` }] : [];
   });
   return [...people, ...extra];
+}
+
+const isSca = (systemId: number, userId: number) =>
+  !!get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role = 'SCA' AND u.active = 1", systemId, userId);
+
+/** Active SCAs on the system for an assessor picker, plus the current assessor (labelled) if they no longer qualify. */
+export function assessorChoices(systemId: number, currentId?: number | null): { id: number; display_name: string }[] {
+  const scas = all<{ id: number; display_name: string }>(
+    "SELECT DISTINCT u.id, u.display_name FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.role = 'SCA' AND u.active = 1 ORDER BY u.display_name COLLATE NOCASE", systemId);
+  if (!currentId || scas.some((s) => s.id === currentId)) return scas;
+  const o = get<{ display_name: string; active: number }>("SELECT display_name, active FROM users WHERE id = ?", currentId);
+  return o ? [...scas, { id: currentId, display_name: `${o.display_name} (${o.active ? "no longer SCA here" : "account disabled"})` }] : scas;
+}
+
+/** A new or changed assessor must be an active SCA on the system; an unchanged one is kept. */
+export function checkAssessor(systemId: number, assessorId: number | null, was?: number | null) {
+  if (assessorId && assessorId !== was && !isSca(systemId, assessorId)) throw new Error("The assessor needs an active account and the SCA role on this system.");
 }

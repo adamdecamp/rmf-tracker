@@ -6,6 +6,7 @@ import { createAssessment } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
+import { assessorChoices } from "@/lib/assign";
 export const metadata = { title: "Assess" };
 
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -17,7 +18,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
     `SELECT a.*, u.display_name AS assessor, (SELECT COUNT(DISTINCT control_id) FROM assessment_results r WHERE r.assessment_id = a.id) AS results,
        (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id AND r.result = 'Other Than Satisfied') AS ots
      FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.system_id = ? ORDER BY a.id DESC`, sys.id);
-  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  const scas = assessorChoices(sys.id);
   return (
     <>
       <Flash sp={sp} />

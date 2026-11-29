@@ -137,3 +137,8 @@ test("evidence requests waiting on a disabled account are listed", () => {
   const [p] = separationProblems({ systems: 0, owns: { poams: 1, certs: 0, facilities: 0, evidence: 1 }, nda_signed_on: null, debriefed_on: null });
   assert.equal(p, "Still owns 1 open POA&M item, 1 evidence request to answer; give them a new owner (PS-4).");
 });
+
+test("assessments a disabled account still leads are listed", () => {
+  const [p] = separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0, assessments: 2 }, nda_signed_on: null, debriefed_on: null });
+  assert.equal(p, "Still owns 2 assessments to lead; give them a new owner (PS-4).");
+});

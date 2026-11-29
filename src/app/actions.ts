@@ -52,7 +52,7 @@ import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
-import { assignable, checkOwner, reassignOwned, setPoamOwner, setControlOwner } from "@/lib/assign";
+import { assignable, checkOwner, checkAssessor, reassignOwned, setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
@@ -674,6 +674,7 @@ export async function createAssessment(fd: FormData) {
       : scope === "ots" ? systemControls(id).filter((r) => r.included && r.assess_status === "Other Than Satisfied").map((r) => r.control_id)
       : scope === "due" ? systemControls(id).filter((r) => r.included && (!r.last_assessed || new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < Date.now() + 30 * 86400000)).map((r) => r.control_id)
       : s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x));
+    checkAssessor(id, n(fd, "assessor_id") || null);
     const r = run("INSERT INTO assessments(system_id, name, kind, assessor_id, independent, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,?,?,?,?,?)",
       id, s(fd, "name") || "Security Control Assessment", s(fd, "kind") || "Initial", n(fd, "assessor_id") || null, fd.get("independent") ? 1 : 0, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), JSON.stringify(ids));
     setTask(id, "A-1", n(fd, "assessor_id") ? "Complete" : "In Progress", u.id);
@@ -685,9 +686,10 @@ export async function createAssessment(fd: FormData) {
 
 export async function updateAssessment(fd: FormData) {
   await handle(fd, (u) => {
-    const a = get<{ id: number; system_id: number; control_ids: string }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
+    const a = get<{ id: number; system_id: number; control_ids: string; assessor_id: number | null }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
     if (!a) throw new Error("Assessment not found.");
     assertRole(u, a.system_id, ["SCA", "ISSM"], "edit the assessment");
+    checkAssessor(a.system_id, n(fd, "assessor_id") || null, a.assessor_id);
     const status = s(fd, "status");
     run("UPDATE assessments SET name = ?, kind = ?, status = ?, assessor_id = ?, start_date = ?, end_date = ?, scope = ?, methodology = ?, summary = ? WHERE id = ?",
       s(fd, "name"), s(fd, "kind"), status, n(fd, "assessor_id") || null, opt(fd, "start_date"), opt(fd, "end_date"), s(fd, "scope"), s(fd, "methodology"), s(fd, "summary"), a.id);
@@ -4314,7 +4316,7 @@ export async function reassignOwnedAction(fd: FormData) {
     const a = await requireAdmin();
     const r = reassignOwned(a, n(fd, "user_id"), n(fd, "to_id"));
     if (!r.moved && !r.kept) throw new Error("Nothing to reassign.");
-    return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't take them on those systems (owning work needs a role other than read-only; answering evidence requests needs SO, ISSM, ISSO, CCP or PO).` : ""}`);
+    return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't take them on those systems (owning work needs a role other than read-only; answering evidence requests needs SO, ISSM, ISSO, CCP or PO; leading an assessment needs SCA).` : ""}`);
   });
 }
 

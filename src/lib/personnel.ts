@@ -41,7 +41,7 @@ export function allPersonnel() {
 /** Disabled accounts with what is left to do for them (PS-4): roles still held and a debriefing owed. Only those with something left. */
 export function disabledPersonnel() {
   const recs = personRecords();
-  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number; units: number; own_poams: number; own_certs: number; own_facilities: number; own_controls: number; own_conditions: number; own_findings: number; own_evidence: number }>(
+  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number; units: number; own_poams: number; own_certs: number; own_facilities: number; own_controls: number; own_conditions: number; own_findings: number; own_evidence: number; own_assessments: number }>(
     `SELECT u.id, u.display_name, u.username, u.disabled_reason, (SELECT COUNT(DISTINCT r.system_id) FROM system_roles r WHERE r.user_id = u.id) AS systems,
        (SELECT COUNT(DISTINCT o.org_unit_id) FROM org_roles o WHERE o.user_id = u.id) AS units,
        (SELECT COUNT(*) FROM poam_items p WHERE p.owner_id = u.id AND p.status IN ('Open','Ongoing')) AS own_poams,
@@ -50,11 +50,12 @@ export function disabledPersonnel() {
        (SELECT COUNT(*) FROM system_controls sc WHERE sc.owner_id = u.id) AS own_controls,
        (SELECT COUNT(*) FROM ato_conditions ac WHERE ac.owner_id = u.id AND ac.status = 'Open') AS own_conditions,
        (SELECT COUNT(*) FROM integ_findings x WHERE x.owner_id = u.id AND x.status IN ('Open','Fixed - pending verification')) AS own_findings,
-       (SELECT COUNT(*) FROM evidence_requests r WHERE r.assignee_id = u.id AND r.status IN ('Open','Returned')) AS own_evidence
+       (SELECT COUNT(*) FROM evidence_requests r WHERE r.assignee_id = u.id AND r.status IN ('Open','Returned')) AS own_evidence,
+       (SELECT COUNT(*) FROM assessments x WHERE x.assessor_id = u.id AND x.status IN ('Planned','In Progress')) AS own_assessments
      FROM users u WHERE u.active = 0 ORDER BY u.display_name COLLATE NOCASE`,
   ).map((u) => {
     const rec = recs.get(u.id);
-    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, owns: { poams: u.own_poams, certs: u.own_certs, facilities: u.own_facilities, controls: u.own_controls, conditions: u.own_conditions, findings: u.own_findings, evidence: u.own_evidence }, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
+    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, owns: { poams: u.own_poams, certs: u.own_certs, facilities: u.own_facilities, controls: u.own_controls, conditions: u.own_conditions, findings: u.own_findings, evidence: u.own_evidence, assessments: u.own_assessments }, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
   }).filter((u) => u.problems.length);
 }
 

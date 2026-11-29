@@ -10,6 +10,7 @@ import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 import { requestsFor, tally } from "@/lib/evidence";
 
 import { owningRolesOf, roleWord } from "@/lib/appointments";
+import { assessorChoices } from "@/lib/assign";
 export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) { return { title: `Assessment #${Number((await params).aid)}` }; }
 
 type Res = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null };
@@ -45,7 +46,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   const res = all<Res>("SELECT * FROM assessment_results WHERE assessment_id = ?", a.id);
   const byCtl = new Map<string, Res[]>();
   for (const r of res) (byCtl.get(r.control_id) ?? byCtl.set(r.control_id, []).get(r.control_id)!).push(r);
-  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  const scas = assessorChoices(sys.id, a.assessor_id);
   const isSca = can(["SCA"]);
   const locked = a.status === "Complete" || !isSca;
   const done = ctrls.filter((c) => byCtl.has(c.id)).length;
