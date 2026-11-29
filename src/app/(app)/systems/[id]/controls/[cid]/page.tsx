@@ -25,6 +25,7 @@ import { OwnerPicker } from "@/components/OwnerPicker";
 
 import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
 import { sanitizationPicture } from "@/lib/sanitize";
+import { maintenancePicture, maintenanceControlLine, MAINT_CONTROLS } from "@/lib/maintenance";
 import { orgParams } from "@/lib/params";
 import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
@@ -62,6 +63,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const CRYPTO_USES: Record<string, string[]> = { "sc-13": [], "sc-12": ["Key establishment and management"], "sc-8": ["Data in transit", "Remote access"], "sc-8.1": ["Data in transit", "Remote access"], "sc-28": ["Data at rest"], "sc-28.1": ["Data at rest"] };
   const cryptoUses = CRYPTO_USES[bareId(cid)];
   const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
+  const maint = (MAINT_CONTROLS as readonly string[]).includes(bareId(cid)) ? maintenancePicture(sys.id).summary : null;
   const dirs = bareId(cid) === "si-5" ? systemDirectives(sys.id) : null;
   const ia = ["sa-4", "sa-4.7"].includes(bareId(cid)) ? iaPicture(sys.id) : null;
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
@@ -272,6 +274,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Media sanitization log</h2>
               {san.total ? <p className="small">{san.lastYear} record(s) in the last year ({san.byMethod.Clear} clear, {san.byMethod.Purge} purge, {san.byMethod.Destroy} destroy); last {san.last}. {san.unverified ? `${san.unverified} not verified. ` : ""}{san.attention ? `${san.attention} need attention.` : ""}</p> : <p className="small mut">Nothing recorded yet.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+            </div>
+          )}
+
+          {maint && (
+            <div className="card">
+              <h2>Maintenance log</h2>
+              <p className={`small${maint.total ? "" : " mut"}`}>{maintenanceControlLine(bareId(cid), maint)}</p>
+              <Link className="small" href={`/systems/${sys.id}/inventory/maintenance`}>Maintenance log →</Link>
             </div>
           )}
 

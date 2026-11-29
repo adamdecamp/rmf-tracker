@@ -32,7 +32,7 @@ Each system picks its revision when it is registered (it can change only while n
 
 A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. **Contracts** records the CMMC status each contract requires and shows whether its linked systems make it eligible, and whether its subcontractors meet the flow-down of 32 CFR 170.23. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
 - **Assessments:** record results per requirement or per SP 800-171A objective, with notes and evidence.
-- **Readiness:** a system that must meet a CMMC level shows what still stands between it and an assessment: plan, scope, results, POA&M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, and media sanitization records.
+- **Readiness:** a system that must meet a CMMC level shows what still stands between it and an assessment: plan, scope, results, POA&M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, media sanitization records, and maintenance records (at Level 2, a remote maintenance session without multifactor authentication or an unescorted maintainer fails the check).
 - **Scoring:** results are scored with the 32 CFR 170.24 methodology.
 - **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).
 - **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
@@ -296,6 +296,7 @@ The search box at the top of the sidebar searches across every system the user c
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
 - media sanitization records, by serial or property number;
+- maintenance records, by what was done, who did it, the vendor, the tools or the parts removed;
 - software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
 - security directives, by number, title, issuer, required actions or related controls, and the notes of each system's response;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
@@ -660,6 +661,33 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - The log exports as CSV, and search finds records by serial number.
 - The digests remind the ISSO and ISSM about records still not verified a week after the work (MP-6(1)).
 
+## Maintenance log (MA-2, MA-3(2), MA-4, MA-5; SP 800-171 3.7)
+
+**Inventory → Maintenance log** records each maintenance action on the system. Each record holds:
+- the date, the kind of work (preventive, corrective, diagnostic, upgrade or patch, inspection), the inventory component, what was done, and the parts removed or replaced with their serial numbers;
+- where it was done: on site, nonlocal (over a network connection) or off site (the equipment left the facility);
+- who did it and for which organization, who approved it, and whether the maintainer is on the authorized maintenance list with the required access, or who escorted them;
+- the maintenance tools used, and whether media with diagnostic or test programs were checked for malicious code;
+- for nonlocal work, whether multifactor authentication was used and the sessions and connections were ended afterward;
+- for off-site work, how the storage media were handled before the equipment left, with a link to the media sanitization record;
+- who checked afterward that the affected security controls still work, when, and the work order or service report from the Artifacts tab.
+
+**Checks** (each a warning):
+- no approver (MA-2b), or for off-site work no approval to remove the equipment (MA-2c);
+- a maintainer not on the authorized list with no escort or session monitor recorded (MA-5c; 3.7.6);
+- nonlocal maintenance without multifactor authentication, or with sessions not recorded as ended (MA-4c, MA-4e; 3.7.5);
+- equipment that left for off-site work with no media handling recorded (MA-2d; 3.7.3);
+- diagnostic media not checked for malicious code (MA-3(2); 3.7.4);
+- no check of the controls afterward (MA-2e).
+
+Answers that apply only to remote sessions or off-site work are cleared when the record is for another kind of work.
+
+**Where it shows:**
+- The MA-2, MA-3, MA-3(2), MA-4 and MA-5 control pages show what the log says about each control.
+- Assessment requirements 3.7.1 to 3.7.6 (MA.L2-3.7.x, 03.07.04 to 03.07.06) show the log as evidence.
+- The log exports as CSV, is in the authorization package ZIP, and search and spillage cleanup cover it.
+- The digests remind the ISSO and ISSM about records still needing attention a week after the work.
+
 ## IA products and NIAP evaluation (SA-4(7))
 
 **Inventory → IA products and NIAP evaluation** lists the commercial IA products on a system and the IA-enabled products whose security functions it relies on. IA products include firewalls, VPN gateways and intrusion prevention. Each one records its NIAP evaluation.
@@ -811,6 +839,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
 | `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
 | `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |
 | `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |

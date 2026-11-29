@@ -1,0 +1,19 @@
+import "server-only";
+import { all } from "./db";
+import { maintenanceSummary, type MaintRecord } from "./maint-core";
+export * from "./maint-core";
+
+export type MaintRow = MaintRecord & { component_name: string | null; artifact_title: string | null; sanitization_serial: string | null; sanitization_on: string | null; created_by_name: string | null; created_at: string };
+
+/** The system's maintenance records, newest first. */
+export const maintenanceRecords = (systemId: number) => all<MaintRow>(
+  `SELECT m.*, c.name AS component_name, a.title AS artifact_title, ms.serial AS sanitization_serial, ms.performed_on AS sanitization_on, u.display_name AS created_by_name FROM maintenance_records m
+   LEFT JOIN components c ON c.id = m.component_id AND c.system_id = m.system_id LEFT JOIN artifacts a ON a.id = m.artifact_id AND a.system_id = m.system_id
+   LEFT JOIN media_sanitization ms ON ms.id = m.sanitization_id AND ms.system_id = m.system_id
+   LEFT JOIN users u ON u.id = m.created_by WHERE m.system_id = ? ORDER BY m.performed_on DESC, m.id DESC`, systemId);
+
+export function maintenancePicture(systemId: number) {
+  const today = new Date().toISOString().slice(0, 10);
+  const list = maintenanceRecords(systemId);
+  return { list, today, summary: maintenanceSummary(list, today) };
+}

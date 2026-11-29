@@ -10,6 +10,7 @@ import { components, HW_HEAD, SW_HEAD, hwRow, swRow } from "./inventory";
 import { interconnectPicture, IC_CSV_HEAD, icCsvRow } from "./interconnect";
 import { cryptoPicture, CRYPTO_CSV_HEAD, cryptoCsvRow } from "./crypto";
 import { sanitizationRecords, SANITIZE_CSV_HEAD, sanitizeCsvRow } from "./sanitize";
+import { maintenanceRecords, MAINT_CSV_HEAD, maintCsvRow } from "./maintenance";
 import { kevMap, kevMatches } from "./kev";
 
 import { systemDirectives, directiveCsvRow, DIRECTIVE_CSV_HEAD } from "./directives";
@@ -47,7 +48,7 @@ function ztCsv(s: System, mode: ZtMode, t: number) {
   ]);
 }
 
-export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "ia-products.csv", "sanitization.csv", "directives.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
+export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "ia-products.csv", "sanitization.csv", "maintenance.csv", "directives.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
 
 /** A CSV export by file name, or null when the name is unknown. */
 export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number } = { mode: "standard", t: 80 }): string | null {
@@ -60,6 +61,7 @@ export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number
     case "interconnections.csv": { const p = interconnectPicture(s.id); return csv([IC_CSV_HEAD, ...p.list.map((c) => icCsvRow(c, p.check.get(c.id)!))]); }
     case "crypto.csv": { const p = cryptoPicture(s.id); return csv([CRYPTO_CSV_HEAD, ...p.list.map((c) => cryptoCsvRow(c, p.check.get(c.id)!))]); }
     case "sanitization.csv": return csv([SANITIZE_CSV_HEAD, ...sanitizationRecords(s.id).map(sanitizeCsvRow)]);
+    case "maintenance.csv": return csv([MAINT_CSV_HEAD, ...maintenanceRecords(s.id).map(maintCsvRow)]);
     case "ia-products.csv": { const p = iaPicture(s.id); return csv([IA_CSV_HEAD, ...p.list.map((x) => iaCsvRow(x, p.check.get(x.component_id)!))]); }
     case "directives.csv": { const day = new Date().toISOString().slice(0, 10); return csv([DIRECTIVE_CSV_HEAD, ...systemDirectives(s.id, day).map((x) => directiveCsvRow(x.d, { ...x.r, system: s.name }, day))]); }
     case "hardware.csv": return csv([HW_HEAD, ...components(s.id).filter((c) => c.kind === "Hardware").map(hwRow)]);

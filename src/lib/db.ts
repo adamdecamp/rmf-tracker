@@ -1111,6 +1111,36 @@ CREATE TABLE IF NOT EXISTS media_sanitization (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS media_sanitization_system ON media_sanitization(system_id);
+-- Maintenance log (MA-2, MA-3(2), MA-4, MA-5; SP 800-171 3.7): each maintenance action, who did it under whose approval and escort, and the checks.
+CREATE TABLE IF NOT EXISTS maintenance_records (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  performed_on TEXT NOT NULL,
+  kind TEXT NOT NULL,                          -- Preventive | Corrective | Diagnostic | Upgrade or patch | Inspection | Other
+  mode TEXT NOT NULL,                          -- On site | Nonlocal (remote) | Off site
+  description TEXT NOT NULL DEFAULT '',
+  performed_by TEXT NOT NULL DEFAULT '',
+  organization TEXT NOT NULL DEFAULT '',
+  authorized INTEGER NOT NULL DEFAULT 0,       -- on the authorized maintenance list with the required access (MA-5)
+  escort TEXT NOT NULL DEFAULT '',             -- who supervised personnel without that access, or monitored the session (MA-5c, 3.7.6)
+  approved_by TEXT NOT NULL DEFAULT '',        -- MA-2b; for off-site work, the approval to remove it (MA-2c)
+  tools TEXT NOT NULL DEFAULT '',              -- maintenance tools used (MA-3)
+  diag_media TEXT NOT NULL DEFAULT '',         -- None used | Scanned before use | Not scanned (MA-3(2), 3.7.4)
+  mfa INTEGER NOT NULL DEFAULT 0,              -- nonlocal: multifactor authentication (MA-4c, 3.7.5)
+  session_ended INTEGER NOT NULL DEFAULT 0,    -- nonlocal: sessions and connections ended (MA-4e, 3.7.5)
+  removed TEXT NOT NULL DEFAULT '',            -- components removed or replaced, with identification numbers
+  offsite_media TEXT NOT NULL DEFAULT '',      -- off site: how storage media were handled before it left (MA-2d, 3.7.3)
+  sanitization_id INTEGER REFERENCES media_sanitization(id) ON DELETE SET NULL,
+  checked_by TEXT NOT NULL DEFAULT '',         -- who checked the affected controls still work (MA-2e)
+  checked_on TEXT,
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- work order or service report
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS maintenance_records_system ON maintenance_records(system_id);
 -- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
 CREATE TABLE IF NOT EXISTS directives (
   id INTEGER PRIMARY KEY,
@@ -1474,6 +1504,8 @@ function migrate(db: DatabaseSync) {
   // v66: when an IA product's waiver ends
   add("ia_products", { waiver_expires: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("66", 66);
+  // v67: the maintenance log (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("67", 67);
 }
 
 export function db(): DatabaseSync {

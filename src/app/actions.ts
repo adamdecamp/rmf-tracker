@@ -29,6 +29,7 @@ import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core"
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct, importIaProducts } from "@/lib/niap";
+import { KINDS as MAINT_KINDS, MODES as MAINT_MODES, DIAG_MEDIA as MAINT_DIAG, OFFSITE_MEDIA as MAINT_OFFSITE, type MaintDraft } from "@/lib/maint-core";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { CDS_BASELINE, interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -412,6 +413,7 @@ export async function deleteComponent(fd: FormData) {
     run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
     run("UPDATE crypto_items SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
     run("UPDATE media_sanitization SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
+    run("UPDATE maintenance_records SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
     integRecomputeSystem(id);
     audit(u, "Deleted component", { system: id, id: n(fd, "id") });
     return "Component deleted.";
@@ -848,6 +850,7 @@ export async function deleteArtifact(fd: FormData) {
       if (!v.superseded_at && v.supersedes_id) run("UPDATE artifacts SET superseded_at = NULL, superseded_by = NULL WHERE id = ?", v.supersedes_id);
       run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
       run("UPDATE media_sanitization SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE maintenance_records SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
       run("UPDATE role_appointments SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
       run("UPDATE directive_systems SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
     });
@@ -1905,8 +1908,70 @@ export async function deleteSanitization(fd: FormData) {
     const rid = n(fd, "record_id");
     const row = get<{ serial: string; method: string }>("SELECT serial, method FROM media_sanitization WHERE id = ? AND system_id = ?", rid, id);
     if (!row) throw new Error("Record not found.");
+    run("UPDATE maintenance_records SET sanitization_id = NULL WHERE sanitization_id = ?", rid);
     run("DELETE FROM media_sanitization WHERE id = ?", rid);
     audit(u, "Deleted media sanitization record", { system: id, entity: "sanitization", id: rid, details: row });
+    return "Record deleted.";
+  });
+}
+
+/* ---------- Maintenance log ---------- */
+
+const MAINT_FIELDS = ["component_id", "performed_on", "kind", "mode", "description", "performed_by", "organization", "authorized", "escort", "approved_by", "tools", "diag_media",
+  "mfa", "session_ended", "removed", "offsite_media", "sanitization_id", "checked_by", "checked_on", "artifact_id", "notes"] as const;
+
+function maintenanceFromForm(fd: FormData, id: number): MaintDraft {
+  const t = (k: string, max = 200) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const performed = date("performed_on", "Date");
+  if (!performed) throw new Error("Enter the date of the maintenance.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (performed > today) throw new Error("The date is in the future.");
+  const description = t("description", 2000);
+  if (!description) throw new Error("Describe what was done.");
+  const checked = date("checked_on", "Checked on");
+  if (checked && (checked < performed || checked > today)) throw new Error("The check must be on or after the maintenance date, and not in the future.");
+  const owned = (k: string, table: string) => { const v = n(fd, k) || null; return v && get(`SELECT 1 AS x FROM ${table} WHERE id = ? AND system_id = ?`, v, id) ? v : null; };
+  const mode = one("mode", MAINT_MODES, "On site") as string;
+  const remote = mode === "Nonlocal (remote)", offsite = mode === "Off site";
+  return {
+    component_id: owned("component_id", "components"), performed_on: performed, kind: one("kind", MAINT_KINDS, "Other"), mode, description,
+    performed_by: t("performed_by"), organization: t("organization"), authorized: fd.get("authorized") ? 1 : 0, escort: t("escort"), approved_by: t("approved_by"),
+    tools: t("tools", 500), diag_media: one("diag_media", MAINT_DIAG, ""),
+    // Remote-session answers mean nothing for on-site work, and media handling only for equipment that left.
+    mfa: remote && fd.get("mfa") ? 1 : 0, session_ended: remote && fd.get("session_ended") ? 1 : 0, removed: t("removed", 1000),
+    offsite_media: offsite ? one("offsite_media", MAINT_OFFSITE, "") : "", sanitization_id: offsite ? owned("sanitization_id", "media_sanitization") : null,
+    checked_by: t("checked_by"), checked_on: checked, artifact_id: owned("artifact_id", "artifacts"), notes: t("notes", 4000),
+  };
+}
+
+export async function saveMaintenance(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record maintenance");
+    const rid = n(fd, "record_id");
+    if (rid && !get("SELECT 1 AS x FROM maintenance_records WHERE id = ? AND system_id = ?", rid, id)) throw new Error("Record not found.");
+    const r = maintenanceFromForm(fd, id);
+    const back = `/systems/${id}/inventory/maintenance`;
+    if (rid) {
+      run(`UPDATE maintenance_records SET ${MAINT_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...MAINT_FIELDS.map((k) => r[k]), rid);
+      audit(u, "Updated maintenance record", { system: id, entity: "maintenance", id: rid, details: { performed_on: r.performed_on, kind: r.kind, mode: r.mode } });
+      return withParam(back, "ok", "Record saved.");
+    }
+    const nid = Number(run(`INSERT INTO maintenance_records(system_id, ${MAINT_FIELDS.join(", ")}, created_by) VALUES (?, ${MAINT_FIELDS.map(() => "?").join(",")}, ?)`, id, ...MAINT_FIELDS.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Recorded maintenance", { system: id, entity: "maintenance", id: nid, details: { performed_on: r.performed_on, kind: r.kind, mode: r.mode, performed_by: r.performed_by } });
+    return "Maintenance recorded.";
+  });
+}
+
+export async function deleteMaintenance(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete maintenance records");
+    const rid = n(fd, "record_id");
+    const row = get<{ performed_on: string; kind: string; mode: string }>("SELECT performed_on, kind, mode FROM maintenance_records WHERE id = ? AND system_id = ?", rid, id);
+    if (!row) throw new Error("Record not found.");
+    run("DELETE FROM maintenance_records WHERE id = ?", rid);
+    audit(u, "Deleted maintenance record", { system: id, entity: "maintenance", id: rid, details: row });
     return "Record deleted.";
   });
 }

@@ -1,6 +1,6 @@
 // CMMC assessment readiness: what a system still lacks before a CMMC assessment (or the self-assessment's submission to
 // SPRS), drawn from its plan, scope, latest assessment, the organization's affirming official and CAGE codes, its
-// cryptographic inventory and its media sanitization log. Pure.
+// cryptographic inventory, its media sanitization log and its maintenance log. Pure.
 
 export type ReadyFacts = {
   level: 1 | 2 | 3;
@@ -10,6 +10,8 @@ export type ReadyFacts = {
   official: boolean; cage: boolean;
   crypto: { cui: number; cuiNotValidated: number };
   sanitization: number;
+  /** Maintenance log: records, nonlocal sessions without multifactor authentication, and work by people not on the list with no escort. */
+  maintenance: { total: number; noMfa: number; unescorted: number };
 };
 export type ReadyCheck = { id: string; title: string; cite: string; status: "pass" | "warn" | "fail"; detail: string };
 
@@ -54,5 +56,11 @@ export function cmmcReadiness(f: ReadyFacts): ReadyCheck[] {
     f.crypto.cuiNotValidated ? `${f.crypto.cuiNotValidated} cryptographic use(s) protect CUI without FIPS-validated cryptography.` : f.crypto.cui ? `All ${f.crypto.cui} uses protecting CUI are FIPS-validated.` : "No cryptographic use is marked as protecting CUI; record them in the cryptographic inventory.");
   add("sanitization", "Media sanitization documented", f.level === 1 ? "MP.L1-b.1.vii" : "MP.L2-3.8.3", f.sanitization ? "pass" : "warn",
     f.sanitization ? `${f.sanitization} record(s) in the media sanitization log.` : "Nothing in the media sanitization log; record media sanitized or destroyed before disposal or reuse.");
+  if (f.level >= 2) {
+    const m = f.maintenance;
+    const gaps = [m.noMfa && `${m.noMfa} nonlocal session(s) without multifactor authentication (MA.L2-3.7.5)`, m.unescorted && `${m.unescorted} record(s) of work by people not on the authorized list with no escort (MA.L2-3.7.6)`].filter(Boolean) as string[];
+    add("maintenance", "Maintenance documented and controlled", "MA.L2-3.7.1, 3.7.5, 3.7.6", gaps.length ? "fail" : m.total ? "pass" : "warn",
+      gaps.length ? `The maintenance log shows ${gaps.join(" and ")}.` : m.total ? `${m.total} record(s) in the maintenance log, none with a remote-session or escort gap.` : "Nothing in the maintenance log; record maintenance performed on the system, remote sessions and who escorted visiting maintainers.");
+  }
   return out;
 }

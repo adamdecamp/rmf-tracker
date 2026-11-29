@@ -8,6 +8,7 @@ import { sspDue } from "./ssp171-core";
 import { cryptoItems } from "./crypto";
 import { isValidated } from "./crypto-core";
 import { cmmcReadiness, type ReadyFacts } from "./cmmc-ready-core";
+import { maintenancePicture } from "./maintenance";
 export * from "./cmmc-ready-core";
 
 /**
@@ -42,6 +43,7 @@ export function cmmcReadinessFor(systemId: number, today = new Date().toISOStrin
     official: !!d.official.trim(), cage: !!(a?.cage_codes?.trim() || d.cage_codes.trim()),
     crypto: { cui: crypto.length, cuiNotValidated: crypto.filter((c) => !isValidated(c.validation)).length },
     sanitization: all<{ n: number }>("SELECT COUNT(*) AS n FROM media_sanitization WHERE system_id = ?", systemId)[0]?.n ?? 0,
+    maintenance: (() => { const m = maintenancePicture(systemId).summary; return { total: m.total, noMfa: m.noMfa, unescorted: m.unescorted }; })(),
   };
   const checks = cmmcReadiness(facts);
   return { target: req, assessment: a ?? null, checks, failing: checks.filter((c) => c.status === "fail").length, warnings: checks.filter((c) => c.status === "warn").length };

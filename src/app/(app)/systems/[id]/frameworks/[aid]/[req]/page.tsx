@@ -12,6 +12,7 @@ import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 import { cryptoPicture } from "@/lib/crypto";
 import { sanitizationPicture } from "@/lib/sanitize";
+import { maintenancePicture } from "@/lib/maintenance";
 export async function generateMetadata({ params }: { params: Promise<{ req: string }> }) {
   return { title: decodeURIComponent((await params).req) };
 }
@@ -46,6 +47,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const plan = (planRev === "r3" ? [r.id] : r.nist).map((n) => ({ n, e: planAll.get(n) })).filter((x) => x.e?.status || x.e?.statement);
   const crypto = r.nist.includes("3.13.11") || r.id === "03.13.11" ? cryptoPicture(sys.id) : null;
   const san = r.nist.includes("3.8.3") || r.id === "03.08.03" ? sanitizationPicture(sys.id) : null;
+  const maint = r.nist.some((x) => x.startsWith("3.7.")) || r.id.startsWith("03.07.") ? maintenancePicture(sys.id) : null;
   const cuiCrypto = crypto ? crypto.list.filter((c) => c.protects_cui && c.status !== "Retired") : [];
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
@@ -100,6 +102,17 @@ export default async function FwRequirement({ params, searchParams }: { params: 
               <tbody>{san.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.media_type}{x.serial ? ` ${x.serial}` : ""}</td><td>{x.method}{x.technique ? `, ${x.technique.toLowerCase()}` : ""}</td><td>{x.verified_by || "No"}</td></tr>)}</tbody></table></div>
           </> : <p className="small mut">Nothing recorded yet.</p>}
           <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+        </div>
+      )}
+      {maint && (
+        <div className="card">
+          <h2>Maintenance log</h2>
+          {maint.list.length ? <>
+            <p className="small">{maint.summary.lastYear} record(s) in the last year; last {maint.summary.last}. {maint.summary.nonlocal} nonlocal, {maint.summary.noMfa} without multifactor authentication. {maint.summary.attention ? `${maint.summary.attention} need attention.` : "Every record is complete."}</p>
+            <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Work</th><th>Where</th><th>Escort or authorized</th></tr></thead>
+              <tbody>{maint.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.kind}{x.component_name ? ` · ${x.component_name}` : ""}</td><td>{x.mode}{x.mode === "Nonlocal (remote)" ? (x.mfa ? ", multifactor" : ", no multifactor") : ""}</td><td>{x.authorized ? "Authorized" : x.escort || "No"}</td></tr>)}</tbody></table></div>
+          </> : <p className="small mut">Nothing recorded yet.</p>}
+          <Link className="small" href={`/systems/${sys.id}/inventory/maintenance`}>Maintenance log →</Link>
         </div>
       )}
       {crypto && (

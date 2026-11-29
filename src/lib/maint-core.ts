@@ -1,0 +1,103 @@
+// Maintenance log (MA-2, MA-3(2), MA-4, MA-5; SP 800-171 3.7.1 to 3.7.6 and Rev. 3 03.07.04 to 03.07.06; CMMC MA.L2-3.7.x):
+// each maintenance action on the system, when and what, who did it, who approved it and who escorted anyone without the
+// required access, whether it was done on site, remotely or off site, what left the facility and how its media were
+// handled, and the check afterward that the security controls still work. Pure: checks, summary, reminders and CSV rows.
+
+import type { Reminder } from "./reminder-core.ts";
+
+export const KINDS = ["Preventive", "Corrective", "Diagnostic", "Upgrade or patch", "Inspection", "Other"] as const;
+export const MODES = ["On site", "Nonlocal (remote)", "Off site"] as const;
+/** Media holding diagnostic or test programs brought in for the work (MA-3(2); 3.7.4). */
+export const DIAG_MEDIA = ["None used", "Scanned before use", "Not scanned"] as const;
+/** How storage media were handled before equipment left for off-site maintenance (MA-2d; 3.7.3). */
+export const OFFSITE_MEDIA = ["Media removed before it left", "Sanitized before it left", "No storage media"] as const;
+
+export type MaintRecord = {
+  id: number; component_id: number | null; performed_on: string; kind: string; mode: string; description: string;
+  performed_by: string; organization: string; authorized: number; escort: string; approved_by: string; tools: string;
+  diag_media: string; mfa: number; session_ended: number; removed: string; offsite_media: string; sanitization_id: number | null;
+  checked_by: string; checked_on: string | null; artifact_id: number | null; notes: string;
+};
+export type MaintDraft = Omit<MaintRecord, "id">;
+
+/** What needs attention in one record. */
+export function checkMaintenance(r: MaintRecord): string[] {
+  const out: string[] = [];
+  const offsite = r.mode === "Off site", remote = r.mode === "Nonlocal (remote)";
+  if (!r.approved_by.trim()) out.push(offsite ? "Removing equipment for off-site maintenance needs explicit approval; record who approved it (MA-2c)." : "Record who approved the maintenance (MA-2b).");
+  if (!r.authorized && !r.escort.trim()) out.push(remote
+    ? "The maintainer is not on the authorized list: record who monitored the session (MA-4a, MA-5c; 3.7.6)."
+    : "The maintainer is not on the authorized list: record the escort with the required access who supervised the work (MA-5c; 3.7.6).");
+  if (remote && !r.mfa) out.push("Nonlocal maintenance sessions need multifactor authentication (MA-4c; 3.7.5).");
+  if (remote && !r.session_ended) out.push("Record that the nonlocal sessions and network connections were ended when the work was done (MA-4e; 3.7.5).");
+  if (offsite && !r.offsite_media) out.push("Equipment leaving for off-site maintenance must have its media removed or sanitized first (MA-2d; 3.7.3).");
+  if (r.diag_media === "Not scanned") out.push("Media with diagnostic or test programs must be checked for malicious code before use (MA-3(2); 3.7.4).");
+  if (!r.checked_by.trim()) out.push("Record who checked that the affected security controls still work afterward (MA-2e).");
+  return out;
+}
+
+export function maintenanceSummary(list: MaintRecord[], today: string) {
+  const yearAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
+  const recent = list.filter((r) => r.performed_on >= yearAgo);
+  const remote = list.filter((r) => r.mode === "Nonlocal (remote)");
+  return {
+    total: list.length, lastYear: recent.length,
+    attention: list.filter((r) => checkMaintenance(r).length).length,
+    nonlocal: recent.filter((r) => r.mode === "Nonlocal (remote)").length,
+    offsite: recent.filter((r) => r.mode === "Off site").length,
+    noMfa: remote.filter((r) => !r.mfa).length,
+    openSession: remote.filter((r) => !r.session_ended).length,
+    unescorted: list.filter((r) => !r.authorized && !r.escort.trim()).length,
+    unapproved: list.filter((r) => !r.approved_by.trim()).length,
+    offsiteMedia: list.filter((r) => r.mode === "Off site" && !r.offsite_media).length,
+    unscanned: list.filter((r) => r.diag_media === "Not scanned").length,
+    unchecked: list.filter((r) => !r.checked_by.trim()).length,
+    last: list.reduce<string | null>((m, r) => (!m || r.performed_on > m ? r.performed_on : m), null),
+  };
+}
+export type MaintSummary = ReturnType<typeof maintenanceSummary>;
+
+/** The controls whose pages show the log, and what each one looks at. */
+export const MAINT_CONTROLS = ["ma-2", "ma-2.1", "ma-2.2", "ma-3", "ma-3.2", "ma-4", "ma-5"] as const;
+
+/** One line for a control's page about what the log shows for that control. */
+export function maintenanceControlLine(control: string, s: MaintSummary): string {
+  const n = (v: number, one: string, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
+  if (!s.total) return "Nothing in the maintenance log yet.";
+  switch (control) {
+    case "ma-3": case "ma-3.2":
+      return s.unscanned ? `${n(s.unscanned, "record")} used diagnostic media not checked for malicious code.` : "No record used diagnostic media without checking it.";
+    case "ma-4":
+      return s.nonlocal || s.noMfa || s.openSession
+        ? `${n(s.nonlocal, "nonlocal session")} in the last year; ${s.noMfa} without multifactor authentication, ${s.openSession} not recorded as ended.`
+        : "No nonlocal maintenance recorded in the last year.";
+    case "ma-5":
+      return s.unescorted ? `${n(s.unescorted, "record")} by personnel not on the authorized list, with no escort recorded.` : "Every record names authorized personnel or an escort.";
+    default:
+      return `${n(s.lastYear, "record")} in the last year, last ${s.last}; ${s.unapproved} without an approver, ${s.unchecked} without a check of the controls afterward, ${s.offsiteMedia} off site with no media handling recorded.`;
+  }
+}
+
+/** Records still needing attention this many days after the work go in the digest. */
+export const SETTLE_DAYS = 7;
+
+/** One digest item per system for maintenance records still needing attention a week after the work, to the ISSO and ISSM. */
+export function maintenanceReminders(s: { id: number; name: string }, list: MaintRecord[], today: string): Reminder[] {
+  const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - SETTLE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const late = list.filter((r) => r.performed_on <= cutoff && checkMaintenance(r).length);
+  if (!late.length) return [];
+  const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late[0].performed_on);
+  return [{ system_id: s.id, system: s.name, kind: "Review", urgency: "Waiting", due: null, path: `/systems/${s.id}/inventory/maintenance`, roles: ["ISSO", "ISSM"],
+    title: `${late.length} maintenance record${late.length === 1 ? "" : "s"} need${late.length === 1 ? "s" : ""} attention, the oldest from ${oldest} (MA-2).` }];
+}
+
+export const MAINT_CSV_HEAD = ["Date", "Kind", "Where", "Component", "Description", "Performed By", "Organization", "On Authorized List", "Escort or Monitor",
+  "Approved By", "Tools", "Diagnostic Media", "Multifactor Authentication", "Session Ended", "Removed or Replaced", "Media Before Leaving", "Controls Checked By",
+  "Checked On", "Work Order", "Attention", "Notes"];
+export function maintCsvRow(r: MaintRecord & { component_name?: string | null; artifact_title?: string | null }): string[] {
+  const remote = r.mode === "Nonlocal (remote)";
+  const yn = (v: number) => (v ? "Yes" : "No");
+  return [r.performed_on, r.kind, r.mode, r.component_name ?? "", r.description, r.performed_by, r.organization, yn(r.authorized), r.escort, r.approved_by, r.tools,
+    r.diag_media, remote ? yn(r.mfa) : "", remote ? yn(r.session_ended) : "", r.removed, r.offsite_media, r.checked_by, r.checked_on ?? "", r.artifact_title ?? "",
+    checkMaintenance(r).join(" "), r.notes];
+}

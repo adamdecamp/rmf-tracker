@@ -7,13 +7,13 @@ const ready: ReadyFacts = {
   plan: { state: "Current", due: "2027-06-01", documented: 110, total: 110 },
   scope: { total: 12, uncategorized: 0, gaps: 0 },
   assessment: { name: "2026 self-assessment", score: 110, max: 110, conditionalMin: 88, assessed: 110, total: 110, notMet: 0, ineligible: [], noEvidence: 0 },
-  official: true, cage: true, crypto: { cui: 3, cuiNotValidated: 0 }, sanitization: 4,
+  official: true, cage: true, crypto: { cui: 3, cuiNotValidated: 0 }, sanitization: 4, maintenance: { total: 6, noMfa: 0, unescorted: 0 },
 };
 const by = (f: ReadyFacts) => Object.fromEntries(cmmcReadiness(f).map((c) => [c.id, `${c.status} | ${c.detail}`]));
 
 test("a ready Level 2 system passes every check", () => {
   assert.ok(cmmcReadiness(ready).every((c) => c.status === "pass"), JSON.stringify(cmmcReadiness(ready).filter((c) => c.status !== "pass")));
-  assert.deepEqual(cmmcReadiness(ready).map((c) => c.id), ["ssp", "scope", "assessed", "score", "poam", "evidence", "official", "cage", "crypto", "sanitization"]);
+  assert.deepEqual(cmmcReadiness(ready).map((c) => c.id), ["ssp", "scope", "assessed", "score", "poam", "evidence", "official", "cage", "crypto", "sanitization", "maintenance"]);
 });
 
 test("what holds a Level 2 assessment back", () => {
@@ -29,6 +29,10 @@ test("what holds a Level 2 assessment back", () => {
   assert.match(x.cage, /^warn/);
   assert.equal(x.crypto, "fail | 1 cryptographic use(s) protect CUI without FIPS-validated cryptography.");
   assert.match(x.sanitization, /^warn \| Nothing in the media sanitization log/);
+  assert.match(by({ ...ready, maintenance: { total: 0, noMfa: 0, unescorted: 0 } }).maintenance, /^warn \| Nothing in the maintenance log/);
+  assert.equal(by({ ...ready, maintenance: { total: 5, noMfa: 2, unescorted: 1 } }).maintenance,
+    "fail | The maintenance log shows 2 nonlocal session(s) without multifactor authentication (MA.L2-3.7.5) and 1 record(s) of work by people not on the authorized list with no escort (MA.L2-3.7.6).");
+  assert.equal(by({ ...ready, maintenance: { total: 5, noMfa: 1, unescorted: 0 } }).maintenance, "fail | The maintenance log shows 1 nonlocal session(s) without multifactor authentication (MA.L2-3.7.5).");
   assert.equal(by({ ...ready, assessment: { ...ready.assessment!, score: 95, notMet: 4 } }).score, "warn | 95 of 110: Conditional, with a POA&M to close out within 180 days.");
   assert.equal(by({ ...ready, plan: { state: "Overdue", due: "2026-10-01", documented: 110, total: 110 } }).ssp, "fail | The plan was due for its yearly update by 2026-10-01 (32 CFR 170.4).");
   assert.equal(by({ ...ready, assessment: null }).assessed, "fail | No assessment of the requirements has been started.");

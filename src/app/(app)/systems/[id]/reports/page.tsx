@@ -47,6 +47,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Cryptographic inventory (CSV)", `${api}/export/crypto.csv`, "Each use of cryptography with its algorithms, module, FIPS 140 validation, CMVP certificate and status, quantum exposure, and what needs attention."],
     ["IA products and NIAP evaluation (CSV)", `${api}/export/ia-products.csv`, "Each IA or IA-enabled product with its NIAP status, Product Compliant List entry, protection profile, maintenance date, waiver and where it stands against SA-4(7)."],
     ["Media sanitization log (CSV)", `${api}/export/sanitization.csv`, "Each sanitized or destroyed item with its SP 800-88 method, technique, who did and verified it, destination and certificate (MP-6)."],
+    ["Maintenance log (CSV)", `${api}/export/maintenance.csv`, "Each maintenance action with where it was done, who did, approved and escorted it, remote-session and off-site media checks, and the check of the controls afterward (MA-2, MA-4, MA-5)."],
     ["Security directives (CSV)", `${api}/export/directives.csv`, "Each TASKORD, FRAGORD or CISA directive that applies to this system, with its dates, this system's response and where it stands (SI-5)."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
