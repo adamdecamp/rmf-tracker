@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { directiveList, canManageDirectives, reportState } from "@/lib/directives";
+import { directiveList, canManageDirectives, reportState, packageCandidates } from "@/lib/directives";
 import { DirectiveForm } from "@/components/DirectiveForm";
 import { Chip, Flash, Kpi } from "@/components/ui";
 
@@ -17,6 +17,11 @@ export default async function Directives({ searchParams }: { searchParams: Promi
   const list = show === "all" ? every : show === "closed" ? every.filter((d) => d.status === "Closed") : open;
   const manage = canManageDirectives(u);
   const tot = (k: "overdue" | "notAcknowledged" | "notMet" | "dueSoon") => open.reduce((a, d) => a + d.sum[k], 0);
+  // Systems the package search finds (affected, or a version to check) that aren't on the directive yet: new SBOMs can add them.
+  const unassigned = new Map(open.filter((d) => d.pkg_query).map((d) => {
+    const c = packageCandidates(u, d), on = new Set(d.rows.map((r) => r.system_id));
+    return [d.id, c ? [...new Set([...c.affected, ...c.unknown])].filter((s) => !on.has(s)).length : 0] as const;
+  }));
   const reportsLate = open.filter((d) => reportState(d, today)?.state === "Overdue").length;
   const tab = (v: string, l: string) => <Link className={`btn sm${show === v ? " pri" : ""}`} aria-current={show === v ? "page" : undefined} href={v === "open" ? "/directives" : `/directives?show=${v}`}>{l}</Link>;
   return (
@@ -45,7 +50,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
           <div className="tw"><table>
             <thead><tr><th>Directive</th><th>Comply by</th><th>Systems</th><th>Done</th><th>Needs attention</th></tr></thead>
             <tbody>{list.map((d) => {
-              const flags = [[d.sum.overdue, "overdue", "bad"], [d.sum.notAcknowledged, "not acknowledged", "bad"], [d.sum.notMet, "reported not met", "bad"], [d.sum.dueSoon, "due within a week", "warn"]] as const;
+              const flags = [[d.sum.overdue, "overdue", "bad"], [d.sum.notAcknowledged, "not acknowledged", "bad"], [d.sum.notMet, "reported not met", "bad"], [d.sum.dueSoon, "due within a week", "warn"], [unassigned.get(d.id) ?? 0, "more system(s) match its package search", "warn"]] as const;
               return (
                 <tr key={d.id}>
                   <td><Link href={`/directives/${d.id}`}><b>{d.number}</b></Link> <Chip v={d.kind} />{d.status === "Closed" && <> <Chip v="Closed" /></>}<div className="small">{d.title}</div><div className="small mut">{[d.issuer, d.issued_on && `issued ${d.issued_on}`].filter(Boolean).join(" · ")}</div></td>
