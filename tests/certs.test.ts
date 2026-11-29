@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkCert, certSummary, certReminders, guessIssuerType, type Cert } from "../src/lib/certs-core.ts";
+
+const today = "2026-11-29";
+const c = (o: Partial<Cert> = {}): Cert => ({
+  name: "Portal TLS", use: "TLS server", status: "In use", subject: "CN=portal.example.mil", issuer: "CN=DOD SW CA-75, OU=PKI, OU=DoD, O=U.S. Government, C=US",
+  issuer_type: "DoD PKI", serial: "01", not_before: "2026-01-01", not_after: "2027-06-01", key_alg: "rsa", key_size: 2048, curve: "", sans: "", sha256: "", notes: "", ...o,
+});
+
+test("the issuer is read from DoD PKI, ECA and federal names, or left for the user", () => {
+  assert.equal(guessIssuerType("CN=a", "CN=DOD SW CA-75, OU=PKI, OU=DoD, O=U.S. Government, C=US"), "DoD PKI");
+  assert.equal(guessIssuerType("CN=a", "CN=ORC ECA SW 7, OU=ECA, O=U.S. Government, C=US"), "DoD ECA");
+  assert.equal(guessIssuerType("CN=a", "CN=Some Agency CA, OU=Certification Authorities, O=U.S. Government, C=US"), "Federal PKI");
+  assert.equal(guessIssuerType("CN=a", "CN=R11, O=Let's Encrypt, C=US"), "");
+  assert.equal(guessIssuerType("CN=box.local", "CN=box.local"), "Self-signed");
+});
+
+test("expiry: expired and within 30 days are problems, within 60 days a warning", () => {
+  assert.equal(checkCert(c(), today, true).tone, "ok");
+  const gone = checkCert(c({ not_after: "2026-11-01" }), today, true);
+  assert.equal(gone.state, "Expired");
+  assert.match(gone.problems[0], /Expired 2026-11-01/);
+  const soon = checkCert(c({ not_after: "2026-12-20" }), today, true);
+  assert.equal(soon.state, "Expiring");
+  assert.equal(soon.tone, "bad");
+  assert.match(soon.problems[0], /Expires in 21 days/);
+  const later = checkCert(c({ not_after: "2027-01-20" }), today, true);
+  assert.equal(later.tone, "warn");
+  assert.equal(later.daysLeft, 52);
+  assert.equal(checkCert(c({ not_after: "2026-11-01", status: "Retired" }), today, true).state, "Retired", "retired entries aren't judged");
+});
+
+test("keys and issuers", () => {
+  assert.match(checkCert(c({ key_size: 1024 }), today, false).problems.join(), /RSA key of 1024 bits/);
+  assert.match(checkCert(c({ key_alg: "dsa", key_size: 2048 }), today, false).problems.join(), /DSA key/);
+  assert.equal(checkCert(c({ key_alg: "ec", key_size: null, curve: "prime256v1" }), today, false).tone, "ok");
+  assert.match(checkCert(c({ key_alg: "ec", key_size: null, curve: "secp256k1" }), today, false).warnings.join(), /not one of the NIST curves/);
+  assert.match(checkCert(c({ issuer_type: "Self-signed" }), today, false).warnings.join(), /Self-signed/);
+  assert.match(checkCert(c({ issuer_type: "Commercial" }), today, true).warnings.join(), /Commercial issuer on a DoD system/);
+  assert.equal(checkCert(c({ issuer_type: "Commercial" }), today, false).tone, "ok", "only DoD systems");
+  assert.match(checkCert(c({ issuer_type: "" }), today, false).warnings.join(), /Record who issued it/);
+});
+
+test("summary and reminders skip retired certificates", () => {
+  const rows = [c({ not_after: "2026-11-01" }), c({ name: "VPN", not_after: "2026-12-10" }), c({ name: "Old", status: "Retired", not_after: "2020-01-01" }), c({ name: "Fine" })];
+  assert.deepEqual(certSummary(rows.map((r) => checkCert(r, today, true))), { inUse: 3, expired: 1, expiring: 1, attention: 2 });
+  const rs = certReminders({ id: 3, name: "DMA" }, rows, today, true);
+  assert.deepEqual(rs.map((r) => [r.urgency, r.title, r.path]), [
+    ["Overdue", "Certificate Portal TLS expired 2026-11-01.", "/systems/3/crypto/certificates"],
+    ["Due soon", "Certificate VPN expires 2026-12-10 (11 days).", "/systems/3/crypto/certificates"],
+  ]);
+});

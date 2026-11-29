@@ -1,0 +1,57 @@
+import "server-only";
+import { X509Certificate } from "node:crypto";
+import { all, get } from "./db";
+import { checkCert, certSummary, guessIssuerType, type Cert, type CertCheck } from "./certs-core";
+import { registration, isDod } from "./registration";
+export * from "./certs-core";
+
+export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string };
+export type ParsedCert = Omit<Cert, "name" | "use" | "status" | "notes"> & { cn: string; ca: boolean };
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The distinguished name most-specific first ("CN=..., OU=..., O=..., C=US"), from Node's one-attribute-per-line form. */
+const dn = (s: string) => s.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).reverse().join(", ");
+
+/**
+ * Read the certificates in an uploaded file: PEM (one or more, such as a chain) or a single DER certificate. A file
+ * holding a private key is refused whole, so a key never reaches the server's storage or logs. Only the fields are
+ * kept; the file itself is not stored.
+ */
+export function parseCertFile(buf: Buffer): ParsedCert[] {
+  const text = buf.toString("latin1");
+  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)) throw new Error("The file holds a private key. Upload only the certificate; the key stays on the system that uses it.");
+  const blocks = [...text.matchAll(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g)].map((m) => m[0]);
+  const xs: X509Certificate[] = [];
+  try {
+    if (blocks.length) for (const b of blocks) xs.push(new X509Certificate(b));
+    else xs.push(new X509Certificate(buf));
+  } catch {
+    throw new Error("That isn't a certificate this app can read. Upload a PEM (.pem, .crt) or DER (.cer, .der) certificate.");
+  }
+  return xs.map((x) => {
+    const k = x.publicKey, d = k.asymmetricKeyDetails ?? {};
+    const subject = dn(x.subject), issuer = dn(x.issuer);
+    const cn = /(?:^|, )CN=([^,]+)/.exec(subject)?.[1] ?? "";
+    return {
+      cn, ca: x.ca, subject, issuer, issuer_type: guessIssuerType(subject, issuer), serial: x.serialNumber,
+      not_before: new Date(x.validFrom).toISOString().slice(0, 10), not_after: new Date(x.validTo).toISOString().slice(0, 10),
+      key_alg: k.asymmetricKeyType ?? "", key_size: d.modulusLength ?? null, curve: d.namedCurve ?? "",
+      sans: (x.subjectAltName ?? "").slice(0, 2000), sha256: x.fingerprint256,
+    };
+  });
+}
+
+export const certificates = (systemId: number) => all<CertRow>(
+  `SELECT c.*, k.name AS component_name FROM certificates c LEFT JOIN components k ON k.id = c.component_id WHERE c.system_id = ?
+   ORDER BY c.status = 'Retired', c.not_after IS NULL, c.not_after, c.name COLLATE NOCASE`, systemId);
+
+export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);
+
+export const systemIsDod = (systemId: number) => isDod(registration(systemId));
+
+export function certPicture(systemId: number) {
+  const dod = systemIsDod(systemId), day = today();
+  const rows = certificates(systemId).map((c) => ({ c, k: checkCert(c, day, dod) as CertCheck }));
+  return { dod, rows, summary: certSummary(rows.map((r) => r.k)) };
+}

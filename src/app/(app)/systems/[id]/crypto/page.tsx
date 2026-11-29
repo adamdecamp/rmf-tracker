@@ -88,6 +88,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
                 {can(["SCA", "ISSM"]) && result && <form action={cryptoToAssessment}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button>Record as an SC-13 assessment</button></form>}
                 {can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]) && actionable > 0 && <form action={cryptoPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button>Create POA&amp;M items ({actionable})</button></form>}
                 <a className="btn" href={`/api/systems/${sys.id}/export/crypto.csv`}>Export inventory (CSV)</a>
+                <Link className="btn" href={`/systems/${sys.id}/crypto/certificates`}>PKI certificates (SC-17)</Link>
               </div>
             </div>
             {edit && (

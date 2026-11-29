@@ -1,0 +1,74 @@
+// PKI certificates a system presents or relies on (SC-12, SC-17): when they expire, who issued them and how strong
+// their keys are. Pure: parsing a certificate file happens on the server (certs.ts).
+import type { Reminder } from "./reminder-core.ts";
+
+export const ISSUER_TYPES = ["DoD PKI", "DoD ECA", "Federal PKI", "Commercial", "Internal CA", "Self-signed"] as const;
+export const CERT_USES = ["TLS server", "TLS client", "Code signing", "Email (S/MIME)", "Device or VPN", "Other"] as const;
+export const CERT_STATUSES = ["In use", "Retired"] as const;
+/** Days before expiry when a certificate shows as expiring, and when that becomes urgent. */
+export const EXPIRY_WARN_DAYS = 60, EXPIRY_URGENT_DAYS = 30;
+
+export type Cert = {
+  name: string; use: string; status: string; subject: string; issuer: string; issuer_type: string; serial: string;
+  not_before: string | null; not_after: string | null; key_alg: string; key_size: number | null; curve: string;
+  sans: string; sha256: string; notes: string;
+};
+export type CertCheck = { state: "OK" | "Expiring" | "Expired" | "Attention" | "Retired"; tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[]; daysLeft: number | null };
+
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const APPROVED_CURVES = ["prime256v1", "secp384r1", "secp521r1", "P-256", "P-384", "P-521"];
+
+/**
+ * Read who issued a certificate from its issuer and subject names: the DoD PKI and ECA issuing CAs carry
+ * "O=U.S. Government" with "OU=DoD" and "OU=PKI" or "OU=ECA". Returns "" when the names don't say (commercial or internal).
+ */
+export function guessIssuerType(subject: string, issuer: string): string {
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  if (subject && norm(subject) === norm(issuer)) return "Self-signed";
+  const i = norm(issuer);
+  if (!/o=u\.s\. government/.test(i)) return "";
+  if (/ou=eca\b/.test(i)) return "DoD ECA";
+  if (/ou=dod\b/.test(i) && /ou=pki\b/.test(i)) return "DoD PKI";
+  return "Federal PKI";
+}
+
+/** Where one certificate stands on `today`. `dod`: the system is a DoD system (registration profile). */
+export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
+  const out: CertCheck = { state: "OK", tone: "ok", problems: [], warnings: [], daysLeft: null };
+  if (c.status === "Retired") return { ...out, state: "Retired", tone: "" };
+  if (!c.not_after) out.warnings.push("No expiry date recorded.");
+  else {
+    const left = days(today, c.not_after.slice(0, 10));
+    out.daysLeft = left;
+    if (left < 0) out.problems.push(`Expired ${c.not_after.slice(0, 10)}. Replace it, or retire the entry if it is no longer used.`);
+    else if (left <= EXPIRY_URGENT_DAYS) out.problems.push(`Expires in ${left} day${left === 1 ? "" : "s"} (${c.not_after.slice(0, 10)}).`);
+    else if (left <= EXPIRY_WARN_DAYS) out.warnings.push(`Expires in ${left} days (${c.not_after.slice(0, 10)}).`);
+  }
+  if (c.not_before && c.not_before.slice(0, 10) > today) out.warnings.push(`Not valid until ${c.not_before.slice(0, 10)}.`);
+  const alg = c.key_alg.toLowerCase();
+  if ((alg === "rsa" || alg === "rsa-pss") && c.key_size && c.key_size < 2048) out.problems.push(`RSA key of ${c.key_size} bits; use 2048 bits or more (SC-12; SP 800-131A).`);
+  if (alg === "dsa") out.problems.push("DSA key: no longer approved for generating signatures (SP 800-131A); replace the certificate.");
+  if (alg === "ec" && c.curve && !APPROVED_CURVES.includes(c.curve)) out.warnings.push(`Elliptic curve ${c.curve} is not one of the NIST curves P-256, P-384 or P-521.`);
+  if (c.issuer_type === "Self-signed") out.warnings.push("Self-signed: clients can't validate it against a trusted CA (SC-17). Use a certificate from an approved provider, or record why it is acceptable here.");
+  if (dod && ["Commercial", "Internal CA"].includes(c.issuer_type))
+    out.warnings.push(`${c.issuer_type} issuer on a DoD system: DoD systems use DoD PKI certificates, or DoD ECA for external partners, unless an exception is approved (SC-17; DoDI 8520.02). Record the approval in the notes.`);
+  if (!c.issuer_type) out.warnings.push("Record who issued it.");
+  out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
+  out.state = out.daysLeft !== null && out.daysLeft < 0 ? "Expired" : out.daysLeft !== null && out.daysLeft <= EXPIRY_WARN_DAYS ? "Expiring" : out.tone === "ok" ? "OK" : "Attention";
+  return out;
+}
+
+export function certSummary(checks: CertCheck[]) {
+  const live = checks.filter((c) => c.state !== "Retired");
+  return { inUse: live.length, expired: live.filter((c) => c.state === "Expired").length, expiring: live.filter((c) => c.state === "Expiring").length, attention: live.filter((c) => c.tone !== "ok").length };
+}
+
+/** Reminder digest entries: certificates in use that have expired, or expire within the urgent window. */
+export function certReminders(s: { id: number; name: string }, rows: Cert[], today: string, dod: boolean): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Cryptography" as const, path: `/systems/${s.id}/crypto/certificates`, roles: ["ISSM", "ISSO", "SO"] };
+  return rows.map((c) => ({ c, k: checkCert(c, today, dod) }))
+    .filter(({ k }) => k.state !== "Retired" && k.daysLeft !== null && k.daysLeft <= EXPIRY_URGENT_DAYS)
+    .map(({ c, k }) => k.daysLeft! < 0
+      ? { ...base, urgency: "Overdue" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expired ${c.not_after!.slice(0, 10)}.` }
+      : { ...base, urgency: "Due soon" as const, due: c.not_after!.slice(0, 10), title: `Certificate ${c.name} expires ${c.not_after!.slice(0, 10)} (${k.daysLeft} day${k.daysLeft === 1 ? "" : "s"}).` });
+}

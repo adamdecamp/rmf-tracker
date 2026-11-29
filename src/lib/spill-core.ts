@@ -150,6 +150,8 @@ export const PLACES: Place[] = [
   { key: "maintenance_records", label: "Maintenance records", table: "maintenance_records", select: "SELECT id, system_id, description, performed_by, organization, escort, approved_by, tools, removed, checked_by, notes FROM maintenance_records",
     search: ["description", "performed_by", "organization", "escort", "approved_by", "tools", "removed", "checked_by", "notes"],
     redact: { description: REMOVED, performed_by: "", organization: "", escort: "", approved_by: "", tools: "", removed: "", checked_by: "", notes: "" }, link: (r) => sys(r, "/inventory/maintenance") },
+  { key: "certificates", label: "PKI certificates", table: "certificates", select: "SELECT id, system_id, name, subject, issuer, sans, notes FROM certificates",
+    search: ["name", "subject", "issuer", "sans", "notes"], redact: { name: REMOVED, subject: "", issuer: "", sans: "", notes: "" }, link: (r) => sys(r, "/crypto/certificates") },
   { key: "personnel_security", label: "Personnel security records", table: "personnel_security", idCol: "user_id", select: "SELECT user_id AS id, verified_in, notes FROM personnel_security",
     search: ["verified_in", "notes"], redact: { verified_in: "", notes: REMOVED }, link: () => "/admin/personnel" },
   { key: "maintenance_personnel", label: "Authorized maintenance personnel", table: "maintenance_personnel", select: "SELECT id, system_id, name, organization, access, notes FROM maintenance_personnel",

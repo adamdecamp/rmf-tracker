@@ -1158,6 +1158,28 @@ CREATE TABLE IF NOT EXISTS maintenance_personnel (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
+-- PKI certificates a system presents or relies on (SC-12, SC-17). Fields only: the certificate file is not stored.
+CREATE TABLE IF NOT EXISTS certificates (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,                          -- where it is used: "Portal (external TLS)"
+  use TEXT NOT NULL DEFAULT '',                -- TLS server | TLS client | Code signing | ...
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Retired
+  subject TEXT NOT NULL DEFAULT '', issuer TEXT NOT NULL DEFAULT '',
+  issuer_type TEXT NOT NULL DEFAULT '',        -- DoD PKI | DoD ECA | Federal PKI | Commercial | Internal CA | Self-signed
+  serial TEXT NOT NULL DEFAULT '',
+  not_before TEXT, not_after TEXT,
+  key_alg TEXT NOT NULL DEFAULT '', key_size INTEGER, curve TEXT NOT NULL DEFAULT '',
+  sans TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL DEFAULT '',             -- fingerprint, for recognizing a certificate uploaded again
+  source TEXT NOT NULL DEFAULT 'Entered',      -- Uploaded (fields read from the file) | Entered
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS certificates_system ON certificates(system_id);
 -- Personnel security (PS-3, PS-6): each person's eligibility, investigation and SF 312, kept by administrators.
 CREATE TABLE IF NOT EXISTS personnel_security (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -1550,6 +1572,8 @@ function migrate(db: DatabaseSync) {
   // v72: the security debriefing when a person's access ends (PS-4)
   add("personnel_security", { debriefed_on: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("72", 72);
+  // v73: PKI certificates (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("73", 73);
 }
 
 export function db(): DatabaseSync {

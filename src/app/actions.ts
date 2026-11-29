@@ -90,6 +90,7 @@ import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
+import { parseCertFile, certificate, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 /* ---------- helpers ---------- */
 
@@ -4057,5 +4058,87 @@ export async function deletePersonnel(fd: FormData) {
     if (!who || !run("DELETE FROM personnel_security WHERE user_id = ?", uid).changes) throw new Error("Record not found.");
     audit(a, "Deleted personnel security record", { entity: "user", id: who.username });
     return withParam("/admin/personnel", "ok", `Record deleted for ${who.username}.`);
+  });
+}
+
+/* ---------- PKI certificates (SC-12, SC-17) ---------- */
+
+/** Add the certificates in an uploaded PEM or DER file. Only the fields are kept; CA certificates in a chain are skipped. */
+export async function importCertificates(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "edit the certificate list");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a certificate file.");
+    if (f.size > 1024 * 1024) throw new Error("The file is larger than 1 MB.");
+    const parsed = parseCertFile(Buffer.from(await f.arrayBuffer()));
+    // In a chain, keep the end-entity certificates and skip the CAs above them. A file of CA certificates only (a
+    // self-signed certificate is often marked as a CA, or a CA certificate the system relies on) is kept whole.
+    const ends = parsed.filter((p) => !p.ca);
+    const leaves = ends.length ? ends : parsed, cas = parsed.length - leaves.length;
+    const use = oneOf(CERT_USES, s(fd, "use")) || "TLS server";
+    let added = 0, known = 0;
+    tx(() => {
+      for (const p of leaves) {
+        if (get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256)) { known++; continue; }
+        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
+          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id);
+        added++;
+      }
+    });
+    audit(u, "Imported certificates", { system: id, entity: "certificate", details: { file: f.name.slice(0, 200), added, known, ca_skipped: cas } });
+    const parts = [`${added} certificate${added === 1 ? "" : "s"} added`];
+    if (known) parts.push(`${known} already listed`);
+    if (cas) parts.push(`${cas} CA certificate${cas === 1 ? "" : "s"} in the chain skipped`);
+    return `${parts.join("; ")}.`;
+  });
+}
+
+export async function saveCertificate(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the certificate list");
+    const cid = n(fd, "certificate_id");
+    const was = cid ? certificate(id, cid) : undefined;
+    if (cid && !was) throw new Error("Certificate not found.");
+    const name = s(fd, "name").slice(0, 300);
+    if (!name) throw new Error("Say where the certificate is used.");
+    const pick = <T extends readonly string[]>(list: T, k: string, label: string, dflt: T[number] | "") => {
+      const raw = s(fd, k); if (!raw) return dflt;
+      const v = oneOf(list, raw); if (!v) throw new Error(`${label}: choose one of the listed values.`); return v;
+    };
+    const comp = n(fd, "component_id") || null;
+    if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) throw new Error("Component not found.");
+    const common = { name, use: pick(CERT_USES, "use", "Use", "TLS server"), status: pick(CERTIFICATE_STATUSES, "status", "Status", "In use"),
+      issuer_type: pick(ISSUER_TYPES, "issuer_type", "Issuer", ""), component_id: comp, notes: s(fd, "notes").slice(0, 4000) };
+    // Fields read from an uploaded file stay as read; entered certificates take them from the form.
+    const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+    const entered: Record<string, string | number | null> = was?.source === "Uploaded" ? {} : {
+      subject: s(fd, "subject").slice(0, 1000), issuer: s(fd, "issuer").slice(0, 1000), serial: s(fd, "serial").slice(0, 200),
+      not_before: date("not_before", "Valid from"), not_after: date("not_after", "Expires"),
+      key_alg: (["rsa", "ec", "ed25519", "dsa"].includes(s(fd, "key_alg")) ? s(fd, "key_alg") : ""), key_size: n(fd, "key_size") || null,
+      curve: s(fd, "curve").slice(0, 50), sans: s(fd, "sans").slice(0, 2000),
+    };
+    if ("not_after" in entered && !entered.not_after) throw new Error("Enter the expiry date.");
+    const r: Record<string, string | number | null> = { ...common, ...entered };
+    const cols = Object.keys(r);
+    if (was) {
+      run(`UPDATE certificates SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), cid);
+      audit(u, "Updated certificate", { system: id, entity: "certificate", id: cid, details: { name, status: common.status } });
+      return withParam(`/systems/${id}/crypto/certificates`, "ok", "Certificate saved.");
+    }
+    const nid = Number(run(`INSERT INTO certificates(system_id, ${cols.join(", ")}, source, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, 'Entered', ?)`, id, ...cols.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Added certificate", { system: id, entity: "certificate", id: nid, details: { name } });
+    return "Certificate added.";
+  });
+}
+
+export async function deleteCertificate(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the certificate list");
+    const cid = n(fd, "certificate_id");
+    const was = certificate(id, cid);
+    if (!was || !run("DELETE FROM certificates WHERE id = ? AND system_id = ?", cid, id).changes) throw new Error("Certificate not found.");
+    audit(u, "Deleted certificate", { system: id, entity: "certificate", id: cid, details: { name: was.name } });
+    return withParam(`/systems/${id}/crypto/certificates`, "ok", "Certificate deleted.");
   });
 }

@@ -681,6 +681,26 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - missed migration dates;
   - validations that sunset within 90 days.
 
+## PKI certificates (SC-12, SC-17)
+
+The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload a PEM file (one certificate or a chain) or a DER certificate, or enter one by hand. For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
+
+- the subject, issuer and serial number;
+- the validity dates;
+- the key type and size or curve;
+- the subject alternative names;
+- the SHA-256 fingerprint.
+
+Only those fields are kept; the file is not stored. In a chain, the CA certificates above the end certificate are skipped (a file holding only CA or self-signed certificates is added whole), a certificate already listed is recognized by its fingerprint, and a file that holds a private key is refused.
+
+The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Government CAs, and as self-signed when subject and issuer match. Otherwise you pick it. Each certificate in use is checked:
+
+- **Expiry:** expired, or expiring within 30 days, is a problem; within 60 days is a warning. Expired certificates and those within 30 days go into the reminder digest for the ISSM, ISSO and system owner.
+- **Key strength:** RSA keys under 2048 bits and DSA keys are problems (SP 800-131A). Elliptic curves other than P-256, P-384 and P-521 are flagged.
+- **Issuer:** a self-signed certificate is flagged. On a DoD system (from its registration profile), a commercial or internal issuer is flagged unless an approved exception is noted (DoDI 8520.02).
+
+Retired certificates stay listed but aren't checked.
+
 ## Media sanitization log (MP-6, SP 800-171 3.8.3)
 
 **Inventory → Media sanitization log** records each drive, device or other media sanitized or destroyed. Each record holds what an SP 800-88 certificate of sanitization asks for:
