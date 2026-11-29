@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeSeen, hardwareCoverage, coverageSummary, stateOf, type SeenHost } from "../src/lib/inventory-coverage-core.ts";
+import { mergeSeen, hardwareCoverage, coverageSummary, stateOf, exposureOf, type SeenHost } from "../src/lib/inventory-coverage-core.ts";
 import { unmanagedHosts } from "../src/lib/inventory-core.ts";
 
 const host = (o: Partial<SeenHost>): SeenHost => ({ key: "", ip: "", fqdn: "", netbios: "", name: "", os: "", component_id: null, via: [], vuln: null, config: null, endpoint: null, credentialed: null, ...o });
@@ -46,4 +46,15 @@ test("hardware coverage: current, stale and missing per kind, and uncredentialed
   assert.deepEqual(unmanagedHosts(comps, hosts).map((h) => h.key), ["rogue01"], "seen by a tool but not in the inventory");
   assert.equal(stateOf("2026-10-29", "2026-11-28", 30), "Current");
   assert.equal(stateOf("2026-10-28", "2026-11-28", 30), "Stale");
+});
+
+test("a tool asset's exposure comes from the inventory component that stands for it, or is unknown", () => {
+  const comps = [
+    { id: 1, name: "web01", ip_or_fqdn: "10.0.0.5", kind: "Hardware", public_facing: 1, critical_asset: 0 },
+    { id: 2, name: "db01.example.test", ip_or_fqdn: "", kind: "Hardware", public_facing: 0, critical_asset: 1 },
+    { id: 3, name: "web01", ip_or_fqdn: "", kind: "Software", public_facing: 1, critical_asset: 1 },
+  ];
+  assert.deepEqual(exposureOf({ name: "web01.example.test", hostname: null, fqdn: "web01.example.test", ip: "10.0.0.5" }, comps), { publicFacing: true, critical: false, components: ["web01"] }, "software components are not hosts");
+  assert.deepEqual(exposureOf({ name: "db01.example.test", hostname: "db01", fqdn: "db01.example.test", ip: null }, comps), { publicFacing: false, critical: true, components: ["db01.example.test"] });
+  assert.deepEqual(exposureOf({ name: "rogue01", hostname: "rogue01", fqdn: null, ip: "10.0.0.66" }, comps), { publicFacing: null, critical: null, components: [] }, "no match is unknown, not internal");
 });

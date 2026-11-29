@@ -65,3 +65,16 @@ export function hardwareCoverage(comps: Pick<Component, "id" | "name" | "ip_or_f
 export function coverageSummary(rows: ReturnType<typeof hardwareCoverage>) {
   return Object.fromEntries(COVERAGE.map((k) => [k.key, { current: rows.filter((r) => r.state[k.key] === "Current").length, stale: rows.filter((r) => r.state[k.key] === "Stale").length, missing: rows.filter((r) => r.state[k.key] === "Missing").length }])) as Record<CoverageKey, Record<Lowercase<CoverageState>, number>>;
 }
+
+/**
+ * Exposure and criticality of a security tool asset from the inventory components that stand for it (hardware and
+ * services, matched by name, FQDN or IP like the coverage view): null when nothing matches, so unknown stays unknown.
+ */
+export function exposureOf(asset: { name: string | null; hostname: string | null; fqdn: string | null; ip: string | null },
+  comps: Pick<Component, "id" | "name" | "ip_or_fqdn" | "kind" | "public_facing" | "critical_asset">[]) {
+  const host = { key: asset.fqdn || asset.hostname || asset.ip || asset.name || "", ip: asset.ip ?? "", fqdn: asset.fqdn ?? "", netbios: "", name: asset.hostname ?? asset.name ?? "", os: "", component_id: null };
+  if (!host.key) return { publicFacing: null, critical: null, components: [] as string[] };
+  const m = comps.filter((c) => (c.kind === "Hardware" || c.kind === "Service") && componentMatches(c, host));
+  if (!m.length) return { publicFacing: null, critical: null, components: [] as string[] };
+  return { publicFacing: m.some((c) => !!c.public_facing), critical: m.some((c) => !!c.critical_asset), components: m.map((c) => c.name) };
+}

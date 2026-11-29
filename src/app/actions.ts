@@ -34,7 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { assertCanImport as integAssertCanImport, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
@@ -391,6 +391,7 @@ export async function deleteComponent(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id);
     run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
+    integRecomputeSystem(id);
     audit(u, "Deleted component", { system: id, id: n(fd, "id") });
     return "Component deleted.";
   });
@@ -1439,11 +1440,13 @@ export async function saveInventoryItem(fd: FormData) {
     const c = componentFromForm(fd, prev);
     if (prev) {
       run(`UPDATE components SET ${INV_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...INV_FIELDS.map((k) => c[k]), prev.id);
+      integRecomputeSystem(id);
       audit(u, "Updated component", { system: id, entity: "component", id: prev.id, details: { name: c.name, eol_date: c.eol_date } });
       return withParam(`/systems/${id}/inventory`, "ok", `${c.name} saved.`);
     }
     const nid = insertComponent(id, c);
     startTask(id, "P-10", u.id);
+    integRecomputeSystem(id);
     audit(u, "Added component", { system: id, entity: "component", id: nid, details: { name: c.name, kind: c.kind } });
     return `${c.name} added.`;
   });
@@ -1465,6 +1468,7 @@ export async function importInventoryCsv(fd: FormData) {
       for (const c of comps) { if (have.has(key(c))) { skipped++; continue; } have.add(key(c)); insertComponent(id, c); added++; }
     });
     startTask(id, "P-10", u.id);
+    integRecomputeSystem(id);
     audit(u, "Imported inventory", { system: id, entity: "component", details: { file: f.name, added, skipped, errors: errors.slice(0, 20) } });
     return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
   });
@@ -1487,6 +1491,7 @@ export async function inventoryFromScans(fd: FormData) {
       return cid;
     }));
     startTask(id, "P-10", u.id);
+    integRecomputeSystem(id);
     audit(u, "Added hosts seen by tools to inventory", { system: id, entity: "component", details: { ids, hosts: unmanaged.map((h) => h.key) } });
     return `${ids.length} host(s) added to the inventory as Hardware. Fill in manufacturer, model, serial number and location.`;
   });

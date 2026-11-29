@@ -133,6 +133,11 @@ test("risk scoring is explained and separate from severity", () => {
   assert.equal(r.score, 55 + 20 + 10 + 4);
   assert.ok(r.why.some((w) => /KEV/.test(w)) && !r.why.some((w) => /Exploit available/.test(w)));
   assert.equal(riskScore({ severity: null, kev: false, exploit: null, systemImpact: null, internetFacing: null, overdueDays: null, type: "alert" }).score, 25);
+  assert.ok(r.why.includes("Exposure unknown: the asset matches no inventory component"), "unknown exposure is said, not scored");
+  const pub = riskScore({ severity: "medium", kev: false, exploit: null, systemImpact: null, internetFacing: true, criticalAsset: true, overdueDays: null, type: "vulnerability" });
+  assert.deepEqual([pub.score, pub.why.slice(1)], [35 + 10 + 5, ["Public-facing asset (inventory): +10", "Critical asset (inventory): +5"]]);
+  const internal = riskScore({ severity: "medium", kev: false, exploit: null, systemImpact: null, internetFacing: false, criticalAsset: false, overdueDays: null, type: "vulnerability" });
+  assert.deepEqual([internal.score, internal.why.slice(1)], [35, ["Not public-facing (inventory): +0"]]);
 });
 
 test("status lifecycle never closes on silence", () => {

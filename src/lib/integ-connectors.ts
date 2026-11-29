@@ -95,7 +95,7 @@ export function importFiles(u: User, c: Connector, files: { name: string; data: 
 
 /** One summary line for an import or sync: what was added, updated, no longer detected and left for review. */
 function resultText(verb: "Imported" | "Synced", status: string, totals: Record<string, number>, warnings: string[]) {
-  return `${status === "partial" ? `Partly ${verb.toLowerCase()}` : verb}: ${totals.obs_new ?? 0} new and ${totals.obs_updated ?? 0} updated observation(s), ${totals.findings_new ?? 0} new finding(s), ${totals.assets_new ?? 0} new and ${totals.assets_matched ?? 0} matched asset(s)` +
+  return `${status === "partial" ? `Partly ${verb.toLowerCase()}` : verb}: ${totals.obs_new ?? 0} new and ${totals.obs_updated ?? 0} updated observation(s), ${totals.findings_new ?? 0} new finding(s)${totals.checks_passed ? ` (and ${totals.checks_passed} check(s) that passed or are not applicable)` : ""}, ${totals.assets_new ?? 0} new and ${totals.assets_matched ?? 0} matched asset(s)` +
     `${totals.not_detected ? `, ${totals.not_detected} no longer detected (pending verification)` : ""}${totals.refiled ? `, ${totals.refiled} observation(s) moved to a different finding because the source changed them` : ""}${totals.review ? `, ${totals.review} uncertain asset match(es) to review` : ""}.${warnings.length ? ` ${warnings.slice(0, 3).join(" ")}` : ""}`;
 }
 

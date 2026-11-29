@@ -183,7 +183,7 @@ export function findingKey(o: Obs, assetId: number | null, product: string, exis
 
 /* ---------- risk (separate from source severity and compliance status) ---------- */
 
-export function riskScore(x: { severity: Severity | null; kev: boolean; exploit: boolean | null; systemImpact: string | null; internetFacing: boolean | null; overdueDays: number | null; type: RecordType }) {
+export function riskScore(x: { severity: Severity | null; kev: boolean; exploit: boolean | null; systemImpact: string | null; internetFacing: boolean | null; criticalAsset?: boolean | null; overdueDays: number | null; type: RecordType }) {
   const why: string[] = [];
   const base: Record<Severity, number> = { critical: 70, high: 55, medium: 35, low: 15, info: 0 };
   let s = x.severity ? base[x.severity] : 25;
@@ -192,7 +192,11 @@ export function riskScore(x: { severity: Severity | null; kev: boolean; exploit:
   else if (x.exploit) { s += 10; why.push("Exploit available: +10"); }
   if (x.systemImpact === "High") { s += 10; why.push("High-impact system: +10"); }
   else if (x.systemImpact === "Moderate") { s += 5; why.push("Moderate-impact system: +5"); }
-  if (x.internetFacing) { s += 10; why.push("Public-facing asset: +10"); }
+  // Exposure and criticality come from the system's inventory; unknown is said, not scored as "not public-facing".
+  if (x.internetFacing) { s += 10; why.push("Public-facing asset (inventory): +10"); }
+  else if (x.internetFacing === false) why.push("Not public-facing (inventory): +0");
+  else if (x.type === "vulnerability" || x.type === "configuration") why.push("Exposure unknown: the asset matches no inventory component");
+  if (x.criticalAsset) { s += 5; why.push("Critical asset (inventory): +5"); }
   if (x.overdueDays && x.overdueDays > 0) { const d = Math.min(10, Math.ceil(x.overdueDays / 30) * 2); s += d; why.push(`Past due ${x.overdueDays} days: +${d}`); }
   if (x.type === "alert") why.push("Alert: scored on its source severity; triage decides whether it is an incident.");
   return { score: Math.max(0, Math.min(100, s)), why };

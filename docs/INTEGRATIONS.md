@@ -57,7 +57,17 @@ Each finding states how it was grouped. If a source later changes a record so it
 
 A full scan that re-checks an asset and no longer reports a finding marks that observation "not detected", and the finding moves to "Fixed - pending verification". It is never closed automatically: a person verifies the fix with a note. A source that stops reporting, or a failed connection, changes nothing. A re-detection reopens a closed finding. Exceptions and false positives hold until they expire or are reopened.
 
-**Risk** (0–100) is separate from source severity and compliance status. Each finding lists the reasons behind its score: severity, CISA KEV, an available exploit, system impact level, and overdue days. Default due dates are 30, 30, 90, 180 and 365 days for critical down to info, or the KEV due date if that is sooner.
+**Risk** (0–100) is separate from source severity and compliance status. Each finding lists the reasons behind its score: severity, CISA KEV, an available exploit, system impact level, exposure, criticality, and overdue days. These weights are the app's own, set to prioritize work.
+- **Exposure and criticality come from the system's inventory.** The finding's asset is matched to its hardware or service components by name, FQDN or IP, the same way the inventory's coverage view matches hosts:
+  - a public-facing component adds 10;
+  - a critical asset adds 5;
+  - a match that is neither says so and adds nothing;
+  - an asset that matches no component is shown as "exposure unknown", never assumed to be internal.
+- Scores are refreshed when components are added, edited, imported or deleted.
+
+Default due dates are 30, 30, 90, 180 and 365 days for critical down to info, or the KEV due date if that is sooner.
+
+An import's result counts configuration checks that passed or are not applicable apart from new findings.
 
 ## Connector setup
 

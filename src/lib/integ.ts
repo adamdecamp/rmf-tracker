@@ -4,6 +4,7 @@ import { all, get, run, tx, getSetting } from "./db";
 import { audit, assertRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { assertMarking } from "./handling";
+import { exposureOf } from "./inventory-coverage-core";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
@@ -52,7 +53,7 @@ export const sha = (b: Buffer | string) => crypto.createHash("sha256").update(b)
 
 /* ---------- ingest ---------- */
 
-type Counts = Record<"assets_new" | "assets_matched" | "obs_new" | "obs_updated" | "findings_new" | "not_detected" | "review", number> & { refiled?: number };
+type Counts = Record<"assets_new" | "assets_matched" | "obs_new" | "obs_updated" | "findings_new" | "not_detected" | "review", number> & { refiled?: number; checks_passed?: number };
 const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 const j = (v: unknown) => JSON.stringify(v);
 const scopeOf = (o: Obs) => (o.type === "vulnerability" ? "vuln" : o.type === "configuration" ? `config:${String(o.raw.stigId ?? o.raw.benchmark ?? "")}` : o.type);
@@ -68,7 +69,7 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
   assertMarking(c.marking, `Connector "${c.name}"`);
   const counts: Counts = { assets_new: 0, assets_matched: 0, obs_new: 0, obs_updated: 0, findings_new: 0, not_detected: 0, review: 0 };
   const env = c.environment || "default", ts = now(), fam = familyOf(product);
-  const touched = new Set<number>(), findings = new Set<number>();
+  const touched = new Set<number>(), findings = new Set<number>(), created = new Set<number>();
   tx(() => {
     // Assets.
     const refs = new Map<string, number>();
@@ -123,6 +124,7 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
           fid = Number(run("INSERT INTO integ_findings(type, fkey, title, asset_id, identity_id, system_id, severity, status, first_seen, last_seen, corr_why, marking) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             o.type, k.key, o.title.slice(0, 300), assetId, o.identityRef ? idRefs.get(o.identityRef) ?? null : null, sys, o.severity, "Open", o.firstSeen ?? o.detectedAt ?? o.observedAt ?? ts, o.lastSeen ?? o.observedAt ?? ts, k.why, c.marking).lastInsertRowid);
           counts.findings_new++;
+          created.add(fid);
         }
       }
       const vals = [o.type, o.title.slice(0, 300), o.description.slice(0, 8000), o.severityOrig, o.severity, o.cvss, o.cvssVersion, j(o.cves), j(o.cwes), o.stigRule, o.stigVulnId, j(o.ccis), o.pluginId, o.port, o.protocol,
@@ -158,9 +160,26 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
       }
       recompute(fid);
     }
+    // A configuration check that passed is recorded, but it is not a new finding.
+    for (const fid of created) if (get("SELECT 1 FROM integ_findings WHERE id = ? AND status = 'Not a finding'", fid)) { counts.findings_new--; counts.checks_passed = (counts.checks_passed ?? 0) + 1; }
   });
   pruneRaw();
   return counts;
+}
+
+/** The finding's asset matched to its system's inventory (public-facing and critical flags), or unknown. */
+function exposureFor(assetId: number | null, systemId: number | null) {
+  if (!assetId || !systemId) return { publicFacing: null, critical: null };
+  const a = get<{ name: string; hostname: string | null; fqdn: string | null; ip: string | null }>("SELECT name, hostname, fqdn, ip FROM integ_assets WHERE id = ?", assetId);
+  if (!a) return { publicFacing: null, critical: null };
+  const comps = all<{ id: number; name: string; ip_or_fqdn: string; kind: string; public_facing: number; critical_asset: number }>(
+    "SELECT id, name, ip_or_fqdn, kind, public_facing, critical_asset FROM components WHERE system_id = ? AND kind IN ('Hardware','Service')", systemId);
+  return exposureOf(a, comps);
+}
+
+/** Recompute every finding on a system, e.g. after inventory flags change what its risk scores rest on. */
+export function recomputeSystem(systemId: number) {
+  tx(() => { for (const f of all<{ id: number }>("SELECT id FROM integ_findings WHERE system_id = ?", systemId)) recompute(f.id); });
 }
 
 /** Recompute a finding from its observations: severity, CVEs, KEV, status, due date and risk (with reasons). */
@@ -187,7 +206,8 @@ export function recompute(fid: number) {
   }
   const sys = f.system_id ? getSystem(f.system_id) : null;
   const overdue = due && status === "Open" && due < today ? Math.round((Date.parse(today) - Date.parse(due)) / 86400000) : null;
-  const r = riskScore({ severity: sev, kev: !!kevHit, exploit, systemImpact: sys ? overallImpact(sys) : null, internetFacing: null, overdueDays: overdue, type: f.type });
+  const ex = exposureFor(f.asset_id, f.system_id);
+  const r = riskScore({ severity: sev, kev: !!kevHit, exploit, systemImpact: sys ? overallImpact(sys) : null, internetFacing: ex.publicFacing, criticalAsset: ex.critical, overdueDays: overdue, type: f.type });
   const top = [...obs].sort((a, b) => sevRank(b.severity) - sevRank(a.severity))[0];
   const lastSeen = obs.map((o) => o.last_seen ?? o.observed_at).filter(Boolean).sort().pop() ?? null;
   run(`UPDATE integ_findings SET severity = ?, cves = ?, cwes = ?, kev = ?, exploit = ?, status = ?, due_date = ?, risk = ?, risk_why = ?, title = COALESCE(?, title), last_seen = COALESCE(?, last_seen),
