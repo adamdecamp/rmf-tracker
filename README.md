@@ -568,7 +568,7 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
   - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
 - **Cryptographic inventory:** uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates are "act now". Modules on the CMVP Historical list and missed post-quantum migration dates are "watch". All four are posture measures.
-- **Certificates, facilities and personnel:** expired PKI certificates, facility problems on a classified system, and role holders not cleared for it are "act now". Certificates expiring within 60 days, facility approval reviews due within 90 days, and roles held by disabled accounts are "watch". All six are posture measures, and they are counts only.
+- **Certificates, facilities and personnel:** expired PKI certificates, facility problems on a classified system, and role holders not cleared for it are "act now". Certificates expiring within 60 days, facility approval reviews due within 90 days, and roles held by disabled accounts are "watch". All six are posture measures, and they are counts only. The organization ConMon page adds columns for certificates expired and facility problems.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
@@ -948,6 +948,8 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/certificates` | read | PKI certificates with their subject, issuer, validity, key and fingerprint, where each stands on expiry, key strength and issuer, and the summary |
+| `GET /api/v1/certificates?show=…&unit=…` | read | Certificates in use on every system you can see, filtered like the PKI certificates page (`show` is `attention`, `expired`, `expiring` or `all`) |
+| `GET /api/v1/facilities?show=…&unit=…` | read | Facilities in use on every system you can see, filtered like the Facilities page (`show` is `attention`, `review` or `all`) |
 | `GET /api/v1/systems/{id}/facilities` | read | The facilities the system runs in with each one's approval for classified processing and where it stands, and the system-level problems |
 | `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |

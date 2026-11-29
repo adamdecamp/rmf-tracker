@@ -13,6 +13,7 @@ export const metadata = { title: "Continuous monitoring" };
 const COLS: { key: keyof Posture; label: string }[] = [
   { key: "cat1", label: "CAT I" }, { key: "vulnOverdue", label: "Vulns overdue" }, { key: "poamOpen", label: "Open POA&M" },
   { key: "poamLate", label: "Late POA&M" }, { key: "staleHosts", label: "Stale hosts" }, { key: "overdueAssessments", label: "Reassessments overdue" },
+  { key: "certExpired", label: "Certificates expired" }, { key: "facilityProblems", label: "Facility problems" },
 ];
 
 export default async function ConmonPortfolio({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
