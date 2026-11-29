@@ -24,7 +24,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   // Personnel security status (PS-3, PS-6) for the people holding roles here: status only, no dates; for administrators and the system's leads.
   const people = hasRole(u, sys.id, ["AO", "SO", "ISSM", "ISSO"]) ? systemPersonnel(sys.id) : null;
   const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string; active: number }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username, u.active FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
-  const inherited = all<{ user_id: number; role: string; display_name: string; unit: string }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
+  const inherited = all<{ user_id: number; role: string; display_name: string; unit: string; active: number }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit, u.active FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
   const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
@@ -116,7 +116,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
               </tr>
             ))}{inherited.map((r) => (
               <tr key={`org-${r.role}-${r.user_id}-${r.unit}`}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}{!r.active && <> <Chip v="Account disabled" tone="bad" /></>}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
                 <td className="small mut">Change it on the Organization page</td>
               </tr>
             ))}</tbody></table>

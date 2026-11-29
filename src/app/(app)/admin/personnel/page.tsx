@@ -75,7 +75,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
       {leavers.length > 0 && (
         <div className="card" id="disabled">
           <h2>Disabled accounts with something left to do <span className="small mut" style={{ fontWeight: 400 }}>{leavers.length}</span></h2>
-          <p className="small mut" style={{ marginTop: 0 }}>When a person leaves or no longer needs access (PS-4): remove their roles on each system&apos;s Prepare tab, and record the security debriefing for anyone who signed an SF 312.</p>
+          <p className="small mut" style={{ marginTop: 0 }}>When a person leaves or no longer needs access (PS-4): remove their roles on each system&apos;s Prepare tab and their unit roles on the Organization page, and record the security debriefing for anyone who signed an SF 312.</p>
           <div className="tx"><table>
             <thead><tr><th scope="col">Person</th><th scope="col">Disabled</th><th scope="col">Left to do</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{leavers.map((p) => (

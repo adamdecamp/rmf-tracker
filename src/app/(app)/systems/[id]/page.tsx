@@ -98,7 +98,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
   for (const p of facilityPicture(sys.id).problems) next.push([`${base}/inventory/facilities`, `Facility: ${p}`]);
   { const d = disabledRoleHolders(sys.id);
-    if (d.length) next.push([`${base}/prepare#roles`, `Held by a disabled account: ${d.slice(0, 3).map((x) => `${x.role} (${x.display_name})`).join(", ")}${d.length > 3 ? ` and ${d.length - 3} more` : ""}. Remove or reassign the role (PS-4, AC-2).`]); }
+    if (d.length) next.push([`${base}/prepare#roles`, `Held by a disabled account: ${d.slice(0, 3).map((x) => `${x.role} (${x.display_name}${x.unit ? `, through ${x.unit}` : ""})`).join(", ")}${d.length > 3 ? ` and ${d.length - 3} more` : ""}. Remove or reassign the role${d.some((x) => x.unit) ? "; roles that come through a unit are changed on the Organization page" : ""} (PS-4, AC-2).`]); }
   { const p = systemPersonnel(sys.id);
     if (eligibilityNeeded(p.classification) && p.bad) next.push([`${base}/prepare#personnel`, `${p.bad} role holder${p.bad === 1 ? " is" : "s are"} not cleared for this ${p.classification} system: eligibility or SF 312 missing (PS-3, PS-6).`]); }
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);

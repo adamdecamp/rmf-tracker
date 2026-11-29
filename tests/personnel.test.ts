@@ -81,3 +81,9 @@ test("interim eligibility counts toward the level and is flagged", () => {
   assert.match(k.warnings.join(), /Interim Secret eligibility: access rests on it until the final determination/);
   assert.equal(checkPerson(p({ interim: 1, eligibility: "None" }), "CUI", today).tone, "ok", "interim with no eligibility says nothing");
 });
+
+test("unit roles held by a disabled account are flagged too (PS-4)", () => {
+  assert.match(separationProblems({ systems: 0, units: 2, nda_signed_on: null, debriefed_on: null })[0], /Still holds roles on 2 organization units, which reach every system under them/);
+  assert.match(separationProblems({ systems: 0, units: 1, nda_signed_on: null, debriefed_on: null })[0], /on 1 organization unit,/);
+  assert.deepEqual(separationProblems({ systems: 0, units: 0, nda_signed_on: null, debriefed_on: null }), []);
+});

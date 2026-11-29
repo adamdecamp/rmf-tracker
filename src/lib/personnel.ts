@@ -41,18 +41,23 @@ export function allPersonnel() {
 /** Disabled accounts with what is left to do for them (PS-4): roles still held and a debriefing owed. Only those with something left. */
 export function disabledPersonnel() {
   const recs = personRecords();
-  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number }>(
-    `SELECT u.id, u.display_name, u.username, u.disabled_reason, (SELECT COUNT(DISTINCT r.system_id) FROM system_roles r WHERE r.user_id = u.id) AS systems
+  return all<{ id: number; display_name: string; username: string; disabled_reason: string | null; systems: number; units: number }>(
+    `SELECT u.id, u.display_name, u.username, u.disabled_reason, (SELECT COUNT(DISTINCT r.system_id) FROM system_roles r WHERE r.user_id = u.id) AS systems,
+       (SELECT COUNT(DISTINCT o.org_unit_id) FROM org_roles o WHERE o.user_id = u.id) AS units
      FROM users u WHERE u.active = 0 ORDER BY u.display_name COLLATE NOCASE`,
   ).map((u) => {
     const rec = recs.get(u.id);
-    return { ...u, rec, problems: separationProblems({ systems: u.systems, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
+    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
   }).filter((u) => u.problems.length);
 }
 
-/** Roles on the system held by disabled accounts (PS-4, AC-2): not PII, so shown to anyone who can view the system. */
-export const disabledRoleHolders = (systemId: number) => all<{ user_id: number; role: string; display_name: string }>(
-  "SELECT r.user_id, r.role, u.display_name FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 0 ORDER BY r.role", systemId);
+/**
+ * Roles on the system held by disabled accounts (PS-4, AC-2), including those that come from an organization unit
+ * (`unit` names it). Not PII, so shown to anyone who can view the system.
+ */
+export const disabledRoleHolders = (systemId: number) => all<{ user_id: number; role: string; display_name: string; unit: string | null }>(
+  `SELECT DISTINCT e.user_id, e.role, u.display_name, o.name AS unit FROM effective_roles e JOIN users u ON u.id = e.user_id LEFT JOIN org_units o ON o.id = e.via_unit
+   WHERE e.system_id = ? AND u.active = 0 ORDER BY e.role, u.display_name`, systemId);
 
 /** Every account with its record, in the columns the import reads. */
 export function exportPersonnel(): string {
