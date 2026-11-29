@@ -455,6 +455,8 @@ export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
   for (const a of x.assessments) {
     const t = target(a.target);
     if (!t?.level) continue;
+    // A required level already met through another assessment (e.g. Level 1 by a Final Level 2): this one's dates are moot.
+    if (x.required?.some((r) => r.target === a.target && r.standing.state === "Met" && r.standing.via && r.standing.via.id !== a.id)) continue;
     const l = lifecycle(t, a.dates, a.affirmed, today);
     const path = `/systems/${x.system_id}/frameworks/${a.id}`;
     const soon = (d: string | null, lead: number) => !!d && days(today, d) <= lead;

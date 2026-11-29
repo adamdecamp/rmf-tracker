@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { myWork } from "@/lib/assign";
+import { myFrameworkItems } from "@/lib/compliance";
 import { Chip, Kpi } from "@/components/ui";
 
 export const metadata = { title: "My work" };
@@ -11,6 +12,7 @@ const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date
 export default async function MyWork() {
   const u = await requireUser();
   const w = myWork(u);
+  const fw = myFrameworkItems(u);
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
   return (
     <>
@@ -21,6 +23,17 @@ export default async function MyWork() {
         <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
         <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
+      {fw.length > 0 && (
+        <section className="card tight" aria-labelledby="h-fw">
+          <h2 id="h-fw" style={{ padding: "10px 12px 0" }}>Frameworks (SP 800-171, CMMC)</h2>
+          <table>
+            <thead><tr><th>System</th><th>What</th><th>State</th></tr></thead>
+            <tbody>{fw.map((x, i) => (
+              <tr key={i}><td className="small"><Link href={`/systems/${x.system_id}/frameworks`}>{x.acronym || x.system}</Link></td><td><Link href={x.path}>{x.title}</Link></td><td><Chip v={x.urgency} tone={x.urgency === "Overdue" ? "bad" : x.urgency === "Due soon" ? "warn" : "info"} /></td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
       <section className="card tight" aria-labelledby="h-poam">
         <h2 id="h-poam" style={{ padding: "10px 12px 0" }}>POA&amp;M items</h2>
         <table>

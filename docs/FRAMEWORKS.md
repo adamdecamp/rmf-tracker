@@ -224,6 +224,8 @@ The digests have a **CMMC** section with these items:
 - affirmations due;
 - NOT MET requirements without a POA&M item.
 
+The same items appear under **My work** for each person whose role they are addressed to. Assessments in progress also appear there for the people who record their results, with how many results are left to assess or confirm. When a required level is already met through another assessment, for example Level 1 through a Final Level 2, the older assessment's own status reminders are dropped.
+
 ## Roles and records
 
 - **Recording results:** system editors and SCAs record results and complete assessments.

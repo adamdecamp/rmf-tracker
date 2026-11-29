@@ -159,6 +159,12 @@ test("POA&M items and reminders", () => {
     "Overdue | CMMC Level 1 (Self): affirmation of continuing compliance is due (entered in SPRS by the Affirming Official, 32 CFR 170.22). | SO,ISSM",
   ]);
   assert.ok(rem.every((x) => x.kind === "CMMC" && x.path.startsWith("/systems/3/frameworks/")));
+  // Level 1 is required and met by a Final Level 2: the failed Level 1 self-assessment raises nothing.
+  const l2final: Done = { id: 7, name: "l2", target: "cmmc-l2-self", dates: { status: "Completed", outcome: "Final", status_date: "2026-03-01", closeout_on: null },
+    affirmed: [{ on: "2026-03-01", occasion: "Final status" }], assessed_on: "2026-03-01", met: 110, na: 0, notMet: 0, total: 110 };
+  assert.deepEqual(fwReminders({ system_id: 3, system: "Demo", required: [{ target: "cmmc-l1", basis: "", standing: standing("cmmc-l1", [l2final], "2026-11-28") }], assessments: [
+    { id: 4, name: "d", target: "cmmc-l1", dates: { status: "Completed", outcome: "None", status_date: null, closeout_on: null }, affirmed: [], notMetWithoutPoam: 1 },
+  ] }, "2026-11-28"), []);
   const l1 = fwReminders({ system_id: 3, system: "Demo", assessments: [
     { id: 4, name: "d", target: "cmmc-l1", dates: { status: "Completed", outcome: "None", status_date: null, closeout_on: null }, affirmed: [], notMetWithoutPoam: 1 },
   ] }, "2026-11-28");
