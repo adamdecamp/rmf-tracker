@@ -66,6 +66,8 @@ export const PLACES: Place[] = [
     search: ["statement", "responsible"], redact: { statement: REMOVED, responsible: "" }, link: (r) => sys(r, `/frameworks/ssp?rev=${r.rev}`) },
   { key: "fw_ssp_odp", label: "SP 800-171 Rev 3 parameter values", table: "fw_ssp_odp", idCol: "rowid", select: "SELECT rowid AS id, system_id, odp_id, value FROM fw_ssp_odp",
     search: ["value"], redact: { value: REMOVED }, link: (r) => sys(r, `/frameworks/ssp?rev=r3&family=${String(r.odp_id).slice(2, 7)}`) },
+  { key: "role_appointments", label: "Role appointments", table: "role_appointments", idCol: "rowid", select: "SELECT rowid AS id, system_id, appointed_by, reference FROM role_appointments",
+    search: ["appointed_by", "reference"], redact: { appointed_by: REMOVED, reference: "" }, link: (r) => sys(r, "/prepare#roles") },
   { key: "crypto_items", label: "Cryptographic inventory", table: "crypto_items", select: "SELECT id, system_id, name, algorithms, module, vendor, cmvp_cert, pq_plan, notes FROM crypto_items",
     search: ["name", "algorithms", "module", "vendor", "cmvp_cert", "pq_plan", "notes"], redact: { name: `${REMOVED} {id}`, algorithms: "", module: "", vendor: "", cmvp_cert: "", pq_plan: "", notes: "" }, link: (r) => sys(r, "/crypto") },
   { key: "fw_ssp_versions", label: "Published SP 800-171 plans", table: "fw_ssp_versions", select: "SELECT id, system_id, title, approved_by, snapshot FROM fw_ssp_versions",

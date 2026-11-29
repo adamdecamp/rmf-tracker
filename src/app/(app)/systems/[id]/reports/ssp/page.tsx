@@ -14,11 +14,12 @@ import { risksFor } from "@/lib/risks";
 import { registrationPicture } from "@/lib/registration";
 
 import { cryptoPicture } from "@/lib/crypto";
+import { appointments, appointmentKey } from "@/lib/appointments";
 export const metadata = { title: "System security plan" };
 
 export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
-  const roles = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
   const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string; model: string; os: string; eol_date: string | null }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const ctrls = systemControls(sys.id);
@@ -29,6 +30,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const cp = cpProfile(sys.id), cpf = cpFunctions(sys.id), cpt = cpTests(sys.id).slice(0, 5);
   const rks = risksFor(sys.id).filter((r) => r.status !== "Closed");
   const cry = cryptoPicture(sys.id);
+  const appts = appointments(sys.id);
   const cryUsed = cry.list.filter((c) => c.status !== "Retired");
   const ident: [string, string][] = [
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
@@ -54,7 +56,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
       <h2>1. System identification</h2>
       <table className="small"><tbody>{ident.map(([k, v]) => <tr key={k}><th style={{ width: 220 }}>{k}</th><td>{v}</td></tr>)}</tbody></table>
       <h2>2. Roles</h2>
-      <table className="small"><tbody>{roles.map((r, i) => <tr key={i}><th style={{ width: 280 }}>{roleName(r.role)}</th><td>{r.display_name}{r.email ? ` (${r.email})` : ""}</td></tr>)}</tbody></table>
+      <table className="small"><tbody>{roles.map((r, i) => { const a = appts.get(appointmentKey(r.user_id, r.role)); return <tr key={i}><th style={{ width: 280 }}>{roleName(r.role)}</th><td>{r.display_name}{r.email ? ` (${r.email})` : ""}</td><td>{a ? `Appointed in writing ${a.signed_on}${a.appointed_by ? ` by ${a.appointed_by}` : ""}${a.reference ? ` (${a.reference})` : ""}${a.expires_on ? `, ${a.expires_on < new Date().toISOString().slice(0, 10) ? "ended" : "ends"} ${a.expires_on}` : ""}` : ""}</td></tr>; })}</tbody></table>
       <h2>3. System description</h2>
       {desc.map(([k, v]) => <div key={k}><h3>{k}</h3><p style={{ whiteSpace: "pre-wrap" }}>{v || "Not documented."}</p></div>)}
       <h2>4. Security categorization (FIPS 199)</h2>

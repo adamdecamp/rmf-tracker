@@ -22,6 +22,7 @@ import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
+import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
 import { cryptoPicture, cryptoWeakness, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
@@ -376,6 +377,8 @@ export async function removeRole(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "remove roles");
     run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ?", id, n(fd, "user_id"), s(fd, "role"));
     audit(u, "Removed role", { system: id, details: { user_id: n(fd, "user_id"), role: s(fd, "role") } });
+    // An appointment ends with the role, unless the person still holds it through an organization unit.
+    if (!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role = ?", id, n(fd, "user_id"), s(fd, "role"))) removeAppointment(u, id, n(fd, "user_id"), s(fd, "role"));
   });
 }
 
@@ -1808,6 +1811,27 @@ export async function interconnectToAssessment(fd: FormData) {
     });
     audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Role appointments ---------- */
+
+export async function appointmentAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "record role appointments");
+    const userId = n(fd, "user_id"), role = s(fd, "role");
+    if (s(fd, "op") === "remove") { removeAppointment(u, id, userId, role); return "Appointment removed."; }
+    saveAppointment(u, id, { user_id: userId, role, signed_on: s(fd, "signed_on"), appointed_by: s(fd, "appointed_by"), reference: s(fd, "reference"), artifact_id: n(fd, "artifact_id") || null, expires_on: s(fd, "expires_on") });
+    return "Appointment recorded.";
+  });
+}
+
+/** Which roles need a written appointment (administrators). */
+export async function appointmentRolesAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const keep = setAppointmentRoles(a, fd.getAll("role").map(String));
+    return keep.length ? `Written appointments are expected for ${keep.join(", ")}.` : "No role needs a written appointment.";
   });
 }
 

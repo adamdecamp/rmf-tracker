@@ -23,6 +23,7 @@ import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
+import { roleHolders, appointments, appointmentReminders } from "./appointments";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -94,6 +95,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...conditionReminders(s, conditionsFor(s.id), day));
     out.push(...reciprocityReminders(s, reciprocityFor(s.id), day));
     out.push(...cryptoReminders(s, cryptoItems(s.id), day));
+    out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));

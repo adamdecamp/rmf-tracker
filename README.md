@@ -223,6 +223,22 @@ The portfolio and overview raise "act now" when the forecast decision falls afte
 
 Editors (SO, ISSM, ISSO) change the plan. Every change is audited with the old and new dates.
 
+## Written role appointments (P-1)
+
+Many DoD Components require some roles to be appointed in writing, for example the AO, ISSM, ISSO and SCA.
+- **Which roles:** an administrator picks them under **Organization → Appointments in writing**. Until then, the AO, ISSM, ISSO and SCA are assumed.
+- **Recording one:** on a system's Prepare step, each role holder shows their appointment. That covers holders through an organization unit. The system owner or ISSM records:
+  - when it was signed;
+  - who signed it;
+  - the memo or order number;
+  - the signed letter, chosen from the Artifacts tab;
+  - an end date, for fixed-term appointments.
+- **Gaps:** holders of those roles without an appointment are marked on the Prepare step and listed by package readiness, as a recommended check.
+- **Ending:**
+  - Removing a role ends its appointment, unless the person still holds the role through an organization unit.
+  - The digests warn the ISSM and system owner 60 days before a fixed-term appointment ends, and again once it has ended.
+- **SSP:** the system security plan's roles table shows each appointment.
+
 ## Registration profile (P-18)
 
 The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
@@ -624,7 +640,8 @@ The **Authorize** step opens with a readiness check of everything the package to
 - POA&M items have milestones and are on schedule;
 - active interconnections have current agreements, and the contingency plan has no gaps;
 - the inventory is recorded with nothing unsupported, scans are current, and STIG checklists are imported;
-- the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue.
+- the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue;
+- everyone holding a role the organization appoints in writing has a current appointment.
 
 An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.
 

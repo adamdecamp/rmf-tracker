@@ -11,6 +11,7 @@ import { stigSummary } from "./stig";
 import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
 import { artifactPicture } from "./artifacts";
+import { appointmentPicture } from "./appointments";
 import { checks, summary, type Facts } from "./readiness-core";
 export * from "./readiness-core";
 
@@ -41,6 +42,7 @@ export function facts(systemId: number): Facts {
     scanHosts: sc.hosts, staleHosts: sc.stale, stigChecklists: stigSummary(systemId).checklists,
     registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
     artifactsOverdue: artifactPicture(systemId).overdue,
+    appointments: (() => { const c = appointmentPicture(systemId).check; return { required: c.required, missing: c.missing, ended: c.ended }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
   };
 }

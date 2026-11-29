@@ -45,3 +45,12 @@ test("long lists are shortened", () => {
   const ids = Array.from({ length: 12 }, (_, i) => `AC-${i + 1}`);
   assert.match(by({ ...ready, statementsMissing: ids }).get("statements")!.detail, /AC-8 and 4 more/);
 });
+
+test("role appointments in writing are recommended, not required", () => {
+  assert.equal(by(ready).get("appointments")!.status, "na", "no appointment facts");
+  assert.equal(by({ ...ready, appointments: { required: 0, missing: [], ended: [] } }).get("appointments")!.status, "na");
+  assert.equal(by({ ...ready, appointments: { required: 3, missing: [], ended: [] } }).get("appointments")!.status, "pass");
+  const c = by({ ...ready, appointments: { required: 3, missing: ["ISSO Sam Roe"], ended: ["AO Gen Ray"] } }).get("appointments")!;
+  assert.deepEqual([c.status, c.detail, c.path], ["warn", "No appointment recorded: ISSO Sam Roe. Appointment ended: AO Gen Ray.", "prepare#roles"]);
+  assert.equal(summary(checks({ ...ready, appointments: { required: 3, missing: ["ISSO Sam Roe"], ended: [] } })).ready, true, "a warning does not hold the package");
+});

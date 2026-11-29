@@ -1051,6 +1051,20 @@ CREATE TABLE IF NOT EXISTS crypto_items (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS crypto_items_system ON crypto_items(system_id);
+-- Written appointments of the people who hold security roles on a system (P-1): signed when and by whom, and the letter.
+CREATE TABLE IF NOT EXISTS role_appointments (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  signed_on TEXT NOT NULL,
+  appointed_by TEXT NOT NULL DEFAULT '',       -- who signed it, with title
+  reference TEXT NOT NULL DEFAULT '',          -- memo or order number
+  artifact_id INTEGER,                         -- the signed letter on the Artifacts tab
+  expires_on TEXT,                             -- when a fixed-term appointment ends
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, user_id, role)
+);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1324,6 +1338,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("55", 55);
   // v56: the cryptographic inventory (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("56", 56);
+  // v57: written role appointments (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("57", 57);
 }
 
 export function db(): DatabaseSync {
