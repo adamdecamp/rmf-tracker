@@ -8,18 +8,9 @@ import { networkMode } from "@/lib/network";
 import { integConnectorAction, integSettingsAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
+import { connectorHealth as health } from "@/lib/integ-reminder-core";
 
 export const metadata = { title: "Integrations" };
-
-/** Health from the last attempt and last success: failing, stale (scheduled but late), never run, or healthy. */
-function health(c: { enabled: number; last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; schedule_minutes: number | null }) {
-  if (!c.enabled) return { label: "Disabled", tone: "" };
-  if (!c.last_attempt_at) return { label: "Never run", tone: "warn" };
-  if (c.last_error && (!c.last_success_at || c.last_attempt_at > c.last_success_at)) return { label: "Failing", tone: "bad" };
-  if (c.last_error) return { label: "Partial", tone: "warn" };
-  if (c.schedule_minutes && c.last_success_at && Date.now() - Date.parse(c.last_success_at.replace(" ", "T") + "Z") > c.schedule_minutes * 3 * 60000) return { label: "Stale", tone: "warn" };
-  return { label: "Healthy", tone: "ok" };
-}
 
 export default async function Integrations({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();

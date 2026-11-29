@@ -1,5 +1,5 @@
 import "server-only";
-import { all, run, getSetting } from "./db";
+import { all, get, run, getSetting } from "./db";
 import { audit } from "./auth";
 import { WORKFLOWS } from "./rmf";
 import type { System } from "./systems";
@@ -12,6 +12,9 @@ import { schedulePicture } from "./schedule";
 import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { ownedPoams, poamState } from "./assign";
 import { policyDocs, stateOf as policyState } from "./policies";
+import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
+import { ORG } from "./reminder-core";
+import { inventoryPicture } from "./inventory";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
@@ -43,6 +46,24 @@ export const smtpPasswordSet = () => !!process.env.RMF_SMTP_PASSWORD;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const CONNECTOR_COLS = "id, name, enabled, last_attempt_at, last_success_at, last_error, schedule_minutes";
+
+/** Security tool reminders: failing or stale connectors, KEV due dates, new CAT I findings, untriaged alerts, unmanaged hosts. */
+function securityToolReminders(systems: { id: number; name: string }[], day: string, frequency: string): Reminder[] {
+  // The digest window: findings first recorded since the previous digest would have gone out.
+  const since = new Date(Date.parse(`${day}T00:00:00Z`) - (frequency === "Weekly" ? 7 : 1) * 86_400_000).toISOString();
+  const out: Reminder[] = [];
+  for (const s of systems) {
+    const connectors = all<IntegSystemInput["connectors"][number]>(`SELECT ${CONNECTOR_COLS} FROM integ_connectors WHERE system_id = ? AND impl != 'analyst'`, s.id);
+    const findings = all<IntegSystemInput["findings"][number]>("SELECT id, type, title, severity, status, kev, due_date, created_at, first_seen, owner_id, incident_id FROM integ_findings WHERE system_id = ? AND status = 'Open'", s.id);
+    if (!connectors.length && !findings.length && !get("SELECT 1 FROM integ_assets WHERE system_id = ?", s.id) && !get("SELECT 1 FROM scan_hosts WHERE system_id = ?", s.id)) continue;
+    out.push(...integReminders({ system_id: s.id, system: s.name, connectors, findings, unmanaged: inventoryPicture(s.id).unmanaged.length }, day, since));
+  }
+  const orgConnectors = all<IntegSystemInput["connectors"][number]>(`SELECT ${CONNECTOR_COLS} FROM integ_connectors WHERE system_id IS NULL AND impl != 'analyst'`);
+  if (orgConnectors.length) out.push(...integReminders({ ...ORG, connectors: orgConnectors, findings: [], unmanaged: 0 }, day, since));
+  return out;
+}
+
 /** Every reminder across systems that are not disposed. */
 export function gatherReminders(day = today()): Reminder[] {
   const cfg = reminderSettings();
@@ -65,6 +86,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
+  out.push(...securityToolReminders(systems, day, cfg.frequency));
   out.push(...reviewReminders(allActiveReviews(), day));
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));
   out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));

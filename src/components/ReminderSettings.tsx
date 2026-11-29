@@ -14,7 +14,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
   return (
     <div className="card">
       <h2>Email reminders</h2>
-      <p className="small">Sends each user one digest of what needs attention on the systems where they hold a role: authorizations near or past expiry, POA&amp;M items due or late, approvals waiting at their stage, PIA reviews, and interconnection agreements that are missing, expiring or overdue for review. Users without an email address, or who turned reminders off on their account page, get nothing.</p>
+      <p className="small">Sends each user one digest of what needs attention on the systems where they hold a role: authorizations near or past expiry, POA&amp;M items due or late, approvals waiting at their stage, PIA reviews, interconnection agreements that are missing, expiring or overdue for review, and security tool items: failing or stale connectors, known exploited vulnerabilities due or past due, new CAT I findings, high or critical alerts left untriaged, and hosts missing from the inventory. Users without an email address, or who turned reminders off on their account page, get nothing.</p>
       {networkMode() === "airgapped" && <p className="small mut">Air-gapped mode: the server connects only to the mail relay set here, which should be inside the enclave.</p>}
       <form action={saveReminderSettings}>
         <Back to={back} />

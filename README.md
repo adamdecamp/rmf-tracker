@@ -693,6 +693,12 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
   - approvals waiting at the user's stage;
   - PTA/PIA waiting for the privacy officer, or a PIA review due;
   - interconnection agreements that are missing, unsigned, expiring, expired or past their annual review (ISSM, SO).
+  - security tools (ISSO and ISSM unless noted):
+    - connectors that are failing, or whose scheduled syncs are more than three intervals late. Connectors not tied to a system go to administrators;
+    - known exploited vulnerabilities past their BOD 22-01 due date or due within 7 days (also SO, and the finding's owner);
+    - CAT I findings first recorded since the previous digest;
+    - high or critical alerts open for more than a day without being escalated to an incident or closed;
+    - hosts seen by scans or tools that are not in the inventory (CM-8(3)).
 - Both lead times are configurable. The classification banner, if set, is added to the subject and body.
 - The SMTP client is built in, with no extra dependency. It refuses to send a password over an unencrypted connection except to localhost.
 - The SMTP password is read only from the `RMF_SMTP_PASSWORD` environment variable and is never stored in the database. To trust DoD or internal CAs for the relay's certificate, point `NODE_EXTRA_CA_CERTS` at a PEM bundle.
