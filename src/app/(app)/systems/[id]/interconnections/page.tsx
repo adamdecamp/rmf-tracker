@@ -132,7 +132,7 @@ export default async function Interconnections({ params, searchParams }: { param
                 <td className="small nowrap">{c.signed_date ?? "—"}<div className="mut">{c.expiration_date ? `to ${c.expiration_date}` : "no end date"}</div>{c.last_review && <div className="mut">reviewed {c.last_review}</div>}</td>
                 <td className="small"><Chip v={k.state} tone={STATE_TONE[k.state]} />{k.due && k.state !== "Expired" && <div className="mut">next action {k.due}</div>}{[...k.issues, k.partnerIssue].filter(Boolean).length > 0 && <div className="mut" style={{ maxWidth: 260 }}>{[...k.issues, k.partnerIssue].filter(Boolean).join(" ")}</div>}</td>
                 <td><Chip v={c.status} tone={STATUS_TONE[c.status]} /></td>
-                <td className="nowrap">{edit && <>
+                <td className="nowrap"><Link className="btn sm" aria-label={`Print the agreement summary for ${c.name}`} href={`/systems/${sys.id}/reports/isa?ic=${c.id}`}>Print</Link>{" "}{edit && <>
                   <Link className="btn sm" aria-label={`Edit ${c.name}`} href={`${back}?edit=${c.id}`}>Edit</Link>{" "}
                   {c.signed_date && c.status !== "Disconnected" && <form action={reviewInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm" title="Record that the agreement was reviewed today">Reviewed</button></form>}{" "}
                   {can(["SO", "ISSM", "ISSO"]) && <form action={deleteInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}
