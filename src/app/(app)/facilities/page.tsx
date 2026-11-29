@@ -44,7 +44,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`${back}${qs(k)}`}>{label} ({all.filter((x) => facilityMatches(x.f, x.k, k, today)).length})</Link>
           ))}
           <a className="btn sm" href={`/api/facilities/csv?show=${show}${unit ? `&unit=${unit}` : ""}${mine ? "&mine=1" : ""}`}>Download CSV</a>
-          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me</Link>
+          <Link className={`btn sm ${mine ? "pri" : ""}`} aria-pressed={mine} href={`${back}${(() => { const p = new URLSearchParams(); if (show !== "attention") p.set("show", show); if (unit) p.set("unit", String(unit)); if (!mine) p.set("mine", "1"); const s = p.toString(); return s ? `?${s}` : ""; })()}`}>Owned by me ({facilitiesAcross(u).filter((x) => x.f.owner_id === u.id && (!under || under.has(x.s.id)) && facilityMatches(x.f, x.k, show, today)).length})</Link>
         </nav>
         {rows.length === 0 ? <p className="small mut">No facilities match.</p> : (
           <div className="tx"><table>

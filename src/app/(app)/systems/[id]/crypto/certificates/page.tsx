@@ -5,6 +5,7 @@ import { certPicture, ISSUER_TYPES, CERT_USES, CERT_STATUSES, EXPIRY_WARN_DAYS, 
 import { importCertificates, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { assignable } from "@/lib/assign";
 export const metadata = { title: "PKI certificates" };
 
 const STATE_TONE: Record<string, string> = { OK: "ok", Expiring: "warn", Expired: "bad", Attention: "warn", Retired: "" };
@@ -69,7 +70,7 @@ export default async function Certificates({ params, searchParams }: { params: P
   const { dod, rows, summary } = certPicture(sys.id);
   const editing = sp.edit ? rows.find((r) => r.c.id === Number(sp.edit))?.c : undefined;
   const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? ORDER BY name COLLATE NOCASE", sys.id);
-  const people = all<{ id: number; name: string }>("SELECT DISTINCT u.id, u.display_name AS name FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND u.active = 1 ORDER BY u.display_name COLLATE NOCASE", sys.id);
+  const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
   return (
     <>
       <div className="head"><div><h1>PKI certificates</h1><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link> · <a href={`/api/systems/${sys.id}/export/certificates.csv`}>Download CSV</a> · <Link href="/certificates">All systems</Link></div></div></div>

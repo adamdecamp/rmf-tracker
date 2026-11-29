@@ -6,6 +6,7 @@ import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 import { all } from "@/lib/db";
 import { visibleSystemIds } from "@/lib/auth";
+import { assignable } from "@/lib/assign";
 export const metadata = { title: "Facilities" };
 
 function FacilityForm({ sysId, back, f, today, people }: { sysId: number; back: string; f?: FacilityRow; today: string; people: { id: number; name: string }[] }) {
@@ -40,7 +41,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const editing = sp.edit ? rows.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
-  const people = all<{ id: number; name: string }>("SELECT DISTINCT u.id, u.display_name AS name FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND u.active = 1 ORDER BY u.display_name COLLATE NOCASE", sys.id);
+  const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
   // Facilities other visible systems list that this one doesn't, for copying.
   const ids = visibleSystemIds(u), mine = new Set(rows.map((r) => r.f.name.toLowerCase()));
   const others = all<{ id: number; name: string; system_id: number; system: string; approved_level: string }>(

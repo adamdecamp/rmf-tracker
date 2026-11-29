@@ -1,5 +1,5 @@
 import "server-only";
-import { all, get, run } from "./db";
+import { all, get, run, tx } from "./db";
 import { audit, assertRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { notifyUsers } from "./notify";
@@ -17,7 +17,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 export const assignable = (systemId: number) => all<{ id: number; display_name: string; roles: string }>(
   "SELECT u.id, u.display_name, group_concat(DISTINCT r.role) AS roles FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role <> 'VIEW' AND u.active = 1 GROUP BY u.id ORDER BY u.display_name", systemId);
 
-function checkOwner(systemId: number, ownerId: number) {
+/** Throws unless the person can own work on the system: an active account with a role other than read-only. */
+export function checkOwner(systemId: number, ownerId: number) {
   const o = get<{ id: number; active: number }>("SELECT id, active FROM users WHERE id = ?", ownerId);
   const roles = o ? all<{ role: string }>("SELECT DISTINCT role FROM effective_roles WHERE user_id = ? AND system_id = ?", ownerId, systemId).map((r) => r.role) : [];
   const p = ownerProblem({ exists: !!o, active: !!o?.active, roles });
@@ -88,3 +89,39 @@ export function myWork(u: User) {
 /** Owned POA&M items for the reminder digests. */
 export const ownedPoams = () => all<{ id: number; system_id: number; system: string; weakness: string; scheduled_completion: string | null; owner_id: number }>(
   "SELECT p.id, p.system_id, s.name AS system, p.weakness, p.scheduled_completion, p.owner_id FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE p.owner_id IS NOT NULL AND p.status IN ('Open','Ongoing') AND s.disposed_at IS NULL");
+
+/** Whether the person can own work on the system (the rule checkOwner enforces), without throwing. */
+export function canOwn(systemId: number, ownerId: number) {
+  try { checkOwner(systemId, ownerId); return true; } catch { return false; }
+}
+
+/**
+ * Move everything a disabled account owns to another person (PS-4), system by system and only where the new owner can
+ * own work under the usual rule; the rest stays and is counted. Administrators only (the caller checks).
+ */
+export function reassignOwned(a: User, fromId: number, toId: number) {
+  const from = get<{ username: string; active: number }>("SELECT username, active FROM users WHERE id = ?", fromId);
+  const to = get<{ username: string; display_name: string; active: number }>("SELECT username, display_name, active FROM users WHERE id = ?", toId);
+  if (!from) throw new Error("User not found.");
+  if (from.active) throw new Error("Disable the account first; this moves the work of disabled accounts only.");
+  if (!to || !to.active) throw new Error("Choose an active person to take the work.");
+  const kinds: { label: string; rows: { id: string | number; system_id: number }[]; set: (id: string | number, sid: number) => void; entity: string }[] = [
+    { label: "POA&M item", entity: "poam", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM poam_items WHERE owner_id = ? AND status IN ('Open','Ongoing')", fromId), set: (id) => run("UPDATE poam_items SET owner_id = ?, updated_at = datetime('now') WHERE id = ?", toId, id) },
+    { label: "control", entity: "control", rows: all<{ id: string; system_id: number }>("SELECT control_id AS id, system_id FROM system_controls WHERE owner_id = ?", fromId), set: (id, sid) => run("UPDATE system_controls SET owner_id = ? WHERE system_id = ? AND control_id = ?", toId, sid, id) },
+    { label: "condition of authorization", entity: "condition", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM ato_conditions WHERE owner_id = ? AND status = 'Open'", fromId), set: (id) => run("UPDATE ato_conditions SET owner_id = ? WHERE id = ?", toId, id) },
+    { label: "certificate", entity: "certificate", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM certificates WHERE owner_id = ?", fromId), set: (id) => run("UPDATE certificates SET owner_id = ? WHERE id = ?", toId, id) },
+    { label: "facility", entity: "facility", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM facilities WHERE owner_id = ?", fromId), set: (id) => run("UPDATE facilities SET owner_id = ? WHERE id = ?", toId, id) },
+  ];
+  let moved = 0, kept = 0;
+  const can = new Map<number, boolean>();
+  tx(() => {
+    for (const k of kinds) for (const r of k.rows) {
+      if (!can.has(r.system_id)) can.set(r.system_id, canOwn(r.system_id, toId));
+      if (!can.get(r.system_id)) { kept++; continue; }
+      k.set(r.id, r.system_id); moved++;
+      audit(a, "Reassigned owned work", { system: r.system_id, entity: k.entity, id: r.id, details: { from: from.username, to: to.username, reason: "disabled account (PS-4)" } });
+    }
+  });
+  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates or facilities).`, "/my-work");
+  return { moved, kept, to: to.display_name };
+}

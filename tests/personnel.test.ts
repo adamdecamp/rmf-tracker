@@ -93,3 +93,8 @@ test("what a disabled account still owns is left to do (PS-4)", () => {
     ["Still owns 2 open POA&M items, 1 certificate; give them a new owner (PS-4)."]);
   assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0 }, nda_signed_on: null, debriefed_on: null }), []);
 });
+
+test("owned controls and open conditions are left to do too", () => {
+  assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 1, controls: 3, conditions: 1 }, nda_signed_on: null, debriefed_on: null }),
+    ["Still owns 3 controls, 1 open condition of authorization, 1 facility; give them a new owner (PS-4)."]);
+});

@@ -52,7 +52,7 @@ import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
-import { setPoamOwner, setControlOwner } from "@/lib/assign";
+import { checkOwner, reassignOwned, setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
@@ -4117,7 +4117,7 @@ export async function saveCertificate(fd: FormData) {
     if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) throw new Error("Component not found.");
     // The owner holds a role on the system, so the reminder reaches them.
     const owner = n(fd, "owner_id") || null;
-    if (owner && !get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND u.active = 1", id, owner)) throw new Error("The owner must be an active account with a role on this system.");
+    if (owner) checkOwner(id, owner);
     const common = { name, use: pick(CERT_USES, "use", "Use", "TLS server"), status: pick(CERTIFICATE_STATUSES, "status", "Status", "In use"),
       issuer_type: pick(ISSUER_TYPES, "issuer_type", "Issuer", ""), component_id: comp, owner_id: owner, notes: s(fd, "notes").slice(0, 4000) };
     // Fields read from an uploaded file stay as read; entered certificates take them from the form.
@@ -4177,7 +4177,7 @@ export async function saveFacility(fd: FormData) {
     if (r.approved_on && r.approved_on > new Date().toISOString().slice(0, 10)) throw new Error("The approval date is in the future.");
     if (r.approved_on && r.review_due && r.review_due < r.approved_on) throw new Error("The review date is before the approval date.");
     const owner = n(fd, "owner_id") || null;
-    if (owner && !get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND u.active = 1", id, owner)) throw new Error("The owner must be an active account with a role on this system.");
+    if (owner) checkOwner(id, owner);
     (r as Record<string, string | number | null>).owner_id = owner;
     const cols = Object.keys(r);
     if (fid) {
@@ -4245,8 +4245,8 @@ export async function removeAllRolesAction(fd: FormData) {
     });
     const parts = [direct.length && `${direct.length} system role${direct.length === 1 ? "" : "s"}`, units.length && `${units.length} unit role${units.length === 1 ? "" : "s"}`,
       ownedCerts.length + ownedFacs.length && `ownership of ${ownedCerts.length + ownedFacs.length} certificate(s) and facilit(ies)`].filter(Boolean).join(", ");
-    const poams = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE owner_id = ? AND status IN ('Open','Ongoing')", uid)?.n ?? 0;
-    return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.${poams ? ` ${poams} open POA&M item(s) still name them as owner; reassign those on each system's POA&M.` : ""}`);
+    const still = (get<{ n: number }>("SELECT (SELECT COUNT(*) FROM poam_items WHERE owner_id = ? AND status IN ('Open','Ongoing')) + (SELECT COUNT(*) FROM system_controls WHERE owner_id = ?) + (SELECT COUNT(*) FROM ato_conditions WHERE owner_id = ? AND status = 'Open') AS n", uid, uid, uid)?.n ?? 0);
+    return withParam("/admin/personnel#disabled", "ok", `Removed ${parts} from ${who.username}.${still ? ` ${still} open POA&M item(s), control(s) or condition(s) still name them as owner; use Reassign to move them.` : ""}`);
   });
 }
 
@@ -4286,5 +4286,15 @@ export async function retireFacility(fd: FormData) {
     run("UPDATE facilities SET status = 'Retired', updated_at = datetime('now') WHERE id = ? AND system_id = ?", fid, id);
     audit(u, "Retired facility", { system: id, entity: "facility", id: fid, details: { name: was.name } });
     return withParam(`/systems/${id}/inventory/facilities`, "ok", `Retired ${was.name}.`);
+  });
+}
+
+/** Move what a disabled account owns to another person (PS-4). Administrators only. */
+export async function reassignOwnedAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = reassignOwned(a, n(fd, "user_id"), n(fd, "to_id"));
+    if (!r.moved && !r.kept) throw new Error("Nothing to reassign.");
+    return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't own work on those systems (needs a role other than read-only).` : ""}`);
   });
 }

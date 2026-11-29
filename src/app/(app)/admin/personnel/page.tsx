@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
-import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction } from "@/app/actions";
+import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction, reassignOwnedAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Personnel security" };
@@ -20,6 +20,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const back = "/admin/personnel";
   const people = allPersonnel();
   const leavers = disabledPersonnel();
+  const activePeople = people.map((p) => ({ id: p.id, display_name: p.display_name }));
   const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) ?? leavers.find((p) => p.id === Number(sp.edit)) : undefined;
   const editingHighest = editing && "highest" in editing ? editing.highest : "";
   const rec = editing ? personRecord(editing.id) : undefined;
@@ -98,6 +99,12 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td>
                   <div className="actions">
                     <Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link>
+                    {(p.own_poams + p.own_controls + p.own_conditions + p.own_certs + p.own_facilities) > 0 && (
+                      <form action={reassignOwnedAction} className="actions"><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
+                        <KeyedSelect name="to_id" required defaultValue="" aria-label={`Person to take ${p.display_name}'s owned work`}><option value="" disabled>Reassign owned work to…</option>{activePeople.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect>
+                        <button className="sm">Reassign</button>
+                      </form>
+                    )}
                     {(p.systems > 0 || p.units > 0 || p.own_certs > 0 || p.own_facilities > 0) && (
                       <form action={removeAllRolesAction}><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
                         <button className="sm danger" aria-label={`Remove every system and unit role from ${p.display_name}`}>Remove all roles</button>
