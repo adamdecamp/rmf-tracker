@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, rosterMatch, rosterState, mayWorkAlone, MAINT_CSV_HEAD, type MaintRecord, type RosterEntry } from "../src/lib/maint-core.ts";
+import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, rosterMatch, rosterState, mayWorkAlone, maintFromRows, unloggedMaintenance, kindOf, modeOf, MAINT_CSV_HEAD, type MaintRecord, type RosterEntry } from "../src/lib/maint-core.ts";
 
 const r = (o: Partial<MaintRecord>): MaintRecord => ({
   id: 1, component_id: null, performed_on: "2026-11-02", kind: "Corrective", mode: "On site", description: "Replaced a failed power supply", performed_by: "Pat Lee",
@@ -102,4 +102,33 @@ test("the authorized maintenance list decides who may work unescorted (MA-5a, MA
   assert.equal(s.unescorted, 1);
   const row = maintCsvRow(r({ authorized: 0 }), roster);
   assert.equal(row[MAINT_CSV_HEAD.indexOf("On Authorized List")], "Yes", "the CSV reports what the list says");
+});
+
+test("importing maintenance from a ticketing export or the log's own CSV", () => {
+  const iso = (v: string) => { if (!v) return null; const d = new Date(v); if (Number.isNaN(d.getTime())) throw new Error("bad"); return d.toISOString().slice(0, 10); };
+  const rows = [
+    ["Number", "Opened", "Short description", "Assigned to", "Company", "Configuration item", "Comments"],
+    ["CHG0012", "2026-11-03", "Replace failed fan in db01", "Pat Lee", "Example Field Services", "db01", ""],
+    ["CHG0013", "2026-11-05", "Vendor remote session to apply firmware patch", "Vendor engineer", "Example Storage Co.", "storage-array", "via WebEx"],
+    ["CHG0014", "2026-11-06", "Array controller sent to depot for RMA", "Depot", "Example Storage Co.", "", ""],
+    ["CHG0015", "", "No date", "", "", "", ""],
+    ["CHG0016", "2026-11-07", "", "", "", "", ""],
+    ["", "", "", "", "", "", ""],
+  ];
+  const { items, errors, notes } = maintFromRows(rows, [{ id: 4, name: "db01" }], iso);
+  assert.deepEqual(items.map((r) => `${r.performed_on} ${r.kind} | ${r.mode} | ${r.component_id ?? "-"} | ${r.performed_by}`), [
+    "2026-11-03 Corrective | On site | 4 | Pat Lee",
+    "2026-11-05 Upgrade or patch | Nonlocal (remote) | - | Vendor engineer",
+    "2026-11-06 Other | Off site | - | Depot",
+  ]);
+  assert.deepEqual(errors, ["Row 5: no usable date.", "Row 6: no description."]);
+  assert.deepEqual(notes, ['Row 3: component "storage-array" is not in the inventory; left unlinked.']);
+  assert.ok(items.every((r) => !r.approved_by && !r.authorized && !r.checked_by), "answers a ticket does not carry stay blank");
+  assert.match(maintFromRows([["Who", "What"]], [], iso).errors[0], /Need a "Date" column/);
+  assert.equal(kindOf("Scheduled PM"), "Preventive");
+  assert.equal(kindOf("Upgrade or patch"), "Upgrade or patch", "the log's own values");
+  assert.equal(modeOf("Off site"), "Off site");
+  const again = unloggedMaintenance([{ performed_on: "2026-11-03", description: "replace failed fan in DB01", performed_by: "pat lee" }], items);
+  assert.equal(again.skipped, 1);
+  assert.equal(again.fresh.length, 2);
 });

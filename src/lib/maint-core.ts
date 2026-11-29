@@ -123,3 +123,79 @@ export function maintCsvRow(r: MaintRecord & { component_name?: string | null; a
     r.diag_media, remote ? yn(r.mfa) : "", remote ? yn(r.session_ended) : "", r.removed, r.offsite_media, r.checked_by, r.checked_on ?? "", r.artifact_title ?? "",
     checkMaintenance(r, roster).join(" "), r.notes];
 }
+
+/* ---------------- import from a spreadsheet (a ticketing or vendor service export, or the log's own CSV) ---------------- */
+
+const pick = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+/** The kind of work from the words a ticket uses, else Other. */
+export function kindOf(text: string): (typeof KINDS)[number] {
+  const v = text.toLowerCase();
+  return pick(KINDS, text) as (typeof KINDS)[number] | undefined
+    ?? (/prevent|scheduled|routine|\bpm\b/.test(v) ? "Preventive" : /upgrade|patch|update|firmware/.test(v) ? "Upgrade or patch" : /diagnos|troubleshoot/.test(v) ? "Diagnostic"
+      : /inspect/.test(v) ? "Inspection" : /correct|repair|replace|fail|broke|fix/.test(v) ? "Corrective" : "Other");
+}
+/** Where the work was done from the words used: remote and nonlocal sessions, depot and RMA returns, else on site. */
+export function modeOf(text: string): (typeof MODES)[number] {
+  const v = text.toLowerCase();
+  return pick(MODES, text) as (typeof MODES)[number] | undefined
+    ?? (/remote|nonlocal|non-local|vpn|webex|teams/.test(v) ? "Nonlocal (remote)" : /off.?site|depot|\brma\b|returned to vendor|shipped/.test(v) ? "Off site" : "On site");
+}
+
+/**
+ * Records from a spreadsheet whose first row is its header: the columns this log exports, or a ticketing export's
+ * (Opened, Short description, Assigned to, Company, Configuration item). Each row needs a date and a description. Answers a
+ * ticket does not carry (approval, escort, the check afterward) are left blank, so those records show what still needs
+ * recording. Components are matched by name; an unknown name is noted and left unlinked.
+ */
+export function maintFromRows(rows: string[][], components: { id: number; name: string }[], isoDate: (v: string) => string | null): { items: MaintDraft[]; errors: string[]; notes: string[] } {
+  const [head, ...body] = rows;
+  if (!head) return { items: [], errors: ["The file is empty."], notes: [] };
+  const h = head.map((x) => (x ?? "").trim().toLowerCase());
+  const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
+  const c = {
+    date: col(/^date$/, /^performed on/, /^(opened|start(ed)?|work date|service date)/, /date/), kind: col(/^kind$/, /^(type|category|work type)$/),
+    mode: col(/^where$/, /^(mode|location type|delivery)$/, /remote/), comp: col(/^component$/, /^(configuration item|ci|asset|host(name)?)$/),
+    desc: col(/^description$/, /^short description$/, /^(summary|work performed|work notes|details)$/, /description/),
+    by: col(/^performed by$/, /^(assigned to|technician|engineer|resolved by)$/), org: col(/^organization$/, /^(company|vendor)$/),
+    approved: col(/^approved by$/, /approv/), escort: col(/^escort/, /monitor/), tools: col(/^tools?/), removed: col(/^removed/, /replaced|parts/),
+    checked: col(/^controls checked by$/, /^(checked by|verified by)$/), checkedOn: col(/^checked on$/, /^verified on$/), notes: col(/^notes?$/, /^comments?$/),
+  };
+  if (c.date < 0 || c.desc < 0) return { items: [], errors: ['Need a "Date" column and a "Description" column in the first row.'], notes: [] };
+  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const items: MaintDraft[] = [], errors: string[] = [], notes: string[] = [];
+  const today = new Date().toISOString().slice(0, 10);
+  body.forEach((r, i) => {
+    const g = (k: number, max = 200) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
+    const row = i + 2;
+    if (r.every((x) => !(x ?? "").trim())) return;
+    let date: string | null = null;
+    try { date = isoDate(g(c.date)); } catch { /* reported below */ }
+    if (!date || date > today) { errors.push("Row " + row + ": no usable date."); return; }
+    const description = g(c.desc, 2000);
+    if (!description) { errors.push("Row " + row + ": no description."); return; }
+    let checked_on: string | null = null;
+    try { checked_on = isoDate(g(c.checkedOn)); } catch { notes.push("Row " + row + ": checked-on date is not a date; left blank."); }
+    const compName = g(c.comp);
+    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
+    if (compName && component_id === null) notes.push("Row " + row + ': component "' + compName + '" is not in the inventory; left unlinked.');
+    const mode = modeOf(g(c.mode) || (c.mode < 0 ? description : ""));
+    items.push({
+      component_id, performed_on: date, kind: kindOf(g(c.kind) || description), mode, description,
+      performed_by: g(c.by), organization: g(c.org), authorized: 0, escort: g(c.escort), approved_by: g(c.approved), tools: g(c.tools, 500),
+      diag_media: "", mfa: 0, session_ended: 0, removed: g(c.removed, 1000), offsite_media: "", sanitization_id: null,
+      checked_by: g(c.checked), checked_on: checked_on && checked_on >= date ? checked_on : null, artifact_id: null, notes: g(c.notes, 4000),
+    });
+  });
+  return { items, errors, notes };
+}
+
+const lc = (v: string) => v.trim().toLowerCase();
+/** The imported records not already logged: the same date, description and maintainer is the same record. */
+export function unloggedMaintenance<T extends Pick<MaintDraft, "performed_on" | "description" | "performed_by">>(existing: Pick<MaintDraft, "performed_on" | "description" | "performed_by">[], items: T[]): { fresh: T[]; skipped: number } {
+  const key = (r: Pick<MaintDraft, "performed_on" | "description" | "performed_by">) => r.performed_on + "|" + lc(r.description) + "|" + lc(r.performed_by);
+  const seen = new Set(existing.map(key));
+  const fresh: T[] = [];
+  let skipped = 0;
+  for (const r of items) { const k = key(r); if (seen.has(k)) { skipped++; continue; } seen.add(k); fresh.push(r); }
+  return { fresh, skipped };
+}

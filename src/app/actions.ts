@@ -29,7 +29,7 @@ import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core"
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct, importIaProducts } from "@/lib/niap";
-import { KINDS as MAINT_KINDS, MODES as MAINT_MODES, DIAG_MEDIA as MAINT_DIAG, OFFSITE_MEDIA as MAINT_OFFSITE, type MaintDraft } from "@/lib/maint-core";
+import { KINDS as MAINT_KINDS, MODES as MAINT_MODES, DIAG_MEDIA as MAINT_DIAG, OFFSITE_MEDIA as MAINT_OFFSITE, maintFromRows, unloggedMaintenance, type MaintDraft } from "@/lib/maint-core";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { CDS_BASELINE, interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -1961,6 +1961,31 @@ export async function saveMaintenance(fd: FormData) {
     const nid = Number(run(`INSERT INTO maintenance_records(system_id, ${MAINT_FIELDS.join(", ")}, created_by) VALUES (?, ${MAINT_FIELDS.map(() => "?").join(",")}, ?)`, id, ...MAINT_FIELDS.map((k) => r[k]), u.id).lastInsertRowid);
     audit(u, "Recorded maintenance", { system: id, entity: "maintenance", id: nid, details: { performed_on: r.performed_on, kind: r.kind, mode: r.mode, performed_by: r.performed_by } });
     return "Maintenance recorded.";
+  });
+}
+
+/** Import maintenance records from a spreadsheet (a ticketing or vendor export, or the log's own CSV). Rows already logged are skipped. */
+export async function importMaintenance(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "record maintenance");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
+    const { items, errors, notes } = maintFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/date|opened|performed/i, /description|summary/i)).rows, comps, isoDate);
+    if (!items.length) throw new Error(errors[0] ?? "No records found.");
+    let added = 0, skipped = 0;
+    tx(() => {
+      const logged = all<{ performed_on: string; description: string; performed_by: string }>("SELECT performed_on, description, performed_by FROM maintenance_records WHERE system_id = ?", id);
+      const { fresh, skipped: s2 } = unloggedMaintenance(logged, items);
+      skipped = s2;
+      for (const r of fresh) {
+        run(`INSERT INTO maintenance_records(system_id, ${MAINT_FIELDS.join(", ")}, created_by) VALUES (?, ${MAINT_FIELDS.map(() => "?").join(",")}, ?)`, id, ...MAINT_FIELDS.map((k) => r[k]), u.id);
+        added++;
+      }
+    });
+    audit(u, "Imported maintenance records", { system: id, entity: "maintenance", details: { file: f.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20) } });
+    return `${added ? `${added} record(s) imported${skipped ? `, ${skipped} already logged` : ""}` : `Nothing new: ${skipped} record(s) already logged`}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.${added ? " Record each one's approval, escort and the check afterward." : ""}`;
   });
 }
 

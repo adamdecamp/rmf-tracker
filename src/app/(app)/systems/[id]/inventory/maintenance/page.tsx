@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { maintenancePicture, checkMaintenance, rosterMatch, rosterState, KINDS, MODES, DIAG_MEDIA, OFFSITE_MEDIA, type MaintRow, type RosterEntry } from "@/lib/maintenance";
-import { saveMaintenance, deleteMaintenance, maintPersonAction } from "@/app/actions";
+import { saveMaintenance, deleteMaintenance, maintPersonAction, importMaintenance } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Maintenance log" };
@@ -97,6 +97,15 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
       </div>
 
       {editing ? form(editing) : edit && form()}
+      {edit && !editing && (
+        <form action={importMaintenance} className="card">
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <h2>Import a list</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx), such as a ticketing system&apos;s export of maintenance tickets, a vendor&apos;s service report, or this log&apos;s own export. Each row needs a <b>Date</b> (or <b>Opened</b>) and a <b>Description</b> (or <b>Short description</b>). <b>Assigned to</b>, <b>Company</b>, <b>Configuration item</b> and this log&apos;s columns are read when present; remote and depot work is recognized from the words used. A record already logged with the same date, description and maintainer is skipped. Approvals, escorts and the check afterward are not in most exports, so record them after importing.</p>
+          <input type="file" name="file" aria-label="Maintenance list (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+          <button>Import</button>
+        </form>
+      )}
 
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
