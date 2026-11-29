@@ -18,7 +18,8 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const fs = findings(u, { asset: a.id, status: undefined, limit: 300 });
   const back = `/integrations/assets/${a.id}`;
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
-  const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name");
+  // Active accounts, plus the current owner if theirs was disabled, so saving the form doesn't drop them unseen.
+  const users = all<{ id: number; display_name: string }>("SELECT id, CASE WHEN active = 1 THEN display_name ELSE display_name || ' (account disabled)' END AS display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", a.owner_id ?? 0);
   const ports = a.ports ? (JSON.parse(a.ports) as { port: number; protocol: string; service: string | null; product: string | null }[]) : [];
   const others = u.is_admin ? assets(u, {}).filter((x) => x.id !== a.id && x.environment === a.environment) : [];
   const obs = u.is_admin ? all<{ id: number; product: string; type: string; title: string; state: string; finding_id: number; connector: string | null }>(

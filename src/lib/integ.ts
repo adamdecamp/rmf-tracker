@@ -346,6 +346,13 @@ export function decide(u: User, id: number, op: string, x: { note: string; until
   } else if (op === "reopen") {
     run("UPDATE integ_findings SET status = 'Open', status_note = ?, exception_until = NULL, verified_at = NULL WHERE id = ?", x.note.trim().slice(0, 2000) || null, id);
   } else if (op === "assign") {
+    const was = get<{ owner_id: number | null }>("SELECT owner_id FROM integ_findings WHERE id = ?", id)!.owner_id;
+    if (x.owner && x.owner !== was) {
+      const ok = f.system_id
+        ? get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role <> 'VIEW' AND u.active = 1", f.system_id, x.owner)
+        : get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", x.owner);
+      if (!ok) throw new Error(f.system_id ? "The owner needs an active account and a role on the finding's system." : "The owner needs an active account.");
+    }
     run("UPDATE integ_findings SET owner_id = ?, due_date = COALESCE(?, due_date) WHERE id = ?", x.owner, x.due, id);
   } else throw new Error("Unknown action.");
   if (op !== "assign") recompute(id);
@@ -469,6 +476,8 @@ export function setAsset(u: User, id: number, x: { system_id: number | null; own
   const a = get<{ system_id: number | null; name: string }>("SELECT system_id, name FROM integ_assets WHERE id = ?", id);
   if (!a) throw new Error("Asset not found.");
   if (!u.is_admin) { mayEdit(u, a.system_id); if (x.system_id !== a.system_id) throw new Error("Only an administrator can move an asset between systems."); }
+  const was = get<{ owner_id: number | null }>("SELECT owner_id FROM integ_assets WHERE id = ?", id)!.owner_id;
+  if (x.owner && x.owner !== was && !get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", x.owner)) throw new Error("The asset owner needs an active account.");
   tx(() => {
     run("UPDATE integ_assets SET system_id = ?, owner_id = ?, review = CASE WHEN ? THEN 0 ELSE review END, match_note = CASE WHEN ? THEN NULL ELSE match_note END WHERE id = ?", x.system_id, x.owner, x.reviewed ? 1 : 0, x.reviewed ? 1 : 0, id);
     run("UPDATE integ_findings SET system_id = ? WHERE asset_id = ?", x.system_id, id);

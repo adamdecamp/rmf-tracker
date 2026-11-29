@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { finding, observations } from "@/lib/integ";
-import { assignable } from "@/lib/assign";
+import { ownerChoices } from "@/lib/assign";
 import { integFindingAction, integPoamAction } from "@/app/actions";
 import { poamBlocker } from "@/lib/integ-poam-core";
 import { escalateBlocker, INCIDENT_TYPES } from "@/lib/integ-incident-core";
@@ -23,7 +23,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
   if (!f) notFound();
   const obs = observations(f.id);
   const back = `/integrations/findings/${f.id}`;
-  const people = f.system_id ? assignable(f.system_id) : [];
+  const people = f.system_id ? ownerChoices(f.system_id, f.owner_id).map((p) => ({ id: p.id, display_name: p.name })) : [];
   const openObs = obs.filter((o) => o.state === "open").length;
   const why = JSON.parse(f.risk_why) as string[];
   const F = ({ op, children }: { op: string; children: React.ReactNode }) => <form action={integFindingAction}><Back to={back} /><Hidden name="finding_id" value={f.id} /><Hidden name="op" value={op} />{children}</form>;
