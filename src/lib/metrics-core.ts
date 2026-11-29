@@ -5,6 +5,8 @@ export type SysFacts = {
   impact: string | null; authorized: boolean; atoDays: number | null; notAuthorized: boolean; hva: boolean; nss: boolean; cloud: boolean; fisma: boolean;
   /** Who operates the system ("" when not recorded). */
   operatedBy?: string;
+  /** DoD systems: aligned to a CSSP under a current agreement; on NIPRNet or SIPRNet, with a current ATC or IATC. */
+  dod?: { csspCurrent: boolean; disn: boolean; disnCurrent: boolean };
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
@@ -166,6 +168,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "poam_open", label: "Open POA&M items", value: sum(xs, (s) => s.poamOpen), better: "down" },
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
     ] },
+    ...(xs.some((s) => s.dod) ? [dodGroup(xs)] : []),
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
@@ -224,4 +227,14 @@ export function csv(gs: Group[], asOf: string, prev?: Snapshot) {
     rows.push([g.title, m.label, m.value, m.of ?? "", p ?? "", asOf, ...(prev ? [d ? (d.d === 0 ? "no change" : `${d.d > 0 ? "up" : "down"} ${Math.abs(d.d)}${d.unit ? ` ${d.unit}` : ""}`) : ""] : [])]);
   }
   return rows;
+}
+
+/** DoD systems: CSSP alignment (DoDI 8530.01) and DISN connection approvals. */
+function dodGroup(xs: SysFacts[]): Group {
+  const dod = xs.filter((s) => s.dod), disn = dod.filter((s) => s.dod!.disn);
+  return { title: "DoD", metrics: [
+    { key: "dod_systems", label: "DoD systems", value: dod.length, of: xs.length },
+    { key: "cssp_current", label: "Aligned to a CSSP under a current agreement (DoDI 8530.01)", value: count(dod, (s) => s.dod!.csspCurrent), of: dod.length, better: "up" },
+    { key: "disn_current", label: "On NIPRNet or SIPRNet with a current ATC or IATC", value: count(disn, (s) => s.dod!.disnCurrent), of: disn.length, better: "up" },
+  ] };
 }

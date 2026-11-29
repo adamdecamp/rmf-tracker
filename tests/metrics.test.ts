@@ -146,3 +146,16 @@ test("agency- and contractor-operated systems are counted", async () => {
   const v = (k: string) => g.metrics.find((x) => x.key === k)!;
   assert.deepEqual([v("agency_operated").value, v("contractor_operated").value, v("contractor_operated").of], [1, 2, 4]);
 });
+
+test("DoD systems: CSSP alignment and DISN connection approvals", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!mx([s({})]).some((g) => g.title === "DoD"), "no DoD systems: no group");
+  const g = mx([
+    s({ dod: { csspCurrent: true, disn: true, disnCurrent: true } }),
+    s({ dod: { csspCurrent: false, disn: true, disnCurrent: false } }),
+    s({ dod: { csspCurrent: true, disn: false, disnCurrent: false } }),
+    s({}),
+  ]).find((x) => x.title === "DoD")!;
+  const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return `${m.value}/${m.of}`; };
+  assert.deepEqual([v("dod_systems"), v("cssp_current"), v("disn_current")], ["3/4", "2/3", "1/2"]);
+});

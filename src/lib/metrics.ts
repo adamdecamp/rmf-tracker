@@ -5,7 +5,7 @@ import { daysUntil } from "./rmf";
 import { overallImpact, systemStats } from "./systems";
 import { visibleSystems } from "./portfolio";
 import { systemIdsUnder } from "./orgs";
-import { registration } from "./registration";
+import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
 import { scanSummary } from "./scan";
 import { privacyPicture } from "./privacy";
@@ -59,13 +59,14 @@ export function integFacts(systemId: number): IntegFacts {
 }
 
 function facts(s: { id: number; conf: string | null; integ: string | null; avail: string | null; ato_status: string; ato_expiration: string | null; conmon_strategy: string }): SysFacts {
-  const reg = registration(s.id), sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
+  const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
   const cp = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", s.id)?.d;
   const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   return {
     impact: overallImpact(s), authorized: AUTHORIZED.includes(s.ato_status) && (atoDays == null || atoDays >= 0), atoDays, notAuthorized: s.ato_status === "Not Authorized",
     hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true, operatedBy: reg.operated_by,
+    dod: isDod(reg) ? { csspCurrent: rgp.cssp.status === "Current" || rgp.cssp.status === "Expiring", disn: reg.networks.some((x) => x === "NIPRNet" || x === "SIPRNet"), disnCurrent: rgp.conn.status === "Current" || rgp.conn.status === "Expiring" } : undefined,
     assessedWithinYear: !!get("SELECT 1 AS x FROM assessments WHERE system_id = ? AND status = 'Complete' AND COALESCE(end_date, start_date, created_at) >= ?", s.id, yearAgo),
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,
     piaRequired: pv.det.required === true, piaApproved: pv.summary.status === "Approved", cpTestedWithinYear: !!cp && cp >= yearAgo,

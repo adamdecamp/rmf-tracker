@@ -360,6 +360,7 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 
 **Security metrics** in the sidebar rolls every live system the user can see into counts and percentages, in the style of the agency figures a CIO reports under FISMA:
 - **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted, FISMA-reportable, and operated by the agency or by a contractor.
+- **DoD** (when there are DoD systems): DoD systems, those aligned to a CSSP under a current agreement (DoDI 8530.01), and those on NIPRNet or SIPRNet with a current ATC or IATC.
 - **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
 - **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
