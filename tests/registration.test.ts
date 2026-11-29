@@ -98,3 +98,10 @@ test("public-facing components agree with the networks", () => {
   assert.doesNotMatch(texts(checks(r({ networks: [] }), sys({ publicFacing: 1 }), today)), /public-facing/, "networks not recorded yet: not asked");
   assert.match(texts(checks(r({ networks: ["Standalone"] }), sys({ publicFacing: 1 }), today)), /Marked standalone, but inventory components are marked public-facing\./);
 });
+
+test("records that mean CUI, against a profile that says Unclassified", () => {
+  assert.match(texts(checks(r({ classification: "Unclassified" }), sys({ cui: true }), today)), /amber: Required to meet SP 800-171 or CMMC Level 2 or 3, which protect CUI, but the highest classification recorded is Unclassified\./);
+  assert.match(texts(checks(r({ classification: "Unclassified" }), sys({ cuiCrypto: 2 }), today)), /amber: 2 cryptographic uses are marked as protecting CUI, but the highest classification recorded is Unclassified\./);
+  assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ cui: true, cuiCrypto: 2 }), today)), /highest classification recorded is Unclassified/);
+  assert.doesNotMatch(texts(checks(r({ classification: "" }), sys({ cui: true, cuiCrypto: 2 }), today)), /highest classification recorded/, "not recorded yet: not asked");
+});

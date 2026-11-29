@@ -33,6 +33,7 @@ export function registrationPicture(systemId: number) {
     checks: s.disposed_at ? [] : checks(reg, { impact: overallImpact(s), conf: s.conf, avail: s.avail, baseline: s.baseline, registered: !!s.registered_at,
       ato_expires: ["ATO", "ATO with Conditions", "IATT"].includes(s.ato_status) ? s.ato_expiration : null,
       publicFacing: get<{ n: number }>("SELECT COUNT(*) AS n FROM components WHERE system_id = ? AND public_facing = 1", systemId)?.n ?? 0,
+      cuiCrypto: get<{ n: number }>("SELECT COUNT(*) AS n FROM crypto_items WHERE system_id = ? AND protects_cui = 1 AND status <> 'Retired'", systemId)?.n ?? 0,
       cui: !!get("SELECT 1 AS x FROM system_frameworks WHERE system_id = ? AND target IN ('cmmc-l2-self','cmmc-l2-c3pao','cmmc-l3','nist-171r2','nist-171r3')", systemId) }, today()),
   };
 }

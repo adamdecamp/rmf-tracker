@@ -57,7 +57,7 @@ export function connectionStatus(r: Registration, today: string): { status: "Not
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -83,6 +83,11 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   // CUI Basic is protected at no less than the Moderate confidentiality impact value (32 CFR 2002.14(c)(2)).
   if ((c === "CUI" || sys.cui) && sys.conf === "Low")
     red(`${c === "CUI" ? "Marked CUI" : "Required to meet SP 800-171 or CMMC Level 2 or 3"}, but confidentiality is categorized Low; CUI is protected at no less than Moderate confidentiality (32 CFR 2002.14(c)(2)).`);
+
+  // Records that mean the system holds CUI, against a profile that says it holds only unclassified, non-CUI data.
+  if (c === "Unclassified" && sys.cui) amber("Required to meet SP 800-171 or CMMC Level 2 or 3, which protect CUI, but the highest classification recorded is Unclassified.");
+  if (c === "Unclassified" && sys.cuiCrypto)
+    amber(`${sys.cuiCrypto} cryptographic use${sys.cuiCrypto === 1 ? " is" : "s are"} marked as protecting CUI, but the highest classification recorded is Unclassified.`);
 
   // National security systems use CNSSI 1253.
   if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
