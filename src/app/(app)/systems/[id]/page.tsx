@@ -39,7 +39,9 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const pps = ppsmPicture(sys.id).summary;
   const inv = inventoryPicture(sys.id).summary;
   const priv = privacyPicture(sys.id);
-  const ic = interconnectPicture(sys.id).summary;
+  const icp = interconnectPicture(sys.id), ic = icp.summary;
+  // Active cross-domain connections whose solution is unnamed, unrecorded or not on the NCDSMO Baseline List.
+  const cdsGaps = icp.list.filter((c) => c.status === "Active" && icp.check.get(c.id)!.issues.some((x) => /NCDSMO|cross-domain solution and its version/.test(x))).length;
   const rv = reviewSummary(sys.id);
   const active = rap.evals.filter((e) => !e.user.disabled);
   const d = daysUntil(sys.ato_expiration);
@@ -70,6 +72,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   else if (priv.summary.status !== "Approved") next.push([`${base}/privacy`, `PTA/PIA is ${priv.summary.status}; it needs privacy officer approval (RA-8).`]);
   if (rv.overdue) next.push([`${base}/reviews`, `${rv.overdue} recurring test(s) or review(s) are overdue: ${rv.overdueNames.slice(0, 4).join(", ")}${rv.overdue > 4 ? ` and ${rv.overdue - 4} more` : ""}.`]);
   else if (!rv.total) next.push([`${base}/reviews`, "Track the annual tests and reviews: contingency and incident response tests, plan reviews, the annual assessment."]);
+  if (cdsGaps) next.push([`${base}/interconnections`, `${cdsGaps} cross-domain connection(s) need their solution named or on the NCDSMO Baseline List (DoDI 8540.01).`]);
   if (ic.noAgreement + ic.expired) next.push([`${base}/interconnections`, `${ic.noAgreement + ic.expired} interconnection(s) lack a signed, current agreement (CA-3).`]);
   if (ic.expiring + ic.review) next.push([`${base}/interconnections`, `${ic.expiring + ic.review} interconnection agreement(s) need renewal or the annual review.`]);
   { const cp = cryptoPosture(cryptoItems(sys.id), new Date().toISOString().slice(0, 10));
