@@ -9,6 +9,8 @@ import type { Metadata } from "next";
 import { currentUser, canView } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { unitPath } from "@/lib/orgs";
+import { systemStandings } from "@/lib/frameworks";
+import Link from "next/link";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const u = await currentUser();
@@ -23,6 +25,8 @@ export default async function SystemLayout({ children, params }: { children: Rea
   const prog = stepProgress(sys.id);
   const impact = overallImpact(sys);
   const d = daysUntil(sys.ato_expiration);
+  const fws = systemStandings(sys.id);
+  const fwMet = fws.filter((r) => r.standing.tone === "ok").length;
   return (
     <>
       <div className="head">
@@ -31,6 +35,7 @@ export default async function SystemLayout({ children, params }: { children: Rea
           <div className="sub actions">
             {unitPath(sys.org_unit_id) && <><span>{unitPath(sys.org_unit_id)}</span>·</>}<span>{sys.system_type}</span>·<span>Impact <Chip v={impact ?? "Not categorized"} /></span>·<span>{revName(sys.control_rev)}</span>·<span>{baselineName(sys.baseline)}</span>·
             <span>Authorization <Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} /></span>
+            {fws.length > 0 && <><span>·</span><Link href={`/systems/${sys.id}/frameworks`} title={fws.map((r) => `${r.t.label}: ${r.standing.state}`).join("; ")}><Chip v={`Frameworks ${fwMet} of ${fws.length} met`} tone={fwMet === fws.length ? "ok" : fws.some((r) => r.standing.tone === "bad") ? "bad" : "warn"} /></Link></>}
             {!!sys.is_ccp && <Chip v="Common Control Provider" tone="info" />}
             {sys.disposed_at && <Chip v="Decommissioned" tone="bad" />}
           </div>
