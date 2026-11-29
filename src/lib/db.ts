@@ -1145,6 +1145,27 @@ CREATE TABLE IF NOT EXISTS contract_systems (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
   PRIMARY KEY (contract_id, system_id)
 );
+-- Subcontractors on a contract and their CMMC status, checked against the flow-down of 32 CFR 170.23.
+CREATE TABLE IF NOT EXISTS contract_subs (
+  id INTEGER PRIMARY KEY,
+  contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  cage TEXT NOT NULL DEFAULT '',
+  handles TEXT NOT NULL DEFAULT '',            -- FCI | CUI
+  required TEXT NOT NULL DEFAULT '',           -- set by DoD guidance for the subcontract; '' = per 170.23(a)
+  status TEXT NOT NULL DEFAULT '',             -- the subcontractor's CMMC status (cmmc-l1 ... cmmc-l3)
+  conditional INTEGER NOT NULL DEFAULT 0,      -- Conditional rather than Final
+  status_date TEXT,
+  uid TEXT NOT NULL DEFAULT '',                -- assessment unique identifier
+  affirmed_on TEXT,                            -- latest affirmation seen in SPRS
+  verified_on TEXT,                            -- when the prime last checked SPRS
+  poc TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS contract_subs_contract ON contract_subs(contract_id);
 -- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
 CREATE TABLE IF NOT EXISTS system_frameworks (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1367,6 +1388,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("57", 57);
   // v58: the media sanitization log (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("58", 58);
+  // v59: subcontractors on contracts and their CMMC status (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("59", 59);
 }
 
 export function db(): DatabaseSync {

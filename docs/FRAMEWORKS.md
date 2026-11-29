@@ -98,6 +98,28 @@ Each contract shows whether it is **eligible**: before award, every linked syste
 
 Systems the user can't see are counted but not named. A system's Frameworks tab lists the contracts it is linked to.
 
+### Subcontractors (32 CFR 170.23)
+
+Primes flow CMMC requirements down to every subcontractor that will process, store or transmit FCI or CUI. Administrators record each subcontractor on its contract with:
+- its CAGE code and point of contact;
+- whether it handles FCI or CUI;
+- its CMMC status (Final or Conditional), status date and assessment unique identifier;
+- its last affirmation, and when the prime last checked SPRS.
+
+**The status it needs** follows 32 CFR 170.23(a):
+- FCI only: Level 1 (Self).
+- CUI: at least Level 2 (Self).
+- CUI under a prime contract that requires Level 2 (C3PAO) or Level 3 (DIBCAC): at least Level 2 (C3PAO).
+
+Where DoD gives specific guidance for a subcontract (170.23(b)), set the status it needs on the record instead.
+
+**Standing:** a higher status satisfies a lower one. A subcontractor is shown as not meeting the requirement when:
+- it has no status, or a lower one;
+- its status has expired: Level 1 lasts a year, Levels 2 and 3 three years, and a Conditional status 180 days;
+- its last affirmation is more than a year old (170.22).
+
+The Contracts page counts subcontractors on active contracts that meet the flow-down. Administrators' digests list those that don't.
+
 ## CMMC scoping (32 CFR 170.19)
 
 The CMMC Assessment Scope must be specified before an assessment. **Frameworks → Categorize assets and service providers** lists the system's inventory components.

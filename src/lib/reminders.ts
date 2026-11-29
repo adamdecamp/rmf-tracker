@@ -24,6 +24,8 @@ import { reciprocityReminders } from "./reciprocity-core";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { roleHolders, appointments, appointmentReminders } from "./appointments";
+import { allSubs } from "./contracts";
+import { subReminders } from "./contracts-core";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -105,6 +107,7 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...reviewReminders(allActiveReviews(), day));
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));
   out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));
+  out.push(...subReminders(allSubs(day)));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];

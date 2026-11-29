@@ -79,6 +79,8 @@ export const PLACES: Place[] = [
     search: ["organization", "poc", "basis", "conditions", "notes"], redact: { organization: REMOVED, poc: "", basis: "", conditions: "", notes: "" }, link: (r) => sys(r, "/authorize#reciprocity") },
   { key: "ato_conditions", label: "Conditions of authorization", table: "ato_conditions", select: "SELECT id, system_id, text, evidence FROM ato_conditions",
     search: ["text", "evidence"], redact: { text: REMOVED, evidence: "" }, link: (r) => sys(r, "/authorize#conditions") },
+  { key: "contract_subs", label: "Subcontractors on contracts", table: "contract_subs", select: "SELECT id, contract_id, name, cage, uid, poc, notes FROM contract_subs",
+    search: ["name", "cage", "uid", "poc", "notes"], redact: { name: `${REMOVED} {id}`, uid: "", poc: "", notes: "" }, note: "The CAGE code is kept so the record stays identifiable; correct it on the Contracts page if it is itself spilled.", link: (r) => `/compliance/contracts#c${r.contract_id}` },
   { key: "contracts", label: "Contracts", table: "contracts", select: "SELECT id, number, title, customer, notes FROM contracts",
     search: ["number", "title", "customer", "notes"], redact: { title: REMOVED, customer: "", notes: "" }, note: "The contract number is kept so the record stays identifiable; correct it on the Contracts page if it is itself spilled.", link: (r) => `/compliance/contracts#c${r.id}` },
   { key: "system_frameworks", label: "Required frameworks", table: "system_frameworks", idCol: "rowid", select: "SELECT rowid AS id, system_id, target, basis FROM system_frameworks",

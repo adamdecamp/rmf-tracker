@@ -49,7 +49,7 @@ import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
-import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem } from "@/lib/contracts";
+import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem, saveSub as saveContractSub, deleteSub as deleteContractSub } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
@@ -3689,6 +3689,13 @@ export async function contractAction(fd: FormData) {
     if (op === "delete") {
       if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
       return `Contract ${deleteContract(a, id!)} deleted. Its systems keep their required frameworks.`;
+    }
+    if (op === "sub-delete") return `${deleteContractSub(a, id!, n(fd, "sub_id"))} removed from the contract.`;
+    if (op === "sub-save") {
+      const subId = n(fd, "sub_id") || null;
+      saveContractSub(a, id!, subId, { name: s(fd, "name"), cage: s(fd, "cage"), handles: s(fd, "handles"), required: s(fd, "required"), status: s(fd, "status"), conditional: fd.get("conditional") === "on",
+        status_date: s(fd, "status_date"), uid: s(fd, "uid"), affirmed_on: s(fd, "affirmed_on"), verified_on: s(fd, "verified_on"), poc: s(fd, "poc"), notes: s(fd, "notes") });
+      return subId ? "Subcontractor saved." : "Subcontractor added.";
     }
     saveContract(a, id, contractInput(fd));
     return id ? "Contract saved." : "Contract added.";

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireUser, hasRole } from "@/lib/auth";
-import { contractsFor, type ContractView } from "@/lib/contracts";
+import { contractsFor, type ContractView, type SubView } from "@/lib/contracts";
 import { visibleSystems } from "@/lib/portfolio";
-import { HANDLES } from "@/lib/contracts-core";
+import { HANDLES, subRequirement } from "@/lib/contracts-core";
 import { TARGETS, target } from "@/lib/frameworks-core";
 import { contractAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
@@ -32,6 +32,33 @@ function ContractFields({ c }: { c?: ContractView }) {
   );
 }
 
+function SubFields({ s, prime }: { s?: SubView; prime: string }) {
+  const levels = TARGETS.filter((t) => t.level);
+  const derived = (h: string) => target(subRequirement(prime || null, h) ?? "")?.label;
+  return (
+    <>
+      <div className="row">
+        <label className="f" style={{ flex: 2 }}>Subcontractor<input name="name" required maxLength={300} defaultValue={s?.name} /></label>
+        <label className="f">CAGE code<input name="cage" maxLength={20} defaultValue={s?.cage} /></label>
+        <label className="f">Information it handles<KeyedSelect name="handles" defaultValue={s?.handles ?? ""}><option value="">Not recorded</option>{HANDLES.map((h) => <option key={h}>{h}</option>)}</KeyedSelect></label>
+        <label className="f">Status it needs<KeyedSelect name="required" defaultValue={s?.required ?? ""}><option value="">{prime ? `Per 32 CFR 170.23 (FCI: ${derived("FCI")}; CUI: ${derived("CUI")})` : "Per 32 CFR 170.23"}</option>{levels.map((t) => <option key={t.id} value={t.id}>{t.label}, set for this subcontract</option>)}</KeyedSelect></label>
+      </div>
+      <div className="row">
+        <label className="f">Its CMMC status<KeyedSelect name="status" defaultValue={s?.status ?? ""}><option value="">None recorded</option>{levels.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</KeyedSelect></label>
+        <label className="f">Status date<input type="date" name="status_date" defaultValue={s?.status_date ?? ""} /></label>
+        <label className="f">Assessment unique identifier<input name="uid" maxLength={100} defaultValue={s?.uid} /></label>
+        <label className="f">Last affirmation<input type="date" name="affirmed_on" defaultValue={s?.affirmed_on ?? ""} /></label>
+        <label className="f">Checked in SPRS on<input type="date" name="verified_on" defaultValue={s?.verified_on ?? ""} /></label>
+      </div>
+      <label className="chk small"><input type="checkbox" name="conditional" defaultChecked={!!s?.conditional} /> Conditional status (POA&amp;M closeout due within 180 days)</label>
+      <div className="row">
+        <label className="f">Point of contact<input name="poc" maxLength={300} defaultValue={s?.poc} /></label>
+        <label className="f" style={{ flex: 2 }}>Notes<input name="notes" maxLength={4000} defaultValue={s?.notes} /></label>
+      </div>
+    </>
+  );
+}
+
 export default async function Contracts({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const u = await requireUser();
@@ -52,6 +79,10 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
         <Kpi l="Not eligible" v={<span style={{ color: active.some((c) => c.elig.state !== "Eligible") ? "var(--bad)" : undefined }}>{active.filter((c) => c.elig.state !== "Eligible").length}</span>} h="Missing status, affirmation due, or no system linked" />
         <Kpi l="Status lapses during the contract" v={active.filter((c) => c.elig.warnings.length).length} h="Reassessment or closeout due within the period of performance" />
       </div>
+      {(() => {
+        const subs = active.flatMap((c) => c.subs.filter((x) => x.st.state !== "Not required"));
+        return subs.length ? <p className="small">Subcontractors on active contracts: {subs.filter((x) => x.st.state === "Meets").length} of {subs.length} meet the flow-down of 32 CFR 170.23{subs.some((x) => x.st.state !== "Meets") && <span style={{ color: "var(--bad)" }}>; {subs.filter((x) => x.st.state !== "Meets").length} do not or are not yet known</span>}.</p> : null;
+      })()}
       <p className="small mut">Before award of a contract that requires a CMMC status, every information system in the CMMC Assessment Scope needs the status (Final or Conditional) and a submitted affirmation of compliance (32 CFR 170.15(b), 170.16(b), 170.17(b), 170.18(b)). Linking a system records the contract&apos;s level as one it must meet.</p>
       {list.map((c) => (
         <div key={c.id} className="card" id={`c${c.id}`}>
@@ -86,6 +117,41 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
               <label className="f">Link a system that processes this contract&apos;s {c.handles || "FCI or CUI"}<KeyedSelect name="system_id" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...manageable.filter((m) => !c.systems.some((s) => s.system_id === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)]}</KeyedSelect></label>
               <button className="auto" style={{ marginBottom: 10 }} aria-label={`Link the chosen system to ${c.number}`}>Link</button>
             </form>
+          )}
+          <h3 style={{ marginBottom: 4 }}>Subcontractors</h3>
+          {c.subs.length > 0 ? (
+            <div className="tx"><table className="small">
+              <thead><tr><th>Subcontractor</th><th>Needs</th><th>Its status</th><th>Standing</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody>{c.subs.map((x) => (
+                <tr key={x.id}>
+                  <td><b>{x.name}</b>{x.cage && <div className="mono">CAGE {x.cage}</div>}<div className="mut">{x.handles || "handles not recorded"}{x.poc ? ` · ${x.poc}` : ""}</div></td>
+                  <td>{x.st.required ? target(x.st.required)?.label : "—"}{x.required && <div className="mut">set for this subcontract</div>}</td>
+                  <td>{x.status ? <>{x.conditional ? "Conditional " : ""}{target(x.status)?.label}<div className="mut">{x.status_date}{x.uid ? ` · ${x.uid}` : ""}</div></> : <span className="mut">None recorded</span>}{x.affirmed_on && <div className="mut">affirmed {x.affirmed_on}</div>}{x.verified_on && <div className="mut">checked in SPRS {x.verified_on}</div>}</td>
+                  <td style={{ maxWidth: 320 }}><Chip v={x.st.state} tone={x.st.tone} /> <span className="mut">{x.st.detail}</span></td>
+                  <td className="nowrap">{!!u.is_admin && <>
+                    <details>
+                      <summary className="small">Edit</summary>
+                      <form action={contractAction} key={`${x.id}-${x.updated_at}`} style={{ marginTop: 6, minWidth: 520 }}>
+                        <Back to={`${back}#c${c.id}`} /><Hidden name="op" value="sub-save" /><Hidden name="contract_id" value={c.id} /><Hidden name="sub_id" value={x.id} />
+                        <SubFields s={x} prime={c.target} />
+                        <button className="sm" aria-label={`Save subcontractor ${x.name}`}>Save</button>
+                      </form>
+                    </details>
+                    <form action={contractAction} style={{ marginTop: 4 }}><Back to={`${back}#c${c.id}`} /><Hidden name="op" value="sub-delete" /><Hidden name="contract_id" value={c.id} /><Hidden name="sub_id" value={x.id} /><button className="sm danger" aria-label={`Remove subcontractor ${x.name} from ${c.number}`}>Remove</button></form>
+                  </>}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          ) : <p className="small mut" style={{ marginTop: 0 }}>None recorded. Primes flow CMMC requirements down to every subcontractor that will handle FCI or CUI (32 CFR 170.23).</p>}
+          {!!u.is_admin && (
+            <details style={{ marginTop: 6 }}>
+              <summary className="small">Add a subcontractor</summary>
+              <form action={contractAction} style={{ marginTop: 8 }}>
+                <Back to={`${back}#c${c.id}`} /><Hidden name="op" value="sub-save" /><Hidden name="contract_id" value={c.id} />
+                <SubFields prime={c.target} />
+                <button className="sm" aria-label={`Add the subcontractor to ${c.number}`}>Add subcontractor</button>
+              </form>
+            </details>
           )}
           {!!u.is_admin && (
             <details style={{ marginTop: 8 }}>
