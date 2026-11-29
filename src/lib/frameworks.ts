@@ -284,6 +284,27 @@ export function raiseFwPoams(u: User, a: FwAssessment) {
   return made;
 }
 
+/* ---------------- SP 800-53 work already on the system ---------------- */
+
+export type SourceControl = { id: string; control_id: string; label: string; selected: boolean; included: boolean; impl_status: string | null; impl_statement: string; responsible_role: string;
+  control_type: string | null; assess_status: string | null; last_assessed: string | null; approximate: boolean };
+
+/**
+ * How a Rev 3 requirement's SP 800-53 Rev 5 source controls stand on this system: selected or not, implementation and
+ * assessment status, and the implementation statement. A Rev 4 system is matched by control number, marked approximate.
+ */
+export function sourceControls(systemId: number, controls: string[]): SourceControl[] {
+  const sys = getSystem(systemId);
+  if (!sys || !controls.length) return [];
+  return controls.map((c) => {
+    const control_id = withRev(sys.control_rev, c);
+    const r = get<{ included: number; impl_status: string; impl_statement: string; responsible_role: string; control_type: string; assess_status: string; last_assessed: string | null }>(
+      "SELECT included, impl_status, impl_statement, responsible_role, control_type, assess_status, last_assessed FROM system_controls WHERE system_id = ? AND control_id = ?", systemId, control_id);
+    return { id: c, control_id, label: c.toUpperCase().replace(/\.(\d+)$/, "($1)"), selected: !!r, included: !!r?.included, impl_status: r?.impl_status ?? null, impl_statement: r?.impl_statement ?? "",
+      responsible_role: r?.responsible_role ?? "", control_type: r?.control_type ?? null, assess_status: r?.assess_status ?? null, last_assessed: r?.last_assessed ?? null, approximate: sys.control_rev !== "rev5" };
+  });
+}
+
 /* ---------------- evidence retention ---------------- */
 
 

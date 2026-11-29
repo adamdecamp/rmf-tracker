@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { fwAssessment, fwView, fwLocked } from "@/lib/frameworks";
+import { fwAssessment, fwView, fwLocked, sourceControls } from "@/lib/frameworks";
 import { RESULTS, poamProblem } from "@/lib/frameworks-core";
 import { fwResultAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -36,6 +36,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const closeout = a.status === "Completed";
   const arts = all<{ id: number; title: string; filename: string; sha256: string; category: string; uploaded_at: string }>(
     "SELECT id, title, filename, sha256, category, uploaded_at FROM artifacts WHERE system_id = ? AND (superseded_at IS NULL OR id IN (SELECT value FROM json_each(?))) ORDER BY uploaded_at DESC LIMIT 200", sys.id, res?.artifact_ids ?? "[]");
+  const src = sourceControls(sys.id, r.controls);
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
   return (
@@ -124,6 +125,28 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         {res?.updated_at && <p className="small mut" style={{ marginBottom: 0 }}>Last recorded {res.updated_at.slice(0, 16).replace("T", " ")}{res.updated_by ? ` by ${res.updated_by}` : ""}.</p>}
       </form>
 
+      {src.length > 0 && (
+        <div className="card tight">
+          <h2>SP 800-53 source controls on this system</h2>
+          <p className="small mut" style={{ padding: "0 12px", marginTop: 0 }}>Rev 3 draws this requirement from these SP 800-53 Rev 5 controls. Their implementation and assessment on this system can serve as evidence; they do not decide the result.
+            {src[0].approximate && " This system uses SP 800-53 Rev 4, so controls are matched by number and may differ."}</p>
+          <table>
+            <thead><tr><th>Control</th><th>Implementation</th><th>Assessment</th><th>Implementation statement</th></tr></thead>
+            <tbody>{src.map((c) => (
+              <tr key={c.id}>
+                <td className="nowrap">{c.selected ? <Link className="mono" href={`/systems/${sys.id}/controls/${c.control_id}`}>{c.label}</Link> : <span className="mono">{c.label}</span>}</td>
+                {!c.selected ? <td colSpan={3} className="small mut">Not in this system&apos;s baseline.</td> : !c.included ? <td colSpan={3} className="small mut">Tailored out of this system&apos;s baseline.</td> : (
+                  <>
+                    <td className="small"><Chip v={c.impl_status} />{c.control_type && c.control_type !== "System-Specific" && <div className="mut">{c.control_type}</div>}{c.responsible_role && <div className="mut">{c.responsible_role}</div>}</td>
+                    <td className="small"><Chip v={c.assess_status} />{c.last_assessed && <div className="mut">{c.last_assessed.slice(0, 10)}</div>}</td>
+                    <td className="small">{c.impl_statement ? (c.impl_statement.length > 300 ? <details><summary className="small">{c.impl_statement.slice(0, 140)}…</summary><div style={{ whiteSpace: "pre-wrap" }}>{c.impl_statement}</div></details> : <span style={{ whiteSpace: "pre-wrap" }}>{c.impl_statement}</span>) : <span className="mut">None written</span>}</td>
+                  </>
+                )}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
       {(r.examine || r.interview || r.test) && (
         <details className="card"><summary>Assessment methods (examine, interview, test)</summary>
           <div className="small">{r.examine && <p><b>Examine:</b> {r.examine}</p>}{r.interview && <p><b>Interview:</b> {r.interview}</p>}{r.test && <p><b>Test:</b> {r.test}</p>}</div>

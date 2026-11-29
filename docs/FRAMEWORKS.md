@@ -115,6 +115,12 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
 - **Results:** each requirement is MET, NOT MET or N/A. The list takes requirement-level results quickly, which helps when transcribing a findings report.
 - **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).
 - **Notes and evidence:** a requirement can also take notes and evidence artifacts from the system's artifact store.
+- **Rev 3 source controls:** a Rev 3 requirement's page lists its SP 800-53 Rev 5 source controls as they stand on the system, to draw on as evidence. They do not decide the result. The list shows:
+  - whether each control is selected or tailored out;
+  - its implementation and assessment status;
+  - its implementation statement.
+
+  On a Rev 4 system, controls are matched by number and marked approximate.
 - **Score** (Level 2, and Rev 2 for reference): 110 less the value of each NOT MET requirement.
   - **Partial values:** IA.L2-3.5.3 counts 3 instead of 5 when MFA covers only remote and privileged users, and SC.L2-3.13.11 counts 3 when encryption is employed but not FIPS-validated.
   - **No SSP:** if CA.L2-3.12.4 is NOT MET, the assessment cannot be completed (170.24(c)(2)(i)(B)(5)).
