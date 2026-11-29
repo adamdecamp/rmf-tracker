@@ -1146,6 +1146,10 @@ Certificates must chain to an imported root, be within their validity period, an
   - **Auditing:** every disable is audited and ends the account's sessions.
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
 - CSV exports neutralize spreadsheet formulas.
+- Personnel security records (PS-3, PS-4) are personal data:
+  - **Access:** only administrators can see, edit, import or export them, in the app and through `/api/admin/personnel`. A system's AO, SO, ISSM and ISSO see the status of each person holding a role there (no dates) on the Prepare page; everyone else sees counts only.
+  - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only.
+- Certificate uploads refuse any file that holds a private key, so keys never reach the server's storage or logs. Only the certificate fields are kept; the uploaded file is not stored.
 
 ## Tamper-evident audit log (AU-9)
 
@@ -1277,6 +1281,9 @@ The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintena
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
 - OSCAL output follows the 1.1 model but has not been run through NIST's validator.
+- Personnel security records are copied in by hand or from a spreadsheet. The app doesn't connect to DISS or any other system of record, so a record is only as current as its "verified on" date.
+- The certificate inventory checks expiry dates, key size and algorithm, and issuer type. It doesn't check revocation or validate the chain, and it doesn't discover certificates on the network: entries come from uploads, imports or manual entry.
+- Facility approvals are recorded, not verified: the app checks the approved level, review date and linked approval document against the system, but can't confirm them with the approving authority.
 - Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates apply only when an administrator has loaded the notice list. Scan time text without a timestamp is read as server-local time.
 
 ## Accessibility (Section 508)
