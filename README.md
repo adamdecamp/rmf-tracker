@@ -676,7 +676,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - a summary of the required actions, where the order itself is kept, and the related controls.
 
   Record only what the instance may hold. For an order above its handling level, keep the number, dates and an unclassified summary.
-- **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system).
+- **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system), ticked one by one or all at once for a directive that applies to every system.
   - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding. Systems that match later, for example once a new SBOM is imported, are counted on the directives list until they are added.
 - **Each system's response:** Not started, Acknowledged, In progress, Extension requested, Compliant, Mitigated, Not applicable, or Non-compliant.
   - Not applicable, Mitigated, Non-compliant and Extension requested each need notes: the reason, what covers it, the degree of noncompliance reported to the issuer, or the extension asked for.

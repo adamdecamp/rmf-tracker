@@ -167,7 +167,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
               <label key={s.id} className="chk"><input type="checkbox" name="sys" value={s.id} defaultChecked={pre.has(s.id)} /> {s.name}{s.acronym ? ` (${s.acronym})` : ""}{cand?.affected.includes(s.id) ? <span className="mut"> · {cand.ranged ? "affected" : "has it"}</span> : cand?.unknown.includes(s.id) ? <span className="mut"> · version to check</span> : null}</label>
             ))}</div>
           </fieldset>
-          <div className="actions" style={{ marginTop: 8 }}><button className="pri">Add the systems ticked</button></div>
+          <div className="actions" style={{ marginTop: 8 }}><button className="pri">Add the systems ticked</button>{addable.length > 1 && <button name="all" value="1">Add all {addable.length} systems you can add</button>}</div>
         </form>
       )}
 

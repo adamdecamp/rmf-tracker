@@ -138,6 +138,12 @@ export function assignSystems(u: User, id: number, systemIds: number[]) {
   return added;
 }
 
+/** The active systems not yet on a directive that the user may add: any for administrators, else those they own or are ISSM of. */
+export function assignableSystems(u: User, id: number) {
+  const on = new Set(all<{ system_id: number }>("SELECT system_id FROM directive_systems WHERE directive_id = ?", id).map((r) => r.system_id));
+  return all<{ id: number }>("SELECT id FROM systems WHERE disposed_at IS NULL").map((s) => s.id).filter((s) => !on.has(s) && canAssign(u, s));
+}
+
 export function unassignSystem(u: User, id: number, systemId: number) {
   const d = getDirective(id);
   const r = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);

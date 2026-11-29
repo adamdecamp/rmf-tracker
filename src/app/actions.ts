@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
-import { recordDirectiveReport } from "@/lib/directives";
+import { recordDirectiveReport, assignableSystems } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
@@ -3837,7 +3837,7 @@ export async function directiveAction(fd: FormData) {
       return `/directives?ok=${encodeURIComponent(`${deleteDirective(u, id)} deleted. POA&M items opened from it stay on their systems.`)}`;
     }
     if (op === "assign") {
-      const added = assignSystems(u, id, fd.getAll("sys").map(Number));
+      const added = assignSystems(u, id, fd.get("all") === "1" ? assignableSystems(u, id) : fd.getAll("sys").map(Number));
       return added ? `${added} system(s) added.` : "Those systems were already on the directive.";
     }
     if (op === "respond-many") {
