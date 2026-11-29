@@ -98,3 +98,19 @@ test("owned controls and open conditions are left to do too", () => {
   assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 1, controls: 3, conditions: 1 }, nda_signed_on: null, debriefed_on: null }),
     ["Still owns 3 controls, 1 open condition of authorization, 1 facility; give them a new owner (PS-4)."]);
 });
+
+test("a debriefing ends classified access unless a later SF 312 is recorded", () => {
+  const k = checkPerson(p({ debriefed_on: "2026-06-01" }), "Secret", today);
+  assert.equal(k.tone, "bad");
+  assert.ok(k.problems.some((x) => x.includes("Debriefed on 2026-06-01")));
+  assert.ok(!checkPerson(p({ debriefed_on: "2023-01-01", nda_signed_on: "2024-02-01" }), "Secret", today).problems.some((x) => x.includes("Debriefed")), "re-signed after the debriefing");
+  assert.ok(!checkPerson(p({ debriefed_on: "2026-06-01" }), "", today).problems.length, "not classified: nothing to remove");
+  assert.ok(checkPerson(p({ debriefed_on: "2027-01-01" }), "", today).warnings.some((x) => x.includes("in the future")));
+});
+
+test("a record not verified for over a year is flagged on a classified system", () => {
+  assert.ok(checkPerson(p({ verified_on: "2025-06-01" }), "Secret", today).warnings.some((x) => x.includes("over a year ago")));
+  assert.ok(!checkPerson(p({ verified_on: "2025-12-01" }), "Secret", today).warnings.some((x) => x.includes("over a year ago")));
+  assert.ok(!checkPerson(p({ verified_on: "2025-06-01" }), "", today).warnings.length, "unclassified system");
+  assert.ok(checkPerson(p({ verified_on: "2027-01-01" }), "Secret", today).warnings.some((x) => x.includes("Verified-on date")));
+});

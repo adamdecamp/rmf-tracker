@@ -15,6 +15,7 @@ export type Cert = {
   sans: string; sha256: string; notes: string;
   owner_id?: number | null;
   owner_active?: number | null;  // 0 when the owner's account is disabled
+  source?: string;               // "Uploaded" when the fields were read from the file
 };
 export type CertCheck = { state: "OK" | "Expiring" | "Expired" | "Attention" | "Retired"; tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[]; daysLeft: number | null };
 
@@ -57,6 +58,11 @@ export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
   if (dod && ["Commercial", "Internal CA"].includes(c.issuer_type))
     out.warnings.push(`${c.issuer_type} issuer on a DoD system: DoD systems use DoD PKI certificates, or DoD ECA for external partners, unless an exception is approved (SC-17; DoDI 8520.02). Record the approval in the notes.`);
   if (!c.issuer_type) out.warnings.push("Record who issued it.");
+  // Read from the file, so an empty list means the certificate has none; clients match the host name only against SANs.
+  if (c.source === "Uploaded" && c.use === "TLS server" && !c.sans.trim())
+    out.warnings.push("No subject alternative names: browsers and most TLS clients match the host name only against them, so they will reject it.");
+  if (c.issuer_type === "Commercial" && c.use === "TLS server" && c.not_before && c.not_after && days(c.not_before.slice(0, 10), c.not_after.slice(0, 10)) > 398)
+    out.warnings.push(`Valid for ${days(c.not_before.slice(0, 10), c.not_after.slice(0, 10))} days: public CAs issue TLS certificates for at most 398 days, and browsers reject longer ones.`);
   out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
   out.state = out.daysLeft !== null && out.daysLeft < 0 ? "Expired" : out.daysLeft !== null && out.daysLeft <= EXPIRY_WARN_DAYS ? "Expiring" : out.tone === "ok" ? "OK" : "Attention";
   return out;

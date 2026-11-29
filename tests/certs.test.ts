@@ -38,7 +38,7 @@ test("keys and issuers", () => {
   assert.match(checkCert(c({ key_alg: "ec", key_size: null, curve: "secp256k1" }), today, false).warnings.join(), /not one of the NIST curves/);
   assert.match(checkCert(c({ issuer_type: "Self-signed" }), today, false).warnings.join(), /Self-signed/);
   assert.match(checkCert(c({ issuer_type: "Commercial" }), today, true).warnings.join(), /Commercial issuer on a DoD system/);
-  assert.equal(checkCert(c({ issuer_type: "Commercial" }), today, false).tone, "ok", "only DoD systems");
+  assert.equal(checkCert(c({ issuer_type: "Commercial", not_before: "2026-06-01" }), today, false).tone, "ok", "only DoD systems");
   assert.match(checkCert(c({ issuer_type: "" }), today, false).warnings.join(), /Record who issued it/);
 });
 
@@ -107,4 +107,18 @@ test("certificates from a spreadsheet, including this app's own CSV", () => {
 test("a certificate list passes Owner and Component through for the import to resolve", () => {
   const e = parseCertRows([["Where Used", "Expires", "Owner", "Component"], ["Portal", "2027-01-01", "pat.lee", "web01"]]).entries[0];
   assert.deepEqual([e.owner_text, e.component_text, e.line], ["pat.lee", "web01", 2]);
+});
+
+test("an uploaded TLS server certificate without SANs is flagged; entered ones are not", () => {
+  assert.ok(checkCert(c({ source: "Uploaded" }), today, true).warnings.some((x) => x.includes("subject alternative names")));
+  assert.ok(!checkCert(c({ source: "Uploaded", sans: "DNS:portal.example.mil" }), today, true).warnings.length);
+  assert.ok(!checkCert(c(), today, true).warnings.length, "entered by hand: SANs may just not be recorded");
+  assert.ok(!checkCert(c({ source: "Uploaded", use: "Code signing" }), today, true).warnings.some((x) => x.includes("subject alternative")));
+});
+
+test("a commercial TLS certificate valid for more than 398 days is flagged", () => {
+  const long = c({ issuer_type: "Commercial", not_before: "2026-01-01", not_after: "2027-06-01" });
+  assert.ok(checkCert(long, today, false).warnings.some((x) => x.includes("398 days")));
+  assert.ok(!checkCert(c({ issuer_type: "Commercial", not_before: "2026-06-01", not_after: "2027-06-01" }), today, false).warnings.length);
+  assert.ok(!checkCert(c({ not_before: "2026-01-01", not_after: "2027-06-01" }), today, true).warnings.length, "DoD PKI: not a public CA");
 });

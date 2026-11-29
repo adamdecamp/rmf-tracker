@@ -12,6 +12,9 @@ export const INVESTIGATIONS = ["Tier 1", "Tier 2", "Tier 3", "Tier 4", "Tier 5",
  * Years after which an investigation was due for periodic reinvestigation before continuous vetting replaced it:
  * 5 for Tier 5, 10 for Tier 3. Enrollment in continuous vetting keeps the investigation current.
  */
+/** A record not checked against the system of record (such as DISS) for this long is flagged. */
+export const VERIFY_MAX_DAYS = 365;
+
 export const REINVESTIGATION_YEARS: Record<string, number> = { "Tier 3": 10, "Tier 5": 5 };
 
 export type PersonRecord = {
@@ -76,6 +79,13 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
     if (need && have >= RANK[need] && !p.investigation) out.warnings.push("Investigation not recorded.");
     if (p.investigated_on && p.investigated_on > today) out.warnings.push(`Investigation date ${p.investigated_on} is in the future.`);
     if (p.nda_signed_on && p.nda_signed_on > today) out.warnings.push(`SF 312 date ${p.nda_signed_on} is in the future.`);
+    // A debriefing ends access to classified information; an SF 312 signed after it starts it again.
+    if (need && p.debriefed_on && p.debriefed_on <= today && (!p.nda_signed_on || p.nda_signed_on <= p.debriefed_on))
+      out.problems.push(`Debriefed on ${p.debriefed_on}, so access to classified information ended then; remove the role, or record the new SF 312 (PS-4, PS-6).`);
+    if (p.debriefed_on && p.debriefed_on > today) out.warnings.push(`Debriefing date ${p.debriefed_on} is in the future.`);
+    if (p.verified_on && p.verified_on > today) out.warnings.push(`Verified-on date ${p.verified_on} is in the future.`);
+    else if (need && p.verified_on && Math.round((Date.parse(today) - Date.parse(p.verified_on)) / 86400000) > VERIFY_MAX_DAYS)
+      out.warnings.push(`Last verified against the system of record on ${p.verified_on}, over a year ago; check it again (PS-3).`);
   }
   out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
   return out;
