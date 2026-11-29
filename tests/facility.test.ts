@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, facilityMatches, facilityFilterOf, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -68,4 +68,18 @@ test("a facility as an OSCAL location", () => {
   const bare = facilityLocation({ ...f({ location: "", kind: "", approved_level: "", status: "Planned" }), id: 2 }, "u-2");
   assert.deepEqual(bare.address, { "addr-lines": ["Bldg 12 Rm 104"] }, "the name stands in for an empty location");
   assert.equal(bare.remarks, "No approval for classified processing recorded. Planned, not yet in use.");
+});
+
+test("the cross-system filter", () => {
+  const m = (o: Partial<Facility>, cls: string, flt: "attention" | "review" | "all") => { const x = f(o); return facilityMatches(x, checkFacility(x, cls, today), flt, today); };
+  assert.equal(m({}, "Secret", "attention"), false, "approved, review far off");
+  assert.equal(m({ approved_level: "Confidential" }, "Secret", "attention"), true);
+  assert.equal(m({ review_due: "2027-01-15" }, "Secret", "review"), true, "within 90 days");
+  assert.equal(m({ review_due: "2026-11-01" }, "Secret", "review"), true, "past due counts");
+  assert.equal(m({ review_due: "2028-01-01" }, "Secret", "review"), false);
+  assert.equal(m({ review_due: "2027-01-15", approved_level: "None" }, "Secret", "review"), false, "no approval to review");
+  assert.equal(m({ status: "Planned" }, "Secret", "all"), false, "planned facilities are not listed");
+  assert.equal(m({}, "CUI", "all"), true);
+  assert.equal(facilityFilterOf("review"), "review");
+  assert.equal(facilityFilterOf("nope"), "attention");
 });
