@@ -15,6 +15,10 @@ export const INVESTIGATIONS = ["Tier 1", "Tier 2", "Tier 3", "Tier 4", "Tier 5",
 /** A record not checked against the system of record (such as DISS) for this long is flagged. */
 export const VERIFY_MAX_DAYS = 365;
 
+/** Whether a record was last verified more than VERIFY_MAX_DAYS ago (a date in the future is not stale). */
+export const verificationStale = (p: Pick<PersonRecord, "verified_on"> | undefined, today: string) =>
+  !!p?.verified_on && p.verified_on <= today && Math.round((Date.parse(today) - Date.parse(p.verified_on)) / 86400000) > VERIFY_MAX_DAYS;
+
 export const REINVESTIGATION_YEARS: Record<string, number> = { "Tier 3": 10, "Tier 5": 5 };
 
 export type PersonRecord = {
@@ -84,7 +88,7 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
       out.problems.push(`Debriefed on ${p.debriefed_on}, so access to classified information ended then; remove the role, or record the new SF 312 (PS-4, PS-6).`);
     if (p.debriefed_on && p.debriefed_on > today) out.warnings.push(`Debriefing date ${p.debriefed_on} is in the future.`);
     if (p.verified_on && p.verified_on > today) out.warnings.push(`Verified-on date ${p.verified_on} is in the future.`);
-    else if (need && p.verified_on && Math.round((Date.parse(today) - Date.parse(p.verified_on)) / 86400000) > VERIFY_MAX_DAYS)
+    else if (need && verificationStale(p, today))
       out.warnings.push(`Last verified against the system of record on ${p.verified_on}, over a year ago; check it again (PS-3).`);
   }
   out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";
@@ -116,12 +120,13 @@ export function separationProblems(x: { systems: number; units?: number; owns?: 
  * Reminder digest entries for administrators, who keep the personnel records (PS-3, PS-4, PS-6). Counts only, so
  * clearance details never travel by email; the page names the people.
  */
-export function personnelReminders(n: { notCleared: number; investigationsDue: number; leavers: number }): Reminder[] {
+export function personnelReminders(n: { notCleared: number; investigationsDue: number; leavers: number; staleVerifications?: number }): Reminder[] {
   const base = { system_id: 0, system: "Organization", kind: "Personnel" as const, urgency: "Overdue" as const, due: null, roles: ["ADMIN"], path: "/admin/personnel" };
   const out: Reminder[] = [];
   const s = (x: number, one: string, many: string) => (x === 1 ? one : many);
   if (n.notCleared) out.push({ ...base, title: `${n.notCleared} ${s(n.notCleared, "account holds a role on a classified system without", "accounts hold roles on classified systems without")} the eligibility or SF 312 ${s(n.notCleared, "it needs", "they need")} (PS-3, PS-6).` });
   if (n.investigationsDue) out.push({ ...base, title: `${n.investigationsDue} ${s(n.investigationsDue, "investigation is", "investigations are")} past the reinvestigation date without continuous vetting (PS-3).` });
+  if (n.staleVerifications) out.push({ ...base, urgency: "Due soon", path: "/admin/personnel?show=stale", title: `${n.staleVerifications} ${s(n.staleVerifications, "record", "records")} for people on classified systems last verified over a year ago (PS-3).` });
   if (n.leavers) out.push({ ...base, path: "/admin/personnel#disabled", title: `${n.leavers} disabled ${s(n.leavers, "account still holds", "accounts still hold")} system roles or ${s(n.leavers, "owes", "owe")} a security debriefing (PS-4).` });
   return out;
 }

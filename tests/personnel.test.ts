@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPerson, eligibilityNeeded, investigationDue, oneOf, separationProblems, personnelReminders, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
+import { checkPerson, eligibilityNeeded, investigationDue, oneOf, separationProblems, personnelReminders, verificationStale, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
 
 const today = "2026-11-29";
 const p = (o: Partial<PersonRecord> = {}): PersonRecord => ({
@@ -113,4 +113,16 @@ test("a record not verified for over a year is flagged on a classified system", 
   assert.ok(!checkPerson(p({ verified_on: "2025-12-01" }), "Secret", today).warnings.some((x) => x.includes("over a year ago")));
   assert.ok(!checkPerson(p({ verified_on: "2025-06-01" }), "", today).warnings.length, "unclassified system");
   assert.ok(checkPerson(p({ verified_on: "2027-01-01" }), "Secret", today).warnings.some((x) => x.includes("Verified-on date")));
+});
+
+test("verificationStale and its digest line", () => {
+  assert.equal(verificationStale(p({ verified_on: "2025-11-28" }), today), true);
+  assert.equal(verificationStale(p({ verified_on: "2025-11-30" }), today), false);
+  assert.equal(verificationStale(p({ verified_on: null }), today), false, "never verified is not stale here");
+  assert.equal(verificationStale(p({ verified_on: "2027-01-01" }), today), false, "future dates are flagged on their own");
+  assert.equal(verificationStale(undefined, today), false);
+  const [r] = personnelReminders({ notCleared: 0, investigationsDue: 0, leavers: 0, staleVerifications: 3 });
+  assert.equal(r.title, "3 records for people on classified systems last verified over a year ago (PS-3).");
+  assert.equal(r.urgency, "Due soon");
+  assert.equal(r.path, "/admin/personnel?show=stale");
 });

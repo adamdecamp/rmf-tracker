@@ -32,7 +32,7 @@ import { maintenanceRecords, maintenanceReminders, maintenanceRoster } from "./m
 import { subReminders } from "./contracts-core";
 import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
 import { iaProducts, iaReminders } from "./niap";
-import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders } from "./personnel";
+import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -133,6 +133,7 @@ export function gatherReminders(day = today()): Reminder[] {
       notCleared: ps.filter((p) => p.highest && p.check.tone === "bad").length,
       investigationsDue: ps.filter((p) => { const d = p.rec ? investigationDue(p.rec) : null; return !!d && d <= day; }).length,
       leavers: disabledPersonnel().length,
+      staleVerifications: ps.filter((p) => p.highest && verificationStale(p.rec, day)).length,
     })); }
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { all, get } from "@/lib/db";
-import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
+import { allPersonnel, disabledPersonnel, personRecord, investigationDue, verificationStale, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
 import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction, reassignOwnedAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -31,10 +31,11 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const recorded = people.filter((p) => p.rec).length;
   const onClassified = people.filter((p) => p.highest);
   const short = onClassified.filter((p) => p.check.tone === "bad").length;
+  const stale = (p: (typeof people)[number]) => !!p.highest && verificationStale(p.rec, today);
   // Which accounts the list shows: everyone, those with a problem or warning, those on classified systems, or those without a record.
-  const FILTERS = [["all", "All"], ["attention", "Needs attention"], ["classified", "On classified systems"], ["none", "No record"]] as const;
+  const FILTERS = [["all", "All"], ["attention", "Needs attention"], ["classified", "On classified systems"], ["none", "No record"], ["stale", "Verify again"]] as const;
   const show = FILTERS.some(([k]) => k === sp.show) ? sp.show : "all";
-  const pick: Record<string, (p: (typeof people)[number]) => boolean> = { all: () => true, attention: (p) => p.check.tone !== "ok", classified: (p) => !!p.highest, none: (p) => !p.rec };
+  const pick: Record<string, (p: (typeof people)[number]) => boolean> = { all: () => true, attention: (p) => p.check.tone !== "ok", classified: (p) => !!p.highest, none: (p) => !p.rec, stale };
   const shown = people.filter(pick[show]);
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
@@ -47,6 +48,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         <Kpi l="On classified systems" v={onClassified.length} h="Holding a role on a Confidential, Secret or Top Secret system" />
         <Kpi l="Not cleared for them" v={short} h="Missing eligibility at the system's level, or an SF 312" />
         <Kpi l="Investigations due" v={people.filter((p) => { const d = p.rec ? investigationDue(p.rec) : null; return !!d && d <= today; }).length} h="Past the reinvestigation date, not in continuous vetting" />
+        <Kpi l="Verify again" v={people.filter(stale).length} h="On a classified system, last verified against the system of record over a year ago" />
       </div>
 
       {editing && (
