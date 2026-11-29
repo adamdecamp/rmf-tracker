@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { fwAssessment, fwView, fwLocked, sourceControls } from "@/lib/frameworks";
+import { sspEntries } from "@/lib/ssp171";
 import { RESULTS, poamProblem } from "@/lib/frameworks-core";
 import { fwResultAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -37,6 +38,10 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const arts = all<{ id: number; title: string; filename: string; sha256: string; category: string; uploaded_at: string }>(
     "SELECT id, title, filename, sha256, category, uploaded_at FROM artifacts WHERE system_id = ? AND (superseded_at IS NULL OR id IN (SELECT value FROM json_each(?))) ORDER BY uploaded_at DESC LIMIT 200", sys.id, res?.artifact_ids ?? "[]");
   const src = sourceControls(sys.id, r.controls);
+  // The plan is kept per SP 800-171 requirement: Rev 3 by its own number, everything else by its R2 number(s).
+  const planRev = v.t.set === "r3" ? "r3" : "r2";
+  const planAll = sspEntries(sys.id, planRev);
+  const plan = (planRev === "r3" ? [r.id] : r.nist).map((n) => ({ n, e: planAll.get(n) })).filter((x) => x.e?.status || x.e?.statement);
   const problem = res?.result === "NOT MET" ? poamProblem(r, { result: "NOT MET", partial: !!res.partial }, v.t) : null;
   const options = RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out);
   return (
@@ -67,6 +72,19 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         {lock && <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>{lock}</p>}
       </div>
 
+      {plan.length > 0 && (
+        <div className="card">
+          <h2>What the system security plan says</h2>
+          {plan.map(({ n, e }) => (
+            <div key={n} className="small" style={{ marginBottom: 6 }}>
+              {plan.length > 1 || n !== r.id ? <b className="mono">{n} </b> : null}<Chip v={e!.status || "Status not set"} />{e!.planned_date && <span className="mut"> planned {e!.planned_date}</span>}
+              {e!.responsible && <span className="mut"> · {e!.responsible}</span>}{e!.provided_by && <span className="mut"> · provided by {e!.provided_by.toLowerCase()}</span>}
+              <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{e!.statement}</div>
+            </div>
+          ))}
+          <Link className="small" href={`/systems/${sys.id}/frameworks/ssp?rev=${planRev}&family=${encodeURIComponent(planRev === "r3" ? r.family : plan[0].n.split(".").slice(0, 2).join("."))}`}>Edit the plan</Link>
+        </div>
+      )}
       <form action={fwResultAction} className="card" key={`${r.id}|${res?.updated_at ?? ""}|${a.status}`}>
         <Back to={here} /><Hidden name="aid" value={a.id} /><Hidden name="req" value={r.id} />{next && <Hidden name="next" value={next.id} />}
         <Hidden name="prev_result" value={Object.keys(objs).length ? "" : res?.result ?? ""} />

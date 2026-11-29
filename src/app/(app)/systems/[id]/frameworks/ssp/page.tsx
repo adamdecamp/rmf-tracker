@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { sspPicture, sspVersions, isSspRev } from "@/lib/ssp171";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef } from "@/lib/ssp171-core";
+import { fwSspAction } from "@/app/actions";
+import { EDITOR_ROLES } from "@/lib/rmf";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+
+export const metadata = { title: "SP 800-171 system security plan" };
+
+const nextVersion = (v: string | undefined) => { const m = v?.match(/^(\d+)\.(\d+)$/); return m ? `${m[1]}.${Number(m[2]) + 1}` : v ? `${v}-next` : "1.0"; };
+
+export default async function Ssp171({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { sys, can } = await loadSystem(params);
+  const sp = await searchParams;
+  const rev = isSspRev(sp.rev) ? sp.rev : "r2";
+  const { list, entries, c } = sspPicture(sys.id, rev);
+  const fams = [...new Map(list.map((r) => [r.family, r.familyTitle])).entries()];
+  const fam = fams.some(([f]) => f === sp.family) ? sp.family : fams[0][0];
+  const shown = list.filter((r) => r.family === fam);
+  const versions = sspVersions(sys.id, rev);
+  const today = new Date().toISOString().slice(0, 10);
+  const due = sspDue(versions[0] ?? null, today);
+  const services = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? AND kind = 'Service' ORDER BY name", sys.id);
+  const edit = can(EDITOR_ROLES), manage = can(["ISSM", "SO"]);
+  const base = `/systems/${sys.id}/frameworks/ssp`;
+  const here = `${base}?rev=${rev}&family=${encodeURIComponent(fam)}`;
+  const famProblems = (f: string) => list.filter((r) => r.family === f && entryProblems(entries.get(r.id)).length).length;
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="card">
+        <div className="small"><Link href={`/systems/${sys.id}/frameworks`}>Frameworks</Link> ›</div>
+        <div className="actions" style={{ justifyContent: "space-between" }}>
+          <h2 style={{ margin: "2px 0" }}>System security plan ({SSP_REVS[rev]})</h2>
+          <div className="actions">
+            <nav className="actions" aria-label="Revision">{(["r2", "r3"] as const).map((x) => <Link key={x} className={`btn sm ${x === rev ? "pri" : ""}`} aria-current={x === rev ? "page" : undefined} href={`${base}?rev=${x}`}>{x === "r2" ? "Rev 2" : "Rev 3"}</Link>)}</nav>
+            <Link className="btn sm" href={`${base}/print?rev=${rev}`}>Print the draft</Link>
+          </div>
+        </div>
+        <p className="small mut" style={{ margin: "4px 0 0" }}>
+          For each requirement, record whether it is implemented, how, who is responsible, and whether a service provider provides it. CMMC requires a plan for every system in the
+          assessment scope (CA.L2-3.12.4), updated at least once a year (&ldquo;periodically&rdquo;, 32 CFR 170.4). Rev 2 is the version CMMC assesses.
+        </p>
+      </div>
+      <div className="grid g4">
+        <Kpi l="Documented" v={`${c.documented} of ${c.total}`} h={`${c.pct}% complete`} />
+        <Kpi l="Implemented" v={c.by.Implemented} h={`${c.by["Partially implemented"]} partially · ${c.by["Not applicable"]} not applicable`} />
+        <Kpi l="Planned" v={c.by.Planned} h={`${c.problems.length} item(s) to complete`} />
+        <Kpi l="Published" v={versions[0] ? `v${versions[0].version}` : "Never"} h={versions[0] ? <>{versions[0].published_on} · <Chip v={due.state === "Current" ? `update by ${due.due}` : due.state === "Due soon" ? `update due ${due.due}` : `update overdue since ${due.due}`} tone={due.state === "Current" ? "" : due.state === "Due soon" ? "warn" : "bad"} /></> : "No version yet"} />
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: "240px 1fr" }}>
+        <nav className="card" style={{ padding: 8 }} aria-label="Families">
+          {fams.map(([f, t]) => (
+            <Link key={f} href={`${base}?rev=${rev}&family=${encodeURIComponent(f)}`} aria-current={f === fam ? "page" : undefined}
+              style={{ display: "block", padding: "4px 8px", borderRadius: 6, fontWeight: f === fam ? 700 : 400, background: f === fam ? "var(--pri-soft)" : undefined }}>
+              <span className="mono">{f}</span> {t}{famProblems(f) ? <span className="small mut"> ({famProblems(f)} to do)</span> : null}
+            </Link>
+          ))}
+        </nav>
+        <form action={fwSspAction} className="card" key={`${rev}|${fam}`}>
+          <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value={rev} /><Hidden name="op" value="save" />
+          <h2>{fams.find(([f]) => f === fam)?.[1]}</h2>
+          {shown.map((r) => {
+            const e = entries.get(r.id);
+            const probs = entryProblems(e);
+            return (
+              <fieldset key={r.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 12px", margin: "0 0 10px" }}>
+                <legend className="small"><b className="mono">{r.id}</b>{r.title && <b> {r.title}</b>}</legend>
+                <p className="small" style={{ margin: "0 0 6px" }}>{r.text.length > 400 ? `${r.text.slice(0, 400)}…` : r.text}</p>
+                {edit ? (
+                  <>
+                    <Hidden name="q" value={r.id} />
+                    <div className="row">
+                      <label className="f">Status<select name={`st:${r.id}`} defaultValue={e?.status ?? ""}><option value="">Not set</option>{SSP_STATUSES.map((x) => <option key={x}>{x}</option>)}</select></label>
+                      <label className="f">Planned completion<input type="date" name={`pd:${r.id}`} defaultValue={e?.planned_date ?? ""} /></label>
+                      <label className="f">Responsible<input name={`rs:${r.id}`} maxLength={300} defaultValue={e?.responsible ?? ""} /></label>
+                      <label className="f">Provided by<select name={`pb:${r.id}`} defaultValue={e?.provided_by ?? ""}><option value="">—</option>{PROVIDED_BY.map((x) => <option key={x}>{x}</option>)}</select></label>
+                      {services.length > 0 && <label className="f">Service provider<select name={`pv:${r.id}`} defaultValue={e?.provider_id ?? ""}><option value="">—</option>{services.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+                    </div>
+                    <label className="f">How it is implemented (or planned, or why it is not applicable)<textarea name={`tx:${r.id}`} maxLength={8000} defaultValue={e?.statement ?? ""} style={{ minHeight: 70 }} /></label>
+                  </>
+                ) : (
+                  <p className="small" style={{ whiteSpace: "pre-wrap", margin: 0 }}><Chip v={e?.status || "Not set"} /> {e?.statement}</p>
+                )}
+                {probs.length > 0 && <p className="small" style={{ color: "var(--warn)", margin: "4px 0 0" }}>{probs.join(" ")}</p>}
+                {e?.updated_at && <p className="small mut" style={{ margin: "2px 0 0" }}>Updated {e.updated_at.slice(0, 16)}{e.updated_by ? ` by ${e.updated_by}` : ""}</p>}
+              </fieldset>
+            );
+          })}
+          {edit && <div className="actions"><button className="pri">Save {fams.find(([f]) => f === fam)?.[1]}</button></div>}
+        </form>
+      </div>
+      {edit && rev === "r3" && (
+        <form action={fwSspAction} className="card">
+          <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value="r3" /><Hidden name="op" value="draft" />
+          <h2>Draft from SP 800-53</h2>
+          <p className="small" style={{ marginTop: 0 }}>Each Rev 3 requirement names the SP 800-53 Rev 5 controls it is drawn from. This fills every empty description with those controls&apos; implementation statements on this system, to edit and confirm; statuses are left for you to set.</p>
+          <button>Draft empty descriptions from SP 800-53 statements</button>
+        </form>
+      )}
+      <div className="card">
+        <h2>Published versions</h2>
+        {versions.length ? (
+          <table>
+            <thead><tr><th>Version</th><th>Title</th><th>Published</th><th>Approved by</th><th>SHA-256</th><th><span className="sr-only">Print</span></th></tr></thead>
+            <tbody>{versions.map((v) => (
+              <tr key={v.id}>
+                <td className="nowrap">{v.version}</td><td className="small">{v.title}<div className="mut">Cite as: {sspRef(v)}</div></td>
+                <td className="nowrap small">{v.published_on}{v.published_by && <div className="mut">{v.published_by}</div>}</td><td className="small">{v.approved_by || "—"}</td>
+                <td className="mono small" title={v.sha256}>{v.sha256.slice(0, 16)}…</td><td><Link className="btn sm" href={`${base}/print?v=${v.id}`}>Print</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        ) : <p className="mut" style={{ margin: 0 }}>No version published yet.</p>}
+        {manage && (
+          <form action={fwSspAction} style={{ marginTop: 10 }}>
+            <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value={rev} /><Hidden name="op" value="publish" />
+            <h3>Publish a version</h3>
+            {c.problems.length > 0 && <p className="small" style={{ color: "var(--warn)" }}>{c.problems.length} item(s) must be completed first.</p>}
+            <div className="row">
+              <label className="f" style={{ flex: 2 }}>Title<input name="title" required maxLength={300} defaultValue={versions[0]?.title ?? `${sys.acronym || sys.name} System Security Plan (${SSP_REVS[rev]})`} /></label>
+              <label className="f">Version<input name="version" required maxLength={40} defaultValue={nextVersion(versions[0]?.version)} /></label>
+              <label className="f">Date<input type="date" name="published_on" required max={today} defaultValue={today} /></label>
+              <label className="f">Approved by<input name="approved_by" maxLength={200} placeholder="Name and title" /></label>
+            </div>
+            <button className="pri" disabled={c.problems.length > 0}>Publish version</button>
+            <span className="small mut"> The version is kept unchanged with a SHA-256 of its content; assessments cite it by title, date and version.</span>
+          </form>
+        )}
+      </div>
+    </>
+  );
+}

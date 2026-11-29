@@ -44,6 +44,7 @@ import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach,
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
+import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -3364,6 +3365,28 @@ export async function fwScopeAction(fd: FormData) {
     }
     const n = saveCmmcScope(u, sid, fd.getAll("c").map(Number).map((id) => ({ id, category: s(fd, `cat:${id}`), specialized: s(fd, `sp:${id}`), note: s(fd, `note:${id}`), diagram: fd.get(`dg:${id}`) === "on" })));
     return `${n} asset(s) updated.`;
+  });
+}
+
+/** The SP 800-171 system security plan: save entries, draft Rev 3 text from SP 800-53 statements, or publish a version. */
+export async function fwSspAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd), rev = s(fd, "rev"), op = s(fd, "op");
+    if (!isSspRev(rev)) throw new Error("Choose Rev 2 or Rev 3.");
+    if (op === "publish") {
+      assertRole(u, sid, FW_MANAGE, "publish the system security plan");
+      const r = publishSsp171(u, sid, rev, { title: s(fd, "title"), version: s(fd, "version"), published_on: s(fd, "published_on"), approved_by: s(fd, "approved_by") });
+      return `Version published. SHA-256 ${r.sha256.slice(0, 16)}…`;
+    }
+    assertRole(u, sid, EDITOR_ROLES, "edit the system security plan");
+    if (op === "draft") {
+      if (rev !== "r3") throw new Error("Drafting from SP 800-53 statements is available for Rev 3, which names its source controls.");
+      const n = draftSsp171Rev3(u, sid);
+      return n ? `Drafted ${n} description(s) from SP 800-53 implementation statements. Review each one and set its status.` : "Nothing to draft: every requirement already has a description, or its source controls have no implementation statements.";
+    }
+    const n = saveSsp171(u, sid, rev, fd.getAll("q").map(String).map((req) => ({ req, status: s(fd, `st:${req}`), statement: String(fd.get(`tx:${req}`) ?? ""), responsible: s(fd, `rs:${req}`),
+      provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })));
+    return `${n} requirement(s) saved.`;
   });
 }
 

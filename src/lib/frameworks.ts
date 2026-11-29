@@ -428,8 +428,12 @@ export function fwReminderInput(systemId: number, system: string): FwReminderInp
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));
   if (!latest.size && !required.length) return null;
   const sc = cmmcRequired(systemId) ? scopePicture(systemId) : null;
+  // A plan is called for by SP 800-171 (3.12.4), so by CMMC Levels 2 and 3 and either revision; not by Level 1 alone.
+  const needsPlan = required.filter((r) => r.target !== "cmmc-l1");
+  const planRev = needsPlan.length && needsPlan.every((r) => r.target === "nist-171r3") ? "r3" : "r2";
+  const plan = needsPlan.length ? { rev: planRev as "r2" | "r3", published_on: get<{ published_on: string }>("SELECT published_on FROM fw_ssp_versions WHERE system_id = ? AND rev = ? ORDER BY published_on DESC, id DESC LIMIT 1", systemId, planRev)?.published_on ?? null } : undefined;
   return {
-    system_id: systemId, system, required, scope: sc ? { level: sc.level, gaps: sc.gaps.length, espProblems: sc.espProblems } : undefined,
+    system_id: systemId, system, required, plan, scope: sc ? { level: sc.level, gaps: sc.gaps.length, espProblems: sc.espProblems } : undefined,
     assessments: [...latest.values()].map((a) => {
       const v = fwView(a);
       return { id: a.id, name: a.name, target: a.target, dates: a, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), notMetWithoutPoam: v.notMetNoPoam.length };

@@ -985,6 +985,35 @@ CREATE TABLE IF NOT EXISTS cmmc_assets (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS cmmc_assets_system ON cmmc_assets(system_id);
+-- The NIST SP 800-171 system security plan: how each requirement is implemented, and the versions published.
+CREATE TABLE IF NOT EXISTS fw_ssp (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  rev TEXT NOT NULL,                           -- r2 | r3
+  req_id TEXT NOT NULL,                        -- 3.1.1 (Rev 2) or 03.01.01 (Rev 3)
+  status TEXT NOT NULL DEFAULT '',             -- Implemented | Partially implemented | Planned | Not applicable
+  statement TEXT NOT NULL DEFAULT '',
+  responsible TEXT NOT NULL DEFAULT '',
+  provided_by TEXT NOT NULL DEFAULT '',        -- Organization | External service provider | Shared
+  provider_id INTEGER,                         -- the service component that provides it
+  planned_date TEXT,
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, rev, req_id)
+);
+CREATE TABLE IF NOT EXISTS fw_ssp_versions (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  rev TEXT NOT NULL,
+  version TEXT NOT NULL,
+  title TEXT NOT NULL,
+  published_on TEXT NOT NULL,
+  approved_by TEXT NOT NULL DEFAULT '',
+  snapshot TEXT NOT NULL,                      -- JSON of the plan as published
+  sha256 TEXT NOT NULL,                        -- of the canonical snapshot
+  published_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (system_id, rev, version)
+);
 -- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
 CREATE TABLE IF NOT EXISTS system_frameworks (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1187,6 +1216,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("48", 48);
   // v49: CMMC scoping of inventory components (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("49", 49);
+  // v50: the NIST SP 800-171 system security plan (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("50", 50);
 }
 
 export function db(): DatabaseSync {

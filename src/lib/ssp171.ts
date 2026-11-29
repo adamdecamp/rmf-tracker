@@ -1,0 +1,135 @@
+import "server-only";
+import crypto from "node:crypto";
+import { all, get, run, tx, getSetting } from "./db";
+import { audit, type User } from "./auth";
+import { getSystem } from "./systems";
+import { roleName, type RoleId } from "./rmf";
+import { reqs, sourceControls, systemStandings } from "./frameworks";
+import { scopePicture } from "./cmmc-scope";
+import { summaryLine, rule, type Category } from "./cmmc-scope-core";
+import { interconnectPicture } from "./interconnect";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, type SspEntry, type SspRev } from "./ssp171-core";
+
+export const isSspRev = (v: unknown): v is SspRev => v === "r2" || v === "r3";
+
+export function sspEntries(systemId: number, rev: SspRev): Map<string, SspEntry & { updated_by: string | null }> {
+  const rows = all<SspEntry & { updated_by: string | null }>(`SELECT f.req_id, f.status, f.statement, f.responsible, f.provided_by, f.provider_id, f.planned_date, f.updated_at, u.display_name AS updated_by
+    FROM fw_ssp f LEFT JOIN users u ON u.id = f.updated_by WHERE f.system_id = ? AND f.rev = ?`, systemId, rev);
+  return new Map(rows.map((r) => [r.req_id, r]));
+}
+
+export function sspPicture(systemId: number, rev: SspRev) {
+  const list = reqs(rev);
+  const entries = sspEntries(systemId, rev);
+  return { list, entries, c: completeness(list.map((r) => r.id), entries) };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const pick = <T extends readonly string[]>(l: T, v: string) => ((l as readonly string[]).includes(v) ? v : "");
+
+/** Save some requirements' entries. Unknown requirements, statuses and providers are ignored or rejected. */
+export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: string; status: string; statement: string; responsible: string; provided_by: string; provider_id: number | null; planned_date: string }[]) {
+  const known = new Set(reqs(rev).map((r) => r.id));
+  const services = new Set(all<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND kind = 'Service'", systemId).map((r) => r.id));
+  const prior = sspEntries(systemId, rev);
+  let changed = 0;
+  tx(() => {
+    for (const r of rows) {
+      if (!known.has(r.req)) continue;
+      const e = {
+        status: pick(SSP_STATUSES, r.status), statement: r.statement.trim().slice(0, 8000), responsible: r.responsible.trim().slice(0, 300), provided_by: pick(PROVIDED_BY, r.provided_by),
+        provider_id: r.provider_id && services.has(r.provider_id) ? r.provider_id : null, planned_date: DATE.test(r.planned_date) ? r.planned_date : null,
+      };
+      const p = prior.get(r.req);
+      if (p ? p.status === e.status && p.statement === e.statement && p.responsible === e.responsible && p.provided_by === e.provided_by && p.provider_id === e.provider_id && p.planned_date === e.planned_date
+        : !e.status && !e.statement && !e.responsible && !e.provided_by && !e.planned_date) continue;
+      run(`INSERT INTO fw_ssp(system_id, rev, req_id, status, statement, responsible, provided_by, provider_id, planned_date, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
+           ON CONFLICT(system_id, rev, req_id) DO UPDATE SET status = excluded.status, statement = excluded.statement, responsible = excluded.responsible, provided_by = excluded.provided_by,
+           provider_id = excluded.provider_id, planned_date = excluded.planned_date, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+        systemId, rev, r.req, e.status, e.statement, e.responsible, e.provided_by, e.provider_id, e.planned_date, u.id);
+      changed++;
+    }
+  });
+  if (changed) audit(u, "Updated the SP 800-171 system security plan", { system: systemId, details: { rev, changed } });
+  return changed;
+}
+
+/** Fill empty Rev 3 descriptions from the implementation statements of each requirement's SP 800-53 source controls. */
+export function draftRev3(u: User, systemId: number) {
+  const prior = sspEntries(systemId, "r3");
+  let drafted = 0;
+  tx(() => {
+    for (const r of reqs("r3")) {
+      if (prior.get(r.id)?.statement.trim()) continue;
+      const src = sourceControls(systemId, r.controls);
+      const text = draftFromControls(src);
+      if (!text) continue;
+      const roles = [...new Set(src.filter((c) => c.included && c.responsible_role).map((c) => c.responsible_role))].join("; ");
+      run(`INSERT INTO fw_ssp(system_id, rev, req_id, statement, responsible, updated_by, updated_at) VALUES (?,?,?,?,?,?,datetime('now'))
+           ON CONFLICT(system_id, rev, req_id) DO UPDATE SET statement = excluded.statement, responsible = CASE WHEN responsible = '' THEN excluded.responsible ELSE responsible END,
+           updated_by = excluded.updated_by, updated_at = excluded.updated_at`, systemId, "r3", r.id, text.slice(0, 8000), roles.slice(0, 300), u.id);
+      drafted++;
+    }
+  });
+  if (drafted) audit(u, "Drafted SP 800-171 Rev 3 plan text from SP 800-53 statements", { system: systemId, details: { drafted } });
+  return drafted;
+}
+
+/* ---------------- published versions ---------------- */
+
+export type SspSnapshot = ReturnType<typeof buildSnapshot>;
+
+/** The plan as it stands: system details, roles, required frameworks, scope, providers, interconnections and every requirement. */
+export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: string; version: string; published_on: string; approved_by: string }) {
+  const sys = getSystem(systemId)!;
+  const { list, entries, c } = sspPicture(systemId, rev);
+  const sc = scopePicture(systemId);
+  const services = new Map(sc.assets.filter((a) => a.kind === "Service").map((a) => [a.id, a.name]));
+  return {
+    format: "rmf-tracker/ssp-800-171/1", rev, framework: SSP_REVS[rev], ...meta, organization: getSetting("org_name") ?? "",
+    system: { name: sys.name, acronym: sys.acronym ?? "", system_type: sys.system_type, description: sys.description, mission: sys.mission, boundary: sys.boundary, environment: sys.environment,
+      interconnections: sys.interconnections, users: sys.users_description },
+    roles: all<{ role: string; name: string; email: string | null }>("SELECT r.role, u.display_name AS name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role, u.display_name", systemId)
+      .map((r) => ({ role: roleName(r.role as RoleId), name: r.name, email: r.email ?? "" })),
+    frameworks: systemStandings(systemId).map((r) => ({ framework: r.t.label, basis: r.basis, standing: r.standing.state })),
+    scope: { level: sc.level, summary: summaryLine(sc.summary),
+      assets: sc.assets.filter((a) => a.category).map((a) => ({ name: a.name, kind: a.kind, category: a.category, specialized: a.specialized, in_scope: rule(sc.level, a.category as Category).inScope, diagram: !!a.diagram, note: a.note })) },
+    providers: sc.services.filter((x) => x.t.esp).map((x) => ({ name: x.a.name, vendor: x.a.vendor, csp: !!x.a.esp_csp, handles: x.a.esp_data, fedramp: x.a.esp_fedramp, crm: !!x.a.esp_crm, treatment: x.t.treatment })),
+    connections: interconnectPicture(systemId).list.filter((x) => x.status !== "Disconnected").map((x) => ({ name: x.name, partner: [x.partner_system, x.partner_org].filter(Boolean).join(", "), direction: x.direction, agreement: [x.agreement_type, x.agreement_ref].filter(Boolean).join(" "), expires: x.expiration_date ?? "" })),
+    summary: { total: c.total, documented: c.documented, ...c.by },
+    requirements: list.map((r) => {
+      const e = entries.get(r.id);
+      return { id: r.id, family: r.familyTitle, title: r.title, text: r.text, status: e?.status ?? "", statement: e?.statement ?? "", responsible: e?.responsible ?? "",
+        provided_by: e?.provided_by ?? "", provider: e?.provider_id ? services.get(e.provider_id) ?? "" : "", planned_date: e?.planned_date ?? "" };
+    }),
+  };
+}
+
+/** Publish a version: every requirement needs a complete entry. The snapshot is kept unchanged with its SHA-256. */
+export function publishSsp(u: User, systemId: number, rev: SspRev, meta: { title: string; version: string; published_on: string; approved_by: string }) {
+  const title = meta.title.trim().slice(0, 300), version = meta.version.trim().slice(0, 40), approved_by = meta.approved_by.trim().slice(0, 200);
+  if (!title || !version) throw new Error("Give the plan a title and a version.");
+  if (!DATE.test(meta.published_on) || meta.published_on > new Date().toISOString().slice(0, 10)) throw new Error("The publication date can't be in the future.");
+  if (get("SELECT 1 FROM fw_ssp_versions WHERE system_id = ? AND rev = ? AND version = ?", systemId, rev, version)) throw new Error(`Version ${version} is already published; use a new version number.`);
+  const { c } = sspPicture(systemId, rev);
+  if (c.problems.length) throw new Error(`${c.problems.length} item(s) are incomplete, for example ${c.problems.slice(0, 3).map((p) => `${p.req}: ${p.problem}`).join("; ")}`);
+  const snap = buildSnapshot(systemId, rev, { title, version, published_on: meta.published_on, approved_by });
+  const text = canonical(snap);
+  const sha256 = crypto.createHash("sha256").update(text).digest("hex");
+  const id = Number(run(`INSERT INTO fw_ssp_versions(system_id, rev, version, title, published_on, approved_by, snapshot, sha256, published_by) VALUES (?,?,?,?,?,?,?,?,?)`,
+    systemId, rev, version, title, meta.published_on, approved_by, text, sha256, u.id).lastInsertRowid);
+  audit(u, "Published the SP 800-171 system security plan", { system: systemId, entity: "ssp", id, details: { rev, version, title, published_on: meta.published_on, sha256 } });
+  return { id, sha256 };
+}
+
+export type SspVersion = { id: number; system_id: number; rev: SspRev; version: string; title: string; published_on: string; approved_by: string; sha256: string; snapshot: string; published_by: string | null; created_at: string };
+export const sspVersions = (systemId: number, rev: SspRev) => all<SspVersion>(
+  "SELECT v.*, u.display_name AS published_by FROM fw_ssp_versions v LEFT JOIN users u ON u.id = v.published_by WHERE v.system_id = ? AND v.rev = ? ORDER BY v.published_on DESC, v.id DESC", systemId, rev);
+export const latestSsp = (systemId: number, rev: SspRev) => sspVersions(systemId, rev)[0] ?? null;
+export const sspVersion = (id: number) => get<SspVersion>("SELECT v.*, u.display_name AS published_by FROM fw_ssp_versions v LEFT JOIN users u ON u.id = v.published_by WHERE v.id = ?", id);
+
+/** The stored snapshot, and whether it still matches its recorded SHA-256. */
+export function readSnapshot(v: SspVersion): { snap: SspSnapshot | null; intact: boolean } {
+  const intact = crypto.createHash("sha256").update(v.snapshot).digest("hex") === v.sha256;
+  try { const snap = JSON.parse(v.snapshot); return { snap: snap?.format ? snap : null, intact }; } catch { return { snap: null, intact }; }
+}

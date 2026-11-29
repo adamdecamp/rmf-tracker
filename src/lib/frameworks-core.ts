@@ -379,6 +379,8 @@ export type FwReminderInput = {
   required?: { target: string; basis: string; standing: Standing }[];
   /** CMMC scoping gaps (32 CFR 170.19), when a CMMC level is required. */
   scope?: { level: number; gaps: number; espProblems: number };
+  /** The SP 800-171 system security plan, when a required framework calls for one (3.12.4). */
+  plan?: { rev: "r2" | "r3"; published_on: string | null };
 };
 /** Reassessments and affirmations due within this many days are flagged as due soon. */
 export const FW_LEAD_DAYS = 60;
@@ -397,6 +399,15 @@ export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
       out.push({ ...base, path, urgency: t.level ? "Overdue" : "Waiting", due: null, title: `${t.label} is required${why}, but no ${t.level ? "CMMC status" : "completed assessment"} is recorded.` });
     else if (r.standing.state === "Not met")
       out.push({ ...base, path, urgency: "Overdue", due: null, title: `${t.label} is required${why}, but it is not met. ${r.standing.detail}` });
+  }
+  if (x.plan) {
+    const path = `/systems/${x.system_id}/frameworks/ssp?rev=${x.plan.rev}`;
+    if (!x.plan.published_on) out.push({ ...base, path, urgency: "Waiting", due: null, title: `No published SP 800-171 system security plan; requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for one.` });
+    else {
+      const due = addYears(x.plan.published_on, 1);
+      if (due < today) out.push({ ...base, path, urgency: "Overdue", due, title: `System security plan last published ${x.plan.published_on}; CMMC requires updating it at least once a year (32 CFR 170.4, CA.L2-3.12.4).` });
+      else if (days(today, due) <= 30) out.push({ ...base, path, urgency: "Due soon", due, title: `System security plan update due by ${due} (published ${x.plan.published_on}).` });
+    }
   }
   if (x.scope && (x.scope.gaps || x.scope.espProblems))
     out.push({ ...base, path: `/systems/${x.system_id}/frameworks/scope`, urgency: "Waiting", due: null,

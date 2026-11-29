@@ -101,6 +101,33 @@ The scope summary also appears in these places:
 - in each CMMC assessment's results CSV;
 - as a digest reminder when a CMMC level is required and gaps remain.
 
+## System security plan (SP 800-171)
+
+Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without an up-to-date one, a Level 2 assessment cannot be completed. **Frameworks → Write and publish the plan** keeps one for Rev 2, the version CMMC assesses, and one for Rev 3.
+
+- **Entries:** for each requirement, family by family, record:
+  - its status: Implemented, Partially implemented, Planned or Not applicable;
+  - how it is implemented, how it is planned, or why it is not applicable;
+  - a planned completion date;
+  - who is responsible;
+  - whether it is provided by the organization, an external service provider, or shared, naming the provider (a Service component in the inventory).
+- **Completeness:** an entry is complete when it meets all of these:
+  - it has a status;
+  - an implemented or planned item has a description;
+  - a not-applicable item has a rationale;
+  - a planned or partial item has a date;
+  - a provider-supplied item names the provider.
+
+  Each family shows what is left to do.
+- **Drafting Rev 3:** Rev 3 names its SP 800-53 source controls, so empty Rev 3 descriptions can be drafted from those controls' implementation statements on the system. Statuses are left for a person to set.
+- **Publishing:** an ISSM or system owner publishes a version, with title, version number, date and approver, once every entry is complete.
+  - **What the version holds:** a fixed snapshot of the plan with the system's identification, description and roles; its required frameworks; its CMMC scope and external service providers; its interconnections; and every requirement.
+  - **Integrity:** each version is kept with the SHA-256 of its content. Its print view warns if the stored content no longer matches.
+  - **Citing it:** assessments cite a version by its title, date and version number, and new assessments are given that reference by default.
+- **Printing:** the current draft can also be printed.
+- **Updates:** CMMC defines "periodically" as at least once a year (32 CFR 170.4). The tab and the digests show when an update is due or overdue, and when no plan is published although SP 800-171 or CMMC Level 2 or 3 is required.
+- **In assessments:** each assessment requirement's page shows what the plan says about it. For Level 1, that is every SP 800-171 requirement it maps to.
+
 ## Assessments
 
 Start an assessment on the **Frameworks** tab against any of these:

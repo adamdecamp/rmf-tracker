@@ -3,6 +3,8 @@ import { loadSystem } from "@/lib/page";
 import { fwAssessments, fwView, systemStandings, TARGETS } from "@/lib/frameworks";
 import { scopePicture } from "@/lib/cmmc-scope";
 import { summaryLine } from "@/lib/cmmc-scope-core";
+import { sspPicture, latestSsp } from "@/lib/ssp171";
+import { sspDue, sspRef } from "@/lib/ssp171-core";
 import { fwCreateAction, fwRequireAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { baselineName } from "@/lib/systems";
@@ -23,6 +25,9 @@ export default async function SystemFrameworks({ params, searchParams }: { param
   const edit = can([...EDITOR_ROLES, "SCA"]);
   const manage = can(["ISSM", "SO"]);
   const sc = scopePicture(sys.id);
+  const planRev = requiredIds.has("nist-171r3") && !TARGETS.some((t) => t.set !== "r3" && requiredIds.has(t.id)) ? "r3" : "r2";
+  const plan = sspPicture(sys.id, planRev).c, planV = latestSsp(sys.id, planRev), planDue = sspDue(planV, new Date().toISOString().slice(0, 10));
+  const r2Plan = latestSsp(sys.id, "r2");
   const next = required.find((r) => r.standing.state !== "Met")?.target ?? required[0]?.target ?? "cmmc-l2-self";
   return (
     <>
@@ -72,6 +77,12 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           {sc.gaps.length > 0 && <> <Chip v={`${sc.gaps.length} scoping gap${sc.gaps.length === 1 ? "" : "s"}`} tone="warn" /></>}
           {sc.espProblems > 0 && <> <Chip v={`${sc.espProblems} service provider issue${sc.espProblems === 1 ? "" : "s"}`} tone="warn" /></>}</p>
         <Link href={`${back}/scope`}>Categorize assets and service providers (32 CFR 170.19)</Link>
+      </div>
+      <div className="card">
+        <h2>System security plan (SP 800-171)</h2>
+        <p style={{ margin: "4px 0" }}>{planRev === "r2" ? "Rev 2" : "Rev 3"}: <b>{plan.documented}</b> of {plan.total} requirements documented ({plan.pct}%).{" "}
+          {planV ? <>Published version {planV.version}, {planV.published_on}. <Chip v={planDue.state === "Current" ? `Update by ${planDue.due}` : planDue.state === "Due soon" ? `Update due ${planDue.due}` : `Update overdue since ${planDue.due}`} tone={planDue.state === "Current" ? "" : planDue.state === "Due soon" ? "warn" : "bad"} /></> : <Chip v="Not published" tone="warn" />}</p>
+        <Link href={`${back}/ssp?rev=${planRev}`}>Write and publish the plan</Link>
       </div>
       <div className="card">
         <h2>CMMC status</h2>
@@ -127,7 +138,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           </div>
           <div className="row">
             <label className="f">Assessment unique identifier<input name="assessment_uid" maxLength={200} placeholder="From the C3PAO or DIBCAC, if any" /></label>
-            <label className="f">System security plan<input name="ssp_ref" maxLength={500} placeholder="Name, date and version" /></label>
+            <label className="f">System security plan<input name="ssp_ref" maxLength={500} placeholder="Name, date and version" defaultValue={r2Plan ? sspRef(r2Plan) : ""} /></label>
           </div>
           <button className="pri">Start assessment</button>
         </form>
