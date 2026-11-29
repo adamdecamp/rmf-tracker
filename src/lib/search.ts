@@ -23,8 +23,8 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 const sysName = (r: Record<string, unknown>) => (r.acronym ? `${str(r.sys_name)} (${str(r.acronym)})` : str(r.sys_name));
 
 const SOURCES: Source[] = [
-  { key: "systems", label: "Systems", from: "systems s", columns: ["s.name", "s.acronym", "s.description", "s.mission"], select: "s.id, s.name AS sys_name, s.acronym, s.description, s.disposed_at", order: "s.name",
-    hit: (r, t) => ({ title: sysName(r), text: snippet(str(r.description), t), href: `/systems/${r.id}`, system: null, meta: r.disposed_at ? "Decommissioned" : undefined }) },
+  { key: "systems", label: "Systems", from: "systems s", columns: ["s.name", "s.acronym", "s.description", "s.mission", "s.emass_system_id"], select: "s.id, s.name AS sys_name, s.acronym, s.description, s.disposed_at, s.emass_system_id", order: "s.name",
+    hit: (r, t) => ({ title: sysName(r), text: snippet(str(r.description), t), href: `/systems/${r.id}`, system: null, meta: r.disposed_at ? "Decommissioned" : r.emass_system_id ? `eMASS ${str(r.emass_system_id)}` : undefined }) },
   { key: "registration", label: "Registration identifiers", from: "registrations x JOIN systems s ON s.id = x.system_id",
     columns: ["x.ditpr_id", "x.inventory_id", "x.hva_id", "x.connection_ref", "x.cssp_provider", "x.dod_component", "x.cloud_provider"],
     select: "x.system_id, x.ditpr_id, x.inventory_id, x.hva_id, x.connection_ref, x.cssp_provider, x.cloud_provider, s.name AS sys_name, s.acronym", order: "s.name",
