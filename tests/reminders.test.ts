@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -120,4 +120,15 @@ test("SMTP conversation", async () => {
     await assert.rejects(sendMail({ host: "127.0.0.1", port: r.port, security: "none", from: "rmf@example.mil" }, { to: ["a@example.mil"], subject: "x", text: "y" }), /550 no such user/);
   } finally { r.close(); }
   await assert.rejects(sendMail({ host: "mail.example.mil", port: 25, security: "none", from: "rmf@example.mil", user: "u", pass: "p", timeoutMs: 1 }, { to: ["a@example.mil"], subject: "x", text: "y" }));
+});
+
+test("CSSP agreement reminders", () => {
+  const base = { system_id: 1, system: "DMA", provider: "DISA Global", expires: "2026-12-20" };
+  const soon = csspReminder({ ...base, status: "Expiring" })!;
+  assert.equal(soon.urgency, "Due soon");
+  assert.match(soon.title, /CSSP agreement with DISA Global expires 2026-12-20/);
+  assert.deepEqual(soon.roles, ["ISSM", "SO"]);
+  assert.equal(csspReminder({ ...base, status: "Expired" })!.urgency, "Overdue");
+  assert.equal(csspReminder({ ...base, status: "Current" }), null);
+  assert.equal(csspReminder({ ...base, status: "None" }), null);
 });

@@ -7,7 +7,8 @@ import { privacyPicture } from "./privacy";
 import { interconnectPicture } from "./interconnect";
 import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
 import { allActiveReviews } from "./reviews";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { registrationPicture } from "./registration";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -51,6 +52,9 @@ export function gatherReminders(day = today()): Reminder[] {
     const pr = privacyReminder(s, { ...pp.summary, required: pp.det.required });
     if (pr) out.push(pr);
     const ic = interconnectPicture(s.id);
+    const rg = registrationPicture(s.id);
+    const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
+    if (cr) out.push(cr);
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));

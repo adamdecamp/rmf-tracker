@@ -20,6 +20,7 @@ import { providerOptionsFor } from "@/lib/crm";
 import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 import { requestsFor } from "@/lib/evidence";
 import { Discussion } from "@/components/Discussion";
+import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
@@ -52,6 +53,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const privRes = sys.control_rev === "rev5" && (PRIVACY_CONTROLS as readonly string[]).includes(bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const icPic = bareId(cid) === "ca-3" ? interconnectPicture(sys.id) : undefined;
   const cadence = cadenceForControl(sys.id, bareId(cid));
+  const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
@@ -190,6 +192,16 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Interconnections</h2>
               {icPic.result ? <><p className="small">The interconnection register suggests: <Chip v={icPic.result.result} /></p><p className="small">{icPic.result.evidence}</p>{icPic.result.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{icPic.result.finding.slice(0, 800)}</p>}</> : <p className="small mut">No active interconnections recorded.</p>}
               <Link className="small" href={`/systems/${sys.id}/interconnections`}>Interconnections →</Link>
+            </div>
+          )}
+
+          {pol && (
+            <div className="card">
+              <h2>Organization policy and procedures</h2>
+              <p className="small">The policy library suggests: <Chip v={pol.state === "Covered" ? "Satisfied" : "Other Than Satisfied"} /> <span className="mut">({pol.state})</span></p>
+              <p className="small">{pol.detail}</p>
+              {pol.docs.map((d) => { const st = policyState(d); return <div key={d.id} className="small"><Link href={`/organization/policies?d=${d.id}#doc`}>{d.title}</Link> <span className="mut">{d.kind}{d.version && `, v${d.version}`}</span> <Chip v={st.state} tone={st.state === "Current" ? "ok" : st.state === "Review overdue" ? "bad" : "warn"} />{st.next && <span className="mut"> next review {st.next}</span>}</div>; })}
+              <Link className="small" href="/organization/policies">Policy library →</Link>
             </div>
           )}
 

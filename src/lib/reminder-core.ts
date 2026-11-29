@@ -51,6 +51,16 @@ export function agreementReminders(rows: AgreementRow[]): Reminder[] {
   }));
 }
 
+/** CSSP alignment agreement (DoDI 8530.01) that has expired or expires within 90 days. */
+export function csspReminder(x: { system_id: number; system: string; provider: string; status: string; expires: string | null }): Reminder | null {
+  if (x.status !== "Expired" && x.status !== "Expiring") return null;
+  return {
+    system_id: x.system_id, system: x.system, kind: "Agreement", path: `/systems/${x.system_id}/prepare#registration`, roles: ["ISSM", "SO"],
+    urgency: x.status === "Expired" ? "Overdue" : "Due soon", due: x.expires,
+    title: `CSSP agreement with ${x.provider} ${x.status === "Expired" ? "expired" : "expires"} ${x.expires}.`,
+  };
+}
+
 export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
   const d = days(w.submitted_at, today);
   return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };

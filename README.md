@@ -169,7 +169,30 @@ CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact
 - the system overview's next actions;
 - the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and ten new CSV columns;
 - the SSP's system identification table;
-- the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch".
+- the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch";
+- reminder emails to the system's ISSM and system owner while the CSSP agreement is expired or expiring within 90 days.
+
+## Policy and procedure library (the -1 controls)
+
+**Organization → Policy and procedure library** holds the organization documents behind each control family's first control (AC-1, AT-1, … SR-1). Each document records:
+- its family and type (policy, procedures, or both combined);
+- status (Draft, Approved or Retired), owner, version, and who approved it and when;
+- how often it is reviewed (12 months by default; SP 800-53 leaves the frequency to the organization) and where the official copy lives;
+- an optional attached file, stored with its SHA-256 hash and downloaded as an attachment.
+
+Administrators manage the library. Everyone signed in can read it and download the documents.
+
+**Reviews:** recording a review of an approved document sets its last review date. A review that updates the document records the new version. The next review falls due the chosen number of months after the later of approval and the last review. Documents due within 60 days are flagged, and so are overdue ones.
+
+**Coverage:** a family is **Covered** when it has an approved, in-date policy and procedures (one combined document counts for both). Otherwise it shows Missing policy, Missing procedures, Missing both, Drafts only, or Review overdue.
+
+**Lifecycle:** drafts can be deleted. Approved documents are retired instead, so the record stays.
+
+**Where it appears:**
+- the Organization page shows how many families are covered;
+- each system's -1 control page shows the family's documents and the result the library suggests: Satisfied when covered, Other Than Satisfied with the reason otherwise.
+
+Every save, review, deletion and download is audited.
 
 ## Organization hierarchy
 

@@ -6,6 +6,7 @@ import { taskStatuses } from "@/lib/systems";
 import { setOrgTask, saveOrgText, addRisk, deleteRisk } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
 import { OrgUnits } from "@/components/OrgUnits";
+import { familyCoverage } from "@/lib/policies";
 
 export const metadata = { title: "Organization (Prepare)" };
 
@@ -16,11 +17,17 @@ export default async function Organization({ searchParams }: { searchParams: Pro
   const admin = !!u.is_admin;
   const st = taskStatuses(0);
   const ccps = all<{ id: number; name: string; offered: number }>("SELECT s.id, s.name, (SELECT COUNT(*) FROM system_controls c WHERE c.system_id = s.id AND c.offered_as_common = 1) offered FROM systems s WHERE s.is_ccp = 1 AND s.disposed_at IS NULL ORDER BY s.name");
+  const cov = familyCoverage();
+  const covered = cov.filter((c) => c.state === "Covered").length;
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = 0 ORDER BY id DESC");
   return (
     <>
       <div className="head"><div><h1>Organization — Prepare (P-1 to P-7)</h1><div className="sub">Organization-wide risk management activities that every system builds on</div></div></div>
       <Flash sp={sp} />
+      <div className="card">
+        <h2>Policy and procedure library (the -1 controls) <Link className="small" href="/organization/policies">Open the library</Link></h2>
+        <p className="small">{covered} of {cov.length} control families have an approved, in-date policy and procedures.{cov.some((c) => c.state === "Review overdue") && <> <Chip v={`${cov.filter((c) => c.state === "Review overdue").length} review(s) overdue`} tone="bad" /></>}</p>
+      </div>
       <div className="card tight">
         <h2>Organization-level tasks</h2>
         <table>

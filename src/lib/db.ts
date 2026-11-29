@@ -288,6 +288,24 @@ CREATE TABLE IF NOT EXISTS registrations (
   dod_component TEXT NOT NULL DEFAULT '', ditpr_id TEXT NOT NULL DEFAULT '', inventory_id TEXT NOT NULL DEFAULT '',
   updated_at TEXT, updated_by INTEGER
 );
+-- Organization policy and procedure library behind each family's -1 control.
+CREATE TABLE IF NOT EXISTS policy_docs (
+  id INTEGER PRIMARY KEY,
+  family TEXT NOT NULL,                        -- control family ID, e.g. ac
+  kind TEXT NOT NULL DEFAULT 'Policy',         -- Policy | Procedure | Policy and procedures
+  title TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Draft',   -- Draft | Approved | Retired
+  owner TEXT NOT NULL DEFAULT '', version TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
+  approved_date TEXT, last_review TEXT, review_months INTEGER NOT NULL DEFAULT 12,
+  location TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+  filename TEXT, stored_name TEXT, sha256 TEXT, size INTEGER,
+  updated_by INTEGER, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS policy_reviews (
+  id INTEGER PRIMARY KEY,
+  doc_id INTEGER NOT NULL REFERENCES policy_docs(id) ON DELETE CASCADE,
+  reviewed_on TEXT NOT NULL, outcome TEXT NOT NULL, version TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+  reviewed_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -959,6 +977,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("33", 33);
   // v34: registration profile (classification, networks, NSS, HVA, cloud level, CSSP alignment; table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("34", 34);
+  // v35: organization policy and procedure library (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("35", 35);
 }
 
 export function db(): DatabaseSync {

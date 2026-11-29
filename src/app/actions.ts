@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
@@ -2736,5 +2737,44 @@ export async function saveRegistrationAction(fd: FormData) {
       dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
     });
     return k ? "Registration profile saved." : "No changes.";
+  });
+}
+
+/* ---------- Organization policy and procedure library ---------- */
+
+export async function policyAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    if (!u.is_admin) throw new Error("Only an administrator can manage organization policies.");
+    const op = s(fd, "op"), id = n(fd, "doc_id") || null;
+    const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+    if (op === "save") {
+      const f = fd.get("file");
+      let file: { filename: string; stored_name: string; sha256: string; size: number } | null = null;
+      if (f instanceof File && f.size > 0) {
+        const ext = path.extname(f.name).toLowerCase();
+        if (!ALLOWED_EXT.has(ext)) throw new Error(`File type ${ext || "(none)"} is not allowed.`);
+        if (f.size > 50 * 1024 * 1024) throw new Error(`${f.name} is larger than 50 MB.`);
+        const buf = Buffer.from(await f.arrayBuffer());
+        file = { filename: path.basename(f.name).slice(0, 200), stored_name: `policy-${crypto.randomUUID()}${ext}`, sha256: crypto.createHash("sha256").update(buf).digest("hex"), size: f.size };
+        fs.writeFileSync(path.join(UPLOAD_DIR, file.stored_name), buf, { flag: "wx" });
+      }
+      const nid = savePolicyDoc(u, id, {
+        family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
+        approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
+      }, file);
+      return withParam(`/organization/policies?d=${nid}#doc`, "ok", id ? "Document saved." : "Document added.");
+    }
+    if (op === "review") {
+      const on = date("reviewed_on", "Reviewed on");
+      if (!on) throw new Error("Reviewed on: enter a date.");
+      recordPolicyReview(u, id!, { reviewed_on: on, outcome: s(fd, "outcome"), version: s(fd, "version"), note: s(fd, "note") });
+      return "Review recorded.";
+    }
+    if (op === "delete") {
+      const stored = deletePolicyDoc(u, id!);
+      if (stored) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(stored))); } catch { /* already gone */ } }
+      return withParam("/organization/policies", "ok", "Draft deleted.");
+    }
+    throw new Error("Unknown action.");
   });
 }
