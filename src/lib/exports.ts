@@ -12,6 +12,7 @@ import { cryptoPicture, CRYPTO_CSV_HEAD, cryptoCsvRow } from "./crypto";
 import { sanitizationRecords, SANITIZE_CSV_HEAD, sanitizeCsvRow } from "./sanitize";
 import { kevMap, kevMatches } from "./kev";
 
+import { systemDirectives, directiveCsvRow, DIRECTIVE_CSV_HEAD } from "./directives";
 const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
 function stigCsv(s: System) {
   return csv([
@@ -45,7 +46,7 @@ function ztCsv(s: System, mode: ZtMode, t: number) {
   ]);
 }
 
-export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "sanitization.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
+export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "sanitization.csv", "directives.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
 
 /** A CSV export by file name, or null when the name is unknown. */
 export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number } = { mode: "standard", t: 80 }): string | null {
@@ -58,6 +59,7 @@ export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number
     case "interconnections.csv": { const p = interconnectPicture(s.id); return csv([IC_CSV_HEAD, ...p.list.map((c) => icCsvRow(c, p.check.get(c.id)!))]); }
     case "crypto.csv": { const p = cryptoPicture(s.id); return csv([CRYPTO_CSV_HEAD, ...p.list.map((c) => cryptoCsvRow(c, p.check.get(c.id)!))]); }
     case "sanitization.csv": return csv([SANITIZE_CSV_HEAD, ...sanitizationRecords(s.id).map(sanitizeCsvRow)]);
+    case "directives.csv": { const day = new Date().toISOString().slice(0, 10); return csv([DIRECTIVE_CSV_HEAD, ...systemDirectives(s.id, day).map((x) => directiveCsvRow(x.d, { ...x.r, system: s.name }, day))]); }
     case "hardware.csv": return csv([HW_HEAD, ...components(s.id).filter((c) => c.kind === "Hardware").map(hwRow)]);
     case "software.csv": return csv([SW_HEAD, ...components(s.id).filter((c) => c.kind === "Software").map(swRow)]);
     case "zt.csv": return ztCsv(s, zt.mode, zt.t);
