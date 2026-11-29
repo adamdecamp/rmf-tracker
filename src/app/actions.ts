@@ -4176,6 +4176,9 @@ export async function saveFacility(fd: FormData) {
     };
     if (r.approved_on && r.approved_on > new Date().toISOString().slice(0, 10)) throw new Error("The approval date is in the future.");
     if (r.approved_on && r.review_due && r.review_due < r.approved_on) throw new Error("The review date is before the approval date.");
+    const owner = n(fd, "owner_id") || null;
+    if (owner && !get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND u.active = 1", id, owner)) throw new Error("The owner must be an active account with a role on this system.");
+    (r as Record<string, string | number | null>).owner_id = owner;
     const cols = Object.keys(r);
     if (fid) {
       run(`UPDATE facilities SET ${cols.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...cols.map((k) => r[k]), fid);

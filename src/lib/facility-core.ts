@@ -17,6 +17,7 @@ export type Facility = {
   approved_on: string | null;
   review_due: string | null;       // when the approval is due for re-inspection or expires
   notes: string;
+  owner_id?: number | null;        // who keeps the approval current
 };
 export type FacilityCheck = { tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[] };
 
@@ -60,10 +61,10 @@ export function facilityProblems(classification: string, facilities: { f: Facili
   return live.filter((x) => x.k.problems.length).map((x) => `${x.f.name}: ${x.k.problems.join(" ")}`);
 }
 
-export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes"];
-export function facilityCsvRow(f: Facility, k: FacilityCheck): string[] {
+export const FACILITY_CSV_HEAD = ["Facility", "Location", "Kind", "Status", "Approved For", "Approval Reference", "Approved By", "Approved On", "Review Due", "Where It Stands", "Problems", "Warnings", "Notes", "Owner"];
+export function facilityCsvRow(f: Facility & { owner_name?: string | null }, k: FacilityCheck): string[] {
   const state = f.status !== "In use" ? f.status : k.tone === "bad" ? "Not approved" : k.tone === "warn" ? "Check" : "OK";
-  return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes];
+  return [f.name, f.location, f.kind, f.status, f.approved_level, f.approval_ref, f.approved_by, f.approved_on ?? "", f.review_due ?? "", state, k.problems.join(" "), k.warnings.join(" "), f.notes, f.owner_name ?? ""];
 }
 
 /** Reminder digest entries: approvals of facilities in use whose review is past due or due within the lead time. */
@@ -71,9 +72,12 @@ export function facilityReminders(s: { id: number; name: string }, rows: (Facili
   return rows.filter((f) => f.status === "In use" && (RANK[f.approved_level] ?? 0) > 0 && f.review_due).flatMap((f) => {
     const left = days(today, f.review_due!);
     if (left > FACILITY_REVIEW_LEAD_DAYS) return [];
+    // A named owner gets it instead of the system's ISSM, ISSO and SO.
+    const who = f.owner_id ? { roles: [] as string[], users: [f.owner_id] } : { roles: ["ISSM", "ISSO", "SO"] };
+    const pre = f.owner_id ? "Assigned to you: " : "";
     return [{ system_id: s.id, system: s.name, kind: "Facility" as const, urgency: left < 0 ? "Overdue" as const : "Due soon" as const, due: f.review_due,
-      path: `/systems/${s.id}/inventory/facilities?edit=${f.id}#facility-form`, roles: ["ISSM", "ISSO", "SO"],
-      title: left < 0 ? `${f.name}: the ${f.approved_level} approval review was due ${f.review_due}.` : `${f.name}: the ${f.approved_level} approval review is due ${f.review_due}.` }];
+      path: `/systems/${s.id}/inventory/facilities?edit=${f.id}#facility-form`, ...who,
+      title: left < 0 ? `${pre}${f.name}: the ${f.approved_level} approval review was due ${f.review_due}.` : `${pre}${f.name}: the ${f.approved_level} approval review is due ${f.review_due}.` }];
   });
 }
 

@@ -8,6 +8,7 @@ import { evidenceWaitingOn } from "./evidence";
 import { ownerProblem, poamState, controlNeed, findingState, FINDING_ATTENTION, ORDER } from "./assign-core";
 import { myDirectiveWork } from "./directives";
 import { myCertificates } from "./certs";
+import { myFacilities } from "./facility";
 export * from "./assign-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -71,13 +72,16 @@ export function myWork(u: User) {
     .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (b.risk ?? 0) - (a.risk ?? 0));
   const directives = myDirectiveWork(u, day).filter((x) => vis(x.r.system_id));
   const certs = myCertificates(u);
+  const facs = myFacilities(u);
   return {
     certs,
+    facs,
     directives,
     poams, controls: ctrls.filter((c) => c.need).sort((a, b) => ORDER[a.need!] - ORDER[b.need!] || a.label.localeCompare(b.label)), ownedControls: ctrls.length, evidence, findings,
     attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length + findings.filter((f) => FINDING_ATTENTION.has(f.state)).length
       + directives.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged" || x.k.state === "Due soon").length
-      + certs.filter((x) => x.k.state === "Expired" || x.k.state === "Expiring").length,
+      + certs.filter((x) => x.k.state === "Expired" || x.k.state === "Expiring").length
+      + facs.filter((x) => x.k.tone === "bad").length,
   };
 }
 

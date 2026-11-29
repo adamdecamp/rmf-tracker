@@ -1170,6 +1170,7 @@ CREATE TABLE IF NOT EXISTS facilities (
   approval_ref TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
   approved_on TEXT, review_due TEXT,
   notes TEXT NOT NULL DEFAULT '',
+  owner_id INTEGER,                            -- who keeps the approval current: gets its review reminders, sees it on My work
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT
@@ -1601,6 +1602,9 @@ function migrate(db: DatabaseSync) {
   // v76: a certificate's owner
   add("certificates", { owner_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("76", 76);
+  // v77: a facility's owner
+  add("facilities", { owner_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("77", 77);
 }
 
 export function db(): DatabaseSync {

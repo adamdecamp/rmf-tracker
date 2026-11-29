@@ -87,3 +87,10 @@ test("the cross-system filter", () => {
 test("a review date before the approval date is flagged", () => {
   assert.match(checkFacility(f({ approved_on: "2025-03-01", review_due: "2024-12-01" }), "Secret", today).warnings.join(), /review date 2024-12-01 is before the approval date 2025-03-01/);
 });
+
+test("a facility's owner gets its review reminder instead of the system's leads", () => {
+  const [owned] = facilityReminders({ id: 9, name: "DMA" }, [{ ...f({ name: "Vault", review_due: "2027-01-15", owner_id: 4 }), id: 1 }], today);
+  assert.deepEqual([owned.users, owned.roles, owned.title], [[4], [], "Assigned to you: Vault: the Secret approval review is due 2027-01-15."]);
+  const row = facilityCsvRow({ ...f(), owner_name: "Sam Ortiz" }, checkFacility(f(), "Secret", today));
+  assert.equal(row[FACILITY_CSV_HEAD.indexOf("Owner")], "Sam Ortiz");
+});

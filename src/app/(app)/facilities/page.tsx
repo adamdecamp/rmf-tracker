@@ -50,7 +50,7 @@ export default async function Facilities({ searchParams }: { searchParams: Promi
             <tbody>{rows.map(({ s, f, k }) => (
               <tr key={`${s.id}-${f.id}`}>
                 <td><Link href={`/systems/${s.id}/inventory/facilities`}>{s.acronym || s.name}</Link><div className="small mut">{s.classification || "Classification not set"}</div></td>
-                <td>{f.name}<div className="small mut">{[f.location, f.kind].filter(Boolean).join(" · ")}</div></td>
+                <td>{f.name}<div className="small mut">{[f.location, f.kind, f.owner_name && `owner ${f.owner_name}`].filter(Boolean).join(" · ")}</div></td>
                 <td>{f.approved_level || <span className="mut">Not recorded</span>}{f.approval_ref && <div className="small mut">{f.approval_ref}</div>}</td>
                 <td>{f.review_due ?? <span className="mut">None</span>}</td>
                 <td><Chip v={facilityCsvRow(f, k)[9]} tone={k.tone} />{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>

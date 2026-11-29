@@ -4,11 +4,11 @@ import { visibleSystemIds, type User } from "./auth";
 import { checkFacility, facilityProblems, type Facility, type FacilityCheck } from "./facility-core";
 export * from "./facility-core";
 
-export type FacilityRow = Facility & { id: number; system_id: number; created_at: string };
+export type FacilityRow = Facility & { id: number; system_id: number; created_at: string; owner_name: string | null };
 
 export const facilities = (systemId: number) => all<FacilityRow>(
-  "SELECT * FROM facilities WHERE system_id = ? ORDER BY status = 'Retired', status = 'Planned', name COLLATE NOCASE", systemId);
-export const facility = (systemId: number, id: number) => get<FacilityRow>("SELECT * FROM facilities WHERE system_id = ? AND id = ?", systemId, id);
+  "SELECT f.*, o.display_name AS owner_name FROM facilities f LEFT JOIN users o ON o.id = f.owner_id WHERE f.system_id = ? ORDER BY f.status = 'Retired', f.status = 'Planned', f.name COLLATE NOCASE", systemId);
+export const facility = (systemId: number, id: number) => get<FacilityRow>("SELECT f.*, NULL AS owner_name FROM facilities f WHERE f.system_id = ? AND f.id = ?", systemId, id);
 
 export function facilityPicture(systemId: number) {
   const classification = get<{ classification: string }>("SELECT classification FROM registrations WHERE system_id = ?", systemId)?.classification ?? "";
@@ -33,4 +33,14 @@ export function classifiedWithoutFacility(u: User) {
     `SELECT s.id, s.name, s.acronym, g.classification FROM systems s JOIN registrations g ON g.system_id = s.id
      WHERE s.disposed_at IS NULL AND g.classification IN ('Confidential', 'Secret', 'Top Secret')
        AND NOT EXISTS (SELECT 1 FROM facilities f WHERE f.system_id = s.id AND f.status = 'In use') ORDER BY s.name`).filter((s) => ids === "all" || ids.includes(s.id));
+}
+
+/** Facilities in use that the user owns and that need attention (a problem, or a review coming due), for My work. */
+export function myFacilities(u: User) {
+  const day = new Date().toISOString().slice(0, 10);
+  return all<FacilityRow & { system: string; acronym: string | null; classification: string | null }>(
+    `SELECT f.*, NULL AS owner_name, s.name AS system, s.acronym, g.classification FROM facilities f JOIN systems s ON s.id = f.system_id LEFT JOIN registrations g ON g.system_id = s.id
+     WHERE f.owner_id = ? AND f.status = 'In use' AND s.disposed_at IS NULL ORDER BY f.review_due IS NULL, f.review_due`, u.id)
+    .map((f) => ({ f, k: checkFacility(f, f.classification ?? "", day) }))
+    .filter(({ k }) => k.tone !== "ok");
 }

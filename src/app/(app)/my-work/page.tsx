@@ -133,6 +133,19 @@ export default async function MyWork() {
           </table></div>
         </section>
       )}
+      {w.facs.length > 0 && (
+        <section className="card tight" aria-labelledby="h-fac">
+          <h2 id="h-fac" style={{ padding: "10px 12px 0" }}>Facilities I own</h2>
+          <div className="tx"><table>
+            <thead><tr><th>System</th><th>Facility</th><th>Review due</th><th>Status</th></tr></thead>
+            <tbody>{w.facs.map(({ f, k }) => (
+              <tr key={f.id}><td className="small">{f.acronym || f.system}</td><td><Link href={`/systems/${f.system_id}/inventory/facilities?edit=${f.id}#facility-form`}>{f.name}</Link></td>
+                <td className="small nowrap">{f.review_due ?? "—"}</td>
+                <td><Chip v={k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />{[...k.problems, ...k.warnings].length > 0 && <div className="small mut">{[...k.problems, ...k.warnings][0]}</div>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+      )}
       {w.evidence.length > 0 && (
         <section className="card tight" aria-labelledby="h-ev">
           <h2 id="h-ev" style={{ padding: "10px 12px 0" }}>Evidence requests</h2>
