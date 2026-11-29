@@ -6,6 +6,7 @@ import { closuresWaitingOn } from "@/lib/sod";
 import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
+import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <a className="skip" href="#main">Skip to main content</a>
       {banner && <div className="banner">{banner}</div>}
+      {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
         <aside className="side">
           <a href="/" className="brand">RMF Tracker<small>{getSetting("org_name")}</small></a>
