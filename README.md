@@ -257,7 +257,8 @@ The profile is checked against itself and against the categorization and baselin
 - a classified system not marked as a national security system;
 - CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
 - a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
-- an expired CSSP agreement.
+- an expired CSSP agreement;
+- confidentiality categorized Low on a system marked CUI or required to meet SP 800-171 or CMMC Level 2 or 3; CUI is protected at no less than Moderate (32 CFR 2002.14(c)(2)).
 
 **Checks** (amber) include:
 - an NSS without the CNSSI 1253 baseline, or the reverse;

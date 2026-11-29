@@ -53,3 +53,10 @@ test("completeness, HVA, criticality and input", () => {
   assert.match(inputProblem(r({ cssp_expires: "2027-01-01" }))!, /Name the CSSP/);
   assert.equal(inputProblem(r({ classification: "CUI", networks: ["NIPRNet"], cloud_model: "SaaS", cloud_level: "IL4" })), null);
 });
+
+test("CUI needs at least Moderate confidentiality (32 CFR 2002.14(c)(2))", () => {
+  assert.match(texts(checks(r({ classification: "CUI" }), sys({ conf: "Low", impact: "Low" }), today)), /red: Marked CUI, but confidentiality is categorized Low; CUI is protected at no less than Moderate confidentiality/);
+  assert.match(texts(checks(r({ classification: "Unclassified" }), sys({ conf: "Low", cui: true }), today)), /red: Required to meet SP 800-171 or CMMC Level 2 or 3, but confidentiality is categorized Low/);
+  assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ conf: "Moderate" }), today)), /2002\.14/);
+  assert.doesNotMatch(texts(checks(r({ classification: "Unclassified" }), sys({ conf: "Low" }), today)), /2002\.14/);
+});

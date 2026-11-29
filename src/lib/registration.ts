@@ -29,7 +29,8 @@ export function registrationPicture(systemId: number) {
   if (!s) return { reg, cssp: csspStatus(reg, today()), checks: [] };
   return {
     reg, cssp: csspStatus(reg, today()),
-    checks: s.disposed_at ? [] : checks(reg, { impact: overallImpact(s), conf: s.conf, avail: s.avail, baseline: s.baseline, registered: !!s.registered_at }, today()),
+    checks: s.disposed_at ? [] : checks(reg, { impact: overallImpact(s), conf: s.conf, avail: s.avail, baseline: s.baseline, registered: !!s.registered_at,
+      cui: !!get("SELECT 1 AS x FROM system_frameworks WHERE system_id = ? AND target IN ('cmmc-l2-self','cmmc-l2-c3pao','cmmc-l3','nist-171r2','nist-171r3')", systemId) }, today()),
   };
 }
 

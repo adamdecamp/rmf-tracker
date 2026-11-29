@@ -38,7 +38,7 @@ export function csspStatus(r: Registration, today: string): { status: "None" | "
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -57,6 +57,10 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (net.has("SIPRNet") && c && rank < 3) red(`SIPRNet carries Secret data, but the system is marked ${c}.`);
   if (net.has("JWICS") && c && rank < 4) red(`JWICS carries Top Secret/SCI data, but the system is marked ${c}.`);
   if (net.has("Standalone") && net.size > 1) amber("Marked standalone but also connected to other networks.");
+
+  // CUI Basic is protected at no less than the Moderate confidentiality impact value (32 CFR 2002.14(c)(2)).
+  if ((c === "CUI" || sys.cui) && sys.conf === "Low")
+    red(`${c === "CUI" ? "Marked CUI" : "Required to meet SP 800-171 or CMMC Level 2 or 3"}, but confidentiality is categorized Low; CUI is protected at no less than Moderate confidentiality (32 CFR 2002.14(c)(2)).`);
 
   // National security systems use CNSSI 1253.
   if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
