@@ -81,7 +81,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
           {edit && <EditForm sysId={sys.id} back={back} />}
           <div className="card">
             <h2>Standard activities</h2>
-            <p className="small">FISMA and DoD expect some controls to be exercised or reviewed on a fixed cycle: contingency and incident response plan tests, the annual control assessment, plan reviews, account reviews and training checks. SP 800-53 leaves the frequency to the organization; these start at 12 months and can be changed per activity.</p>
+            <p className="small">FISMA and DoD expect some controls to be exercised or reviewed on a fixed cycle: contingency and incident response plan tests, the annual control assessment, plan reviews, account, privilege and audit record reviews, and training checks. SP 800-53 leaves the frequency to the organization; these start at 12 months (audit record review monthly, visitor records quarterly) and can be changed per activity.</p>
             {suggest.length ? (
               <>
                 <p className="small">{suggest.length} standard activit{suggest.length === 1 ? "y matches" : "ies match"} this system&apos;s selected controls: {suggest.map((t) => controlAcronym(t.control)).join(", ")}.</p>
