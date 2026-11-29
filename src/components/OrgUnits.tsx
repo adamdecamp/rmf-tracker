@@ -2,7 +2,7 @@ import { all } from "@/lib/db";
 import { unitTree, unitRoles, systemsByUnit, descendants, units as allUnits } from "@/lib/orgs";
 import { SYSTEM_ROLES, roleName } from "@/lib/rmf";
 import { orgUnitAction } from "@/app/actions";
-import { Back, Chip, Hidden } from "@/components/ui";
+import { Back, Chip, Hidden, KeyedSelect } from "@/components/ui";
 
 export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
   const tree = unitTree();
@@ -34,12 +34,12 @@ export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
                     <details><summary className="small">Manage</summary>
                       <Act><Hidden name="op" value="update" /><Hidden name="unit_id" value={u.id} />
                         <label className="f">Name<input name="name" required defaultValue={u.name} /></label>
-                        <label className="f">Parent<select name="parent_id" defaultValue={u.parent_id ?? ""}><option value="">— top level —</option>{parentOptions(u.id)}</select></label>
+                        <label className="f">Parent<KeyedSelect name="parent_id" defaultValue={u.parent_id ?? ""}><option value="">— top level —</option>{parentOptions(u.id)}</KeyedSelect></label>
                         <button className="sm">Save</button>
                       </Act>
                       <Act><Hidden name="op" value="grant" /><Hidden name="unit_id" value={u.id} />
-                        <label className="f">Person<select name="user_id" required defaultValue=""><option value="" disabled>Choose…</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name} ({x.username})</option>)}</select></label>
-                        <label className="f">Role<select name="role" required>{SYSTEM_ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+                        <label className="f">Person<KeyedSelect name="user_id" required defaultValue=""><option value="" disabled>Choose…</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name} ({x.username})</option>)}</KeyedSelect></label>
+                        <label className="f">Role<KeyedSelect name="role" required>{SYSTEM_ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</KeyedSelect></label>
                         <button className="sm">Grant role</button>
                       </Act>
                       <Act><Hidden name="op" value="delete" /><Hidden name="unit_id" value={u.id} /><button className="sm danger" aria-label={`Delete unit ${u.name}`}>Delete unit</button></Act>
@@ -63,7 +63,7 @@ export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
         <form action={orgUnitAction} className="row" style={{ marginTop: 8 }}>
           <Back to={back} /><Hidden name="op" value="create" />
           <label className="f" style={{ flex: 2 }}>New unit<input name="name" required placeholder="For example: Naval Information Warfare Systems Command" /></label>
-          <label className="f">Under<select name="parent_id" defaultValue=""><option value="">— top level —</option>{parentOptions()}</select></label>
+          <label className="f">Under<KeyedSelect name="parent_id" defaultValue=""><option value="">— top level —</option>{parentOptions()}</KeyedSelect></label>
           <button className="auto" style={{ marginBottom: 10 }}>Add unit</button>
         </form>
       )}

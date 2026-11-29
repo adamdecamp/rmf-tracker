@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { asset, assetIds, findings, assets } from "@/lib/integ";
 import { integAssetAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE, ageText } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration asset" };
@@ -61,9 +61,9 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           <form action={integAssetAction} className="card">
             <Back to={back} /><Hidden name="asset_id" value={a.id} /><Hidden name="op" value="save" />
             <h2>Correct</h2>
-            <label className="f">System<select name="system_id" defaultValue={a.system_id ?? ""} disabled={!u.is_admin}><option value="">No system</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <label className="f">System<KeyedSelect name="system_id" defaultValue={a.system_id ?? ""} disabled={!u.is_admin}><option value="">No system</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
             {!u.is_admin && <Hidden name="system_id" value={a.system_id ?? ""} />}
-            <label className="f">Asset owner<select name="owner_id" defaultValue={a.owner_id ?? ""}><option value="">None</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</select></label>
+            <label className="f">Asset owner<KeyedSelect name="owner_id" defaultValue={a.owner_id ?? ""}><option value="">None</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect></label>
             {a.review ? <label className="chk"><input type="checkbox" name="reviewed" /> I checked the match; it is correct</label> : null}
             <button className="pri sm">Save</button>
           </form>
@@ -84,7 +84,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
                   {obs.map((o) => <label key={o.id} className="chk small"><input type="checkbox" name="obs_id" value={o.id} /> {o.product}: {o.title.slice(0, 70)} <span className="mut">({o.type}, {o.state})</span></label>)}
                 </div>
               </details>
-              <label className="f">Move to<select name="into" defaultValue=""><option value="">A new asset</option>{others.map((x) => <option key={x.id} value={x.id}>{x.name}{x.ip ? ` (${x.ip})` : ""}</option>)}</select></label>
+              <label className="f">Move to<KeyedSelect name="into" defaultValue=""><option value="">A new asset</option>{others.map((x) => <option key={x.id} value={x.id}>{x.name}{x.ip ? ` (${x.ip})` : ""}</option>)}</KeyedSelect></label>
               <label className="f">New asset name (when moving to a new asset)<input name="new_name" placeholder="e.g. the address or host name" maxLength={200} /></label>
               <button className="sm">Separate</button>
             </form>
@@ -94,7 +94,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               <Back to={back} /><Hidden name="asset_id" value={a.id} /><Hidden name="op" value="merge" />
               <h2>Merge into another asset</h2>
               <p className="small mut" style={{ marginTop: 0 }}>When two records are the same machine. This record&apos;s identifiers, observations and findings move to the one you choose.</p>
-              <label className="f">Same asset as<select name="into" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...others.map((x) => <option key={x.id} value={x.id}>{x.name}{x.ip ? ` (${x.ip})` : ""}</option>)]}</select></label>
+              <label className="f">Same asset as<KeyedSelect name="into" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...others.map((x) => <option key={x.id} value={x.id}>{x.name}{x.ip ? ` (${x.ip})` : ""}</option>)]}</KeyedSelect></label>
               <button className="sm">Merge</button>
             </form>
           )}

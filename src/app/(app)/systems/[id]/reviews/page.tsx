@@ -7,7 +7,7 @@ import { bareId } from "@/lib/rev";
 import { controlAcronym } from "@/lib/emass-core";
 import { reviews, reviewEvents, suggestedTemplates, OUTCOMES, type ReviewFull } from "@/lib/reviews";
 import { addStandardReviews, saveReview, deleteReview, recordReview } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Reviews" };
 
@@ -23,7 +23,7 @@ function EditForm({ sysId, back, r }: { sysId: number; back: string; r?: ReviewF
         <Field label="Activity"><input name="title" defaultValue={r?.title} required maxLength={200} placeholder="Disaster recovery tabletop" /></Field>
         <Field label="Control" hint="Optional, e.g. CP-4"><input name="control_id" defaultValue={r?.control_id ? controlAcronym(r.control_id) : ""} maxLength={20} /></Field>
         <Field label="Every (months)"><input name="months" type="number" min={1} max={60} defaultValue={r?.months ?? 12} required /></Field>
-        <Field label="Owner"><select name="owner_role" defaultValue={r?.owner_role ?? "ISSO"}>{SYSTEM_ROLES.filter((x) => x.id !== "VIEW").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+        <Field label="Owner"><KeyedSelect name="owner_role" defaultValue={r?.owner_role ?? "ISSO"}>{SYSTEM_ROLES.filter((x) => x.id !== "VIEW").map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></Field>
         <Field label="First due" hint="Only used until it is first recorded as done"><input type="date" name="first_due" defaultValue={r?.first_due ?? ""} /></Field>
         <label className="chk" style={{ paddingTop: 20 }}><input type="checkbox" name="active" defaultChecked={r ? !!r.active : true} /> Active (clear to pause)</label>
       </div>
@@ -66,8 +66,8 @@ export default async function Reviews({ params, searchParams }: { params: Promis
           <h2>Record: {recording.title}</h2>
           <div className="grid g3" style={{ gap: 10 }}>
             <Field label="Date done"><input type="date" name="done_on" defaultValue={today} max={today} required /></Field>
-            <Field label="Outcome"><select name="outcome" defaultValue="Completed">{OUTCOMES.map((o) => <option key={o}>{o}</option>)}</select></Field>
-            <Field label="Evidence" hint="Upload the after-action report or sign-in sheet on the Artifacts tab first"><select name="artifact_id" defaultValue=""><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>
+            <Field label="Outcome"><KeyedSelect name="outcome" defaultValue="Completed">{OUTCOMES.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></Field>
+            <Field label="Evidence" hint="Upload the after-action report or sign-in sheet on the Artifacts tab first"><KeyedSelect name="artifact_id" defaultValue=""><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></Field>
           </div>
           <Field label="Summary" hint="Required for findings or when not completed"><textarea name="summary" rows={3} maxLength={4000} placeholder="Scope, participants, results, lessons learned" /></Field>
           <label className="chk"><input type="checkbox" name="make_poam" /> Open a POA&amp;M item for the findings (when not fully completed)</label>
@@ -76,12 +76,12 @@ export default async function Reviews({ params, searchParams }: { params: Promis
         </form>
       )}
 
-      {editing ? <EditForm sysId={sys.id} back={back} r={editing} /> : (
+      {editing ? <EditForm key={editing.id} sysId={sys.id} back={back} r={editing} /> : (
         <div className="grid g2">
           {edit && <EditForm sysId={sys.id} back={back} />}
           <div className="card">
             <h2>Standard activities</h2>
-            <p className="small">FISMA and DoD expect some controls to be exercised or reviewed on a fixed cycle: contingency and incident response plan tests, the annual control assessment, plan reviews, account reviews and training checks. SP 800-53 leaves the frequency to the organization; these start at 12 months and can be changed per activity.</p>
+            <p className="small">FISMA and DoD expect some controls to be exercised or reviewed on a fixed cycle: contingency and incident response plan tests, the annual control assessment, plan reviews, account, privilege and audit record reviews, and training checks. SP 800-53 leaves the frequency to the organization; these start at 12 months (audit record review monthly, visitor records quarterly) and can be changed per activity.</p>
             {suggest.length ? (
               <>
                 <p className="small">{suggest.length} standard activit{suggest.length === 1 ? "y matches" : "ies match"} this system&apos;s selected controls: {suggest.map((t) => controlAcronym(t.control)).join(", ")}.</p>

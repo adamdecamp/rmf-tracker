@@ -3,12 +3,35 @@
 
 export type SysFacts = {
   impact: string | null; authorized: boolean; atoDays: number | null; notAuthorized: boolean; hva: boolean; nss: boolean; cloud: boolean; fisma: boolean;
+  /** Who operates the system ("" when not recorded). */
+  operatedBy?: string;
+  /** DoD systems: aligned to a CSSP under a current agreement; on NIPRNet or SIPRNet, with a current ATC or IATC. */
+  dod?: { csspCurrent: boolean; disn: boolean; disnCurrent: boolean };
+  /** Maintenance log: records, those needing attention, and nonlocal sessions in the last 90 days without multifactor authentication. */
+  maint?: { records: number; attention: number; noMfa90: number };
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
+  fw?: FwFacts;
+  crypto?: CryptoFacts;
+  dir?: DirectiveFacts;
+  /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
+  ia?: { total: number; ok: number; evaluated: number; required: boolean };
 };
+
+/**
+ * Per-system figures for security directives (SI-5): responses to open directives (done, overdue or not acknowledged,
+ * reported not met) and, over every directive, responses done and how many by their due date.
+ */
+export type DirectiveFacts = { open: number; done: number; late: number; notMet: number; finished: number; onTime: number };
+
+/** Per-system figures from the cryptographic inventory, over uses in service. */
+export type CryptoFacts = { uses: number; validated: number; cui: number; cuiNotValidated: number; lapsed: number; vulnerable: number; vulnerablePlanned: number };
+
+/** Per-system figures for the frameworks it must meet besides its RMF baseline (SP 800-171, CMMC). */
+export type FwFacts = { required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number };
 
 /** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
 export type IntegFacts = {
@@ -49,6 +72,61 @@ const count = (xs: SysFacts[], f: (s: SysFacts) => boolean) => xs.filter(f).leng
 const sum = (xs: SysFacts[], f: (s: SysFacts) => number) => xs.reduce((a, s) => a + f(s), 0);
 export const pct = (m: Metric) => (m.of ? Math.round((m.value / m.of) * 1000) / 10 : null);
 
+/** Required frameworks: met, conditional, affirmations, plans and scoping, over the systems that have any. */
+function fwGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.fw?.required).map((s) => s.fw!);
+  const cmmc = ys.filter((f) => f.cmmc), plans = ys.filter((f) => f.planNeeded);
+  return { title: "Required frameworks (SP 800-171, CMMC)", metrics: [
+    { key: "fw_systems", label: "Systems with required frameworks", value: ys.length, of: xs.length },
+    { key: "fw_met", label: "Required frameworks met", value: ys.reduce((a, f) => a + f.met, 0), of: ys.reduce((a, f) => a + f.required, 0), better: "up" },
+    { key: "fw_systems_met", label: "Systems meeting every required framework", value: ys.filter((f) => f.met === f.required).length, of: ys.length, better: "up" },
+    { key: "fw_conditional", label: "Conditional CMMC statuses (POA&M closeout pending)", value: ys.reduce((a, f) => a + f.conditional, 0), better: "down" },
+    { key: "fw_affirm_due", label: "CMMC affirmations due", value: ys.reduce((a, f) => a + f.affirmDue, 0), better: "down" },
+    { key: "fw_plans_current", label: "SP 800-171 system security plans current", value: plans.filter((f) => f.planCurrent).length, of: plans.length, better: "up" },
+    { key: "fw_scope_gaps", label: "Systems with CMMC scoping gaps", value: cmmc.filter((f) => f.scopeGaps > 0).length, of: cmmc.length, better: "down" },
+  ] };
+}
+
+/** Cryptography: FIPS validation and post-quantum readiness, over the systems with a cryptographic inventory. */
+function cryptoGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.crypto?.uses).map((s) => s.crypto!);
+  const t = (k: keyof CryptoFacts) => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "Cryptography (SC-13, post-quantum readiness)", metrics: [
+    { key: "crypto_systems", label: "Systems with a cryptographic inventory", value: ys.length, of: xs.length, better: "up" },
+    { key: "crypto_validated", label: "Uses in service with FIPS-validated or NSA-approved cryptography", value: t("validated"), of: t("uses"), better: "up" },
+    { key: "crypto_cui_unvalidated", label: "Uses protecting CUI without FIPS-validated cryptography", value: t("cuiNotValidated"), of: t("cui"), better: "down" },
+    { key: "crypto_lapsed", label: "Validated modules historical, revoked or past sunset", value: t("lapsed"), better: "down" },
+    { key: "crypto_vulnerable", label: "Uses relying on quantum-vulnerable public-key algorithms", value: t("vulnerable"), of: t("uses"), better: "down" },
+    { key: "crypto_pq_planned", label: "Quantum-vulnerable uses with a migration plan", value: t("vulnerablePlanned"), of: t("vulnerable"), better: "up" },
+  ] };
+}
+
+/** Security directives: carried out on time, or the gap reported (SI-5). */
+function directiveGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.dir).filter((d): d is DirectiveFacts => !!d);
+  const t = (k: keyof DirectiveFacts) => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "Security directives (SI-5)", metrics: [
+    { key: "dir_systems", label: "Systems with an open directive", value: ys.filter((d) => d.open).length, of: xs.length },
+    { key: "dir_done", label: "Responses to open directives done (compliant, mitigated or not applicable)", value: t("done"), of: t("open"), better: "up" },
+    { key: "dir_late", label: "Responses overdue or not acknowledged", value: t("late"), of: t("open"), better: "down" },
+    { key: "dir_not_met", label: "Responses reported not met", value: t("notMet"), of: t("open"), better: "down" },
+    { key: "dir_on_time", label: "Responses done by their due date (all directives)", value: t("onTime"), of: t("finished"), better: "up" },
+  ] };
+}
+
+/** IA products: NIAP evaluation (SA-4(7)), over the systems that list any. */
+function iaGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.ia).filter((x): x is NonNullable<SysFacts["ia"]> => !!x && x.total > 0);
+  const t = (k: "total" | "ok" | "evaluated") => ys.reduce((a, f) => a + f[k], 0);
+  const req = ys.filter((y) => y.required);
+  return { title: "IA products (SA-4(7))", metrics: [
+    { key: "ia_systems", label: "Systems with an IA product list", value: ys.length, of: xs.length, better: "up" },
+    { key: "ia_ok", label: "Products meeting SA-4(7)", value: t("ok"), of: t("total"), better: "up" },
+    { key: "ia_evaluated", label: "Products NIAP-evaluated", value: t("evaluated"), of: t("total"), better: "up" },
+    { key: "ia_required_gaps", label: "Products not meeting SA-4(7) where NIAP evaluation is required", value: req.reduce((a, y) => a + y.total - y.ok, 0), of: req.reduce((a, y) => a + y.total, 0), better: "down" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -62,6 +140,8 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "nss", label: "National security systems", value: count(xs, (s) => s.nss), of: n },
       { key: "cloud", label: "Cloud-hosted", value: count(xs, (s) => s.cloud), of: n },
       { key: "fisma", label: "FISMA reportable", value: count(xs, (s) => s.fisma), of: n },
+      { key: "agency_operated", label: "Operated by the agency", value: count(xs, (s) => s.operatedBy === "Agency"), of: n },
+      { key: "contractor_operated", label: "Operated by a contractor", value: count(xs, (s) => s.operatedBy === "Contractor"), of: n },
     ] },
     { title: "Authorization", metrics: [
       { key: "authorized", label: "Current authorization (ATO, ATO with conditions or IATT)", value: count(xs, (s) => s.authorized), of: n, better: "up" },
@@ -90,7 +170,13 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "poam_open", label: "Open POA&M items", value: sum(xs, (s) => s.poamOpen), better: "down" },
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
     ] },
+    ...(xs.some((s) => s.dod) ? [dodGroup(xs)] : []),
+    ...(xs.some((s) => s.maint?.records) ? [maintGroup(xs)] : []),
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
+    ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
+    ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
+    ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
+    ...(xs.some((s) => s.ia?.total) ? [iaGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },
@@ -144,4 +230,24 @@ export function csv(gs: Group[], asOf: string, prev?: Snapshot) {
     rows.push([g.title, m.label, m.value, m.of ?? "", p ?? "", asOf, ...(prev ? [d ? (d.d === 0 ? "no change" : `${d.d > 0 ? "up" : "down"} ${Math.abs(d.d)}${d.unit ? ` ${d.unit}` : ""}`) : ""] : [])]);
   }
   return rows;
+}
+
+/** DoD systems: CSSP alignment (DoDI 8530.01) and DISN connection approvals. */
+function dodGroup(xs: SysFacts[]): Group {
+  const dod = xs.filter((s) => s.dod), disn = dod.filter((s) => s.dod!.disn);
+  return { title: "DoD", metrics: [
+    { key: "dod_systems", label: "DoD systems", value: dod.length, of: xs.length },
+    { key: "cssp_current", label: "Aligned to a CSSP under a current agreement (DoDI 8530.01)", value: count(dod, (s) => s.dod!.csspCurrent), of: dod.length, better: "up" },
+    { key: "disn_current", label: "On NIPRNet or SIPRNet with a current ATC or IATC", value: count(disn, (s) => s.dod!.disnCurrent), of: disn.length, better: "up" },
+  ] };
+}
+
+/** Maintenance (MA-2, MA-4, MA-5): records needing attention, and remote sessions without multifactor authentication. */
+function maintGroup(xs: SysFacts[]): Group {
+  const kept = xs.filter((s) => s.maint?.records);
+  return { title: "Maintenance", metrics: [
+    { key: "maint_systems", label: "Systems keeping a maintenance log", value: kept.length, of: xs.length, better: "up" },
+    { key: "maint_attention", label: "Maintenance records needing attention", value: sum(kept, (s) => s.maint!.attention), of: sum(kept, (s) => s.maint!.records), better: "down" },
+    { key: "maint_no_mfa", label: "Nonlocal maintenance sessions in the last 90 days without multifactor authentication", value: sum(kept, (s) => s.maint!.noMfa90), better: "down" },
+  ] };
 }

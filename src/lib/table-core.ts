@@ -20,6 +20,10 @@ export function parseCsv(text: string): string[][] {
 }
 
 export const TABLE_EXT = /\.(csv|tsv|txt|xlsx)$/i;
+
+/** A cell without the apostrophe this app's CSV exports put before values a spreadsheet would run as formulas. */
+const unguard = (c: string) => (c && /^'[=+\-@\t\r]/.test(c) ? c.slice(1) : c);
+const unguardRows = (rows: string[][]) => rows.map((r) => r.map((c) => unguard(c ?? "")));
 export const TABLE_ACCEPT = ".csv,.tsv,.txt,.xlsx";
 
 /**
@@ -34,13 +38,13 @@ export function readTable(name: string, data: Buffer, isHeader: (row: string[]) 
     for (const sh of sheets) {
       const rows = sh.rows.map((r) => r ?? []).filter((r) => r.some((c) => c && c.trim()));
       const i = start(rows);
-      if (i >= 0) return { rows: rows.slice(i), sheet: sh.name };
+      if (i >= 0) return { rows: unguardRows(rows.slice(i)), sheet: sh.name };
     }
-    return { rows: (sheets[0]?.rows ?? []).filter((r) => r && r.some((c) => c && c.trim())), sheet: sheets[0]?.name };
+    return { rows: unguardRows((sheets[0]?.rows ?? []).filter((r) => r && r.some((c) => c && c.trim()))), sheet: sheets[0]?.name };
   }
   const rows = parseCsv(data.toString("utf8"));
   const i = start(rows);
-  return { rows: i > 0 ? rows.slice(i) : rows };
+  return { rows: unguardRows(i > 0 ? rows.slice(i) : rows) };
 }
 
 /** True when some cell of the row matches each pattern. */

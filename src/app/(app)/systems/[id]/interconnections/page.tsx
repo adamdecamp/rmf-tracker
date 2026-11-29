@@ -3,9 +3,9 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { canView } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
-import { interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
+import { CDS_BASELINE, interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Interconnections" };
 
@@ -21,20 +21,20 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
       <h3>Partner</h3>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name"><input name="name" defaultValue={c?.name} required maxLength={300} placeholder="DMA to GCSS-Army logistics feed" /></Field>
-        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><select name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
         <Field label="Partner system"><input name="partner_system" defaultValue={c?.partner_system} maxLength={300} /></Field>
         <Field label="Partner organization"><input name="partner_org" defaultValue={c?.partner_org} maxLength={300} placeholder="PEO EIS" /></Field>
         <Field label="Partner points of contact" hint="Technical and security POCs"><input name="partner_poc" defaultValue={c?.partner_poc} maxLength={500} /></Field>
-        <Field label="Partner authorization"><select name="partner_ato" defaultValue={c?.partner_ato ?? "Unknown"}>{opts(PARTNER_ATO)}</select></Field>
+        <Field label="Partner authorization"><KeyedSelect name="partner_ato" defaultValue={c?.partner_ato ?? "Unknown"}>{opts(PARTNER_ATO)}</KeyedSelect></Field>
         <Field label="Partner ATO expires"><input type="date" name="partner_ato_expiration" defaultValue={c?.partner_ato_expiration ?? ""} /></Field>
-        <Field label="Partner impact level"><select name="partner_impact" defaultValue={c?.partner_impact ?? ""}>{opts(IMPACTS, "Unknown")}</select></Field>
-        <Field label="Status"><select name="status" defaultValue={c?.status ?? "Active"}>{opts(STATUSES)}</select></Field>
+        <Field label="Partner impact level"><KeyedSelect name="partner_impact" defaultValue={c?.partner_impact ?? ""}>{opts(IMPACTS, "Unknown")}</KeyedSelect></Field>
+        <Field label="Status"><KeyedSelect name="status" defaultValue={c?.status ?? "Active"}>{opts(STATUSES)}</KeyedSelect></Field>
       </div>
       <h3>Connection</h3>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Direction of data flow"><select name="direction" defaultValue={c?.direction ?? "Bidirectional"}>{opts(DIRECTIONS)}</select></Field>
-        <Field label="Method"><select name="method" defaultValue={c?.method ?? METHODS[0]}>{opts(METHODS)}</select></Field>
-        <Field label="Highest classification exchanged"><select name="classification" defaultValue={c?.classification ?? "Unclassified"}>{opts(CLASSIFICATIONS)}</select></Field>
+        <Field label="Direction of data flow"><KeyedSelect name="direction" defaultValue={c?.direction ?? "Bidirectional"}>{opts(DIRECTIONS)}</KeyedSelect></Field>
+        <Field label="Method"><KeyedSelect name="method" defaultValue={c?.method ?? METHODS[0]}>{opts(METHODS)}</KeyedSelect></Field>
+        <Field label="Highest classification exchanged"><KeyedSelect name="classification" defaultValue={c?.classification ?? "Unclassified"}>{opts(CLASSIFICATIONS)}</KeyedSelect></Field>
         <Field label="Data exchanged"><input name="data_types" defaultValue={c?.data_types} maxLength={1000} placeholder="Supply requisitions, status" /></Field>
         <Field label="Ports, protocols and services" hint="Register them on the PPSM tab too"><input name="ports" defaultValue={c?.ports} maxLength={1000} placeholder="TCP/443 HTTPS" /></Field>
         <div>
@@ -42,12 +42,16 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
           <label className="chk"><input type="checkbox" name="cds" defaultChecked={!!c?.cds} /> Crosses security domains</label>
         </div>
       </div>
+      <div className="grid g2" style={{ gap: 10 }}>
+        <Field label="Cross-domain solution" hint="For connections that cross security domains: the product and version"><input name="cds_product" defaultValue={c?.cds_product} maxLength={200} /></Field>
+        <Field label="NCDSMO Baseline List" hint="DoDI 8540.01: use a solution from the list, or hold an approved exception"><KeyedSelect name="cds_baseline" defaultValue={c?.cds_baseline ?? ""}><option value="">Not recorded</option>{CDS_BASELINE.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></Field>
+      </div>
       <Field label="Security controls for the exchange" hint="Encryption, authentication, firewall rules, monitoring, incident reporting between the parties"><textarea name="security_controls" rows={2} defaultValue={c?.security_controls} maxLength={4000} /></Field>
       <h3>Agreement</h3>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Type"><select name="agreement_type" defaultValue={c?.agreement_type ?? "ISA"}>{opts(AGREEMENTS)}</select></Field>
+        <Field label="Type"><KeyedSelect name="agreement_type" defaultValue={c?.agreement_type ?? "ISA"}>{opts(AGREEMENTS)}</KeyedSelect></Field>
         <Field label="Reference number"><input name="agreement_ref" defaultValue={c?.agreement_ref} maxLength={200} /></Field>
-        <Field label="Signed copy" hint="Upload it on the Artifacts tab first"><select name="artifact_id" defaultValue={c?.artifact_id ?? ""}><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>
+        <Field label="Signed copy" hint="Upload it on the Artifacts tab first"><KeyedSelect name="artifact_id" defaultValue={c?.artifact_id ?? ""}><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></Field>
         <Field label="Signed (last signature)"><input type="date" name="signed_date" defaultValue={c?.signed_date ?? ""} /></Field>
         <Field label="Expires" hint="Blank if the agreement has no end date"><input type="date" name="expiration_date" defaultValue={c?.expiration_date ?? ""} /></Field>
         <Field label="Last review" hint={`Reviewed at least every ${REVIEW_DAYS} days`}><input type="date" name="last_review" defaultValue={c?.last_review ?? ""} /></Field>
@@ -72,7 +76,7 @@ export default async function Interconnections({ params, searchParams }: { param
   const mineFrom = new Set(list.map((c) => c.partner_system_id).filter(Boolean));
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Disconnected");
   const hidden = list.length - list.filter((c) => c.status !== "Disconnected").length;
-  const form = (c?: Interconnection) => <IcForm sysId={sys.id} back={back} c={c} partners={partners} artifacts={artifacts} />;
+  const form = (c?: Interconnection) => <IcForm key={c?.id ?? "new"} sysId={sys.id} back={back} c={c} partners={partners} artifacts={artifacts} />;
   return (
     <>
       <Flash sp={sp} />
@@ -123,12 +127,12 @@ export default async function Interconnections({ params, searchParams }: { param
               <tr key={c.id} className={c.status === "Disconnected" ? "dim" : undefined}>
                 <td className="small"><b>{c.name}</b>{c.data_types && <div className="mut">{c.data_types.slice(0, 100)}</div>}</td>
                 <td className="small">{c.linked ? <Link href={`/systems/${c.partner_system_id}/interconnections`}>{c.partner_system}</Link> : c.partner_system}{c.partner_org && <div className="mut">{c.partner_org}</div>}<div className="mut">{c.partner_ato}{c.partner_ato_expiration ? ` to ${c.partner_ato_expiration}` : ""}{c.partner_impact ? ` · ${c.partner_impact}` : ""}</div>{k.partnerIssue && <Chip v="Partner authorization" tone="warn" />}</td>
-                <td className="small">{c.direction} · {c.method}<div className="mut">{c.classification}{c.pii_shared ? " · PII" : ""}{c.cds ? " · cross-domain" : ""}{c.ports ? ` · ${c.ports.slice(0, 40)}` : ""}</div></td>
+                <td className="small">{c.direction} · {c.method}<div className="mut">{c.classification}{c.pii_shared ? " · PII" : ""}{c.cds ? ` · cross-domain${c.cds_product ? ` (${c.cds_product})` : ""}` : ""}{c.ports ? ` · ${c.ports.slice(0, 40)}` : ""}</div></td>
                 <td className="small">{c.agreement_type || "None"}{c.agreement_ref && <div className="mut mono">{c.agreement_ref}</div>}{c.artifact_id && c.artifact_title && <div><a href={`/api/artifacts/${c.artifact_id}`}>{c.artifact_title}</a></div>}</td>
                 <td className="small nowrap">{c.signed_date ?? "—"}<div className="mut">{c.expiration_date ? `to ${c.expiration_date}` : "no end date"}</div>{c.last_review && <div className="mut">reviewed {c.last_review}</div>}</td>
                 <td className="small"><Chip v={k.state} tone={STATE_TONE[k.state]} />{k.due && k.state !== "Expired" && <div className="mut">next action {k.due}</div>}{[...k.issues, k.partnerIssue].filter(Boolean).length > 0 && <div className="mut" style={{ maxWidth: 260 }}>{[...k.issues, k.partnerIssue].filter(Boolean).join(" ")}</div>}</td>
                 <td><Chip v={c.status} tone={STATUS_TONE[c.status]} /></td>
-                <td className="nowrap">{edit && <>
+                <td className="nowrap"><Link className="btn sm" aria-label={`Print the agreement summary for ${c.name}`} href={`/systems/${sys.id}/reports/isa?ic=${c.id}`}>Print</Link>{" "}{edit && <>
                   <Link className="btn sm" aria-label={`Edit ${c.name}`} href={`${back}?edit=${c.id}`}>Edit</Link>{" "}
                   {c.signed_date && c.status !== "Disconnected" && <form action={reviewInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm" title="Record that the agreement was reviewed today">Reviewed</button></form>}{" "}
                   {can(["SO", "ISSM", "ISSO"]) && <form action={deleteInterconnection} style={{ display: "inline" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="ic_id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}

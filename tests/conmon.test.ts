@@ -46,3 +46,45 @@ test("security tool concerns for the AO", () => {
   ]);
   assert.deepEqual(trend({ ...base, toolCat1Open: 4 }, { ...base, toolCat1Open: 2 }, "toolCat1Open"), { dir: "down", good: true, delta: -2 });
 });
+
+test("cryptographic inventory concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, cryptoCui: 0, cryptoRevoked: 0, cryptoLapsed: 0, cryptoPqOverdue: 0 }), []);
+  assert.deepEqual(concerns({ ...base, cryptoCui: 1, cryptoRevoked: 2, cryptoLapsed: 1, cryptoPqOverdue: 2 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 1 cryptographic use protects CUI without FIPS-validated cryptography (SC-13, 3.13.11)",
+    "red | 2 cryptographic modules with a revoked CMVP certificate",
+    "amber | 1 cryptographic module on the CMVP Historical list or past sunset",
+    "amber | 2 post-quantum migrations past the planned date",
+  ]);
+});
+
+test("security directive concerns for the AO (SI-5)", () => {
+  assert.deepEqual(concerns({ ...base, directivesOverdue: 0, directivesNotMet: 0 }), []);
+  assert.deepEqual(concerns({ ...base, directivesOverdue: 2, directivesNotMet: 1 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 2 security directive responses overdue or not acknowledged (SI-5)",
+    "amber | 1 security directive reported not met (SI-5)",
+  ]);
+});
+
+test("IA product concerns: act now where NIAP evaluation is required, watch where recommended", () => {
+  assert.deepEqual(concerns({ ...base, iaNotMet: 0, iaRequired: 1 }), []);
+  assert.deepEqual(concerns({ ...base, iaNotMet: 2, iaRequired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | 2 IA products not meeting SA-4(7) NIAP evaluation (CNSSP 11)"]);
+  assert.deepEqual(concerns({ ...base, iaNotMet: 1, iaRequired: 0 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 IA product not meeting SA-4(7) NIAP evaluation"]);
+});
+
+test("SBOMs over 180 days old are a concern to watch (SR-4)", () => {
+  assert.deepEqual(concerns({ ...base, sbomStale: 0 }), []);
+  assert.deepEqual(concerns({ ...base, sbomStale: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 SBOMs more than 180 days old (SR-4)"]);
+});
+
+test("an expired or expiring DISN connection approval is a concern", () => {
+  assert.deepEqual(concerns({ ...base, connectionExpired: 0, connectionExpiring: 0 }), []);
+  assert.deepEqual(concerns({ ...base, connectionExpired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | DISN connection approval (ATC or IATC) expired"]);
+  assert.deepEqual(concerns({ ...base, connectionExpiring: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | DISN connection approval (ATC or IATC) expires within 90 days"]);
+});
+
+test("maintenance records: remote sessions without MFA act now, other gaps are watched", () => {
+  assert.deepEqual(concerns({ ...base, maintAttention: 0, maintNoMfa: 0 }), []);
+  assert.deepEqual(concerns({ ...base, maintAttention: 3, maintNoMfa: 1 }).map((c) => `${c.level} | ${c.text}`),
+    ["red | 1 nonlocal maintenance session in the last 90 days without multifactor authentication (MA-4c)", "amber | 3 maintenance records need attention (MA-2, MA-5)"]);
+  assert.deepEqual(concerns({ ...base, maintAttention: 1 }).map((c) => c.text), ["1 maintenance record needs attention (MA-2, MA-5)"]);
+});

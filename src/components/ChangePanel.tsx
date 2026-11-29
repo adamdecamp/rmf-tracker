@@ -2,7 +2,7 @@ import Link from "next/link";
 import { changeAction } from "@/app/actions";
 import { decisionProblem, implementProblem, deciderRoles, needsAo, nextStep, emergencyOverdue, affectedControls, IMPACTS, EMERGENCY_DAYS, type ChangeRow } from "@/lib/changes";
 import { controlAcronym } from "@/lib/emass-core";
-import { Back, Chip, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 type Can = (roles: string[]) => boolean;
 
@@ -17,7 +17,7 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
   return (
     <div className="card" id="change">
       <h2>Change #{c.id}: {c.title} <Chip v={c.status} tone={c.status === "Rejected" ? "bad" : c.status === "Verified" ? "ok" : "info"} />{!!c.emergency && <> <Chip v="Emergency" tone="warn" /></>}{!!c.reauth_required && <> <Chip v="Reauthorization" tone="bad" /></>}</h2>
-      <p className="small mut">Requested {fmtDate(c.created_at)} by {c.requester ?? "—"}. {nextStep(c) && <>Next: <b>{nextStep(c)}</b>.</>} <Link href={back.split("?")[0]}>Close</Link></p>
+      <p className="small mut">Requested {fmtDate(c.created_at)} by {c.requester ?? "—"}. {nextStep(c) && <>Next: <b>{nextStep(c)}</b>.</>} <Link href={`/systems/${sysId}/reports/sia?change=${c.id}`}>Print the security impact analysis</Link> · <Link href={back.split("?")[0]}>Close</Link></p>
       {emergencyOverdue(c, today) && <p className="small" style={{ color: "var(--bad)" }}>This emergency change was implemented more than {EMERGENCY_DAYS} days ago and has not been approved.</p>}
       {c.description && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{c.description}</p>}
 
@@ -32,7 +32,7 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
         <details open={!c.analyzed_at}><summary className="small">{c.analyzed_at ? "Revise the analysis" : "Record the analysis"}</summary>
           <F op="analyze">
             <div className="row">
-              <label className="f">Security impact<select name="security_impact" defaultValue={IMPACTS.includes(c.security_impact as never) ? c.security_impact : "Low"}>{IMPACTS.map((i) => <option key={i}>{i}</option>)}</select></label>
+              <label className="f">Security impact<KeyedSelect name="security_impact" defaultValue={IMPACTS.includes(c.security_impact as never) ? c.security_impact : "Low"}>{IMPACTS.map((i) => <option key={i}>{i}</option>)}</KeyedSelect></label>
               <label className="f" style={{ flex: 2 }}>Affected controls<input name="affected_controls" defaultValue={c.affected_controls} placeholder="CM-2, SC-7(4)" /></label>
             </div>
             <label className="f">Analysis<textarea name="analysis" required minLength={20} defaultValue={c.analysis} placeholder="What the change touches, which controls and how, new risks, and how they are handled" /></label>

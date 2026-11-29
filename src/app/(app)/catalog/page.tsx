@@ -4,6 +4,7 @@ import { all } from "@/lib/db";
 import { families, catalogMetas } from "@/lib/catalog";
 import { REVS, type Rev } from "@/lib/rev";
 
+import { KeyedSelect } from "@/components/ui";
 export const metadata = { title: "SP 800-53 catalog" };
 
 export default async function Catalog({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -25,13 +26,13 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="head">
-        <div><h1>NIST SP 800-53 catalog</h1><div className="sub">{meta ? `${meta.title} · version ${meta.version} · ${meta.source}` : "Not loaded"}</div></div>
+        <div><h1>NIST SP 800-53 catalog</h1><div className="sub">{meta ? `${meta.title} · version ${meta.version} · ${meta.source}` : "Not loaded"} · <Link href={`/catalog/parameters?rev=${rev}`}>Organization values for the parameters</Link></div></div>
         <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "pri" : ""}`} href={`/catalog?rev=${r.id}`}>{r.name}</Link>)}</div>
       </div>
       <form className="card row" method="get">
         <input type="hidden" name="rev" value={rev} />
         <label className="f" style={{ flex: 3 }}>Search all families<input name="q" defaultValue={sp.q} placeholder="ID, title or text" /></label>
-        <label className="f">Baseline<select name="base" defaultValue={base}><option value="">Any</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High</option>{rev === "rev5" && <option value="privacy">Privacy</option>}</select></label>
+        <label className="f">Baseline<KeyedSelect name="base" defaultValue={base}><option value="">Any</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High</option>{rev === "rev5" && <option value="privacy">Privacy</option>}</KeyedSelect></label>
         <input type="hidden" name="family" value={fam} />
         <button className="auto" style={{ marginBottom: 10 }}>Search</button>
       </form>

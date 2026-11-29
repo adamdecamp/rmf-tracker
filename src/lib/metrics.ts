@@ -5,14 +5,43 @@ import { daysUntil } from "./rmf";
 import { overallImpact, systemStats } from "./systems";
 import { visibleSystems } from "./portfolio";
 import { systemIdsUnder } from "./orgs";
-import { registration } from "./registration";
+import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
 import { scanSummary } from "./scan";
 import { privacyPicture } from "./privacy";
 import { incidentPicture } from "./incidents";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
-import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts } from "./metrics-core";
+import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
+import { systemStandings } from "./frameworks";
+import { latestSsp } from "./ssp171";
+import { sspDue } from "./ssp171-core";
+import { scopePicture } from "./cmmc-scope";
+import { lifecycle, target as fwTarget } from "./frameworks-core";
+
+import { cryptoItems, cryptoMetricFacts } from "./crypto";
+import { systemDirectives, DONE } from "./directives";
+import { iaPicture } from "./niap";
+import { maintenancePicture } from "./maintenance";
+/** A system's required frameworks, as the metrics count them. */
+export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
+  const req = systemStandings(systemId, today);
+  const needs = req.filter((r) => r.target !== "cmmc-l1");
+  const rev = needs.length && needs.every((r) => r.target === "nist-171r3") ? "r3" : "r2";
+  const cmmc = req.some((r) => r.t.level);
+  const affirmDue = req.filter((r) => {
+    const v = r.standing.via, t = v ? fwTarget(v.target) : undefined;
+    if (!v || !t?.level || (r.standing.state !== "Met" && r.standing.state !== "Conditional")) return false;
+    const d = lifecycle(t, v.dates, v.affirmed, today).affirmDue;
+    return !!d && d <= today;
+  }).length;
+  return {
+    required: req.length, met: req.filter((r) => r.standing.state === "Met" || (r.standing.state === "Assessed" && r.standing.tone === "ok")).length,
+    conditional: req.filter((r) => r.standing.state === "Conditional").length, cmmc, affirmDue,
+    planNeeded: needs.length > 0, planCurrent: needs.length > 0 && sspDue(latestSsp(systemId, rev), today).state !== "Overdue" && !!latestSsp(systemId, rev),
+    scopeGaps: cmmc ? (() => { const sc = scopePicture(systemId); return sc.gaps.length + sc.espProblems; })() : 0,
+  };
+}
 export * from "./metrics-core";
 
 const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
@@ -31,13 +60,18 @@ export function integFacts(systemId: number): IntegFacts {
 }
 
 function facts(s: { id: number; conf: string | null; integ: string | null; avail: string | null; ato_status: string; ato_expiration: string | null; conmon_strategy: string }): SysFacts {
-  const reg = registration(s.id), sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
+  const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
   const cp = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", s.id)?.d;
   const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   return {
     impact: overallImpact(s), authorized: AUTHORIZED.includes(s.ato_status) && (atoDays == null || atoDays >= 0), atoDays, notAuthorized: s.ato_status === "Not Authorized",
-    hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true,
+    hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true, operatedBy: reg.operated_by,
+    maint: (() => {
+      const m = maintenancePicture(s.id), since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+      return { records: m.summary.total, attention: m.summary.attention, noMfa90: m.list.filter((r) => r.mode === "Nonlocal (remote)" && !r.mfa && r.performed_on >= since).length };
+    })(),
+    dod: isDod(reg) ? { csspCurrent: rgp.cssp.status === "Current" || rgp.cssp.status === "Expiring", disn: reg.networks.some((x) => x === "NIPRNet" || x === "SIPRNet"), disnCurrent: rgp.conn.status === "Current" || rgp.conn.status === "Expiring" } : undefined,
     assessedWithinYear: !!get("SELECT 1 AS x FROM assessments WHERE system_id = ? AND status = 'Complete' AND COALESCE(end_date, start_date, created_at) >= ?", s.id, yearAgo),
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,
     piaRequired: pv.det.required === true, piaApproved: pv.summary.status === "Approved", cpTestedWithinYear: !!cp && cp >= yearAgo,
@@ -45,6 +79,18 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
+    fw: fwFacts(s.id),
+    crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+    ia: (() => { const p = iaPicture(s.id); return { total: p.summary.total, ok: p.summary.ok, evaluated: p.summary.evaluated, required: p.required }; })(),
+    dir: (() => {
+      const xs = systemDirectives(s.id), open = xs.filter((x) => x.d.status !== "Closed");
+      const done = xs.filter((x) => DONE.has(x.r.status) && x.r.completed_on);
+      return {
+        open: open.length, done: open.filter((x) => x.k.state === "Done").length, late: open.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length,
+        notMet: open.filter((x) => x.k.state === "Not met").length, finished: done.length,
+        onTime: done.filter((x) => { const due = x.r.extension_to || x.d.comply_due; return !due || x.r.completed_on! <= due; }).length,
+      };
+    })(),
   };
 }
 

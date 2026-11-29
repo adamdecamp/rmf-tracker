@@ -6,6 +6,7 @@ import { closuresWaitingOn } from "@/lib/sod";
 import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
+import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <a className="skip" href="#main">Skip to main content</a>
       {banner && <div className="banner">{banner}</div>}
+      {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
         <aside className="side">
           <a href="/" className="brand">RMF Tracker<small>{getSetting("org_name")}</small></a>
@@ -44,6 +46,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/systems">Systems</NavLink>
             <NavLink href="/portfolio">Portfolio report</NavLink>
             <NavLink href="/poam">POA&amp;M (all systems)</NavLink>
+            <NavLink href="/compliance">Frameworks (all systems)</NavLink>
+            <NavLink href="/directives">Security directives</NavLink>
+            <NavLink href="/packages">Software packages</NavLink>
             <NavLink href="/metrics">Security metrics</NavLink>
             <NavLink href="/integrations">Integrations</NavLink>
             <NavLink href="/conmon">Continuous monitoring</NavLink>
@@ -51,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>
             <NavLink href="/catalog">800-53 catalog</NavLink>
+            <NavLink href="/frameworks">800-171 and CMMC</NavLink>
             <NavLink href="/zero-trust">Zero Trust reference</NavLink>
             {!!u.is_admin && (
               <>

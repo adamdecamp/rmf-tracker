@@ -2,7 +2,7 @@ import { savePkiSettings, pkiFiles } from "@/app/actions";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
 import { pkiConfig, transport, trustStore, CRL_DIR } from "@/lib/pki";
-import { Back, Chip, Hidden } from "./ui";
+import { Back, Chip, Hidden, KeyedSelect } from "./ui";
 
 export function PkiSettings({ back }: { back: string }) {
   const cfg = pkiConfig();
@@ -17,8 +17,8 @@ export function PkiSettings({ back }: { back: string }) {
       <form action={savePkiSettings}>
         <Back to={back} />
         <div className="row">
-          <label className="f">Certificate sign-in<select name="cert_login" defaultValue={cfg.enabled ? "on" : "off"}><option value="off">Off</option><option value="on">On</option></select></label>
-          <label className="f">Revocation checking<select name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a current CRL (fail closed)</option><option value="off">Off (not recommended)</option></select></label>
+          <label className="f">Certificate sign-in<KeyedSelect name="cert_login" defaultValue={cfg.enabled ? "on" : "off"}><option value="off">Off</option><option value="on">On</option></KeyedSelect></label>
+          <label className="f">Revocation checking<KeyedSelect name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a current CRL (fail closed)</option><option value="off">Off (not recommended)</option></KeyedSelect></label>
         </div>
         <label className="chk"><input type="checkbox" name="cert_required" defaultChecked={cfg.requireForUsers} /> Require CAC/PIV for all non-administrator accounts (IA-2(12)). Administrators keep an audited password break-glass.</label>
         <label className="f">Extra CRL URLs (connected mode, one per line)<textarea name="crl_urls" defaultValue={getSetting("crl_urls") ?? ""} style={{ minHeight: 40 }} /></label>

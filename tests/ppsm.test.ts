@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePorts, portText, normProtocol, normDirection, cleartext, covers, comparePps, ppsmControlResults, ppsFromRows, ppsCsvRow, PPS_CSV_HEAD, type PpsEntry } from "../src/lib/ppsm-core.ts";
+import { parsePorts, portText, normProtocol, normDirection, cleartext, covers, comparePps, ppsmControlResults, ppsFromRows, ppsCsvRow, registrationProblems, PPS_CSV_HEAD, type PpsEntry } from "../src/lib/ppsm-core.ts";
 import { parseNessus } from "../src/lib/scan-core.ts";
 import { makeNessus } from "./scan/fixtures.ts";
 
@@ -105,4 +105,16 @@ test("Nessus parsing records listening ports from every plugin, informational in
     { id: 990004, sev: 1, name: "TEST host-level", port: 0 },
   ] }]));
   assert.deepEqual(s.hosts[0].ports, [{ port: 445, protocol: "TCP", service: "general" }, { port: 8443, protocol: "TCP", service: "general" }]);
+});
+
+test("registry entries agree with the registration profile's networks and classification", () => {
+  const reg = { networks: ["NIPRNet"], classification: "CUI" };
+  const e = (o: Partial<Pick<PpsEntry, "boundary" | "classification" | "status">>) => ({ boundary: "DISN (NIPRNet)", classification: "Unclassified", status: "Registered", ...o });
+  assert.deepEqual(registrationProblems(e({}), reg), []);
+  assert.deepEqual(registrationProblems(e({ boundary: "SIPRNet" }), reg), ["Crosses the SIPRNet boundary, but the registration profile does not list SIPRNet among the system's networks."]);
+  assert.deepEqual(registrationProblems(e({ boundary: "Internet" }), reg), ["Crosses the Internet boundary, but the registration profile does not list Internet (public-facing) among the system's networks."]);
+  assert.deepEqual(registrationProblems(e({ boundary: "Enclave (internal)" }), reg), [], "internal boundaries imply no network");
+  assert.deepEqual(registrationProblems(e({ classification: "Secret" }), reg), ["Carries Secret data, but the system is registered to process at most CUI."]);
+  assert.deepEqual(registrationProblems(e({ boundary: "SIPRNet", status: "Removed" }), reg), [], "removed entries are not checked");
+  assert.deepEqual(registrationProblems(e({ boundary: "SIPRNet", classification: "Secret" }), { networks: [], classification: "" }), [], "a blank profile is not asked");
 });

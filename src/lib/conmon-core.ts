@@ -14,9 +14,15 @@ export type Posture = {
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
   evidenceOverdue?: number;
   csspExpired?: number; csspExpiring?: number;
+  connectionExpired?: number; connectionExpiring?: number; // DISN ATC or IATC
   milestonesLate?: number;
   kevOpen?: number; kevOverdue?: number;
   artifactsOverdue?: number;
+  cryptoCui?: number; cryptoRevoked?: number; cryptoLapsed?: number; cryptoPqOverdue?: number;
+  directivesOverdue?: number; directivesNotMet?: number; // security directives (SI-5); absent in older snapshots
+  sbomStale?: number; // SBOMs more than 180 days old
+  maintAttention?: number; maintNoMfa?: number; // maintenance records needing attention, and nonlocal sessions without MFA in the last 90 days
+  iaNotMet?: number; iaRequired?: number; // IA products not meeting SA-4(7), and whether NIAP evaluation is required (1) or recommended (0)
   // Security tools (integration layer); absent for systems without tool data and in older snapshots
   toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
   unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number;
@@ -83,6 +89,10 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.toolOverdue) red(`${p.toolOverdue} security tool finding${p.toolOverdue === 1 ? "" : "s"} past due`);
   if (p.incidentReportsOverdue) red(`${p.incidentReportsOverdue} incident report${p.incidentReportsOverdue === 1 ? "" : "s"} overdue (IR-6)`);
   if (p.prohibitedSources) red(`${p.prohibitedSources} item${p.prohibitedSources === 1 ? "" : "s"} from a prohibited source (SR-3)`);
+  if (p.cryptoCui) red(`${p.cryptoCui} cryptographic use${p.cryptoCui === 1 ? "" : "s"} protect${p.cryptoCui === 1 ? "s" : ""} CUI without FIPS-validated cryptography (SC-13, 3.13.11)`);
+  if (p.cryptoRevoked) red(`${p.cryptoRevoked} cryptographic module${p.cryptoRevoked === 1 ? "" : "s"} with a revoked CMVP certificate`);
+  if (p.directivesOverdue) red(`${p.directivesOverdue} security directive response${p.directivesOverdue === 1 ? "" : "s"} overdue or not acknowledged (SI-5)`);
+  if (p.iaNotMet && p.iaRequired) red(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation (CNSSP 11)`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
   if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
   if (p.changesEmergencyOverdue) red(`${p.changesEmergencyOverdue} emergency change${p.changesEmergencyOverdue === 1 ? "" : "s"} implemented without approval past the deadline`);
@@ -102,10 +112,19 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
   if (p.csspExpired) red("CSSP agreement expired (DoDI 8530.01)");
   if (p.csspExpiring) amber("CSSP agreement expires within 90 days");
+  if (p.connectionExpired) red("DISN connection approval (ATC or IATC) expired");
+  if (p.connectionExpiring) amber("DISN connection approval (ATC or IATC) expires within 90 days");
   if (p.milestonesLate) amber(`${p.milestonesLate} RMF schedule milestone${p.milestonesLate === 1 ? "" : "s"} late`);
   if (p.artifactsOverdue) amber(`${p.artifactsOverdue} artifact${p.artifactsOverdue === 1 ? "" : "s"} past review date`);
   if (p.evidenceOverdue) amber(`${p.evidenceOverdue} evidence request${p.evidenceOverdue === 1 ? "" : "s"} overdue`);
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
+  if (p.cryptoLapsed) amber(`${p.cryptoLapsed} cryptographic module${p.cryptoLapsed === 1 ? "" : "s"} on the CMVP Historical list or past sunset`);
+  if (p.cryptoPqOverdue) amber(`${p.cryptoPqOverdue} post-quantum migration${p.cryptoPqOverdue === 1 ? "" : "s"} past the planned date`);
+  if (p.maintNoMfa) red(`${p.maintNoMfa} nonlocal maintenance session${p.maintNoMfa === 1 ? "" : "s"} in the last 90 days without multifactor authentication (MA-4c)`);
+  if (p.maintAttention) amber(`${p.maintAttention} maintenance record${p.maintAttention === 1 ? " needs" : "s need"} attention (MA-2, MA-5)`);
+  if (p.sbomStale) amber(`${p.sbomStale} SBOM${p.sbomStale === 1 ? "" : "s"} more than 180 days old (SR-4)`);
+  if (p.iaNotMet && !p.iaRequired) amber(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation`);
+  if (p.directivesNotMet) amber(`${p.directivesNotMet} security directive${p.directivesNotMet === 1 ? "" : "s"} reported not met (SI-5)`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
   if (p.reviewsOverdue) amber(`${p.reviewsOverdue} recurring test${p.reviewsOverdue === 1 ? "" : "s"} or review${p.reviewsOverdue === 1 ? "" : "s"} overdue`);
   return out;
@@ -123,10 +142,14 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "risksHigh", label: "Open High / Very High risks" }, { key: "riskAcceptancesExpired", label: "Risk acceptances expired" }, { key: "riskReviewsOverdue", label: "Risk reviews overdue" },
   { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
   { key: "evidenceOverdue", label: "Evidence requests overdue" },
-  { key: "csspExpired", label: "CSSP agreement expired" },
+  { key: "csspExpired", label: "CSSP agreement expired" }, { key: "connectionExpired", label: "DISN connection approval expired" },
   { key: "milestonesLate", label: "Schedule milestones late" },
   { key: "kevOverdue", label: "CISA KEV past due" },
   { key: "artifactsOverdue", label: "Artifacts past review date" },
+  { key: "cryptoCui", label: "Cryptography protecting CUI without FIPS validation" }, { key: "cryptoRevoked", label: "Cryptographic modules with revoked certificates" },
+  { key: "cryptoLapsed", label: "Cryptographic modules historical or past sunset" }, { key: "cryptoPqOverdue", label: "Post-quantum migrations past due" },
+  { key: "iaNotMet", label: "IA products not meeting SA-4(7)" }, { key: "sbomStale", label: "SBOMs more than 180 days old" }, { key: "maintAttention", label: "Maintenance records needing attention" }, { key: "maintNoMfa", label: "Nonlocal maintenance without MFA (90 days)" },
+  { key: "directivesOverdue", label: "Security directive responses overdue or not acknowledged" }, { key: "directivesNotMet", label: "Security directives reported not met" },
   { key: "toolCat1Open", label: "Open CAT I findings from security tools" }, { key: "toolOverdue", label: "Security tool findings past due" }, { key: "toolKevOverdue", label: "Security tool KEV findings past due" },
   { key: "alertsUntriaged", label: "High / critical alerts untriaged over a day" }, { key: "connectorsFailing", label: "Security tool connectors failing" },
   { key: "unmanagedHosts", label: "Hosts seen by tools, not in inventory" }, { key: "hwNoVulnScan", label: "Inventoried hosts not scanned in 30 days (any tool)" }, { key: "hwNoAgent", label: "Inventoried hosts without an endpoint agent in 30 days" },

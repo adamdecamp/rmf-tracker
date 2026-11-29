@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { orgPoamItems, sources, readFilter, applyFilter, summarize, bySystem, late, age, SEV_ORDER } from "@/lib/poam-org";
 import { unitTree } from "@/lib/orgs";
-import { Chip, Kpi } from "@/components/ui";
+import { Chip, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "POA&M (all systems)" };
 const SHOW = 300;
@@ -54,15 +54,15 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
       </div>
       <form method="get" className="card noprint">
         <div className="row">
-          {tree.length > 0 && <label className="f">Organization unit<select name="unit" defaultValue={unit ?? ""}><option value="">All units</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</select></label>}
-          <label className="f">System<select name="system" defaultValue={f.system ?? ""}><option value="">All systems</option>{systems.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-          <label className="f">Status<select name="status" defaultValue={f.status}><option value="open">Open and ongoing</option><option value="accepted">Risk accepted</option><option value="closed">Completed or closed</option><option value="all">All</option></select></label>
-          <label className="f">Severity at least<select name="sev" defaultValue={f.minSeverity}><option value="">Any</option>{SEV_ORDER.map((x) => <option key={x}>{x}</option>)}</select></label>
-          <label className="f">Source<select name="source" defaultValue={f.source}><option value="">Any</option>{sources(all).map((x) => <option key={x}>{x}</option>)}</select></label>
+          {tree.length > 0 && <label className="f">Organization unit<KeyedSelect name="unit" defaultValue={unit ?? ""}><option value="">All units</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
+          <label className="f">System<KeyedSelect name="system" defaultValue={f.system ?? ""}><option value="">All systems</option>{systems.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</KeyedSelect></label>
+          <label className="f">Status<KeyedSelect name="status" defaultValue={f.status}><option value="open">Open and ongoing</option><option value="accepted">Risk accepted</option><option value="closed">Completed or closed</option><option value="all">All</option></KeyedSelect></label>
+          <label className="f">Severity at least<KeyedSelect name="sev" defaultValue={f.minSeverity}><option value="">Any</option>{SEV_ORDER.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+          <label className="f">Source<KeyedSelect name="source" defaultValue={f.source}><option value="">Any</option>{sources(all).map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
         </div>
         <div className="row">
-          <label className="f">Due within<select name="due" defaultValue={f.dueWithin ?? ""}><option value="">Any time</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
-          <label className="f">Sort by<select name="sort" defaultValue={f.sort}><option value="due">Scheduled completion</option><option value="severity">Severity</option><option value="age">Oldest first</option><option value="system">System</option></select></label>
+          <label className="f">Due within<KeyedSelect name="due" defaultValue={f.dueWithin ?? ""}><option value="">Any time</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></KeyedSelect></label>
+          <label className="f">Sort by<KeyedSelect name="sort" defaultValue={f.sort}><option value="due">Scheduled completion</option><option value="severity">Severity</option><option value="age">Oldest first</option><option value="system">System</option></KeyedSelect></label>
           <label className="f">Contains<input name="q" defaultValue={f.q} placeholder="Weakness, control, POC" /></label>
           <label className="chk auto"><input type="checkbox" name="overdue" value="1" defaultChecked={f.overdue} /> Past due only</label>
           <button className="auto pri" style={{ marginBottom: 10 }}>Apply</button>

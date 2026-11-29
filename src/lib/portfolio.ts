@@ -1,5 +1,5 @@
 import "server-only";
-import { all } from "./db";
+import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
 import { systemStats, systemControls, overallImpact, type System } from "./systems";
 import { ztReadiness } from "./zt";
@@ -23,6 +23,7 @@ export function portfolio(u: User) {
       ztTarget: zt?.levels["Target"]?.ready ?? null,
       raptorPct: active.length ? Math.round((active.filter((e) => e.compliant).length / active.length) * 100) : null,
       raptorAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
+      fws: systemStandings(s.id),
     };
   });
 }
@@ -38,19 +39,38 @@ import { inventoryPicture } from "./inventory";
 import type { PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
+import { systemStandings } from "./frameworks";
+import { conditionsFor } from "./ato-conditions";
+import { conditionSummary } from "./ato-conditions-core";
 
+import { cryptoItems, cryptoPosture } from "./crypto";
+import { systemDirectives } from "./directives";
+import { iaPicture } from "./niap";
+import { appointmentPicture } from "./appointments";
+import { inheritanceProblems } from "./crm";
+import { ppsmPicture } from "./ppsm";
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
   if (!p.ms.length) return {};
   return { forecastDecision: p.forecast?.date ?? null, milestonesLate: [...p.states.values()].filter((x) => x.state === "Late").length, scheduleFlags: p.flags };
 }
 
+/** The cross-checks between a system's records that show on its overview, gathered for the portfolio. */
+function recordChecks(systemId: number): string[] {
+  const out: string[] = [...appointmentPicture(systemId).conflicts, ...inheritanceProblems(systemId), ...privacyPicture(systemId).conflicts];
+  const pps = ppsmPicture(systemId).summary.mismatched;
+  if (pps) out.push(`${pps} PPSM registry entr${pps === 1 ? "y disagrees" : "ies disagree"} with the registration profile.`);
+  const orphans = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", systemId)?.n ?? 0;
+  if (orphans) out.push(`${orphans} open POA&M item${orphans === 1 ? " is" : "s are"} for ${orphans === 1 ? "a control" : "controls"} no longer selected.`);
+  return out;
+}
+
 function regFields(systemId: number): Partial<PortfolioRow> {
-  const { reg, cssp, checks } = registrationPicture(systemId);
+  const { reg, cssp, conn, checks } = registrationPicture(systemId);
   if (!reg.updated_at) return { regChecks: checks };
   return {
-    classification: reg.classification, nss: reg.nss, hva: reg.hva, missionCriticality: reg.mission_criticality, fisma: reg.fisma_reportable, cloudLevel: reg.cloud_level,
-    cssp: reg.cssp_provider ? `${reg.cssp_provider} (${cssp.status})` : "", csspExpires: reg.cssp_expires, ditprId: reg.ditpr_id, inventoryId: reg.inventory_id, regChecks: checks,
+    classification: reg.classification, nss: reg.nss, hva: reg.hva, missionCriticality: reg.mission_criticality, fisma: reg.fisma_reportable, operatedBy: reg.operated_by, cloudLevel: reg.cloud_level,
+    cssp: reg.cssp_provider ? `${reg.cssp_provider} (${cssp.status})` : "", csspExpires: reg.cssp_expires, disn: reg.connection_approval ? `${reg.connection_approval} (${conn.status})` : conn.status === "None" ? "Not recorded" : "", disnExpires: reg.connection_expires, ditprId: reg.ditpr_id, inventoryId: reg.inventory_id, regChecks: checks,
   };
 }
 export * from "./portfolio-core";
@@ -79,7 +99,13 @@ export function portfolioRows(u: User): PortfolioRow[] {
       scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale, kevOpen: sc.kev, kevOverdue: sc.kevOverdue,
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
       ...regFields(s.id),
+      recordChecks: recordChecks(s.id),
       ...schedFields(s.id),
+      frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
+      conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
+      crypto: cryptoPosture(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+      ia: (() => { const x = iaPicture(s.id); return { notMet: x.summary.attention, required: x.required }; })(),
+      directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };
   });
 }

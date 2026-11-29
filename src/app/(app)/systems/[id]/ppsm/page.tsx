@@ -2,7 +2,8 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { ppsmPicture, ppsmResults, portText, cleartext, PROTOCOLS, DIRECTIONS, STATUSES, CAL, BOUNDARIES, CLASSIFICATIONS, type PpsEntry } from "@/lib/ppsm";
 import { savePps, deletePps, importPpsCsv, ppsFromScans, ppsmToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+import { interconnections, unregisteredPorts, portRefText } from "@/lib/interconnect";
 
 export const metadata = { title: "PPSM" };
 
@@ -15,15 +16,15 @@ function EntryForm({ sysId, back, e }: { sysId: number; back: string; e?: PpsEnt
       <Back to={back} /><Hidden name="system_id" value={sysId} />{e && <Hidden name="entry_id" value={e.id} />}
       <h2>{e ? `Edit entry #${e.id}` : "Register a port, protocol or service"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Protocol"><select name="protocol" defaultValue={e?.protocol ?? "TCP"}>{PROTOCOLS.map((p) => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Protocol"><KeyedSelect name="protocol" defaultValue={e?.protocol ?? "TCP"}>{PROTOCOLS.map((p) => <option key={p}>{p}</option>)}</KeyedSelect></Field>
         <Field label="Port(s)" hint={e ? "One port or range" : "443, 8000-8080; several make several entries. Ignored for ICMP, ESP, GRE."}><input name="ports" defaultValue={e ? portText(e).replace("—", "") : ""} placeholder="443" /></Field>
         <Field label="Service"><input name="service" defaultValue={e?.service} placeholder="HTTPS" maxLength={200} /></Field>
-        <Field label="Direction" hint="Relative to the system boundary"><select name="direction" defaultValue={e?.direction ?? "Inbound"}>{DIRECTIONS.map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="Direction" hint="Relative to the system boundary"><KeyedSelect name="direction" defaultValue={e?.direction ?? "Inbound"}>{DIRECTIONS.map((d) => <option key={d}>{d}</option>)}</KeyedSelect></Field>
         <Field label="Boundary crossed"><input name="boundary" list="ppsm-boundaries" defaultValue={e?.boundary} maxLength={200} /></Field>
-        <Field label="PPSM CAL" hint="Color the current CAL gives this PPS at that boundary"><select name="cal" defaultValue={e?.cal ?? "Not checked"}>{CAL.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="PPSM CAL" hint="Color the current CAL gives this PPS at that boundary"><KeyedSelect name="cal" defaultValue={e?.cal ?? "Not checked"}>{CAL.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></Field>
         <Field label="Remote end" hint="Networks, systems or CSP on the other side"><input name="remote" defaultValue={e?.remote} maxLength={2000} /></Field>
         <Field label="Hosts" hint="Blank for all hosts; short names match FQDNs"><input name="hosts" defaultValue={e?.hosts} maxLength={2000} placeholder="web01, web02" /></Field>
-        <Field label="Status"><select name="status" defaultValue={e?.status ?? "Registered"}>{STATUSES.map((st) => <option key={st}>{st}</option>)}</select></Field>
+        <Field label="Status"><KeyedSelect name="status" defaultValue={e?.status ?? "Registered"}>{STATUSES.map((st) => <option key={st}>{st}</option>)}</KeyedSelect></Field>
         <Field label="Data type"><input name="data_type" defaultValue={e?.data_type} maxLength={200} placeholder="Web content, logs, email" /></Field>
         <Field label="Classification"><input name="classification" list="ppsm-class" defaultValue={e?.classification ?? "Unclassified"} maxLength={60} /></Field>
         <Field label="Registration no." hint="PPSM registry or eMASS PPS ID"><input name="registration" defaultValue={e?.registration} maxLength={100} /></Field>
@@ -40,7 +41,11 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/ppsm`;
-  const { entries, cmp, summary } = ppsmPicture(sys.id);
+  const { entries, cmp, summary, problems } = ppsmPicture(sys.id);
+  // Ports named on live interconnections that no registry entry in use covers (DoDI 8551.01); checked once the registry has entries.
+  const icGaps = entries.some((e) => e.status !== "Removed")
+    ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").flatMap((c) => unregisteredPorts(c.ports, entries).map((r) => ({ port: portRefText(r), ic: c })))
+    : [];
   const [res] = ppsmResults(sys.id);
   const editing = edit && sp.edit ? entries.find((e) => e.id === Number(sp.edit)) : undefined;
   const show = sp.removed === "1" ? entries : entries.filter((e) => e.status !== "Removed");
@@ -56,7 +61,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
       </div>
       {summary.withoutPorts > 0 && <div className="note">{summary.withoutPorts} current scan host(s) were imported before port tracking and are left out of the comparison. Import their .nessus files again to include them.</div>}
 
-      {editing ? <EntryForm sysId={sys.id} back={back} e={editing} /> : (
+      {editing ? <EntryForm key={editing.id} sysId={sys.id} back={back} e={editing} /> : (
         <div className="grid g2">
           {edit && <EntryForm sysId={sys.id} back={back} />}
           <div>
@@ -80,6 +85,14 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {icGaps.length > 0 && (
+        <div className="card">
+          <h2>Named on interconnections, not registered <span className="small mut" style={{ fontWeight: 400 }}>{icGaps.length}</span></h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Ports an interconnection says it uses that no registry entry covers. Register each one at the boundary it crosses, or correct the interconnection record.</p>
+          <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{icGaps.map((g, i) => <li key={i}><span className="mono">{g.port}</span>: <Link href={`/systems/${sys.id}/interconnections?edit=${g.ic.id}`}>{g.ic.name}</Link></li>)}</ul>
         </div>
       )}
 
@@ -117,13 +130,13 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
         <div className="tw"><table>
           <thead><tr><th>Protocol</th><th className="num">Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>CAL</th><th>Hosts</th><th>Purpose</th><th>Status</th><th>Seen listening</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((e) => {
-            const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e);
+            const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e), probs = problems.get(e.id) ?? [];
             return (
               <tr key={e.id} className={e.status === "Removed" ? "dim" : undefined}>
                 <td>{e.protocol}</td><td className="num mono nowrap">{portText(e)}</td>
                 <td className="small">{e.service}{ct.length > 0 && <div title={`Cleartext: ${ct.join(", ")}. Encrypt across the boundary (SC-8) or record the CAL mitigation.`}><Chip v="Cleartext" tone="warn" /></div>}</td>
                 <td className="small">{e.direction}</td>
-                <td className="small">{e.boundary}{e.remote && <div className="mut">{e.remote.slice(0, 80)}</div>}</td>
+                <td className="small">{e.boundary}{e.remote && <div className="mut">{e.remote.slice(0, 80)}</div>}{probs.map((p, i) => <div key={i} style={{ color: "var(--warn)", maxWidth: 260 }}>{p}</div>)}</td>
                 <td><Chip v={e.cal} tone={CAL_TONE[e.cal]} /></td>
                 <td className="small" style={{ maxWidth: 160 }}>{e.hosts || <span className="mut">All</span>}</td>
                 <td className="small" style={{ maxWidth: 300 }}>{e.purpose.slice(0, 200)}{e.registration && <div className="mut mono">{e.registration}</div>}</td>

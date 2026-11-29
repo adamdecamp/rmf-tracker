@@ -29,6 +29,8 @@ test("templates follow the selected controls", () => {
   const s = suggestedTemplates(new Set(["cp-4", "cp-9", "ir-3", "ac-2"]), new Set(["ir-3"]));
   assert.deepEqual(s.map((t) => t.key), ["cp-4", "cp-9", "ac-2"], "CP-9(1) suggested when CP-9 is selected; IR-3 already tracked");
   assert.equal(new Set(TEMPLATES.map((t) => t.key)).size, TEMPLATES.length);
+  const more = suggestedTemplates(new Set(["au-6", "ac-6", "pe-2", "pe-8", "cm-8", "pl-4", "sr-2"]), new Set());
+  assert.deepEqual(more.map((t) => [t.key, t.months]), [["au-6", 1], ["ac-6.7", 12], ["pe-2", 12], ["pe-8", 3], ["cm-8", 12], ["pl-4", 12], ["sr-2", 12]], "audit, privilege, physical access, inventory, rules of behavior and SCRM plan reviews");
 });
 
 test("control cadence result", () => {

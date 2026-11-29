@@ -18,6 +18,13 @@ export const TEMPLATES: Template[] = [
   { key: "at-2", title: "Security and privacy awareness training completion check", control: "at-2", months: 12, owner: "ISSM", basis: "SP 800-53 AT-2; DoD Cyber Awareness Challenge (annual)" },
   { key: "at-3", title: "Role-based training completion check", control: "at-3", months: 12, owner: "ISSM", basis: "SP 800-53 AT-3; DoD 8140 workforce qualification" },
   { key: "ca-7", title: "Continuous monitoring strategy review", control: "ca-7", months: 12, owner: "ISSM", basis: "SP 800-53 CA-7; SP 800-137" },
+  { key: "au-6", title: "Audit record review and analysis", control: "au-6", months: 1, owner: "ISSO", basis: "SP 800-53 AU-6(a): review and analyze audit records at an organization-defined frequency for inappropriate or unusual activity; set the frequency your policy requires" },
+  { key: "ac-6.7", title: "Review of user privileges", control: "ac-6.7", months: 12, owner: "ISSM", basis: "SP 800-53 AC-6(7): review the privileges assigned to organization-defined roles or classes of users to validate the need for them" },
+  { key: "pe-2", title: "Physical access authorization list review", control: "pe-2", months: 12, owner: "ISSO", basis: "SP 800-53 PE-2(c): review the list of individuals with authorized facility access" },
+  { key: "pe-8", title: "Visitor access records review", control: "pe-8", months: 3, owner: "ISSO", basis: "SP 800-53 PE-8(b): review visitor access records at an organization-defined frequency" },
+  { key: "cm-8", title: "System component inventory review", control: "cm-8", months: 12, owner: "ISSO", basis: "SP 800-53 CM-8(b): review and update the system component inventory" },
+  { key: "pl-4", title: "Rules of behavior review", control: "pl-4", months: 12, owner: "ISSM", basis: "SP 800-53 PL-4(c): review and update the rules of behavior" },
+  { key: "sr-2", title: "Supply chain risk management plan review", control: "sr-2", months: 12, owner: "ISSM", basis: "SP 800-53 SR-2(b): review and update the supply chain risk management plan" },
 ];
 
 export const OUTCOMES = ["Completed", "Completed with findings", "Not completed"] as const;

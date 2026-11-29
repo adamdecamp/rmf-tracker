@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
 import { emassConfig, emassReady, emassSystems, poamPlan, testPlan, apMapCount, emassLog, userUidFor, controlPlan, slcmFor, importPreview, baselinePlan, SLCM_FREQUENCIES, SLCM_METHODS, type PoamAction } from "@/lib/emass-api";
 import { linkEmassSystem, pushEmassPoams, fetchEmassAps, importEmassApCsv, pushEmassTests, saveEmassSlcmDefaults, pushEmassControls, importFromEmass, emassBaseline } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { storedImport, filePreview } from "@/lib/emass-file";
 import { uploadEmassExport, applyEmassExport } from "@/app/actions";
 
@@ -120,7 +120,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <form action={linkEmassSystem} className="row">
               <Back to={back} /><Hidden name="system_id" value={sys.id} />
               {picker ? (
-                <select name="emass_system_id" defaultValue={eid ?? ""}><option value="">Not linked</option>{picker.map((x) => <option key={x.systemId} value={x.systemId}>{x.systemId} · {x.name}{x.acronym ? ` (${x.acronym})` : ""}</option>)}</select>
+                <KeyedSelect name="emass_system_id" defaultValue={eid ?? ""}><option value="">Not linked</option>{picker.map((x) => <option key={x.systemId} value={x.systemId}>{x.systemId} · {x.name}{x.acronym ? ` (${x.acronym})` : ""}</option>)}</KeyedSelect>
               ) : <input name="emass_system_id" defaultValue={eid ?? ""} inputMode="numeric" placeholder="eMASS system ID" style={{ width: 180 }} />}
               <button className="auto">{eid ? "Change link" : "Link"}</button>
               {!picker && <Link className="btn auto" href={`${back}?pick=1`}>List my eMASS systems</Link>}
@@ -248,8 +248,8 @@ export default async function Emass({ params, searchParams }: { params: Promise<
                 <div className="grid g3" style={{ gap: 10, marginTop: 8 }}>
                   <label className="f">Default responsible entities<input name="responsible" defaultValue={slcm?.responsible} maxLength={2000} placeholder="Used when a control has no responsible role" /></label>
                   <label className="f">Criticality<input name="criticality" defaultValue={slcm?.criticality} maxLength={2000} placeholder="e.g. Moderate: supports mission availability" /></label>
-                  <label className="f">Frequency<select name="frequency" defaultValue={slcm?.frequency ?? ""}><option value="">Not set</option>{SLCM_FREQUENCIES.map((x) => <option key={x}>{x}</option>)}</select></label>
-                  <label className="f">Method<select name="method" defaultValue={slcm?.method ?? ""}><option value="">Not set</option>{SLCM_METHODS.map((x) => <option key={x}>{x}</option>)}</select></label>
+                  <label className="f">Frequency<KeyedSelect name="frequency" defaultValue={slcm?.frequency ?? ""}><option value="">Not set</option>{SLCM_FREQUENCIES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                  <label className="f">Method<KeyedSelect name="method" defaultValue={slcm?.method ?? ""}><option value="">Not set</option>{SLCM_METHODS.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
                   <label className="f">Reporting<input name="reporting" defaultValue={slcm?.reporting} maxLength={2000} placeholder="Who receives results, and how" /></label>
                   <label className="f">Tracking<input name="tracking" defaultValue={slcm?.tracking} maxLength={2000} placeholder="Where results are tracked" /></label>
                 </div>
@@ -298,7 +298,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           <div className="actions" style={{ padding: "14px 16px 0" }}>
             <h2 style={{ margin: 0, flex: 1 }}>Control test results</h2>
             <form method="get" className="row" style={{ margin: 0 }}>
-              <select name="assessment" defaultValue={aid ?? ""} className="auto"><option value="">Latest result for each control</option>{assessments.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name} ({x.status})</option>)}</select>
+              <KeyedSelect name="assessment" defaultValue={aid ?? ""} className="auto"><option value="">Latest result for each control</option>{assessments.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name} ({x.status})</option>)}</KeyedSelect>
               <button className="sm auto">Show</button>
             </form>
             {can(["SCA", "ISSM"]) && tcount("Send") > 0 && (

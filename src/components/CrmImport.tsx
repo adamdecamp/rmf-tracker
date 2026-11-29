@@ -1,7 +1,7 @@
 import { providersFor, storedCrm, crmPreview, PROVIDER_PREFIX, type CrmChange } from "@/lib/crm";
 import { controlAcronym } from "@/lib/emass-core";
 import { uploadCrm, applyCrmAction, saveProviderAction } from "@/app/actions";
-import { Back, Chip, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 const RESP: Record<string, string> = { inherited: "Inherited", shared: "Shared", customer: "Customer", na: "Not applicable" };
 const tone = (r: string) => (r === "inherited" ? "ok" : r === "shared" ? "warn" : undefined);
@@ -31,7 +31,7 @@ export function CrmImport({ sysId, userId, back, edit, sp }: { sysId: number; us
         <form action={uploadCrm} className="row" style={{ marginTop: 8 }}>
           <Back to={`${back}#crm`} /><Hidden name="system_id" value={sysId} />
           <label className="f" style={{ flex: 2 }}>Responsibility matrix<input type="file" name="file" required accept=".xlsx,.csv,.tsv,.txt" /></label>
-          <label className="f">For provider<select name="provider_id" defaultValue=""><option value="">A new provider</option>{providers.map((p) => <option key={p.id} value={`${PROVIDER_PREFIX}${p.id}`}>{p.name}</option>)}</select></label>
+          <label className="f">For provider<KeyedSelect name="provider_id" defaultValue=""><option value="">A new provider</option>{providers.map((p) => <option key={p.id} value={`${PROVIDER_PREFIX}${p.id}`}>{p.name}</option>)}</KeyedSelect></label>
           <button className="auto" style={{ marginBottom: 10 }}>Preview</button>
         </form>
       )}

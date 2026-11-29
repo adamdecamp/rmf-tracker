@@ -1,24 +1,34 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { systemStats, stepProgress, lastWorkflow, systemControls } from "@/lib/systems";
+import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName } from "@/lib/systems";
 import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
-import { all } from "@/lib/db";
+import { all, get } from "@/lib/db";
 import { ztReadiness } from "@/lib/zt";
 import { raptorEvidence } from "@/lib/raptor";
 import { stigSummary } from "@/lib/stig";
 import { scanSummary, SCAN_MAX_AGE_DAYS } from "@/lib/scan";
-import { ppsmPicture } from "@/lib/ppsm";
+import { ppsmPicture, ppsEntries } from "@/lib/ppsm";
 import { inventoryPicture } from "@/lib/inventory";
 import { privacyPicture } from "@/lib/privacy";
-import { interconnectPicture } from "@/lib/interconnect";
+import { interconnectPicture, interconnections, unregisteredPorts } from "@/lib/interconnect";
 import { reviewSummary } from "@/lib/reviews";
 import { setStep } from "@/app/actions";
-import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
 import { artifactPicture } from "@/lib/artifacts";
+import { systemStandings } from "@/lib/frameworks";
+import { conditionsFor } from "@/lib/ato-conditions";
+import { conditionSummary } from "@/lib/ato-conditions-core";
+import { revName } from "@/lib/rev";
 
 
+import { cryptoItems, cryptoPosture } from "@/lib/crypto";
+import { appointmentPicture } from "@/lib/appointments";
+import { systemDirectives } from "@/lib/directives";
+import { iaPicture } from "@/lib/niap";
+import { maintenancePicture } from "@/lib/maintenance";
+import { inheritanceProblems } from "@/lib/crm";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -31,14 +41,25 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const pps = ppsmPicture(sys.id).summary;
   const inv = inventoryPicture(sys.id).summary;
   const priv = privacyPicture(sys.id);
-  const ic = interconnectPicture(sys.id).summary;
+  const icp = interconnectPicture(sys.id), ic = icp.summary;
+  // Active cross-domain connections whose solution is unnamed, unrecorded or not on the NCDSMO Baseline List.
+  const cdsGaps = icp.list.filter((c) => c.status === "Active" && icp.check.get(c.id)!.issues.some((x) => /NCDSMO|cross-domain solution and its version/.test(x))).length;
   const rv = reviewSummary(sys.id);
   const active = rap.evals.filter((e) => !e.user.disabled);
   const d = daysUntil(sys.ato_expiration);
   const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
   const base = `/systems/${sys.id}`;
+  const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
+  for (const p of inheritanceProblems(sys.id)) next.push([`${base}/select`, `Inheritance: ${p}`]);
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
+  { const ia = iaPicture(sys.id); if (ia.required && ia.summary.attention) next.push([`${base}/inventory/niap`, `${ia.summary.attention} IA or IA-enabled product(s) don't meet SA-4(7): NIAP evaluation, or validated cryptography where no protection profile exists.`]); }
+  for (const x of systemDirectives(sys.id)) {
+    const at = `/directives/${x.d.id}?respond=${sys.id}#respond`;
+    if (x.k.state === "Overdue") next.push([at, `${x.d.number}: compliance was due ${x.k.due}. Carry it out, or report the degree of noncompliance (SI-5).`]);
+    else if (x.k.state === "Not acknowledged") next.push([at, `${x.d.number}: acknowledge receipt (due ${x.k.due}).`]);
+    else if (x.k.state === "Due soon") next.push([at, `${x.d.number}: compliance due ${x.k.due}.`]);
+  }
   { const ap = artifactPicture(sys.id); if (ap.overdue) next.push([`${base}/artifacts?state=overdue`, `${ap.overdue} artifact(s) are past their review date.`]); }
   for (const f of schedulePicture(sys.id).flags) next.push([`${base}/schedule`, `Schedule: ${f.text}`]);
   for (const c of registrationPicture(sys.id).checks) next.push([`${base}/prepare#registration`, `Registration: ${c.text}`]);
@@ -49,20 +70,38 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (st.total && st.notAssessed) next.push([`${base}/assess`, `${st.notAssessed} controls have not been assessed (A-3).`]);
   if (stig.cat1) next.push([`${base}/stigs`, `${stig.cat1} open CAT I STIG finding(s).`]);
   if (scan.overdueCat1) next.push([`${base}/scans?overdue=1&cat=high`, `${scan.overdueCat1} CAT I vulnerabilit${scan.overdueCat1 === 1 ? "y is" : "ies are"} past the 30-day remediation date.`]);
+  for (const c of priv.conflicts) next.push([`${base}/privacy`, `Privacy: ${c}`]);
   if (!priv.summary.started || priv.det.required === null) next.push([`${base}/privacy`, "Complete the privacy threshold analysis (PTA)."]);
   else if (priv.summary.review === "Overdue") next.push([`${base}/privacy`, `PIA review was due ${priv.summary.nextReview}.`]);
   else if (priv.summary.status !== "Approved") next.push([`${base}/privacy`, `PTA/PIA is ${priv.summary.status}; it needs privacy officer approval (RA-8).`]);
   if (rv.overdue) next.push([`${base}/reviews`, `${rv.overdue} recurring test(s) or review(s) are overdue: ${rv.overdueNames.slice(0, 4).join(", ")}${rv.overdue > 4 ? ` and ${rv.overdue - 4} more` : ""}.`]);
   else if (!rv.total) next.push([`${base}/reviews`, "Track the annual tests and reviews: contingency and incident response tests, plan reviews, the annual assessment."]);
+  if (cdsGaps) next.push([`${base}/interconnections`, `${cdsGaps} cross-domain connection(s) need their solution named or on the NCDSMO Baseline List (DoDI 8540.01).`]);
   if (ic.noAgreement + ic.expired) next.push([`${base}/interconnections`, `${ic.noAgreement + ic.expired} interconnection(s) lack a signed, current agreement (CA-3).`]);
   if (ic.expiring + ic.review) next.push([`${base}/interconnections`, `${ic.expiring + ic.review} interconnection agreement(s) need renewal or the annual review.`]);
+  { const cp = cryptoPosture(cryptoItems(sys.id), new Date().toISOString().slice(0, 10));
+    if (cp.cui) next.push([`${base}/crypto`, `${cp.cui} cryptographic use(s) protect CUI without FIPS-validated cryptography (SC-13, 3.13.11).`]);
+    if (cp.revoked) next.push([`${base}/crypto`, `${cp.revoked} cryptographic module(s) have a revoked CMVP certificate.`]);
+    if (cp.pqOverdue) next.push([`${base}/crypto`, `${cp.pqOverdue} post-quantum migration(s) are past their planned date.`]); }
+  { const app = appointmentPicture(sys.id), apc = app.check;
+    for (const c of app.conflicts) next.push([`${base}/prepare#roles`, `Roles: ${c}`]);
+    if (apc.ended.length) next.push([`${base}/prepare#roles`, `Appointment ended: ${apc.ended.slice(0, 3).join(", ")}${apc.ended.length > 3 ? ` and ${apc.ended.length - 3} more` : ""} (P-1).`]); }
+  { const mt = maintenancePicture(sys.id).summary; if (mt.attention) next.push([`${base}/inventory/maintenance`, `${mt.attention} maintenance record${mt.attention === 1 ? " needs" : "s need"} attention${mt.noMfa ? `, including ${mt.noMfa} nonlocal session${mt.noMfa === 1 ? "" : "s"} without multifactor authentication` : ""} (MA-2, MA-4, MA-5).`]); }
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
   if (inv.unmanaged) next.push([`${base}/inventory`, `${inv.unmanaged} scanned host(s) are not in the inventory (CM-8).`]);
   if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
+  if (pps.mismatched) next.push([`${base}/ppsm`, `${pps.mismatched} PPSM registry entr${pps.mismatched === 1 ? "y disagrees" : "ies disagree"} with the registration profile's networks or classification.`]);
+  { const reg = ppsEntries(sys.id, false);
+    const gaps = reg.length ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").reduce((n, c) => n + unregisteredPorts(c.ports, reg).length, 0) : 0;
+    if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
+  { const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", sys.id)?.n ?? 0;
+    if (n) next.push([`${base}/poam`, `${n} open POA&M item${n === 1 ? " is" : "s are"} for ${n === 1 ? "a control" : "controls"} no longer selected for the system: close ${n === 1 ? "it" : "them"} or tie ${n === 1 ? "it" : "them"} to a selected control.`]); }
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
+  { const cs = conditionSummary(conditionsFor(sys.id), new Date().toISOString().slice(0, 10)); if (cs.overdue) next.push([`${base}/authorize#conditions`, `${cs.overdue} condition(s) of the authorization past due.`]); else if (cs.soon) next.push([`${base}/authorize#conditions`, `${cs.soon} condition(s) of the authorization due within 14 days.`]); }
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
+  for (const r of fws) if (r.standing.tone !== "ok") next.push([`${base}/frameworks`, `${r.t.label} (required): ${r.standing.state}. ${r.standing.detail}`]);
   if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/raptor`, "RAPTOR personnel snapshot is more than 30 days old."]);
   return (
     <>
@@ -88,13 +127,20 @@ export default async function Overview({ params, searchParams }: { params: Promi
             {can(["SO", "ISSM", "AO"]) && (
               <form action={setStep} className="row" style={{ marginTop: 12 }}>
                 <Back to={base} /><Hidden name="system_id" value={sys.id} />
-                <label className="f">Current RMF step<select name="step" defaultValue={sys.current_step}>{STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                <label className="f">Current RMF step<KeyedSelect name="step" defaultValue={sys.current_step}>{STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
                 <button className="auto">Update</button>
               </form>
             )}
           </div>
         </div>
         <div>
+          <div className="card">
+            <h2>Frameworks</h2>
+            <p className="small" style={{ marginTop: 0 }}><b>RMF:</b> {revName(sys.control_rev)}, {baselineName(sys.baseline)}</p>
+            {fws.length ? fws.map((r) => <p key={r.target} className="small" style={{ margin: "4px 0" }}><b>{r.t.label}:</b> <Chip v={r.standing.state} tone={r.standing.tone} /></p>)
+              : <p className="small mut" style={{ margin: "4px 0" }}>No other framework required.</p>}
+            <Link className="small" href={`${base}/frameworks`}>{fws.length ? "Details" : "Record required frameworks"}</Link>
+          </div>
           <div className="card">
             <h2>Reviews</h2>
             <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {

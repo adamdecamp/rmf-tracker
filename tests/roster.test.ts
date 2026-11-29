@@ -75,3 +75,12 @@ test("rows above the header are skipped", () => {
   assert.deepEqual(entries.map((e) => e.username), ["a.b"]);
   assert.match(errors[0], /Row 5:/);
 });
+
+test("the roster export cannot carry a spreadsheet formula, and round-trips", () => {
+  const out = rosterCsv([{ username: "evil.user", name: '=HYPERLINK("http://x","click")', email: null, edipi: null, upn: null, roles: "", unitRoles: "" }]);
+  const line = out.split("\r\n")[1];
+  assert.ok(line.startsWith('evil.user,"\'=HYPERLINK('), line);
+  const { entries } = parseRoster([[...HEAD], ["evil.user", "'=HYPERLINK(\"http://x\",\"click\")", "", "", "", "", ""]]);
+  assert.equal(entries[0].name, '=HYPERLINK("http://x","click")', "the import takes the apostrophe off again");
+  assert.equal(parseRoster([[...HEAD], ["pat.lee", "O'Brien", "", "", "", "", ""]]).entries[0].name, "O'Brien", "other apostrophes stay");
+});

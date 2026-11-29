@@ -1,7 +1,10 @@
 import "server-only";
-import { all } from "./db";
+import { all, get } from "./db";
 import { getSystem, overallImpact } from "./systems";
-import { checkInterconnection, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
+import { checkInterconnection, partnerRecordDiffers, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
+import { ppsEntries } from "./ppsm";
+import { registration } from "./registration";
+import { privacyRecord } from "./privacy";
 export * from "./interconnect-core";
 
 /** A tracker system's authorization decision in the register's terms. */
@@ -27,7 +30,17 @@ export const inboundLinks = (systemId: number) => all<{ id: number; system_id: n
 export function interconnectPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);
   const list = interconnections(systemId);
-  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today)]));
+  const registry = ppsEntries(systemId, false);
+  const ctx = { registry, classification: registration(systemId).classification, ptaNoPii: privacyRecord(systemId)?.collects_pii === "No" };
+  const check = new Map<number, IcCheck>(list.map((c) => [c.id, checkInterconnection(c, today, ctx)]));
+  // When the partner is in the tracker and records the same connection back to this system, the agreements should match.
+  for (const c of list) {
+    if (!c.partner_system_id || c.status === "Disconnected") continue;
+    const back = get<{ agreement_type: string; agreement_ref: string; signed_date: string | null; expiration_date: string | null; system: string }>(
+      "SELECT i.agreement_type, i.agreement_ref, i.signed_date, i.expiration_date, s.name AS system FROM interconnections i JOIN systems s ON s.id = i.system_id WHERE i.system_id = ? AND i.partner_system_id = ? AND i.status <> 'Disconnected' ORDER BY i.id LIMIT 1",
+      c.partner_system_id, systemId);
+    if (back) check.get(c.id)!.issues.push(...partnerRecordDiffers(c, back));
+  }
   const live = list.filter((c) => c.status !== "Disconnected");
   const count = (s: string) => live.filter((c) => check.get(c.id)!.state === s).length;
   return {

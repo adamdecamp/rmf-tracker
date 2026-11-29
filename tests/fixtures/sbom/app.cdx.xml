@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The XML form of app.cdx.json: both must read the same. -->
+<bom xmlns="http://cyclonedx.org/schema/bom/1.5" serialNumber="urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79" version="1">
+  <metadata>
+    <timestamp>2026-11-01T12:00:00Z</timestamp>
+    <tools>
+      <tool><vendor>Example</vendor><name>sbom-gen</name><version>2.1</version></tool>
+    </tools>
+    <component type="application"><name>mission-portal</name><version>4.2.0</version></component>
+  </metadata>
+  <components>
+    <component type="library" bom-ref="pkg:npm/express@4.18.2">
+      <supplier><name>OpenJS Foundation</name></supplier>
+      <name>express</name>
+      <version>4.18.2</version>
+      <licenses><license><id>MIT</id></license></licenses>
+      <purl>pkg:npm/express@4.18.2</purl>
+      <components>
+        <component type="library" bom-ref="pkg:npm/body-parser@1.20.1">
+          <name>body-parser</name>
+          <version>1.20.1</version>
+          <purl>pkg:npm/body-parser@1.20.1</purl>
+        </component>
+      </components>
+    </component>
+    <component type="library" bom-ref="pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1">
+      <supplier><name>Apache Software Foundation</name></supplier>
+      <group>org.apache.logging.log4j</group>
+      <name>log4j-core</name>
+      <version>2.14.1</version>
+      <hashes><hash alg="SHA-256">abc123</hash></hashes>
+      <purl>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1</purl>
+    </component>
+    <component type="library" bom-ref="cam-sdk">
+      <supplier><name>Hangzhou Hikvision Digital Technology</name></supplier>
+      <name>camera-sdk</name>
+      <version></version>
+    </component>
+  </components>
+  <vulnerabilities>
+    <vulnerability>
+      <id>CVE-2021-44228</id>
+      <source><name>NVD</name></source>
+      <ratings><rating><severity>critical</severity></rating></ratings>
+      <analysis><state>exploitable</state><detail>JNDI lookup reachable from the login form.</detail></analysis>
+      <affects><target><ref>pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1</ref></target></affects>
+    </vulnerability>
+    <vulnerability>
+      <id>CVE-2024-45590</id>
+      <source><name>GitHub Advisories</name></source>
+      <ratings><rating><severity>high</severity></rating></ratings>
+      <analysis><state>not_affected</state><detail>URL-encoded parsing is disabled.</detail></analysis>
+      <affects><target><ref>pkg:npm/body-parser@1.20.1</ref></target></affects>
+    </vulnerability>
+  </vulnerabilities>
+</bom>

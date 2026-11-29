@@ -2,7 +2,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction } from "@/app/actions";
 import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
-import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Users" };
 
@@ -34,7 +34,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           <div className="row">
             <label className="chk auto"><input type="checkbox" name="inactive_off" defaultChecked={!cfg.inactiveDays} /> Do not disable inactive accounts</label>
             <label className="f">Disable after (days without sign-in)<input name="inactive_days" type="number" min={1} max={365} defaultValue={cfg.inactiveDays ?? 35} /></label>
-            <label className="f">Review accounts every<select name="account_review_months" defaultValue={cfg.reviewMonths}>{REVIEW_MONTHS.map((m) => <option key={m} value={m}>{m === 1 ? "month" : m === 12 ? "year" : `${m} months`}</option>)}</select></label>
+            <label className="f">Review accounts every<KeyedSelect name="account_review_months" defaultValue={cfg.reviewMonths}>{REVIEW_MONTHS.map((m) => <option key={m} value={m}>{m === 1 ? "month" : m === 12 ? "year" : `${m} months`}</option>)}</KeyedSelect></label>
             <button className="auto sm" style={{ marginBottom: 10 }}>Save</button>
           </div>
           <p className="small mut">Activity is the latest sign-in, account creation or re-enabling, so a re-enabled account gets a fresh period. Accounts marked exempt (for example an emergency account) and the last active administrator are never disabled automatically. Every disable is audited and ends the account&apos;s sessions.</p>
@@ -44,7 +44,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           <form action={submitAccountReview} style={{ marginTop: 8 }}>
             <Back to={back} />
             <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
-            <table className="small">
+            <div className="tx"><table className="small">
               <thead><tr><th>User</th><th>System roles</th><th>Last activity (UTC)</th><th>Decision</th><th>Reason / note</th></tr></thead>
               <tbody>{toReview.map((a) => {
                 const last = lastActivity(a); const d = daysSince(last, at);
@@ -58,7 +58,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
                   </tr>
                 );
               })}</tbody>
-            </table>
+            </table></div>
             <label className="f">Review notes<textarea name="review_notes" rows={2} placeholder="Scope, sources checked (for example the personnel roster), follow-ups" /></label>
             <button className="pri sm">Record the review</button>
           </form>

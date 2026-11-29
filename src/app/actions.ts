@@ -22,7 +22,17 @@ import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
-import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
+import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
+import { odpFromRows } from "@/lib/ssp171-core";
+import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
+import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
+import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
+import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
+import { saveIaProduct, removeIaProduct, importIaProducts } from "@/lib/niap";
+import { KINDS as MAINT_KINDS, MODES as MAINT_MODES, DIAG_MEDIA as MAINT_DIAG, OFFSITE_MEDIA as MAINT_OFFSITE, maintFromRows, unloggedMaintenance, type MaintDraft } from "@/lib/maint-core";
+import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
+import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
+import { CDS_BASELINE, interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { parseGroupMap } from "@/lib/group-map-core";
@@ -43,6 +53,12 @@ import { integControlResults, rollupSeverity as integRollupSeverity } from "@/li
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
+import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
+import { saveReciprocity } from "@/lib/reciprocity";
+import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
+import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem, saveSub as saveContractSub, deleteSub as deleteContractSub } from "@/lib/contracts";
+import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev, fillOdpsFromOrg, saveOrgOdps, allOdps } from "@/lib/ssp171";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -302,11 +318,13 @@ export async function createSystem(fd: FormData) {
   await handle(fd, (u) => {
     const name = s(fd, "name");
     if (!name) throw new Error("System name is required.");
+    const myRole = s(fd, "my_role") || "SO";
+    if (!SYSTEM_ROLES.some((r) => r.id === myRole)) throw new Error("Choose your role on the system.");
     const id = tx(() => {
       const rev = s(fd, "control_rev") === "rev4" ? "rev4" : "rev5";
       const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), s(fd, "system_type") || "Major Application", fd.get("is_ccp") ? 1 : 0, rev);
       const id = Number(r.lastInsertRowid);
-      const role = (s(fd, "my_role") || "SO") as RoleId;
+      const role = myRole as RoleId;
       run("INSERT INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, u.id, role);
       return id;
     });
@@ -369,6 +387,8 @@ export async function removeRole(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "remove roles");
     run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ?", id, n(fd, "user_id"), s(fd, "role"));
     audit(u, "Removed role", { system: id, details: { user_id: n(fd, "user_id"), role: s(fd, "role") } });
+    // An appointment ends with the role, unless the person still holds it through an organization unit.
+    if (!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role = ?", id, n(fd, "user_id"), s(fd, "role"))) removeAppointment(u, id, n(fd, "user_id"), s(fd, "role"));
   });
 }
 
@@ -391,6 +411,9 @@ export async function deleteComponent(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id);
     run("DELETE FROM components WHERE id = ? AND system_id = ?", n(fd, "id"), id);
+    run("UPDATE crypto_items SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
+    run("UPDATE media_sanitization SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
+    run("UPDATE maintenance_records SET component_id = NULL WHERE component_id = ?", n(fd, "id"));
     integRecomputeSystem(id);
     audit(u, "Deleted component", { system: id, id: n(fd, "id") });
     return "Component deleted.";
@@ -818,12 +841,18 @@ export async function deleteArtifact(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete artifacts");
     const a = get<{ stored_name: string; filename: string; sha256: string }>("SELECT * FROM artifacts WHERE id = ? AND system_id = ?", n(fd, "artifact_id"), id);
     if (!a) throw new Error("Artifact not found.");
+    const held = fwDeletionBlocked(id, n(fd, "artifact_id"));
+    if (held) throw new Error(held);
     // Keep the version chain whole: a deleted current version restores the one it replaced; a deleted older one is skipped over.
     const v = get<{ supersedes_id: number | null; superseded_at: string | null }>("SELECT supersedes_id, superseded_at FROM artifacts WHERE id = ?", n(fd, "artifact_id"))!;
     tx(() => {
       run("UPDATE artifacts SET supersedes_id = ? WHERE supersedes_id = ? AND system_id = ?", v.supersedes_id, n(fd, "artifact_id"), id);
       if (!v.superseded_at && v.supersedes_id) run("UPDATE artifacts SET superseded_at = NULL, superseded_by = NULL WHERE id = ?", v.supersedes_id);
       run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
+      run("UPDATE media_sanitization SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE maintenance_records SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE role_appointments SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE directive_systems SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
     });
     fs.rmSync(path.join(UPLOAD_DIR, path.basename(a.stored_name)), { force: true });
     audit(u, "Deleted artifact", { system: id, entity: "artifact", details: { file: a.filename, sha256: a.sha256 } });
@@ -843,9 +872,12 @@ export async function recordDecision(fd: FormData) {
     assertReviewSeparation(u, w.id);
     if (decision !== "DATO" && !opt(fd, "termination_date")) throw new Error("Set an authorization termination date.");
     if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
+    let listed = 0;
     tx(() => {
-      run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
-        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id);
+      const aid = Number(run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
+        id, decision, s(fd, "risk_level"), s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), s(fd, "conditions"), s(fd, "rationale"), u.id, w.id).lastInsertRowid);
+      // Each line of the terms and conditions becomes a condition to track to closure (SP 800-37 Task R-4).
+      if (decision !== "DATO" && s(fd, "conditions")) listed = conditionsFromDecision(u, id, aid, s(fd, "conditions"));
       run("UPDATE systems SET ato_status = ?, ato_date = ?, ato_expiration = ?, current_step = CASE WHEN ? = 'DATO' THEN current_step ELSE 'monitor' END WHERE id = ?",
         decision === "DATO" ? "Denied" : decision, s(fd, "decision_date") || new Date().toISOString().slice(0, 10), decision === "DATO" ? null : opt(fd, "termination_date"), decision, id);
       run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
@@ -853,7 +885,7 @@ export async function recordDecision(fd: FormData) {
       for (const t of ["R-1", "R-2", "R-3", "R-4"]) setTask(id, t, "Complete", u.id);
     });
     audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level") } });
-    return `Decision recorded: ${decision}.`;
+    return `Decision recorded: ${decision}.${listed ? ` ${listed} condition(s) listed to track; set their due dates and owners under Conditions of authorization.` : ""}`;
   });
 }
 
@@ -1357,7 +1389,7 @@ export async function importPpsCsv(fd: FormData) {
     });
     startTask(id, "I-1", u.id);
     audit(u, "Imported PPSM registry", { system: id, entity: "ppsm", details: { file: f.name, added, skipped, removed, errors: errors.slice(0, 20) } });
-    return `${added} PPSM entr${added === 1 ? "y" : "ies"} imported${skipped ? `, ${skipped} already registered` : ""}${removed ? `, ${removed} earlier entries replaced` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+    return `${added} PPSM entr${added === 1 ? "y" : "ies"} imported${skipped ? `, ${skipped} already registered` : ""}${removed ? `, ${removed} earlier entries replaced` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
   });
 }
 
@@ -1470,7 +1502,7 @@ export async function importInventoryCsv(fd: FormData) {
     startTask(id, "P-10", u.id);
     integRecomputeSystem(id);
     audit(u, "Imported inventory", { system: id, entity: "component", details: { file: f.name, added, skipped, errors: errors.slice(0, 20) } });
-    return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : ""}.`;
+    return `${added} component(s) imported${skipped ? `, ${skipped} already in the inventory` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
   });
 }
 
@@ -1671,7 +1703,7 @@ export async function privacyToAssessment(fd: FormData) {
 
 /* ---------- Interconnections and agreements (SP 800-47, CA-3) ---------- */
 
-const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id", "partner_poc", "partner_ato", "partner_ato_expiration", "partner_impact", "direction", "method", "data_types", "classification", "ports", "pii_shared", "cds", "security_controls", "agreement_type", "agreement_ref", "artifact_id", "signed_date", "expiration_date", "last_review", "local_signatory", "partner_signatory", "status", "notes"] as const;
+const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id", "partner_poc", "partner_ato", "partner_ato_expiration", "partner_impact", "direction", "method", "data_types", "classification", "ports", "pii_shared", "cds", "cds_product", "cds_baseline", "security_controls", "agreement_type", "agreement_ref", "artifact_id", "signed_date", "expiration_date", "last_review", "local_signatory", "partner_signatory", "status", "notes"] as const;
 
 function icFromForm(fd: FormData, id: number, u: User): IcDraft {
   const t = (k: string, max = 300) => s(fd, k).slice(0, max);
@@ -1696,7 +1728,8 @@ function icFromForm(fd: FormData, id: number, u: User): IcDraft {
     name, partner_system: t("partner_system"), partner_org: t("partner_org"), partner_system_id: partnerId, partner_poc: t("partner_poc", 500),
     partner_ato: one("partner_ato", IC_PARTNER_ATO, "Unknown"), partner_ato_expiration: date("partner_ato_expiration", "Partner ATO expiration"), partner_impact: one("partner_impact", IC_IMPACTS, ""),
     direction: one("direction", IC_DIRECTIONS, "Bidirectional"), method: one("method", IC_METHODS, "Other"), data_types: t("data_types", 1000), classification: one("classification", IC_CLASSIFICATIONS, "Unclassified"),
-    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, security_controls: t("security_controls", 4000),
+    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, cds_product: t("cds_product", 200), cds_baseline: (CDS_BASELINE as readonly string[]).includes(s(fd, "cds_baseline")) ? s(fd, "cds_baseline") : "",
+    security_controls: t("security_controls", 4000),
     agreement_type: one("agreement_type", IC_AGREEMENTS, "None"), agreement_ref: t("agreement_ref", 200), artifact_id: artifactId,
     signed_date: signed, expiration_date: exp, last_review: rev, local_signatory: t("local_signatory"), partner_signatory: t("partner_signatory"),
     status: one("status", IC_STATUSES, "Active"), notes: t("notes", 4000),
@@ -1796,6 +1829,340 @@ export async function interconnectToAssessment(fd: FormData) {
     });
     audit(u, "Recorded interconnection results as assessment", { system: id, entity: "assessment", id: aid });
     return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Interconnection results recorded. Review, then mark the assessment Complete to update control status.")}`;
+  });
+}
+
+/* ---------- Media sanitization ---------- */
+
+const SAN_FIELDS = ["component_id", "media_type", "description", "serial", "classification", "method", "technique", "tool", "performed_on", "performed_by", "verified_on", "verified_by", "verification", "destination", "artifact_id", "notes"] as const;
+
+function sanitizationFromForm(fd: FormData, id: number): SanitizationDraft {
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const method = one("method", SAN_METHODS, "");
+  if (!method) throw new Error("Choose the sanitization method: Clear, Purge or Destroy.");
+  const performed = date("performed_on", "Date");
+  if (!performed) throw new Error("Enter the date the media was sanitized.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (performed > today) throw new Error("The date is in the future.");
+  const verified = date("verified_on", "Verified on");
+  if (verified && (verified < performed || verified > today)) throw new Error("The verification date must be on or after the sanitization date, and not in the future.");
+  let comp: number | null = n(fd, "component_id") || null;
+  if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) comp = null;
+  let art: number | null = n(fd, "artifact_id") || null;
+  if (art && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", art, id)) art = null;
+  return {
+    component_id: comp, media_type: one("media_type", SAN_MEDIA, "Other"), description: t("description"), serial: t("serial", 200), classification: one("classification", SAN_CLASSIFICATIONS, ""),
+    method, technique: one("technique", SAN_TECHNIQUES, ""), tool: t("tool"), performed_on: performed, performed_by: t("performed_by", 200),
+    verified_on: verified, verified_by: t("verified_by", 200), verification: one("verification", SAN_VERIFICATIONS, ""), destination: one("destination", SAN_DESTINATIONS, ""), artifact_id: art, notes: t("notes", 4000),
+  };
+}
+
+export async function saveSanitization(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record media sanitization");
+    const rid = n(fd, "record_id");
+    if (rid && !get("SELECT 1 AS x FROM media_sanitization WHERE id = ? AND system_id = ?", rid, id)) throw new Error("Record not found.");
+    const r = sanitizationFromForm(fd, id);
+    const back = `/systems/${id}/inventory/sanitization`;
+    if (rid) {
+      run(`UPDATE media_sanitization SET ${SAN_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...SAN_FIELDS.map((k) => r[k]), rid);
+      audit(u, "Updated media sanitization record", { system: id, entity: "sanitization", id: rid, details: { serial: r.serial, method: r.method } });
+      return withParam(back, "ok", "Record saved.");
+    }
+    const nid = Number(run(`INSERT INTO media_sanitization(system_id, ${SAN_FIELDS.join(", ")}, created_by) VALUES (?, ${SAN_FIELDS.map(() => "?").join(",")}, ?)`, id, ...SAN_FIELDS.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Recorded media sanitization", { system: id, entity: "sanitization", id: nid, details: { media: r.media_type, serial: r.serial, method: r.method, performed_on: r.performed_on } });
+    return "Sanitization recorded.";
+  });
+}
+
+/** Import sanitization records from a spreadsheet (a destruction vendor's list, or the log's own CSV). Rows already logged (same serial and date) are skipped. */
+export async function importSanitizationCsv(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "record media sanitization");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
+    const { items, errors, notes } = sanitizationFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/date/i, /method/i)).rows, comps, isoDate);
+    if (!items.length) throw new Error(errors[0] ?? "No records found.");
+    let added = 0, skipped = 0;
+    tx(() => {
+      const logged = all<{ serial: string; performed_on: string; media_type: string; method: string; description: string; tool: string }>("SELECT serial, performed_on, media_type, method, description, tool FROM media_sanitization WHERE system_id = ?", id);
+      const { fresh, skipped: s } = unloggedSanitization(logged, items);
+      skipped = s;
+      for (const r of fresh) {
+        run(`INSERT INTO media_sanitization(system_id, ${SAN_FIELDS.join(", ")}, created_by) VALUES (?, ${SAN_FIELDS.map(() => "?").join(",")}, ?)`, id, ...SAN_FIELDS.map((k) => r[k]), u.id);
+        added++;
+      }
+    });
+    audit(u, "Imported media sanitization records", { system: id, entity: "sanitization", details: { file: f.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20) } });
+    return `${added ? `${added} record(s) imported${skipped ? `, ${skipped} already logged` : ""}` : `Nothing new: ${skipped} record(s) already logged`}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.`;
+  });
+}
+
+export async function deleteSanitization(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete sanitization records");
+    const rid = n(fd, "record_id");
+    const row = get<{ serial: string; method: string }>("SELECT serial, method FROM media_sanitization WHERE id = ? AND system_id = ?", rid, id);
+    if (!row) throw new Error("Record not found.");
+    run("UPDATE maintenance_records SET sanitization_id = NULL WHERE sanitization_id = ?", rid);
+    run("DELETE FROM media_sanitization WHERE id = ?", rid);
+    audit(u, "Deleted media sanitization record", { system: id, entity: "sanitization", id: rid, details: row });
+    return "Record deleted.";
+  });
+}
+
+/* ---------- Maintenance log ---------- */
+
+const MAINT_FIELDS = ["component_id", "performed_on", "kind", "mode", "description", "performed_by", "organization", "authorized", "escort", "approved_by", "tools", "diag_media",
+  "mfa", "session_ended", "removed", "offsite_media", "sanitization_id", "checked_by", "checked_on", "artifact_id", "notes"] as const;
+
+function maintenanceFromForm(fd: FormData, id: number): MaintDraft {
+  const t = (k: string, max = 200) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const performed = date("performed_on", "Date");
+  if (!performed) throw new Error("Enter the date of the maintenance.");
+  const today = new Date().toISOString().slice(0, 10);
+  if (performed > today) throw new Error("The date is in the future.");
+  const description = t("description", 2000);
+  if (!description) throw new Error("Describe what was done.");
+  const checked = date("checked_on", "Checked on");
+  if (checked && (checked < performed || checked > today)) throw new Error("The check must be on or after the maintenance date, and not in the future.");
+  const owned = (k: string, table: string) => { const v = n(fd, k) || null; return v && get(`SELECT 1 AS x FROM ${table} WHERE id = ? AND system_id = ?`, v, id) ? v : null; };
+  const mode = one("mode", MAINT_MODES, "On site") as string;
+  const remote = mode === "Nonlocal (remote)", offsite = mode === "Off site";
+  return {
+    component_id: owned("component_id", "components"), performed_on: performed, kind: one("kind", MAINT_KINDS, "Other"), mode, description,
+    performed_by: t("performed_by"), organization: t("organization"), authorized: fd.get("authorized") ? 1 : 0, escort: t("escort"), approved_by: t("approved_by"),
+    tools: t("tools", 500), diag_media: one("diag_media", MAINT_DIAG, ""),
+    // Remote-session answers mean nothing for on-site work, and media handling only for equipment that left.
+    mfa: remote && fd.get("mfa") ? 1 : 0, session_ended: remote && fd.get("session_ended") ? 1 : 0, removed: t("removed", 1000),
+    offsite_media: offsite ? one("offsite_media", MAINT_OFFSITE, "") : "", sanitization_id: offsite ? owned("sanitization_id", "media_sanitization") : null,
+    checked_by: t("checked_by"), checked_on: checked, artifact_id: owned("artifact_id", "artifacts"), notes: t("notes", 4000),
+  };
+}
+
+export async function saveMaintenance(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record maintenance");
+    const rid = n(fd, "record_id");
+    if (rid && !get("SELECT 1 AS x FROM maintenance_records WHERE id = ? AND system_id = ?", rid, id)) throw new Error("Record not found.");
+    const r = maintenanceFromForm(fd, id);
+    const back = `/systems/${id}/inventory/maintenance`;
+    if (rid) {
+      run(`UPDATE maintenance_records SET ${MAINT_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...MAINT_FIELDS.map((k) => r[k]), rid);
+      audit(u, "Updated maintenance record", { system: id, entity: "maintenance", id: rid, details: { performed_on: r.performed_on, kind: r.kind, mode: r.mode } });
+      return withParam(back, "ok", "Record saved.");
+    }
+    const nid = Number(run(`INSERT INTO maintenance_records(system_id, ${MAINT_FIELDS.join(", ")}, created_by) VALUES (?, ${MAINT_FIELDS.map(() => "?").join(",")}, ?)`, id, ...MAINT_FIELDS.map((k) => r[k]), u.id).lastInsertRowid);
+    audit(u, "Recorded maintenance", { system: id, entity: "maintenance", id: nid, details: { performed_on: r.performed_on, kind: r.kind, mode: r.mode, performed_by: r.performed_by } });
+    return "Maintenance recorded.";
+  });
+}
+
+/** Import maintenance records from a spreadsheet (a ticketing or vendor export, or the log's own CSV). Rows already logged are skipped. */
+export async function importMaintenance(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "record maintenance");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
+    const { items, errors, notes } = maintFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/date|opened|performed/i, /description|summary/i)).rows, comps, isoDate);
+    if (!items.length) throw new Error(errors[0] ?? "No records found.");
+    let added = 0, skipped = 0;
+    tx(() => {
+      const logged = all<{ performed_on: string; description: string; performed_by: string }>("SELECT performed_on, description, performed_by FROM maintenance_records WHERE system_id = ?", id);
+      const { fresh, skipped: s2 } = unloggedMaintenance(logged, items);
+      skipped = s2;
+      for (const r of fresh) {
+        run(`INSERT INTO maintenance_records(system_id, ${MAINT_FIELDS.join(", ")}, created_by) VALUES (?, ${MAINT_FIELDS.map(() => "?").join(",")}, ?)`, id, ...MAINT_FIELDS.map((k) => r[k]), u.id);
+        added++;
+      }
+    });
+    audit(u, "Imported maintenance records", { system: id, entity: "maintenance", details: { file: f.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20) } });
+    return `${added ? `${added} record(s) imported${skipped ? `, ${skipped} already logged` : ""}` : `Nothing new: ${skipped} record(s) already logged`}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.${added ? " Record each one's approval, escort and the check afterward." : ""}`;
+  });
+}
+
+/** The authorized maintenance personnel list (MA-5a): op "save" adds or updates an entry, op "delete" removes one. */
+export async function maintPersonAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op"), pid = n(fd, "person_id");
+    if (pid && !get("SELECT 1 AS x FROM maintenance_personnel WHERE id = ? AND system_id = ?", pid, id)) throw new Error("Entry not found.");
+    const back = `/systems/${id}/inventory/maintenance#personnel`;
+    if (op === "delete") {
+      assertRole(u, id, ["SO", "ISSM", "ISSO"], "remove authorized maintenance personnel");
+      const row = get<{ name: string; organization: string }>("SELECT name, organization FROM maintenance_personnel WHERE id = ?", pid);
+      run("DELETE FROM maintenance_personnel WHERE id = ?", pid);
+      audit(u, "Removed authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: pid, details: row });
+      return withParam(back, "ok", "Removed from the list.");
+    }
+    editor(u, id, "keep the authorized maintenance personnel list");
+    const name = s(fd, "name").slice(0, 200), organization = s(fd, "organization").slice(0, 200);
+    if (!name && !organization) throw new Error("Enter a name, or an organization to list as a whole.");
+    let until: string | null = null;
+    try { until = isoDate(s(fd, "authorized_until")); } catch { throw new Error("Authorized until: enter a date."); }
+    const v = [name, organization, s(fd, "access").slice(0, 300), fd.get("unescorted") ? 1 : 0, until, s(fd, "notes").slice(0, 2000)] as const;
+    if (pid) {
+      run("UPDATE maintenance_personnel SET name = ?, organization = ?, access = ?, unescorted = ?, authorized_until = ?, notes = ?, updated_at = datetime('now') WHERE id = ?", ...v, pid);
+      audit(u, "Updated authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: pid, details: { name, organization, unescorted: !!v[3], until } });
+      return withParam(back, "ok", "Entry saved.");
+    }
+    const nid = Number(run("INSERT INTO maintenance_personnel(system_id, name, organization, access, unescorted, authorized_until, notes, created_by) VALUES (?,?,?,?,?,?,?,?)", id, ...v, u.id).lastInsertRowid);
+    audit(u, "Added authorized maintenance personnel", { system: id, entity: "maintenance_personnel", id: nid, details: { name, organization, unescorted: !!v[3], until } });
+    return withParam(back, "ok", "Added to the list.");
+  });
+}
+
+export async function deleteMaintenance(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete maintenance records");
+    const rid = n(fd, "record_id");
+    const row = get<{ performed_on: string; kind: string; mode: string }>("SELECT performed_on, kind, mode FROM maintenance_records WHERE id = ? AND system_id = ?", rid, id);
+    if (!row) throw new Error("Record not found.");
+    run("DELETE FROM maintenance_records WHERE id = ?", rid);
+    audit(u, "Deleted maintenance record", { system: id, entity: "maintenance", id: rid, details: row });
+    return "Record deleted.";
+  });
+}
+
+/* ---------- Role appointments ---------- */
+
+export async function appointmentAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM"], "record role appointments");
+    const userId = n(fd, "user_id"), role = s(fd, "role");
+    if (s(fd, "op") === "remove") { removeAppointment(u, id, userId, role); return "Appointment removed."; }
+    saveAppointment(u, id, { user_id: userId, role, signed_on: s(fd, "signed_on"), appointed_by: s(fd, "appointed_by"), reference: s(fd, "reference"), artifact_id: n(fd, "artifact_id") || null, expires_on: s(fd, "expires_on") });
+    return "Appointment recorded.";
+  });
+}
+
+/** Which roles need a written appointment (administrators). */
+export async function appointmentRolesAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const keep = setAppointmentRoles(a, fd.getAll("role").map(String));
+    return keep.length ? `Written appointments are expected for ${keep.join(", ")}.` : "No role needs a written appointment.";
+  });
+}
+
+/* ---------- Cryptographic inventory ---------- */
+
+const CRYPTO_FIELDS = ["component_id", "name", "use", "protects_cui", "algorithms", "module", "vendor", "validation", "cmvp_cert", "cert_status", "sunset_date", "quantum", "pq_plan", "pq_target", "status", "notes"] as const;
+const CRYPTO_SOURCE = "Cryptographic inventory";
+
+function cryptoFromForm(fd: FormData, id: number): CryptoDraft {
+  const t = (k: string, max = 300) => s(fd, k).slice(0, max);
+  const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const name = t("name");
+  if (!name) throw new Error("Say where the cryptography is used, for example Portal TLS.");
+  let comp: number | null = n(fd, "component_id") || null;
+  if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) comp = null;
+  const validation = one("validation", CRYPTO_VALIDATIONS, "Unknown");
+  const fips = validation === "FIPS 140-3" || validation === "FIPS 140-2";
+  return {
+    component_id: comp, name, use: one("use", CRYPTO_USES, "Other"), protects_cui: fd.get("protects_cui") ? 1 : 0, algorithms: t("algorithms", 1000), module: t("module"), vendor: t("vendor", 200),
+    validation, cmvp_cert: fips ? t("cmvp_cert", 100) : "", cert_status: fips ? one("cert_status", CRYPTO_CERT_STATUSES, "") : "", sunset_date: fips ? date("sunset_date", "Validation sunset") : null,
+    quantum: (CRYPTO_QUANTUM as readonly string[]).includes(s(fd, "quantum")) ? s(fd, "quantum") : "", pq_plan: t("pq_plan", 2000), pq_target: date("pq_target", "Planned migration"),
+    status: one("status", CRYPTO_STATUSES, "In use"), notes: t("notes", 4000),
+  };
+}
+
+export async function saveCryptoItem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit the cryptographic inventory");
+    const cid = n(fd, "crypto_id");
+    if (cid && !get("SELECT 1 AS x FROM crypto_items WHERE id = ? AND system_id = ?", cid, id)) throw new Error("Cryptographic use not found.");
+    const c = cryptoFromForm(fd, id);
+    if (cid) {
+      run(`UPDATE crypto_items SET ${CRYPTO_FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`, ...CRYPTO_FIELDS.map((k) => c[k]), u.id, cid);
+      audit(u, "Updated cryptographic use", { system: id, entity: "crypto", id: cid, details: { name: c.name, validation: c.validation, status: c.status } });
+      return withParam(`/systems/${id}/crypto`, "ok", `${c.name} saved.`);
+    }
+    const nid = Number(run(`INSERT INTO crypto_items(system_id, ${CRYPTO_FIELDS.join(", ")}, updated_by, updated_at) VALUES (?, ${CRYPTO_FIELDS.map(() => "?").join(",")}, ?, datetime('now'))`, id, ...CRYPTO_FIELDS.map((k) => c[k]), u.id).lastInsertRowid);
+    audit(u, "Added cryptographic use", { system: id, entity: "crypto", id: nid, details: { name: c.name, validation: c.validation } });
+    return `${c.name} added.`;
+  });
+}
+
+/** Import cryptographic uses from a spreadsheet (the inventory's own CSV, or the same columns). Names already listed are skipped. */
+export async function importCryptoCsv(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "import a cryptographic inventory");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const { added, skipped, errors, notes } = importCrypto(u, id, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
+    return `${added} cryptographic use(s) imported${skipped ? `, ${skipped} already listed` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}${notes.length ? `. ${notes.slice(0, 2).join(" ").replace(/\.$/, "")}${notes.length > 2 ? ` and ${notes.length - 2} more note(s)` : ""}` : ""}.`;
+  });
+}
+
+export async function deleteCryptoItem(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete cryptographic uses");
+    const cid = n(fd, "crypto_id");
+    const row = get<{ name: string }>("SELECT name FROM crypto_items WHERE id = ? AND system_id = ?", cid, id);
+    if (!row) throw new Error("Cryptographic use not found.");
+    run("DELETE FROM crypto_items WHERE id = ?", cid);
+    audit(u, "Deleted cryptographic use", { system: id, entity: "crypto", id: cid, details: { name: row.name } });
+    return `${row.name} deleted. Mark a use Retired instead to keep its record.`;
+  });
+}
+
+/** POA&M items (SC-13) for uses in service that call for one (see cryptoWeakness), one open item per use. */
+export async function cryptoPoams(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+    const { list, check, today } = cryptoPicture(id);
+    const bad = list.map((c) => ({ c, w: cryptoWeakness(c, today) })).filter((x) => x.w);
+    if (!bad.length) throw new Error("No cryptographic use in service needs a POA&M item.");
+    const rev = revFor(id);
+    let made = 0, updated = 0;
+    tx(() => {
+      for (const { c, w } of bad) {
+        const k = check.get(c.id)!;
+        const weak = `Cryptography ${c.name}: ${w!.weakness}`.slice(0, 300);
+        const desc = [`Source: ${CRYPTO_SOURCE}`, `Use: ${c.use}${c.module ? `; module ${c.module}` : ""}${c.cmvp_cert ? ` (CMVP ${c.cmvp_cert})` : ""}`, `Validation: ${c.validation || "Unknown"}`, `Algorithms: ${c.algorithms || "not recorded"}`, ...k.issues, ...k.warnings].join("\n");
+        const severity = w!.severity, plan = w!.plan;
+        const days = severity === "High" ? 30 : severity === "Moderate" ? 90 : 180;
+        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, CRYPTO_SOURCE, `Cryptography ${c.name}:%`);
+        if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
+        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
+          id, withRev(rev, "sc-13"), weak, desc, CRYPTO_SOURCE, severity, icAddDays(today, days), plan);
+        made++;
+      }
+    });
+    audit(u, "Created POA&M items for cryptographic uses", { system: id, details: { created: made, updated } });
+    return `${made} POA&M item(s) created, ${updated} refreshed (SC-13).`;
+  });
+}
+
+export async function cryptoToAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record cryptographic inventory results as an assessment");
+    const cid = withRev(revFor(id), "sc-13");
+    if (!systemControls(id).some((r) => r.included && r.control_id === cid)) throw new Error("SC-13 is not selected for this system.");
+    const r = cryptoPicture(id).result;
+    if (!r) throw new Error("No cryptographic use is in service.");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Cryptographic inventory review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        "Cryptographic uses in service recorded in the system's cryptographic inventory.",
+        "Automated review of the cryptographic inventory. SC-13 is Satisfied when every use in service relies on FIPS-validated (FIPS 140-2 or 140-3) or NSA-approved cryptography and no module's CMVP certificate is revoked.",
+        JSON.stringify([cid])).lastInsertRowid);
+      run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+        a, cid, "", r.result, "Examine", r.evidence, r.finding, r.severity, u.id);
+      return a;
+    });
+    audit(u, "Recorded cryptographic inventory results as assessment", { system: id, entity: "assessment", id: aid });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Cryptographic inventory results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
 
@@ -2551,7 +2918,9 @@ export async function uploadSbom(fd: FormData) {
     if (!(f instanceof File) || !f.size) throw new Error("Choose an SBOM file.");
     if (f.size > SBOM_MAX) throw new Error("The SBOM is larger than 50 MB.");
     const r = importSbom(u, id, f.name, Buffer.from(await f.arrayBuffer()), n(fd, "component_id") || null);
-    return `${r.sbom.format} ${r.sbom.specVersion.replace(/^SPDX-/, "")} SBOM imported: ${r.sbom.packages.length} package(s)${r.sbom.vulns.length ? `, ${r.sbom.vulns.length} vulnerability record(s)` : ""}${r.replaced ? "; it replaced the earlier version of the same document" : ""}. ${r.quality.meetsMinimum ? "It meets the NTIA minimum elements." : `NTIA minimum elements: ${r.quality.issues.join(" ")}`}`;
+    const dirs = directivesNowMatching(u, id);
+    const dirNote = dirs.length ? ` Open directive(s) whose package search now finds this system: ${dirs.map((d) => `${d.number}${d.affected ? " (in the affected range)" : " (version to check)"}`).join(", ")}. Add it on the directive's page.` : "";
+    return `${r.sbom.format} ${r.sbom.specVersion.replace(/^SPDX-/, "")} SBOM imported: ${r.sbom.packages.length} package(s)${r.sbom.vulns.length ? `, ${r.sbom.vulns.length} vulnerability record(s)` : ""}${r.replaced ? "; it replaced the earlier version of the same document" : ""}. ${r.quality.meetsMinimum ? "It meets the NTIA minimum elements." : `NTIA minimum elements: ${r.quality.issues.join(" ")}`}` + dirNote;
   });
 }
 
@@ -2739,6 +3108,7 @@ export async function saveRegistrationAction(fd: FormData) {
       mission_criticality: s(fd, "mission_criticality"), hva: !!fd.get("hva"), hva_id: s(fd, "hva_id"),
       cloud_model: s(fd, "cloud_model"), cloud_level: s(fd, "cloud_level"), cloud_provider: s(fd, "cloud_provider"),
       cssp_provider: s(fd, "cssp_provider"), cssp_signed: date("cssp_signed", "CSSP agreement signed"), cssp_expires: date("cssp_expires", "CSSP agreement expires"),
+      connection_approval: s(fd, "connection_approval"), connection_ref: s(fd, "connection_ref"), connection_expires: date("connection_expires", "Connection approval expires"), operated_by: s(fd, "operated_by"),
       dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
     });
     return k ? "Registration profile saved." : "No changes.";
@@ -3258,5 +3628,380 @@ export async function integSettingsAction(fd: FormData) {
     setSetting("integ_raw_days", String(d));
     audit(a, "Changed integration retention", { details: { raw_days: d } });
     return "Retention saved.";
+  });
+}
+
+/* ---------- NIST SP 800-171 and CMMC assessments ---------- */
+
+const FW_EDIT: RoleId[] = [...EDITOR_ROLES, "SCA"];
+const FW_MANAGE: RoleId[] = ["ISSM", "SO"];
+
+/** The assessment named in the form, after checking the user may act on its system. */
+function fwFor(u: User, fd: FormData, roles: RoleId[], what: string): FwAssessment {
+  const a = fwAssessment(n(fd, "aid"));
+  if (!a || !canView(u, a.system_id)) throw new Error("Assessment not found.");
+  assertRole(u, a.system_id, roles, what);
+  return a;
+}
+const fwMeta = (fd: FormData) => ({ name: s(fd, "name"), scope: s(fd, "scope"), cage_codes: s(fd, "cage_codes"), assessor: s(fd, "assessor"), assessment_uid: s(fd, "assessment_uid"), ssp_ref: s(fd, "ssp_ref") });
+const fwPath = (a: { id: number; system_id: number }) => `/systems/${a.system_id}/frameworks/${a.id}`;
+
+export async function fwCreateAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, FW_EDIT, "start an assessment");
+    const id = createFwAssessment(u, sid, s(fd, "target"), fwMeta(fd), n(fd, "from") || null);
+    return `/systems/${sid}/frameworks/${id}?ok=${encodeURIComponent("Assessment started.")}`;
+  });
+}
+
+export async function fwMetaAction(fd: FormData) {
+  await handle(fd, (u) => { updateFwMeta(u, fwFor(u, fd, FW_EDIT, "edit the assessment"), fwMeta(fd)); return "Details saved."; });
+}
+
+/** Requirement-level results from the assessment's list (quick entry). */
+export async function fwQuickAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "record results");
+    const ids = fd.getAll("q").map(String);
+    const r = saveFwQuick(u, a, ids.map((req) => ({ req, result: s(fd, `r:${req}`), partial: fd.get(`p:${req}`) === "on" })));
+    // "Save and confirm": what changed is saved (which confirms it); the carried-forward results left as they were are confirmed.
+    const confirmed = s(fd, "op") === "confirm" ? confirmFwCarried(u, a, fd.getAll("cf").map(String)) : 0;
+    return `${r.changed} result(s) saved${confirmed ? `, ${confirmed} carried-forward result(s) confirmed` : ""}.${r.skipped.length ? ` Not changed: ${r.skipped.slice(0, 5).join("; ")}${r.skipped.length > 5 ? `; and ${r.skipped.length - 5} more` : ""}.` : ""}`;
+  });
+}
+
+/** One requirement, with its objectives, notes and evidence. "Save and next" moves on to the next requirement. */
+export async function fwResultAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "record results");
+    const req = s(fd, "req");
+    const objectives: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("o:") && String(v)) objectives[k.slice(2)] = String(v);
+    // A requirement result left as it was loaded gives way to the objectives; one the user changed must agree with them.
+    const chosen = s(fd, "result"), untouched = chosen === s(fd, "prev_result");
+    const r = saveFwResult(u, a, req, { result: Object.keys(objectives).length && untouched ? "" : chosen, partial: fd.get("partial") === "on", objectives, note: s(fd, "note"), artifact_ids: fd.getAll("art").map(Number) });
+    const msg = `${req}: ${r ?? "not assessed"}.`;
+    const next = s(fd, "next");
+    return next && fd.get("go") === "next" ? `${fwPath(a)}/${encodeURIComponent(next)}?ok=${encodeURIComponent(`Saved. ${msg}`)}` : `Saved. ${msg}`;
+  });
+}
+
+/** Results from a spreadsheet: check only unless the box is cleared. */
+export async function fwImportAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "import results");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a .csv, .tsv or .xlsx file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
+    const apply = fd.get("check") !== "on";
+    const r = importFwResults(u, a, f.name, Buffer.from(await f.arrayBuffer()), apply);
+    const list = (xs: string[]) => xs.slice(0, 4).join("; ") + (xs.length > 4 ? `; and ${xs.length - 4} more` : "");
+    const what = `${r.results} result(s) and ${r.notes} note(s)`;
+    return `${apply ? `Imported ${r.read} row(s): ${what} changed.` : `Check only: ${r.read} row(s) read; ${what} would change${r.changes.length ? ` (${list(r.changes.filter((c) => c.resultChange).map((c) => `${c.req} to ${c.result}`))})` : ""}. Clear "Check only" to import.`}`
+      + (r.problems.length ? ` Problems: ${list(r.problems)}.` : "") + (r.skipped.length ? ` Left alone: ${list(r.skipped)}.` : "");
+  });
+}
+
+export async function fwCompleteAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const label = completeFwAssessment(u, fwFor(u, fd, FW_EDIT, "complete the assessment"), s(fd, "assessed_on"), opt(fd, "status_date"));
+    return `Assessment completed: ${label}.`;
+  });
+}
+
+export async function fwStatusDateAction(fd: FormData) {
+  await handle(fd, (u) => { setFwStatusDate(u, fwFor(u, fd, FW_EDIT, "record the status date"), s(fd, "status_date")); return "CMMC Status Date recorded."; });
+}
+
+export async function fwCloseoutAction(fd: FormData) {
+  await handle(fd, (u) => { closeoutFwAssessment(u, fwFor(u, fd, FW_EDIT, "record the POA&M closeout"), s(fd, "closeout_on")); return "POA&M closeout recorded: the status is now Final."; });
+}
+
+export async function fwAffirmAction(fd: FormData) {
+  await handle(fd, (u) => {
+    recordFwAffirmation(u, fwFor(u, fd, FW_MANAGE, "record an affirmation"), { affirmed_on: s(fd, "affirmed_on"), occasion: s(fd, "occasion"), official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact") });
+    return "Affirmation recorded.";
+  });
+}
+
+export async function fwReopenAction(fd: FormData) {
+  await handle(fd, (u) => { reopenFwAssessment(u, fwFor(u, fd, FW_MANAGE, "reopen the assessment"), s(fd, "reason")); return "Assessment reopened."; });
+}
+
+export async function fwDeleteAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_MANAGE, "delete the assessment");
+    deleteFwAssessment(u, a);
+    return `/systems/${a.system_id}/frameworks?ok=${encodeURIComponent("Assessment deleted.")}`;
+  });
+}
+
+/** CMMC scoping (32 CFR 170.19): asset categories, or how services count as External Service Providers. */
+export async function fwScopeAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, EDITOR_ROLES, "record the CMMC scope");
+    if (s(fd, "section") === "esp") {
+      const n = saveCmmcEsps(u, sid, fd.getAll("e").map(Number).map((id) => ({ id, csp: fd.get(`csp:${id}`) === "on", data: s(fd, `data:${id}`), fedramp: s(fd, `fr:${id}`), crm: fd.get(`crm:${id}`) === "on" })));
+      return `${n} service(s) updated.`;
+    }
+    const n = saveCmmcScope(u, sid, fd.getAll("c").map(Number).map((id) => ({ id, category: s(fd, `cat:${id}`), specialized: s(fd, `sp:${id}`), note: s(fd, `note:${id}`), diagram: fd.get(`dg:${id}`) === "on" })));
+    return `${n} asset(s) updated.`;
+  });
+}
+
+/** The SP 800-171 system security plan: save entries, draft Rev 3 text from SP 800-53 statements, or publish a version. */
+export async function fwSspAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd), rev = s(fd, "rev"), op = s(fd, "op");
+    if (!isSspRev(rev)) throw new Error("Choose Rev 2 or Rev 3.");
+    if (op === "publish") {
+      assertRole(u, sid, FW_MANAGE, "publish the system security plan");
+      const r = publishSsp171(u, sid, rev, { title: s(fd, "title"), version: s(fd, "version"), published_on: s(fd, "published_on"), approved_by: s(fd, "approved_by") });
+      return `Version published. SHA-256 ${r.sha256.slice(0, 16)}…`;
+    }
+    assertRole(u, sid, EDITOR_ROLES, "edit the system security plan");
+    if (op === "odp-org") {
+      if (rev !== "r3") throw new Error("Parameters belong to the Rev 3 plan.");
+      const n = fillOdpsFromOrg(u, sid);
+      return n ? `${n} parameter value(s) filled from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+    }
+    if (op === "draft-r2") {
+      if (rev !== "r3") throw new Error("Drafting from the Rev 2 plan fills the Rev 3 plan.");
+      const n = draftSsp171FromRev2(u, sid);
+      return n ? `Drafted ${n} Rev 3 description(s) from the Rev 2 plan. Review each one against the Rev 3 wording and set its status.` : "Nothing to draft: every Rev 3 requirement already has a description, or the matching Rev 2 entries are empty.";
+    }
+    if (op === "draft") {
+      if (rev !== "r3") throw new Error("Drafting from SP 800-53 statements is available for Rev 3, which names its source controls.");
+      const n = draftSsp171Rev3(u, sid);
+      return n ? `Drafted ${n} description(s) from SP 800-53 implementation statements. Review each one and set its status.` : "Nothing to draft: every requirement already has a description, or its source controls have no implementation statements.";
+    }
+    const n = saveSsp171(u, sid, rev, fd.getAll("q").map(String).map((req) => ({ req, status: s(fd, `st:${req}`), statement: String(fd.get(`tx:${req}`) ?? ""), responsible: s(fd, `rs:${req}`),
+      provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })),
+      fd.getAll("o").map(String).map((id) => ({ id, value: s(fd, `ov:${id}`) })));
+    const parts = [n.changed ? `${n.changed} requirement(s)` : "", n.params ? `${n.params} parameter value(s)` : ""].filter(Boolean);
+    return parts.length ? `${parts.join(" and ")} saved.` : "No changes to save.";
+  });
+}
+
+/** The organization's values for SP 800-53 parameters (administrators): one family from the form, or a spreadsheet. */
+export async function orgParamAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const rev: Rev = s(fd, "rev") === "rev4" ? "rev4" : "rev5";
+    if (s(fd, "op") === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const known = new Set(catalogParams(rev).flatMap((c) => c.params.map((p) => p.id)));
+      const { values, errors } = paramsFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/param|odp|identifier/i, /value|assignment/i)).rows, known);
+      if (!values.length) throw new Error(errors[0] ?? "No parameter values found.");
+      const n = saveOrgParams(a, rev, values, { clearBlank: false });
+      return `${n} organization value(s) imported${values.length > n ? `, ${values.length - n} unchanged` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.`;
+    }
+    const n = saveOrgParams(a, rev, fd.getAll("p").map(String).map((id) => ({ id, value: String(fd.get(`pv:${id}`) ?? ""), source: s(fd, "source") })), { clearBlank: true });
+    return n ? `${n} organization value(s) saved.` : "No changes to save.";
+  });
+}
+
+/** Fill a system's blank control parameters from the organization's values. */
+export async function fillParamsAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit control parameters");
+    const r = fillSystemParams(u, id, revFor(id));
+    return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+  });
+}
+
+/** The organization's values for the SP 800-171 Rev 3 parameters (administrators): one family from the form, or a spreadsheet. */
+export async function orgOdpAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 5 * 1024 * 1024) throw new Error("The file is larger than 5 MB.");
+      const known = new Set(allOdps().map((o) => o.id));
+      const { values, errors } = odpFromRows(readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/odp|parameter|identifier/i, /value|assignment/i)).rows, known);
+      if (!values.length) throw new Error(errors[0] ?? "No parameter values found.");
+      const n = saveOrgOdps(a, values, { clearBlank: false });
+      return `${n} organization value(s) imported${values.length > n ? `, ${values.length - n} unchanged` : ""}${errors.length ? `. ${errors.length} row(s) skipped: ${errors.slice(0, 2).join(" ").replace(/\.$/, "")}` : ""}.`;
+    }
+    const n = saveOrgOdps(a, fd.getAll("o").map(String).map((id) => ({ id, value: String(fd.get(`ov:${id}`) ?? ""), source: s(fd, "source") })), { clearBlank: true });
+    return n ? `${n} organization value(s) saved.` : "No changes to save.";
+  });
+}
+
+/** The organization's Affirming Official and CAGE codes (administrators). */
+export async function fwDefaultsAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    saveFwDefaults(a, { official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact"), cage_codes: s(fd, "cage_codes") });
+    return "Defaults saved.";
+  });
+}
+
+/* ---------- Reciprocity ---------- */
+
+export async function reciprocityAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, ["ISSM", "SO", "ISSO", "AO", "AODR"], "record reciprocity");
+    const id = n(fd, "reciprocity_id") || null;
+    saveReciprocity(u, sid, id, { organization: s(fd, "organization"), poc: s(fd, "poc"), status: s(fd, "status"), requested_on: s(fd, "requested_on"), decided_on: s(fd, "decided_on"),
+      expires_on: s(fd, "expires_on"), basis: s(fd, "basis"), conditions: s(fd, "conditions"), notes: s(fd, "notes") });
+    return id ? "Reciprocity updated." : "Organization recorded.";
+  });
+}
+
+/* ---------- Conditions of authorization ---------- */
+
+export async function atoConditionAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const op = s(fd, "op");
+    if (op === "add") {
+      const sid = sysId(fd);
+      assertRole(u, sid, ["ISSM", "SO", "AO", "AODR"], "add a condition of authorization");
+      addAtoCondition(u, sid, { text: s(fd, "text"), due_date: s(fd, "due_date"), owner_id: n(fd, "owner_id") || null });
+      return "Condition added.";
+    }
+    updateAtoCondition(u, n(fd, "condition_id"), op, { evidence: s(fd, "evidence"), due_date: s(fd, "due_date"), owner_id: n(fd, "owner_id") || null, on: s(fd, "on") });
+    return op === "met" ? "Condition recorded as met." : op === "waive" ? "Condition waived." : op === "reopen" ? "Condition reopened." : "Condition updated.";
+  });
+}
+
+/* ---------- Contracts ---------- */
+
+const contractInput = (fd: FormData) => ({ number: s(fd, "number"), title: s(fd, "title"), customer: s(fd, "customer"), target: s(fd, "target"), handles: s(fd, "handles"),
+  starts_on: s(fd, "starts_on"), ends_on: s(fd, "ends_on"), cage_codes: s(fd, "cage_codes"), notes: s(fd, "notes") });
+
+/** Contracts are kept by administrators; ISSMs and system owners link their systems. */
+export async function contractAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "contract_id") || null;
+    if (op === "link" || op === "unlink") {
+      if (!id) throw new Error("Contract not found.");
+      const sid = n(fd, "system_id");
+      if (op === "unlink") { unlinkContractSystem(u, id, sid); return "System unlinked. Its required frameworks are unchanged; remove one on its Frameworks tab if no contract needs it."; }
+      const required = linkContractSystem(u, id, sid);
+      return required ? "System linked, and the contract's CMMC level is now required on it." : "System linked.";
+    }
+    const a = await requireAdmin();
+    if (op === "delete") {
+      if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
+      return `Contract ${deleteContract(a, id!)} deleted. Its systems keep their required frameworks.`;
+    }
+    if (op === "sub-delete") return `${deleteContractSub(a, id!, n(fd, "sub_id"))} removed from the contract.`;
+    if (op === "sub-save") {
+      const subId = n(fd, "sub_id") || null;
+      saveContractSub(a, id!, subId, { name: s(fd, "name"), cage: s(fd, "cage"), handles: s(fd, "handles"), required: s(fd, "required"), status: s(fd, "status"), conditional: fd.get("conditional") === "on",
+        status_date: s(fd, "status_date"), uid: s(fd, "uid"), affirmed_on: s(fd, "affirmed_on"), verified_on: s(fd, "verified_on"), poc: s(fd, "poc"), notes: s(fd, "notes") });
+      return subId ? "Subcontractor saved." : "Subcontractor added.";
+    }
+    saveContract(a, id, contractInput(fd));
+    return id ? "Contract saved." : "Contract added.";
+  });
+}
+
+/** Require one framework on several systems from the cross-system view. */
+export async function fwRequireBulkAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const r = requireFwOnSystems(u, fd.getAll("sys").map(Number), s(fd, "target"), s(fd, "basis"), (id) => hasRole(u, id, FW_MANAGE));
+    return `${r.label} is now required on ${r.added.length} system(s).${r.already.length ? ` ${r.already.length} already required it and kept their own reason.` : ""}${r.refused.length ? ` ${r.refused.length} skipped: you need the ISSM or system owner role there.` : ""}`;
+  });
+}
+
+/** The frameworks a system must meet: an ISSM or system owner records each one and why. */
+export async function fwRequireAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, FW_MANAGE, "set the frameworks this system must meet");
+    if (s(fd, "op") === "remove") return `${removeRequiredFramework(u, sid, s(fd, "target"))} is no longer required for this system.`;
+    return `${setRequiredFramework(u, sid, s(fd, "target"), s(fd, "basis"))} is required for this system.`;
+  });
+}
+
+export async function fwPoamAction(fd: FormData) {
+  await handle(fd, (u) => {
+    if (s(fd, "op") === "complete") {
+      const r = completeFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "complete POA&M items"));
+      return `${r.done.length} POA&M item(s) completed${r.requested.length ? `; ${r.requested.length} sent to the ISSM or SCA to validate the closure` : ""}.`;
+    }
+    const made = raiseFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "raise POA&M items"));
+    return made ? `${made} POA&M item(s) raised.` : "Every NOT MET requirement already has a POA&M item.";
+  });
+}
+
+/* ---------- Security directives (SI-5) ---------- */
+
+function directiveInput(fd: FormData) {
+  const day = (k: string) => s(fd, k) || null;
+  return {
+    number: s(fd, "number").slice(0, 100), kind: s(fd, "kind"), title: s(fd, "title").slice(0, 300), issuer: s(fd, "issuer").slice(0, 200),
+    issued_on: day("issued_on"), ack_due: day("ack_due"), comply_due: day("comply_due"), report_due: day("report_due"),
+    actions: s(fd, "actions").slice(0, 8000), reference: s(fd, "reference").slice(0, 500), controls: s(fd, "controls").slice(0, 300),
+    pkg_query: s(fd, "pkg_query").slice(0, 500), pkg_versions: s(fd, "pkg_versions").slice(0, 500),
+  };
+}
+
+export async function directiveAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "directive_id") || null;
+    if (op === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const r = importDirectives(u, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
+      return `${r.added} directive(s) imported${r.skipped ? `, ${r.skipped} already recorded` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}. Add the systems each applies to.`;
+    }
+    if (op === "save") {
+      const nid = saveDirective(u, id, directiveInput(fd));
+      return id ? "Directive saved." : `/directives/${nid}?ok=${encodeURIComponent("Directive recorded. Now add the systems it applies to.")}`;
+    }
+    if (!id) throw new Error("Directive not found.");
+    if (op === "close" || op === "reopen") return `${closeDirective(u, id, op === "close", s(fd, "closed_note"))} ${op === "close" ? "closed" : "reopened"}.`;
+    if (op === "report") { const on = s(fd, "reported_on"); return `${recordDirectiveReport(u, id, on, s(fd, "report_ref"))}: ${on ? "report to the issuer recorded" : "report cleared"}.`; }
+    if (op === "delete") {
+      if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
+      return `/directives?ok=${encodeURIComponent(`${deleteDirective(u, id)} deleted. POA&M items opened from it stay on their systems.`)}`;
+    }
+    if (op === "assign") {
+      const added = assignSystems(u, id, fd.get("all") === "1" ? assignableSystems(u, id) : fd.getAll("sys").map(Number));
+      return added ? `${added} system(s) added.` : "Those systems were already on the directive.";
+    }
+    if (op === "respond-many") {
+      const saved = saveResponses(u, id, fd.getAll("sys").map(Number), { status: s(fd, "status"), acknowledged_on: s(fd, "acknowledged_on") || null, completed_on: s(fd, "completed_on") || null,
+        extension_to: s(fd, "extension_to") || null, notes: s(fd, "notes") });
+      return `${saved} response(s) saved.`;
+    }
+    const sid = n(fd, "system_id");
+    if (op === "unassign") { unassignSystem(u, id, sid); return "System removed from the directive."; }
+    if (op === "respond") {
+      saveResponse(u, id, sid, { status: s(fd, "status"), acknowledged_on: s(fd, "acknowledged_on") || null, completed_on: s(fd, "completed_on") || null,
+        extension_to: s(fd, "extension_to") || null, notes: s(fd, "notes"), artifact_id: n(fd, "artifact_id") || null });
+      return `/directives/${id}?ok=${encodeURIComponent("Response saved.")}#s${sid}`;
+    }
+    if (op === "poam") return `/systems/${sid}/poam/${responsePoam(u, id, sid)}`;
+    throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- IA and IA-enabled products, NIAP evaluation (SA-4(7)) ---------- */
+
+export async function iaProductAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    if (s(fd, "op") === "remove") return `${removeIaProduct(u, id, n(fd, "component_id"))} removed from the IA product list.`;
+    if (s(fd, "op") === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const r = importIaProducts(u, id, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
+      return `${r.added} product(s) added, ${r.updated} updated${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
+    }
+    const name = saveIaProduct(u, id, { component_id: n(fd, "component_id"), role: s(fd, "role"), technology: s(fd, "technology"), niap: s(fd, "niap"), pcl_id: s(fd, "pcl_id"), pp: s(fd, "pp"),
+      maintenance_date: s(fd, "maintenance_date") || null, waiver: s(fd, "waiver"), waiver_expires: s(fd, "waiver_expires") || null, notes: s(fd, "notes") });
+    return `/systems/${id}/inventory/niap?ok=${encodeURIComponent(`${name} saved.`)}`;
   });
 }

@@ -188,3 +188,18 @@ export function privacyControlResults(p: Privacy, ctx: PrivacyContext): PrivacyR
     };
   });
 }
+
+/**
+ * Where other records disagree with the PTA's answer about PII: the system's own PII flag (Prepare step), interconnections
+ * marked as sharing PII, and incidents that involved PII. Nothing is asked before the PTA is answered.
+ */
+export function privacyConflicts(collects: string, x: { systemPii: boolean; piiConnections: string[]; piiIncidents: number }): string[] {
+  const out: string[] = [];
+  if (collects === "No") {
+    if (x.systemPii) out.push("The system is marked as processing PII on the Prepare step, but the PTA finds it handles none.");
+    if (x.piiConnections.length) out.push(`${x.piiConnections.length === 1 ? "An interconnection is" : `${x.piiConnections.length} interconnections are`} marked as sharing PII (${x.piiConnections.slice(0, 3).join(", ")}${x.piiConnections.length > 3 ? ", …" : ""}), but the PTA finds the system handles none.`);
+    if (x.piiIncidents) out.push(`${x.piiIncidents === 1 ? "An incident" : `${x.piiIncidents} incidents`} involved PII, but the PTA finds the system handles none.`);
+  }
+  if (collects === "Yes" && !x.systemPii) out.push("The PTA finds PII, but the system is not marked as processing PII on the Prepare step.");
+  return out;
+}

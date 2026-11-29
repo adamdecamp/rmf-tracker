@@ -2,7 +2,7 @@ import { oidcConfig, oidcSecretSet, groupRules, MATCH_FIELDS, MATCH_LABEL, CALLB
 import { networkMode } from "@/lib/network";
 import { get } from "@/lib/db";
 import { saveSsoSettings, testSso } from "@/app/actions";
-import { Back, Chip } from "@/components/ui";
+import { Back, Chip, KeyedSelect } from "@/components/ui";
 
 export function SsoSettings({ back }: { back: string }) {
   const c = oidcConfig();
@@ -17,17 +17,17 @@ export function SsoSettings({ back }: { back: string }) {
       <form action={saveSsoSettings}>
         <Back to={back} />
         <div className="grid g3" style={{ gap: 10 }}>
-          <label className="f">Single sign-on<select name="oidc_enabled" defaultValue={c.enabled ? "1" : "0"}><option value="0">Off</option><option value="1">On</option></select></label>
+          <label className="f">Single sign-on<KeyedSelect name="oidc_enabled" defaultValue={c.enabled ? "1" : "0"}><option value="0">Off</option><option value="1">On</option></KeyedSelect></label>
           <label className="f">Issuer URL<input name="oidc_issuer" defaultValue={c.issuer} placeholder="https://login.example.mil/realms/dod" /></label>
           <label className="f">Client ID<input name="oidc_client_id" defaultValue={c.clientId} autoComplete="off" /></label>
-          <label className="f">Client authentication<select name="oidc_auth_method" defaultValue={c.authMethod}><option value="client_secret_basic">Client secret (HTTP Basic)</option><option value="client_secret_post">Client secret (form post)</option><option value="none">None (public client, PKCE only)</option></select></label>
+          <label className="f">Client authentication<KeyedSelect name="oidc_auth_method" defaultValue={c.authMethod}><option value="client_secret_basic">Client secret (HTTP Basic)</option><option value="client_secret_post">Client secret (form post)</option><option value="none">None (public client, PKCE only)</option></KeyedSelect></label>
           <div className="small" style={{ paddingTop: 20 }}>Client secret: {oidcSecretSet() ? <Chip v="Set from RMF_OIDC_CLIENT_SECRET" tone="ok" /> : <span className="mut">set the RMF_OIDC_CLIENT_SECRET environment variable. It is never stored in the database.</span>}</div>
           <label className="f">Scopes<input name="oidc_scopes" defaultValue={c.scope} /></label>
           <label className="f">App address<input name="app_base_url" defaultValue={c.baseUrl} placeholder="https://rmf.example.mil" /></label>
           <div className="small" style={{ paddingTop: 20 }}>Redirect URI to register with the IdP:<div className="mono">{c.redirectUri || `(app address)${CALLBACK_PATH}`}</div></div>
           <label className="f">Button text<input name="oidc_label" defaultValue={c.label} maxLength={60} /></label>
           <label className="f">Match accounts on claim<input name="oidc_match_claim" defaultValue={c.matchClaim} placeholder="preferred_username, upn, email" /></label>
-          <label className="f">…against the account&apos;s<select name="oidc_match_field" defaultValue={c.matchField}>{MATCH_FIELDS.map((f) => <option key={f} value={f}>{MATCH_LABEL[f]}</option>)}</select></label>
+          <label className="f">…against the account&apos;s<KeyedSelect name="oidc_match_field" defaultValue={c.matchField}>{MATCH_FIELDS.map((f) => <option key={f} value={f}>{MATCH_LABEL[f]}</option>)}</KeyedSelect></label>
         </div>
         <label className="chk"><input type="checkbox" name="oidc_provision" defaultChecked={c.provision} /> Create an account on first sign-in when none matches (username or email matching only). New accounts get no system roles until someone assigns them.</label>
         <label className="chk"><input type="checkbox" name="oidc_required" defaultChecked={c.required} /> Require single sign-on for all non-administrator accounts. Administrators keep an audited password break-glass.</label>

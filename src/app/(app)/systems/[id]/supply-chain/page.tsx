@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { scrmPicture, sbomPackages, supplierDue, isOpenVuln, SCRM_ROLES, CRITICALITY, ASSESSMENT_RESULTS, type Supplier } from "@/lib/scrm";
 import { uploadSbom, sbomAction, saveSupplierAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Supply chain" };
 
@@ -19,12 +19,15 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
   const software = all<{ id: number; name: string; version: string }>("SELECT id, name, version FROM components WHERE system_id = ? AND kind = 'Software' ORDER BY name", sys.id);
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY title", sys.id);
   const Sys = () => <><Back to={back} /><Hidden name="system_id" value={sys.id} /></>;
+  // SBOMs past 180 days may not describe the software as installed now (SR-4; NTIA: a new SBOM with each release).
+  const staleBefore = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
+  const isStale = (d: { created: string; imported_at: string }) => (d.created || d.imported_at).slice(0, 10) < staleBefore;
   return (
     <>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Prohibited sources" v={x.prohibited.length} h={x.prohibited.length ? "Act now: see below" : "None found"} />
-        <Kpi l="SBOMs" v={x.docs.length} h={`${x.packages} packages · ${x.softwareWithoutSbom.length} software component(s) without one`} />
+        <Kpi l="SBOMs" v={x.docs.length} h={`${x.packages} packages · ${x.docs.filter(isStale).length ? `${x.docs.filter(isStale).length} over 180 days old · ` : ""}${x.softwareWithoutSbom.length} software component(s) without one`} />
         <Kpi l="Open SBOM vulnerabilities" v={x.openVulns} h={`${x.openSevere} critical or high`} />
         <Kpi l="Supplier assessments due" v={x.suppliersOverdue} h={`${x.suppliers.length} supplier(s) in the register`} />
       </div>
@@ -38,12 +41,12 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
       )}
       <div className="card">
         <h2>Software bills of materials (SR-4, CM-8)</h2>
-        <p className="small">Import CycloneDX JSON or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one.</p>
+        <p className="small">Import CycloneDX (JSON or XML) or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one. <Link href="/packages">Find a package across all systems</Link>.</p>
         {edit && (
           <form action={uploadSbom} className="actions" style={{ marginBottom: 10 }}>
             <Sys />
-            <input type="file" name="file" aria-label="SBOM file (CycloneDX JSON or SPDX)" required accept=".json,.spdx,.txt" />
-            <select name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</select>
+            <input type="file" name="file" aria-label="SBOM file (CycloneDX or SPDX)" required accept=".json,.xml,.spdx,.txt" />
+            <KeyedSelect name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</KeyedSelect>
             <button className="sm">Import SBOM</button>
           </form>
         )}
@@ -58,7 +61,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
                   <td>{d.component ?? <span className="mut">—</span>}</td>
                   <td className="num">{d.packages}</td>
                   <td>{q.meetsMinimum ? <Chip v="Meets" tone="ok" /> : <><Chip v="Gaps" tone="warn" />{q.issues.map((i, k) => <div key={k} className="mut">{i}</div>)}</>}</td>
-                  <td className="nowrap">{fmtDate(d.imported_at)}<div className="mut">{d.importer}</div></td>
+                  <td className="nowrap">{fmtDate(d.imported_at)}<div className="mut">{d.importer}</div>{isStale(d) && <div style={{ color: "var(--warn)", whiteSpace: "normal" }}>Over 180 days old: ask for a current SBOM</div>}</td>
                   <td>{edit && <form action={sbomAction}><Sys /><Hidden name="op" value="delete" /><Hidden name="sbom_id" value={d.id} /><button className="sm danger" aria-label={`Delete SBOM ${d.subject || d.filename}`}>Delete</button></form>}</td>
                 </tr>
               );
@@ -66,7 +69,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
           </table>
         )}
         {x.docs.map((d) => (
-          <details key={d.id} style={{ marginTop: 6 }}><summary className="small">Packages in {d.subject || d.filename} ({d.packages})</summary>
+          <details key={d.id} id={`sbom-${d.id}`} open={sp.sbom === String(d.id)} style={{ marginTop: 6 }}><summary className="small">Packages in {d.subject || d.filename} ({d.packages})</summary>
             <table className="small"><thead><tr><th>Package</th><th>Version</th><th>Supplier</th><th>Identifier</th><th>License</th></tr></thead>
               <tbody>{sbomPackages(d.id).map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.version || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.supplier || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td className="mono" style={{ overflowWrap: "anywhere" }}>{p.purl || p.cpe || p.hash || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.licenses}</td></tr>)}</tbody></table>
           </details>
@@ -125,13 +128,13 @@ function SupplierForm({ sysId, back, s, arts }: { sysId: number; back: string; s
       <div className="row">
         <label className="f" style={{ flex: 2 }}>Supplier<input name="name" required defaultValue={s?.name} /></label>
         <label className="f">Country<input name="country" defaultValue={s?.country} /></label>
-        <label className="f">Criticality<select name="criticality" defaultValue={s?.criticality ?? "Moderate"}>{CRITICALITY.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="f">Criticality<KeyedSelect name="criticality" defaultValue={s?.criticality ?? "Moderate"}>{CRITICALITY.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></label>
       </div>
       <label className="f">Products or services<input name="products" defaultValue={s?.products} /></label>
       <div className="row">
         <label className="f">Last assessed<input type="date" name="last_assessed" defaultValue={s?.last_assessed ?? ""} /></label>
-        <label className="f">Result<select name="result" defaultValue={s?.result ?? "Not assessed"}>{ASSESSMENT_RESULTS.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label className="f" style={{ flex: 2 }}>Attestation (artifact)<select name="attestation_artifact_id" defaultValue={s?.attestation_artifact_id ?? ""}><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+        <label className="f">Result<KeyedSelect name="result" defaultValue={s?.result ?? "Not assessed"}>{ASSESSMENT_RESULTS.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></label>
+        <label className="f" style={{ flex: 2 }}>Attestation (artifact)<KeyedSelect name="attestation_artifact_id" defaultValue={s?.attestation_artifact_id ?? ""}><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></label>
       </div>
       <label className="f">Notes<input name="notes" defaultValue={s?.notes} placeholder="Foreign ownership, single source, open findings" /></label>
       <div className="actions"><button className="sm">{s ? "Save" : "Add supplier"}</button>{s && <button className="sm danger" name="op" value="delete" aria-label={`Remove supplier ${s.name}`}>Remove</button>}</div>

@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
 import { PrintButton } from "@/components/PrintButton";
-import { Chip, Kpi, fmtDate } from "@/components/ui";
+import { Chip, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { systemIdsUnder } from "@/lib/orgs";
+import { catoPicture } from "@/lib/cato";
 
 export const metadata = { title: "Continuous monitoring" };
 
@@ -28,14 +29,15 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
     const r = reports.get(s.id);
     const p: Posture | null = r ? JSON.parse(r.posture) : postureFor(s.id, month, now)?.posture ?? null;
     const prev = postureFor(s.id, prevMonth, now)?.posture ?? null;
-    return { s, r, p, prev, cs: p ? concerns(p) : [] };
+    // cATO indicators describe the system now, so they show only for the current month.
+    return { s, r, p, prev, cs: p ? concerns(p) : [], cato: month === thisMonth ? catoPicture(s.id).summary : null };
   });
   const submitted = rows.filter((x) => x.r).length, acked = rows.filter((x) => x.r?.acknowledged_at).length;
   const red = rows.filter((x) => x.cs.some((c) => c.level === "red")).length;
   return (
     <>
       <div className="head"><div><h1>Continuous monitoring</h1><div className="sub">Monthly security status reporting to authorizing officials (CA-7, PM-31)</div></div>
-        <div className="actions noprint"><UnitFilter unit={unit} keep={{ month }} /><form method="get" className="actions">{unit && <input type="hidden" name="unit" value={unit} />}<select name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
+        <div className="actions noprint"><UnitFilter unit={unit} keep={{ month }} /><form method="get" className="actions">{unit && <input type="hidden" name="unit" value={unit} />}<KeyedSelect name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</KeyedSelect><button className="sm">Show</button></form><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l={`Reports for ${monthLabel(month)}`} v={`${submitted}/${rows.length}`} h={`${acked} acknowledged by the AO`} />
@@ -45,8 +47,8 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
       </div>
       <div className="card tight">
         <div className="tw"><table>
-          <thead><tr><th>System</th><th>Report</th><th>Concerns</th>{COLS.map((c) => <th key={c.key} className="num">{c.label}</th>)}</tr></thead>
-          <tbody>{rows.map(({ s, r, p, prev, cs }) => (
+          <thead><tr><th>System</th><th>Report</th><th>Concerns</th>{COLS.map((c) => <th key={c.key} className="num">{c.label}</th>)}{month === thisMonth && <th className="num">cATO indicators</th>}</tr></thead>
+          <tbody>{rows.map(({ s, r, p, prev, cs, cato }) => (
             <tr key={s.id}>
               <td><Link href={`/systems/${s.id}/conmon?month=${month}`}><b>{s.name}</b></Link>{s.acronym ? <span className="small mut"> {s.acronym}</span> : null}</td>
               <td className="nowrap">{r ? (r.acknowledged_at ? <Chip v="Acknowledged" tone="ok" /> : <Chip v="Submitted" tone="info" />) : <Chip v="Not submitted" tone={month < thisMonth ? "bad" : "warn"} />}{r && <div className="small mut">{fmtDate(r.submitted_at)} · {r.submitter}</div>}</td>
@@ -55,6 +57,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
                 const t = p ? trend(prev, p, c.key) : null;
                 return <td key={c.key} className="num nowrap">{p?.[c.key] ?? "—"}{t && (t.dir === "up" || t.dir === "down") && <span className="small" style={{ color: t.good ? "var(--ok)" : "var(--bad)" }}> {t.dir === "up" ? "▲" : "▼"}{Math.abs(t.delta)}</span>}</td>;
               })}
+              {cato && <td className="num nowrap"><Link href={`/systems/${s.id}/conmon/cato`} aria-label={`cATO indicators for ${s.name}: ${cato.pass} of ${cato.pass + cato.warn + cato.fail} in place`}>{cato.pass} of {cato.pass + cato.warn + cato.fail}</Link>{cato.fail > 0 && <div className="small" style={{ color: "var(--bad)" }}>{cato.fail} gap{cato.fail === 1 ? "" : "s"}</div>}</td>}
             </tr>
           ))}</tbody>
         </table></div>

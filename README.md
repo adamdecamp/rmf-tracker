@@ -9,18 +9,38 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | RMF step | In the app |
 | --- | --- |
 | **Prepare** (P-1 to P-18) | Organization tasks, risk strategy and risk register, common control providers; per-system description, boundary, roles, assets/components, system risk assessment, registration |
-| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval |
+| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
 | **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
-| **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; decision history |
-| **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, decommissioning |
+| **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
+| **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning with a checklist of what the records say is left (live interconnections, systems still inheriting, media sanitization, open POA&M items and directives, and the DISA and CSSP notices for DoD systems) |
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP/SAR/POA&M, OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
 Each system picks its revision when it is registered (it can change only while no controls are selected). Both catalogs, with SP 800-53A objectives, ship with the app. Rev. 4 systems get the Rev. 4 Low/Moderate/High baselines. The privacy baseline, CNSSI 1253, Zero Trust and classified overlays are published against Rev. 5, so they are offered only for Rev. 5 systems. The Zero Trust view still works for Rev. 4 systems, matched by control number and labeled approximate.
+
+**Organization values for parameters:** most organization-defined parameter values are set once, by policy or by DoD, CNSSI 1253 or a customer.
+- **Recording them:** administrators record them for each revision under **800-53 catalog → Organization values for the parameters**, family by family, with the source of each.
+  - Values can also be imported from a CSV or Excel file with Parameter and Value columns. The parameter is the catalog id, such as ac-02_odp.01.
+  - The export lists every parameter in that shape.
+- **Using them on a system:** each control page shows the organization value as the placeholder of a blank parameter. On the Controls tab, **Fill blank parameters** copies the values into the system's selected controls. Values already set for the system stay.
+
+### NIST SP 800-171 and CMMC
+
+A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. **Contracts** records the CMMC status each contract requires and shows whether its linked systems make it eligible, and whether its subcontractors meet the flow-down of 32 CFR 170.23. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
+- **Assessments:** record results per requirement or per SP 800-171A objective, with notes and evidence.
+- **Readiness:** a system that must meet a CMMC level shows what still stands between it and an assessment: plan, scope, results, POA&M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, media sanitization records, and maintenance records (at Level 2, a remote maintenance session without multifactor authentication or an unescorted maintainer fails the check).
+- **Scoring:** results are scored with the 32 CFR 170.24 methodology.
+- **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).
+- **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
+- **Exports:** results, objective results, and the SHA-256 artifact hash list that SPRS and the CMMC instance of eMASS ask for.
+- **System security plan:** write the SP 800-171 plan requirement by requirement, including the values for Rev 3's organization-defined parameters (set once for the organization and filled into each plan), then publish fixed versions with a SHA-256. Assessments cite the published version, and it shows when the yearly update is due.
+- **Evidence retention:** artifacts cited by a CMMC assessment are held from deletion for six years from its CMMC Status Date.
+
+The requirements, objectives and CMMC rules come from the official NIST and eCFR sources, bundled for offline use. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md).
 
 ### Integrations
 
@@ -63,15 +83,16 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - Each component is Supported, Ending soon (within a year), Unsupported, or Exception (past end of support but covered by extended support or a recorded waiver, risk acceptance or contract).
 - A built-in reference table gives end-of-support dates for common Windows, SQL Server, Exchange, Office, RHEL and CentOS releases. It fills blank dates only; record the vendor's or your contract's date where they differ. The table lists vendor support only, not paid extensions such as ESU or ELS.
 - Hosts seen in current ACAS/Nessus scans or by any security tool connected under Integrations, but missing from the inventory, are listed with the tools that saw them (CM-8(3)). They can be added as hardware with their OS. Nessus unsupported-software (SEoL) plugins are shown against the host.
-- **Tool coverage of hardware** works the other way: for each hardware component, when a vulnerability scan (RA-5), a configuration check such as STIG or SCAP results (CM-6), and an endpoint agent (SI-4) last saw it. Each is Current, Stale (older than a threshold you set; default 30 days) or Missing, and uncredentialed ACAS scans are flagged. The counts go into the CM-8 assessment evidence.
+- **Tool coverage of hardware** works the other way: for each hardware component, when a vulnerability scan (RA-5), a configuration check such as STIG or SCAP results (CM-6), and an endpoint agent (SI-4) last saw it. Each is Current, Stale (older than a threshold you set; default 30 days) or Missing, and uncredentialed ACAS scans are flagged. The counts go into the CM-8 assessment evidence. A link sets a 14-day window, the vulnerability enumeration cycle CISA BOD 23-01 sets for federal civilian agencies.
 - One SA-22 POA&M item per unsupported product. CM-8 (every host seen by scans and tools inventoried) and SA-22 (nothing unsupported without an exception, no SEoL plugins) can be recorded as an assessment.
 - Hardware and software baseline CSV exports use column names that follow the eMASS API hardware and software baseline fields (API v3.22), and re-import unchanged.
 
 **Recurring reviews.** A system's **Reviews** tab tracks the activities that must be repeated on a cycle.
 - Built-in templates cover the annual control assessment (CA-2) and reviews of the security and privacy plan (PL-2), risk assessment (RA-3), contingency plan (CP-2), incident response plan (IR-8), baseline configuration (CM-2), accounts (AC-2) and ConMon strategy (CA-7).
 - They also cover the contingency plan test (CP-4), backup restoration test (CP-9(1)), incident response test (IR-3), and awareness and role-based training checks (AT-2, AT-3).
+- And the reviews of audit records (AU-6, monthly by default), user privileges (AC-6(7)), the physical access list (PE-2), visitor records (PE-8, quarterly by default), the component inventory (CM-8), the rules of behavior (PL-4) and the supply chain risk management plan (SR-2).
 - Templates are offered for the controls the system has selected. Custom activities can be added too.
-- Frequency (12 months by default; SP 800-53 leaves it to the organization), owner role and first due date are editable. An activity can be paused.
+- Frequency (12 months by default unless noted; SP 800-53 leaves it to the organization), owner role and first due date are editable. An activity can be paused.
 - Recording an activity takes the date, outcome (completed, completed with findings, not completed), summary and an evidence artifact. It can open a POA&M item for findings.
 - Completed outcomes move the next due date. "Not completed" stays in the history and leaves the activity due.
 - Overdue and due-within-30-days activities appear on the overview, on the related control's page and in the SSP. They also go into the reminder emails for the owner role and the ISSM.
@@ -82,18 +103,23 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - The PIA covers authority, purpose, uses, sources, collection methods, sharing, consent, minimization, safeguards, and risks with their mitigations.
 - Workflow: Draft → Submitted → Approved by a Privacy Officer on the system, who can also return it with comments. The next review defaults to three years. Editing an approved PIA returns it to Draft.
 - Saving the PTA sets the system's "processes PII" flag. RA-8 and PT-2, PT-3, PT-5, PT-6 and PT-7 are suggested from the record and can be recorded as an assessment for the controls the system has selected (Rev. 5 only; Rev. 4 Appendix J is not in the OSCAL catalog).
+- Once the PTA is answered, other records that disagree with it are flagged on the tab and in the system's next actions: a "processes PII" flag changed on the Prepare step since, interconnections marked as sharing PII, or incidents that involved PII, when the PTA finds none; or no flag when it finds PII.
 - A printable PTA/PIA is under **Reports & export**, and the SSP carries a privacy summary. It covers the DD Form 2930 topics but is not the official form.
 
 **Interconnections and agreements** (NIST SP 800-47 Rev. 1, CA-3). A system's **Interconnections** tab records each connection to something outside its boundary.
 - Each entry holds the partner system and organization, points of contact, the partner's authorization and its expiry, and the partner's impact level. It also holds the direction and method (VPN, TLS, dedicated circuit, API, cross-domain solution and others), the data exchanged, classification, PII and cross-domain flags, and ports.
+- A connection that crosses security domains names its cross-domain solution (product and version) and whether it is on the NCDSMO Baseline List. If neither is recorded, or the solution is not on the list without an approved exception, it is flagged (DoDI 8540.01). The CDS also shows in the SSP and the CSV, and active connections with a gap appear in the system's next actions.
 - It records the agreement: ISA, MOU/MOA, both, SLA or others, with reference number, signed copy (from Artifacts), signed, expiry and last review dates, and both signatories.
-- Each agreement is Current, Review due (more than a year since signing or the last review), Expiring (within 90 days), Expired, Unsigned or No agreement. Partner authorizations that are missing, expired or unknown are flagged. A **Reviewed** button records the annual review.
-- When the partner is another system in the tracker, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file.
+- Each agreement is Current, Review due (more than a year since signing or the last review), Expiring (within 90 days), Expired, Unsigned or No agreement. Partner authorizations that are missing, expired or unknown are flagged, and one ending within 90 days is noted. A **Reviewed** button records the annual review.
+- When the system keeps a PPSM registry, the ports a connection names ("TCP/636 LDAPS", "443/tcp", "UDP 500-501") are checked against it, and any that no entry in use covers are flagged (DoDI 8551.01). Version numbers such as "TLS 1.2" or "SNMPv3" are not read as ports. The PPSM tab lists the same ports with the connection each comes from. A connection carrying data above the classification in the system's registration profile is flagged too, and so is one sharing PII when the privacy threshold analysis finds the system handles none.
+- When the partner is another system in the tracker, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file. When the partner records the same connection back, any difference in the agreement (its type, reference, signing date or expiry) is flagged on both sides, since one record is stale.
 - CA-3 is suggested from active connections and can be recorded as an assessment. One POA&M item is created per active connection needing action, with severity High when PII or classified data moves without a valid agreement. The register appears in the SSP and exports as CSV.
+- Each connection's **Print** button gives an **Interconnection Agreement Summary**: both systems side by side (organization, authorization, impact, points of contact), the connection, the information exchanged, the controls on the exchange, the agreement's terms and where it stands, open issues, and signature lines for both signatories. With no agreement on file it serves as the draft ISA or MOU; otherwise the signed agreement stays the authority. The authorization package ZIP includes one for each connection not disconnected.
 
 **PPSM registry** (DoDI 8551.01). A system's **PPSM** tab records each port, protocol and service: port or range, protocol, service, direction, the boundary it crosses, the remote end, the hosts it applies to, purpose, data type, classification, the PPSM Category Assurance List (CAL) color at that boundary, and a registration number. Entries can be added by hand or imported from a CSV of an existing PPSM spreadsheet, where a cell like "80, 443" or "TCP/UDP" becomes one entry each. Cleartext services such as Telnet, FTP and HTTP are flagged.
 - The registry is compared with the ports every plugin reported on in each host's current ACAS/Nessus scan, and lists those listening but not registered. These can be added as **Pending review** entries for the ISSO to justify, or the service can be disabled.
 - CM-7 is suggested Satisfied when every listening port is registered, nothing in use is CAL Red, and nothing is pending. It can be recorded as an assessment.
+- Entries are checked against the registration profile: a boundary on NIPRNet, SIPRNet or the Internet that the profile does not list among the system's networks, or data above the classification the system is registered to process, is flagged on the entry and in the system's next actions.
 - The registry appears in the SSP and exports as CSV, which re-imports unchanged.
 
 The app does not ship the PPSM CAL (it is distributed through DoD channels), so the CAL color is entered from the current list. Scans imported before PPSM support carry no port data; import those `.nessus` files again to include them.
@@ -210,15 +236,34 @@ The portfolio and overview raise "act now" when the forecast decision falls afte
 
 Editors (SO, ISSM, ISSO) change the plan. Every change is audited with the old and new dates.
 
+## Written role appointments (P-1)
+
+Many DoD Components require some roles to be appointed in writing, for example the AO, ISSM, ISSO and SCA.
+- **Which roles:** an administrator picks them under **Organization → Appointments in writing**. Until then, the AO, ISSM, ISSO and SCA are assumed.
+- **Recording one:** on a system's Prepare step, each role holder shows their appointment. That covers holders through an organization unit. The system owner or ISSM records:
+  - when it was signed;
+  - who signed it;
+  - the memo or order number;
+  - the signed letter, chosen from the Artifacts tab;
+  - an end date, for fixed-term appointments.
+- **Gaps:** holders of those roles without an appointment are marked on the Prepare step and listed by package readiness, as a recommended check.
+- **Ending:**
+  - Removing a role ends its appointment, unless the person still holds the role through an organization unit.
+  - The digests warn the ISSM and system owner 60 days before a fixed-term appointment ends, and again once it has ended.
+- **SSP:** the system security plan's roles table shows each appointment.
+- **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
+- **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
+
 ## Registration profile (P-18)
 
 The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
 - highest classification processed;
 - networks the system connects to (NIPRNet, SIPRNet, JWICS, Internet, agency intranet, commercial cloud, closed restricted network, standalone);
 - national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
-- mission criticality, DoD Component or agency, DITPR ID and agency inventory ID;
+- mission criticality, DoD Component or agency, whether the agency or a contractor operates it (as FISMA inventories count them), DITPR ID and agency inventory ID;
 - cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
-- the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01).
+- the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01);
+- the DISN connection approval from DISA for a system on NIPRNet or SIPRNet: an authorization to connect (ATC), an interim one (IATC), pending or not required, with the SNAP or SGS number and the expiry date.
 
 The SO, ISSM or ISSO edits it, and each save is audited with only the fields that changed.
 
@@ -228,34 +273,50 @@ The profile is checked against itself and against the categorization and baselin
 - a classified system not marked as a national security system;
 - CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
 - a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
-- an expired CSSP agreement.
+- an expired CSSP agreement;
+- an expired ATC or IATC;
+- confidentiality categorized Low on a system marked CUI or required to meet SP 800-171 or CMMC Level 2 or 3; CUI is protected at no less than Moderate (32 CFR 2002.14(c)(2)).
 
 **Checks** (amber) include:
 - an NSS without the CNSSI 1253 baseline, or the reverse;
+- a classified system (Rev. 5) with controls of the CNSSI 1253 Classified System Overlay not selected;
 - High confidentiality at IL2 or IL4;
-- a cloud model with no impact level;
+- a cloud model with no impact level, or no cloud provider's customer responsibility matrix recorded on the Implement step;
 - a CSSP agreement expiring within 90 days or without dates;
+- a system on NIPRNet or SIPRNet with no connection approval recorded, one pending, or one marked not required;
+- an ATC or IATC expiring within 90 days, without an expiry date, recorded for a system on neither NIPRNet nor SIPRNet, or running past the system's authorization;
 - an HVA without an identifier;
 - a Mission Critical system with Low availability;
+- inventory components marked public-facing when the Internet is not among the system's networks, or on a system marked standalone;
+- Unclassified recorded as the highest classification while the system must meet SP 800-171 or CMMC Level 2 or 3, or has cryptographic uses marked as protecting CUI;
 - a registered system with an incomplete profile.
 
 CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact level, or with a DoD Component, DITPR ID or CSSP recorded.
 
 **Where it appears:**
 - the system overview's next actions;
-- the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and ten new CSV columns;
+- the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and CSV columns for each attribute, including the CSSP and the DISN connection approval;
 - the SSP's system identification table;
-- the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch";
-- reminder emails to the system's ISSM and system owner while the CSSP agreement is expired or expiring within 90 days.
+- the ConMon report, which flags an expired CSSP agreement or connection approval as "act now" and one expiring within 90 days as "watch";
+- reminder emails to the system's ISSM and system owner while the CSSP agreement, or the ATC or IATC, is expired or expiring within 90 days.
 
 ## Search
 
 The search box at the top of the sidebar searches across every system the user can see. The results page can also be narrowed to one kind of record. It covers:
-- systems and control implementation statements;
+- systems, by name, acronym, description, mission or eMASS system ID, and control implementation statements;
+- registration identifiers: DITPR ID, agency inventory ID, HVA identifier, SNAP or SGS number, CSSP, DoD Component and cloud service offering;
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
+- the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
+- media sanitization records, by serial or property number;
+- maintenance records, by what was done, who did it, the vendor, the tools or the parts removed;
+- authorized maintenance personnel, by name, organization or access;
+- software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
+- security directives, by number, title, issuer, required actions or related controls, and the notes of each system's response;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
-- comments and organization policies.
+- SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
+- comments and organization policies;
+- the bundled SP 800-171 and CMMC requirements, by identifier (such as 3.5.3) or text.
 
 Every word must appear in the result, and a "quoted phrase" is matched as written. Matches are highlighted, and each result links to where the record lives. Results are grouped by kind, 25 per group, with a link to show more.
 
@@ -300,12 +361,23 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 ## Security metrics
 
 **Security metrics** in the sidebar rolls every live system the user can see into counts and percentages, in the style of the agency figures a CIO reports under FISMA:
-- **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted and FISMA-reportable.
+- **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted, FISMA-reportable, and operated by the agency or by a contractor.
+- **DoD** (when there are DoD systems): DoD systems, those aligned to a CSSP under a current agreement (DoDI 8530.01), and those on NIPRNet or SIPRNet with a current ATC or IATC.
+- **Maintenance** (when any system keeps a maintenance log): systems keeping one, records needing attention, and nonlocal sessions in the last 90 days without multifactor authentication.
 - **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
 - **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
 - **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
 - **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
+- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, and systems with CMMC scoping gaps.
+- **Cryptography** (shown once any system has a cryptographic inventory). These count uses in service:
+  - systems with an inventory;
+  - uses with FIPS-validated or NSA-approved cryptography;
+  - uses protecting CUI without FIPS-validated cryptography;
+  - validated modules that are historical, revoked or past sunset;
+  - uses relying on quantum-vulnerable algorithms, and how many of those have a migration plan.
+- **IA products (SA-4(7))** (shown once any system lists one): systems with an IA product list, products meeting SA-4(7), products NIAP-evaluated, and products not meeting SA-4(7) where NIAP evaluation is required.
+- **Security directives (SI-5)** (shown once any system has a directive): systems with an open directive; responses to open directives done, overdue or not acknowledged, and reported not met; and, over every directive, responses done by their due date.
 - **Security tool findings and coverage** (shown once any system has tool data or inventoried hardware):
   - systems receiving data from security tool connectors;
   - open vulnerability and configuration findings, open CAT I findings, findings past their due date, and known exploited vulnerabilities past due (BOD 22-01);
@@ -345,6 +417,8 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 - **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
 - **CSV export:** the filtered list downloads as CSV with the classification banner. It includes days open and milestone progress.
 
+**POA&M items for controls no longer selected:** an open item whose control was tailored out of the system's selection is marked "Not selected" on the POA&M tab and counted in the system's next actions, so it is closed or tied to a selected control.
+
 ## Portfolio report
 
 **Portfolio report** (in the sidebar and on the dashboard) rolls up every system the signed-in user can see. It is meant for AOs, ISSMs and CISOs, and can be printed or downloaded as CSV.
@@ -356,8 +430,13 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - interconnections without a valid agreement;
   - overdue recurring reviews;
   - privacy work (no PTA, PIA not approved or review overdue);
-  - unsupported components, stale scans and reassessments due.
+  - unsupported components, stale scans and reassessments due;
+  - cryptography: uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates (red), historical modules and missed post-quantum migration dates (amber).
+  - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
 - **Table:** one row per system with the same measures.
+- **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
+
+**Record cross-checks:** "Needs attention" also lists, as watch items marked "Records", the places a system's records disagree with each other: an assessor who also owns, manages or operates the system, inherited controls on a provider that is no longer authorized, privacy records that contradict the PTA, PPSM entries that disagree with the registration profile, and open POA&M items for controls no longer selected.
 
 ## Change control (CM-3, CM-4)
 
@@ -376,6 +455,8 @@ An **emergency change** may be implemented before approval, but must be approved
 - The ConMon report flags approved changes that need reauthorization, and emergency changes past their approval deadline, as "act now". Controls awaiting reassessment after a change are flagged "watch".
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
+
+**Printing the analysis:** each change links to a printable **Security Impact Analysis** (also under **Reports & export**, for the latest or a chosen change). It gives the proposed change, the impact and analysis, the controls affected with their titles, any controls queued for reassessment, the reauthorization finding and who decides, the decision, implementation and verification, the record of actions from the audit log, and a signature block for the analyst and the change board chair or AO.
 
 ## Artifacts: versions and reviews
 
@@ -452,8 +533,16 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - measures: open CAT I findings, findings past due, KEV findings past due, high or critical alerts untriaged for over a day, failing connectors, hosts seen by tools but not in the inventory, and inventoried hosts with no vulnerability scan, or no endpoint agent, in 30 days. The agent measure only appears where agents report at all;
   - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
   - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
+- **Cryptographic inventory:** uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates are "act now". Modules on the CMVP Historical list and missed post-quantum migration dates are "watch". All four are posture measures.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
+
+**Toward continuous authorization (cATO):** **ConMon → Toward continuous ATO (cATO)** groups 19 indicators under the three competencies the DoD CIO memorandum on continuous authorization to operate (February 2022) names. Each links to where it is fixed.
+- **Continuous monitoring and risk management:** a current ATO to build on (ATO with conditions is a check), a written monitoring strategy, monthly reports submitted and acknowledged, control assessments and recurring reviews on schedule, scans current and credentialed, POA&M items on time, and risk acceptances and reviews current.
+- **Active cyber defense:** CSSP alignment (DoD systems only), incident reports on time, KEV findings fixed by CISA's due dates, scan findings within their windows, remote maintenance with multifactor authentication (from the maintenance log), endpoint agents on every host, and every host the tools see in the inventory. The tool measures show "N/A" where no security tool data exists.
+- **Secure software supply chain:** SBOMs on file and less than 180 days old, severe component vulnerabilities tracked, no prohibited sources, and changes analyzed and approved.
+
+The indicators show where this system's records stand. They are not the AO's determination or DoD's evaluation of a cATO request, and the DevSecOps pipeline itself is outside what the tool records. For the current month, the system's ConMon report shows the count of indicators in place, and the organization's **Continuous monitoring** page shows each system's count and gaps, linked to the system's page.
 
 ## Contingency planning (CP-2, CP-4, CP-6 through CP-9)
 
@@ -466,6 +555,7 @@ Each system has a **Contingency** tab.
   - Each missed objective can open a POA&M item (source "Contingency Plan Test", control CP-4).
   - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
 - **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
+- **Contingency plan summary (CP-2):** **Reports & export → Contingency Plan Summary** prints the tab in the order of an SP 800-34 Rev. 1 plan. It has the plan information, the system with its mission criticality and high value asset status, the business impact analysis, the recovery strategy (alternate storage and processing sites, telecommunications and backups), each function's recovery procedure, the system roles, each test with how many functions recovered within their objectives, the open gaps and a signature block. It summarizes the record; the approved plan document stays the authority. It is part of the authorization package ZIP.
 
 ## Risk register (RA-3, PM-9, PM-28)
 
@@ -482,17 +572,19 @@ Each system has a **Risks** tab, and **Organization → Open the full register**
 - **Review (RA-3 d):** a risk is due for review yearly, and every 90 days when High or Very High; recording a review confirms the rating still holds.
 - **POA&M link:** mitigation can be tracked as a POA&M item (source "Risk Assessment"), linked to the risk.
 - **Reports:** the SSP lists open risks. The ConMon report flags expired acceptances as "act now", and open High or Very High risks and overdue reviews as "watch".
+- **Risk assessment report (RA-3, R-2):** **Reports & export → Risk Assessment Report** prints the register in the structure of an SP 800-30 Rev. 1 report. It has an executive summary, purpose and scope (description, mission, boundary and categorization), and the risk model and approach, with the organization's risk strategy and tolerance (PM-9) when set. The results give both heat maps and each open risk with its threat, vulnerability, ratings, response, residual risk, acceptance and review date. It closes with the conditions in the system's current posture to weigh against the register, and a review block. It is part of the authorization package ZIP.
 - **One scoring table:** the eMASS export's residual risk level now uses the same table. It previously had two wrong cells: Low × Very High gave Low instead of Moderate, and Moderate × Very High gave Moderate instead of High.
 
 ## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
 
 Each system has a **Supply chain** tab.
-- **SBOMs (SR-4, CM-8):** import CycloneDX JSON, or SPDX 2.x as JSON or tag-value, and optionally tie each one to a software component.
+- **SBOMs (SR-4, CM-8):** import CycloneDX as JSON or XML, or SPDX 2.x as JSON or tag-value, and optionally tie each one to a software component.
   - Nested CycloneDX components are flattened, and each package records its version, supplier, purl, CPE or hash, and license.
   - Each SBOM is checked against the NTIA minimum elements: supplier, version and a unique identifier for every package, plus the SBOM's author and timestamp.
   - Importing a newer version of the same document (same serial number or namespace) replaces the old one. The exact same file is refused.
-  - CycloneDX XML is not supported yet; export it as JSON.
+  - CycloneDX XML is read the same way as JSON, with its namespace prefixes ignored. XML with a DTD or entity declarations is refused. SPDX RDF/XML isn't supported; export it as SPDX JSON or tag-value.
   - The tab lists software components with no SBOM.
+  - SBOMs more than 180 days old are flagged, with a prompt to ask the supplier for a current one. Continuous monitoring counts them as a "watch" concern.
 - **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
 - **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
   - The defaults cover the companies named in FY2019 NDAA §889 (FAR 52.204-25: Huawei, ZTE, Hytera, Hikvision, Dahua) and Kaspersky (FY2018 NDAA §1634, FAR 52.204-23).
@@ -502,6 +594,176 @@ Each system has a **Supply chain** tab.
   - Reassessment is due every 12, 24 or 36 months for High, Moderate or Low criticality.
   - Inventory vendors not yet in the register are listed.
 - **ConMon:** prohibited-source items are flagged "act now". Critical or high SBOM vulnerabilities with no POA&M item are flagged "watch".
+
+**Software packages (all systems)** answers "which of our systems include this, and are they running an affected version?", the question a vulnerability advisory, a tasking order or a data call asks.
+- **What to look for:** a package name (`log4j-core`), a package URL (`pkg:maven/org.apache.logging.log4j/log4j-core`) or a CPE (`cpe:2.3:a:apache:log4j`).
+  - A name matches SBOM packages with that exact name, that name after a Maven group, or that name in their package URL. A box widens it to names that contain it.
+  - A package URL matches on its type, namespace and name, so SBOM packages without one are matched only by a name search.
+  - Software inventory items are matched by vendor and name (for a CPE, its vendor and product).
+- **Affected versions** are written as the advisory gives them: `<2.17.1`, `>=2.0-beta9 <2.15.0`, `2.0 to 2.14.1`, `before 2.17.1` or `2.14.x`, with alternatives separated by `||` or a comma. A package URL or CPE that names a version checks that version when no range is given.
+  - Versions are ordered the way releases are: 2.10 after 2.9, 2.0-beta9 and 2.0-rc1 before 2.0, OpenSSL's 1.1.1k after 1.1.1, Debian revisions and service packs after their release, and epochs first.
+  - A blank version, or one with no digits, shows as **Version unknown** to check by hand. It is never counted as safe.
+- **How current it is:** each SBOM result shows the date of its SBOM, since an old SBOM may not reflect what is installed now. Results from SBOMs more than 180 days old are counted on the page and in the API.
+- **What it can't see:** software components with no SBOM are searched by their inventory name only. The page lists them by system, so an empty result isn't read as proof of absence.
+- When an open security directive is about the same package, the page names it, so the response goes there. Administrators and ISSMs can also start a new directive from a search, with the package and affected versions filled in.
+- Results cover the active systems you have a role on (all of them for administrators) and export as CSV. The same search is `GET /api/v1/packages`. The global search also finds SBOM packages and links to this check.
+
+## Cryptographic inventory (SC-13, SP 800-171 3.13.11, post-quantum migration)
+
+Each system has a **Cryptography** tab that lists every place the system uses cryptography.
+- **Each use records:**
+  - where it is used and what for (data in transit or at rest, remote access, signatures, authentication, key management, hashing);
+  - the inventory component it runs on;
+  - the algorithms, key sizes and protocol versions;
+  - the cryptographic module and vendor;
+  - its validation (FIPS 140-3, FIPS 140-2, NSA-approved, not validated or unknown);
+  - the CMVP certificate number, the status the CMVP lists (active, historical or revoked) and the sunset date;
+  - whether it protects the confidentiality of CUI.
+- **Checks:**
+  - **CUI:** a use that protects CUI without FIPS-validated cryptography is an issue (SP 800-171 Rev 2 3.13.11).
+  - **Certificates:**
+    - a revoked certificate is an issue;
+    - a historical one, or one past its sunset date, is a warning: not for new procurements, so record the risk decision to keep it or plan a replacement;
+    - a sunset within 180 days is flagged.
+  - **Legacy algorithms:** these are named with a warning to confirm they are still allowed (SP 800-131A, SP 800-52): MD5, SHA-1, DES and TDEA, RC4, RSA or DH keys under 2048 bits, SSL, and TLS 1.0 or 1.1.
+  - **National security systems:** on a system marked NSS in its registration profile, algorithm names below the CNSA suite that CNSSP 15 calls for get a warning. CNSA means AES-256, SHA-384, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0.
+- **Quantum exposure:** each use is classed as quantum-vulnerable, hybrid, post-quantum or no public-key, read from the algorithm names; a recorded value overrides it.
+  - RSA, Diffie-Hellman and elliptic-curve algorithms are vulnerable.
+  - ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are post-quantum.
+  - TLS, SSH, IPsec and PKI count as classical unless a post-quantum algorithm is named.
+  - A vulnerable use without a migration plan is flagged. A missed migration date is an issue.
+- **SC-13:** the tab and the SC-13 control page show what the inventory suggests.
+  - Satisfied when every use in service is FIPS-validated or NSA-approved, the two kinds the control's discussion names, and no certificate is revoked. Check the value your organization assigns.
+  - **Record as an SC-13 assessment** turns that suggestion into an assessment result.
+  - **Create POA&M items** opens one item per use that needs it, against SC-13, with severity:
+    - High for CUI without FIPS-validated cryptography;
+    - Moderate for a revoked certificate or cryptography that is not validated;
+    - Low for an unknown validation or a missed migration date.
+  - The SC-8, SC-12 and SC-28 control pages list the matching uses.
+- **System security plan:** the SSP document lists every use not retired under Components, as "Cryptographic protection (SC-13)".
+- **Roll-ups:** the Portfolio report and the ConMon report flag uses protecting CUI without FIPS-validated cryptography, revoked certificates, historical modules and missed migration dates.
+- **CMMC and SP 800-171 assessments:** requirement 3.13.11 (SC.L2-3.13.11, 03.13.11) shows each use that protects CUI, with its module, validation and checks.
+- **Evidence to check against:** the tab lists two kinds of finding, so the inventory can be checked against what the tools see. The SC-13 control page links to them when scans report any.
+  - Current scan findings about cryptography: SSL/TLS and SSH versions, ciphers, certificates, and cryptographic libraries such as OpenSSL.
+  - Open STIG findings mapped to SC-13.
+- **Import:** a CSV or Excel workbook with the same columns as the export can be imported.
+  - Only Name is required.
+  - Components are matched by name to the Inventory tab.
+  - Names already listed are skipped, so importing again is safe.
+- **Exports:** the tab exports the system's inventory as CSV.
+  - The **Portfolio report** exports every visible system's inventory, or only the quantum-vulnerable uses, which is what agencies inventory each year under NSM-10 and OMB M-23-02.
+  - The CSV columns are the inventory's own, not a reporting template.
+- **Reminders:** the digests carry these items:
+  - uses protecting CUI without FIPS-validated cryptography;
+  - revoked certificates;
+  - missed migration dates;
+  - validations that sunset within 90 days.
+
+## Media sanitization log (MP-6, SP 800-171 3.8.3)
+
+**Inventory → Media sanitization log** records each drive, device or other media sanitized or destroyed. Each record holds what an SP 800-88 certificate of sanitization asks for:
+- the media type, make and model, serial or property number, and highest classification;
+- the inventory component it came from;
+- the method (Clear, Purge or Destroy), technique, and tool or service;
+- who did it and when;
+- who verified it, when and how;
+- where the media went afterward;
+- the certificate, chosen from the Artifacts tab.
+
+**Importing a list:** a destruction vendor's certificate listing, or the log's own CSV export, loads in one step (CSV or Excel).
+- Each row needs a **Date** and a **Method**. The method may be written as Clear, Purge or Destroy, or as the technique a vendor names: "Shredded" or "Crushed" is Destroy, "Degaussed" is Purge, "Wiped" is Clear. Other words aren't guessed; that row is skipped with its row number.
+- The technique is taken from the same words. Media types are read from common names ("SSD", "Thumb drive", "LTO-8", "DVD-R"), from the type column or the description.
+- A **Vendor** column fills the tool or service, and a **Witness** column fills "verified by".
+- Components are matched by name. An unknown name is noted and the record left unlinked.
+- Re-importing the same file adds nothing. A serial already logged on the same date is skipped. Records without a serial are matched one for one, so two identical unlabeled drives in a new file both count.
+
+**Checks** (each a warning):
+- no verification, or a verification by the person who did the work;
+- Clear on media leaving the organization's control, which needs Purge or Destroy;
+- degaussing flash media (SSDs, USB drives, memory cards, mobile devices), which it does not sanitize;
+- destroyed media marked for reuse;
+- classified media only cleared (NSA/CSS Policy Manual 9-12).
+
+**Where it shows:**
+- The MP-6 control page and assessment requirement 3.8.3 (MP.L1-b.1.vii, MP.L2-3.8.3, 03.08.03) show the log as evidence.
+- System disposal (M-7) points to it.
+- The log exports as CSV, and search finds records by serial number.
+- The digests remind the ISSO and ISSM about records still not verified a week after the work (MP-6(1)).
+
+## Maintenance log (MA-2, MA-3(2), MA-4, MA-5; SP 800-171 3.7)
+
+**Inventory → Maintenance log** records each maintenance action on the system. Each record holds:
+- the date, the kind of work (preventive, corrective, diagnostic, upgrade or patch, inspection), the inventory component, what was done, and the parts removed or replaced with their serial numbers;
+- where it was done: on site, nonlocal (over a network connection) or off site (the equipment left the facility);
+- who did it and for which organization, who approved it, and whether the maintainer is on the authorized maintenance list with the required access, or who escorted them;
+- the maintenance tools used, and whether media with diagnostic or test programs were checked for malicious code;
+- for nonlocal work, whether multifactor authentication was used and the sessions and connections were ended afterward;
+- for off-site work, how the storage media were handled before the equipment left, with a link to the media sanitization record;
+- who checked afterward that the affected security controls still work, when, and the work order or service report from the Artifacts tab.
+
+**Checks** (each a warning):
+- no approver (MA-2b), or for off-site work no approval to remove the equipment (MA-2c);
+- a maintainer not on the authorized list with no escort or session monitor recorded (MA-5c; 3.7.6);
+- nonlocal maintenance without multifactor authentication, or with sessions not recorded as ended (MA-4c, MA-4e; 3.7.5);
+- equipment that left for off-site work with no media handling recorded (MA-2d; 3.7.3);
+- diagnostic media not checked for malicious code (MA-3(2); 3.7.4);
+- no check of the controls afterward (MA-2e).
+
+Answers that apply only to remote sessions or off-site work are cleared when the record is for another kind of work.
+
+**Importing a list:** a ticketing system's export of maintenance tickets, a vendor's service report, or the log's own CSV loads in one step (CSV or Excel). Each row needs a **Date** (or **Opened**) and a **Description** (or **Short description**); **Assigned to**, **Company**, **Configuration item** and the log's own columns are read when present. The kind of work and where it was done are read from the words used ("patch", "replace", "remote session", "depot", "RMA"). A record already logged with the same date, description and maintainer is skipped. Exports rarely carry approvals, escorts or the check afterward, so imported records show what still needs recording.
+
+**Authorized maintenance personnel (MA-5):** below the log, the list of organizations and people allowed to maintain the system (MA-5a), with the access each holds, whether they may work without an escort (MA-5b), and an end date. A whole organization can be listed by leaving the name blank. Once the list has entries it decides, for the date of each record, whether the maintainer could work alone: a named person matches first, then their organization. A record marked "on the authorized list" that no current entry matches is flagged (MA-5a), and so is work by someone listed only with an escort when no escort is recorded. The form suggests listed names and organizations, the list exports as CSV (also in the package ZIP), and the API returns it with the log.
+
+**Where it shows:**
+- The MA-2, MA-3, MA-3(2), MA-4 and MA-5 control pages show what the log says about each control.
+- Assessment requirements 3.7.1 to 3.7.6 (MA.L2-3.7.x, 03.07.04 to 03.07.06) show the log as evidence.
+- The log exports as CSV, is in the authorization package ZIP, and search and spillage cleanup cover it.
+- The digests remind the ISSO and ISSM about records still needing attention a week after the work, and about entries on the authorized list ending within 30 days.
+- The ConMon report counts records needing attention ("watch") and nonlocal sessions in the last 90 days without multifactor authentication ("act now").
+- The system overview lists records needing attention among its next actions.
+
+## IA products and NIAP evaluation (SA-4(7))
+
+**Inventory → IA products and NIAP evaluation** lists the commercial IA products on a system and the IA-enabled products whose security functions it relies on. IA products include firewalls, VPN gateways and intrusion prevention. Each one records its NIAP evaluation.
+- **Each product records:** the inventory component, whether it is an IA or an IA-enabled product, its technology type, and its NIAP status. The status is Evaluated, In evaluation, Not evaluated, or No protection profile. It also records the Product Compliant List entry (validation ID), the protection profile, the assurance maintenance date, any waiver or risk acceptance, and notes.
+- **Checks (SA-4(7)):**
+  - an evaluated product needs its PCL entry, and one past its assurance maintenance date is flagged so someone checks whether NIAP archived the listing;
+  - a product in evaluation is flagged until it is listed;
+  - a product not evaluated, though a protection profile exists for its technology, needs replacing or a recorded waiver. A waiver can carry an end date; once it passes, the product is flagged again, and the digests warn 60 days ahead;
+  - where no protection profile exists, the product must rely on FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). This is checked against what the cryptographic inventory records for the same component.
+- **Finding them:** inventory items whose type, name, vendor or model suggests an IA product (firewall, VPN, IDS/IPS, router, switch, gateway, HSM, PKI, cross-domain, MDM, endpoint security) but which aren't listed are named on the page, each opening the form with that component chosen. This is a hint, not a finding.
+- **Importing a list:** CSV or Excel, such as the list's own export, with an inventory component on each row. Products already listed are updated, keeping anything the file has no column for, and a component not in the inventory is reported.
+- **Required or recommended:** NIAP evaluation is required on national security systems (CNSSP 11) and on DoD systems (DoDI 8500.01), going by the registration profile, and recommended elsewhere.
+- **Where it shows:** the SA-4 and SA-4(7) control pages suggest a result from the list, authorization package readiness recommends that every listed product meets SA-4(7), and for systems where it is required, products needing attention appear in the system's next actions. Continuous monitoring and the portfolio report raise products not meeting SA-4(7) as "act now" (red) where evaluation is required and "watch" (amber) elsewhere. The reminder digests tell the ISSO and ISSM when an evaluated product's listing comes within 60 days of, or passes, its assurance maintenance date. Search finds products by name, technology, PCL entry or waiver. The list appears in the printed SSP and exports as CSV, also in the authorization package.
+
+## Security directives (SI-5)
+
+**Security directives** tracks the orders and directives systems must carry out: JFHQ-DODIN TASKORDs and FRAGORDs, CISA emergency and binding operational directives, and agency memos. SI-5 asks that each be carried out within its time frame, or that the issuing organization be told the degree of noncompliance.
+- **Recording one:** administrators and ISSMs record each directive with:
+  - its number, kind, issuer and title;
+  - the issued, acknowledge-by, comply-by and report-by dates;
+  - a summary of the required actions, where the order itself is kept, and the related controls.
+
+  Record only what the instance may hold. For an order above its handling level, keep the number, dates and an unclassified summary.
+
+  An existing tracker can be imported from CSV or Excel (Number and Title required; kind, issuer, dates, required actions, reference and controls when present). The kind can come from the number, such as FRAGORD 26-0107 or ED 24-01. Numbers already recorded are skipped, and rows that would be refused are listed.
+- **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system), ticked one by one or all at once for a directive that applies to every system.
+  - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding. Systems that match later are counted on the directives list until they are added. Importing an SBOM also names any open directive whose package search now finds that system. On the directive's page, each system shows the versions the search found there, marked in range or unknown.
+- **Each system's response:** Not started, Acknowledged, In progress, Extension requested, Compliant, Mitigated, Not applicable, or Non-compliant.
+  - Not applicable, Mitigated, Non-compliant and Extension requested each need notes: the reason, what covers it, the degree of noncompliance reported to the issuer, or the extension asked for.
+  - Recording progress dates the acknowledgment, and completion dates itself.
+  - An extension the issuer grants moves that system's due date.
+  - Evidence comes from the system's artifacts. A **POA&M item** can be opened for what isn't met (source "Security directive", the first related control or SI-5), and is linked to the response.
+  - **Several systems at once:** someone who answers for several systems can record the same response for each one ticked. A blank field keeps each system's own value, and each keeps its own evidence. If one system's response would be refused (Not applicable with no reason, say), none is saved and the error names that system.
+- **The report to the issuer (SI-5 d):** when a directive asks for a compliance report by a date, its page shows the report as due, due soon (within three days) or overdue. Administrators and ISSMs record when it was sent and its reference, and the compliance status export (one row per system) is what to send. Overdue reports are counted on the directives list, administrators get a reminder in the digests when a report is due within three days or overdue, and the dashboard names overdue reports to those who record directives.
+- **Where it stands:** Done, Not met, Overdue, Not acknowledged (nothing recorded past the acknowledge-by date), Due soon (within a week) or Open. Closing a directive (finished, rescinded or superseded, with the reason) stops open responses counting as overdue.
+- **Where it shows:**
+  - The list shows each directive's progress and what needs attention. The directive's page shows every system you can see, and exports as CSV: the compliance report the issuer asks for.
+  - Responses waiting on you appear on **My work** and count toward its badge. Overdue, unacknowledged and due-soon responses appear in the system's next actions and in the reminder digests for its owner, ISSM and ISSO. New ones appear in the digests as well.
+  - The SI-5 control page lists the system's directives as evidence. The same data is `GET /api/v1/directives`.
+  - The dashboard lists directives needing attention. In continuous monitoring, overdue or unacknowledged responses are an "act now" concern and those reported not met are "watch"; both are tracked month to month. Authorization package readiness recommends that no open directive be overdue or unacknowledged.
+  - The portfolio report flags systems with overdue or unacknowledged responses (red) and directives reported not met (amber). Security metrics add a group: systems with an open directive, responses done, overdue or not acknowledged, reported not met, and responses done by their due date.
 
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 
@@ -560,14 +822,18 @@ The **Authorize** step opens with a readiness check of everything the package to
 - POA&M items have milestones and are on schedule;
 - active interconnections have current agreements, and the contingency plan has no gaps;
 - the inventory is recorded with nothing unsupported, scans are current, and STIG checklists are imported;
-- the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue.
+- the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue;
+- everyone holding a role the organization appoints in writing has a current appointment;
+- no one assessing the system also holds its system owner, ISSM or ISSO role (CA-2(1));
+- every internal common control provider the system inherits from holds a current authorization;
+- every cryptographic use in service is FIPS-validated or NSA-approved, with no revoked certificate (SC-13).
 
 An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.
 
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
-- **Documents:** the SSP, SAR (latest assessment or a chosen one), POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Documents:** the security categorization, the SSP, an interconnection agreement summary for each connection still in place, the security impact analysis of each significant change (flagged for reauthorization or High impact, and not rejected), the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
 - **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
 - **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.
@@ -603,6 +869,19 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems` | read | Systems the owner can see |
 | `GET /api/v1/systems/{id}/poam[?status=open]` | read | POA&M items with milestones |
 | `GET /api/v1/systems/{id}/controls` | read | Selected controls with implementation and assessment status |
+| `GET /api/v1/frameworks[?unit=]` | read | Every framework each system must meet (SP 800-171, CMMC), with its standing, dates, affirmation, plan and scoping state |
+| `GET /api/v1/contracts` | read | Contracts with the CMMC status each requires, eligibility from the linked systems, and each subcontractor's standing against the flow-down of 32 CFR 170.23 |
+| `GET /api/v1/systems/{id}/frameworks` | read | A system's required frameworks, 800-171 / CMMC assessments, published system security plans and CMMC scope |
+| `GET /api/v1/systems/{id}/frameworks/{aid}` | read | One assessment with every requirement's result, objectives, notes and POA&M item |
+| `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
+| `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
+| `GET /api/v1/systems/{id}/registration` | read | The registration profile with CSSP alignment, DISN connection approval and the consistency checks |
+| `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
+| `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
+| `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |
+| `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |
@@ -897,6 +1176,8 @@ For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement →
   - controls the provider marks not applicable, which are listed for review.
 - **Providers:** each is recorded with its authorization (for example "FedRAMP High P-ATO; DoD IL5 PA") and the CRM's file name and SHA-256. A control can also be linked to an external provider by hand on its page.
 
+**Internal providers:** when a system inherits controls from a common control provider in the tracker, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
+
 ## OSCAL SSP import
 
 On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
@@ -910,9 +1191,11 @@ On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1
 
 ## Spreadsheet imports
 
-The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
+The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintenance, IA product, security directive, account roster and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
 - Title rows above the table are skipped.
 - In a workbook, the first sheet with the expected column headings is used.
+- Excel date cells (stored as serial day numbers) are read as dates; a value that is not a real date is refused rather than stored.
+- The apostrophe the app's CSV exports put before values a spreadsheet would run as formulas (=, +, -, @) is removed on import, so an export re-imports unchanged.
 - Older `.xls` files need to be saved as `.xlsx`.
 
 ## Known limits

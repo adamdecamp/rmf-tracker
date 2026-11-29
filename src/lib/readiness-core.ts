@@ -10,6 +10,18 @@ export type Facts = {
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
   artifactsOverdue?: number;
+  /** Holders of roles the organization appoints in writing, and those without a current appointment. */
+  appointments?: { required: number; missing: string[]; ended: string[] };
+  /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
+  crypto?: { inUse: number; failing: string[] };
+  /** IA and IA-enabled products listed, those not meeting SA-4(7), and whether NIAP evaluation is required (NSS or DoD). */
+  ia?: { total: number; failing: string[]; required: boolean };
+  /** Open security directives that apply, those overdue or not acknowledged, and those reported not met (SI-5). */
+  directives?: { open: number; late: string[]; notMet: string[] };
+  /** People holding the SCA role together with SO, ISSM or ISSO on the system (CA-2(1)). */
+  assessorsNotIndependent?: string[];
+  /** Problems with internal common control providers the system inherits from (unauthorized, expired, decommissioned). */
+  inheritance?: { providers: number; problems: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -49,6 +61,29 @@ export function checks(f: Facts): Check[] {
   add("stigs", "CM-6", "STIG checklists", false, f.stigChecklists > 0, `${f.stigChecklists} checklist(s) imported.`, "No STIG checklists imported.", "stigs");
   add("registration", "P-18", "Registration profile consistent", false, !f.registrationConflicts, "No conflicts in the registration profile.", `${f.registrationConflicts} conflict(s) in the registration profile.`, "prepare#registration");
   add("cssp", "DoDI 8530.01", "CSSP alignment current", false, f.dod ? f.csspCurrent : null, f.dod ? "Aligned under a current agreement." : "Not a DoD system.", "Record a current CSSP agreement in the registration profile.", "prepare#registration");
+  const ap = f.appointments;
+  add("appointments", "P-1", "Role appointments in writing", false, ap && ap.required ? !ap.missing.length && !ap.ended.length : null,
+    ap && ap.required ? `Every ${ap.required === 1 ? "holder" : `one of the ${ap.required} holders`} of a role your organization appoints in writing has a current appointment.` : "No role holder needs a written appointment.",
+    [ap?.missing.length ? `No appointment recorded: ${list(ap.missing)}.` : "", ap?.ended.length ? `Appointment ended: ${list(ap.ended)}.` : ""].filter(Boolean).join(" "), "prepare#roles");
+  const ni = f.assessorsNotIndependent;
+  add("independence", "A-1", "Assessors independent of the system", false, ni ? !ni.length : null,
+    "No one assessing the system also owns, manages or operates it.", ni?.length ? `Also the system owner, ISSM or ISSO: ${list(ni)} (CA-2(1)).` : "", "prepare#roles");
+  const ih = f.inheritance;
+  add("inheritance", "S-2", "Inherited controls rest on authorized providers", false, ih && ih.providers ? !ih.problems.length : null,
+    ih && ih.providers ? `Every internal provider the system inherits from (${ih.providers}) holds a current authorization.` : "No controls are inherited from an internal provider.",
+    ih?.problems.join(" ") ?? "", "select");
+  const cr = f.crypto;
+  add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
+    cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",
+    `Not FIPS-validated or NSA-approved, or with a revoked certificate: ${list(cr?.failing ?? [])}.`, "crypto");
+  const ia = f.ia;
+  add("niap", "SA-4(7)", "IA products NIAP-evaluated", false, ia && ia.total ? !ia.failing.length : null,
+    ia && ia.total ? `All ${ia.total} IA or IA-enabled product(s) listed meet SA-4(7).` : `No IA or IA-enabled products listed${ia?.required ? "; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)" : ""}.`,
+    `Not meeting SA-4(7): ${list(ia?.failing ?? [])}.`, "inventory/niap");
+  const dv = f.directives;
+  add("directives", "SI-5", "Security directives on schedule", false, dv && dv.open ? !dv.late.length : null,
+    dv && dv.open ? `Every one of the ${dv.open} open directive(s) is acknowledged and on schedule, or done${dv.notMet.length ? `; reported not met, with a POA&M item: ${list(dv.notMet)}` : ""}.` : "No open security directive applies to this system.",
+    `Overdue or not acknowledged: ${list(dv?.late ?? [])}. Carry them out, or report the degree of noncompliance to the issuer.`, "/directives");
   add("artifacts", "PL-2, CA-7", "Artifacts reviewed", false, !f.artifactsOverdue, "No plan, diagram or evidence file is past its review date.", `${f.artifactsOverdue} artifact(s) are past their review date.`, "artifacts");
   add("reviews", "CA-7", "Recurring reviews current", false, !f.reviewsOverdue, "No recurring test or review is overdue.", `${f.reviewsOverdue} recurring test(s) or review(s) overdue.`, "reviews");
   return out;

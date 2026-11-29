@@ -11,7 +11,7 @@ import { EscalateForm } from "@/components/IntegEscalate";
 import { hasRole } from "@/lib/auth";
 import { INCIDENT_ROLES } from "@/lib/incidents";
 import { get } from "@/lib/db";
-import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration finding" };
@@ -106,7 +106,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
           <div className="card">
             <h2>Remediation</h2>
             <F op="assign">
-              <label className="f">Owner<select name="owner_id" defaultValue={f.owner_id ?? ""}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+              <label className="f">Owner<KeyedSelect name="owner_id" defaultValue={f.owner_id ?? ""}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
               <label className="f">Due<input type="date" name="due_date" defaultValue={f.due_date ?? ""} /></label>
               <button className="sm">Save owner and due date</button>
             </F>

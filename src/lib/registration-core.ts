@@ -6,16 +6,24 @@ export const NETWORKS = ["NIPRNet", "SIPRNet", "JWICS", "Internet (public-facing
 export const CRITICALITY = ["Mission Critical", "Mission Essential", "Mission Support"] as const;
 export const CLOUD_MODELS = ["IaaS", "PaaS", "SaaS", "Hybrid"] as const;
 export const CLOUD_LEVELS = ["IL2", "IL4", "IL5", "IL6", "FedRAMP Low", "FedRAMP Moderate", "FedRAMP High", "FedRAMP Tailored (LI-SaaS)"] as const;
+/** DISA's approval to connect to the DISN: an authorization to connect (ATC) or an interim one (IATC). */
+export const CONNECTION_APPROVALS = ["ATC", "IATC", "Pending", "Not required"] as const;
+/** Who operates the system: FISMA covers systems used or operated by an agency or by a contractor on its behalf. */
+export const OPERATORS = ["Agency", "Contractor"] as const;
+/** The DISN networks among those listed, whose connections need that approval. */
+export const DISN = ["NIPRNet", "SIPRNet"] as const;
 
 export type Registration = {
   classification: string; networks: string[]; nss: boolean; fisma_reportable: boolean; mission_criticality: string;
   hva: boolean; hva_id: string; cloud_model: string; cloud_level: string; cloud_provider: string;
   cssp_provider: string; cssp_signed: string | null; cssp_expires: string | null;
+  connection_approval: string; connection_ref: string; connection_expires: string | null;
+  operated_by: string;
   dod_component: string; ditpr_id: string; inventory_id: string;
 };
 export const EMPTY: Registration = {
   classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
-  cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, dod_component: "", ditpr_id: "", inventory_id: "",
+  cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, operated_by: "", dod_component: "", ditpr_id: "", inventory_id: "",
 };
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
@@ -35,10 +43,24 @@ export function csspStatus(r: Registration, today: string): { status: "None" | "
   return { status: d < 0 ? "Expired" : d <= 90 ? "Expiring" : "Current", days: d };
 }
 
+const disnOf = (r: Registration) => r.networks.filter((n) => (DISN as readonly string[]).includes(n));
+const approved = (r: Registration) => r.connection_approval === "ATC" || r.connection_approval === "IATC";
+
+/** Where the DISN connection approval stands. "Not needed": no DISN network and no approval recorded. */
+export function connectionStatus(r: Registration, today: string): { status: "Not needed" | "None" | "Pending" | "Not required" | "Current" | "Expiring" | "Expired" | "No dates"; days: number | null } {
+  const a = r.connection_approval;
+  if (!disnOf(r).length && (!a || a === "Not required")) return { status: "Not needed", days: null };
+  if (!a) return { status: "None", days: null };
+  if (a === "Pending" || a === "Not required") return { status: a, days: null };
+  if (!r.connection_expires) return { status: "No dates", days: null };
+  const d = days(today, r.connection_expires);
+  return { status: d < 0 ? "Expired" : d <= 90 ? "Expiring" : "Current", days: d };
+}
+
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -57,6 +79,22 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (net.has("SIPRNet") && c && rank < 3) red(`SIPRNet carries Secret data, but the system is marked ${c}.`);
   if (net.has("JWICS") && c && rank < 4) red(`JWICS carries Top Secret/SCI data, but the system is marked ${c}.`);
   if (net.has("Standalone") && net.size > 1) amber("Marked standalone but also connected to other networks.");
+  if (sys.publicFacing && net.size && !net.has("Internet (public-facing)"))
+    amber(`${sys.publicFacing} inventory component${sys.publicFacing === 1 ? " is" : "s are"} marked public-facing, but the Internet is not among the system's networks.`);
+  if (sys.publicFacing && net.has("Standalone")) amber("Marked standalone, but inventory components are marked public-facing.");
+
+  // CUI Basic is protected at no less than the Moderate confidentiality impact value (32 CFR 2002.14(c)(2)).
+  if ((c === "CUI" || sys.cui) && sys.conf === "Low")
+    red(`${c === "CUI" ? "Marked CUI" : "Required to meet SP 800-171 or CMMC Level 2 or 3"}, but confidentiality is categorized Low; CUI is protected at no less than Moderate confidentiality (32 CFR 2002.14(c)(2)).`);
+
+  // Records that mean the system holds CUI, against a profile that says it holds only unclassified, non-CUI data.
+  if (c === "Unclassified" && sys.cui) amber("Required to meet SP 800-171 or CMMC Level 2 or 3, which protect CUI, but the highest classification recorded is Unclassified.");
+  if (c === "Unclassified" && sys.cuiCrypto)
+    amber(`${sys.cuiCrypto} cryptographic use${sys.cuiCrypto === 1 ? " is" : "s are"} marked as protecting CUI, but the highest classification recorded is Unclassified.`);
+
+  // Classified systems select the CNSSI 1253 Classified System Overlay (Rev. 5 systems; counted only when controls are selected).
+  if (isClassified(c) && sys.classifiedOverlayMissing)
+    amber(`A ${c} system, but ${sys.classifiedOverlayMissing} control${sys.classifiedOverlayMissing === 1 ? "" : "s"} of the CNSSI 1253 Classified System Overlay ${sys.classifiedOverlayMissing === 1 ? "is" : "are"} not selected (Select step).`);
 
   // National security systems use CNSSI 1253.
   if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
@@ -64,6 +102,7 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
 
   // Cloud: DoD Cloud Computing SRG impact levels and FedRAMP baselines.
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
+  if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
   if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
   const lvl = r.cloud_level;
   if (/^IL[245]$/.test(lvl) && isClassified(c)) red(`${lvl} is for unclassified data; classified data needs IL6 (Secret) or a classified environment.`);
@@ -82,6 +121,18 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   else if (cs.status === "No dates") amber(`Aligned to ${r.cssp_provider}, but no agreement expiry date is recorded.`);
   else if (cs.status === "None" && isDod(r)) amber("No CSSP alignment recorded; DoD systems must be aligned to a cybersecurity service provider (DoDI 8530.01).");
 
+  // DISN connection approval (ATC or IATC).
+  const cn = connectionStatus(r, today), nets = disnOf(r).join(" and "), a = r.connection_approval;
+  if (cn.status === "None") amber(`Connected to ${nets}, but no DISN connection approval (ATC or IATC) is recorded.`);
+  else if (cn.status === "Pending") amber(`The DISN connection approval for ${nets} is pending.`);
+  else if (cn.status === "Not required" && nets) amber(`The DISN connection approval is marked not required, but the system connects to ${nets}.`);
+  else if (cn.status === "Expired") red(`The ${a} expired ${-cn.days!} day(s) ago; the DISN connection is no longer approved.`);
+  else if (cn.status === "Expiring") amber(`The ${a} expires in ${cn.days} day(s).`);
+  else if (cn.status === "No dates") amber(`An ${a} is recorded, but no expiration date.`);
+  if (approved(r) && !nets) amber(`An ${a} is recorded, but neither NIPRNet nor SIPRNet is among the networks.`);
+  if (approved(r) && r.connection_expires && sys.ato_expires && r.connection_expires > sys.ato_expires)
+    amber(`The ${a} (expires ${r.connection_expires}) outlasts the authorization it rests on, which ends ${sys.ato_expires}.`);
+
   if (r.hva && !r.hva_id.trim()) amber("Designated a high value asset, but no HVA identifier is recorded (OMB M-19-03).");
   if (r.mission_criticality === "Mission Critical" && sys.avail === "Low") amber("Mission Critical, but availability is categorized Low.");
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
@@ -96,5 +147,8 @@ export function inputProblem(r: Registration) {
   if (r.cloud_level && !(CLOUD_LEVELS as readonly string[]).includes(r.cloud_level)) return "Unknown cloud impact level.";
   if (r.cssp_signed && r.cssp_expires && r.cssp_expires < r.cssp_signed) return "The CSSP agreement expires before it was signed.";
   if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
+  if (r.connection_approval && !(CONNECTION_APPROVALS as readonly string[]).includes(r.connection_approval)) return "Unknown connection approval.";
+  if (r.operated_by && !(OPERATORS as readonly string[]).includes(r.operated_by)) return "Unknown operator.";
+  if (r.connection_expires && !approved(r)) return "An expiration date goes with an ATC or IATC; choose which one the system holds.";
   return null;
 }

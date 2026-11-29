@@ -4,7 +4,7 @@ import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
 import { robStatus, myRequests, requestableSystems, isPending, approverRoles, ROLES } from "@/lib/access";
 import { accessAction, acknowledgeRobAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Request access" };
 
@@ -26,12 +26,12 @@ export default async function Access({ searchParams }: { searchParams: Promise<R
           <Back to="/access" /><Hidden name="op" value="request" /><Hidden name="rob_version" value={rb.version} />
           <h2>New request</h2>
           <div className="row">
-            <label className="f">System<select name="system_id" required defaultValue=""><option value="" disabled>Choose…</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}{s.acronym ? ` (${s.acronym})` : ""}</option>)}</select></label>
-            <label className="f">Role<select name="role" required defaultValue=""><option value="" disabled>Choose…</option>{ROLES.map((r) => <option key={r} value={r}>{roleName(r)} ({r})</option>)}</select></label>
+            <label className="f">System<KeyedSelect name="system_id" required defaultValue=""><option value="" disabled>Choose…</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}{s.acronym ? ` (${s.acronym})` : ""}</option>)}</KeyedSelect></label>
+            <label className="f">Role<KeyedSelect name="role" required defaultValue=""><option value="" disabled>Choose…</option>{ROLES.map((r) => <option key={r} value={r}>{roleName(r)} ({r})</option>)}</KeyedSelect></label>
           </div>
           <p className="small mut" style={{ marginTop: 0 }}>Authorizing official, AO designated representative, system owner, ISSM and assessor roles are approved by the system&apos;s AO. Other roles are approved by its ISSM or system owner. Approvers are warned when the new role conflicts with one you already hold, such as an assessor who also secures the system.</p>
           <label className="f">Justification<textarea name="justification" required minLength={20} style={{ minHeight: 70 }} placeholder="Your duties on this system and why they need this role" /></label>
-          <label className="f">Supervisor<select name="supervisor_id" required defaultValue=""><option value="" disabled>Choose…</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name} ({p.username})</option>)}</select></label>
+          <label className="f">Supervisor<KeyedSelect name="supervisor_id" required defaultValue=""><option value="" disabled>Choose…</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name} ({p.username})</option>)}</KeyedSelect></label>
           <details open={!rb.current} style={{ margin: "6px 0 10px" }}>
             <summary className="small">Rules of behavior (PL-4){rb.current ? ` · acknowledged ${rb.ackAt?.slice(0, 10)}` : ""}</summary>
             <pre className="small" style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", background: "var(--line2)", padding: 10, borderRadius: 6, maxHeight: 260, overflow: "auto" }} tabIndex={0} aria-label="Rules of behavior text">{rb.text}</pre>

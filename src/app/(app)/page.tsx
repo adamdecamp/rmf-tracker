@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
+import { directiveList, reportState, canManageDirectives } from "@/lib/directives";
 import { STEPS, WORKFLOWS } from "@/lib/rmf";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 
@@ -15,6 +16,11 @@ export default async function Dashboard() {
   const authorized = live.filter((r) => ["ATO", "ATO with Conditions", "IATT"].includes(r.s.ato_status) && (r.atoDays ?? 1) >= 0).length;
   const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
   const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
+  // Open directives where one of the user's systems is overdue, unacknowledged or due within a week (SI-5).
+  const allDirs = directiveList(u);
+  const dirs = allDirs.filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
+  // Compliance reports to issuers that are overdue: for those who record directives.
+  const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   return (
     <>
       <div className="head">
@@ -35,12 +41,32 @@ export default async function Dashboard() {
           ))}</tbody></table>
         </div>
       )}
+      {lateReports.length > 0 && (
+        <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
+      )}
+      {dirs.length > 0 && (
+        <div className="card">
+          <h2>Security directives needing attention</h2>
+          <table>
+            <thead className="sr-only"><tr><th scope="col">Directive</th><th scope="col">Comply by</th><th scope="col">Done</th><th scope="col">Attention</th></tr></thead>
+            <tbody>{dirs.slice(0, 6).map((d) => (
+              <tr key={d.id}>
+                <td><Link href={`/directives/${d.id}`}>{d.number}</Link> <span className="small">{d.title}</span></td>
+                <td className="small nowrap">comply by {d.comply_due ?? "—"}</td>
+                <td className="small nowrap">{d.sum.done} of {d.sum.systems} done</td>
+                <td>{d.sum.overdue > 0 && <Chip v={`${d.sum.overdue} overdue`} tone="bad" />} {d.sum.notAcknowledged > 0 && <Chip v={`${d.sum.notAcknowledged} not acknowledged`} tone="bad" />} {d.sum.dueSoon > 0 && <Chip v={`${d.sum.dueSoon} due within a week`} tone="warn" />}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+          {dirs.length > 6 && <p className="small" style={{ marginBottom: 0 }}><Link href="/directives">All {dirs.length} directives needing attention</Link></p>}
+        </div>
+      )}
       <div className="card tight">
         <h2>Systems</h2>
         {rows.length === 0 ? <div className="empty">{u.is_admin ? <>No systems yet. <Link href="/systems/new">Register the first system</Link> to start the RMF.</> : <>You don&apos;t hold a role on any system yet. <Link href="/access">Request access</Link>.</>}</div> : (
           <div className="tw"><table>
-            <thead><tr><th>System</th><th>RMF step</th><th>Impact</th><th>Authorization</th><th>Expires</th><th>Implemented</th><th>Assessed</th><th className="num">Open POA&amp;M</th><th className="num">ZT Target</th><th className="num">RAPTOR</th></tr></thead>
-            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, raptorPct, raptorAge }) => (
+            <thead><tr><th>System</th><th>RMF step</th><th>Impact</th><th>Authorization</th><th>Expires</th><th>Implemented</th><th>Assessed</th><th className="num">Open POA&amp;M</th><th className="num">ZT Target</th><th className="num">RAPTOR</th><th>Frameworks</th></tr></thead>
+            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, raptorPct, raptorAge, fws }) => (
               <tr key={s.id}>
                 <td><Link href={`/systems/${s.id}`}><b>{s.name}</b></Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}{!!s.is_ccp && <> <Chip v="CCP" tone="info" /></>}</td>
                 <td>{s.disposed_at ? <Chip v="Disposed" /> : STEPS.find((x) => x.id === s.current_step)?.name}</td>
@@ -52,6 +78,7 @@ export default async function Dashboard() {
                 <td className="num">{st.poamOpen}{st.poamLate > 0 && <span className="chip bad" style={{ marginLeft: 6 }}>{st.poamLate} late</span>}</td>
                 <td className="num">{ztTarget == null ? "—" : `${ztTarget}%`}</td>
                 <td className="num">{raptorPct == null ? "—" : <span title={`Oldest snapshot ${raptorAge} days old`}>{raptorPct}%{raptorAge != null && raptorAge > 30 && <span className="chip warn" style={{ marginLeft: 6 }}>stale</span>}</span>}</td>
+                <td>{fws.length ? fws.map((x) => <span key={x.target} title={`${x.t.label}: ${x.standing.detail}`}><Chip v={`${x.t.short}: ${x.standing.state}`} tone={x.standing.tone} />{" "}</span>) : <span className="mut small">RMF only</span>}</td>
               </tr>
             ))}</tbody>
           </table></div>

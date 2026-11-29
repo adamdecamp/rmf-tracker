@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { risksFor, heatMap, acceptanceState, reviewDue, isHigh, LEVELS, THREAT_TYPES, RESPONSES, STATUSES, MAX_ACCEPT_DAYS, type Risk } from "@/lib/risks";
 import { saveRiskAction, riskOp } from "@/app/actions";
-import { Back, Chip, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 const tone = (l: string | null) => (l === "Very High" || l === "High" ? "bad" : l === "Moderate" ? "warn" : l ? "ok" : undefined);
 const cellBg = (li: number, ii: number) => { const v = [[0, 0, 0, 1, 1], [0, 1, 1, 1, 2], [0, 1, 2, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4]][li][ii]; return ["var(--ok-soft)", "var(--ok-soft)", "var(--warn-soft)", "var(--bad-soft)", "var(--bad-soft)"][v]; };
 
-function Heat({ title, grid }: { title: string; grid: number[][] }) {
+export function Heat({ title, grid }: { title: string; grid: number[][] }) {
   return (
     <div>
       <div className="small"><b>{title}</b></div>
@@ -93,19 +93,19 @@ function RiskForm({ systemId, back, r }: { systemId: number; back: string; r?: R
       <div className="row">
         <label className="f" style={{ flex: 3 }}>Risk<input name="title" required defaultValue={r?.title} placeholder="For example: Ransomware encrypts the file servers" /></label>
         <label className="f">Owner<input name="owner" defaultValue={r?.owner} placeholder="Role or name" /></label>
-        <label className="f">Status<select name="status" defaultValue={r?.status ?? "Open"}>{STATUSES.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="f">Status<KeyedSelect name="status" defaultValue={r?.status ?? "Open"}>{STATUSES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
       </div>
       <div className="row">
-        <label className="f">Threat source type<select name="threat_type" defaultValue={r?.threat_type ?? ""}><option value="">—</option>{THREAT_TYPES.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="f">Threat source type<KeyedSelect name="threat_type" defaultValue={r?.threat_type ?? ""}><option value="">—</option>{THREAT_TYPES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
         <label className="f" style={{ flex: 2 }}>Threat event<input name="threat" defaultValue={r?.threat} /></label>
         <label className="f" style={{ flex: 2 }}>Vulnerability or predisposing condition<input name="vulnerability" defaultValue={r?.vulnerability} /></label>
       </div>
       <div className="row">
-        <label className="f">Likelihood<select name="likelihood" defaultValue={r?.likelihood ?? "Moderate"}>{lv.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="f">Impact<select name="impact" defaultValue={r?.impact ?? "Moderate"}>{lv.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="f">Response<select name="response" defaultValue={r?.response ?? "Mitigate"}>{RESPONSES.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="f">Residual likelihood<select name="residual_likelihood" defaultValue={r?.residual_likelihood ?? ""}><option value="">—</option>{lv.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="f">Residual impact<select name="residual_impact" defaultValue={r?.residual_impact ?? ""}><option value="">—</option>{lv.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="f">Likelihood<KeyedSelect name="likelihood" defaultValue={r?.likelihood ?? "Moderate"}>{lv.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+        <label className="f">Impact<KeyedSelect name="impact" defaultValue={r?.impact ?? "Moderate"}>{lv.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+        <label className="f">Response<KeyedSelect name="response" defaultValue={r?.response ?? "Mitigate"}>{RESPONSES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+        <label className="f">Residual likelihood<KeyedSelect name="residual_likelihood" defaultValue={r?.residual_likelihood ?? ""}><option value="">—</option>{lv.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+        <label className="f">Residual impact<KeyedSelect name="residual_impact" defaultValue={r?.residual_impact ?? ""}><option value="">—</option>{lv.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
       </div>
       <label className="f">Response plan<textarea name="response_plan" defaultValue={r?.response_plan} style={{ minHeight: 40 }} placeholder="What will be done, by whom, and how it changes likelihood or impact" /></label>
       <div className="row"><label className="f">Related controls<input name="controls" defaultValue={r?.controls} placeholder="CP-9, SI-3" /></label><label className="f" style={{ flex: 2 }}>Notes<input name="notes" defaultValue={r?.notes} /></label></div>

@@ -1,7 +1,7 @@
 import { reminderSettings, smtpConfig, smtpPasswordSet, previewDigests, reminderLog, FREQUENCIES } from "@/lib/reminders";
 import { networkMode } from "@/lib/network";
 import { saveReminderSettings, testReminderEmail, runRemindersNow } from "@/app/actions";
-import { Back, Chip } from "@/components/ui";
+import { Back, Chip, KeyedSelect } from "@/components/ui";
 
 const LOG_TONE: Record<string, string> = { Sent: "ok", Failed: "bad", "Nothing due": "" };
 
@@ -21,14 +21,14 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
         <div className="grid g3" style={{ gap: 10 }}>
           <label className="f">SMTP server<input name="smtp_host" defaultValue={smtp.host} placeholder="smtp.example.mil" /></label>
           <label className="f">Port<input name="smtp_port" type="number" min={1} max={65535} defaultValue={smtp.port} /></label>
-          <label className="f">Security<select name="smtp_security" defaultValue={smtp.security}><option value="starttls">STARTTLS (usually 587 or 25)</option><option value="tls">TLS (usually 465)</option><option value="none">None (local relay only)</option></select></label>
+          <label className="f">Security<KeyedSelect name="smtp_security" defaultValue={smtp.security}><option value="starttls">STARTTLS (usually 587 or 25)</option><option value="tls">TLS (usually 465)</option><option value="none">None (local relay only)</option></KeyedSelect></label>
           <label className="f">From address<input name="smtp_from" defaultValue={smtp.from} placeholder="rmf-tracker@example.mil" /></label>
           <label className="f">Username (optional)<input name="smtp_user" defaultValue={smtp.user ?? ""} autoComplete="off" /></label>
           <div className="small" style={{ paddingTop: 20 }}>Password: {smtpPasswordSet() ? <Chip v="Set from RMF_SMTP_PASSWORD" tone="ok" /> : <span className="mut">set the RMF_SMTP_PASSWORD environment variable if the relay needs one. It is never stored in the database.</span>}</div>
         </div>
         <label className="chk"><input type="checkbox" name="smtp_verify" defaultChecked={smtp.verifyTls !== false} /> Verify the server&apos;s TLS certificate (add DoD roots with NODE_EXTRA_CA_CERTS)</label>
         <div className="grid g3" style={{ gap: 10 }}>
-          <label className="f">Send digests<select name="reminders_frequency" defaultValue={r.frequency}>{FREQUENCIES.map((f) => <option key={f} value={f}>{f === "Weekly" ? "Weekly (Mondays)" : f}</option>)}</select></label>
+          <label className="f">Send digests<KeyedSelect name="reminders_frequency" defaultValue={r.frequency}>{FREQUENCIES.map((f) => <option key={f} value={f}>{f === "Weekly" ? "Weekly (Mondays)" : f}</option>)}</KeyedSelect></label>
           <label className="f">After this hour (server time)<input name="reminders_hour" type="number" min={0} max={23} defaultValue={r.hour} /></label>
           <label className="f">Link address for emails<input name="app_base_url" defaultValue={r.baseUrl} placeholder="https://rmf.example.mil" /></label>
           <label className="f">Warn about ATO expiry this many days ahead<input name="reminders_ato_days" type="number" min={1} max={730} defaultValue={r.atoLeadDays} /></label>

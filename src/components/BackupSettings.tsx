@@ -1,7 +1,7 @@
 import { backupSettings, listBackups, encryption, DEFAULT_BACKUP_DIR } from "@/lib/backup";
 import { FREQUENCIES } from "@/lib/reminder-core";
 import { saveBackupSettings, backupNow } from "@/app/actions";
-import { Back, Chip } from "@/components/ui";
+import { Back, Chip, KeyedSelect } from "@/components/ui";
 
 export function BackupSettings({ back }: { back: string }) {
   const c = backupSettings();
@@ -25,7 +25,7 @@ export function BackupSettings({ back }: { back: string }) {
         <Back to={back} />
         <div className="grid g3" style={{ gap: 10 }}>
           <label className="f">Server folder for backups<input name="backup_dir" defaultValue={c.dir === DEFAULT_BACKUP_DIR ? "" : c.dir} placeholder={DEFAULT_BACKUP_DIR} /></label>
-          <label className="f">Scheduled backups<select name="backup_frequency" defaultValue={c.frequency}>{FREQUENCIES.map((f) => <option key={f} value={f}>{f === "Weekly" ? "Weekly (Mondays)" : f}</option>)}</select></label>
+          <label className="f">Scheduled backups<KeyedSelect name="backup_frequency" defaultValue={c.frequency}>{FREQUENCIES.map((f) => <option key={f} value={f}>{f === "Weekly" ? "Weekly (Mondays)" : f}</option>)}</KeyedSelect></label>
           <label className="f">After this hour (server time)<input name="backup_hour" type="number" min={0} max={23} defaultValue={c.hour} /></label>
           <label className="f">Keep the newest<input name="backup_keep" type="number" min={1} max={365} defaultValue={c.keep} /></label>
         </div>

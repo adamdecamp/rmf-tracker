@@ -24,7 +24,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
     <>
       <div className="head">
         <div><h1>Portfolio report</h1><div className="sub">{getSetting("org_name")} · {live.length} system(s) you can see · {today}</div></div>
-        <div className="actions noprint"><UnitFilter unit={unit} /><a className="btn" href={`/api/portfolio/csv${unit ? `?unit=${unit}` : ""}`}>Download CSV</a><PrintButton /></div>
+        <div className="actions noprint"><UnitFilter unit={unit} /><a className="btn" href={`/api/portfolio/csv${unit ? `?unit=${unit}` : ""}`}>Download CSV</a><a className="btn" href={`/api/crypto/csv${unit ? `?unit=${unit}` : ""}`}>Cryptographic inventory (CSV)</a><a className="btn" href={`/api/crypto/csv?quantum=vulnerable${unit ? `&unit=${unit}` : ""}`}>Quantum-vulnerable uses (CSV)</a><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l="Authorized" v={`${r.authorized} of ${r.systems}`} h={`${r.authorizedPct}% · ${r.expired} expired · ${r.expiring90} expiring within 90 days · ${r.expiring180} within 180`} />

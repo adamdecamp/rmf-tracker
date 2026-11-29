@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -59,6 +59,16 @@ export function csspReminder(x: { system_id: number; system: string; provider: s
     system_id: x.system_id, system: x.system, kind: "Agreement", path: `/systems/${x.system_id}/prepare#registration`, roles: ["ISSM", "SO"],
     urgency: x.status === "Expired" ? "Overdue" : "Due soon", due: x.expires,
     title: `CSSP agreement with ${x.provider} ${x.status === "Expired" ? "expired" : "expires"} ${x.expires}.`,
+  };
+}
+
+/** A DISN connection approval (ATC or IATC) that has expired or expires within 90 days, to the ISSM and system owner. */
+export function connectionReminder(x: { system_id: number; system: string; approval: string; status: string; expires: string | null }): Reminder | null {
+  if (x.status !== "Expired" && x.status !== "Expiring") return null;
+  return {
+    system_id: x.system_id, system: x.system, kind: "Authorization", path: `/systems/${x.system_id}/prepare#registration`, roles: ["ISSM", "SO"],
+    urgency: x.status === "Expired" ? "Overdue" : "Due soon", due: x.expires,
+    title: `DISN connection approval (${x.approval}) ${x.status === "Expired" ? "expired" : "expires"} ${x.expires}.`,
   };
 }
 
@@ -135,7 +145,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "Security tools", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
+    for (const k of ["Authorization", "Approval", "CMMC", "Security tools", "Cryptography", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);

@@ -10,7 +10,7 @@ import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
-import { scanResults, scanSummary } from "@/lib/scan";
+import { scanResults, scanSummary, vulnsByPlugin } from "@/lib/scan";
 import { ppsmResults, ppsmPicture } from "@/lib/ppsm";
 import { inventoryResults } from "@/lib/inventory";
 import { privacyResults, PRIVACY_CONTROLS } from "@/lib/privacy";
@@ -23,6 +23,12 @@ import { Discussion } from "@/components/Discussion";
 import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 import { OwnerPicker } from "@/components/OwnerPicker";
 
+import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
+import { sanitizationPicture } from "@/lib/sanitize";
+import { maintenancePicture, maintenanceControlLine, MAINT_CONTROLS } from "@/lib/maintenance";
+import { orgParams } from "@/lib/params";
+import { systemDirectives } from "@/lib/directives";
+import { iaPicture } from "@/lib/niap";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -35,6 +41,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const back = `/systems/${sys.id}/controls/${cid}`;
   const ps: Param[] = JSON.parse(c.params);
   const values: Record<string, string> = JSON.parse(row.param_values);
+  const orgVals = orgParams(sys.control_rev);
   const smt: StatementItem | null = JSON.parse(c.statement);
   const objectives: Objective[] = JSON.parse(c.objectives);
   const providers = all<{ id: number; name: string; impl_status: string; assess_status: string }>(
@@ -53,6 +60,15 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const invRes = ["cm-8", "sa-22"].includes(bareId(cid)) ? inventoryResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const privRes = sys.control_rev === "rev5" && (PRIVACY_CONTROLS as readonly string[]).includes(bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const icPic = bareId(cid) === "ca-3" ? interconnectPicture(sys.id) : undefined;
+  const CRYPTO_USES: Record<string, string[]> = { "sc-13": [], "sc-12": ["Key establishment and management"], "sc-8": ["Data in transit", "Remote access"], "sc-8.1": ["Data in transit", "Remote access"], "sc-28": ["Data at rest"], "sc-28.1": ["Data at rest"] };
+  const cryptoUses = CRYPTO_USES[bareId(cid)];
+  const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
+  const maint = (MAINT_CONTROLS as readonly string[]).includes(bareId(cid)) ? maintenancePicture(sys.id).summary : null;
+  const dirs = bareId(cid) === "si-5" ? systemDirectives(sys.id) : null;
+  const ia = ["sa-4", "sa-4.7"].includes(bareId(cid)) ? iaPicture(sys.id) : null;
+  const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
+  const cryptoRows = cryptoPic && cryptoUses.length ? cryptoPic.list.filter((c) => c.status === "In use" && cryptoUses.includes(c.use)) : [];
+  const cryptoScan = cryptoPic && !cryptoUses.length ? vulnsByPlugin(sys.id).filter((g) => isCryptoPlugin(g.plugin_name)).length : 0;
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
@@ -98,8 +114,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
                 <div style={{ marginTop: 8 }}>{ps.map((p) => (
                   <label key={p.id} className="f">
                     <span><span className="mono">{p.id}</span> — {p.label}</span>
-                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={`Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
-                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={p.guideline ?? p.label} disabled={!edit} />}
+                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : `Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
+                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : p.guideline ?? p.label} disabled={!edit} />}
                     {p.choices && <datalist id={`dl-${p.id}`}>{p.choices.map((x) => <option key={x} value={x} />)}</datalist>}
                   </label>
                 ))}</div>
@@ -230,6 +246,53 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Inventory</h2>
               {invRes ? <><p className="small">Inventory and current scans suggest: <Chip v={invRes.result} /></p><p className="small">{invRes.evidence}</p>{invRes.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{invRes.finding.slice(0, 800)}</p>}</> : <p className="small mut">No components and no scans.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory`}>Inventory →</Link>
+            </div>
+          )}
+
+          {ia && (
+            <div className="card">
+              <h2>IA products and NIAP evaluation</h2>
+              {ia.result ? <><p className="small">The IA product list suggests for SA-4(7): <Chip v={ia.result.result} /></p><p className="small">{ia.result.evidence}</p></>
+                : <p className="small">No IA or IA-enabled products are listed{ia.required ? "; this is required for this system (CNSSP 11, DoDI 8500.01)" : ""}.</p>}
+              <Link className="small" href={`/systems/${sys.id}/inventory/niap`}>IA products →</Link>
+            </div>
+          )}
+
+          {dirs && (
+            <div className="card">
+              <h2>Security directives</h2>
+              {dirs.length ? <>
+                <p className="small">{dirs.filter((x) => x.k.state === "Done").length} of {dirs.length} directive(s) carried out, mitigated or not applicable{dirs.some((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged") ? `; ${dirs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length} overdue or not acknowledged` : ""}{dirs.some((x) => x.k.state === "Not met") ? `; ${dirs.filter((x) => x.k.state === "Not met").length} reported not met` : ""}.</p>
+                <ul className="small" style={{ margin: "0 0 8px", paddingLeft: 18 }}>{dirs.slice(0, 8).map((x) => <li key={x.d.id}><Link href={`/directives/${x.d.id}#s${sys.id}`}>{x.d.number}</Link> {x.d.title}: {x.r.status}{x.k.due && x.k.state !== "Done" ? ` (${x.k.state.toLowerCase()}, ${x.k.due})` : ""}</li>)}</ul>
+              </> : <p className="small">No security directives recorded for this system.</p>}
+              <Link className="small" href="/directives">Security directives →</Link>
+            </div>
+          )}
+
+          {san && (
+            <div className="card">
+              <h2>Media sanitization log</h2>
+              {san.total ? <p className="small">{san.lastYear} record(s) in the last year ({san.byMethod.Clear} clear, {san.byMethod.Purge} purge, {san.byMethod.Destroy} destroy); last {san.last}. {san.unverified ? `${san.unverified} not verified. ` : ""}{san.attention ? `${san.attention} need attention.` : ""}</p> : <p className="small mut">Nothing recorded yet.</p>}
+              <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+            </div>
+          )}
+
+          {maint && (
+            <div className="card">
+              <h2>Maintenance log</h2>
+              <p className={`small${maint.total ? "" : " mut"}`}>{maintenanceControlLine(bareId(cid), maint)}</p>
+              <Link className="small" href={`/systems/${sys.id}/inventory/maintenance`}>Maintenance log →</Link>
+            </div>
+          )}
+
+          {cryptoPic && (
+            <div className="card">
+              <h2>Cryptographic inventory</h2>
+              {!cryptoUses.length
+                ? (cryptoPic.result ? <><p className="small">The inventory suggests: <Chip v={cryptoPic.result.result} /></p>{cryptoScan > 0 && <p className="small">Current scans report {cryptoScan} cryptography finding(s): <Link href={`/systems/${sys.id}/crypto#evidence`}>compare them with the inventory</Link>.</p>}<p className="small">{cryptoPic.result.evidence}</p>{cryptoPic.result.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cryptoPic.result.finding.slice(0, 800)}</p>}</> : <p className="small mut">No cryptographic use is in service.</p>)
+                : cryptoRows.length ? cryptoRows.slice(0, 12).map((c) => <div key={c.id} className="small" style={{ marginBottom: 4 }}><b>{c.name}</b>: {c.algorithms || "algorithms not recorded"} <Chip v={c.validation || "Unknown"} />{c.cmvp_cert && <span className="mono"> CMVP {c.cmvp_cert}</span>}</div>)
+                : <p className="small mut">No {cryptoUses.join(" or ").toLowerCase()} cryptography in service is recorded.</p>}
+              <Link className="small" href={`/systems/${sys.id}/crypto`}>Cryptographic inventory →</Link>
             </div>
           )}
 

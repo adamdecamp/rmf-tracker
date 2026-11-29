@@ -343,15 +343,30 @@ The screen stops a spill at this instance. It can't undo what happened before th
   - security tool observations, findings, assets, identifiers, identities, evidence references, connector run records and errors;
   - scan imports, hosts and findings;
   - STIG checklists and results;
+  - system descriptions (mission, boundary, environment, users and the ConMon strategy);
+  - control implementations: statements, responsible roles, tailoring rationale, provider and customer responsibility text, and parameter values;
+  - assessments and their results, the risk register, interconnections and inventory components;
+  - evidence requests, change requests, authorization decisions and approval comments;
+  - privacy threshold and impact assessments, contingency plans, functions and tests, PPSM entries, suppliers, access requests, ConMon report text and recurring reviews;
+  - the policy and procedure library (titles and notes, not uploaded files) and policy review notes;
+  - the organization's risk management and ConMon strategy text, and the rules of behavior;
+  - information type justifications, RMF task notes, schedule milestones, POA&M closure requests, review results and account review notes;
+  - SBOM documents, packages and vulnerabilities;
+  - eMASS continuous monitoring fields, raw copies of imported eMASS files, and RAPTOR snapshots;
   - POA&M items and milestones;
   - incidents and their timelines;
+  - SP 800-171 and CMMC assessments, result notes, affirmations, CMMC scoping notes, system security plan entries, Rev 3 parameter values and published plans;
+  - contracts, their subcontractors, and each system's required frameworks;
+  - conditions of authorization and reciprocity records;
+  - the cryptographic inventory, the media sanitization log and role appointments;
+  - the organization's values for SP 800-53 and SP 800-171 Rev 3 parameters;
   - comments;
   - artifact titles and file names, and the audit log.
 - **How it matches:** the same way as the import screen.
 - **What it shows:** record links, and which terms matched by their position in the list. Never the matching text.
 
 **Redacting:**
-- **What changes:** the matched text in each redactable place is overwritten with "[removed: spillage cleanup]" or blanked. The record itself stays, so links and history still work, and empty fields stay empty.
+- **What changes:** in each matching record, the place's text fields are overwritten with "[removed: spillage cleanup]" or blanked, not only the field that matched. The record itself stays, so links and history still work, and empty fields stay empty.
 - **Safeguards:**
   - you must type `REDACT` to confirm;
   - the search runs again first, so only what still matches is changed;
@@ -359,10 +374,11 @@ The screen stops a spill at this instance. It can't undo what happened before th
 - **Report-only places**, which are never rewritten:
   - scanned hosts and STIG checklist identities, which tie imports together. Remove the import instead;
   - artifact files, because only their titles and names are searched;
-  - the tamper-evident audit log (AU-9).
+  - the tamper-evident audit log (AU-9);
+  - SBOM packages and RAPTOR snapshots, which are kept as imported. Delete the import or replace it with a corrected one.
 - **Outside its reach:** backups made before the cleanup (the page counts them), copies sent elsewhere such as eMASS or email, and storage-level remnants. Handle those through your spillage procedure.
 
-Searches and redactions are audited with counts and places only.
+Searches and redactions are audited with counts and places only. A test checks that every table is either searched or exempt for a stated reason (reference catalogs, credentials and sessions, links, and computed counts), so new records can't be left out.
 
 ## Retention and handling
 

@@ -17,7 +17,8 @@ const INTERNAL = () => `http://127.0.0.1:${process.env.PORT || 3100}`;
 
 const CSV_TITLES: Record<string, string> = {
   "controls.csv": "Control status (SCTM)", "poam.csv": "POA&M", "stigs.csv": "STIG findings", "scans.csv": "Vulnerability scan findings", "ppsm.csv": "PPSM registry",
-  "interconnections.csv": "Interconnections", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up",
+  "interconnections.csv": "Interconnections", "crypto.csv": "Cryptographic inventory", "ia-products.csv": "IA products and NIAP evaluation", "sanitization.csv": "Media sanitization log", "maintenance.csv": "Maintenance log", "maintenance-personnel.csv": "Authorized maintenance personnel",
+  "directives.csv": "Security directives and this system's responses", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up",
 };
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -37,11 +38,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const cookie = req.headers.get("cookie") ?? "";
   const cssCache = new Map<string, string | null>();
   const docs: [string, string, string][] = [
+    ["documents/categorization.html", `/systems/${s.id}/reports/categorization`, "Security Categorization"],
     ["documents/ssp.html", `/systems/${s.id}/reports/ssp`, "System Security and Privacy Plan"],
+    ["documents/sap.html", `/systems/${s.id}/reports/sap${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Plan (assessment #${aid})` : "Security Assessment Plan (latest assessment)"],
     ["documents/sar.html", `/systems/${s.id}/reports/sar${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Report (assessment #${aid})` : "Security Assessment Report (latest assessment)"],
+    ["documents/rar.html", `/systems/${s.id}/reports/rar`, "Risk Assessment Report"],
+    ["documents/contingency-plan-summary.html", `/systems/${s.id}/reports/cp`, "Information System Contingency Plan Summary"],
     ["documents/poam.html", `/systems/${s.id}/reports/poam`, "Plan of Action and Milestones"],
     ["documents/pta-pia.html", `/systems/${s.id}/reports/pia`, "Privacy Threshold Analysis / Privacy Impact Assessment"],
   ];
+  // One agreement summary per connection still in place (CA-3).
+  for (const ic of all<{ id: number; name: string }>("SELECT id, name FROM interconnections WHERE system_id = ? AND status <> 'Disconnected' ORDER BY name", s.id))
+    docs.push([`documents/interconnections/${ic.id}-${safeName(ic.name)}.html`, `/systems/${s.id}/reports/isa?ic=${ic.id}`, `Interconnection Agreement Summary: ${ic.name}`]);
+  // Security impact analyses of significant changes (flagged for reauthorization or High impact), not rejected (CM-4).
+  for (const ch of all<{ id: number; title: string }>("SELECT id, title FROM change_requests WHERE system_id = ? AND (reauth_required = 1 OR security_impact = 'High') AND status <> 'Rejected' ORDER BY id", s.id))
+    docs.push([`documents/changes/${ch.id}-${safeName(ch.title)}.html`, `/systems/${s.id}/reports/sia?change=${ch.id}`, `Security Impact Analysis: change #${ch.id}, ${ch.title}`]);
   for (const [p, url, title] of docs) {
     try {
       const r = await fetch(INTERNAL() + url, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(120_000) });

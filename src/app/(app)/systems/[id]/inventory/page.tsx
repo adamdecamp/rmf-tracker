@@ -3,7 +3,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { inventoryPicture, inventoryResults, inventoryCoverage, COVERAGE, componentMatches, KINDS, APPROVAL, HW_TYPES, SW_TYPES, EOL_REF_AS_OF, EOL_SOON_DAYS, type Component, type EolStatus } from "@/lib/inventory";
 import { saveInventoryItem, deleteComponent, importInventoryCsv, inventoryFromScans, applyEolReference, inventoryPoams, inventoryToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Inventory" };
 
@@ -16,7 +16,7 @@ function ItemForm({ sysId, back, c, kind }: { sysId: number; back: string; c?: C
       <h2>{c ? `Edit ${c.name}` : "Add a component"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name" hint="Asset name, or software product name"><input name="name" required defaultValue={c?.name} maxLength={300} /></Field>
-        <Field label="Kind"><select name="kind" defaultValue={c?.kind ?? kind}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></Field>
+        <Field label="Kind"><KeyedSelect name="kind" defaultValue={c?.kind ?? kind}>{KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
         <Field label="Manufacturer / vendor"><input name="vendor" defaultValue={c?.vendor} maxLength={200} /></Field>
         <Field label="Version" hint="Software version, or hardware firmware"><input name="version" defaultValue={c?.version} maxLength={100} /></Field>
         <Field label="Hardware type" hint="Hardware only"><input name="component_type" list="inv-hw-types" defaultValue={c?.component_type} maxLength={100} /></Field>
@@ -94,9 +94,10 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <Kpi l="Suggests" v={res.length ? <span className="small">{res.map((r) => <div key={r.control}>{r.control.toUpperCase()} <Chip v={r.result} /></div>)}</span> : "—"} h={sum.unknown ? `${sum.unknown} hardware/software without an end-of-support date` : undefined} />
       </div>
 
-      {editing ? <ItemForm sysId={sys.id} back={back} c={editing} kind={editing.kind} /> : (
+      <p className="small" style={{ margin: "0 0 10px" }}><Link href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log (MP-6)</Link>: record drives and devices sanitized or destroyed. <Link href={`/systems/${sys.id}/inventory/maintenance`}>Maintenance log (MA-2)</Link>: record maintenance, remote sessions and off-site repairs. <Link href={`/systems/${sys.id}/inventory/niap`}>IA products and NIAP evaluation (SA-4(7))</Link>: list firewalls, VPNs and other IA products with their NIAP listing.</p>
+      {editing ? <ItemForm key={editing.id} sysId={sys.id} back={back} c={editing} kind={editing.kind} /> : (
         <div className="grid g2">
-          {edit && <ItemForm sysId={sys.id} back={back} kind={sp.kind === "Software" ? "Software" : "Hardware"} />}
+          {edit && <ItemForm key={`new-${sp.kind === "Software" ? "Software" : "Hardware"}`} sysId={sys.id} back={back} kind={sp.kind === "Software" ? "Software" : "Hardware"} />}
           <div>
             {edit && (
               <form action={importInventoryCsv} className="card">
@@ -142,6 +143,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
             Which inventory hardware the security tools have actually seen, and when: a vulnerability scan (RA-5), a configuration check such as STIG or SCAP results (CM-6), and an endpoint agent (SI-4).
             Components match hosts by name, FQDN or IP. &ldquo;Missing&rdquo; means no tool has reported it, which is a coverage gap, not a clean result.
             {" "}{COVERAGE.map((k) => `${k.label}: ${cov.summary[k.key].current} current, ${cov.summary[k.key].stale} stale, ${cov.summary[k.key].missing} missing`).join(" · ")}.
+            {" "}Federal civilian agencies under CISA BOD 23-01 enumerate vulnerabilities on every asset every 14 days: {staleDays === 14 ? "this view uses that window." : <Link href={`/systems/${sys.id}/inventory?stale=14#h-cov`}>use a 14-day window</Link>}
           </p>
           <div className="tw" style={{ maxHeight: 420 }}><table>
             <thead><tr><th>Component</th>{COVERAGE.map((k) => <th key={k.key}>{k.label} <span className="mut small">({k.control})</span></th>)}<th>Seen by</th></tr></thead>
@@ -168,7 +170,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
             const hosts = p.hosts.filter((h) => componentMatches(c, h));
             const seol = hosts.flatMap((h) => seolBy.get(h.key) ?? []);
             return (
-              <tr key={c.id}>
+              <tr key={c.id} id={`c-${c.id}`}>
                 <td>{c.name}<div className="small mut mono">{c.ip_or_fqdn}</div>{(c.public_facing || c.virtual_asset || c.critical_asset) ? <div className="small mut">{[c.public_facing && "public facing", c.virtual_asset && "virtual", c.critical_asset && "critical"].filter(Boolean).join(" · ")}</div> : null}</td>
                 <td className="small">{c.component_type}</td>
                 <td className="small">{c.vendor} {c.model}</td>
@@ -189,7 +191,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <div className="tw"><table>
           <thead><tr><th>Vendor</th><th>Software</th><th>Version</th><th>Type</th><th>Approval</th><th>License</th><th>End of support</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sw.map((c) => (
-            <tr key={c.id}>
+            <tr key={c.id} id={`c-${c.id}`}>
               <td className="small">{c.vendor}</td><td>{c.name}{c.critical_asset ? <div className="small mut">critical</div> : null}</td><td className="small mono">{c.version}</td><td className="small">{c.software_type}</td>
               <td className="small">{c.approval_status}{c.approval_date && <div className="mut">{c.approval_date}</div>}</td><td className="small">{c.license}</td>
               {eolCell(c)}{rowActions(c)}

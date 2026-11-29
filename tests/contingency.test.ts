@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, hours, type Func, type Profile } from "../src/lib/contingency-core.ts";
+import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, hours, hoursText, recoveredText, type Func, type Profile } from "../src/lib/contingency-core.ts";
 
 const f = (id: number, rto: number | null, rpo: number | null, mtd: number | null = 72): Func => ({ id, name: `Fn ${id}`, priority: id, mtd_hours: mtd, rto_hours: rto, rpo_hours: rpo });
 
@@ -37,4 +37,18 @@ test("plan gaps read against the selected controls", () => {
   assert.match(planGaps(full, [f(1, 24, 4)], new Set(), "2025-06-01", "2026-11-28")[0].text, /more than a year/);
   assert.equal(planGaps(full, [f(1, 24, null)], new Set(), "2026-06-01", "2026-11-28")[0].text, "Fn 1: MTD, RTO and RPO are not all set.");
   assert.deepEqual(planGaps({ ...full, alt_storage: "" }, [f(1, 24, 4)], new Set(), "2026-06-01", "2026-11-28"), [], "CP-6 not selected: no gap");
+});
+
+test("printing objectives and test outcomes for the plan summary", () => {
+  assert.equal(hoursText(null), "—");
+  assert.equal(hoursText(12), "12 h");
+  assert.equal(hoursText(24), "24 h", "a day stays in hours");
+  assert.equal(hoursText(72), "3 days");
+  assert.equal(hoursText(50), "50 h");
+  const out = JSON.stringify([functionOutcome(f(1, 12, 4), 10, 2), functionOutcome(f(2, 72, 24), 80, 12), functionOutcome(f(3, 24, 4), null, null)]);
+  assert.equal(recoveredText(out), "1 of 2 functions recovered within objectives", "a function not measured is left out");
+  assert.equal(recoveredText(JSON.stringify([functionOutcome(f(1, 12, 4), 10, 2)])), "1 of 1 function recovered within objectives");
+  assert.equal(recoveredText(""), "");
+  assert.equal(recoveredText("not json"), "");
+  assert.equal(recoveredText("{}"), "");
 });

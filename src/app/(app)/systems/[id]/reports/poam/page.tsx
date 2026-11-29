@@ -16,7 +16,7 @@ export default async function PoamReport({ params }: { params: Promise<{ id: str
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
       <h1>Plan of Action and Milestones</h1>
       <p><b>{sys.name}</b> · generated {new Date().toISOString().slice(0, 10)} · {rows.filter((r) => r.status === "Open" || r.status === "Ongoing").length} open of {rows.length}</p>
-      <table className="small">
+      <div className="tx"><table className="small">
         <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>POC</th><th>Resources</th><th>Scheduled</th><th>Milestones</th><th>Source</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.id}>
@@ -26,7 +26,7 @@ export default async function PoamReport({ params }: { params: Promise<{ id: str
             <td>{ms.filter((m) => m.poam_id === r.id).map((m, i) => <div key={i}>{m.due_date}: {m.description} ({m.status})</div>)}</td><td>{r.source}</td>
           </tr>
         ))}</tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

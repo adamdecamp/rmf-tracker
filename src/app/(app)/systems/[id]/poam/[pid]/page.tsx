@@ -6,6 +6,7 @@ import { saveMilestone, uploadArtifact, decidePoamClosure } from "@/app/actions"
 import { requireUser } from "@/lib/auth";
 import { pendingClosure, closureHistory, needsValidation, closureDecisionProblem, isClosed, VALIDATOR_ROLES } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
+import { fwPoamOrigin } from "@/lib/frameworks";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 import { OwnerPicker } from "@/components/OwnerPicker";
@@ -16,7 +17,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const { pid } = await params;
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
-  const p = get<PoamRow & { owner_id: number | null }>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
+  const p = get<PoamRow & { owner_id: number | null; updated_at: string }>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
   if (!p) notFound();
   const back = `/systems/${sys.id}/poam/${p.id}`;
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
@@ -28,12 +29,21 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const validator = can([...VALIDATOR_ROLES]);
   const blocked = pending ? closureDecisionProblem({ userId: me.id, requestedBy: pending.requested_by, hasValidatorRole: validator }) : null;
   const linked = all<{ id: number; title: string; status: string }>("SELECT id, title, status FROM integ_findings WHERE poam_id = ?", p.id);
+  const fw = fwPoamOrigin(p.id);
   const validation = !isClosed(p.status) && !pending && needsValidation(p.severity) ? "validated by the ISSM or SCA, not you" : undefined;
   return (
     <>
       <Flash sp={sp} />
       <p className="small"><Link href={`/systems/${sys.id}/poam`}>← POA&amp;M</Link></p>
       <h2>#{p.id} {p.weakness} <Chip v={p.status} /> <Chip v={p.severity} /></h2>
+      {fw && (
+        <p className="small">
+          Raised for <Link className="mono" href={`/systems/${sys.id}/frameworks/${fw.assessment.id}/${encodeURIComponent(fw.req_id)}`}>{fw.req_id}</Link> {fw.title.replace(/[.s]+$/, "")} in the {fw.target.label} assessment{" "}
+          <Link href={`/systems/${sys.id}/frameworks/${fw.assessment.id}`}>&ldquo;{fw.assessment.name}&rdquo;</Link>; the requirement is now <Chip v={fw.result ?? "Not assessed"} tone={fw.result === "NOT MET" ? "bad" : fw.result ? "ok" : ""} />.
+          {fw.target.level && fw.target.level > 1 && <> {fw.problem ? <>It does not count toward Conditional status: {fw.problem}</> : "It may count toward Conditional status."}</>}
+          {fw.closeoutDue && <> The POA&amp;M closeout is due by <b>{fw.closeoutDue}</b> (32 CFR 170.21(b)).</>}
+        </p>
+      )}
       {linked.map((x) => <p key={x.id} className="small">From integration finding <Link href={`/integrations/findings/${x.id}`}>#{x.id} {x.title}</Link> <Chip v={x.status} tone={x.status === "Closed - verified" ? "ok" : x.status === "Open" ? "warn" : "info"} /></p>)}
       {pending && (
         <div className="card" style={{ borderColor: "var(--warn)" }}>
@@ -52,7 +62,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
       )}
       <p className="small mut">Opened {fmtDate(p.created_at)}{p.completed_at && ` · completed ${fmtDate(p.completed_at)}`}</p>
       <div className="grid g-21">
-        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
+        <div className="card">{edit || can(["AO", "AODR"]) ? <PoamForm key={`${p.status}|${p.updated_at}`} sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>
         <div>
           <div className="card">
             <h2>Milestones</h2>

@@ -6,6 +6,7 @@ import { notifyUsers } from "./notify";
 import { effImpl, effAssess, type SysControlRow } from "./systems";
 import { evidenceWaitingOn } from "./evidence";
 import { ownerProblem, poamState, controlNeed, findingState, FINDING_ATTENTION, ORDER } from "./assign-core";
+import { myDirectiveWork } from "./directives";
 export * from "./assign-core";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -67,9 +68,12 @@ export function myWork(u: User) {
      WHERE f.owner_id = ? AND f.status IN ('Open','Exception','Fixed - pending verification') AND s.disposed_at IS NULL`, u.id)
     .filter((f) => vis(f.system_id)).map((f) => ({ ...f, state: findingState(f, day) }))
     .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (b.risk ?? 0) - (a.risk ?? 0));
+  const directives = myDirectiveWork(u, day).filter((x) => vis(x.r.system_id));
   return {
+    directives,
     poams, controls: ctrls.filter((c) => c.need).sort((a, b) => ORDER[a.need!] - ORDER[b.need!] || a.label.localeCompare(b.label)), ownedControls: ctrls.length, evidence, findings,
-    attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length + findings.filter((f) => FINDING_ATTENTION.has(f.state)).length,
+    attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length + findings.filter((f) => FINDING_ATTENTION.has(f.state)).length
+      + directives.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged" || x.k.state === "Due soon").length,
   };
 }
 

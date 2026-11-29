@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { familyCoverage, policyDoc, policyReviews, stateOf, KINDS, STATUSES, type PolicyDoc } from "@/lib/policies";
 import { policyAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Policy and procedure library" };
 
@@ -40,13 +40,13 @@ export default async function Policies({ searchParams }: { searchParams: Promise
 
       {(cur || (fresh && admin)) && (
         <div className="grid g-21" id="doc">
-          <form action={policyAction} className="card">
+          <form action={policyAction} className="card" key={cur ? `doc-${cur.id}-${cur.updated_at}` : `new-${sp.new ?? ""}`}>
             <Back to={back} /><Hidden name="op" value="save" />{cur && <Hidden name="doc_id" value={cur.id} />}
             <h2>{cur ? <>{cur.title} {curState && <Chip v={curState.state} tone={DOC_TONE[curState.state]} />}</> : "New document"}</h2>
             {cur && <p className="small mut" style={{ marginTop: 0 }}>{famTitle(cur.family)} · last changed {fmtDate(cur.updated_at)}{cur.updater && ` by ${cur.updater}`}{curState?.next && <> · next review <b>{curState.next}</b></>} <Link href="/organization/policies">Close</Link></p>}
             <fieldset disabled={!admin} style={{ border: 0, padding: 0, margin: 0 }}>
               <div className="row">
-                <label className="f">Control family<select name="family" required defaultValue={editing.family ?? ""}><option value="" disabled>Choose…</option>{cov.map((c) => <option key={c.family} value={c.family}>{c.family.toUpperCase()} — {c.title}</option>)}</select></label>
+                <label className="f">Control family<KeyedSelect name="family" required defaultValue={editing.family ?? ""}><option value="" disabled>Choose…</option>{cov.map((c) => <option key={c.family} value={c.family}>{c.family.toUpperCase()} — {c.title}</option>)}</KeyedSelect></label>
                 <label className="f">Type<Select name="kind" required value={editing.kind} options={KINDS} /></label>
                 <label className="f">Status<Select name="status" required value={editing.status} options={STATUSES} /></label>
               </div>

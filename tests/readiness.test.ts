@@ -45,3 +45,56 @@ test("long lists are shortened", () => {
   const ids = Array.from({ length: 12 }, (_, i) => `AC-${i + 1}`);
   assert.match(by({ ...ready, statementsMissing: ids }).get("statements")!.detail, /AC-8 and 4 more/);
 });
+
+test("role appointments in writing are recommended, not required", () => {
+  assert.equal(by(ready).get("appointments")!.status, "na", "no appointment facts");
+  assert.equal(by({ ...ready, appointments: { required: 0, missing: [], ended: [] } }).get("appointments")!.status, "na");
+  assert.equal(by({ ...ready, appointments: { required: 3, missing: [], ended: [] } }).get("appointments")!.status, "pass");
+  const c = by({ ...ready, appointments: { required: 3, missing: ["ISSO Sam Roe"], ended: ["AO Gen Ray"] } }).get("appointments")!;
+  assert.deepEqual([c.status, c.detail, c.path], ["warn", "No appointment recorded: ISSO Sam Roe. Appointment ended: AO Gen Ray.", "prepare#roles"]);
+  assert.equal(summary(checks({ ...ready, appointments: { required: 3, missing: ["ISSO Sam Roe"], ended: [] } })).ready, true, "a warning does not hold the package");
+});
+
+test("cryptography validated is recommended, from the inventory", () => {
+  assert.equal(by(ready).get("crypto")!.status, "na");
+  assert.equal(by({ ...ready, crypto: { inUse: 0, failing: [] } }).get("crypto")!.status, "na");
+  assert.equal(by({ ...ready, crypto: { inUse: 4, failing: [] } }).get("crypto")!.status, "pass");
+  const c = by({ ...ready, crypto: { inUse: 4, failing: ["Backup encryption", "Legacy feed"] } }).get("crypto")!;
+  assert.deepEqual([c.status, c.detail, c.path], ["warn", "Not FIPS-validated or NSA-approved, or with a revoked certificate: Backup encryption, Legacy feed.", "crypto"]);
+});
+
+test("security directives on schedule is recommended (SI-5)", () => {
+  assert.equal(by(ready).get("directives")!.status, "na");
+  assert.equal(by({ ...ready, directives: { open: 0, late: [], notMet: [] } }).get("directives")!.status, "na");
+  const ok = by({ ...ready, directives: { open: 2, late: [], notMet: ["FRAGORD 26-0007"] } }).get("directives")!;
+  assert.deepEqual([ok.status, ok.detail], ["pass", "Every one of the 2 open directive(s) is acknowledged and on schedule, or done; reported not met, with a POA&M item: FRAGORD 26-0007."]);
+  const late = by({ ...ready, directives: { open: 3, late: ["TASKORD 26-0042"], notMet: [] } }).get("directives")!;
+  assert.deepEqual([late.status, late.required, late.path], ["warn", false, "/directives"]);
+  assert.match(late.detail, /^Overdue or not acknowledged: TASKORD 26-0042\./);
+});
+
+test("IA products NIAP-evaluated is recommended (SA-4(7))", () => {
+  assert.equal(by(ready).get("niap")!.status, "na");
+  const none = by({ ...ready, ia: { total: 0, failing: [], required: true } }).get("niap")!;
+  assert.deepEqual([none.status, none.detail], ["na", "No IA or IA-enabled products listed; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)."]);
+  assert.equal(by({ ...ready, ia: { total: 3, failing: [], required: true } }).get("niap")!.status, "pass");
+  const bad = by({ ...ready, ia: { total: 3, failing: ["fw01", "vpn01"], required: true } }).get("niap")!;
+  assert.deepEqual([bad.status, bad.required, bad.detail, bad.path], ["warn", false, "Not meeting SA-4(7): fw01, vpn01.", "inventory/niap"]);
+});
+
+test("assessor independence is a recommended check (CA-2(1))", () => {
+  assert.equal(by(ready).get("independence")!.status, "na", "not computed: not asked");
+  assert.equal(by({ ...ready, assessorsNotIndependent: [] }).get("independence")!.status, "pass");
+  const x = by({ ...ready, assessorsNotIndependent: ["Pat Lee"] }).get("independence")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "Also the system owner, ISSM or ISSO: Pat Lee (CA-2(1)).");
+});
+
+test("inherited controls rest on authorized providers (recommended)", () => {
+  assert.equal(by(ready).get("inheritance")!.status, "na");
+  assert.equal(by({ ...ready, inheritance: { providers: 0, problems: [] } }).get("inheritance")!.status, "na");
+  assert.equal(by({ ...ready, inheritance: { providers: 2, problems: [] } }).get("inheritance")!.status, "pass");
+  const x = by({ ...ready, inheritance: { providers: 1, problems: ["ECS is not authorized (Not Authorized), but 3 inherited controls come from it."] } }).get("inheritance")!;
+  assert.equal(x.status, "warn");
+  assert.match(x.detail, /ECS is not authorized/);
+});

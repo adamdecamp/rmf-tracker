@@ -2,12 +2,13 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
-import { updateSystem, assignRole, removeRole, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
+import { appointmentPicture, appointmentKey, appointmentState } from "@/lib/appointments";
+import { updateSystem, assignRole, removeRole, appointmentAction, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
 import { unitTree, unitPath } from "@/lib/orgs";
 import { TaskList } from "@/components/TaskList";
 import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
-import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
 
@@ -25,6 +26,35 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const ro = !edit;
   const pendingAccess = systemRequests(sys.id);
+  const ap = appointmentPicture(sys.id);
+  const letters = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const appoint = can(["SO", "ISSM"]);
+  const Appt = ({ userId, role, name }: { userId: number; role: string; name: string }) => {
+    if (role === "VIEW") return null;
+    const a = ap.appts.get(appointmentKey(userId, role));
+    const st = appointmentState(a, ap.today);
+    return (
+      <div className="small">
+        {a ? <>Appointed {a.signed_on}{a.appointed_by && ` by ${a.appointed_by}`}{a.reference && ` (${a.reference})`}{a.artifact_id && a.artifact_title && <> · <a href={`/api/artifacts/${a.artifact_id}`}>{a.artifact_title}</a></>}{a.expires_on && <> · ends {a.expires_on}</>}{st !== "Current" && <> <Chip v={st === "Ended" ? "Appointment ended" : "Appointment ending soon"} tone={st === "Ended" ? "bad" : "warn"} /></>}</>
+          : ap.roles.includes(role) ? <Chip v="No written appointment" tone="warn" /> : null}
+        {appoint && (
+          <details>
+            <summary>{a ? `Update ${role} appointment` : `Record ${role} appointment`}</summary>
+            <form action={appointmentAction} className="row" style={{ alignItems: "flex-end", marginTop: 6 }} key={`${a?.signed_on ?? ""}|${a?.updated_at ?? ""}`}>
+              <Back to={`${back}#roles`} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={userId} /><Hidden name="role" value={role} /><Hidden name="op" value="save" />
+              <label className="f">Signed<input type="date" name="signed_on" required max={new Date().toISOString().slice(0, 10)} defaultValue={a?.signed_on ?? ""} /></label>
+              <label className="f">Signed by<input name="appointed_by" maxLength={300} defaultValue={a?.appointed_by} placeholder="Name, title" /></label>
+              <label className="f">Reference<input name="reference" maxLength={200} defaultValue={a?.reference} placeholder="Memo or order number" /></label>
+              <label className="f">Letter<KeyedSelect name="artifact_id" defaultValue={a?.artifact_id ?? ""}><option value="">Not uploaded</option>{letters.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</KeyedSelect></label>
+              <label className="f">Ends<input type="date" name="expires_on" defaultValue={a?.expires_on ?? ""} /></label>
+              <button className="sm" aria-label={`Save ${name}'s ${role} appointment`}>Save</button>
+            </form>
+            {a && <form action={appointmentAction} style={{ marginTop: 4 }}><Back to={`${back}#roles`} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={userId} /><Hidden name="role" value={role} /><Hidden name="op" value="remove" /><button className="sm danger" aria-label={`Remove ${name}'s ${role} appointment`}>Remove appointment</button></form>}
+          </details>
+        )}
+      </div>
+    );
+  };
   return (
     <>
       <Flash sp={sp} />
@@ -66,22 +96,23 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             {!!u.is_admin && tree.length > 0 && (
               <form action={setSystemUnitAction} className="actions">
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
-                <select name="org_unit_id" aria-label="Organization unit" defaultValue={sys.org_unit_id ?? ""}><option value="">— none —</option>{tree.map((t) => <option key={t.id} value={t.id}>{"\u00a0\u00a0".repeat(t.depth)}{t.name}</option>)}</select>
+                <KeyedSelect name="org_unit_id" aria-label="Organization unit" defaultValue={sys.org_unit_id ?? ""}><option value="">— none —</option>{tree.map((t) => <option key={t.id} value={t.id}>{"\u00a0\u00a0".repeat(t.depth)}{t.name}</option>)}</KeyedSelect>
                 <button className="sm">Move system</button>
               </form>
             )}
           </div>
-          <div className="card">
+          <div className="card" id="roles">
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
+            {ap.conflicts.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{ap.conflicts.map((c, i) => <li key={i}><Chip v="Check" tone="warn" /> {c}</li>)}</ul>}
             {pendingAccess.length > 0 && <p className="small"><Chip v={`${pendingAccess.length} access request(s) pending`} tone="warn" /> {pendingAccess.map((a) => `${a.requester} (${a.role}, ${a.status.toLowerCase()})`).join("; ")}. <Link href="/approvals">Approvals</Link></p>}
             <table><thead className="sr-only"><tr><th scope="col">Role</th><th scope="col">Person</th><th scope="col">Actions</th></tr></thead><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
                 <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger" aria-label={`Remove ${r.role} role from ${r.display_name}`}>Remove</button></form>}</td>
               </tr>
             ))}{inherited.map((r) => (
               <tr key={`org-${r.role}-${r.user_id}-${r.unit}`}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
                 <td className="small mut">Change it on the Organization page</td>
               </tr>
             ))}</tbody></table>
@@ -95,7 +126,8 @@ export default async function Prepare({ params, searchParams }: { params: Promis
                 <button>Assign role</button>
               </form>
             )}
-            <p className="small mut" style={{ marginTop: 10 }}>The SCA should be independent of the system's developers and operators. The AO should not hold other roles on the system.</p>
+            <p className="small mut" style={{ marginTop: 10 }}>The SCA should be independent of the system's developers and operators. The AO should not hold other roles on the system.
+              {ap.roles.length ? ` Your organization appoints ${ap.roles.join(", ")} in writing; record each appointment and upload the signed letter on the Artifacts tab.` : ""}</p>
           </div>
         </div>
       </div>

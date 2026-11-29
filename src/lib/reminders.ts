@@ -15,7 +15,21 @@ import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
 import { ORG } from "./reminder-core";
 import { inventoryPicture } from "./inventory";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { fwReminderInput } from "./frameworks";
+import { fwReminders } from "./frameworks-core";
+import { conditionsFor } from "./ato-conditions";
+import { conditionReminders } from "./ato-conditions-core";
+import { reciprocityFor } from "./reciprocity";
+import { reciprocityReminders } from "./reciprocity-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, connectionReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { cryptoItems, cryptoReminders } from "./crypto";
+import { roleHolders, appointments, appointmentReminders } from "./appointments";
+import { allSubs } from "./contracts";
+import { sanitizationRecords, sanitizationReminders } from "./sanitize";
+import { maintenanceRecords, maintenanceReminders, maintenanceRoster } from "./maintenance";
+import { subReminders } from "./contracts-core";
+import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
+import { iaProducts, iaReminders } from "./niap";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -81,16 +95,34 @@ export function gatherReminders(day = today()): Reminder[] {
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
     if (cr) out.push(cr);
+    const cn = connectionReminder({ system_id: s.id, system: s.name, approval: rg.reg.connection_approval, status: rg.conn.status, expires: rg.reg.connection_expires });
+    if (cn) out.push(cn);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
+    out.push(...conditionReminders(s, conditionsFor(s.id), day));
+    out.push(...reciprocityReminders(s, reciprocityFor(s.id), day));
+    out.push(...cryptoReminders(s, cryptoItems(s.id), day));
+    out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
+    out.push(...sanitizationReminders(s, sanitizationRecords(s.id), day));
+    out.push(...maintenanceReminders(s, maintenanceRecords(s.id), day, maintenanceRoster(s.id)));
+    out.push(...iaReminders(s, iaProducts(s.id), day));
+    const fw = fwReminderInput(s.id, s.name);
+    if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
+  for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open'")) {
+    const rs = all<DirResponse & { system: string }>("SELECT r.*, s.name AS system FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND s.disposed_at IS NULL", d.id);
+    out.push(...directiveReminders(d, rs, day));
+    const rep = directiveReportReminder(d, day);
+    if (rep) out.push(rep);
+  }
   out.push(...securityToolReminders(systems, day, cfg.frequency));
   out.push(...reviewReminders(allActiveReviews(), day));
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));
   out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));
+  out.push(...subReminders(allSubs(day)));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];

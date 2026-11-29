@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { privacyPicture, suggestImpact, controlName, addYears, PIA_REVIEW_YEARS, SUBJECTS, PII_CATEGORIES, SENSITIVE, RECORD_COUNTS, SOURCES, METHODS, SHARING, PAS, IMPACTS, SSN, type Privacy } from "@/lib/privacy";
 import { savePrivacy, privacyWorkflow, privacyToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Privacy" };
 
@@ -12,7 +12,7 @@ const STATUS_TONE: Record<string, string> = { Draft: "warn", Submitted: "warn", 
 const REVIEW_TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok" };
 
 function YesNo({ name, v, label, hint }: { name: string; v: string; label: string; hint?: string }) {
-  return <Field label={label} hint={hint}><select name={name} defaultValue={v}><option value="">Not answered</option><option>Yes</option><option>No</option></select></Field>;
+  return <Field label={label} hint={hint}><KeyedSelect name={name} defaultValue={v}><option value="">Not answered</option><option>Yes</option><option>No</option></KeyedSelect></Field>;
 }
 function Checks({ name, options, v, mark }: { name: string; options: readonly string[]; v: string[]; mark?: Set<string> }) {
   return (
@@ -29,7 +29,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/privacy`;
-  const { rec, p, obs, det, results, summary, ctx } = privacyPicture(sys.id);
+  const { rec, p, obs, det, results, summary, ctx, conflicts } = privacyPicture(sys.id);
   const edit = can([...EDITOR_ROLES, "PO"]);
   const po = can(["PO"]);
   const sug = suggestImpact(p);
@@ -50,6 +50,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
         <div className="card">
           <h2>{det.headline}</h2>
           <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{det.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          {conflicts.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{conflicts.map((c, i) => <li key={i}><Chip v="Check" tone="warn" /> {c}</li>)}</ul>}
           <div className="actions">
             {rec && p.status === "Draft" && edit && <form action={privacyWorkflow}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="submit" /><button className="pri">Submit for privacy officer review</button></form>}
             <Link className="btn" href={`/systems/${sys.id}/reports/pia`}>Printable PTA/PIA</Link>
@@ -99,11 +100,11 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
             <p className="small mut">Answer these first. They decide whether a full PIA is needed and which Privacy Act, Paperwork Reduction Act and DoD requirements apply. Saving sets the system&apos;s &quot;processes PII&quot; flag.{p.status !== "Draft" && " Saving an approved or submitted record returns it to Draft."}</p>
             <div className="grid g3" style={{ gap: 10 }}>
               <YesNo name="collects_pii" v={p.collects_pii} label="Does the system collect, maintain, use or share PII?" hint="Includes PII of employees and contractors, not only the public" />
-              <Field label="How many individuals"><select name="record_count" defaultValue={p.record_count}>{RECORD_COUNTS.map((r) => <option key={r} value={r}>{r || "Not answered"}</option>)}</select></Field>
+              <Field label="How many individuals"><KeyedSelect name="record_count" defaultValue={p.record_count}>{RECORD_COUNTS.map((r) => <option key={r} value={r}>{r || "Not answered"}</option>)}</KeyedSelect></Field>
               <YesNo name="retrieved_by_id" v={p.retrieved_by_id} label="Retrieved by name or other personal identifier?" hint="Yes makes it a Privacy Act system of records (SORN)" />
               <YesNo name="public_collection" v={p.public_collection} label="Same questions asked of 10+ members of the public?" hint="Paperwork Reduction Act: OMB control number" />
               <YesNo name="phi" v={p.phi} label="Protected health information (HIPAA)?" />
-              <Field label="Privacy Act Statement or notice given?"><select name="pas" defaultValue={p.pas}>{PAS.map((x) => <option key={x} value={x}>{x || "Not answered"}</option>)}</select></Field>
+              <Field label="Privacy Act Statement or notice given?"><KeyedSelect name="pas" defaultValue={p.pas}>{PAS.map((x) => <option key={x} value={x}>{x || "Not answered"}</option>)}</KeyedSelect></Field>
             </div>
             <h3>Whose PII</h3>
             <Checks name="subjects" options={SUBJECTS} v={p.subjects} />
@@ -119,7 +120,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
             </div>
             {(p.categories.includes(SSN) || p.ssn_justification) && <Area name="ssn_justification" label="Justification for collecting the SSN" hint="Acceptable use under DoDI 1000.30 Enclosure 2, and why the DoD ID number cannot be used" v={p.ssn_justification} rows={2} />}
             <div className="grid g2" style={{ gap: 10 }}>
-              <Field label="PII confidentiality impact level (SP 800-122)" hint={sug ? `Suggested: ${sug.level}. ${sug.why}` : "Low, Moderate or High"}><select name="pii_impact" defaultValue={p.pii_impact}>{IMPACTS.map((x) => <option key={x} value={x}>{x || "Not set"}</option>)}</select></Field>
+              <Field label="PII confidentiality impact level (SP 800-122)" hint={sug ? `Suggested: ${sug.level}. ${sug.why}` : "Low, Moderate or High"}><KeyedSelect name="pii_impact" defaultValue={p.pii_impact}>{IMPACTS.map((x) => <option key={x} value={x}>{x || "Not set"}</option>)}</KeyedSelect></Field>
               <Area name="impact_rationale" label="Impact level rationale" hint="Identifiability, quantity, sensitivity, context of use, obligations, access and location" v={p.impact_rationale} rows={2} />
             </div>
           </div>

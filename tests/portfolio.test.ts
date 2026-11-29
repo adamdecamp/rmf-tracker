@@ -30,3 +30,32 @@ test("roll-up and CSV", () => {
   assert.equal(c.length, CSV_HEAD.length);
   assert.match(String(c.at(-1)), /ATO expired 10 day\(s\) ago; 2 POA&M item\(s\) past/);
 });
+
+test("cryptographic inventory flags", () => {
+  assert.deepEqual(flags(row({ crypto: { cui: 0, revoked: 0, lapsed: 0, pqOverdue: 0 } })), []);
+  assert.deepEqual(flags(row({ crypto: { cui: 2, revoked: 1, lapsed: 1, pqOverdue: 3 } })).map((f) => `${f.level} | ${f.text}`), [
+    "red | 2 cryptographic use(s) protect CUI without FIPS-validated cryptography",
+    "red | 1 cryptographic module(s) with a revoked CMVP certificate",
+    "amber | 1 cryptographic module(s) on the CMVP Historical list or past sunset",
+    "amber | 3 post-quantum migration(s) past the planned date",
+  ]);
+});
+
+test("security directive flags (SI-5)", () => {
+  assert.deepEqual(flags(row({ directives: { late: 0, notMet: 0 } })), []);
+  assert.deepEqual(flags(row({ directives: { late: 2, notMet: 1 } })).map((f) => `${f.level} | ${f.text}`), [
+    "red | 2 security directive response(s) overdue or not acknowledged (SI-5)",
+    "amber | 1 security directive(s) reported not met (SI-5)",
+  ]);
+});
+
+test("IA product flags (SA-4(7))", () => {
+  assert.deepEqual(flags(row({ ia: { notMet: 0, required: true } })), []);
+  assert.deepEqual(flags(row({ ia: { notMet: 2, required: true } })).map((f) => f.level), ["red"]);
+  assert.deepEqual(flags(row({ ia: { notMet: 2, required: false } })).map((f) => `${f.level} | ${f.text}`), ["amber | 2 IA product(s) not meeting SA-4(7) NIAP evaluation"]);
+});
+
+test("record cross-checks show as watch items", () => {
+  const f = flags(row({ recordChecks: ["Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."] }));
+  assert.deepEqual(f.map((x) => [x.level, x.text]), [["amber", "Records: Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."]]);
+});

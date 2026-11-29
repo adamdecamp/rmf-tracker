@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { profile, functions, tests, gaps, CP_ROLES, TEST_KINDS, type Outcome } from "@/lib/contingency";
 import { saveContingencyProfile, saveContingencyFunction, recordContingencyTest } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Contingency planning" };
 
@@ -43,7 +43,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           <Sys />
           <h2>Contingency plan (CP-2)</h2>
           <fieldset disabled={!edit} style={{ border: 0, padding: 0, margin: 0 }}>
-            <label className="f">Plan document<select name="plan_artifact_id" defaultValue={p?.plan_artifact_id ?? ""}><option value="">— Upload it under Artifacts, then choose it —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title} ({a.category})</option>)}</select></label>
+            <label className="f">Plan document<KeyedSelect name="plan_artifact_id" defaultValue={p?.plan_artifact_id ?? ""}><option value="">— Upload it under Artifacts, then choose it —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title} ({a.category})</option>)}</KeyedSelect></label>
             <div className="row"><label className="f">Version<input name="plan_version" defaultValue={p?.plan_version} /></label><label className="f">Approved on<input type="date" name="plan_approved_on" defaultValue={p?.plan_approved_on ?? ""} /></label></div>
             <label className="f">Alternate storage site (CP-6)<input name="alt_storage" defaultValue={p?.alt_storage} placeholder="Location and how far from the primary site" /></label>
             <label className="f">Alternate processing site (CP-7)<input name="alt_processing" defaultValue={p?.alt_processing} placeholder="Location, agreement, and time to operational" /></label>
@@ -75,7 +75,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           <h2>Record a test or exercise (CP-4)</h2>
           <div className="row">
             <label className="f">Date<input type="date" name="test_date" required max={new Date().toISOString().slice(0, 10)} /></label>
-            <label className="f">Kind<select name="kind">{TEST_KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+            <label className="f">Kind<KeyedSelect name="kind">{TEST_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
             <label className="f" style={{ flex: 2 }}>Participants<input name="participants" placeholder="Roles or names" /></label>
           </div>
           <label className="f">Scenario<input name="scenario" required placeholder="For example: loss of the primary data center; restore at the alternate site" /></label>
@@ -87,7 +87,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           )}
           <label className="f">Findings and lessons learned<textarea name="findings" style={{ minHeight: 50 }} /></label>
           <div className="row">
-            <label className="f" style={{ flex: 2 }}>After-action report<select name="artifact_id"><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+            <label className="f" style={{ flex: 2 }}>After-action report<KeyedSelect name="artifact_id"><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></label>
             <label className="chk auto"><input type="checkbox" name="make_poams" defaultChecked /> Open a POA&amp;M item for each missed objective</label>
           </div>
           <button className="pri sm">Record test</button>

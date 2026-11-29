@@ -3,8 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { TASKS, TASK_STATUSES, SEVERITIES } from "@/lib/rmf";
 import { taskStatuses } from "@/lib/systems";
-import { setOrgTask, saveOrgText, addRisk, deleteRisk } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { setOrgTask, saveOrgText, addRisk, deleteRisk, appointmentRolesAction } from "@/app/actions";
+import { requiredAppointmentRoles } from "@/lib/appointments";
+import { SYSTEM_ROLES } from "@/lib/rmf";
+import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
 import { OrgUnits } from "@/components/OrgUnits";
 import { familyCoverage } from "@/lib/policies";
 
@@ -41,7 +43,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
                 <td className="small mut">{t.roles}</td>
                 <td>{admin ? (
                   <form action={setOrgTask} className="actions"><Back to={back} /><Hidden name="task_id" value={t.id} />
-                    <select name="status" aria-label={`Status of task ${t.id}`} defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+                    <KeyedSelect name="status" aria-label={`Status of task ${t.id}`} defaultValue={cur?.status ?? "Not Started"} style={{ width: 130 }}>{TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect>
                     <input name="notes" aria-label={`Notes for task ${t.id}`} defaultValue={cur?.notes} placeholder="Notes / document reference" style={{ width: 200 }} />
                     <button className="sm">Set</button></form>
                 ) : <Chip v={cur?.status ?? "Not Started"} />}</td>
@@ -61,6 +63,20 @@ export default async function Organization({ searchParams }: { searchParams: Pro
         {admin && <button>Save</button>}
       </form>
       <OrgUnits admin={admin} back="/organization#units" />
+      {(() => {
+        const need = requiredAppointmentRoles();
+        return (
+          <div className="card" id="appointments">
+            <h2>Appointments in writing (P-1)</h2>
+            <p className="small" style={{ marginTop: 0 }}>Choose the roles whose holders must be appointed in writing. Each system&apos;s Prepare step then records the signed appointment and the letter, package readiness lists holders without one, and the digests warn before a fixed-term appointment ends. Many DoD Components require written appointments for the AO, ISSM, ISSO and SCA.</p>
+            <form action={appointmentRolesAction} key={need.join(",")}>
+              <Back to="/organization#appointments" />
+              <div className="row" style={{ flexWrap: "wrap", gap: 12 }}>{SYSTEM_ROLES.filter((r) => r.id !== "VIEW").map((r) => <label key={r.id} className="chk"><input type="checkbox" name="role" value={r.id} defaultChecked={need.includes(r.id)} disabled={!admin} /> {r.id} ({r.name})</label>)}</div>
+              {admin && <button style={{ marginTop: 8 }}>Save</button>}
+            </form>
+          </div>
+        );
+      })()}
       <div className="grid g2">
         <div className="card tight">
           <h2>Common control providers (P-5)</h2>

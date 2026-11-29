@@ -285,6 +285,8 @@ CREATE TABLE IF NOT EXISTS registrations (
   hva INTEGER NOT NULL DEFAULT 0, hva_id TEXT NOT NULL DEFAULT '',
   cloud_model TEXT NOT NULL DEFAULT '', cloud_level TEXT NOT NULL DEFAULT '', cloud_provider TEXT NOT NULL DEFAULT '',
   cssp_provider TEXT NOT NULL DEFAULT '', cssp_signed TEXT, cssp_expires TEXT,
+  connection_approval TEXT NOT NULL DEFAULT '', connection_ref TEXT NOT NULL DEFAULT '', connection_expires TEXT, -- DISN ATC or IATC, SNAP or SGS number
+  operated_by TEXT NOT NULL DEFAULT '',        -- Agency | Contractor (FISMA inventory)
   dod_component TEXT NOT NULL DEFAULT '', ditpr_id TEXT NOT NULL DEFAULT '', inventory_id TEXT NOT NULL DEFAULT '',
   updated_at TEXT, updated_by INTEGER
 );
@@ -803,6 +805,7 @@ CREATE TABLE IF NOT EXISTS interconnections (
   partner_poc TEXT NOT NULL DEFAULT '', partner_ato TEXT NOT NULL DEFAULT 'Unknown', partner_ato_expiration TEXT, partner_impact TEXT NOT NULL DEFAULT '',
   direction TEXT NOT NULL DEFAULT 'Bidirectional', method TEXT NOT NULL DEFAULT '', data_types TEXT NOT NULL DEFAULT '', classification TEXT NOT NULL DEFAULT 'Unclassified',
   ports TEXT NOT NULL DEFAULT '', pii_shared INTEGER NOT NULL DEFAULT 0, cds INTEGER NOT NULL DEFAULT 0, security_controls TEXT NOT NULL DEFAULT '',
+  cds_product TEXT NOT NULL DEFAULT '', cds_baseline TEXT NOT NULL DEFAULT '', -- the cross-domain solution and whether it is on the NCDSMO Baseline List
   agreement_type TEXT NOT NULL DEFAULT '', agreement_ref TEXT NOT NULL DEFAULT '', artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
   signed_date TEXT, expiration_date TEXT, last_review TEXT, local_signatory TEXT NOT NULL DEFAULT '', partner_signatory TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'Active',       -- Planned | Active | Disconnected
@@ -929,6 +932,373 @@ CREATE TABLE IF NOT EXISTS reminder_log (
   items INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL,                        -- Sent | Failed | Nothing due
   error TEXT
+);
+
+-- NIST SP 800-171 and CMMC assessments (frameworks.ts). Requirement text, objectives and scoring come from the bundled
+-- catalog (data/frameworks); these tables hold only what the organization records.
+CREATE TABLE IF NOT EXISTS fw_assessments (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  target TEXT NOT NULL,                        -- cmmc-l1 | cmmc-l2-self | cmmc-l2-c3pao | cmmc-l3 | nist-171r2 | nist-171r3
+  name TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT '',              -- CMMC Assessment Scope
+  cage_codes TEXT NOT NULL DEFAULT '',
+  assessor TEXT NOT NULL DEFAULT '',           -- organization, C3PAO or DCMA DIBCAC, and assessors
+  assessment_uid TEXT NOT NULL DEFAULT '',     -- the C3PAO or DIBCAC assessment unique identifier
+  ssp_ref TEXT NOT NULL DEFAULT '',            -- name, date and version of the SSP
+  status TEXT NOT NULL DEFAULT 'In progress',  -- In progress | Completed
+  assessed_on TEXT,
+  status_date TEXT,                            -- CMMC Status Date: when the results were submitted to SPRS or eMASS
+  outcome TEXT,                                -- at completion: Final | Conditional | None | Not scored
+  score INTEGER,
+  closeout_on TEXT,                            -- POA&M closeout assessment date
+  carried_from INTEGER,                        -- the earlier assessment its results were carried forward from
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fw_assessments_system ON fw_assessments(system_id);
+CREATE TABLE IF NOT EXISTS fw_results (
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  req_id TEXT NOT NULL,
+  result TEXT,                                 -- MET | NOT MET | N/A
+  partial INTEGER NOT NULL DEFAULT 0,          -- the partially effective case of IA.L2-3.5.3 or SC.L2-3.13.11 (3 points)
+  objectives TEXT NOT NULL DEFAULT '{}',       -- {"3.1.1[a]": "MET", ...}
+  note TEXT NOT NULL DEFAULT '',
+  artifact_ids TEXT NOT NULL DEFAULT '[]',
+  poam_id INTEGER,
+  closed_out INTEGER NOT NULL DEFAULT 0,       -- NOT MET at completion, MET at the POA&M closeout
+  carried INTEGER NOT NULL DEFAULT 0,          -- copied from an earlier assessment and not yet confirmed
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (assessment_id, req_id)
+);
+-- CMMC scoping (32 CFR 170.19): each inventory component's asset category and, for services, how it counts as an
+-- External Service Provider.
+CREATE TABLE IF NOT EXISTS cmmc_assets (
+  component_id INTEGER PRIMARY KEY REFERENCES components(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  category TEXT NOT NULL DEFAULT '',
+  specialized TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',               -- treatment in the SSP, or why an asset is out of scope
+  diagram INTEGER NOT NULL DEFAULT 0,          -- shown in the network diagram of the CMMC Assessment Scope
+  esp_csp INTEGER NOT NULL DEFAULT 0,
+  esp_data TEXT NOT NULL DEFAULT '',           -- CUI | Security Protection Data only | Neither
+  esp_fedramp TEXT NOT NULL DEFAULT '',
+  esp_crm INTEGER NOT NULL DEFAULT 0,          -- service description and customer responsibility matrix on file
+  updated_by INTEGER,
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS cmmc_assets_system ON cmmc_assets(system_id);
+-- The NIST SP 800-171 system security plan: how each requirement is implemented, and the versions published.
+CREATE TABLE IF NOT EXISTS fw_ssp (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  rev TEXT NOT NULL,                           -- r2 | r3
+  req_id TEXT NOT NULL,                        -- 3.1.1 (Rev 2) or 03.01.01 (Rev 3)
+  status TEXT NOT NULL DEFAULT '',             -- Implemented | Partially implemented | Planned | Not applicable
+  statement TEXT NOT NULL DEFAULT '',
+  responsible TEXT NOT NULL DEFAULT '',
+  provided_by TEXT NOT NULL DEFAULT '',        -- Organization | External service provider | Shared
+  provider_id INTEGER,                         -- the service component that provides it
+  planned_date TEXT,
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, rev, req_id)
+);
+CREATE TABLE IF NOT EXISTS fw_ssp_versions (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  rev TEXT NOT NULL,
+  version TEXT NOT NULL,
+  title TEXT NOT NULL,
+  published_on TEXT NOT NULL,
+  approved_by TEXT NOT NULL DEFAULT '',
+  snapshot TEXT NOT NULL,                      -- JSON of the plan as published
+  sha256 TEXT NOT NULL,                        -- of the canonical snapshot
+  published_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (system_id, rev, version)
+);
+-- The organization's values for SP 800-53 parameters (policy, or values DoD, CNSSI 1253 or a customer assigns), per
+-- catalog revision, which each system's controls can start from.
+CREATE TABLE IF NOT EXISTS org_params (
+  rev TEXT NOT NULL,                           -- rev5 | rev4
+  param_id TEXT NOT NULL,                      -- the catalog's parameter id: ac-02_odp.01 (Rev 5), ac-2_prm_1 (Rev 4)
+  value TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (rev, param_id)
+);
+-- The organization's own values for the SP 800-171 Rev 3 parameters (policy, or values DoD or a customer sets), which a
+-- system's plan can start from.
+CREATE TABLE IF NOT EXISTS org_odp (
+  odp_id TEXT PRIMARY KEY,                     -- A.03.01.01.ODP[01]
+  value TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',             -- the policy or memorandum that sets it
+  updated_by INTEGER,
+  updated_at TEXT
+);
+-- Values the organization assigns to the SP 800-171 Rev 3 organization-defined parameters (ODPs), per system.
+CREATE TABLE IF NOT EXISTS fw_ssp_odp (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  odp_id TEXT NOT NULL,                        -- A.03.01.01.ODP[01], as SP 800-171A Rev 3 numbers it
+  value TEXT NOT NULL,
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, odp_id)
+);
+-- Cryptographic inventory: where the system uses cryptography, the algorithms and module, the module's CMVP validation,
+-- and the plan to replace quantum-vulnerable public-key algorithms (SC-13, SP 800-171 3.13.11, OMB M-23-02).
+CREATE TABLE IF NOT EXISTS crypto_items (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL, -- the inventory component that performs it, if any
+  name TEXT NOT NULL,                          -- where it is used: "Portal TLS", "Database encryption"
+  use TEXT NOT NULL DEFAULT '',                -- Data in transit | Data at rest | Remote access | Digital signatures | ...
+  protects_cui INTEGER NOT NULL DEFAULT 0,     -- protects the confidentiality of CUI (3.13.11)
+  algorithms TEXT NOT NULL DEFAULT '',         -- algorithms, key sizes and protocol versions
+  module TEXT NOT NULL DEFAULT '',             -- the cryptographic module and version
+  vendor TEXT NOT NULL DEFAULT '',
+  validation TEXT NOT NULL DEFAULT '',         -- FIPS 140-3 | FIPS 140-2 | NSA-approved | Not validated | Unknown
+  cmvp_cert TEXT NOT NULL DEFAULT '',
+  cert_status TEXT NOT NULL DEFAULT '',        -- Active | Historical | Revoked ('' = not recorded)
+  sunset_date TEXT,
+  quantum TEXT NOT NULL DEFAULT '',            -- recorded exposure; '' = read from the algorithms
+  pq_plan TEXT NOT NULL DEFAULT '',            -- how quantum-vulnerable algorithms will be replaced
+  pq_target TEXT,
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Planned | Retired
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS crypto_items_system ON crypto_items(system_id);
+-- Written appointments of the people who hold security roles on a system (P-1): signed when and by whom, and the letter.
+CREATE TABLE IF NOT EXISTS role_appointments (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  signed_on TEXT NOT NULL,
+  appointed_by TEXT NOT NULL DEFAULT '',       -- who signed it, with title
+  reference TEXT NOT NULL DEFAULT '',          -- memo or order number
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- the signed letter on the Artifacts tab
+  expires_on TEXT,                             -- when a fixed-term appointment ends
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, user_id, role)
+);
+-- Media sanitization log (MP-6, 3.8.3): what was sanitized or destroyed, how, by whom, who verified it, and where it went.
+CREATE TABLE IF NOT EXISTS media_sanitization (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL, -- the inventory component the media came from, if any
+  media_type TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',        -- make and model
+  serial TEXT NOT NULL DEFAULT '',             -- serial or property number
+  classification TEXT NOT NULL DEFAULT '',
+  method TEXT NOT NULL,                        -- Clear | Purge | Destroy (SP 800-88)
+  technique TEXT NOT NULL DEFAULT '',
+  tool TEXT NOT NULL DEFAULT '',               -- tool and version, or the destruction service
+  performed_on TEXT NOT NULL,
+  performed_by TEXT NOT NULL DEFAULT '',
+  verified_on TEXT,
+  verified_by TEXT NOT NULL DEFAULT '',
+  verification TEXT NOT NULL DEFAULT '',       -- Full | Sampling
+  destination TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- certificate of sanitization or destruction
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS media_sanitization_system ON media_sanitization(system_id);
+-- Maintenance log (MA-2, MA-3(2), MA-4, MA-5; SP 800-171 3.7): each maintenance action, who did it under whose approval and escort, and the checks.
+CREATE TABLE IF NOT EXISTS maintenance_records (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  performed_on TEXT NOT NULL,
+  kind TEXT NOT NULL,                          -- Preventive | Corrective | Diagnostic | Upgrade or patch | Inspection | Other
+  mode TEXT NOT NULL,                          -- On site | Nonlocal (remote) | Off site
+  description TEXT NOT NULL DEFAULT '',
+  performed_by TEXT NOT NULL DEFAULT '',
+  organization TEXT NOT NULL DEFAULT '',
+  authorized INTEGER NOT NULL DEFAULT 0,       -- on the authorized maintenance list with the required access (MA-5)
+  escort TEXT NOT NULL DEFAULT '',             -- who supervised personnel without that access, or monitored the session (MA-5c, 3.7.6)
+  approved_by TEXT NOT NULL DEFAULT '',        -- MA-2b; for off-site work, the approval to remove it (MA-2c)
+  tools TEXT NOT NULL DEFAULT '',              -- maintenance tools used (MA-3)
+  diag_media TEXT NOT NULL DEFAULT '',         -- None used | Scanned before use | Not scanned (MA-3(2), 3.7.4)
+  mfa INTEGER NOT NULL DEFAULT 0,              -- nonlocal: multifactor authentication (MA-4c, 3.7.5)
+  session_ended INTEGER NOT NULL DEFAULT 0,    -- nonlocal: sessions and connections ended (MA-4e, 3.7.5)
+  removed TEXT NOT NULL DEFAULT '',            -- components removed or replaced, with identification numbers
+  offsite_media TEXT NOT NULL DEFAULT '',      -- off site: how storage media were handled before it left (MA-2d, 3.7.3)
+  sanitization_id INTEGER REFERENCES media_sanitization(id) ON DELETE SET NULL,
+  checked_by TEXT NOT NULL DEFAULT '',         -- who checked the affected controls still work (MA-2e)
+  checked_on TEXT,
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- work order or service report
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS maintenance_records_system ON maintenance_records(system_id);
+-- Authorized maintenance organizations and personnel (MA-5a): who may maintain the system, and whether without an escort.
+CREATE TABLE IF NOT EXISTS maintenance_personnel (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',               -- blank for an organization listed as a whole
+  organization TEXT NOT NULL DEFAULT '',
+  access TEXT NOT NULL DEFAULT '',             -- the access authorizations held (clearance, accounts)
+  unescorted INTEGER NOT NULL DEFAULT 0,       -- may work without an escort: holds the required access (MA-5b)
+  authorized_until TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
+-- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
+CREATE TABLE IF NOT EXISTS directives (
+  id INTEGER PRIMARY KEY,
+  number TEXT NOT NULL,                        -- the order's own identifier, such as TASKORD 26-0042
+  kind TEXT NOT NULL DEFAULT 'TASKORD',
+  title TEXT NOT NULL DEFAULT '',
+  issuer TEXT NOT NULL DEFAULT '',
+  issued_on TEXT, ack_due TEXT, comply_due TEXT, report_due TEXT,
+  actions TEXT NOT NULL DEFAULT '',            -- a summary of the required actions, at this system's handling level
+  reference TEXT NOT NULL DEFAULT '',          -- where the order itself is kept
+  controls TEXT NOT NULL DEFAULT '',           -- related controls, such as "SI-2, CM-6"
+  pkg_query TEXT NOT NULL DEFAULT '', pkg_versions TEXT NOT NULL DEFAULT '', -- a package search that finds the systems affected
+  status TEXT NOT NULL DEFAULT 'Open',         -- Open | Closed
+  closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
+  reported_on TEXT, reported_by INTEGER, report_ref TEXT NOT NULL DEFAULT '', -- the compliance report sent to the issuer
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS directive_systems (
+  directive_id INTEGER NOT NULL REFERENCES directives(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'Not started',  -- see RESPONSES in directives-core
+  acknowledged_on TEXT, completed_on TEXT,
+  extension_to TEXT,                           -- the later compliance date the issuer granted
+  notes TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,   -- evidence of compliance, or the report to the issuer
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  updated_by INTEGER, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (directive_id, system_id)
+);
+CREATE INDEX IF NOT EXISTS directive_systems_system ON directive_systems(system_id);
+-- IA and IA-enabled products and their NIAP evaluation (SA-4(7); CNSSP 11), one row per inventory component.
+CREATE TABLE IF NOT EXISTS ia_products (
+  component_id INTEGER PRIMARY KEY REFERENCES components(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'IA product',     -- IA product | IA-enabled product
+  technology TEXT NOT NULL DEFAULT '',         -- technology type, as NIAP groups protection profiles
+  niap TEXT NOT NULL DEFAULT '',               -- Evaluated | In evaluation | Not evaluated | No protection profile
+  pcl_id TEXT NOT NULL DEFAULT '',             -- Product Compliant List entry (NIAP validation ID)
+  pp TEXT NOT NULL DEFAULT '',                 -- protection profile(s) evaluated against
+  maintenance_date TEXT,                       -- PCL assurance maintenance date
+  waiver TEXT NOT NULL DEFAULT '',             -- waiver or risk acceptance when not evaluated
+  waiver_expires TEXT,                         -- when that waiver ends
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER, updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ia_products_system ON ia_products(system_id);
+-- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
+CREATE TABLE IF NOT EXISTS reciprocity (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  organization TEXT NOT NULL,
+  poc TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Requested',    -- Requested | Accepted | Declined | Withdrawn
+  requested_on TEXT,
+  decided_on TEXT,
+  expires_on TEXT,
+  basis TEXT NOT NULL DEFAULT '',              -- what was shared: package documents and their versions
+  conditions TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Terms and conditions of an authorization, each tracked to a due date and closed with evidence (SP 800-37 Task R-4).
+CREATE TABLE IF NOT EXISTS ato_conditions (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  authorization_id INTEGER REFERENCES authorizations(id) ON DELETE SET NULL,
+  text TEXT NOT NULL,
+  due_date TEXT,
+  owner_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'Open',         -- Open | Met | Waived
+  evidence TEXT NOT NULL DEFAULT '',           -- how it was met, or why the AO waived it
+  closed_on TEXT,
+  closed_by INTEGER,
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ato_conditions_system ON ato_conditions(system_id);
+-- Contracts and the CMMC status they require, with the information systems that process their FCI or CUI.
+CREATE TABLE IF NOT EXISTS contracts (
+  id INTEGER PRIMARY KEY,
+  number TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  customer TEXT NOT NULL DEFAULT '',
+  target TEXT NOT NULL DEFAULT '',             -- the CMMC status required (cmmc-l1 ... cmmc-l3), or '' for none
+  handles TEXT NOT NULL DEFAULT '',            -- FCI | CUI
+  starts_on TEXT,
+  ends_on TEXT,
+  cage_codes TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS contract_systems (
+  contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  PRIMARY KEY (contract_id, system_id)
+);
+-- Subcontractors on a contract and their CMMC status, checked against the flow-down of 32 CFR 170.23.
+CREATE TABLE IF NOT EXISTS contract_subs (
+  id INTEGER PRIMARY KEY,
+  contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  cage TEXT NOT NULL DEFAULT '',
+  handles TEXT NOT NULL DEFAULT '',            -- FCI | CUI
+  required TEXT NOT NULL DEFAULT '',           -- set by DoD guidance for the subcontract; '' = per 170.23(a)
+  status TEXT NOT NULL DEFAULT '',             -- the subcontractor's CMMC status (cmmc-l1 ... cmmc-l3)
+  conditional INTEGER NOT NULL DEFAULT 0,      -- Conditional rather than Final
+  status_date TEXT,
+  uid TEXT NOT NULL DEFAULT '',                -- assessment unique identifier
+  affirmed_on TEXT,                            -- latest affirmation seen in SPRS
+  verified_on TEXT,                            -- when the prime last checked SPRS
+  poc TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS contract_subs_contract ON contract_subs(contract_id);
+-- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
+CREATE TABLE IF NOT EXISTS system_frameworks (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  target TEXT NOT NULL,
+  basis TEXT NOT NULL DEFAULT '',
+  added_by INTEGER,
+  added_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (system_id, target)
+);
+CREATE TABLE IF NOT EXISTS fw_affirmations (
+  id INTEGER PRIMARY KEY,
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  affirmed_on TEXT NOT NULL,
+  occasion TEXT NOT NULL,                      -- Conditional status | Final status | POA&M closeout | Annual
+  official TEXT NOT NULL,
+  official_title TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  recorded_by INTEGER,
+  recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `;
 
@@ -1108,6 +1478,59 @@ function migrate(db: DatabaseSync) {
     db.exec("UPDATE integ_findings SET status = 'Not a finding' WHERE ever_open = 0 AND status = 'Fixed - pending verification'");
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("47", 47);
+  // v48: NIST SP 800-171 and CMMC assessments (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("48", 48);
+  // v49: CMMC scoping of inventory components (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("49", 49);
+  // v50: the NIST SP 800-171 system security plan (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("50", 50);
+  // v51: reassessments can start from an earlier assessment's results, each confirmed before completion
+  add("fw_results", { carried: "INTEGER NOT NULL DEFAULT 0" });
+  add("fw_assessments", { carried_from: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("51", 51);
+  // v52: contracts and the CMMC status they require (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("52", 52);
+  // v53: conditions of authorization tracked one by one (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("53", 53);
+  // v54: reciprocity, the organizations that accept a system's authorization (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("54", 54);
+  // v55: values for the SP 800-171 Rev 3 organization-defined parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("55", 55);
+  // v56: the cryptographic inventory (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("56", 56);
+  // v57: written role appointments (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("57", 57);
+  // v58: the media sanitization log (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("58", 58);
+  // v59: subcontractors on contracts and their CMMC status (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("59", 59);
+  // v60: organization values for the SP 800-171 Rev 3 parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("60", 60);
+  // v61: organization values for SP 800-53 parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("61", 61);
+  // v62: security directives (SI-5) and each system's response (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("62", 62);
+  // v63: IA and IA-enabled products and their NIAP evaluation (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("63", 63);
+  // v64: when the compliance report for a directive was sent to the issuer
+  add("directives", { reported_on: "TEXT", reported_by: "INTEGER", report_ref: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("64", 64);
+  // v65: the cross-domain solution on an interconnection and its NCDSMO Baseline List status
+  add("interconnections", { cds_product: "TEXT NOT NULL DEFAULT ''", cds_baseline: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("65", 65);
+  // v66: when an IA product's waiver ends
+  add("ia_products", { waiver_expires: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("66", 66);
+  // v67: the maintenance log (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("67", 67);
+  // v68: the DISN connection approval in the registration profile
+  add("registrations", { connection_approval: "TEXT NOT NULL DEFAULT ''", connection_ref: "TEXT NOT NULL DEFAULT ''", connection_expires: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("68", 68);
+  // v69: the authorized maintenance personnel list (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("69", 69);
+  // v70: who operates the system (agency or contractor), for the FISMA inventory
+  add("registrations", { operated_by: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("70", 70);
 }
 
 export function db(): DatabaseSync {

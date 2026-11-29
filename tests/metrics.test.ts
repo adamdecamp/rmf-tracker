@@ -85,3 +85,85 @@ test("the security tool group appears only with tool data or hardware, and sums 
   assert.equal(m.get("integ_unmanaged")!.value, 2);
   assert.equal(m.get("integ_connectors_failing")!.value, 1);
 });
+
+test("required frameworks appear once a system has any", () => {
+  assert.ok(!metrics(xs).some((g) => /Required frameworks/.test(g.title)));
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 2, met: 2, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  const m = flat(metrics([
+    s({ fw: fw({}) }),
+    s({ fw: fw({ met: 1, conditional: 1, affirmDue: 1, planCurrent: false, scopeGaps: 3 }) }),
+    s({ fw: fw({ required: 1, met: 0, cmmc: false, planNeeded: true, planCurrent: false }) }),
+    s({}),
+  ]));
+  assert.deepEqual([m.get("fw_systems")!.value, m.get("fw_systems")!.of], [3, 4]);
+  assert.deepEqual([m.get("fw_met")!.value, m.get("fw_met")!.of], [3, 5]);
+  assert.deepEqual([m.get("fw_systems_met")!.value, m.get("fw_systems_met")!.of], [1, 3]);
+  assert.equal(m.get("fw_conditional")!.value, 1);
+  assert.equal(m.get("fw_affirm_due")!.value, 1);
+  assert.deepEqual([m.get("fw_plans_current")!.value, m.get("fw_plans_current")!.of], [1, 3]);
+  assert.deepEqual([m.get("fw_scope_gaps")!.value, m.get("fw_scope_gaps")!.of], [1, 2]);
+});
+
+test("cryptography appears once a system has an inventory", async () => {
+  assert.ok(!metrics(xs).some((g) => /Cryptography/.test(g.title)));
+  const cf = (o: Partial<NonNullable<SysFacts["crypto"]>>) => ({ uses: 4, validated: 3, cui: 2, cuiNotValidated: 1, lapsed: 1, vulnerable: 2, vulnerablePlanned: 1, ...o });
+  const m = flat(metrics([s({ crypto: cf({}) }), s({ crypto: cf({ uses: 1, validated: 1, cui: 0, cuiNotValidated: 0, lapsed: 0, vulnerable: 1, vulnerablePlanned: 1 }) }), s({ crypto: cf({ uses: 0 }) }), s({})]));
+  assert.deepEqual([m.get("crypto_systems")!.value, m.get("crypto_systems")!.of], [2, 4]);
+  assert.deepEqual([m.get("crypto_validated")!.value, m.get("crypto_validated")!.of], [4, 5]);
+  assert.deepEqual([m.get("crypto_cui_unvalidated")!.value, m.get("crypto_cui_unvalidated")!.of], [1, 2]);
+  assert.equal(m.get("crypto_lapsed")!.value, 1);
+  assert.deepEqual([m.get("crypto_vulnerable")!.value, m.get("crypto_vulnerable")!.of], [3, 5]);
+  assert.deepEqual([m.get("crypto_pq_planned")!.value, m.get("crypto_pq_planned")!.of], [2, 3]);
+  const { cryptoMetricFacts } = await import("../src/lib/crypto-core.ts");
+  const item = (o: Record<string, unknown>) => ({ id: 1, component_id: null, name: "x", use: "Data in transit", protects_cui: 0, algorithms: "AES-256", module: "", vendor: "", validation: "FIPS 140-3", cmvp_cert: "1", cert_status: "Active", sunset_date: null, quantum: "", pq_plan: "", pq_target: null, status: "In use", notes: "", ...o });
+  assert.deepEqual(cryptoMetricFacts([item({}), item({ protects_cui: 1, validation: "Not validated", algorithms: "RSA-2048" }), item({ validation: "FIPS 140-2", cert_status: "Historical" }), item({ validation: "NSA-approved", algorithms: "TLS 1.2", pq_plan: "plan" }), item({ status: "Retired", validation: "Unknown" })], "2026-11-29"),
+    { uses: 4, validated: 3, cui: 1, cuiNotValidated: 1, lapsed: 1, vulnerable: 2, vulnerablePlanned: 1 });
+});
+
+test("security directives appear once a system has one (SI-5)", () => {
+  assert.ok(!metrics(xs).some((g) => /directives/.test(g.title)));
+  assert.ok(!metrics([s({ dir: { open: 0, done: 0, late: 0, notMet: 0, finished: 0, onTime: 0 } })]).some((g) => /directives/.test(g.title)), "nothing recorded: no group");
+  const m = flat(metrics([s({ dir: { open: 3, done: 1, late: 1, notMet: 1, finished: 4, onTime: 3 } }), s({ dir: { open: 0, done: 0, late: 0, notMet: 0, finished: 2, onTime: 1 } }), s({})]));
+  assert.deepEqual([m.get("dir_systems")!.value, m.get("dir_systems")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_done")!.value, m.get("dir_done")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_late")!.value, m.get("dir_late")!.of, m.get("dir_late")!.better], [1, 3, "down"]);
+  assert.deepEqual([m.get("dir_not_met")!.value, m.get("dir_not_met")!.of], [1, 3]);
+  assert.deepEqual([m.get("dir_on_time")!.value, m.get("dir_on_time")!.of, m.get("dir_on_time")!.better], [4, 6, "up"]);
+});
+
+test("IA products appear once a system lists any (SA-4(7))", () => {
+  assert.ok(!metrics(xs).some((g) => /IA products/.test(g.title)));
+  const m = flat(metrics([s({ ia: { total: 4, ok: 3, evaluated: 2, required: true } }), s({ ia: { total: 2, ok: 1, evaluated: 1, required: false } }), s({ ia: { total: 0, ok: 0, evaluated: 0, required: true } }), s({})]));
+  assert.deepEqual([m.get("ia_systems")!.value, m.get("ia_systems")!.of], [2, 4]);
+  assert.deepEqual([m.get("ia_ok")!.value, m.get("ia_ok")!.of], [4, 6]);
+  assert.deepEqual([m.get("ia_evaluated")!.value, m.get("ia_evaluated")!.of], [3, 6]);
+  assert.deepEqual([m.get("ia_required_gaps")!.value, m.get("ia_required_gaps")!.of, m.get("ia_required_gaps")!.better], [1, 4, "down"]);
+});
+
+test("agency- and contractor-operated systems are counted", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  const g = mx([s({ operatedBy: "Agency" }), s({ operatedBy: "Contractor" }), s({ operatedBy: "Contractor" }), s({})]).find((x) => x.title === "Inventory")!;
+  const v = (k: string) => g.metrics.find((x) => x.key === k)!;
+  assert.deepEqual([v("agency_operated").value, v("contractor_operated").value, v("contractor_operated").of], [1, 2, 4]);
+});
+
+test("DoD systems: CSSP alignment and DISN connection approvals", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!mx([s({})]).some((g) => g.title === "DoD"), "no DoD systems: no group");
+  const g = mx([
+    s({ dod: { csspCurrent: true, disn: true, disnCurrent: true } }),
+    s({ dod: { csspCurrent: false, disn: true, disnCurrent: false } }),
+    s({ dod: { csspCurrent: true, disn: false, disnCurrent: false } }),
+    s({}),
+  ]).find((x) => x.title === "DoD")!;
+  const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return `${m.value}/${m.of}`; };
+  assert.deepEqual([v("dod_systems"), v("cssp_current"), v("disn_current")], ["3/4", "2/3", "1/2"]);
+});
+
+test("maintenance: records needing attention and remote sessions without MFA", async () => {
+  const { metrics: mx } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!mx([s({}), s({ maint: { records: 0, attention: 0, noMfa90: 0 } })]).some((g) => g.title === "Maintenance"), "no log kept: no group");
+  const g = mx([s({ maint: { records: 5, attention: 2, noMfa90: 1 } }), s({ maint: { records: 3, attention: 0, noMfa90: 0 } }), s({})]).find((x) => x.title === "Maintenance")!;
+  const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return m.of == null ? String(m.value) : `${m.value}/${m.of}`; };
+  assert.deepEqual([v("maint_systems"), v("maint_attention"), v("maint_no_mfa")], ["2/3", "2/8", "1"]);
+});
