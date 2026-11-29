@@ -1035,6 +1035,10 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("40", 40);
   // v41: metrics snapshots (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("41", 41);
+  // v42: named owners for POA&M items and controls
+  add("poam_items", { owner_id: "INTEGER" });
+  add("system_controls", { owner_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("42", 42);
 }
 
 export function db(): DatabaseSync {

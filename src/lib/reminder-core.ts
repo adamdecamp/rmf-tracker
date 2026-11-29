@@ -4,7 +4,8 @@ import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
 export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact";
-export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[] };
+/** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
+export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
 export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -89,6 +90,15 @@ export function artifactReminders(rows: { system_id: number; system: string; tit
   }));
 }
 
+/** POA&M items with a named owner that are late or due within 14 days, sent to the owner. */
+export function ownerReminders(rows: { id: number; system_id: number; system: string; weakness: string; scheduled_completion: string | null; owner_id: number; state: string }[]): Reminder[] {
+  return rows.filter((p) => p.state === "Late" || p.state === "Due soon").map((p) => ({
+    system_id: p.system_id, system: p.system, kind: "POA&M", path: `/systems/${p.system_id}/poam/${p.id}`, roles: [], users: [p.owner_id],
+    urgency: p.state === "Late" ? "Overdue" : "Due soon", due: p.scheduled_completion,
+    title: `Assigned to you: #${p.id} ${p.weakness.slice(0, 120)} (${p.state === "Late" ? "was due" : "due"} ${p.scheduled_completion}).`,
+  }));
+}
+
 export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
   const d = days(w.submitted_at, today);
   return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
@@ -102,7 +112,7 @@ export function buildDigests(items: Reminder[], roster: RosterEntry[]): Digest[]
   const by = new Map<number, Digest>();
   for (const r of roster) {
     for (const it of items) {
-      if (it.system_id !== r.system_id || !it.roles.includes(r.role)) continue;
+      if (it.system_id !== r.system_id || (it.users ? !it.users.includes(r.user_id) : !it.roles.includes(r.role))) continue;
       const d = by.get(r.user_id) ?? { user_id: r.user_id, email: r.email, name: r.name, items: [] };
       if (!d.items.includes(it)) d.items.push(it);
       by.set(r.user_id, d);

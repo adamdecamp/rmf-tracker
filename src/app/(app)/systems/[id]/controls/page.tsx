@@ -9,7 +9,7 @@ import { Chip, Flash } from "@/components/ui";
 export const metadata = { title: "Controls" };
 
 export default async function Controls({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys } = await loadSystem(params);
+  const { u, sys } = await loadSystem(params);
   const sp = await searchParams;
   const zt = ztData().ctrls;
   const fams = families(sys.control_rev);
@@ -21,6 +21,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
   if (sp.type) rows = rows.filter((r) => r.control_type === sp.type);
   if (sp.zt === "1") rows = rows.filter((r) => zt[toZtId(r.control_id)]);
   if (sp.out === "1") rows = rows.filter((r) => !r.included);
+  if (sp.mine === "1") rows = rows.filter((r) => r.owner_id === u.id);
   if (q) rows = rows.filter((r) => (r.label + " " + r.title + " " + r.impl_statement).toLowerCase().includes(q));
   return (
     <>
@@ -33,6 +34,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="f">Type<select name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></select></label>
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
+        <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
       <div className="card tight">

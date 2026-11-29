@@ -8,6 +8,7 @@ import { pendingClosure, closureHistory, needsValidation, closureDecisionProblem
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
+import { OwnerPicker } from "@/components/OwnerPicker";
 
 export async function generateMetadata({ params }: { params: Promise<{ pid: string }> }) { return { title: `POA&M #${Number((await params).pid)}` }; }
 
@@ -15,7 +16,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   const { pid } = await params;
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
-  const p = get<PoamRow>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
+  const p = get<PoamRow & { owner_id: number | null }>("SELECT p.*, 0 milestones, 0 ms_done FROM poam_items p WHERE p.id = ? AND p.system_id = ?", Number(pid), sys.id);
   if (!p) notFound();
   const back = `/systems/${sys.id}/poam/${p.id}`;
   const ms = all<{ id: number; description: string; due_date: string | null; status: string; completed_at: string | null }>("SELECT * FROM poam_milestones WHERE poam_id = ? ORDER BY due_date", p.id);
@@ -71,6 +72,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
             {history.length > 0 && <div className="small" style={{ marginTop: 8 }}><b>Closure decisions</b>{history.map((c) => <div key={c.id}>{fmtDate(c.decided_at)}: {c.status} by {c.decider ?? "—"} (requested by {c.requester}){c.decision_note ? ` — ${c.decision_note}` : ""}</div>)}</div>}
             {edit && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" aria-label="POA&M closure evidence files" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
           </div>
+          <OwnerPicker systemId={sys.id} back={back} kind="poam" poamId={p.id} ownerId={p.owner_id} canEdit={edit} what="POA&M item" />
           <Discussion u={me} systemId={sys.id} entity="poam" record={String(p.id)} back={back} label={`POA&M #${p.id}`} />
         </div>
       </div>

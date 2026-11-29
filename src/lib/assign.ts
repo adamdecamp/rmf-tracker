@@ -1,0 +1,72 @@
+import "server-only";
+import { all, get, run } from "./db";
+import { audit, assertRole, visibleSystemIds, type User } from "./auth";
+import { EDITOR_ROLES } from "./rmf";
+import { notifyUsers } from "./notify";
+import { effImpl, effAssess, type SysControlRow } from "./systems";
+import { evidenceWaitingOn } from "./evidence";
+import { ownerProblem, poamState, controlNeed, ORDER } from "./assign-core";
+export * from "./assign-core";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** People who can own work on a system: active users with a role other than read-only. */
+export const assignable = (systemId: number) => all<{ id: number; display_name: string; roles: string }>(
+  "SELECT u.id, u.display_name, group_concat(DISTINCT r.role) AS roles FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role <> 'VIEW' AND u.active = 1 GROUP BY u.id ORDER BY u.display_name", systemId);
+
+function checkOwner(systemId: number, ownerId: number) {
+  const o = get<{ id: number; active: number }>("SELECT id, active FROM users WHERE id = ?", ownerId);
+  const roles = o ? all<{ role: string }>("SELECT DISTINCT role FROM effective_roles WHERE user_id = ? AND system_id = ?", ownerId, systemId).map((r) => r.role) : [];
+  const p = ownerProblem({ exists: !!o, active: !!o?.active, roles });
+  if (p) throw new Error(p);
+}
+
+export function setPoamOwner(u: User, systemId: number, poamId: number, ownerId: number | null) {
+  assertRole(u, systemId, [...EDITOR_ROLES, "SCA"], "assign POA&M items");
+  const p = get<{ weakness: string; owner_id: number | null }>("SELECT weakness, owner_id FROM poam_items WHERE id = ? AND system_id = ?", poamId, systemId);
+  if (!p) throw new Error("POA&M item not found.");
+  if (ownerId) checkOwner(systemId, ownerId);
+  if (p.owner_id === ownerId) return false;
+  run("UPDATE poam_items SET owner_id = ?, updated_at = datetime('now') WHERE id = ?", ownerId, poamId);
+  audit(u, ownerId ? "Assigned POA&M item" : "Unassigned POA&M item", { system: systemId, entity: "poam", id: poamId, details: { owner: ownerId } });
+  const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId)!;
+  if (ownerId && ownerId !== u.id) notifyUsers([ownerId], `POA&M item #${poamId} on ${sys.acronym || sys.name} was assigned to you`, `${u.display_name} assigned you POA&M item #${poamId} on ${sys.name}: ${p.weakness}`, `/systems/${systemId}/poam/${poamId}`);
+  return true;
+}
+
+export function setControlOwner(u: User, systemId: number, controlId: string, ownerId: number | null) {
+  assertRole(u, systemId, [...EDITOR_ROLES], "assign control owners");
+  const c = get<{ owner_id: number | null; label: string }>("SELECT sc.owner_id, c.label FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ? AND sc.control_id = ?", systemId, controlId);
+  if (!c) throw new Error("Control is not selected for this system.");
+  if (ownerId) checkOwner(systemId, ownerId);
+  if (c.owner_id === ownerId) return false;
+  run("UPDATE system_controls SET owner_id = ? WHERE system_id = ? AND control_id = ?", ownerId, systemId, controlId);
+  audit(u, ownerId ? "Assigned control owner" : "Removed control owner", { system: systemId, entity: "control", id: controlId, details: { owner: ownerId } });
+  const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId)!;
+  if (ownerId && ownerId !== u.id) notifyUsers([ownerId], `You now own ${c.label} on ${sys.acronym || sys.name}`, `${u.display_name} made you the owner of control ${c.label} on ${sys.name}.`, `/systems/${systemId}/controls/${controlId}`);
+  return true;
+}
+
+export const ownerName = (id: number | null) => (id ? get<{ display_name: string }>("SELECT display_name FROM users WHERE id = ?", id)?.display_name ?? null : null);
+
+/** What a person owns that needs attention, on systems they can still see. */
+export function myWork(u: User) {
+  const ids = visibleSystemIds(u), day = today();
+  const vis = (sid: number) => ids === "all" || ids.includes(sid);
+  const poams = all<{ id: number; system_id: number; system: string; acronym: string | null; weakness: string; severity: string; status: string; scheduled_completion: string | null }>(
+    "SELECT p.id, p.system_id, s.name AS system, s.acronym, p.weakness, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE p.owner_id = ? AND p.status IN ('Open','Ongoing') AND s.disposed_at IS NULL", u.id)
+    .filter((p) => vis(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) })).sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.scheduled_completion ?? "9999").localeCompare(b.scheduled_completion ?? "9999"));
+  const ctrls = all<SysControlRow & { system: string; acronym: string | null }>(
+    `SELECT sc.*, c.label, c.title, s.name AS system, s.acronym, ps.impl_status AS inherited_status, ps.assess_status AS inherited_assess FROM system_controls sc JOIN controls c ON c.id = sc.control_id JOIN systems s ON s.id = sc.system_id
+     LEFT JOIN system_controls ps ON ps.system_id = sc.inherited_from AND ps.control_id = sc.control_id WHERE sc.owner_id = ? AND sc.included = 1 AND s.disposed_at IS NULL`, u.id)
+    .filter((c) => vis(c.system_id)).map((c) => ({ system_id: c.system_id, system: c.system, acronym: c.acronym, control_id: c.control_id, label: c.label, title: c.title, impl: effImpl(c), assess: effAssess(c), need: controlNeed({ impl: effImpl(c), assess: effAssess(c), last_assessed: c.last_assessed, assess_frequency_days: c.assess_frequency_days }, day) }));
+  const evidence = evidenceWaitingOn(u).toAnswer.filter((e) => vis(e.system_id));
+  return {
+    poams, controls: ctrls.filter((c) => c.need).sort((a, b) => ORDER[a.need!] - ORDER[b.need!] || a.label.localeCompare(b.label)), ownedControls: ctrls.length, evidence,
+    attention: poams.filter((p) => p.state === "Late" || p.state === "Due soon").length + ctrls.filter((c) => c.need === "Assessment overdue").length,
+  };
+}
+
+/** Owned POA&M items for the reminder digests. */
+export const ownedPoams = () => all<{ id: number; system_id: number; system: string; weakness: string; scheduled_completion: string | null; owner_id: number }>(
+  "SELECT p.id, p.system_id, s.name AS system, p.weakness, p.scheduled_completion, p.owner_id FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE p.owner_id IS NOT NULL AND p.status IN ('Open','Ongoing') AND s.disposed_at IS NULL");

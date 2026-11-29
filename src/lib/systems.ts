@@ -107,7 +107,7 @@ export type SysControlRow = {
   param_values: string; planned_date: string | null; assess_status: string; last_assessed: string | null; assess_frequency_days: number;
   updated_at: string; label: string; title: string; family_id: string; sort_id: string; parent_id: string | null;
   inherited_status: string | null; inherited_assess: string | null; provider_name: string | null;
-  provider_id: number | null; provider_statement: string; customer_responsibility: string;
+  provider_id: number | null; provider_statement: string; customer_responsibility: string; owner_id: number | null;
   reassess_change_id: number | null;
 };
 

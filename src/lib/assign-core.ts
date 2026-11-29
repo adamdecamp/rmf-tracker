@@ -1,0 +1,30 @@
+// Named owners for POA&M items and controls, and what each person owns that needs attention. Pure.
+
+export const DUE_SOON_DAYS = 14;
+const days = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000);
+
+/** An owner must be an active user with a working role (not read-only) on the system. */
+export function ownerProblem(x: { exists: boolean; active: boolean; roles: string[] }) {
+  if (!x.exists) return "Choose a person.";
+  if (!x.active) return "That account is disabled.";
+  if (!x.roles.some((r) => r !== "VIEW")) return "The owner needs a role on this system other than read-only.";
+  return null;
+}
+
+export type PoamState = "Late" | "Due soon" | "Open" | "No date";
+export function poamState(p: { scheduled_completion: string | null }, today: string): PoamState {
+  if (!p.scheduled_completion) return "No date";
+  const d = days(today, p.scheduled_completion);
+  return d < 0 ? "Late" : d <= DUE_SOON_DAYS ? "Due soon" : "Open";
+}
+
+export type ControlNeed = "Not implemented" | "Assessment overdue" | "Never assessed" | null;
+/** What, if anything, a control owner needs to do: implement it first, then keep its assessment current. */
+export function controlNeed(c: { impl: string; assess: string; last_assessed: string | null; assess_frequency_days: number }, today: string): ControlNeed {
+  if (["Planned", "Partially Implemented", "Not Implemented"].includes(c.impl)) return "Not implemented";
+  if (c.impl === "Not Applicable") return null;
+  if (!c.last_assessed) return c.assess === "Not Assessed" ? "Never assessed" : null;
+  return days(c.last_assessed, today) > c.assess_frequency_days ? "Assessment overdue" : null;
+}
+
+export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2 };

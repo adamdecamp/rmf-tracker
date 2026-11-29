@@ -312,6 +312,22 @@ The figures can be limited to an organization unit or to FISMA-reportable system
 
 The metric names describe what the app measures; they are not the official FISMA CIO metric numbering, so map them to your agency's reporting template.
 
+## Owners and My work
+
+POA&M items and controls can each have a **named owner**, set in the Owner card on the item's or control's page.
+- **Who can own:** an active person with a role other than read-only on the system. Anyone else is refused, even if their ID is sent directly.
+- **Who can assign:** editors and SCAs can assign POA&M items; editors can assign control owners.
+- **Notices:** the new owner is e-mailed, naming the system, when SMTP is set up.
+- **POA&M list:** shows the owner alongside the free-text POC.
+- **Controls list:** has an **Owned by me** filter.
+
+**My work** in the sidebar shows what a person owns that needs attention, on the systems they can still see:
+- open POA&M items they own: late, due within 14 days, no date, or open;
+- controls they own that are not yet implemented, never assessed, or overdue for reassessment;
+- evidence requests waiting for their response.
+
+The sidebar count shows late or due-soon items and overdue assessments. Owners also get their late and due-soon POA&M items in the reminder e-mails, addressed to them by name rather than to everyone in a role.
+
 ## POA&M across systems
 
 **POA&M (all systems)** in the sidebar lists every POA&M item on the live systems the user can see, for the CISO, AO or ISSM looking after many systems.

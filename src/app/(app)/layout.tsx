@@ -11,6 +11,7 @@ import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
 import { accessWaitingOn, robGateOn, robStatus } from "@/lib/access";
 import { RobGate } from "@/components/RobGate";
+import { myWork } from "@/lib/assign";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ensureReady();
   const ev = evidenceWaitingOn(u);
   const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })();
+  const mine = myWork(u).attention;
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
@@ -38,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <nav>
             <div className="sec">Work</div>
             <NavLink href="/" exact>Dashboard</NavLink>
+            <NavLink href="/my-work">My work {mine > 0 && <span className="count">{mine}</span>}</NavLink>
             <NavLink href="/systems">Systems</NavLink>
             <NavLink href="/portfolio">Portfolio report</NavLink>
             <NavLink href="/poam">POA&amp;M (all systems)</NavLink>

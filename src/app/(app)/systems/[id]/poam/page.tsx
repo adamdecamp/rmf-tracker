@@ -13,8 +13,8 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   const back = `/systems/${sys.id}/poam`;
   const show = sp.show ?? "open";
-  const rows = all<PoamRow>(
-    `SELECT p.*, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id) milestones, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status = 'Complete') ms_done
+  const rows = all<PoamRow & { owner: string | null }>(
+    `SELECT p.*, (SELECT display_name FROM users WHERE id = p.owner_id) AS owner, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id) milestones, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status = 'Complete') ms_done
      FROM poam_items p WHERE p.system_id = ? ${show === "open" ? "AND p.status IN ('Open','Ongoing')" : show === "closed" ? "AND p.status NOT IN ('Open','Ongoing')" : ""}
      ORDER BY CASE p.severity WHEN 'Very High' THEN 0 WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, p.scheduled_completion`, sys.id);
   const counts = all<{ status: string; n: number }>("SELECT status, COUNT(*) n FROM poam_items WHERE system_id = ? GROUP BY status", sys.id);
@@ -33,7 +33,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>Scheduled</th><th>Milestones</th><th>POC</th><th>Source</th></tr></thead>
+          <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>Scheduled</th><th>Milestones</th><th>Owner / POC</th><th>Source</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
               <td>{p.id}</td>
@@ -41,7 +41,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
               <td className="mono nowrap">{p.control_id ? <Link href={`/systems/${sys.id}/controls/${p.control_id}`}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}</td>
               <td><Chip v={p.severity} /></td><td><Chip v={p.status} />{pending.includes(p.id) && <> <Chip v="Closure pending" tone="warn" /></>}</td>
               <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}</td>
-              <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.poc}</td><td className="small mut">{p.source}</td>
+              <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.owner ? <b>{p.owner}</b> : null}{p.owner && p.poc ? <div className="mut">{p.poc}</div> : !p.owner && p.poc}</td><td className="small mut">{p.source}</td>
             </tr>
           ))}</tbody>
         </table></div>

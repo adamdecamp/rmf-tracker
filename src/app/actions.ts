@@ -34,6 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -2920,5 +2921,15 @@ export async function metricsAction(fd: FormData) {
     if (s(fd, "op") === "delete") { deleteMetricsSnapshot(u, n(fd, "snapshot_id")); return "Snapshot deleted."; }
     saveMetricsSnapshot(u, n(fd, "unit") || null, s(fd, "fisma") === "1", s(fd, "label"));
     return "Snapshot saved.";
+  });
+}
+
+/* ---------- Owners ---------- */
+
+export async function assignAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), owner = n(fd, "owner_id") || null;
+    const changed = s(fd, "kind") === "control" ? setControlOwner(u, id, s(fd, "control_id"), owner) : setPoamOwner(u, id, n(fd, "poam_id"), owner);
+    return changed ? (owner ? "Owner assigned." : "Owner removed.") : "No change.";
   });
 }

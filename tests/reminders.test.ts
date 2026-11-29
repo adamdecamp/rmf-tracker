@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -174,4 +174,19 @@ test("artifact review reminders", () => {
   assert.equal(r.length, 2);
   assert.match(r[0].title, /Contingency Plan: Contingency plan v2 was due for review 2026-11-01/);
   assert.deepEqual(r[0].roles, ["ISSO", "ISSM"]);
+});
+
+test("owner reminders reach only the named owner", () => {
+  const items = ownerReminders([
+    { id: 7, system_id: 1, system: "DMA", weakness: "Patch web01", scheduled_completion: "2026-11-01", owner_id: 42, state: "Late" },
+    { id: 8, system_id: 1, system: "DMA", weakness: "Later", scheduled_completion: "2027-06-01", owner_id: 42, state: "Open" },
+  ]);
+  assert.equal(items.length, 1);
+  assert.ok(items[0].title.includes("Assigned to you: #7 Patch web01 (was due 2026-11-01)"));
+  const d = buildDigests(items, [
+    { user_id: 42, email: "owner@example.mil", name: "Owner", system_id: 1, role: "ISSO" },
+    { user_id: 43, email: "issm@example.mil", name: "ISSM", system_id: 1, role: "ISSM" },
+    { user_id: 42, email: "owner@example.mil", name: "Owner", system_id: 2, role: "ISSO" },
+  ]);
+  assert.deepEqual(d.map((x) => [x.user_id, x.items.length]), [[42, 1]]);
 });

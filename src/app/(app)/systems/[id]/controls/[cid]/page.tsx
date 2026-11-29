@@ -21,6 +21,7 @@ import { Back, Chip, Flash, Hidden, Select, fmtDate } from "@/components/ui";
 import { requestsFor } from "@/lib/evidence";
 import { Discussion } from "@/components/Discussion";
 import { coverageForControl, stateOf as policyState } from "@/lib/policies";
+import { OwnerPicker } from "@/components/OwnerPicker";
 
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
@@ -127,6 +128,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
         </div>
 
         <div>
+          <OwnerPicker systemId={sys.id} back={back} kind="control" controlId={cid} ownerId={row.owner_id ?? null} canEdit={edit} what="control" />
           <form action={tailorControl} className="card">
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} />
             <h2>Tailoring (S-2)</h2>
