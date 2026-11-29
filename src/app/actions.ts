@@ -3101,13 +3101,17 @@ export async function integControlsAssessment(fd: FormData) {
 
 /** Escalate security tool alerts into an incident record: a new one (category chosen by the person) or an open one. */
 export async function integIncidentAction(fd: FormData) {
-  await handle(fd, (u) => {
+  await handle(fd, (u) => escalateFromForm(u, fd, s(fd, "op")));
+}
+
+/** Escalation from a form: "attach" adds the selected alerts to an open incident; anything else records a new one. */
+function escalateFromForm(u: User, fd: FormData, op: string) {
     const sid = n(fd, "system_id");
     const fids = [...new Set(fd.getAll("finding_id").map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 200);
     if (!sid) throw new Error("Choose a system.");
     if (!fids.length) throw new Error("Select at least one alert.");
     const skippedText = (sk: string[]) => (sk.length ? `; ${sk.length} not linked (${sk.slice(0, 3).join("; ")})` : "");
-    if (s(fd, "op") === "attach") {
+    if (op === "attach") {
       const iid = n(fd, "incident_id");
       if (!iid) throw new Error("Choose an open incident.");
       const r = integEscalateAttach(u, sid, fids, iid);
@@ -3118,6 +3122,39 @@ export async function integIncidentAction(fd: FormData) {
     const x = { ...incidentInput(fd), ...(s(fd, "detected_at") ? {} : { detected_at: formTime(d.detected_at ?? "") }) };
     const r = integEscalateNew(u, sid, fids, { ...x, title: x.title.trim() || d.title, description: x.description.trim() || d.description, affected: x.affected.trim() || d.affected });
     return `/systems/${sid}/incidents/${r.id}?ok=${encodeURIComponent(`Incident recorded from ${r.linked} alert(s)${skippedText(r.skipped)}. Check the category: the reporting deadline follows it.`)}`;
+}
+
+/**
+ * The same decisions as on a finding's page, for findings selected on a system's list. Each finding is checked on its own
+ * (role, status, open observations, a future expiry), and the result says which were skipped and why.
+ */
+export async function integBulkAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = n(fd, "system_id");
+    const op = s(fd, "bulk_op");
+    const fids = [...new Set(fd.getAll("finding_id").map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 500);
+    if (!sid) throw new Error("Choose a system first.");
+    if (!fids.length) throw new Error("Select at least one finding.");
+    // The list's one form also carries the alert escalation, so its buttons all come here.
+    if (op === "new" || op === "attach") return escalateFromForm(u, fd, op);
+    if (op === "poam") {
+      assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
+      const r = integRaisePoams(u, sid, fids);
+      return `${r.made} POA&M item(s) created${r.refreshed ? `, ${r.refreshed} refreshed` : ""}${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
+    }
+    if (!["assign", "exception", "false-positive", "verify"].includes(op)) throw new Error("Choose an action.");
+    const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Enter a valid date."); } };
+    const x = { note: s(fd, "bulk_note"), until: date("bulk_until"), owner: n(fd, "bulk_owner") || null, due: date("bulk_due") };
+    let done = 0;
+    const skipped: string[] = [];
+    for (const fid of fids) {
+      const f = get<{ system_id: number | null }>("SELECT system_id FROM integ_findings WHERE id = ?", fid);
+      if (!f || f.system_id !== sid) { skipped.push(`#${fid}: not on this system`); continue; }
+      try { integDecide(u, fid, op, x); done++; } catch (e) { skipped.push(`#${fid}: ${msg(e).replace(/\.$/, "")}`); }
+    }
+    const verb = { assign: "assigned", exception: "given an exception", "false-positive": "marked false positive", verify: "verified closed" }[op];
+    if (!done) throw new Error(`No finding was ${verb}: ${skipped.slice(0, 3).join("; ")}`);
+    return `${done} finding(s) ${verb}${skipped.length ? `; ${skipped.length} skipped (${skipped.slice(0, 3).join("; ")}${skipped.length > 3 ? "; …" : ""})` : ""}.`;
   });
 }
 

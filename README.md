@@ -577,7 +577,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 **Integrations** in the sidebar brings findings from security tools into one view: ACAS / Nessus, Tenable.sc, STIG Viewer checklists, SCC and other XCCDF results, SARIF from AppSec tools, Nmap, Suricata, Defender for Endpoint, analyst entries, and any other tool's CSV or JSON export through column mappings set on the connector.
 - Each source report is kept as received and normalized into assets, vulnerabilities, configuration findings, alerts and incidents.
 - Reports are correlated across tools. Related ACAS sources count once.
-- Findings carry status, ownership, exceptions and a risk score with its reasons.
+- Findings carry status, ownership, exceptions and a risk score with its reasons, and can be decided one at a time or in bulk from a system's list.
 - Absent findings wait for a person to verify them; nothing closes on its own.
 - Configuration checks from every tool roll up to controls through their CCIs, and can be recorded as a continuous monitoring assessment.
 - An optional handling boundary refuses data whose marking the instance isn't authorized to hold, and screens every upload, sync and entry for spillage indicators ("dirty words"). Blocked items store nothing, are audited without content, turn off the connector and notify administrators and the ISSM and ISSO. Administrators can also search stored data for the indicators, or for one-off terms, and redact what's found (IR-9).

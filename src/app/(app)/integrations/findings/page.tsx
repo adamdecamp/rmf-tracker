@@ -3,12 +3,14 @@ import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { findings, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
 import { Back, Chip, Hidden, Kpi } from "@/components/ui";
-import { integPoamAction } from "@/app/actions";
+import { integPoamAction, integBulkAction } from "@/app/actions";
 import { raisable } from "@/lib/integ-poam";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { INCIDENT_ROLES } from "@/lib/incidents";
 import { openIncidents } from "@/lib/integ-incident";
 import { EscalateForm } from "@/components/IntegEscalate";
+import { BulkTriage } from "@/components/IntegBulk";
+import { assignable } from "@/lib/assign";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration findings" };
@@ -24,6 +26,12 @@ export default async function Findings({ searchParams }: { searchParams: Promise
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["ok", "err"].includes(k))).toString();
   const link = (k: string, v: string) => { const p = new URLSearchParams(qs); if (v) p.set(k, v); else p.delete(k); return `/integrations/findings?${p}`; };
+  // Selecting rows: on one system, for people who can change its findings. Alerts share the escalation form.
+  const alertView = f.type === "alert" || f.type === "incident";
+  const canAct = !!f.system && (u.is_admin || hasRole(u, f.system, [...EDITOR_ROLES, "SCA"]));
+  const formId = alertView ? "esc" : "bulk";
+  const people = canAct ? assignable(f.system!) : [];
+  const here = `/integrations/findings?${qs}`;
   return (
     <>
       <IntegNav on="/findings" />
@@ -53,8 +61,10 @@ export default async function Findings({ searchParams }: { searchParams: Promise
         if (!f.system || (f.type !== "alert" && f.type !== "incident") || !(u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES]))) return null;
         return (
           <section className="card" aria-labelledby="h-esc">
-            <h2 id="h-esc">Escalate selected {f.type}s to an incident (IR-4, IR-6)</h2>
-            <EscalateForm systemId={f.system} back={`/integrations/findings?type=${f.type}&system=${f.system}`} formId="esc" open={openIncidents(f.system)} />
+            <h2 id="h-esc">Selected {f.type}s: escalate to an incident (IR-4, IR-6), or decide</h2>
+            <EscalateForm systemId={f.system} back={here} formId="esc" open={openIncidents(f.system)} bulk>
+              {canAct && <BulkTriage people={people} poam={false} />}
+            </EscalateForm>
           </section>
         );
       })()}
@@ -76,12 +86,19 @@ export default async function Findings({ searchParams }: { searchParams: Promise
           </section>
         );
       })()}
+      {canAct && !alertView && (
+        <form id="bulk" action={integBulkAction} className="card" aria-labelledby="h-bulk">
+          <Back to={here} /><Hidden name="system_id" value={f.system!} />
+          <h2 id="h-bulk" style={{ marginBottom: 0 }}>Act on selected findings</h2>
+          <BulkTriage people={people} poam />
+        </form>
+      )}
       <div className="card tight">
         <table>
-          <thead><tr>{f.system && (f.type === "alert" || f.type === "incident") && (u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES])) && <th><span className="sr-only">Select</span></th>}<th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
+          <thead><tr>{canAct && <th><span className="sr-only">Select</span></th>}<th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
-              {f.system && (f.type === "alert" || f.type === "incident") && (u.is_admin || hasRole(u, f.system, [...INCIDENT_ROLES])) && <td><input type="checkbox" form="esc" name="finding_id" value={r.id} aria-label={`Select ${r.title}`} disabled={!!r.incident_id || r.status === "False positive"} /></td>}
+              {canAct && <td><input type="checkbox" form={formId} name="finding_id" value={r.id} aria-label={`Select ${r.title}`} /></td>}
               <td><Link href={`/integrations/findings/${r.id}`}>{r.title}</Link><div className="small mut">{r.type}{JSON.parse(r.cves).length ? ` · ${(JSON.parse(r.cves) as string[]).slice(0, 3).join(" ")}` : ""}{r.stig_rule ? ` · ${r.stig_rule}` : ""}{r.kev ? " · KEV" : ""}{r.review ? " · needs review" : ""}</div></td>
               <td className="small">{r.asset_id ? <Link href={`/integrations/assets/${r.asset_id}`}>{r.asset}</Link> : "—"}<div className="mut">{r.system ?? "No system"}</div></td>
               <td>{r.severity ? <Chip v={r.severity} tone={SEV_TONE[r.severity]} /> : <span className="small mut">unknown</span>}</td>

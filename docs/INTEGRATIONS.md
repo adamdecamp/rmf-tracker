@@ -213,6 +213,25 @@ It requests at most 10,000 records per page with `$top` and `$skip`, and paces i
 
 The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings reach eMASS through the POA&M (next section); nothing is pushed straight from a finding.
 
+## Acting on many findings at once
+
+On **Findings** filtered to one system, people who can change that system's findings can tick rows and act on all of them:
+- assign an owner and due date;
+- record an exception;
+- mark false positives;
+- verify fixed findings;
+- raise POA&M items for just the selected findings.
+
+On the alerts and incidents views, the same panel also escalates the selection to an incident.
+
+Each finding is checked exactly as on its own page:
+- an exception needs a note and a future expiry;
+- a false positive needs a note;
+- a finding is verified only when no source still reports it;
+- a "Not a finding" check can't be decided.
+
+Findings that don't qualify, or aren't on the filtered system, are skipped. The result names each one and why. Every decision is audited per finding.
+
 ## POA&M items from findings
 
 A vulnerability or configuration finding on a system can be raised as a POA&M item, either from the finding's page or in bulk under **Findings** with a system filter. Bulk raising lets you choose the type and a minimum severity.
