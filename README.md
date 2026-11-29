@@ -718,7 +718,7 @@ The **PKI certificates** page, reached from the cryptographic inventory, lists t
 - the subject alternative names;
 - the SHA-256 fingerprint.
 
-Only those fields are kept; the file is not stored. In a chain, the CA certificates above the end certificate are skipped (a file holding only CA or self-signed certificates is added whole), a certificate already listed is recognized by its fingerprint, and a file that holds a private key is refused.
+Only those fields are kept; the file is not stored. The upload form can set a component and an owner for every certificate in the upload; the owner is notified once. In a chain, the CA certificates above the end certificate are skipped (a file holding only CA or self-signed certificates is added whole), a certificate already listed is recognized by its fingerprint, and a file that holds a private key is refused.
 
 The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Government CAs, and as self-signed when subject and issuer match. Otherwise you pick it. Each certificate in use is checked:
 

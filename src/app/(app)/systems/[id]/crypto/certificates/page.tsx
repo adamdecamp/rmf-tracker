@@ -67,8 +67,10 @@ export default async function Certificates({ params, searchParams }: { params: P
   const { sys, edit } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/crypto/certificates`;
-  const { dod, rows, summary } = certPicture(sys.id);
-  const editing = sp.edit ? rows.find((r) => r.c.id === Number(sp.edit))?.c : undefined;
+  const { dod, rows: every, summary } = certPicture(sys.id);
+  const showRetired = sp.retired === "1", retired = every.filter((r) => r.c.status === "Retired").length;
+  const rows = showRetired ? every : every.filter((r) => r.c.status !== "Retired");
+  const editing = sp.edit ? every.find((r) => r.c.id === Number(sp.edit))?.c : undefined;
   const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? ORDER BY name COLLATE NOCASE", sys.id);
   const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
   return (
@@ -90,6 +92,8 @@ export default async function Certificates({ params, searchParams }: { params: P
           <div className="row">
             <label className="f">Certificate files<input type="file" name="file" multiple required accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert,application/pkix-cert" /></label>
             <label className="f">Use<KeyedSelect name="use" defaultValue="TLS server">{CERT_USES.map((x) => <option key={x} value={x}>{x}</option>)}</KeyedSelect></label>
+            <label className="f">Component<KeyedSelect name="component_id" defaultValue=""><option value="">None</option>{comps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></label>
+            <label className="f">Owner<KeyedSelect name="owner_id" defaultValue=""><option value="">None</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></label>
             <button className="auto sm" style={{ marginBottom: 10 }}>Upload</button>
           </div>
         </form>
@@ -114,10 +118,11 @@ export default async function Certificates({ params, searchParams }: { params: P
       <div className="card">
         <h2>Certificates</h2>
         <p className="small mut" style={{ marginTop: 0 }}>
-          Expired certificates and those expiring within {EXPIRY_URGENT_DAYS} days go into the reminder digest for the ISSM, ISSO and system owner.
+          Expired certificates and those expiring within {EXPIRY_URGENT_DAYS} days go into the reminder digest: for the certificate's owner when one is named, otherwise for the ISSM, ISSO and system owner.
           {dod ? " This is a DoD system (from its registration profile), so certificates from a commercial or internal CA are flagged unless an approved exception is noted (DoDI 8520.02)." : ""}
         </p>
-        {rows.length === 0 ? <p className="small mut">No certificates recorded.</p> : (
+        {retired > 0 && <p className="small" style={{ marginTop: 0 }}>{showRetired ? <Link href={back}>Hide the {retired} retired</Link> : <Link href={`${back}?retired=1`}>Show the {retired} retired</Link>}</p>}
+        {rows.length === 0 ? <p className="small mut">{retired ? "No certificates in use or planned." : "No certificates recorded."}</p> : (
           <div className="tx"><table>
             <thead><tr><th scope="col">Where used</th><th scope="col">Subject and issuer</th><th scope="col">Expires</th><th scope="col">Key</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{rows.map(({ c, k }) => (

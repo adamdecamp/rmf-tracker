@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { facilityPicture, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES, FACILITY_REVIEW_LEAD_DAYS, type FacilityRow } from "@/lib/facility";
+import { facilityPicture, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES, FACILITY_REVIEW_LEAD_DAYS, type FacilityRow, facilityState } from "@/lib/facility";
 import { saveFacility, deleteFacility, copyFacility, retireFacility, importFacilitySheet } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
@@ -38,14 +38,16 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const { u, sys, edit } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/inventory/facilities`;
-  const { classification, rows, problems } = facilityPicture(sys.id);
-  const editing = sp.edit ? rows.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
+  const { classification, rows: every, problems } = facilityPicture(sys.id);
+  const showRetired = sp.retired === "1", retired = every.filter((r) => r.f.status === "Retired").length;
+  const rows = showRetired ? every : every.filter((r) => r.f.status !== "Retired");
+  const editing = sp.edit ? every.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
   const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
   // Facilities other visible systems list that this one doesn't, for copying.
-  const ids = visibleSystemIds(u), mine = new Set(rows.map((r) => r.f.name.toLowerCase()));
+  const ids = visibleSystemIds(u), mine = new Set(every.map((r) => r.f.name.toLowerCase()));
   const others = all<{ id: number; name: string; system_id: number; system: string; approved_level: string }>(
     "SELECT f.id, f.name, f.system_id, s.name AS system, f.approved_level FROM facilities f JOIN systems s ON s.id = f.system_id WHERE f.system_id <> ? AND f.status = 'In use' AND s.disposed_at IS NULL ORDER BY f.name, s.name", sys.id)
     .filter((o) => (ids === "all" || ids.includes(o.system_id)) && !mine.has(o.name.toLowerCase()));
@@ -91,7 +93,8 @@ export default async function Facilities({ params, searchParams }: { params: Pro
 
       <div className="card">
         <h2>Facilities</h2>
-        {rows.length === 0 ? <p className="small mut">No facilities recorded.</p> : (
+        {retired > 0 && <p className="small" style={{ marginTop: 0 }}>{showRetired ? <Link href={back}>Hide the {retired} retired</Link> : <Link href={`${back}?retired=1`}>Show the {retired} retired</Link>}</p>}
+        {rows.length === 0 ? <p className="small mut">{retired ? "No facilities in use or planned." : "No facilities recorded."}</p> : (
           <div className="tx"><table>
             <thead><tr><th scope="col">Facility</th><th scope="col">Kind</th><th scope="col">Approved for</th><th scope="col">Review due</th><th scope="col">Status</th>{edit && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{rows.map(({ f, k }) => (
@@ -100,7 +103,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
                 <td className="small">{f.kind || <span className="mut">Not recorded</span>}</td>
                 <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}{f.artifact_id && <div className="small"><a href={`/api/artifacts/${f.artifact_id}`}>{f.artifact_title ?? "Approval document"}</a></div>}</td>
                 <td>{f.review_due ? <>{f.review_due}<div className="small mut">{(() => { const d = Math.round((Date.parse(f.review_due) - Date.parse(today)) / 86400000); return d < 0 ? `${-d} days ago` : `in ${d} days`; })()}</div></> : <span className="mut">None</span>}{f.approved_on && <div className="small mut">Approved {f.approved_on}</div>}</td>
-                <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={k.tone === "ok" ? "OK" : k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
+                <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={facilityState(f, k)} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
                 {edit && <td><div className="actions"><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link>{f.status !== "Retired" && <form action={retireFacility}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="facility_id" value={f.id} /><button className="sm" aria-label={`Retire ${f.name}`}>Retire</button></form>}</div></td>}
               </tr>
             ))}</tbody>
