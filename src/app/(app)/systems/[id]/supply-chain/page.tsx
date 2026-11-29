@@ -19,12 +19,15 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
   const software = all<{ id: number; name: string; version: string }>("SELECT id, name, version FROM components WHERE system_id = ? AND kind = 'Software' ORDER BY name", sys.id);
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY title", sys.id);
   const Sys = () => <><Back to={back} /><Hidden name="system_id" value={sys.id} /></>;
+  // SBOMs past 180 days may not describe the software as installed now (SR-4; NTIA: a new SBOM with each release).
+  const staleBefore = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
+  const isStale = (d: { created: string; imported_at: string }) => (d.created || d.imported_at).slice(0, 10) < staleBefore;
   return (
     <>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Prohibited sources" v={x.prohibited.length} h={x.prohibited.length ? "Act now: see below" : "None found"} />
-        <Kpi l="SBOMs" v={x.docs.length} h={`${x.packages} packages · ${x.softwareWithoutSbom.length} software component(s) without one`} />
+        <Kpi l="SBOMs" v={x.docs.length} h={`${x.packages} packages · ${x.docs.filter(isStale).length ? `${x.docs.filter(isStale).length} over 180 days old · ` : ""}${x.softwareWithoutSbom.length} software component(s) without one`} />
         <Kpi l="Open SBOM vulnerabilities" v={x.openVulns} h={`${x.openSevere} critical or high`} />
         <Kpi l="Supplier assessments due" v={x.suppliersOverdue} h={`${x.suppliers.length} supplier(s) in the register`} />
       </div>
@@ -58,7 +61,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
                   <td>{d.component ?? <span className="mut">—</span>}</td>
                   <td className="num">{d.packages}</td>
                   <td>{q.meetsMinimum ? <Chip v="Meets" tone="ok" /> : <><Chip v="Gaps" tone="warn" />{q.issues.map((i, k) => <div key={k} className="mut">{i}</div>)}</>}</td>
-                  <td className="nowrap">{fmtDate(d.imported_at)}<div className="mut">{d.importer}</div></td>
+                  <td className="nowrap">{fmtDate(d.imported_at)}<div className="mut">{d.importer}</div>{isStale(d) && <div style={{ color: "var(--warn)", whiteSpace: "normal" }}>Over 180 days old: ask for a current SBOM</div>}</td>
                   <td>{edit && <form action={sbomAction}><Sys /><Hidden name="op" value="delete" /><Hidden name="sbom_id" value={d.id} /><button className="sm danger" aria-label={`Delete SBOM ${d.subject || d.filename}`}>Delete</button></form>}</td>
                 </tr>
               );
