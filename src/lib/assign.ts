@@ -156,7 +156,7 @@ export function assessorChoices(systemId: number, currentId?: number | null): { 
     "SELECT DISTINCT u.id, u.display_name FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.role = 'SCA' AND u.active = 1 ORDER BY u.display_name COLLATE NOCASE", systemId);
   if (!currentId || scas.some((s) => s.id === currentId)) return scas;
   const o = get<{ display_name: string; active: number }>("SELECT display_name, active FROM users WHERE id = ?", currentId);
-  return o ? [...scas, { id: currentId, display_name: `${o.display_name} (${o.active ? "no longer SCA here" : "account disabled"})` }] : scas;
+  return o ? [...scas, { id: currentId, display_name: `${o.display_name} (${o.active ? "not an SCA here" : "account disabled"})` }] : scas;
 }
 
 /** A new or changed assessor must be an active SCA on the system; an unchanged one is kept. */

@@ -55,7 +55,9 @@ export function disabledPersonnel() {
      FROM users u WHERE u.active = 0 ORDER BY u.display_name COLLATE NOCASE`,
   ).map((u) => {
     const rec = recs.get(u.id);
-    return { ...u, rec, problems: separationProblems({ systems: u.systems, units: u.units, owns: { poams: u.own_poams, certs: u.own_certs, facilities: u.own_facilities, controls: u.own_controls, conditions: u.own_conditions, findings: u.own_findings, evidence: u.own_evidence, assessments: u.own_assessments }, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
+    // Everything Reassign can move, so the page knows whether to offer it.
+    const owned = u.own_poams + u.own_controls + u.own_conditions + u.own_certs + u.own_facilities + u.own_findings + u.own_evidence + u.own_assessments;
+    return { ...u, rec, owned, problems: separationProblems({ systems: u.systems, units: u.units, owns: { poams: u.own_poams, certs: u.own_certs, facilities: u.own_facilities, controls: u.own_controls, conditions: u.own_conditions, findings: u.own_findings, evidence: u.own_evidence, assessments: u.own_assessments }, nda_signed_on: rec?.nda_signed_on ?? null, debriefed_on: rec?.debriefed_on ?? null }) };
   }).filter((u) => u.problems.length);
 }
 
