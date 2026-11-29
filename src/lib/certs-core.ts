@@ -1,6 +1,7 @@
 // PKI certificates a system presents or relies on (SC-12, SC-17): when they expire, who issued them and how strong
 // their keys are. Pure: parsing a certificate file happens on the server (certs.ts).
 import type { Reminder } from "./reminder-core.ts";
+import { isoDate } from "./inventory-core.ts";
 
 export const ISSUER_TYPES = ["DoD PKI", "DoD ECA", "Federal PKI", "Commercial", "Internal CA", "Self-signed"] as const;
 export const CERT_USES = ["TLS server", "TLS client", "Code signing", "Email (S/MIME)", "Device or VPN", "Other"] as const;
@@ -103,4 +104,51 @@ export const certFilterOf = (v: string | null | undefined): CertFilter => (CERT_
 export function certMatches(k: CertCheck, f: CertFilter): boolean {
   if (k.state === "Retired") return false;
   return f === "all" ? true : f === "expired" ? k.state === "Expired" : f === "expiring" ? k.state === "Expiring" : k.tone !== "ok";
+}
+
+/** Find a column by any of its header names (case and spacing ignored). */
+const colOf = (head: string[], ...names: RegExp[]) => head.findIndex((h) => names.some((re) => re.test(h.trim())));
+
+export type CertImport = Omit<Cert, "owner_id" | "owner_active"> & { component_name?: string };
+/**
+ * Certificates from a spreadsheet, such as a CMDB export or this app's own CSV. Where Used and Expires are required;
+ * Use, Status and Issued By must be the listed values when given; Key reads "rsa 2048 bits" or "ec prime256v1". Every
+ * problem is reported and the caller imports nothing when there are any.
+ */
+export function parseCertRows(rows: string[][], today: string): { entries: CertImport[]; errors: string[] } {
+  const errors: string[] = [], entries: CertImport[] = [];
+  const hi = rows.findIndex((r) => r.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
+  if (hi < 0) return { entries, errors: ["No header row with a Where Used column."] };
+  const head = rows[hi].map((c) => (c ?? "").trim());
+  const i = {
+    name: colOf(head, /^(where used|name|certificate)$/i), use: colOf(head, /^use$/i), status: colOf(head, /^status$/i), subject: colOf(head, /^subject( dn)?$/i),
+    issuer: colOf(head, /^issuer( dn)?$/i), type: colOf(head, /^(issued by|issuer type)$/i), serial: colOf(head, /^serial( number)?$/i),
+    from: colOf(head, /^(valid from|not before)$/i), to: colOf(head, /^(expires|valid to|not after|expiry|expiration)$/i), key: colOf(head, /^key$/i),
+    sans: colOf(head, /^(subject alternative names|sans?)$/i), sha: colOf(head, /^(sha-?256( fingerprint)?|fingerprint)$/i), notes: colOf(head, /^notes?$/i),
+  };
+  if (i.to < 0) return { entries, errors: ["No Expires column."] };
+  const pick = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+  rows.slice(hi + 1).forEach((r, k) => {
+    const line = hi + k + 2, cell = (j: number) => (j >= 0 ? (r[j] ?? "").trim() : "");
+    if (!r.some((c) => (c ?? "").trim())) return;
+    const name = cell(i.name);
+    if (!name) { errors.push(`Row ${line}: no Where Used.`); return; }
+    const date = (j: number, label: string) => { try { return isoDate(cell(j)); } catch { errors.push(`Row ${line}: ${label} "${cell(j)}" is not a date.`); return null; } };
+    const not_after = date(i.to, "Expires"), not_before = date(i.from, "Valid From");
+    if (!not_after && !errors.some((e) => e.startsWith(`Row ${line}:`))) errors.push(`Row ${line}: no Expires date.`);
+    const use = cell(i.use) ? pick(CERT_USES, cell(i.use)) : "TLS server", status = cell(i.status) ? pick(CERT_STATUSES, cell(i.status)) : "In use";
+    const issuer_type = cell(i.type) ? pick(ISSUER_TYPES, cell(i.type)) : "";
+    if (!use) errors.push(`Row ${line}: use "${cell(i.use)}" is not one of ${CERT_USES.join(", ")}.`);
+    if (!status) errors.push(`Row ${line}: status "${cell(i.status)}" is not In use or Retired.`);
+    if (issuer_type === undefined) errors.push(`Row ${line}: issued by "${cell(i.type)}" is not one of ${ISSUER_TYPES.join(", ")}.`);
+    const key = cell(i.key).toLowerCase();
+    const alg = /^(rsa|ec|ed25519|dsa)\b/.exec(key)?.[1] ?? "", size = Number(/(\d{3,5})\s*bits?/.exec(key)?.[1]) || null, curve = alg === "ec" ? (key.split(/\s+/)[1] ?? "") : "";
+    if (not_before && not_after && not_before > not_after) errors.push(`Row ${line}: valid from is after expires.`);
+    entries.push({ name: name.slice(0, 300), use: use ?? "TLS server", status: status ?? "In use", subject: cell(i.subject).slice(0, 1000), issuer: cell(i.issuer).slice(0, 1000),
+      issuer_type: issuer_type ?? "", serial: cell(i.serial).slice(0, 200), not_before, not_after, key_alg: alg, key_size: size, curve, sans: cell(i.sans).slice(0, 2000),
+      sha256: cell(i.sha).toUpperCase().slice(0, 200), notes: cell(i.notes).slice(0, 4000) });
+  });
+  if (!entries.length && !errors.length) errors.push("No rows to import.");
+  void today;
+  return { entries, errors };
 }

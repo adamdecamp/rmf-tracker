@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, facilityMatches, facilityFilterOf, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
+import { checkFacility, facilityProblems, facilityCsvRow, facilityReminders, facilityLocation, facilityMatches, facilityFilterOf, parseFacilityRows, FACILITY_CSV_HEAD, type Facility } from "../src/lib/facility-core.ts";
 
 const today = "2026-11-29";
 const f = (o: Partial<Facility> = {}): Facility => ({
@@ -110,4 +110,20 @@ test("an approval with no document linked is flagged on a classified system", ()
   assert.doesNotMatch(checkFacility(f({ artifact_id: 12 }), "Secret", today).warnings.join(), /Link the approval letter/);
   assert.doesNotMatch(checkFacility(f({ artifact_id: null }), "CUI", today).warnings.join(), /Link the approval letter/, "only where approval is needed");
   assert.equal(facilityCsvRow({ ...f({ artifact_id: 12 }), artifact_title: "OSA approval memo" }, checkFacility(f({ artifact_id: 12 }), "Secret", today))[FACILITY_CSV_HEAD.indexOf("Approval Document")], "OSA approval memo");
+});
+
+test("facilities from a spreadsheet, including this app's own CSV", () => {
+  const row = facilityCsvRow(f(), checkFacility(f(), "Secret", today));
+  const back = parseFacilityRows([FACILITY_CSV_HEAD, row], today);
+  assert.deepEqual(back.errors, []);
+  assert.deepEqual([back.entries[0].name, back.entries[0].kind, back.entries[0].approved_level, back.entries[0].approved_on, back.entries[0].review_due], ["Bldg 12 Rm 104", "Open storage area", "Secret", "2025-03-01", "2027-09-01"]);
+  const bad = parseFacilityRows([["Facility", "Kind", "Approved For", "Approved On", "Review Due"], ["A", "Bunker", "Secret", "", ""], ["B", "SCIF", "Ultra", "2027-01-01", ""], ["C", "SCIF", "TS/SCI", "2025-05-01", "2025-01-01"], ["A", "", "", "", ""]], today);
+  assert.deepEqual(bad.errors, [
+    'Row 2: kind "Bunker" is not one of SCIF, Open storage area, Closed area, Controlled area, Data center, Cloud provider, Other.',
+    "Row 3: the approval date 2027-01-01 is in the future.",
+    'Row 3: approved for "Ultra" is not one of None, Confidential, Secret, Top Secret, Top Secret/SCI.',
+    "Row 4: the review date is before the approval date.",
+    "Row 5: A appears more than once.",
+  ]);
+  assert.equal(parseFacilityRows([["Facility", "Approved For"], ["Vault", "TS/SCI"]], today).entries[0].approved_level, "Top Secret/SCI");
 });

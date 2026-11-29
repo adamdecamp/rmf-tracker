@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { certPicture, ISSUER_TYPES, CERT_USES, CERT_STATUSES, EXPIRY_WARN_DAYS, EXPIRY_URGENT_DAYS, type CertRow } from "@/lib/certs";
-import { importCertificates, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
+import { importCertificates, importCertificateSheet, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 import { assignable } from "@/lib/assign";
@@ -91,6 +91,15 @@ export default async function Certificates({ params, searchParams }: { params: P
             <label className="f">Certificate files<input type="file" name="file" multiple required accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert,application/pkix-cert" /></label>
             <label className="f">Use<KeyedSelect name="use" defaultValue="TLS server">{CERT_USES.map((x) => <option key={x} value={x}>{x}</option>)}</KeyedSelect></label>
             <button className="auto sm" style={{ marginBottom: 10 }}>Upload</button>
+          </div>
+        </form>
+      )}
+      {edit && !editing && (
+        <form action={importCertificateSheet} className="card tight" style={{ padding: 12 }}>
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <div className="row">
+            <label className="f">Or import a list (CSV or Excel), such as a CMDB export or this page&apos;s CSV: Where Used and Expires are required<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label>
+            <button className="auto sm" style={{ marginBottom: 10 }}>Import list</button>
           </div>
         </form>
       )}

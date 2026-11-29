@@ -2,6 +2,7 @@
 // processing. A classified system needs every facility it runs in approved at or above its classification: a SCIF
 // (ICD 705), an open storage area (DoDM 5200.01, Volume 3), or a contractor closed area (32 CFR 117.15). Pure.
 import type { Reminder } from "./reminder-core.ts";
+import { isoDate } from "./inventory-core.ts";
 
 export const FACILITY_KINDS = ["SCIF", "Open storage area", "Closed area", "Controlled area", "Data center", "Cloud provider", "Other"] as const;
 export const APPROVED_LEVELS = ["None", "Confidential", "Secret", "Top Secret", "Top Secret/SCI"] as const;
@@ -118,4 +119,47 @@ export function facilityMatches(f: Facility, k: FacilityCheck, filter: FacilityF
   if (filter === "all") return true;
   if (filter === "attention") return k.tone !== "ok";
   return !!f.review_due && (RANK[f.approved_level] ?? 0) > 0 && days(today, f.review_due) <= FACILITY_REVIEW_LEAD_DAYS;
+}
+
+/** Find a column by any of its header names (case and spacing ignored). */
+const colOf = (head: string[], ...names: RegExp[]) => head.findIndex((h) => names.some((re) => re.test(h.trim())));
+
+/**
+ * Facilities from a spreadsheet, such as a security office's list of approved areas or this app's own CSV. Facility is
+ * required; Kind, Status and Approved For must be the listed values when given. The same date rules as the form apply.
+ */
+export function parseFacilityRows(rows: string[][], today: string): { entries: Facility[]; errors: string[] } {
+  const errors: string[] = [], entries: Facility[] = [];
+  const hi = rows.findIndex((r) => r.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
+  if (hi < 0) return { entries, errors: ["No header row with a Facility column."] };
+  const head = rows[hi].map((c) => (c ?? "").trim());
+  const i = {
+    name: colOf(head, /^(facility|name|area|room)$/i), location: colOf(head, /^(location|address|building)$/i), kind: colOf(head, /^(kind|type)$/i), status: colOf(head, /^status$/i),
+    level: colOf(head, /^(approved for|approval level|level|classification)$/i), ref: colOf(head, /^(approval reference|accreditation|accreditation id|reference)$/i),
+    by: colOf(head, /^(approved by|approving authority|authority)$/i), on: colOf(head, /^(approved on|approval date|accredited on)$/i),
+    due: colOf(head, /^(review due|re-?inspection due|expires|review date)$/i), notes: colOf(head, /^notes?$/i),
+  };
+  const pick = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+  const seen = new Set<string>();
+  rows.slice(hi + 1).forEach((r, k) => {
+    const line = hi + k + 2, cell = (j: number) => (j >= 0 ? (r[j] ?? "").trim() : "");
+    if (!r.some((c) => (c ?? "").trim())) return;
+    const name = cell(i.name);
+    if (!name) { errors.push(`Row ${line}: no Facility.`); return; }
+    if (seen.has(name.toLowerCase())) { errors.push(`Row ${line}: ${name} appears more than once.`); return; }
+    seen.add(name.toLowerCase());
+    const date = (j: number, label: string) => { try { return isoDate(cell(j)); } catch { errors.push(`Row ${line}: ${label} "${cell(j)}" is not a date.`); return null; } };
+    const approved_on = date(i.on, "Approved On"), review_due = date(i.due, "Review Due");
+    if (approved_on && approved_on > today) errors.push(`Row ${line}: the approval date ${approved_on} is in the future.`);
+    if (approved_on && review_due && review_due < approved_on) errors.push(`Row ${line}: the review date is before the approval date.`);
+    const kind = cell(i.kind) ? pick(FACILITY_KINDS, cell(i.kind)) : "", status = cell(i.status) ? pick(FACILITY_STATUSES, cell(i.status)) : "In use";
+    const level = cell(i.level) ? (/^ts\/sci$/i.test(cell(i.level)) ? "Top Secret/SCI" : /^ts$/i.test(cell(i.level)) ? "Top Secret" : pick(APPROVED_LEVELS, cell(i.level))) : "";
+    if (kind === undefined) errors.push(`Row ${line}: kind "${cell(i.kind)}" is not one of ${FACILITY_KINDS.join(", ")}.`);
+    if (status === undefined) errors.push(`Row ${line}: status "${cell(i.status)}" is not one of ${FACILITY_STATUSES.join(", ")}.`);
+    if (level === undefined) errors.push(`Row ${line}: approved for "${cell(i.level)}" is not one of ${APPROVED_LEVELS.join(", ")}.`);
+    entries.push({ name: name.slice(0, 300), location: cell(i.location).slice(0, 300), kind: kind ?? "", status: status ?? "In use", approved_level: level ?? "",
+      approval_ref: cell(i.ref).slice(0, 200), approved_by: cell(i.by).slice(0, 200), approved_on, review_due, notes: cell(i.notes).slice(0, 4000) });
+  });
+  if (!entries.length && !errors.length) errors.push("No rows to import.");
+  return { entries, errors };
 }

@@ -92,8 +92,8 @@ import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTru
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
 import { notifyUsers } from "@/lib/notify";
 import { importPersonnel } from "@/lib/personnel";
-import { facility as facilityRow, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
-import { parseCertFile, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
+import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
+import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 /* ---------- helpers ---------- */
 
@@ -4318,4 +4318,48 @@ function notifyNewOwner(u: User, ownerId: number | null, before: number | null |
   if (!ownerId || ownerId === before || ownerId === u.id) return;
   const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId);
   notifyUsers([ownerId], `You now own ${what} on ${sys?.acronym || sys?.name}`, `${u.display_name} made you the owner of ${what} on ${sys?.name}.`, path);
+}
+
+/** Import certificates from a spreadsheet (all rows or none); ones already listed, by fingerprint or by name and subject, are skipped. */
+export async function importCertificateSheet(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "edit the certificate list");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
+    const { entries, errors } = parseCertRows(rows, new Date().toISOString().slice(0, 10));
+    if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
+    let added = 0, known = 0;
+    tx(() => { for (const e of entries) {
+      if ((e.sha256 && get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, e.sha256)) || get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND name = ? AND subject = ?", id, e.name, e.subject)) { known++; continue; }
+      const cols = ["name", "use", "status", "subject", "issuer", "issuer_type", "serial", "not_before", "not_after", "key_alg", "key_size", "curve", "sans", "sha256", "notes"] as const;
+      run(`INSERT INTO certificates(system_id, ${cols.join(", ")}, source, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, 'Entered', ?)`, id, ...cols.map((k) => e[k] ?? null), u.id);
+      added++;
+    } });
+    audit(u, "Imported certificate list", { system: id, entity: "certificate", details: { file: f.name.slice(0, 200), added, known } });
+    return `${added} certificate(s) added${known ? `; ${known} already listed` : ""}.`;
+  });
+}
+
+/** Import facilities from a spreadsheet (all rows or none); names already listed are skipped. */
+export async function importFacilitySheet(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "edit the facility list");
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
+    const { entries, errors } = parseFacilityRows(rows, new Date().toISOString().slice(0, 10));
+    if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
+    let added = 0, known = 0;
+    tx(() => { for (const e of entries) {
+      if (get("SELECT 1 AS x FROM facilities WHERE system_id = ? AND name = ? COLLATE NOCASE", id, e.name)) { known++; continue; }
+      const cols = ["name", "location", "kind", "status", "approved_level", "approval_ref", "approved_by", "approved_on", "review_due", "notes"] as const;
+      run(`INSERT INTO facilities(system_id, ${cols.join(", ")}, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, ?)`, id, ...cols.map((k) => e[k] ?? null), u.id);
+      added++;
+    } });
+    audit(u, "Imported facility list", { system: id, entity: "facility", details: { file: f.name.slice(0, 200), added, known } });
+    return `${added} facilit${added === 1 ? "y" : "ies"} added${known ? `; ${known} already listed` : ""}.`;
+  });
 }

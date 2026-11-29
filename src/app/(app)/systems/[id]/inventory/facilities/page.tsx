@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { facilityPicture, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES, FACILITY_REVIEW_LEAD_DAYS, type FacilityRow } from "@/lib/facility";
-import { saveFacility, deleteFacility, copyFacility, retireFacility } from "@/app/actions";
+import { saveFacility, deleteFacility, copyFacility, retireFacility, importFacilitySheet } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 import { all } from "@/lib/db";
@@ -69,6 +69,15 @@ export default async function Facilities({ params, searchParams }: { params: Pro
           <div className="row">
             <label className="f">Copy a facility another system lists (the same building or SCIF), with its approval<KeyedSelect name="source_id" required defaultValue=""><option value="" disabled>Choose…</option>{others.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.system}{o.approved_level ? `, approved for ${o.approved_level}` : ""})</option>)}</KeyedSelect></label>
             <button className="auto sm" style={{ marginBottom: 10 }}>Copy</button>
+          </div>
+        </form>
+      )}
+      {edit && !editing && (
+        <form action={importFacilitySheet} className="card tight" style={{ padding: 12 }}>
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <div className="row">
+            <label className="f">Import a list (CSV or Excel), such as the security office&apos;s approved areas or this page&apos;s CSV: Facility is required<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label>
+            <button className="auto sm" style={{ marginBottom: 10 }}>Import list</button>
           </div>
         </form>
       )}

@@ -696,7 +696,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 
 ## Facilities (PE-2, PE-3, PE-18)
 
-The **Facilities** page, linked from the Inventory tab, records where a system runs. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
+The **Facilities** page, linked from the Inventory tab, records where a system runs. Facilities can be entered one at a time or imported from a CSV or Excel sheet, such as the security office's list of approved areas or the page's own CSV; names already listed are skipped. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
 
 A system classified Confidential, Secret or Top Secret in its registration profile needs every facility in use approved at its level or higher: a SCIF (ICD 705), an open storage area (DoDM 5200.01, Volume 3) or a contractor closed area (32 CFR 117.15). The page flags:
 
@@ -710,7 +710,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 
 ## PKI certificates (SC-12, SC-17)
 
-The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload PEM files (one certificate or a chain each) or DER certificates, up to 20 at once, or enter one by hand. For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
+The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload PEM files (one certificate or a chain each) or DER certificates, up to 20 at once, enter one by hand, or import a list from a CSV or Excel sheet (a CMDB export, or this page's own CSV; Where Used and Expires are required, and certificates already listed are skipped). For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
 
 - the subject, issuer and serial number;
 - the validity dates;

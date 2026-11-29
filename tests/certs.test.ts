@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCert, certSummary, certReminders, guessIssuerType, certCsvRow, certMatches, certFilterOf, CERT_CSV_HEAD, type Cert } from "../src/lib/certs-core.ts";
+import { checkCert, certSummary, certReminders, guessIssuerType, certCsvRow, certMatches, certFilterOf, parseCertRows, CERT_CSV_HEAD, type Cert } from "../src/lib/certs-core.ts";
 
 const today = "2026-11-29";
 const c = (o: Partial<Cert> = {}): Cert => ({
@@ -89,4 +89,17 @@ test("a disabled owner's certificate reminders go back to the system's leads", (
   const [r] = certReminders({ id: 3, name: "DMA" }, [c({ not_after: "2026-12-10", owner_id: 7, owner_active: 0 })], today, true);
   assert.deepEqual([r.users, r.roles], [undefined, ["ISSM", "ISSO", "SO"]]);
   assert.match(r.title, /^Certificate /);
+});
+
+test("certificates from a spreadsheet, including this app's own CSV", () => {
+  const x = c({ not_after: "2027-06-01", not_before: "2026-01-01", sha256: "AB:CD" });
+  const row = certCsvRow({ ...x, component_name: null, source: "Uploaded" }, checkCert(x, today, true));
+  const back = parseCertRows([CERT_CSV_HEAD, row as string[]], today);
+  assert.deepEqual(back.errors, []);
+  assert.deepEqual([back.entries[0].name, back.entries[0].not_after, back.entries[0].key_alg, back.entries[0].key_size, back.entries[0].issuer_type, back.entries[0].sha256], ["Portal TLS", "2027-06-01", "rsa", 2048, "DoD PKI", "AB:CD"]);
+  const bad = parseCertRows([["Where Used", "Expires", "Use", "Issued By"], ["", "2027-01-01", "", ""], ["VPN", "soon", "", ""], ["Web", "2027-01-01", "Teleport", "Acme"]], today);
+  assert.deepEqual(bad.errors, ["Row 2: no Where Used.", 'Row 3: Expires "soon" is not a date.', 'Row 4: use "Teleport" is not one of TLS server, TLS client, Code signing, Email (S/MIME), Device or VPN, Other.', 'Row 4: issued by "Acme" is not one of DoD PKI, DoD ECA, Federal PKI, Commercial, Internal CA, Self-signed.']);
+  assert.deepEqual(parseCertRows([["Where Used"], ["x"]], today).errors, ["No Expires column."]);
+  const ec = parseCertRows([["Name", "Expires", "Key"], ["Portal", "06/01/2027", "ec prime256v1"]], today).entries[0];
+  assert.deepEqual([ec.key_alg, ec.curve, ec.not_after], ["ec", "prime256v1", "2027-06-01"]);
 });
