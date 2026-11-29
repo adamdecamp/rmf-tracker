@@ -6,6 +6,9 @@ import { ownedConditions } from "@/lib/ato-conditions";
 import { conditionState } from "@/lib/ato-conditions-core";
 import { Chip, Kpi } from "@/components/ui";
 
+import { APPOINTMENT_LEAD_DAYS } from "@/lib/appointments-core";
+import { all } from "@/lib/db";
+import { roleName } from "@/lib/rmf";
 export const metadata = { title: "My work" };
 
 const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
@@ -16,6 +19,10 @@ export default async function MyWork() {
   const w = myWork(u);
   const fw = myFrameworkItems(u);
   const conds = ownedConditions(u.id);
+  // My own written appointments that have ended or end within 60 days.
+  const appts = all<{ system_id: number; system: string; acronym: string | null; role: string; expires_on: string }>(
+    "SELECT a.system_id, s.name AS system, s.acronym, a.role, a.expires_on FROM role_appointments a JOIN systems s ON s.id = a.system_id WHERE a.user_id = ? AND s.disposed_at IS NULL AND a.expires_on IS NOT NULL ORDER BY a.expires_on", u.id)
+    .filter((a) => a.expires_on <= new Date(Date.now() + APPOINTMENT_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10));
   const today = new Date().toISOString().slice(0, 10);
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
   return (
@@ -27,6 +34,18 @@ export default async function MyWork() {
         <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
         <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
+      {appts.length > 0 && (
+        <section className="card tight" aria-labelledby="h-appt">
+          <h2 id="h-appt" style={{ padding: "10px 12px 0" }}>My appointments ending</h2>
+          <table>
+            <thead><tr><th>System</th><th>Role</th><th>Appointment ends</th></tr></thead>
+            <tbody>{appts.map((a, i) => (
+              <tr key={i}><td className="small"><Link href={`/systems/${a.system_id}/prepare#roles`}>{a.acronym || a.system}</Link></td><td className="small">{roleName(a.role)}</td>
+                <td><Chip v={a.expires_on < today ? `Ended ${a.expires_on}` : `Ends ${a.expires_on}`} tone={a.expires_on < today ? "bad" : "warn"} /></td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
       {conds.length > 0 && (
         <section className="card tight" aria-labelledby="h-cond">
           <h2 id="h-cond" style={{ padding: "10px 12px 0" }}>Conditions of authorization I own</h2>
