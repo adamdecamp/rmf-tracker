@@ -865,6 +865,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/frameworks/{aid}` | read | One assessment with every requirement's result, objectives, notes and POA&M item |
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
 | `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
+| `GET /api/v1/systems/{id}/registration` | read | The registration profile with CSSP alignment, DISN connection approval and the consistency checks |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
