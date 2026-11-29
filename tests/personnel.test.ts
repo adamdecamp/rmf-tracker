@@ -126,3 +126,9 @@ test("verificationStale and its digest line", () => {
   assert.equal(r.urgency, "Due soon");
   assert.equal(r.path, "/admin/personnel?show=stale");
 });
+
+test("open integration findings count as owned work for a disabled account", () => {
+  const [p] = separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0, findings: 2 }, nda_signed_on: null, debriefed_on: null });
+  assert.equal(p, "Still owns 2 open integration findings; give them a new owner (PS-4).");
+  assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0, findings: 0 }, nda_signed_on: null, debriefed_on: null }), []);
+});

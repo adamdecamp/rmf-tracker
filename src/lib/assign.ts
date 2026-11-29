@@ -111,6 +111,7 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
     { label: "condition of authorization", entity: "condition", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM ato_conditions WHERE owner_id = ? AND status = 'Open'", fromId), set: (id) => run("UPDATE ato_conditions SET owner_id = ? WHERE id = ?", toId, id) },
     { label: "certificate", entity: "certificate", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM certificates WHERE owner_id = ?", fromId), set: (id) => run("UPDATE certificates SET owner_id = ? WHERE id = ?", toId, id) },
     { label: "facility", entity: "facility", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM facilities WHERE owner_id = ?", fromId), set: (id) => run("UPDATE facilities SET owner_id = ? WHERE id = ?", toId, id) },
+    { label: "integration finding", entity: "integ_finding", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM integ_findings WHERE owner_id = ? AND system_id IS NOT NULL AND status IN ('Open','Fixed - pending verification')", fromId), set: (id) => run("UPDATE integ_findings SET owner_id = ? WHERE id = ?", toId, id) },
   ];
   let moved = 0, kept = 0;
   const can = new Map<number, boolean>();
@@ -122,7 +123,7 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
       audit(a, "Reassigned owned work", { system: r.system_id, entity: k.entity, id: r.id, details: { from: from.username, to: to.username, reason: "disabled account (PS-4)" } });
     }
   });
-  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates or facilities).`, "/my-work");
+  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities or integration findings).`, "/my-work");
   return { moved, kept, to: to.display_name };
 }
 
