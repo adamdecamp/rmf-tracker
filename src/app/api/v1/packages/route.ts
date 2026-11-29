@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   audit(c.user, "API: software package search", { details: { via: c.via, query: r.queryText, versions: r.rangeText, hits: r.hits.length } });
   return json({
     query: r.queryText, kind: r.query.kind, versions: ranged ? r.rangeText : null,
-    searched_systems: r.searched, systems: r.systems, affected_systems: ranged ? r.affectedSystems : null, unknown_versions: ranged ? r.unknownVersions : null,
+    searched_systems: r.searched, systems: r.systems, affected_systems: ranged ? r.affectedSystems : null, unknown_versions: ranged ? r.unknownVersions : null, stale_sbom_results: r.staleSbomHits,
     hits: r.hits.map((h) => ({ system_id: h.system_id, system: h.system, source: h.source, where: h.where, package: h.name, version: h.version, supplier: h.supplier, identifier: h.identifier, in_affected_range: ranged ? h.affected : null })),
     software_without_sbom: r.gaps.map((g) => ({ system_id: g.system_id, system: g.system, components: g.uncovered, sboms: g.sboms })),
   });

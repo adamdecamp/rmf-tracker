@@ -14,10 +14,15 @@ export type PkgHit = {
   affected: boolean | null;
 };
 
+/** How old an SBOM can be before a result from it is called out. */
+export const STALE_DAYS = 180;
+
 export type PkgSearch = {
   query: PkgQuery | null; queryText: string; range: Range; rangeText: string; error?: string;
   hits: PkgHit[];
   systems: number; affectedSystems: number; unknownVersions: number;
+  /** Results from SBOMs more than STALE_DAYS old, which may not reflect what is installed now. */
+  staleSbomHits: number;
   /** Active systems searched, and those whose software the search can't fully see: software components without an SBOM. */
   searched: number;
   gaps: { system_id: number; system: string; sboms: number; uncovered: number }[];
@@ -34,7 +39,7 @@ export function findPackages(u: User, q: string, versions: string, contains = fa
   const query = parsePackageQuery(q);
   const vtext = versions.trim() || (query ? queryVersion(query) : "");
   const { range, error } = parseRange(vtext);
-  const empty: PkgSearch = { query, queryText: query ? queryText(query) : q.trim(), range, rangeText: rangeText(range), error, hits: [], systems: 0, affectedSystems: 0, unknownVersions: 0, searched: 0, gaps: [] };
+  const empty: PkgSearch = { query, queryText: query ? queryText(query) : q.trim(), range, rangeText: rangeText(range), error, hits: [], systems: 0, affectedSystems: 0, unknownVersions: 0, staleSbomHits: 0, searched: 0, gaps: [] };
   const ids = visibleSystemIds(u);
   const scope = ids === "all" ? "" : ids.length ? ` AND s.id IN (${ids.join(",")})` : " AND 0";
   const active = `s.disposed_at IS NULL${scope}`;
@@ -51,11 +56,14 @@ export function findPackages(u: User, q: string, versions: string, contains = fa
   const like = `%${query.kind === "name" ? query.name : query.kind === "purl" ? query.name : query.product}%`;
   const judge = (version: string) => (range.length ? inRange(version, range) : null);
   const hits: PkgHit[] = [];
+  const staleBefore = new Date(Date.now() - STALE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  let stale = 0;
   for (const p of all<{ name: string; version: string; supplier: string; purl: string; cpe: string; hash: string; sbom_id: number; subject: string; filename: string; created: string; imported_at: string; system_id: number; component: string | null; sys_name: string; acronym: string | null }>(
     `SELECT p.name, p.version, p.supplier, p.purl, p.cpe, p.hash, d.id AS sbom_id, d.subject, d.filename, d.created, d.imported_at, d.system_id, c.name AS component, s.name AS sys_name, s.acronym
      FROM sbom_packages p JOIN sbom_documents d ON d.id = p.sbom_id JOIN systems s ON s.id = d.system_id LEFT JOIN components c ON c.id = d.component_id
      WHERE ${active} AND (lower(p.name) LIKE ? OR lower(p.purl) LIKE ? OR lower(p.cpe) LIKE ?)`, like, like, like)) {
     if (!sbomPackageMatches(p, query, contains)) continue;
+    if ((p.created || p.imported_at).slice(0, 10) < staleBefore) stale++;
     hits.push({
       system_id: p.system_id, system: sysLabel(p), source: "SBOM", where: `${p.subject || p.filename}${p.component ? ` (${p.component})` : ""}, SBOM of ${(p.created || p.imported_at).slice(0, 10)}`,
       href: `/systems/${p.system_id}/supply-chain?sbom=${p.sbom_id}#sbom-${p.sbom_id}`,
@@ -75,7 +83,7 @@ export function findPackages(u: User, q: string, versions: string, contains = fa
   hits.sort((a, b) => rank(a) - rank(b) || a.system.localeCompare(b.system) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
   const systems = new Set(hits.map((h) => h.system_id));
   const affected = new Set(hits.filter((h) => h.affected).map((h) => h.system_id));
-  return { ...empty, hits, systems: systems.size, affectedSystems: affected.size, unknownVersions: range.length ? hits.filter((h) => h.affected === null).length : 0 };
+  return { ...empty, staleSbomHits: stale, hits, systems: systems.size, affectedSystems: affected.size, unknownVersions: range.length ? hits.filter((h) => h.affected === null).length : 0 };
 }
 
 export const PKG_CSV_HEAD = ["System", "Source", "Where", "Package", "Version", "Supplier or Vendor", "Identifier", "In Affected Range"];
