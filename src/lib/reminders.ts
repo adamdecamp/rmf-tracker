@@ -28,6 +28,7 @@ import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
 import { subReminders } from "./contracts-core";
 import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
+import { iaProducts, iaReminders } from "./niap";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -101,6 +102,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...cryptoReminders(s, cryptoItems(s.id), day));
     out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
     out.push(...sanitizationReminders(s, sanitizationRecords(s.id), day));
+    out.push(...iaReminders(s, iaProducts(s.id), day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));

@@ -50,3 +50,15 @@ test("an IA product list from a spreadsheet, including the list's own export", a
   const back = iaFromRows([IA_CSV_HEAD, ["fw01", "Hardware", "Palo Alto", "PA-3220", "IA product", "Firewall", "Evaluated", "11234", "NDcPP", "2027-06-01", "", "Evaluated", "", ""]], comps, isoDate);
   assert.deepEqual(back.items.map((x) => [x.component_id, x.niap, x.pcl_id, x.pp, x.maintenance_date]), [[1, "Evaluated", "11234", "NDcPP", "2027-06-01"]], "the export re-imports");
 });
+
+test("digest reminders for NIAP listings reaching their assurance maintenance date", async () => {
+  const { iaReminders } = await import("../src/lib/niap-core.ts");
+  const list = [P({ component_id: 1, maintenance_date: "2026-12-15" }), P({ component_id: 2, maintenance_date: "2026-10-01" }), P({ component_id: 3, maintenance_date: "2027-06-01" }), P({ component_id: 4, niap: "In evaluation", maintenance_date: "2026-10-01" })]
+    .map((p, i) => ({ ...p, name: `fw0${i + 1}` }));
+  const r = iaReminders({ id: 9, name: "DMA" }, list, today);
+  assert.deepEqual(r.map((x) => `${x.urgency} ${x.due} ${x.title}`), [
+    "Due soon 2026-12-15 fw01: its NIAP listing reaches its assurance maintenance date on 2026-12-15.",
+    "Overdue 2026-10-01 fw02: its NIAP listing passed its assurance maintenance date (2026-10-01); check whether NIAP archived it (SA-4(7)).",
+  ]);
+  assert.deepEqual([r[0].kind, r[0].roles, r[0].path], ["IA product", ["ISSO", "ISSM"], "/systems/9/inventory/niap?edit=1#ia-form"]);
+});

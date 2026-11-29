@@ -2,6 +2,7 @@
 // products used on national security systems to those evaluated against a NIAP-approved protection profile, and DoDI
 // 8500.01 applies the same policy to DoD systems. Where no protection profile exists for a product's technology, a
 // product that relies on cryptography must use FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). Pure.
+import type { Reminder } from "./reminder-core.ts";
 
 export const IA_ROLES = ["IA product", "IA-enabled product"] as const;
 export const NIAP_STATUSES = ["Evaluated", "In evaluation", "Not evaluated", "No protection profile"] as const;
@@ -114,4 +115,22 @@ export function iaFromRows(rows: string[][], components: { id: number; name: str
     items.push({ component_id: id, role, technology: g(c.tech, 200), niap: niapOf(g(c.niap)), pcl_id: g(c.pcl, 100), pp: g(c.pp), maintenance_date, waiver: g(c.waiver, 1000), notes: g(c.notes, 4000) });
   });
   return { items, errors, present };
+}
+
+/** How long before a PCL listing's assurance maintenance date the digests mention it. */
+export const IA_LEAD_DAYS = 60;
+
+/** Digest reminders: evaluated products whose NIAP listing reaches, or has passed, its assurance maintenance date. */
+export function iaReminders(s: { id: number; name: string }, list: (IaProduct & { name: string })[], today: string): Reminder[] {
+  const out: Reminder[] = [];
+  for (const p of list) {
+    if (p.niap !== "Evaluated" || !p.maintenance_date) continue;
+    const left = Math.round((Date.parse(`${p.maintenance_date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+    if (left > IA_LEAD_DAYS) continue;
+    out.push({ system_id: s.id, system: s.name, kind: "IA product", urgency: left < 0 ? "Overdue" : "Due soon", due: p.maintenance_date, roles: ["ISSO", "ISSM"],
+      path: `/systems/${s.id}/inventory/niap?edit=${p.component_id}#ia-form`,
+      title: left < 0 ? `${p.name}: its NIAP listing passed its assurance maintenance date (${p.maintenance_date}); check whether NIAP archived it (SA-4(7)).`
+        : `${p.name}: its NIAP listing reaches its assurance maintenance date on ${p.maintenance_date}.` });
+  }
+  return out;
 }
