@@ -36,9 +36,9 @@ export function reqs(set: SetId, withdrawn = false): Req[] {
 export type FwAssessment = {
   id: number; system_id: number; target: string; name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string;
   status: string; assessed_on: string | null; status_date: string | null; outcome: string | null; score: number | null; closeout_on: string | null;
-  created_by: number | null; created_at: string; updated_at: string;
+  carried_from: number | null; created_by: number | null; created_at: string; updated_at: string;
 };
-export type FwResult = { req_id: string; result: Result | null; partial: number; objectives: string; note: string; artifact_ids: string; poam_id: number | null; closed_out: number; updated_at: string | null; updated_by: string | null; poam_status: string | null };
+export type FwResult = { req_id: string; result: Result | null; partial: number; objectives: string; note: string; artifact_ids: string; poam_id: number | null; closed_out: number; carried: number; updated_at: string | null; updated_by: string | null; poam_status: string | null };
 export type FwAffirmation = { id: number; affirmed_on: string; occasion: string; official: string; official_title: string; contact: string; recorded_at: string; recorded_by: string | null };
 
 export const fwAssessment = (id: number) => get<FwAssessment>("SELECT * FROM fw_assessments WHERE id = ?", id);
@@ -93,15 +93,39 @@ const today = () => new Date().toISOString().slice(0, 10);
 export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };
 const meta = (m: FwMeta) => ({ name: clip(m.name, 200), scope: clip(m.scope, 4000), cage_codes: clip(m.cage_codes, 500), assessor: clip(m.assessor, 1000), assessment_uid: clip(m.assessment_uid, 200), ssp_ref: clip(m.ssp_ref, 500) });
 
-export function createFwAssessment(u: User, systemId: number, targetId: string, m: FwMeta) {
+/** Completed assessments of the same requirement set on a system, which a new assessment can start from. */
+export const carrySources = (systemId: number) => all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed' ORDER BY COALESCE(assessed_on, created_at) DESC, id DESC", systemId);
+
+/**
+ * Start an assessment. From an earlier completed one of the same requirement set, its results, objectives, notes and
+ * evidence are carried forward, each marked to be confirmed or changed before the new assessment can be completed.
+ */
+export function createFwAssessment(u: User, systemId: number, targetId: string, m: FwMeta, fromId?: number | null) {
   const t = target(targetId);
   if (!t) throw new Error("Choose what to assess.");
   const x = meta(m);
   if (!x.name) throw new Error("Give the assessment a name.");
-  const id = Number(run(`INSERT INTO fw_assessments(system_id, target, name, scope, cage_codes, assessor, assessment_uid, ssp_ref, created_by) VALUES (?,?,?,?,?,?,?,?,?)`,
-    systemId, t.id, x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, u.id).lastInsertRowid);
-  audit(u, "Started a framework assessment", { system: systemId, entity: "fw_assessment", id, details: { target: t.label, name: x.name } });
-  return id;
+  const from = fromId ? fwAssessment(fromId) : undefined;
+  if (fromId && (!from || from.system_id !== systemId || from.status !== "Completed")) throw new Error("Results can be carried forward only from a completed assessment of this system.");
+  if (from && target(from.target)?.set !== t.set) throw new Error(`"${from.name}" assesses a different set of requirements, so its results can't be carried forward to ${t.label}.`);
+  return tx(() => {
+    const id = Number(run(`INSERT INTO fw_assessments(system_id, target, name, scope, cage_codes, assessor, assessment_uid, ssp_ref, carried_from, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      systemId, t.id, x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, from?.id ?? null, u.id).lastInsertRowid);
+    let carried = 0;
+    if (from) carried = Number(run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, carried, updated_by, updated_at)
+      SELECT ?, req_id, result, partial, objectives, note, artifact_ids, 1, ?, datetime('now') FROM fw_results WHERE assessment_id = ? AND result IS NOT NULL`, id, u.id, from.id).changes);
+    audit(u, "Started a framework assessment", { system: systemId, entity: "fw_assessment", id, details: { target: t.label, name: x.name, ...(from ? { carried_from: from.id, carried } : {}) } });
+    return id;
+  });
+}
+
+/** Confirm carried-forward results as they are (the assessor has re-verified them). */
+export function confirmCarried(u: User, a: FwAssessment, reqIds: string[]) {
+  if (a.status === "Completed") throw new Error("The assessment is completed.");
+  let n = 0;
+  tx(() => { for (const r of reqIds) n += Number(run("UPDATE fw_results SET carried = 0, updated_by = ?, updated_at = datetime('now') WHERE assessment_id = ? AND req_id = ? AND carried = 1", u.id, a.id, r).changes); });
+  if (n) audit(u, "Confirmed carried-forward results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { confirmed: n } });
+  return n;
 }
 
 export function updateFwMeta(u: User, a: FwAssessment, m: FwMeta) {
@@ -154,9 +178,9 @@ export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInp
   if (a.status === "Completed" && !result) throw new Error("During the POA&M closeout a requirement keeps a result: MET or N/A once remediated, otherwise NOT MET.");
   const art = [...new Set(x.artifact_ids)].filter((id) => Number.isInteger(id) && get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", id, a.system_id));
   const closedOut = a.status === "Completed" && wasNotMet ? 1 : prior?.closed_out ?? 0;
-  run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))
+  run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, carried, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,0,?,datetime('now'))
        ON CONFLICT(assessment_id, req_id) DO UPDATE SET result = excluded.result, partial = excluded.partial, objectives = excluded.objectives, note = excluded.note,
-       artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+       artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, carried = 0, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     a.id, reqId, result, partial ? 1 : 0, JSON.stringify(objectives), clip(x.note, 4000), JSON.stringify(art), closedOut, u.id);
   run("UPDATE fw_assessments SET updated_at = datetime('now') WHERE id = ?", a.id);
   if ((prior?.result ?? null) !== result || !!prior?.partial !== partial)
@@ -200,6 +224,8 @@ export function completeFwAssessment(u: User, a: FwAssessment, assessedOn: strin
   if (statusDate && (!isDate(statusDate) || statusDate < assessedOn || statusDate > today())) throw new Error("The CMMC Status Date is the date the results were submitted: on or after the assessment date, and not in the future.");
   const v = fwView(a);
   if (v.score.unassessed) throw new Error(`${v.score.unassessed} requirement${v.score.unassessed === 1 ? " has" : "s have"} no result yet.`);
+  const carried = [...v.res.values()].filter((r) => r.carried).length;
+  if (carried) throw new Error(`${carried} result${carried === 1 ? " was" : "s were"} carried forward and not yet confirmed. Confirm or change each one first.`);
   const kind = v.outcome.kind === "Incomplete" ? "None" : v.outcome.kind;
   run(`UPDATE fw_assessments SET status = 'Completed', assessed_on = ?, status_date = ?, outcome = ?, score = ?, updated_at = datetime('now') WHERE id = ?`,
     assessedOn, v.t.level ? statusDate : null, kind, v.score.score, a.id);

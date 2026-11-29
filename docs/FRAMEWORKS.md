@@ -139,6 +139,10 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
 - the assessor and the assessment's unique identifier;
 - the SSP's name, date and version.
 
+- **Starting from an earlier assessment:** a reassessment can start from an earlier completed assessment of the same requirements, for example last year's Level 1, or a Level 2 self-assessment ahead of the C3PAO assessment.
+  - **What is copied:** the results, objectives, notes and evidence links.
+  - **Confirming:** each carried-forward result is marked until someone confirms it or changes it, and the assessment can't be completed while any remain.
+  - **Where to confirm:** the list can save changes and confirm the rest of the results shown in one action. Saving a requirement's own page also confirms it.
 - **Results:** each requirement is MET, NOT MET or N/A. The list takes requirement-level results quickly, which helps when transcribing a findings report.
 - **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).
 - **Notes and evidence:** a requirement can also take notes and evidence artifacts from the system's artifact store.

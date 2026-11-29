@@ -23,11 +23,13 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
   const { t, score: s, outcome: o, life } = v;
   const here = `/systems/${sys.id}/frameworks/${a.id}`;
   const fam = v.reqs.some((r) => r.family === sp.family) ? sp.family : "";
-  const rf = ["MET", "NOT MET", "N/A", "none"].includes(sp.result ?? "") ? sp.result : "";
+  const rf = ["MET", "NOT MET", "N/A", "none", "carried"].includes(sp.result ?? "") ? sp.result : "";
   const back = `${here}${fam || rf ? `?${new URLSearchParams({ ...(fam ? { family: fam } : {}), ...(rf ? { result: rf } : {}) })}` : ""}`;
   const edit = can([...EDITOR_ROLES, "SCA"]), manage = can(["ISSM", "SO"]), editor = can(EDITOR_ROLES);
   const fams = [...new Map(v.reqs.map((r) => [r.family, r.familyTitle])).entries()];
-  const shown = v.reqs.filter((r) => (!fam || r.family === fam) && (!rf || (rf === "none" ? !v.res.get(r.id)?.result : v.res.get(r.id)?.result === rf)));
+  const shown = v.reqs.filter((r) => (!fam || r.family === fam) && (!rf || (rf === "none" ? !v.res.get(r.id)?.result : rf === "carried" ? !!v.res.get(r.id)?.carried : v.res.get(r.id)?.result === rf)));
+  const carried = [...v.res.values()].filter((x) => x.carried).length;
+  const from = a.carried_from ? fwAssessment(a.carried_from) : undefined;
   const objCount = (id: string) => Object.keys(JSON.parse(v.res.get(id)?.objectives ?? "{}")).length;
   const rows = shown.map((r) => ({ r, res: v.res.get(r.id), lock: fwLocked(a, v.res.get(r.id)), byObj: objCount(r.id) > 0 }));
   const quick = edit && rows.some((x) => !x.lock && !x.byObj);
@@ -58,6 +60,12 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
           </div>
         </div>
       </div>
+      {from && (
+        <div className="card" style={{ borderColor: carried ? "var(--warn)" : undefined }}>
+          <p style={{ margin: 0 }}>Started from <Link href={`/systems/${sys.id}/frameworks/${from.id}`}>&ldquo;{from.name}&rdquo;</Link>{from.assessed_on && ` (${from.assessed_on})`}.{" "}
+            {carried ? <><b>{carried}</b> carried-forward result{carried === 1 ? " is" : "s are"} not yet confirmed. Re-verify each one and confirm it or change it; the assessment can&apos;t be completed until all are. <Link href={`${here}?result=carried`}>Show them</Link>.</> : "Every carried-forward result has been confirmed or changed."}</p>
+        </div>
+      )}
       <div className="grid g4">
         {s.max != null && <Kpi l={s.unassessed ? "Score so far" : "Score"} v={s.unassessed === s.total ? "—" : `${s.score} of ${s.max}`}
           h={`${s.unassessed ? `${s.unassessed} not yet assessed. ` : ""}${t.level ? `Conditional status needs ${o.needed ?? Math.ceil(s.max * 0.8 - 1e-9)}` : "With the 32 CFR 170.24 values"}`} />}
@@ -166,12 +174,12 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         <h2>Requirements</h2>
         <form method="get" className="row" style={{ padding: "0 12px" }}>
           <label className="f">Family<select name="family" defaultValue={fam}><option value="">All</option>{fams.map(([f, ti]) => <option key={f} value={f}>{ti}</option>)}</select></label>
-          <label className="f">Result<select name="result" defaultValue={rf}><option value="">Any</option>{RESULTS.map((x) => <option key={x}>{x}</option>)}<option value="none">Not assessed</option></select></label>
+          <label className="f">Result<select name="result" defaultValue={rf}><option value="">Any</option>{RESULTS.map((x) => <option key={x}>{x}</option>)}<option value="none">Not assessed</option>{carried > 0 && <option value="carried">Carried forward, not confirmed</option>}</select></label>
           <button className="auto" style={{ marginBottom: 10 }}>Show</button>
         </form>
         <form action={fwQuickAction} key={formKey}>
           <Back to={back} /><Hidden name="aid" value={a.id} />
-          {quick && <div className="actions" style={{ padding: "0 12px 8px" }}><button className="pri">Save results</button><span className="small mut">Requirement-level results. Open a requirement to record its objectives, notes and evidence.</span></div>}
+          {quick && <div className="actions" style={{ padding: "0 12px 8px" }}><button className="pri" name="op" value="save">Save results</button>{rows.some((x) => x.res?.carried) && <button name="op" value="confirm">Save and confirm the {rows.filter((x) => x.res?.carried).length} carried-forward result(s) shown</button>}<span className="small mut">Requirement-level results. Open a requirement to record its objectives, notes and evidence.</span></div>}
           <table>
             <thead><tr><th>Requirement</th><th>Text</th>{s.max != null && <th>Value</th>}<th>Result</th><th>POA&amp;M</th></tr></thead>
             <tbody>{rows.map(({ r, res, lock, byObj }) => (
@@ -181,10 +189,10 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
                 {s.max != null && <td className="small nowrap">{r.ssp ? "SSP" : r.partial ? "3 or 5" : r.points}{res?.result === "NOT MET" && ded.has(r.id) && <div style={{ color: "var(--bad)" }}>−{ded.get(r.id)}</div>}</td>}
                 <td className="nowrap">
                   {!edit || lock || byObj ? (
-                    <><Chip v={res?.result ?? "Not assessed"} tone={TONE[res?.result ?? ""] ?? "warn"} />{byObj && <div className="small mut">from {objCount(r.id)} of {r.objectives.length} objectives</div>}{res?.partial ? <div className="small mut">partially effective</div> : null}</>
+                    <><Chip v={res?.result ?? "Not assessed"} tone={TONE[res?.result ?? ""] ?? "warn"} />{byObj && <div className="small mut">from {objCount(r.id)} of {r.objectives.length} objectives</div>}{res?.partial ? <div className="small mut">partially effective</div> : null}{res?.carried && !lock ? <><Hidden name="cf" value={r.id} /><div><Chip v="Carried forward" tone="warn" /></div></> : null}</>
                   ) : (
                     <>
-                      <input type="hidden" name="q" value={r.id} />
+                      <input type="hidden" name="q" value={r.id} />{res?.carried ? <><Hidden name="cf" value={r.id} /><Chip v="Carried forward" tone="warn" /> </> : null}
                       <select name={`r:${r.id}`} defaultValue={res?.result ?? ""} aria-label={`Result for ${r.id}`}>
                         {a.status !== "Completed" && <option value="">Not assessed</option>}{RESULTS.filter((x) => a.status !== "Completed" || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out).map((x) => <option key={x}>{x}</option>)}
                       </select>

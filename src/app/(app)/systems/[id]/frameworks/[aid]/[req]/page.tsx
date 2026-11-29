@@ -70,6 +70,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         {problem && v.t.level && <p className="small" style={{ color: "var(--bad)", margin: "4px 0" }}>NOT MET and not eligible for a POA&amp;M: {problem}</p>}
         {res?.poam_id && <p className="small" style={{ margin: "4px 0" }}>POA&amp;M: <Link href={`/systems/${sys.id}/poam/${res.poam_id}`}>#{res.poam_id}</Link> {res.poam_status && <Chip v={res.poam_status} />}</p>}
         {lock && <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>{lock}</p>}
+        {res?.carried && !lock ? <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>Carried forward from an earlier assessment and not yet confirmed. Re-verify it; saving confirms it as it stands.</p> : null}
       </div>
 
       {plan.length > 0 && (

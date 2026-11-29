@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { fwAssessments, fwView, systemStandings, TARGETS } from "@/lib/frameworks";
+import { fwAssessments, fwView, systemStandings, carrySources, TARGETS } from "@/lib/frameworks";
+import { target as fwTarget } from "@/lib/frameworks-core";
 import { scopePicture } from "@/lib/cmmc-scope";
 import { summaryLine } from "@/lib/cmmc-scope-core";
 import { sspPicture, latestSsp } from "@/lib/ssp171";
@@ -131,6 +132,15 @@ export default async function SystemFrameworks({ params, searchParams }: { param
             <label className="f">Assess against<select name="target" required defaultValue={next}>{TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}{requiredIds.has(t.id) ? " (required)" : ""}</option>)}</select></label>
             <label className="f" style={{ flex: 2 }}>Name<input name="name" required maxLength={200} defaultValue={`${sys.acronym || sys.name} assessment ${new Date().getFullYear()}`} /></label>
           </div>
+          {carrySources(sys.id).length > 0 && (
+            <label className="f">Start from
+              <select name="from" defaultValue="">
+                <option value="">Nothing: every requirement starts unassessed</option>
+                {carrySources(sys.id).map((x) => <option key={x.id} value={x.id}>Carry forward &ldquo;{x.name}&rdquo; ({fwTarget(x.target)?.label}, {x.assessed_on ?? "date not recorded"})</option>)}
+              </select>
+              <span className="hint">Results, objectives, notes and evidence are copied, and each one must be confirmed or changed before the new assessment is completed. Only an assessment of the same requirements can be carried forward.</span>
+            </label>
+          )}
           <label className="f">CMMC Assessment Scope<textarea name="scope" maxLength={4000} style={{ minHeight: 50 }} placeholder="The systems, assets and locations in scope (32 CFR 170.19)" /></label>
           <div className="row">
             <label className="f">CAGE codes<input name="cage_codes" maxLength={500} placeholder="Every CAGE code the scope covers" /></label>

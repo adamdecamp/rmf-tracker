@@ -45,7 +45,7 @@ import { raisePoams as integRaisePoams, completeVerified as integCompleteVerifie
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -3285,7 +3285,7 @@ export async function fwCreateAction(fd: FormData) {
   await handle(fd, (u) => {
     const sid = sysId(fd);
     assertRole(u, sid, FW_EDIT, "start an assessment");
-    const id = createFwAssessment(u, sid, s(fd, "target"), fwMeta(fd));
+    const id = createFwAssessment(u, sid, s(fd, "target"), fwMeta(fd), n(fd, "from") || null);
     return `/systems/${sid}/frameworks/${id}?ok=${encodeURIComponent("Assessment started.")}`;
   });
 }
@@ -3300,7 +3300,9 @@ export async function fwQuickAction(fd: FormData) {
     const a = fwFor(u, fd, FW_EDIT, "record results");
     const ids = fd.getAll("q").map(String);
     const r = saveFwQuick(u, a, ids.map((req) => ({ req, result: s(fd, `r:${req}`), partial: fd.get(`p:${req}`) === "on" })));
-    return `${r.changed} result(s) saved.${r.skipped.length ? ` Not changed: ${r.skipped.slice(0, 5).join("; ")}${r.skipped.length > 5 ? `; and ${r.skipped.length - 5} more` : ""}.` : ""}`;
+    // "Save and confirm": what changed is saved (which confirms it); the carried-forward results left as they were are confirmed.
+    const confirmed = s(fd, "op") === "confirm" ? confirmFwCarried(u, a, fd.getAll("cf").map(String)) : 0;
+    return `${r.changed} result(s) saved${confirmed ? `, ${confirmed} carried-forward result(s) confirmed` : ""}.${r.skipped.length ? ` Not changed: ${r.skipped.slice(0, 5).join("; ")}${r.skipped.length > 5 ? `; and ${r.skipped.length - 5} more` : ""}.` : ""}`;
   });
 }
 

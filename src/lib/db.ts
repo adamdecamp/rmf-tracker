@@ -949,6 +949,7 @@ CREATE TABLE IF NOT EXISTS fw_assessments (
   outcome TEXT,                                -- at completion: Final | Conditional | None | Not scored
   score INTEGER,
   closeout_on TEXT,                            -- POA&M closeout assessment date
+  carried_from INTEGER,                        -- the earlier assessment its results were carried forward from
   created_by INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -964,6 +965,7 @@ CREATE TABLE IF NOT EXISTS fw_results (
   artifact_ids TEXT NOT NULL DEFAULT '[]',
   poam_id INTEGER,
   closed_out INTEGER NOT NULL DEFAULT 0,       -- NOT MET at completion, MET at the POA&M closeout
+  carried INTEGER NOT NULL DEFAULT 0,          -- copied from an earlier assessment and not yet confirmed
   updated_by INTEGER,
   updated_at TEXT,
   PRIMARY KEY (assessment_id, req_id)
@@ -1218,6 +1220,10 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("49", 49);
   // v50: the NIST SP 800-171 system security plan (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("50", 50);
+  // v51: reassessments can start from an earlier assessment's results, each confirmed before completion
+  add("fw_results", { carried: "INTEGER NOT NULL DEFAULT 0" });
+  add("fw_assessments", { carried_from: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("51", 51);
 }
 
 export function db(): DatabaseSync {
