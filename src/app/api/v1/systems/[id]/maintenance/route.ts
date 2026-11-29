@@ -11,10 +11,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const s = systemFor(c, (await params).id);
   if (!s) return notFound();
   const p = maintenancePicture(s.id);
-  const { noMfa, openSession, offsiteMedia, ...rest } = p.summary;
+  const m = p.summary;
   const body = {
     system: { id: s.id, name: s.name, acronym: s.acronym },
-    summary: { ...rest, no_mfa: noMfa, open_session: openSession, offsite_media: offsiteMedia },
+    summary: {
+      total: m.total, last_year: m.lastYear, attention: m.attention, nonlocal: m.nonlocal, offsite: m.offsite, no_mfa: m.noMfa, open_session: m.openSession,
+      unescorted: m.unescorted, unapproved: m.unapproved, offsite_media: m.offsiteMedia, unscanned: m.unscanned, unchecked: m.unchecked, last: m.last,
+    },
     records: p.list.map((r) => {
       const remote = r.mode === "Nonlocal (remote)";
       return {
