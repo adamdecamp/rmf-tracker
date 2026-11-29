@@ -130,3 +130,12 @@ test("security directives appear once a system has one (SI-5)", () => {
   assert.deepEqual([m.get("dir_not_met")!.value, m.get("dir_not_met")!.of], [1, 3]);
   assert.deepEqual([m.get("dir_on_time")!.value, m.get("dir_on_time")!.of, m.get("dir_on_time")!.better], [4, 6, "up"]);
 });
+
+test("IA products appear once a system lists any (SA-4(7))", () => {
+  assert.ok(!metrics(xs).some((g) => /IA products/.test(g.title)));
+  const m = flat(metrics([s({ ia: { total: 4, ok: 3, evaluated: 2, required: true } }), s({ ia: { total: 2, ok: 1, evaluated: 1, required: false } }), s({ ia: { total: 0, ok: 0, evaluated: 0, required: true } }), s({})]));
+  assert.deepEqual([m.get("ia_systems")!.value, m.get("ia_systems")!.of], [2, 4]);
+  assert.deepEqual([m.get("ia_ok")!.value, m.get("ia_ok")!.of], [4, 6]);
+  assert.deepEqual([m.get("ia_evaluated")!.value, m.get("ia_evaluated")!.of], [3, 6]);
+  assert.deepEqual([m.get("ia_required_gaps")!.value, m.get("ia_required_gaps")!.of, m.get("ia_required_gaps")!.better], [1, 4, "down"]);
+});

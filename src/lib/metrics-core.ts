@@ -11,6 +11,8 @@ export type SysFacts = {
   fw?: FwFacts;
   crypto?: CryptoFacts;
   dir?: DirectiveFacts;
+  /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
+  ia?: { total: number; ok: number; evaluated: number; required: boolean };
 };
 
 /**
@@ -106,6 +108,19 @@ function directiveGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** IA products: NIAP evaluation (SA-4(7)), over the systems that list any. */
+function iaGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.ia).filter((x): x is NonNullable<SysFacts["ia"]> => !!x && x.total > 0);
+  const t = (k: "total" | "ok" | "evaluated") => ys.reduce((a, f) => a + f[k], 0);
+  const req = ys.filter((y) => y.required);
+  return { title: "IA products (SA-4(7))", metrics: [
+    { key: "ia_systems", label: "Systems with an IA product list", value: ys.length, of: xs.length, better: "up" },
+    { key: "ia_ok", label: "Products meeting SA-4(7)", value: t("ok"), of: t("total"), better: "up" },
+    { key: "ia_evaluated", label: "Products NIAP-evaluated", value: t("evaluated"), of: t("total"), better: "up" },
+    { key: "ia_required_gaps", label: "Products not meeting SA-4(7) where NIAP evaluation is required", value: req.reduce((a, y) => a + y.total - y.ok, 0), of: req.reduce((a, y) => a + y.total, 0), better: "down" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -151,6 +166,7 @@ export function metrics(xs: SysFacts[]): Group[] {
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
     ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
+    ...(xs.some((s) => s.ia?.total) ? [iaGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },

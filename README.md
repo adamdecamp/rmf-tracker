@@ -359,6 +359,7 @@ For enterprise use, **Organization → Organization units** arranges systems in 
   - uses protecting CUI without FIPS-validated cryptography;
   - validated modules that are historical, revoked or past sunset;
   - uses relying on quantum-vulnerable algorithms, and how many of those have a migration plan.
+- **IA products (SA-4(7))** (shown once any system lists one): systems with an IA product list, products meeting SA-4(7), products NIAP-evaluated, and products not meeting SA-4(7) where NIAP evaluation is required.
 - **Security directives (SI-5)** (shown once any system has a directive): systems with an open directive; responses to open directives done, overdue or not acknowledged, and reported not met; and, over every directive, responses done by their due date.
 - **Security tool findings and coverage** (shown once any system has tool data or inventoried hardware):
   - systems receiving data from security tool connectors;
