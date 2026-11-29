@@ -150,6 +150,12 @@ export function cryptoWeakness(c: CryptoItem, today: string): { weakness: string
   return null;
 }
 
+// Scan plugins about cryptography: SSL/TLS and SSH protocol versions, ciphers, key exchange, certificates and hashing,
+// and vulnerabilities in the common cryptographic libraries.
+const CRYPTO_SCAN = /\b(?:SSL|TLS|DTLS|SSH|ciphers?|RC4|SWEET32|POODLE|BEAST|FREAK|Logjam|DROWN|Heartbleed|ROBOT|Diffie-?Hellman|MD5|SHA-?1)\b|\b(?:Open|Boring|Libre|wolf)SSL\b|\bGnuTLS\b/i;
+/** Whether a vulnerability scan plugin is about cryptography, from its name. */
+export const isCryptoPlugin = (name: string) => CRYPTO_SCAN.test(name);
+
 /** Counts for roll-ups (portfolio, ConMon), over uses in service. */
 export function cryptoPosture(list: CryptoItem[], today: string) {
   const used = list.filter((c) => c.status === "In use");

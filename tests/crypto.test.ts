@@ -117,3 +117,11 @@ test("roll-up counts over uses in service", async () => {
     c({ id: 6, status: "Retired", cert_status: "Revoked" }),
   ], today), { cui: 1, revoked: 1, lapsed: 1, pqOverdue: 1 });
 });
+
+test("scan plugins about cryptography are recognized by name", async () => {
+  const { isCryptoPlugin } = await import("../src/lib/crypto-core.ts");
+  for (const n of ["TLS Version 1.0 Protocol Detection", "SSL Version 2 and 3 Protocol Detection", "SSH Weak Algorithms Supported", "SSL Certificate Signed Using Weak Hashing Algorithm",
+    "SSL Medium Strength Cipher Suites Supported (SWEET32)", "SSL RC4 Cipher Suites Supported (Bar Mitzvah)", "OpenSSL 3.0.0 < 3.0.12 Multiple Vulnerabilities", "SSH Server CBC Mode Ciphers Enabled",
+    "SSL/TLS Diffie-Hellman Modulus <= 1024 Bits (Logjam)", "TLS Version 1.1 Deprecated Protocol"]) assert.ok(isCryptoPlugin(n), n);
+  for (const n of ["Apache Tomcat 9.0.0.M1 < 9.0.83 Multiple Vulnerabilities", "Microsoft Windows SMB Server (2017-03) Multiple Vulnerabilities", "KB5034441: Windows 10 Security Update", "Oracle Java SE Multiple Vulnerabilities (January 2024 CPU)", "Sshd configuration"]) assert.ok(!isCryptoPlugin(n), n);
+});

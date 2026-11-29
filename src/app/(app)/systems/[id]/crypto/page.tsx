@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { cryptoPicture, cryptoWeakness, classify, USES, VALIDATIONS, CERT_STATUSES, STATUSES, QUANTUM, SUNSET_SOON_DAYS, type CryptoRow } from "@/lib/crypto";
+import { vulnsByPlugin } from "@/lib/scan";
+import { currentFindings, effSeverity } from "@/lib/stig";
+import { cryptoPicture, cryptoWeakness, isCryptoPlugin, classify, USES, VALIDATIONS, CERT_STATUSES, STATUSES, QUANTUM, SUNSET_SOON_DAYS, type CryptoRow } from "@/lib/crypto";
 import { saveCryptoItem, deleteCryptoItem, cryptoPoams, cryptoToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -57,6 +59,10 @@ export default async function Crypto({ params, searchParams }: { params: Promise
   const hidden = list.length - list.filter((c) => c.status !== "Retired").length;
   const actionable = list.filter((c) => cryptoWeakness(c, today)).length;
   const form = (c?: CryptoRow) => <CryptoForm sysId={sys.id} back={back} c={c} comps={comps} />;
+  // What the system's own scans and checklists say about its cryptography, to check the inventory against.
+  const scanGroups = vulnsByPlugin(sys.id).filter((g) => isCryptoPlugin(g.plugin_name));
+  const stigOpen = currentFindings(sys.id, { control: "sc-13", status: "Open" });
+  const CAT: Record<string, string> = { high: "CAT I", medium: "CAT II", low: "CAT III" };
   return (
     <>
       <Flash sp={sp} />
@@ -113,6 +119,32 @@ export default async function Crypto({ params, searchParams }: { params: Promise
           })}</tbody>
         </table></div>
         {!show.length && <div className="empty">No cryptographic uses recorded. Add each place the system encrypts, signs or hashes data.</div>}
+      </div>
+
+      <div className="card" id="evidence">
+        <h2>What scans and STIG checklists show</h2>
+        <p className="small mut" style={{ marginTop: 0 }}>Current vulnerability scan findings about SSL/TLS, SSH, ciphers, certificates and cryptographic libraries, and open STIG findings mapped to SC-13. Check the inventory against them: a host that still offers TLS 1.0 or a weak cipher should be in the inventory with a plan to fix it.</p>
+        <h3>Vulnerability scans</h3>
+        {scanGroups.length ? (
+          <div className="tx"><table className="small">
+            <thead><tr><th>Finding</th><th>Category</th><th>Hosts</th><th>Due</th></tr></thead>
+            <tbody>{scanGroups.slice(0, 40).map((g) => (
+              <tr key={g.plugin_id}><td>{g.plugin_name}<div className="mut mono">Plugin {g.plugin_id}</div></td><td><Chip v={CAT[g.cat] ?? g.cat} tone={g.cat === "high" ? "bad" : g.cat === "medium" ? "warn" : ""} /></td>
+                <td>{g.hosts.slice(0, 5).join(", ")}{g.hosts.length > 5 ? ` and ${g.hosts.length - 5} more` : ""}</td><td className="nowrap" style={{ color: g.overdue ? "var(--bad)" : undefined }}>{g.due}{g.overdue ? " (past due)" : ""}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <p className="small mut">No current scan finding is about cryptography.</p>}
+        {scanGroups.length > 0 && <p className="small"><Link href={`/systems/${sys.id}/scans`}>All scan findings</Link></p>}
+        <h3>STIG checklists</h3>
+        {stigOpen.length ? (
+          <div className="tx"><table className="small">
+            <thead><tr><th>Rule</th><th>Host</th><th>Severity</th></tr></thead>
+            <tbody>{stigOpen.slice(0, 40).map((f) => (
+              <tr key={f.id}><td><span className="mono">{f.vuln_id}</span> {f.rule_title}<div className="mut">{f.stig_title}</div></td><td>{f.host_name}</td><td><Chip v={CAT[effSeverity(f)] ?? effSeverity(f)} tone={effSeverity(f) === "high" ? "bad" : effSeverity(f) === "medium" ? "warn" : ""} /></td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <p className="small mut">No open STIG finding is mapped to SC-13.</p>}
+        {stigOpen.length > 0 && <p className="small"><Link href={`/systems/${sys.id}/stigs`}>All STIG findings</Link></p>}
       </div>
     </>
   );

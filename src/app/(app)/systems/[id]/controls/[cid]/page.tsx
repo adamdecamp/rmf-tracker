@@ -10,7 +10,7 @@ import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
-import { scanResults, scanSummary } from "@/lib/scan";
+import { scanResults, scanSummary, vulnsByPlugin } from "@/lib/scan";
 import { ppsmResults, ppsmPicture } from "@/lib/ppsm";
 import { inventoryResults } from "@/lib/inventory";
 import { privacyResults, PRIVACY_CONTROLS } from "@/lib/privacy";
@@ -23,7 +23,7 @@ import { Discussion } from "@/components/Discussion";
 import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 import { OwnerPicker } from "@/components/OwnerPicker";
 
-import { cryptoPicture } from "@/lib/crypto";
+import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -58,6 +58,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cryptoUses = CRYPTO_USES[bareId(cid)];
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
   const cryptoRows = cryptoPic && cryptoUses.length ? cryptoPic.list.filter((c) => c.status === "In use" && cryptoUses.includes(c.use)) : [];
+  const cryptoScan = cryptoPic && !cryptoUses.length ? vulnsByPlugin(sys.id).filter((g) => isCryptoPlugin(g.plugin_name)).length : 0;
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
@@ -242,7 +243,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             <div className="card">
               <h2>Cryptographic inventory</h2>
               {!cryptoUses.length
-                ? (cryptoPic.result ? <><p className="small">The inventory suggests: <Chip v={cryptoPic.result.result} /></p><p className="small">{cryptoPic.result.evidence}</p>{cryptoPic.result.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cryptoPic.result.finding.slice(0, 800)}</p>}</> : <p className="small mut">No cryptographic use is in service.</p>)
+                ? (cryptoPic.result ? <><p className="small">The inventory suggests: <Chip v={cryptoPic.result.result} /></p>{cryptoScan > 0 && <p className="small">Current scans report {cryptoScan} cryptography finding(s): <Link href={`/systems/${sys.id}/crypto#evidence`}>compare them with the inventory</Link>.</p>}<p className="small">{cryptoPic.result.evidence}</p>{cryptoPic.result.finding && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cryptoPic.result.finding.slice(0, 800)}</p>}</> : <p className="small mut">No cryptographic use is in service.</p>)
                 : cryptoRows.length ? cryptoRows.slice(0, 12).map((c) => <div key={c.id} className="small" style={{ marginBottom: 4 }}><b>{c.name}</b>: {c.algorithms || "algorithms not recorded"} <Chip v={c.validation || "Unknown"} />{c.cmvp_cert && <span className="mono"> CMVP {c.cmvp_cert}</span>}</div>)
                 : <p className="small mut">No {cryptoUses.join(" or ").toLowerCase()} cryptography in service is recorded.</p>}
               <Link className="small" href={`/systems/${sys.id}/crypto`}>Cryptographic inventory →</Link>

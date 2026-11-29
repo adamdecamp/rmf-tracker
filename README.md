@@ -574,6 +574,9 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - **System security plan:** the SSP document lists every use not retired under Components, as "Cryptographic protection (SC-13)".
 - **Roll-ups:** the Portfolio report and the ConMon report flag uses protecting CUI without FIPS-validated cryptography, revoked certificates, historical modules and missed migration dates.
 - **CMMC and SP 800-171 assessments:** requirement 3.13.11 (SC.L2-3.13.11, 03.13.11) shows each use that protects CUI, with its module, validation and checks.
+- **Evidence to check against:** the tab lists two kinds of finding, so the inventory can be checked against what the tools see. The SC-13 control page links to them when scans report any.
+  - Current scan findings about cryptography: SSL/TLS and SSH versions, ciphers, certificates, and cryptographic libraries such as OpenSSL.
+  - Open STIG findings mapped to SC-13.
 - **Exports:** the tab exports the system's inventory as CSV.
   - The **Portfolio report** exports every visible system's inventory, or only the quantum-vulnerable uses, which is what agencies inventory each year under NSM-10 and OMB M-23-02.
   - The CSV columns are the inventory's own, not a reporting template.
