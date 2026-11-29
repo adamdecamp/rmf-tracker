@@ -143,6 +143,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
             Which inventory hardware the security tools have actually seen, and when: a vulnerability scan (RA-5), a configuration check such as STIG or SCAP results (CM-6), and an endpoint agent (SI-4).
             Components match hosts by name, FQDN or IP. &ldquo;Missing&rdquo; means no tool has reported it, which is a coverage gap, not a clean result.
             {" "}{COVERAGE.map((k) => `${k.label}: ${cov.summary[k.key].current} current, ${cov.summary[k.key].stale} stale, ${cov.summary[k.key].missing} missing`).join(" · ")}.
+            {" "}Federal civilian agencies under CISA BOD 23-01 enumerate vulnerabilities on every asset every 14 days: {staleDays === 14 ? "this view uses that window." : <Link href={`/systems/${sys.id}/inventory?stale=14#h-cov`}>use a 14-day window</Link>}
           </p>
           <div className="tw" style={{ maxHeight: 420 }}><table>
             <thead><tr><th>Component</th>{COVERAGE.map((k) => <th key={k.key}>{k.label} <span className="mut small">({k.control})</span></th>)}<th>Seen by</th></tr></thead>
