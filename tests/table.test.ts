@@ -29,3 +29,9 @@ test("tables from a workbook: the sheet with the header, from the header row", (
   const inv = inventoryFromRows(t.rows);
   assert.deepEqual(inv.comps.map((c) => [c.name, c.vendor, c.model, c.os]), [["web01", "Dell", "R750", "Windows Server 2022"], ["fw01", "Palo Alto", "PA-3220", "PAN-OS 10.2"]]);
 });
+
+test("cells this app's CSV exports guarded against formulas come back as they were", () => {
+  const body = Buffer.from("Name,Notes\r\n'=SUM(1),'- fan replaced\r\nweb01,O'Brien's note\r\n");
+  const { rows } = readTable("log.csv", body, hasColumns(/^name$/i));
+  assert.deepEqual(rows, [["Name", "Notes"], ["=SUM(1)", "- fan replaced"], ["web01", "O'Brien's note"]]);
+});
