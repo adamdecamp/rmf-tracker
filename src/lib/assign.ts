@@ -29,8 +29,8 @@ export function setPoamOwner(u: User, systemId: number, poamId: number, ownerId:
   assertRole(u, systemId, [...EDITOR_ROLES, "SCA"], "assign POA&M items");
   const p = get<{ weakness: string; owner_id: number | null }>("SELECT weakness, owner_id FROM poam_items WHERE id = ? AND system_id = ?", poamId, systemId);
   if (!p) throw new Error("POA&M item not found.");
-  if (ownerId) checkOwner(systemId, ownerId);
   if (p.owner_id === ownerId) return false;
+  if (ownerId) checkOwner(systemId, ownerId);
   run("UPDATE poam_items SET owner_id = ?, updated_at = datetime('now') WHERE id = ?", ownerId, poamId);
   audit(u, ownerId ? "Assigned POA&M item" : "Unassigned POA&M item", { system: systemId, entity: "poam", id: poamId, details: { owner: ownerId } });
   const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId)!;
@@ -42,8 +42,8 @@ export function setControlOwner(u: User, systemId: number, controlId: string, ow
   assertRole(u, systemId, [...EDITOR_ROLES], "assign control owners");
   const c = get<{ owner_id: number | null; label: string }>("SELECT sc.owner_id, c.label FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ? AND sc.control_id = ?", systemId, controlId);
   if (!c) throw new Error("Control is not selected for this system.");
-  if (ownerId) checkOwner(systemId, ownerId);
   if (c.owner_id === ownerId) return false;
+  if (ownerId) checkOwner(systemId, ownerId);
   run("UPDATE system_controls SET owner_id = ? WHERE system_id = ? AND control_id = ?", ownerId, systemId, controlId);
   audit(u, ownerId ? "Assigned control owner" : "Removed control owner", { system: systemId, entity: "control", id: controlId, details: { owner: ownerId } });
   const sys = get<{ name: string; acronym: string | null }>("SELECT name, acronym FROM systems WHERE id = ?", systemId)!;
@@ -130,9 +130,12 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
  * People an owner picker offers on the system, plus the record's current owner when they can no longer own work here
  * (account disabled, or no role left), labelled so the form shows them and saving doesn't drop the owner unseen.
  */
-export function ownerChoices(systemId: number, currentId?: number | null): { id: number; name: string }[] {
+export function ownerChoices(systemId: number, current?: number | null | (number | null | undefined)[]): { id: number; name: string }[] {
   const people = assignable(systemId).map((p) => ({ id: p.id, name: p.display_name }));
-  if (!currentId || people.some((p) => p.id === currentId)) return people;
-  const o = get<{ display_name: string; active: number }>("SELECT display_name, active FROM users WHERE id = ?", currentId);
-  return o ? [...people, { id: currentId, name: `${o.display_name} (${o.active ? "no role here now" : "account disabled"})` }] : people;
+  const ids = [...new Set((Array.isArray(current) ? current : [current]).filter((x): x is number => !!x && !people.some((p) => p.id === x)))];
+  const extra = ids.flatMap((id) => {
+    const o = get<{ display_name: string; active: number }>("SELECT display_name, active FROM users WHERE id = ?", id);
+    return o ? [{ id, name: `${o.display_name} (${o.active ? "no role here now" : "account disabled"})` }] : [];
+  });
+  return [...people, ...extra];
 }
