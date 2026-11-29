@@ -33,7 +33,9 @@ test("SPDX JSON and tag-value", () => {
 });
 
 test("unsupported and invalid input", () => {
-  assert.throws(() => parseSbom('<bom xmlns="http://cyclonedx.org/schema/bom/1.5"/>'), /CycloneDX XML/);
+  assert.throws(() => parseSbom('<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:spdx="http://spdx.org/rdf/terms#"/>'), /SPDX RDF\/XML is not supported/);
+  assert.throws(() => parseSbom('<project xmlns="http://maven.apache.org/POM/4.0.0"/>'), /isn't a CycloneDX BOM/);
+  assert.throws(() => parseSbom('<bom xmlns="http://cyclonedx.org/schema/bom/1.5"><components>'), /never closes/);
   assert.throws(() => parseSbom("{ nope"), /not valid JSON/);
   assert.throws(() => parseSbom('{"a":1}'), /neither/);
   assert.throws(() => parseSbom("hello"), /Not a recognized SBOM/);
@@ -47,4 +49,41 @@ test("prohibited sources: whole-word matches", () => {
   assert.equal(parseProhibited("bad").length, DEFAULT_PROHIBITED.length);
   assert.deepEqual(parseProhibited('[{"name":"Acme","pattern":"acme widgets"}]'), [{ name: "Acme", pattern: "acme widgets", basis: "" }]);
   assert.equal(prohibitedMatch("ACME-Widgets Inc", parseProhibited('[{"name":"Acme","pattern":"acme widgets"}]'))?.name, "Acme");
+});
+
+test("CycloneDX XML reads the same as its JSON form", () => {
+  assert.deepEqual(parseSbom(fx("app.cdx.xml")), parseSbom(fx("app.cdx.json")));
+});
+
+test("CycloneDX XML: prefixes, newer tools, license expressions, entities and CDATA", () => {
+  const s = parseSbom(`<?xml version="1.0"?>
+<b:bom xmlns:b="http://cyclonedx.org/schema/bom/1.6" version="2" serialNumber="urn:uuid:11111111-2222-3333-4444-555555555555">
+  <b:metadata><b:timestamp>2026-11-20T00:00:00Z</b:timestamp>
+    <b:tools><b:components><b:component type="application"><b:name>cdxgen</b:name><b:version>11.0</b:version></b:component></b:components></b:tools>
+    <b:authors><b:author><b:name>Build &amp; Release</b:name></b:author></b:authors>
+  </b:metadata>
+  <b:components>
+    <!-- a comment holding <b:component> is skipped -->
+    <b:component type="library" bom-ref="a&gt;1"><b:name><![CDATA[left<pad]]></b:name><b:version>1.3.0</b:version>
+      <b:licenses><b:expression>MIT OR Apache-2.0</b:expression></b:licenses><b:cpe>cpe:2.3:a:x:leftpad:1.3.0:*:*:*:*:*:*:*</b:cpe></b:component>
+  </b:components>
+</b:bom>`);
+  assert.deepEqual([s.format, s.specVersion, s.serial, s.created, s.authors], ["CycloneDX", "1.6", "urn:uuid:11111111-2222-3333-4444-555555555555", "2026-11-20T00:00:00Z", "Build & Release; cdxgen 11.0"]);
+  assert.deepEqual(s.packages, [{ ref: "a>1", name: "left<pad", version: "1.3.0", supplier: "", purl: "", cpe: "cpe:2.3:a:x:leftpad:1.3.0:*:*:*:*:*:*:*", licenses: "MIT OR Apache-2.0", hash: "" }]);
+});
+
+test("the XML reader refuses what it shouldn't expand or can't read", async () => {
+  const { parseXml, kid, kids, textOf } = await import("../src/lib/xml-core.ts");
+  const a = parseXml(`<a x="1>2" y='q'><b/><c>t &amp; u<![CDATA[<raw>]]>&#65;&#x42;&nbsp;</c><c/></a>`);
+  assert.deepEqual([a.name, a.attrs, a.children.map((n) => n.name), kids(a, "c").length], ["a", { x: "1>2", y: "q" }, ["b", "c", "c"], 2]);
+  assert.equal(textOf(a, "c"), "t & u<raw>AB&nbsp;", "only the predefined entities and numeric references are expanded");
+  assert.equal(kid(a, "z"), undefined);
+  assert.throws(() => parseXml('<!DOCTYPE a [<!ENTITY x "yyyy">]><a>&x;</a>'), /DTD or entity/);
+  assert.throws(() => parseXml("<a><b></a>"), /closes <a> where it isn't open/);
+  assert.throws(() => parseXml("<a/><b/>"), /more than one root/);
+  assert.throws(() => parseXml("<a><b></b>"), /never closes <a>/);
+  assert.throws(() => parseXml("<a><!-- open"), /comment is never closed/);
+  assert.throws(() => parseXml("<a x=\"1>"), /tag is never closed/);
+  assert.throws(() => parseXml("<a>".repeat(300) + "</a>".repeat(300)), /nested too deeply/);
+  assert.throws(() => parseXml("just text"), /no XML element/);
 });

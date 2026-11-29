@@ -1,5 +1,6 @@
 // Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11; CM-8; EO 14028): SBOM parsing, SBOM quality against the
 // NTIA minimum elements, vulnerability data carried in the SBOM (CycloneDX VEX), and prohibited-source checks. Pure.
+import { parseXml, kids, kid, textOf, type XNode } from "./xml-core.ts";
 
 export type Pkg = { ref: string; name: string; version: string; supplier: string; purl: string; cpe: string; licenses: string; hash: string };
 export type Vuln = { id: string; source: string; severity: string; state: string; affects: string[]; detail: string };
@@ -49,6 +50,43 @@ function parseCycloneDx(d: Record<string, unknown>): Sbom {
   return { format: "CycloneDX", specVersion: str(d.specVersion), serial: str(d.serialNumber), created: str(meta.timestamp), authors, subject: [str(subj.name), str(subj.version)].filter(Boolean).join(" "), packages, vulns };
 }
 
+/**
+ * A CycloneDX XML BOM (schema 1.0 to 1.6) in the shape of its JSON form, so both are read the same way: components and
+ * their nesting, suppliers, hashes, licenses, package URLs and CPEs, tools in either the old <tool> or the newer
+ * <components> form, and vulnerabilities with their VEX analysis.
+ */
+function cdxXmlToJson(bom: XNode): Record<string, unknown> {
+  const t = (n: XNode | undefined, k: string) => textOf(n, k);
+  const named = (n: XNode | undefined) => (n ? { name: t(n, "name") } : undefined);
+  const comp = (c: XNode): Record<string, unknown> => ({
+    "bom-ref": c.attrs["bom-ref"] ?? "", type: c.attrs.type ?? "", group: t(c, "group"), name: t(c, "name"), version: t(c, "version"),
+    supplier: named(kid(c, "supplier")), manufacturer: named(kid(c, "manufacturer")), publisher: t(c, "publisher"), author: t(c, "author"),
+    purl: t(c, "purl"), cpe: t(c, "cpe"),
+    hashes: kids(kid(c, "hashes"), "hash").map((h) => ({ alg: h.attrs.alg ?? "", content: h.text.trim() })),
+    licenses: (kid(c, "licenses")?.children ?? []).map((l) => (l.name === "expression" ? { expression: l.text.trim() } : { license: { id: t(l, "id"), name: t(l, "name") } })),
+    components: kids(kid(c, "components"), "component").map(comp),
+  });
+  const meta = kid(bom, "metadata"), tools = kid(meta, "tools"), subject = kid(meta, "component");
+  const spec = Object.entries(bom.attrs).filter(([k]) => k === "xmlns" || k.startsWith("xmlns:")).map(([, v]) => /cyclonedx\.org\/schema\/bom\/(\d+(?:\.\d+)*)/.exec(v)?.[1]).find(Boolean) ?? "";
+  return {
+    bomFormat: "CycloneDX", specVersion: spec, serialNumber: bom.attrs.serialNumber ?? "", version: bom.attrs.version ?? "",
+    metadata: {
+      timestamp: t(meta, "timestamp"),
+      tools: [...kids(tools, "tool").map((x) => ({ vendor: t(x, "vendor"), name: t(x, "name"), version: t(x, "version") })),
+        ...kids(kid(tools, "components"), "component").map((x) => ({ name: t(x, "name"), version: t(x, "version") }))],
+      authors: kids(kid(meta, "authors"), "author").map((a) => ({ name: t(a, "name") })),
+      manufacture: named(kid(meta, "manufacture")), supplier: named(kid(meta, "supplier")), component: subject ? comp(subject) : {},
+    },
+    components: kids(kid(bom, "components"), "component").map(comp),
+    vulnerabilities: kids(kid(bom, "vulnerabilities"), "vulnerability").map((v) => ({
+      id: t(v, "id"), source: named(kid(v, "source")), description: t(v, "description"),
+      ratings: kids(kid(v, "ratings"), "rating").map((r) => ({ severity: t(r, "severity") })),
+      analysis: { state: t(kid(v, "analysis"), "state"), detail: t(kid(v, "analysis"), "detail") },
+      affects: kids(kid(v, "affects"), "target").map((x) => ({ ref: t(x, "ref") })),
+    })),
+  };
+}
+
 function spdxRefs(refs: unknown[]) {
   let purl = "", cpe = "";
   for (const r of refs) { const o = obj(r), t = str(o.referenceType).toLowerCase(); if (t === "purl") purl ||= str(o.referenceLocator); else if (t.startsWith("cpe")) cpe ||= str(o.referenceLocator); }
@@ -93,7 +131,7 @@ function parseSpdxTagValue(text: string): Sbom {
   return { format: "SPDX", specVersion: doc.SPDXVersion ?? "", serial: doc.DocumentNamespace ?? "", created: doc.Created ?? "", authors: creators.filter(Boolean).join("; "), subject: doc.DocumentName ?? "", packages, vulns: [] };
 }
 
-/** Read a CycloneDX (JSON) or SPDX 2.x (JSON or tag-value) SBOM. */
+/** Read a CycloneDX (JSON or XML) or SPDX 2.x (JSON or tag-value) SBOM. */
 export function parseSbom(text: string): Sbom {
   const t = text.replace(/^﻿/, "").trim();
   if (t.startsWith("{")) {
@@ -104,8 +142,13 @@ export function parseSbom(text: string): Sbom {
     throw new Error("This JSON is neither a CycloneDX nor an SPDX document.");
   }
   if (/^SPDXVersion:/m.test(t)) return parseSpdxTagValue(t);
-  if (t.startsWith("<") && /cyclonedx\.org\/schema\/bom/.test(t)) throw new Error("CycloneDX XML is not supported yet: export the SBOM as CycloneDX JSON.");
-  throw new Error("Not a recognized SBOM. Use CycloneDX JSON, or SPDX 2.x as JSON or tag-value.");
+  if (t.startsWith("<")) {
+    if (/spdx\.org\/rdf/i.test(t)) throw new Error("SPDX RDF/XML is not supported: export the SBOM as SPDX JSON or tag-value.");
+    const root = parseXml(t);
+    if (root.name === "bom" && Object.entries(root.attrs).some(([k, v]) => (k === "xmlns" || k.startsWith("xmlns:")) && /cyclonedx\.org\/schema\/bom/.test(v))) return parseCycloneDx(cdxXmlToJson(root));
+    throw new Error("This XML isn't a CycloneDX BOM.");
+  }
+  throw new Error("Not a recognized SBOM. Use CycloneDX (JSON or XML), or SPDX 2.x as JSON or tag-value.");
 }
 
 /** NTIA minimum elements (2021): per package supplier, name, version and a unique identifier; per document author and timestamp. */

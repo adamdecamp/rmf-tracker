@@ -38,11 +38,11 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
       )}
       <div className="card">
         <h2>Software bills of materials (SR-4, CM-8)</h2>
-        <p className="small">Import CycloneDX JSON or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one. <Link href="/packages">Find a package across all systems</Link>.</p>
+        <p className="small">Import CycloneDX (JSON or XML) or SPDX 2.x (JSON or tag-value). Each SBOM is checked against the NTIA minimum elements. Vulnerabilities come only from data inside the SBOM (CycloneDX vulnerabilities and VEX analysis); RMF Tracker does not look them up online. Re-importing a newer version of the same document replaces the old one. <Link href="/packages">Find a package across all systems</Link>.</p>
         {edit && (
           <form action={uploadSbom} className="actions" style={{ marginBottom: 10 }}>
             <Sys />
-            <input type="file" name="file" aria-label="SBOM file (CycloneDX JSON or SPDX)" required accept=".json,.spdx,.txt" />
+            <input type="file" name="file" aria-label="SBOM file (CycloneDX or SPDX)" required accept=".json,.xml,.spdx,.txt" />
             <KeyedSelect name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</KeyedSelect>
             <button className="sm">Import SBOM</button>
           </form>

@@ -542,11 +542,11 @@ Each system has a **Risks** tab, and **Organization → Open the full register**
 ## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
 
 Each system has a **Supply chain** tab.
-- **SBOMs (SR-4, CM-8):** import CycloneDX JSON, or SPDX 2.x as JSON or tag-value, and optionally tie each one to a software component.
+- **SBOMs (SR-4, CM-8):** import CycloneDX as JSON or XML, or SPDX 2.x as JSON or tag-value, and optionally tie each one to a software component.
   - Nested CycloneDX components are flattened, and each package records its version, supplier, purl, CPE or hash, and license.
   - Each SBOM is checked against the NTIA minimum elements: supplier, version and a unique identifier for every package, plus the SBOM's author and timestamp.
   - Importing a newer version of the same document (same serial number or namespace) replaces the old one. The exact same file is refused.
-  - CycloneDX XML is not supported yet; export it as JSON.
+  - CycloneDX XML is read the same way as JSON, with its namespace prefixes ignored. XML with a DTD or entity declarations is refused. SPDX RDF/XML isn't supported; export it as SPDX JSON or tag-value.
   - The tab lists software components with no SBOM.
 - **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
 - **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
