@@ -20,6 +20,8 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
   const base = `/systems/${sys.id}/frameworks/scope`;
   const q = (o: Record<string, string>) => `${base}?${new URLSearchParams({ level: String(level), ...(show ? { show } : {}), ...o })}`;
   const back = q({});
+  // Remount the forms when stored values change, so no select keeps a stale choice after a save elsewhere.
+  const dataKey = p.assets.reduce((m, a) => ((a.updated_at ?? "") > m ? a.updated_at ?? "" : m), "");
   return (
     <>
       <Flash sp={sp} />
@@ -74,7 +76,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
           {[["", "All"], ["gaps", "With gaps"], ["none", "Not categorized"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${base}?${new URLSearchParams({ level: String(level), ...(k ? { show: k } : {}) })}`}>{l}</Link>)}
         </nav>
         {rows.length ? (
-          <form action={fwScopeAction}>
+          <form action={fwScopeAction} key={`assets|${show}|${dataKey}`}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="section" value="assets" />
             <table>
               <thead><tr><th>Component</th><th>Category</th><th>Kind of Specialized Asset</th><th>In network diagram</th><th>Treatment in the SSP, or why it is out of scope</th></tr></thead>
@@ -105,7 +107,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
           belong in your SSP and in its service description and customer responsibility matrix.
         </p>
         {p.services.length ? (
-          <form action={fwScopeAction}>
+          <form action={fwScopeAction} key={`esp|${dataKey}`}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="section" value="esp" />
             <table>
               <thead><tr><th>Service</th><th>Cloud service provider</th><th>Handles</th><th>FedRAMP (CSPs handling CUI)</th><th>Service description and CRM</th><th>How it counts</th></tr></thead>

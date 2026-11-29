@@ -26,6 +26,8 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
   const edit = can(EDITOR_ROLES), manage = can(["ISSM", "SO"]);
   const base = `/systems/${sys.id}/frameworks/ssp`;
   const here = `${base}?rev=${rev}&family=${encodeURIComponent(fam)}`;
+  // Remount the family form when any stored entry changes (a draft action fills providers), so no select shows a stale value.
+  const entriesKey = `${entries.size}|${[...entries.values()].reduce((m, e) => ((e.updated_at ?? "") > m ? e.updated_at ?? "" : m), "")}`;
   const famProblems = (f: string) => list.filter((r) => r.family === f && entryProblems(entries.get(r.id)).length).length;
   return (
     <>
@@ -59,7 +61,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
             </Link>
           ))}
         </nav>
-        <form action={fwSspAction} className="card" key={`${rev}|${fam}`}>
+        <form action={fwSspAction} className="card" key={`${rev}|${fam}|${entriesKey}`}>
           <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="rev" value={rev} /><Hidden name="op" value="save" />
           <h2>{fams.find(([f]) => f === fam)?.[1]}</h2>
           {shown.map((r) => {

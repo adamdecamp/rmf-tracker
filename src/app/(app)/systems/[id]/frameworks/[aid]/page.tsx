@@ -43,6 +43,9 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
   const closing = a.status === "Completed" && a.outcome === "Conditional" && !a.closeout_on;
   // Forms remount when what they default to changes (an uncontrolled field keeps its old value otherwise).
   const formKey = `${a.status}|${a.outcome}|${a.closeout_on}|${v.affirmations.length}|${a.status_date}`;
+  // A select keeps what it showed when its default changes after a server action (an import, say), so the results form
+  // remounts whenever any stored result changes; otherwise saving it could put stale values back.
+  const resultsKey = `${formKey}|${v.res.size}|${[...v.res.values()].reduce((m, r) => ((r.updated_at ?? "") > m ? r.updated_at ?? "" : m), "")}`;
   return (
     <>
       <Flash sp={sp} />
@@ -192,7 +195,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
           <label className="f">Result<select name="result" defaultValue={rf}><option value="">Any</option>{RESULTS.map((x) => <option key={x}>{x}</option>)}<option value="none">Not assessed</option>{carried > 0 && <option value="carried">Carried forward, not confirmed</option>}</select></label>
           <button className="auto" style={{ marginBottom: 10 }}>Show</button>
         </form>
-        <form action={fwQuickAction} key={formKey}>
+        <form action={fwQuickAction} key={resultsKey}>
           <Back to={back} /><Hidden name="aid" value={a.id} />
           {quick && <div className="actions" style={{ padding: "0 12px 8px" }}><button className="pri" name="op" value="save">Save results</button>{rows.some((x) => x.res?.carried) && <button name="op" value="confirm">Save and confirm the {rows.filter((x) => x.res?.carried).length} carried-forward result(s) shown</button>}<span className="small mut">Requirement-level results. Open a requirement to record its objectives, notes and evidence.</span></div>}
           <table>
