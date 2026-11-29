@@ -12,7 +12,7 @@ import { isResultsHeader, parseResults } from "./fw-import-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
 import { summaryLine } from "./cmmc-scope-core";
 import {
-  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, isResult, addDays, standing, holdsFrom, RETAIN_YEARS, TARGETS,
+  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, RETAIN_YEARS, TARGETS,
   type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
 } from "./frameworks-core";
 
@@ -524,6 +524,22 @@ export function removeRequired(u: User, systemId: number, targetId: string) {
 }
 
 /* ---------------- POA&M items for requirements now met ---------------- */
+
+/**
+ * The 800-171 / CMMC requirement a POA&M item was raised for, with whether it may count toward Conditional status
+ * (32 CFR 170.21(a)) and when the closeout is due.
+ */
+export function fwPoamOrigin(poamId: number) {
+  const r = get<{ assessment_id: number; req_id: string; result: string | null; partial: number }>("SELECT assessment_id, req_id, result, partial FROM fw_results WHERE poam_id = ?", poamId);
+  if (!r) return null;
+  const a = fwAssessment(r.assessment_id);
+  const t = a ? target(a.target) : undefined;
+  if (!a || !t) return null;
+  const req = reqs(t.set).find((x) => x.id === r.req_id);
+  const problem = req && t.level ? poamProblem(req, { result: "NOT MET", partial: !!r.partial }, t) : null;
+  const life = lifecycle(t, a, fwAffirmations(a.id).map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), today());
+  return { assessment: a, target: t, req_id: r.req_id, result: r.result, title: req?.title || req?.text.slice(0, 120) || "", problem, closeoutDue: life.state === "Conditional" ? life.closeoutDue : null };
+}
 
 /** Linked POA&M items still open whose requirement is now MET or N/A, for the button that completes them. */
 export function completablePoams(aid: number) {
