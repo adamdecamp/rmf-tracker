@@ -6,7 +6,7 @@ import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 import { all } from "@/lib/db";
 import { visibleSystemIds } from "@/lib/auth";
-import { assignable } from "@/lib/assign";
+import { ownerChoices } from "@/lib/assign";
 import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Facilities" };
 
@@ -45,7 +45,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
   const editing = sp.edit ? every.find((r) => r.f.id === Number(sp.edit))?.f : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const classified = ["Confidential", "Secret", "Top Secret"].includes(classification);
-  const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
+  const people = ownerChoices(sys.id, editing?.owner_id);
   const arts = artifactChoices(sys.id, [editing?.artifact_id]);
   // Facilities other visible systems list that this one doesn't, for copying.
   const ids = visibleSystemIds(u), mine = new Set(every.map((r) => r.f.name.toLowerCase()));

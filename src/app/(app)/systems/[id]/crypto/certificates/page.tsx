@@ -5,7 +5,7 @@ import { certPicture, ISSUER_TYPES, CERT_USES, CERT_STATUSES, EXPIRY_WARN_DAYS, 
 import { importCertificates, importCertificateSheet, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
-import { assignable } from "@/lib/assign";
+import { assignable, ownerChoices } from "@/lib/assign";
 export const metadata = { title: "PKI certificates" };
 
 const STATE_TONE: Record<string, string> = { OK: "ok", Expiring: "warn", Expired: "bad", Attention: "warn", Retired: "" };
@@ -107,7 +107,7 @@ export default async function Certificates({ params, searchParams }: { params: P
           </div>
         </form>
       )}
-      {edit && <CertForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#cert-form` : back} c={editing} comps={comps} people={people} />}
+      {edit && <CertForm sysId={sys.id} back={editing ? `${back}?edit=${editing.id}#cert-form` : back} c={editing} comps={comps} people={editing ? ownerChoices(sys.id, editing.owner_id) : people} />}
       {edit && editing && (
         <form action={deleteCertificate} className="card tight">
           <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="certificate_id" value={editing.id} />

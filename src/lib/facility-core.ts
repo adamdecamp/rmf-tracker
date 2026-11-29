@@ -56,6 +56,7 @@ export function checkFacility(f: Facility, classification: string, today: string
     if (left < 0) out.problems.push(`Approval review was due ${f.review_due}.`);
     else if (left <= FACILITY_REVIEW_LEAD_DAYS) out.warnings.push(`Approval review due ${f.review_due} (${left} days).`);
   }
+  if (f.owner_id && f.owner_active === 0) out.warnings.push("The owner's account is disabled, so its reminders go to the ISSM, ISSO and system owner; choose a new owner.");
   if (f.approved_on && f.approved_on > today) out.warnings.push(`Approval date ${f.approved_on} is in the future.`);
   if (f.approved_on && f.review_due && f.review_due < f.approved_on) out.warnings.push(`The review date ${f.review_due} is before the approval date ${f.approved_on}.`);
   out.tone = out.problems.length ? "bad" : out.warnings.length ? "warn" : "ok";

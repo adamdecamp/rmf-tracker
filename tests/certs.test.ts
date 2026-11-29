@@ -131,3 +131,9 @@ test("the No owner filter lists certificates in use with no owner or a disabled 
   assert.equal(certMatches(checkCert(c({ status: "Retired" }), today, true), "unowned", c()), false);
   assert.equal(certFilterOf("unowned"), "unowned");
 });
+
+test("a certificate whose owner's account is disabled is flagged", () => {
+  assert.ok(checkCert(c({ owner_id: 7, owner_active: 0 }), today, true).warnings.some((x) => x.includes("owner's account is disabled")));
+  assert.equal(checkCert(c({ owner_id: 7, owner_active: 1 }), today, true).tone, "ok");
+  assert.equal(checkCert(c({ owner_id: 7, owner_active: 0, status: "Retired" }), today, true).warnings.length, 0, "retired: not checked");
+});

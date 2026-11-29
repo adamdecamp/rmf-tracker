@@ -170,3 +170,8 @@ test("a linked approval document replaced by a newer version is flagged", () => 
   assert.ok(checkFacility(f({ artifact_id: 7, artifact_superseded: "2026-10-01 10:00:00" }), "Secret", today).warnings.some((x) => x.includes("newer version")));
   assert.equal(checkFacility(f({ artifact_id: 7, artifact_superseded: null }), "Secret", today).tone, "ok");
 });
+
+test("a facility whose owner's account is disabled is flagged", () => {
+  assert.ok(checkFacility(f({ owner_id: 4, owner_active: 0 }), "Secret", today).warnings.some((x) => x.includes("owner's account is disabled")));
+  assert.equal(checkFacility(f({ owner_id: 4, owner_active: 1 }), "Secret", today).tone, "ok");
+});

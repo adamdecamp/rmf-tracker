@@ -4128,7 +4128,7 @@ export async function saveCertificate(fd: FormData) {
     if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) throw new Error("Component not found.");
     // The owner holds a role on the system, so the reminder reaches them.
     const owner = n(fd, "owner_id") || null;
-    if (owner) checkOwner(id, owner);
+    if (owner && owner !== was?.owner_id) checkOwner(id, owner);
     const common = { name, use: pick(CERT_USES, "use", "Use", "TLS server"), status: pick(CERTIFICATE_STATUSES, "status", "Status", "In use"),
       issuer_type: pick(ISSUER_TYPES, "issuer_type", "Issuer", ""), component_id: comp, owner_id: owner, notes: s(fd, "notes").slice(0, 4000) };
     // Fields read from an uploaded file stay as read; entered certificates take them from the form.
@@ -4191,7 +4191,7 @@ export async function saveFacility(fd: FormData) {
     if (r.approved_on && r.approved_on > new Date().toISOString().slice(0, 10)) throw new Error("The approval date is in the future.");
     if (r.approved_on && r.review_due && r.review_due < r.approved_on) throw new Error("The review date is before the approval date.");
     const owner = n(fd, "owner_id") || null;
-    if (owner) checkOwner(id, owner);
+    if (owner && owner !== wasFac?.owner_id) checkOwner(id, owner);
     (r as Record<string, string | number | null>).owner_id = owner;
     const art = n(fd, "artifact_id") || null;
     if (art && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", art, id)) throw new Error("Approval document not found on this system.");

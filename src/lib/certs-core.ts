@@ -58,6 +58,7 @@ export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
   if (dod && ["Commercial", "Internal CA"].includes(c.issuer_type))
     out.warnings.push(`${c.issuer_type} issuer on a DoD system: DoD systems use DoD PKI certificates, or DoD ECA for external partners, unless an exception is approved (SC-17; DoDI 8520.02). Record the approval in the notes.`);
   if (!c.issuer_type) out.warnings.push("Record who issued it.");
+  if (c.owner_id && c.owner_active === 0) out.warnings.push("The owner's account is disabled, so its reminders go to the ISSM, ISSO and system owner; choose a new owner.");
   // Read from the file, so an empty list means the certificate has none; clients match the host name only against SANs.
   if (c.source === "Uploaded" && c.use === "TLS server" && !c.sans.trim())
     out.warnings.push("No subject alternative names: browsers and most TLS clients match the host name only against them, so they will reject it.");

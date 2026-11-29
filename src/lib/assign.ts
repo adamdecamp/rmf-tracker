@@ -125,3 +125,14 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
   if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates or facilities).`, "/my-work");
   return { moved, kept, to: to.display_name };
 }
+
+/**
+ * People an owner picker offers on the system, plus the record's current owner when they can no longer own work here
+ * (account disabled, or no role left), labelled so the form shows them and saving doesn't drop the owner unseen.
+ */
+export function ownerChoices(systemId: number, currentId?: number | null): { id: number; name: string }[] {
+  const people = assignable(systemId).map((p) => ({ id: p.id, name: p.display_name }));
+  if (!currentId || people.some((p) => p.id === currentId)) return people;
+  const o = get<{ display_name: string; active: number }>("SELECT display_name, active FROM users WHERE id = ?", currentId);
+  return o ? [...people, { id: currentId, name: `${o.display_name} (${o.active ? "no role here now" : "account disabled"})` }] : people;
+}
