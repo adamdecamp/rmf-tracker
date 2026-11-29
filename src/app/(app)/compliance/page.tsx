@@ -11,6 +11,8 @@ import { Chip, Kpi } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { PrintButton } from "@/components/PrintButton";
 
+import { cmmcReadinessFor } from "@/lib/cmmc-ready";
+import { target as fwTargetOf } from "@/lib/frameworks-core";
 export const metadata = { title: "Frameworks across systems" };
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,8 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
   const fw = TARGETS.some((t) => t.id === sp.fw) ? sp.fw : "";
   const st = STATES.includes(sp.state ?? "") ? sp.state : sp.state === "attention" ? "attention" : "";
   const rows = all.filter((r) => (!fw || r.target === fw) && (!st || (st === "attention" ? r.standing.tone !== "ok" || r.plan.state === "None" || r.plan.state === "Overdue" || (r.affirm_due ?? "9") <= today : r.standing.state === st)));
+  const rdCache = new Map<number, ReturnType<typeof cmmcReadinessFor>>();
+  const readiness = (id: number) => { if (!rdCache.has(id)) rdCache.set(id, cmmcReadinessFor(id, today)); return rdCache.get(id)!; };
   const s = orgSummary(all, today);
   const keep = { ...(fw ? { fw } : {}), ...(st ? { state: st } : {}) };
   const under = unit ? systemIdsUnder(unit) : null;
@@ -86,8 +90,10 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
       ); })()}
       <div className="card tight">
         <div className="tw"><table>
-          <thead><tr><th>System</th><th>Framework</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th>System security plan</th><th>CMMC scope</th></tr></thead>
-          <tbody>{rows.map((r) => (
+          <thead><tr><th>System</th><th>Framework</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th>System security plan</th><th>CMMC scope</th><th>Assessment readiness</th></tr></thead>
+          <tbody>{rows.map((r) => {
+            const rd = fwTargetOf(r.target)?.level ? readiness(r.system_id) : null;
+            return (
             <tr key={`${r.system_id}|${r.target}`}>
               <td><Link href={`/systems/${r.system_id}/frameworks`}><b>{r.system}</b></Link>{r.acronym && <span className="mut"> ({r.acronym})</span>}</td>
               <td className="small">{r.label}{r.basis && <div className="mut">{r.basis}</div>}</td>
@@ -96,8 +102,9 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
               <td className="small nowrap">{r.affirm_due ? <Chip v={r.affirm_due} tone={r.affirm_due <= today ? "bad" : ""} /> : "—"}</td>
               <td className="small nowrap">{r.plan.state === "Not needed" ? <span className="mut">Not needed</span> : r.plan.state === "None" ? <Chip v="Not published" tone="warn" /> : <><Chip v={r.plan.state === "Current" ? `Published ${r.plan.published_on}` : `Update ${r.plan.state === "Overdue" ? "overdue" : "due"} ${r.plan.due}`} tone={r.plan.state === "Current" ? "" : r.plan.state === "Overdue" ? "bad" : "warn"} /></>}</td>
               <td className="small nowrap">{r.scope_gaps == null ? "—" : r.scope_gaps + (r.esp_issues ?? 0) ? <Link href={`/systems/${r.system_id}/frameworks/scope`}>{r.scope_gaps} gap(s){r.esp_issues ? `, ${r.esp_issues} provider issue(s)` : ""}</Link> : "Complete"}</td>
+              <td className="small nowrap">{rd ? <Link href={`/systems/${r.system_id}/frameworks#readiness`} aria-label={`Assessment readiness for ${r.system}`}>{rd.failing ? <Chip v={`${rd.failing} to fix`} tone="bad" /> : rd.warnings ? <Chip v={`${rd.warnings} to review`} tone="warn" /> : <Chip v="Ready" tone="ok" />}</Link> : <span className="mut">—</span>}</td>
             </tr>
-          ))}</tbody>
+          ); })}</tbody>
         </table></div>
         {!rows.length && <div className="empty">{all.length ? "Nothing matches." : "No system has a required framework yet. Record them on each system's Frameworks tab."}</div>}
       </div>

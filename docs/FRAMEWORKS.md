@@ -194,7 +194,7 @@ Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without
 
 ## Readiness for a CMMC assessment
 
-When a system must meet a CMMC level, its Frameworks tab opens with a readiness check for the highest level required. The check uses the latest assessment toward that level, or toward one that satisfies it. Each item is marked Ready, Review or Fix:
+When a system must meet a CMMC level, its Frameworks tab opens with a readiness check for the highest level required. **Frameworks (all systems)** shows each system's count of items to fix or review, linking to its checklist. The check uses the latest assessment toward that level, or toward one that satisfies it. Each item is marked Ready, Review or Fix:
 - **System security plan:** a published SP 800-171 plan, updated within the year (CA.L2-3.12.4, 32 CFR 170.4), with the working plan complete.
 - **Scope:** every inventory component categorized, with no scoping gaps (32 CFR 170.19).
 - **Results:**
