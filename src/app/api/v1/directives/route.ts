@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const today = new Date().toISOString().slice(0, 10);
   const body = directiveList(c.user, today).filter((d) => want === "all" || (want === "closed") === (d.status === "Closed")).map((d) => ({
     id: d.id, number: d.number, kind: d.kind, title: d.title, issuer: d.issuer || null, status: d.status,
-    issued_on: d.issued_on, acknowledge_by: d.ack_due, comply_by: d.comply_due, report_by: d.report_due, controls: d.controls || null,
+    issued_on: d.issued_on, acknowledge_by: d.ack_due, comply_by: d.comply_due, report_by: d.report_due, report_sent: d.reported_on, report_reference: d.report_ref || null, controls: d.controls || null,
     summary: { systems: d.sum.systems, done: d.sum.done, not_met: d.sum.notMet, open: d.sum.open, overdue: d.sum.overdue, not_acknowledged: d.sum.notAcknowledged, due_soon: d.sum.dueSoon, percent_done: d.sum.pct },
     hidden_systems: d.hidden,
     systems: d.rows.map((r) => {

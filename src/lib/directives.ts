@@ -99,6 +99,17 @@ export function closeDirective(u: User, id: number, close: boolean, note: string
   return d.number;
 }
 
+/** Record (or clear, with no date) when the compliance report went to the issuer (SI-5 d). */
+export function recordDirectiveReport(u: User, id: number, on: string, ref: string, day = today()) {
+  if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record the report to the issuer.");
+  const d = getDirective(id);
+  if (!d) throw new Error("Directive not found.");
+  if (on && (!/^\d{4}-\d{2}-\d{2}$/.test(on) || on > day)) throw new Error("Give the date the report was sent, not in the future.");
+  run("UPDATE directives SET reported_on = ?, reported_by = ?, report_ref = ?, updated_at = datetime('now') WHERE id = ?", on || null, on ? u.id : null, on ? ref.trim().slice(0, 300) : "", id);
+  audit(u, on ? "Recorded directive compliance report" : "Cleared directive compliance report", { entity: "directive", id, details: { number: d.number, on: on || undefined, ref: on ? ref.trim().slice(0, 300) : undefined } });
+  return d.number;
+}
+
 export function deleteDirective(u: User, id: number) {
   if (!u.is_admin) throw new Error("Only administrators delete directives; close it instead to keep the record.");
   const d = getDirective(id);

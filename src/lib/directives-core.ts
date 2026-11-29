@@ -24,8 +24,10 @@ export type Directive = {
   issued_on: string | null; ack_due: string | null; comply_due: string | null; report_due: string | null;
   actions: string; reference: string; controls: string; pkg_query: string; pkg_versions: string;
   status: string; closed_note: string;
+  /** When the compliance report went to the issuer, and its reference (SI-5 d). */
+  reported_on: string | null; report_ref: string;
 };
-export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note">;
+export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref">;
 export type DirResponse = {
   directive_id: number; system_id: number; status: string;
   acknowledged_on: string | null; completed_on: string | null; extension_to: string | null;
@@ -101,6 +103,14 @@ export function responseState(d: Pick<Directive, "ack_due" | "comply_due" | "sta
   return { state: "Open", due, tone: "" };
 }
 
+/** The compliance report to the issuer: sent, or due by the report-by date. Null when no report is asked for, or the directive closed unreported. */
+export function reportState(d: Pick<Directive, "report_due" | "reported_on" | "status">, today: string): { state: "Reported" | "Overdue" | "Due soon" | "Due"; tone: "ok" | "bad" | "warn" | "" } | null {
+  if (d.reported_on) return { state: "Reported", tone: "ok" };
+  if (!d.report_due || d.status === "Closed") return null;
+  if (d.report_due < today) return { state: "Overdue", tone: "bad" };
+  return daysBetween(today, d.report_due) <= 3 ? { state: "Due soon", tone: "warn" } : { state: "Due", tone: "" };
+}
+
 export function directiveSummary(d: Pick<Directive, "ack_due" | "comply_due" | "status">, rs: Pick<DirResponse, "status" | "extension_to" | "acknowledged_on">[], today: string) {
   const st = rs.map((r) => responseState(d, r, today).state);
   const c = (s: RespState["state"]) => st.filter((x) => x === s).length;
@@ -128,10 +138,10 @@ export function directiveReminders(d: Directive, rs: (Pick<DirResponse, "system_
   return out;
 }
 
-export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "System", "Response", "State", "Due",
+export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "Report Sent", "System", "Response", "State", "Due",
   "Acknowledged", "Completed", "Extension To", "POA&M", "Notes"];
 export function directiveCsvRow(d: Directive, r: DirResponse & { system: string }, today: string): string[] {
   const k = responseState(d, r, today);
-  return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", r.system, r.status, k.state, k.due ?? "",
+  return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? "", r.system, r.status, k.state, k.due ?? "",
     r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { directiveList, canManageDirectives } from "@/lib/directives";
+import { directiveList, canManageDirectives, reportState } from "@/lib/directives";
 import { DirectiveForm } from "@/components/DirectiveForm";
 import { Chip, Flash, Kpi } from "@/components/ui";
 
@@ -17,6 +17,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
   const list = show === "all" ? every : show === "closed" ? every.filter((d) => d.status === "Closed") : open;
   const manage = canManageDirectives(u);
   const tot = (k: "overdue" | "notAcknowledged" | "notMet" | "dueSoon") => open.reduce((a, d) => a + d.sum[k], 0);
+  const reportsLate = open.filter((d) => reportState(d, today)?.state === "Overdue").length;
   const tab = (v: string, l: string) => <Link className={`btn sm${show === v ? " pri" : ""}`} aria-current={show === v ? "page" : undefined} href={v === "open" ? "/directives" : `/directives?show=${v}`}>{l}</Link>;
   return (
     <>
@@ -30,7 +31,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
       </div>
       {manage && sp.new && <DirectiveForm key="new" back="/directives" />}
       <div className="grid g4">
-        <Kpi l="Open directives" v={open.length} h={`${every.length - open.length} closed`} />
+        <Kpi l="Open directives" v={open.length} h={<>{every.length - open.length} closed{reportsLate > 0 && <span style={{ color: "var(--bad)" }}> · {reportsLate} compliance report(s) overdue</span>}</>} />
         <Kpi l="Responses overdue" v={<span style={{ color: tot("overdue") ? "var(--bad)" : undefined }}>{tot("overdue")}</span>} h={`${tot("dueSoon")} more due within a week`} />
         <Kpi l="Not acknowledged" v={<span style={{ color: tot("notAcknowledged") ? "var(--bad)" : undefined }}>{tot("notAcknowledged")}</span>} h="Past the acknowledge-by date with nothing recorded" />
         <Kpi l="Reported not met" v={tot("notMet")} h="Non-compliant, with the degree reported to the issuer" />
@@ -48,7 +49,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
               return (
                 <tr key={d.id}>
                   <td><Link href={`/directives/${d.id}`}><b>{d.number}</b></Link> <Chip v={d.kind} />{d.status === "Closed" && <> <Chip v="Closed" /></>}<div className="small">{d.title}</div><div className="small mut">{[d.issuer, d.issued_on && `issued ${d.issued_on}`].filter(Boolean).join(" · ")}</div></td>
-                  <td className="small nowrap">{d.comply_due ?? "—"}{d.ack_due && <div className="mut">acknowledge by {d.ack_due}</div>}{d.report_due && <div className="mut">report by {d.report_due}</div>}</td>
+                  <td className="small nowrap">{d.comply_due ?? "—"}{d.ack_due && <div className="mut">acknowledge by {d.ack_due}</div>}{(() => { const r = reportState(d, today); return d.report_due || d.reported_on ? <div className="mut">{d.reported_on ? `reported ${d.reported_on}` : `report by ${d.report_due}`}{r && r.state !== "Due" && <> <Chip v={r.state === "Reported" ? "Reported" : `Report ${r.state.toLowerCase()}`} tone={r.tone || "info"} /></>}</div> : null; })()}</td>
                   <td className="small">{d.sum.systems}{d.hidden ? <div className="mut">and {d.hidden} you can&apos;t see</div> : null}</td>
                   <td className="small" style={{ minWidth: 130 }}>{d.sum.pct === null ? <span className="mut">No systems yet</span> : <>{d.sum.done} of {d.sum.systems} ({d.sum.pct}%)<div className="bar" aria-hidden="true"><span className="ok" style={{ width: `${d.sum.pct}%` }} /></div></>}</td>
                   <td className="small">{flags.filter(([n]) => n > 0).map(([n, what, tone]) => <div key={what} style={{ color: `var(--${tone})` }}>{n} {what}</div>)}</td>

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, mergeResponse, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
+import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, mergeResponse, reportState, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
 
 const D = (o: Partial<Directive> = {}): Directive => ({
   id: 7, number: "TASKORD 26-0042", kind: "TASKORD", title: "Patch the VPN concentrators", issuer: "JFHQ-DODIN", issued_on: "2026-11-01", ack_due: "2026-11-03", comply_due: "2026-11-30",
-  report_due: "2026-12-02", actions: "Apply the vendor fix.", reference: "", controls: "SI-2, CM-6", pkg_query: "", pkg_versions: "", status: "Open", closed_note: "", ...o,
+  report_due: "2026-12-02", actions: "Apply the vendor fix.", reference: "", controls: "SI-2, CM-6", pkg_query: "", pkg_versions: "", status: "Open", closed_note: "", reported_on: null, report_ref: "", ...o,
 });
 const R = (o: Partial<DirResponse> = {}): DirResponse => ({ directive_id: 7, system_id: 1, status: "Not started", acknowledged_on: null, completed_on: null, extension_to: null, notes: "", artifact_id: null, poam_id: null, ...o });
-const { id: _id, status: _s, closed_note: _c, ...INPUT } = D();
+const { id: _id, status: _s, closed_note: _c, reported_on: _r, report_ref: _rr, ...INPUT } = D();
 
 test("a directive needs a number, title, kind and dates in order", () => {
   assert.equal(directiveProblem(INPUT), null);
@@ -68,7 +68,7 @@ test("related controls and the CSV row", () => {
   assert.equal(firstControl("see AC-2 (7) and AU-6"), "AC-2(7)");
   assert.equal(firstControl(""), "si-5");
   assert.deepEqual(directiveCsvRow(D(), { ...R({ status: "Non-compliant", poam_id: 12, notes: "Two appliances wait on a vendor fix." }), system: "DMA" }, "2026-12-01"),
-    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
+    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
 });
 
 test("what a response saves, alone or for several systems at once", () => {
@@ -81,4 +81,14 @@ test("what a response saves, alone or for several systems at once", () => {
     { status: "In progress", acknowledged_on: "2026-11-02", completed_on: null, extension_to: "2026-12-15", notes: "Patched 3 of 5.", artifact_id: 9 }, "only done responses keep a completion date");
   assert.equal(mergeResponse({ ...prev, status: "Compliant", completed_on: "2026-11-20" }, { ...blank, status: "Mitigated", notes: "Compensating ACL." }, day, true).completed_on, "2026-11-20", "a done system keeps its completion date");
   assert.equal(mergeResponse(prev, { ...blank, status: "Not started" }, day).acknowledged_on, null, "nothing recorded: not acknowledged");
+});
+
+test("the compliance report to the issuer (SI-5 d)", () => {
+  const rs = (o: Partial<Directive>, today: string) => reportState(D(o), today)?.state ?? null;
+  assert.equal(rs({}, "2026-11-20"), "Due");
+  assert.equal(rs({}, "2026-11-30"), "Due soon");
+  assert.equal(rs({}, "2026-12-03"), "Overdue");
+  assert.equal(rs({ reported_on: "2026-12-01" }, "2026-12-03"), "Reported");
+  assert.equal(rs({ report_due: null }, "2026-12-03"), null, "no report asked for");
+  assert.equal(rs({ status: "Closed" }, "2026-12-03"), null, "closed unreported: nothing due");
 });

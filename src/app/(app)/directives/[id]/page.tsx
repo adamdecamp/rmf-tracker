@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { visibleSystems } from "@/lib/portfolio";
 import {
-  getDirective, responsesFor, directiveSummary, responseState, canManageDirectives, canAssign, canRespond, packageCandidates,
+  getDirective, responsesFor, directiveSummary, responseState, reportState, canManageDirectives, canAssign, canRespond, packageCandidates,
   RESPONSES, NEEDS_NOTE, DONE, NOT_MET,
 } from "@/lib/directives";
 import { directiveAction } from "@/app/actions";
@@ -39,6 +39,8 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const arts = editing ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", editing.system_id) : [];
   const mine = open ? rows.filter((r) => canRespond(u, r.system_id)) : [];
   const pkgHref = d.pkg_query ? `/packages?${new URLSearchParams({ q: d.pkg_query, versions: d.pkg_versions })}` : null;
+  const rep = reportState(d, today);
+  const reporter = d.reported_on ? all<{ display_name: string }>("SELECT display_name FROM users WHERE id = (SELECT reported_by FROM directives WHERE id = ?)", id)[0]?.display_name : null;
   const red = (n: number, tone = "bad") => <span style={{ color: n ? `var(--${tone})` : undefined }}>{n}</span>;
   return (
     <>
@@ -69,6 +71,24 @@ export default async function DirectivePage({ params, searchParams }: { params: 
         </p>
         {!open && <p className="small" style={{ marginBottom: 0 }}><b>Closed{d.closed_at ? ` ${d.closed_at.slice(0, 10)}` : ""}:</b> {d.closed_note}</p>}
       </div>
+
+      {(d.report_due || d.reported_on) && (
+        <div className="card" id="report">
+          <h2>Compliance report to the issuer {rep && <Chip v={rep.state} tone={rep.tone || "info"} />}</h2>
+          <p className="small" style={{ marginTop: 0 }}>
+            {d.reported_on ? <>Sent {d.reported_on}{reporter ? ` by ${reporter}` : ""}{d.report_ref ? `: ${d.report_ref}` : ""}.</> : <>Due to {d.issuer || "the issuer"} by {d.report_due}. The compliance status export lists each system&apos;s response, including the degree of noncompliance for any system not met.</>}
+            {" "}<a href={`/api/directives/csv?id=${id}`}>Export the compliance status (CSV)</a>
+          </p>
+          {manage && (
+            <form action={directiveAction} className="row">
+              <Back to={`${back}#report`} /><Hidden name="op" value="report" /><Hidden name="directive_id" value={id} />
+              <Field label="Sent on" hint="Clear it to undo"><input type="date" name="reported_on" max={today} defaultValue={d.reported_on ?? today} /></Field>
+              <Field label="Reference" hint="Where it went, such as the ticket or message"><input name="report_ref" maxLength={300} defaultValue={d.report_ref} /></Field>
+              <button className="auto" style={{ marginBottom: 10 }} aria-label={`Save the compliance report for ${d.number}`}>Save</button>
+            </form>
+          )}
+        </div>
+      )}
 
       {editing && (
         <form key={editing.system_id} action={directiveAction} className="card" id="respond">

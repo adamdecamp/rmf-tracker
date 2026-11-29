@@ -26,6 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
+import { recordDirectiveReport } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
@@ -3829,6 +3830,7 @@ export async function directiveAction(fd: FormData) {
     }
     if (!id) throw new Error("Directive not found.");
     if (op === "close" || op === "reopen") return `${closeDirective(u, id, op === "close", s(fd, "closed_note"))} ${op === "close" ? "closed" : "reopened"}.`;
+    if (op === "report") { const on = s(fd, "reported_on"); return `${recordDirectiveReport(u, id, on, s(fd, "report_ref"))}: ${on ? "report to the issuer recorded" : "report cleared"}.`; }
     if (op === "delete") {
       if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
       return `/directives?ok=${encodeURIComponent(`${deleteDirective(u, id)} deleted. POA&M items opened from it stay on their systems.`)}`;

@@ -1124,6 +1124,7 @@ CREATE TABLE IF NOT EXISTS directives (
   pkg_query TEXT NOT NULL DEFAULT '', pkg_versions TEXT NOT NULL DEFAULT '', -- a package search that finds the systems affected
   status TEXT NOT NULL DEFAULT 'Open',         -- Open | Closed
   closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
+  reported_on TEXT, reported_by INTEGER, report_ref TEXT NOT NULL DEFAULT '', -- the compliance report sent to the issuer
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS directive_systems (
@@ -1462,6 +1463,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("62", 62);
   // v63: IA and IA-enabled products and their NIAP evaluation (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("63", 63);
+  // v64: when the compliance report for a directive was sent to the issuer
+  add("directives", { reported_on: "TEXT", reported_by: "INTEGER", report_ref: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("64", 64);
 }
 
 export function db(): DatabaseSync {
