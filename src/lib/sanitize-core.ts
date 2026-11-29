@@ -3,6 +3,8 @@
 // Pure: checks, summary and CSV rows. Sources: NIST SP 800-88 Rev. 1 (Clear, Purge and Destroy; degaussing does not
 // sanitize flash memory; validation of the result), NSA/CSS Policy Manual 9-12 for classified storage devices.
 
+import type { Reminder } from "./reminder-core.ts";
+
 export const MEDIA_TYPES = ["Hard disk drive", "Solid-state drive", "USB flash drive", "Memory card", "Mobile device", "Magnetic tape", "Optical disc", "Paper", "Other"] as const;
 export const METHODS = ["Clear", "Purge", "Destroy"] as const;
 export const TECHNIQUES = ["Overwrite", "Block erase", "Cryptographic erase", "Firmware secure erase", "Degauss", "Shred", "Disintegrate", "Pulverize", "Incinerate", "Melt", "Other"] as const;
@@ -47,6 +49,19 @@ export function sanitizationSummary(list: SanitizationRecord[], today: string) {
     last: list.reduce<string | null>((m, r) => (!m || r.performed_on > m ? r.performed_on : m), null),
     byMethod: Object.fromEntries(METHODS.map((m) => [m, recent.filter((r) => r.method === m).length])) as Record<(typeof METHODS)[number], number>,
   };
+}
+
+/** Records still unverified this many days after the work are in the digest (MP-6(1) calls for verifying sanitization). */
+export const VERIFY_WITHIN_DAYS = 7;
+
+/** One digest item per system for sanitization records not verified within a week, to the ISSO and ISSM. */
+export function sanitizationReminders(s: { id: number; name: string }, list: SanitizationRecord[], today: string): Reminder[] {
+  const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - VERIFY_WITHIN_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const late = list.filter((r) => !r.verified_by.trim() && r.performed_on <= cutoff);
+  if (!late.length) return [];
+  const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late[0].performed_on);
+  return [{ system_id: s.id, system: s.name, kind: "Review", urgency: "Waiting", due: null, path: `/systems/${s.id}/inventory/sanitization`, roles: ["ISSO", "ISSM"],
+    title: `${late.length} media sanitization record(s) not verified, the oldest from ${oldest} (MP-6(1)).` }];
 }
 
 export const SANITIZE_CSV_HEAD = ["Date", "Media Type", "Description", "Serial or Property Number", "Classification", "Component", "Method", "Technique", "Tool", "Performed By", "Verified On", "Verified By", "Verification", "Destination", "Certificate", "Attention", "Notes"];

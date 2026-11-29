@@ -628,6 +628,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - The MP-6 control page and assessment requirement 3.8.3 (MP.L1-b.1.vii, MP.L2-3.8.3, 03.08.03) show the log as evidence.
 - System disposal (M-7) points to it.
 - The log exports as CSV, and search finds records by serial number.
+- The digests remind the ISSO and ISSM about records still not verified a week after the work (MP-6(1)).
 
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 

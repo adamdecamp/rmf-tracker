@@ -29,3 +29,10 @@ test("summary and CSV", () => {
   assert.equal(row.length, SANITIZE_CSV_HEAD.length);
   assert.deepEqual([row[5], row[14], row[15]], ["db01", "Certificate 26-114", "Not verified: record who verified the result and how (MP-6(1); SP 800-88)."]);
 });
+
+test("unverified records reach the digest a week after the work", async () => {
+  const { sanitizationReminders } = await import("../src/lib/sanitize-core.ts");
+  const out = sanitizationReminders({ id: 3, name: "DMA" }, [r({ verified_by: "", performed_on: "2026-11-01" }), r({ id: 2, verified_by: "", performed_on: "2026-11-25" }), r({ id: 3, verified_by: "", performed_on: "2026-10-20" }), r({ id: 4 })], "2026-11-29");
+  assert.deepEqual(out.map((x) => `${x.urgency} | ${x.title} | ${x.path} | ${x.roles.join(",")}`), ["Waiting | 2 media sanitization record(s) not verified, the oldest from 2026-10-20 (MP-6(1)). | /systems/3/inventory/sanitization | ISSO,ISSM"]);
+  assert.deepEqual(sanitizationReminders({ id: 3, name: "DMA" }, [r({ verified_by: "", performed_on: "2026-11-25" })], "2026-11-29"), []);
+});
