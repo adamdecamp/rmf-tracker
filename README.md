@@ -713,7 +713,7 @@ Answers that apply only to remote sessions or off-site work are cleared when the
 - The MA-2, MA-3, MA-3(2), MA-4 and MA-5 control pages show what the log says about each control.
 - Assessment requirements 3.7.1 to 3.7.6 (MA.L2-3.7.x, 03.07.04 to 03.07.06) show the log as evidence.
 - The log exports as CSV, is in the authorization package ZIP, and search and spillage cleanup cover it.
-- The digests remind the ISSO and ISSM about records still needing attention a week after the work.
+- The digests remind the ISSO and ISSM about records still needing attention a week after the work, and about entries on the authorized list ending within 30 days.
 - The ConMon report counts records needing attention ("watch") and nonlocal sessions in the last 90 days without multifactor authentication ("act now").
 - The system overview lists records needing attention among its next actions.
 

@@ -132,3 +132,11 @@ test("importing maintenance from a ticketing export or the log's own CSV", () =>
   assert.equal(again.skipped, 1);
   assert.equal(again.fresh.length, 2);
 });
+
+test("authorized maintenance list entries ending within 30 days are reminded", () => {
+  const e = (o: Partial<RosterEntry>): RosterEntry => ({ id: 1, name: "", organization: "", access: "", unescorted: 1, authorized_until: null, notes: "", ...o });
+  const one = maintenanceReminders({ id: 7, name: "DMA" }, [], today, [e({ name: "Pat Lee", authorized_until: "2026-12-15" }), e({ id: 2, name: "Kim", authorized_until: "2027-06-01" })]);
+  assert.deepEqual(one.map((x) => `${x.urgency} ${x.due} ${x.path} ${x.title}`), ["Due soon 2026-12-15 /systems/7/inventory/maintenance#personnel Pat Lee's maintenance authorization ends 2026-12-15 (MA-5)."]);
+  const two = maintenanceReminders({ id: 7, name: "DMA" }, [], today, [e({ organization: "Example Storage Co.", authorized_until: "2026-12-20" }), e({ id: 2, name: "Kim", authorized_until: "2026-12-05" }), e({ id: 3, name: "Old", authorized_until: "2026-11-01" })]);
+  assert.deepEqual(two.map((x) => x.title), ["2 maintenance authorizations end from 2026-12-05 (MA-5)."], "entries already ended are not reminded here");
+});
