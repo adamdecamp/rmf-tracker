@@ -98,6 +98,7 @@ Who can do what:
 | Nmap XML | `nmap -oX` output (assets and open ports only) |
 | Suricata EVE | EVE JSON lines, also from Security Onion and Malcolm (alerts grouped by signature and flow) |
 | Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
+| Any tool's CSV or JSON export | CSV with a header row, a JSON array, a JSON object holding the record array, or JSON lines, read through the column mappings set on the connector (see below) |
 
 The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
 
@@ -119,6 +120,33 @@ printf 'Authorization: Bearer %s' "$RMF_TOKEN" | curl -sf -H @- --data-binary @r
 ```
 
 Read tokens can pull connectors with their health, correlated findings (with filters and paging), each finding's source observations and assets. A SIEM, SOAR or dashboard can then use the same correlated view.
+
+### Mapped CSV/JSON exports
+
+For a tool without a dedicated parser (for example Qualys, Rapid7, CrowdStrike, Microsoft Sentinel, or Splunk search results), create a connector of type **Any tool's CSV or JSON export**. Choose the tool as its product, then map the export's columns on the connector page. No vendor format is assumed: the mapping comes from whoever knows the export, and it is checked when saved.
+
+**What a mapping names:**
+- **Record type:** vulnerability, configuration or alert.
+- **Title:** the only required column.
+- **Optional columns:** severity, host, IP, FQDN, CVE, port, protocol, record ID, description, remediation, first and last seen, status, STIG rule and CCIs.
+- **How columns are named:** case doesn't matter. JSON uses dotted paths into nested objects, such as `properties.title`.
+- **Host values:** a host value containing dots that isn't an IP address is treated as a fully qualified name, so it matches assets as one.
+
+**Severity** is recognized without a map for:
+- the words critical, high, medium or moderate, low and info;
+- DoD CAT I to III;
+- decimal CVSS-style scores.
+
+Bare integers mean different things in different tools, so they need the **severity values** setting (for example `5=critical; 4=high`). An unrecognized value stays unknown, and the import says how many there were.
+
+**Status:** with a status column, list which values mean open and which mean fixed or closed; anything else is unknown. Without one, vulnerability and configuration records are open (exports of current findings usually list only open ones) unless set to unknown. Alerts are always unknown.
+
+**Records:**
+- The record ID column keeps repeated imports of the same record together. Without it, the title, host, port and CVEs are used.
+- Records without a title are skipped and counted.
+- A mapped column missing from a file is reported. A missing title column stops the import and lists the columns the file has.
+
+**Limits:** mapped imports never mark findings not detected, because an export says nothing about what was re-checked. Mapped data is recorded with medium confidence. Findings correlate with other tools as usual; a mapped Qualys row with a CVE joins the finding Tenable.sc and Defender reported for that CVE on the same host.
 
 ### Network and secrets
 
@@ -320,7 +348,7 @@ Searches and redactions are audited with counts and places only.
 
 ## Status matrix
 
-Totals: 11 implemented and verified, 1 implemented, awaiting credentials, 45 supported through file import, 58 planned (115 products).
+Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 45 supported through file import, 58 planned (116 products).
 
 ### DoD vulnerability and compliance
 
@@ -427,6 +455,12 @@ Totals: 11 implemented and verified, 1 implemented, awaiting credentials, 45 sup
 | Archer | Planned | Vendor REST API: planned |
 | ServiceNow Integrated Risk Management | Planned | Vendor REST API: planned |
 | Telos Xacta | Planned | Vendor REST API: planned |
+
+### Generic formats
+
+| Product | Best available | Paths |
+| --- | --- | --- |
+| Any tool's CSV or JSON export | Implemented and verified | Mapped CSV/JSON file: implemented and verified |
 
 ### Application and software security
 

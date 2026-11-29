@@ -2969,6 +2969,7 @@ export async function integConnectorAction(fd: FormData) {
         if (v) cfg[f.key] = v.slice(0, 500);
       }
       const name = s(fd, "name") || im.label;
+      if (op === "update") im.validate?.(cfg);
       assertMarking(s(fd, "marking"), "The connector");
       const vals = [s(fd, "product") || im.key, im.key, name, JSON.stringify(cfg), n(fd, "schedule_minutes") || null, n(fd, "system_id") || null, s(fd, "environment") || "default", s(fd, "marking")] as const;
       if (op === "create") {

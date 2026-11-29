@@ -574,7 +574,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 
 ## Security tool integrations
 
-**Integrations** in the sidebar brings findings from security tools into one view: ACAS / Nessus, Tenable.sc, STIG Viewer checklists, SCC and other XCCDF results, SARIF from AppSec tools, Nmap, Suricata, Defender for Endpoint, and analyst entries.
+**Integrations** in the sidebar brings findings from security tools into one view: ACAS / Nessus, Tenable.sc, STIG Viewer checklists, SCC and other XCCDF results, SARIF from AppSec tools, Nmap, Suricata, Defender for Endpoint, analyst entries, and any other tool's CSV or JSON export through column mappings set on the connector.
 - Each source report is kept as received and normalized into assets, vulnerabilities, configuration findings, alerts and incidents.
 - Reports are correlated across tools. Related ACAS sources count once.
 - Findings carry status, ownership, exceptions and a risk score with its reasons.

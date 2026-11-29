@@ -24,7 +24,8 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         <label className="small">Show <select name="status" defaultValue={only ?? ""}><option value="">All products</option>{(["verified", "awaiting", "file", "planned"] as const).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></label>
         <button className="sm">Show</button>
       </form>
-      <p className="small mut">Nothing here is shown as a live connection unless a configured connector has synced successfully; see the Overview for connector health. Sample data in the test suite is synthetic.</p>
+      <p className="small mut">Nothing here is shown as a live connection unless a configured connector has synced successfully; see the Overview for connector health. Sample data in the test suite is synthetic.
+        A product without a dedicated path can still come in through the mapped CSV/JSON connector if it can export its findings or alerts as CSV or JSON: the columns are mapped once on the connector.</p>
       {CATEGORIES.map((cat) => {
         const items = CATALOG.filter((p) => p.category === cat && (!only || bestStatus(p) === only));
         if (!items.length) return null;

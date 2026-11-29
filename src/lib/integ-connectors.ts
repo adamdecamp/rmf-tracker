@@ -10,6 +10,7 @@ import { fromNessus, fromChecklist, fromXccdf, fromSarif, fromNmap, fromSuricata
 import { emptyAsset, emptyObs, sevFromTenable, sevFromStig, stigBase, isoTime, normHost, type Batch, type Obs, type AssetObs } from "./integ-core";
 import { ingest, startRun, finishRun, alreadyImported, sha, configOf, type Connector } from "./integ";
 import { assertMarking, screenFiles, screenRecords } from "./handling";
+import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -19,6 +20,8 @@ export type Impl = {
   /** Settings the connector needs (non-secret values; secrets are environment variable names). */
   fields?: { key: string; label: string; help?: string; secret?: boolean; required?: boolean; options?: string[] }[];
   parse?: (files: { name: string; data: Buffer }[], c: Connector) => Parsed;
+  /** Checks the settings when they are saved. */
+  validate?: (cfg: Record<string, string>) => void;
 };
 
 const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
@@ -47,6 +50,30 @@ export const IMPLS: Impl[] = [
       if (!Array.isArray(v)) throw new Error(`${f.name}: expecting an API response with a "value" array.`);
       return { product: "defender_endpoint", batch: v[0]?.cveId !== undefined ? fromDefenderVulns(v, [], f.name, false) : fromDefenderAlerts(v, [], f.name) };
     }) },
+  { key: "mapped_file", label: "Any tool's CSV or JSON export (mapped columns)", kind: "file", accept: ".csv,.json,.jsonl,.ndjson,.txt", fields: [
+    { key: "type", label: "Record type", options: ["vulnerability", "configuration", "alert"], required: true },
+    { key: "title", label: "Title column", help: "Header of the column naming each finding or alert; for JSON, a dotted path such as rule.name", required: true },
+    { key: "severity", label: "Severity column" },
+    { key: "sevValues", label: "Severity values", help: "Only for values not recognized on their own (critical/high/medium/low/info, CAT I to III, CVSS decimals), e.g. 5=critical; 4=high; 3=medium" },
+    { key: "host", label: "Host name column", help: "A host name or an IP address" },
+    { key: "ip", label: "IP address column" },
+    { key: "fqdn", label: "FQDN column" },
+    { key: "cve", label: "CVE column", help: "Any text holding CVE IDs" },
+    { key: "port", label: "Port column" },
+    { key: "protocol", label: "Protocol column" },
+    { key: "id", label: "Record ID column", help: "Keeps repeated imports of the same record together; without it, title, host, port and CVEs are used" },
+    { key: "description", label: "Description column" },
+    { key: "remediation", label: "Remediation column" },
+    { key: "firstSeen", label: "First seen column" },
+    { key: "lastSeen", label: "Last seen column" },
+    { key: "status", label: "Status column" },
+    { key: "openValues", label: "Status values meaning open", help: "Comma-separated, e.g. Open, Active, Reopened" },
+    { key: "closedValues", label: "Status values meaning fixed or closed", help: "e.g. Fixed, Closed, Resolved" },
+    { key: "noStatus", label: "Records without a status column are", options: ["open", "unknown"], help: "Exports of current findings usually list only open ones; alerts are always unknown" },
+    { key: "stigRule", label: "STIG rule column (configuration)", help: "Values containing SV-numbers" },
+    { key: "cci", label: "CCI column (configuration)", help: "Values containing CCI-numbers; they map checks to controls" },
+  ], validate: (cfg) => validateMapping(cfg as MappedConfig),
+  parse: (files, c) => files.map((f) => ({ product: c.product || "mapped_file", batch: fromMapped(text(f), f.name, configOf(c) as MappedConfig, f.name) })) },
   { key: "tenable_sc_api", label: "Tenable Security Center REST API (read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Base URL", help: "https://acas.example.mil (the /rest path is added)", required: true },
     { key: "accessKeyEnv", label: "Access key: environment variable name", help: "RMF_INTEG_..., set on the server", secret: true, required: true },
