@@ -213,3 +213,7 @@ export function unloggedMaintenance<T extends Pick<MaintDraft, "performed_on" | 
   for (const r of items) { const k = key(r); if (seen.has(k)) { skipped++; continue; } seen.add(k); fresh.push(r); }
   return { fresh, skipped };
 }
+
+export const ROSTER_CSV_HEAD = ["Name", "Organization", "Access Held", "Without an Escort", "Authorized Until", "State", "Notes"];
+export const rosterCsvRow = (e: RosterEntry, today: string): string[] =>
+  [e.name, e.organization, e.access, e.unescorted ? "Yes" : "No, escort required", e.authorized_until ?? "", rosterState(e, today), e.notes];

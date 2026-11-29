@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, rosterMatch, rosterState, mayWorkAlone, maintFromRows, unloggedMaintenance, kindOf, modeOf, MAINT_CSV_HEAD, type MaintRecord, type RosterEntry } from "../src/lib/maint-core.ts";
+import { checkMaintenance, maintenanceSummary, maintenanceControlLine, maintenanceReminders, maintCsvRow, rosterMatch, rosterState, mayWorkAlone, maintFromRows, unloggedMaintenance, kindOf, modeOf, rosterCsvRow, ROSTER_CSV_HEAD, MAINT_CSV_HEAD, type MaintRecord, type RosterEntry } from "../src/lib/maint-core.ts";
 
 const r = (o: Partial<MaintRecord>): MaintRecord => ({
   id: 1, component_id: null, performed_on: "2026-11-02", kind: "Corrective", mode: "On site", description: "Replaced a failed power supply", performed_by: "Pat Lee",
@@ -139,4 +139,11 @@ test("authorized maintenance list entries ending within 30 days are reminded", (
   assert.deepEqual(one.map((x) => `${x.urgency} ${x.due} ${x.path} ${x.title}`), ["Due soon 2026-12-15 /systems/7/inventory/maintenance#personnel Pat Lee's maintenance authorization ends 2026-12-15 (MA-5)."]);
   const two = maintenanceReminders({ id: 7, name: "DMA" }, [], today, [e({ organization: "Example Storage Co.", authorized_until: "2026-12-20" }), e({ id: 2, name: "Kim", authorized_until: "2026-12-05" }), e({ id: 3, name: "Old", authorized_until: "2026-11-01" })]);
   assert.deepEqual(two.map((x) => x.title), ["2 maintenance authorizations end from 2026-12-05 (MA-5)."], "entries already ended are not reminded here");
+});
+
+test("the authorized personnel list exports with its state", () => {
+  const e: RosterEntry = { id: 1, name: "", organization: "Example Storage Co.", access: "Vendor account", unescorted: 0, authorized_until: "2026-10-01", notes: "" };
+  const row = rosterCsvRow(e, "2026-11-29");
+  assert.equal(row.length, ROSTER_CSV_HEAD.length);
+  assert.deepEqual(row, ["", "Example Storage Co.", "Vendor account", "No, escort required", "2026-10-01", "Expired", ""]);
 });

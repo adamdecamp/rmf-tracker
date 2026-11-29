@@ -141,7 +141,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
 
       <div className="card tight" id="personnel">
         <div style={{ padding: "14px 16px 0" }}>
-          <h2 style={{ margin: 0 }}>Authorized maintenance personnel (MA-5) <span className="small mut" style={{ fontWeight: 400 }}>{roster.length}</span></h2>
+          <div className="actions"><h2 style={{ margin: 0, flex: 1 }}>Authorized maintenance personnel (MA-5) <span className="small mut" style={{ fontWeight: 400 }}>{roster.length}</span></h2>{roster.length > 0 && <a className="btn sm" href={`/api/systems/${sys.id}/export/maintenance-personnel.csv`}>Export (CSV)</a>}</div>
           <p className="small mut" style={{ margin: "4px 0 0" }}>
             The organizations and people allowed to maintain this system (MA-5a), and whether each holds the access to work without an escort (MA-5b). A whole organization can be listed by leaving the name blank.
             Once the list has entries, each record above is checked against it by name, or by organization, for the date of the work.
