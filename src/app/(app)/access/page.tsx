@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
 import { robStatus, myRequests, requestableSystems, isPending, approverRoles, ROLES } from "@/lib/access";
-import { accessAction } from "@/app/actions";
+import { accessAction, acknowledgeRobAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
 export const metadata = { title: "Request access" };
@@ -43,8 +43,8 @@ export default async function Access({ searchParams }: { searchParams: Promise<R
           <div className="card">
             <h2>Rules of behavior</h2>
             {rb.current ? <p className="small"><Chip v="Acknowledged" tone="ok" /> Version {rb.version}, on {rb.ackAt?.slice(0, 10)}.</p> : (
-              <form action={accessAction}>
-                <Back to="/access" /><Hidden name="op" value="acknowledge" /><Hidden name="rob_version" value={rb.version} />
+              <form action={acknowledgeRobAction}>
+                <Back to="/access" /><Hidden name="rob_version" value={rb.version} />
                 <p className="small">{rb.ackVersion ? "The rules changed since you last acknowledged them." : "You haven't acknowledged the rules of behavior yet."} Read them in the request form, then:</p>
                 <button className="sm">Acknowledge version {rb.version}</button>
               </form>

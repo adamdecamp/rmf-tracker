@@ -2,7 +2,8 @@ import "server-only";
 import crypto from "node:crypto";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, systemRoles, type User } from "./auth";
-import { createProblem, supervisorProblem, approverProblem, approverRoles, robCurrent, isPending, DEFAULT_ROB } from "./access-core";
+import { createProblem, supervisorProblem, approverProblem, approverRoles, robCurrent, isPending, accessNotice, DEFAULT_ROB } from "./access-core";
+import { notifyUsers } from "./notify";
 export * from "./access-core";
 
 /** The rules of behavior in force and their version (a short hash of the text, so any edit makes a new version). */
@@ -11,15 +12,17 @@ export function rob() {
   return { text, version: crypto.createHash("sha256").update(text).digest("hex").slice(0, 12), changed: getSetting("rob_changed_at") || null, custom: !!getSetting("rob_text") };
 }
 
-export function saveRob(u: User, text: string) {
+export function saveRob(u: User, text: string, gate: boolean) {
   if (!u.is_admin) throw new Error("Only an administrator can change the rules of behavior.");
+  const gateChanged = robGateOn() !== gate;
+  if (gateChanged) { setSetting("rob_gate", gate ? "1" : "0"); audit(u, gate ? "Required rules of behavior at sign-in" : "Stopped requiring rules of behavior at sign-in"); }
   const t = text.trim();
   if (t.length < 50) throw new Error("The rules of behavior need at least 50 characters.");
   if (t.length > 20000) throw new Error("The rules of behavior are limited to 20,000 characters.");
   const before = rob().version;
   setSetting("rob_text", t === DEFAULT_ROB ? "" : t);
   const after = rob().version;
-  if (after === before) return false;
+  if (after === before) return gateChanged;
   setSetting("rob_changed_at", new Date().toISOString().slice(0, 19).replace("T", " "));
   audit(u, "Changed rules of behavior", { details: { version: after, previous: before } });
   return true;
@@ -71,6 +74,9 @@ export function createAccessRequest(u: User, x: { system_id: number; role: strin
     return Number(run("INSERT INTO access_requests(user_id, system_id, role, justification, supervisor_id, rob_version) VALUES (?,?,?,?,?,?)", u.id, x.system_id, x.role, x.justification.trim().slice(0, 4000), x.supervisor_id, r.version).lastInsertRowid);
   });
   audit(u, "Requested system access", { system: x.system_id, entity: "access_request", id, details: { role: x.role, supervisor: x.supervisor_id, rules_of_behavior: r.version } });
+  const a = accessRequest(id)!;
+  const m = accessNotice("to-supervisor", a);
+  notifyUsers([x.supervisor_id!], m.subject, m.body, "/approvals");
   return id;
 }
 
@@ -82,6 +88,9 @@ export function decideAccessRequest(u: User, id: number, approve: boolean, note:
     if (p) throw new Error(p);
     run("UPDATE access_requests SET status = ?, supervisor_decided_by = ?, supervisor_decided_at = datetime('now'), supervisor_note = ? WHERE id = ?", approve ? "Pending approval" : "Denied", u.id, note.trim().slice(0, 2000), id);
     audit(u, approve ? "Supervisor approved access request" : "Supervisor denied access request", { system: a.system_id, entity: "access_request", id, details: { requester: a.requester_username, role: a.role, note: note.trim() || undefined, as_admin: u.id !== a.supervisor_id || undefined } });
+    const after = accessRequest(id)!;
+    if (approve) { const m = accessNotice("to-approver", { ...after, approverRoles: approverRoles(a.role) }); notifyUsers(approversFor(after), m.subject, m.body, "/approvals"); }
+    else { const m = accessNotice("decided", { ...after, note }); notifyUsers([a.user_id], m.subject, m.body, "/access"); }
     return approve ? "Approved; it now goes to the system's approver." : "Request denied.";
   }
   const p = approverProblem(asReq(a), u.id, systemRoles(u.id, a.system_id), !!u.is_admin, approve, note);
@@ -91,6 +100,8 @@ export function decideAccessRequest(u: User, id: number, approve: boolean, note:
     if (approve) run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'request')", a.system_id, a.user_id, a.role);
   });
   audit(u, approve ? "Approved access request; role granted" : "Denied access request", { system: a.system_id, entity: "access_request", id, details: { requester: a.requester_username, role: a.role, note: note.trim() || undefined } });
+  const m = accessNotice("decided", { ...a, status: approve ? "Approved" : "Denied", note });
+  notifyUsers([a.user_id], m.subject, m.body, "/access");
   return approve ? `${a.requester} now holds ${a.role} on ${a.system_name}.` : "Request denied.";
 }
 
@@ -101,6 +112,17 @@ export function withdrawAccessRequest(u: User, id: number) {
   run("UPDATE access_requests SET status = 'Withdrawn' WHERE id = ?", id);
   audit(u, "Withdrew access request", { system: a.system_id, entity: "access_request", id, details: { role: a.role } });
 }
+
+/** Who gives the second approval: holders of the needed role on the system, or administrators when there are none. */
+function approversFor(a: AccessRequest) {
+  const need = approverRoles(a.role);
+  const holders = all<{ user_id: number }>(`SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
+    .map((h) => h.user_id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
+  return holders.length ? holders : all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
+}
+
+/** When on, everyone must acknowledge the current rules of behavior before using the app. */
+export const robGateOn = () => getSetting("rob_gate") === "1";
 
 /**
  * Requests waiting on this user. Supervisors see requests naming them. Approvers see requests needing a role they hold;

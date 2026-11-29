@@ -69,3 +69,13 @@ export function roleConflicts(role: string, held: string[]) {
   const why = role === "SCA" || bad.includes("SCA") ? "assessor independence, CA-2(1)" : "separation of duties, AC-5";
   return `Also holds ${bad.join(", ")} on this system; ${role} with ${bad.join(" or ")} weakens ${why}.`;
 }
+
+export type NoticeKind = "to-supervisor" | "to-approver" | "decided";
+/** Subject and body of the e-mail notice for each step of a request. */
+export function accessNotice(kind: NoticeKind, a: { requester: string; role: string; system_name: string; justification: string; status?: string; note?: string; approverRoles?: string[] }) {
+  const what = `${a.role} on ${a.system_name}`;
+  if (kind === "to-supervisor") return { subject: `Access request from ${a.requester} needs your approval`, body: `${a.requester} named you as their supervisor on a request for ${what}.\n\nJustification: ${a.justification}\n\nApprove or deny it under Approvals.` };
+  if (kind === "to-approver") return { subject: `Access request for ${what} needs your approval`, body: `${a.requester}'s supervisor approved a request for ${what}. It needs the system's ${(a.approverRoles ?? []).join(" or ")}.\n\nJustification: ${a.justification}\n\nApprove or deny it under Approvals.` };
+  const ok = a.status === "Approved";
+  return { subject: `Your access request for ${what} was ${ok ? "approved" : "denied"}`, body: ok ? `Your request for ${what} was approved, and the role is now active.` : `Your request for ${what} was denied.${a.note ? `\n\nReason: ${a.note}` : ""}` };
+}

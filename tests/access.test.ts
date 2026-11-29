@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createProblem, supervisorProblem, approverProblem, approverRoles, robCurrent, roleConflicts, type Req } from "../src/lib/access-core.ts";
+import { createProblem, supervisorProblem, approverProblem, approverRoles, robCurrent, roleConflicts, accessNotice, type Req } from "../src/lib/access-core.ts";
 
 const ok = { requesterId: 1, supervisorId: 2, supervisorActive: true, role: "ISSO", justification: "Assigned as ISSO for the DMA program office.", alreadyHasRole: false, duplicatePending: false, robAcknowledged: true, systemOpen: true };
 const r = (o: Partial<Req> = {}): Req => ({ requester_id: 1, supervisor_id: 2, supervisor_decided_by: null, role: "ISSO", status: "Pending supervisor", ...o });
@@ -51,4 +51,12 @@ test("role conflicts", () => {
   assert.match(roleConflicts("AO", ["SO", "VIEW"])!, /Also holds SO.*separation of duties/);
   assert.equal(roleConflicts("ISSO", ["ISSM", "VIEW"]), null);
   assert.equal(roleConflicts("VIEW", ["SCA"]), null);
+});
+
+test("e-mail notices", () => {
+  const a = { requester: "Test ISSO", role: "SCA", system_name: "DMA", justification: "Cover assessments." };
+  assert.match(accessNotice("to-supervisor", a).subject, /from Test ISSO needs your approval/);
+  assert.match(accessNotice("to-approver", { ...a, approverRoles: ["AO"] }).body, /needs the system's AO/);
+  assert.match(accessNotice("decided", { ...a, status: "Approved" }).subject, /was approved/);
+  assert.match(accessNotice("decided", { ...a, status: "Denied", note: "Independence" }).body, /Reason: Independence/);
 });

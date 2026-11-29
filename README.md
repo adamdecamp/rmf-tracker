@@ -150,7 +150,16 @@ Any signed-in user can ask for a role on a system from **Request access**. It's 
 - Pending requests show on the system's Prepare page and in the sidebar count.
 - Every step is audited.
 
+**E-mail notices:** when SMTP is set up, each step e-mails the next person, framed by the classification banner:
+- the supervisor when a request arrives;
+- the system's approvers once the supervisor approves (administrators if the system has none);
+- the requester when the request is approved or denied, with the reason.
+
+People who cleared "Email me reminders" on their account get no notices. Sending failures are audited.
+
 **Rules of behavior:** administrators edit them under **Settings & data**; the app ships with a short default. Every edit makes a new version, and the settings card shows how many active users have acknowledged the current one. Users acknowledge with each request or from the Request access page. The account page shows whether their acknowledgement is current.
+
+The administrator can also **require acknowledgement before use**. Each page is then replaced with the rules until the user acknowledges the version in force, at sign-in and again after every change. Every action except the acknowledgement itself is refused until then; signing out still works.
 
 ## RMF schedule (ATO timeline)
 

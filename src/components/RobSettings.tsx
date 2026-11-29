@@ -1,4 +1,4 @@
-import { rob } from "@/lib/access";
+import { rob, robGateOn } from "@/lib/access";
 import { all } from "@/lib/db";
 import { accessAction } from "@/app/actions";
 import { Back, Hidden } from "@/components/ui";
@@ -17,6 +17,7 @@ export function RobSettings({ back }: { back: string }) {
         {" "}{acked} of {users.length} active users have acknowledged this version.
       </p>
       <label className="f"><span className="sr-only">Rules of behavior text</span><textarea name="rob_text" defaultValue={r.text} style={{ minHeight: 200 }} /></label>
+      <label className="chk"><input type="checkbox" name="rob_gate" defaultChecked={robGateOn()} /> Require everyone to acknowledge the current version before using the app (at sign-in, and again after each change)</label>
       <button className="pri sm">Save rules of behavior</button>
     </form>
   );

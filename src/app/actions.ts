@@ -35,7 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob } from "@/lib/access";
+import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration } from "@/lib/registration";
@@ -74,11 +74,13 @@ function withParam(url: string, k: string, v: string) {
 }
 
 /** Run a mutation and send the user back with a flash message. */
-async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void) {
+async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
   const back = s(fd, "_back") || "/";
   let dest: string;
   try {
     const u = await requireUser();
+    // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
+    if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
     const r = await fn(u);
     dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
@@ -2807,6 +2809,11 @@ export async function scheduleAction(fd: FormData) {
 
 /* ---------- Access requests and rules of behavior ---------- */
 
+/** The one action the rules-of-behavior gate lets through. */
+export async function acknowledgeRobAction(fd: FormData) {
+  await handle(fd, (u) => { acknowledgeRob(u, s(fd, "rob_version")); return "Rules of behavior acknowledged."; }, { ungated: true });
+}
+
 export async function accessAction(fd: FormData) {
   await handle(fd, (u) => {
     const op = s(fd, "op");
@@ -2816,8 +2823,7 @@ export async function accessAction(fd: FormData) {
     }
     if (op === "approve" || op === "deny") return decideAccessRequest(u, n(fd, "request_id"), op === "approve", s(fd, "note"));
     if (op === "withdraw") { withdrawAccessRequest(u, n(fd, "request_id")); return "Request withdrawn."; }
-    if (op === "acknowledge") { acknowledgeRob(u, s(fd, "rob_version")); return "Rules of behavior acknowledged."; }
-    if (op === "save-rob") { return saveRob(u, String(fd.get("rob_text") ?? "")) ? "Rules of behavior updated; everyone acknowledges the new version on their next request." : "No changes."; }
+    if (op === "save-rob") { return saveRob(u, String(fd.get("rob_text") ?? ""), !!fd.get("rob_gate")) ? "Rules of behavior settings saved." : "No changes."; }
     throw new Error("Unknown action.");
   });
 }

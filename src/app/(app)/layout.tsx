@@ -9,7 +9,8 @@ import { NavLink } from "@/components/NavLink";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
-import { accessWaitingOn } from "@/lib/access";
+import { accessWaitingOn, robGateOn, robStatus } from "@/lib/access";
+import { RobGate } from "@/components/RobGate";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
+  const rb = robGateOn() ? robStatus(u.id) : null;
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
@@ -65,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <form action={dismissLoginNotice}><button className="sm">Dismiss</button></form>
             </div>
           )}
-          {children}
+          {rb && !rb.current ? <RobGate text={rb.text} version={rb.version} changed={!!rb.ackVersion} /> : children}
         </main>
       </div>
       <IdleWatcher />
