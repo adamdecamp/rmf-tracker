@@ -9,6 +9,7 @@ import { Back, Flash } from "@/components/ui";
 import { robStatus } from "@/lib/access";
 import { ApiTokens } from "@/components/ApiTokens";
 
+import { requiredAppointmentRoles } from "@/lib/appointments";
 export const metadata = { title: "Account" };
 
 export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -24,13 +25,15 @@ export default async function Account({ searchParams }: { searchParams: Promise<
      ORDER BY id DESC LIMIT 15`, u.id, u.username);
   const last = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
   const rb = robStatus(u.id);
-  const roles = all<{ system_id: number; name: string; role: string }>("SELECT r.system_id, s.name, r.role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? ORDER BY s.name", u.id);
+  const roles = all<{ system_id: number; name: string; role: string; signed_on: string | null; expires_on: string | null }>("SELECT r.system_id, s.name, r.role, a.signed_on, a.expires_on FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id LEFT JOIN role_appointments a ON a.system_id = r.system_id AND a.user_id = r.user_id AND a.role = r.role WHERE r.user_id = ? ORDER BY s.name", u.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const appointRoles = requiredAppointmentRoles();
   return (
     <>
       <div className="head"><div><h1>Account</h1><div className="sub">{u.display_name} ({u.username})</div></div></div>
       <Flash sp={sp} />
       <div className="grid g2">
-        <div className="card"><h2>Your system roles</h2>{roles.map((r, i) => <div key={i}><Link href={`/systems/${r.system_id}`}>{r.name}</Link> — {roleName(r.role)}</div>)}{!roles.length && <p className="mut">None assigned.</p>}<p className="small" style={{ marginTop: 8 }}><Link href="/access">Request access to a system</Link>{rb.current ? <span className="mut"> · Rules of behavior acknowledged {rb.ackAt?.slice(0, 10)}</span> : <span style={{ color: "var(--warn)" }}> · Rules of behavior not acknowledged for the current version</span>}</p></div>
+        <div className="card"><h2>Your system roles</h2>{roles.map((r, i) => <div key={i}><Link href={`/systems/${r.system_id}`}>{r.name}</Link> — {roleName(r.role)}{r.signed_on ? <span className="small mut"> · appointed in writing {r.signed_on}{r.expires_on ? `, ${r.expires_on < today ? "ended" : "ends"} ${r.expires_on}` : ""}</span> : appointRoles.includes(r.role) ? <span className="small mut"> · <Link href={`/systems/${r.system_id}/prepare#roles`}>no written appointment recorded</Link></span> : null}</div>)}{!roles.length && <p className="mut">None assigned.</p>}<p className="small" style={{ marginTop: 8 }}><Link href="/access">Request access to a system</Link>{rb.current ? <span className="mut"> · Rules of behavior acknowledged {rb.ackAt?.slice(0, 10)}</span> : <span style={{ color: "var(--warn)" }}> · Rules of behavior not acknowledged for the current version</span>}</p></div>
         {certOn && (
           <form action={bindMyCert} className="card">
             <Back to="/account" />

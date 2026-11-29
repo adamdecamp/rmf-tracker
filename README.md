@@ -245,6 +245,7 @@ Many DoD Components require some roles to be appointed in writing, for example t
   - Removing a role ends its appointment, unless the person still holds the role through an organization unit.
   - The digests warn the ISSM and system owner 60 days before a fixed-term appointment ends, and again once it has ended.
 - **SSP:** the system security plan's roles table shows each appointment.
+- **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 
 ## Registration profile (P-18)
 
