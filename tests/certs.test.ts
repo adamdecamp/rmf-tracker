@@ -122,3 +122,12 @@ test("a commercial TLS certificate valid for more than 398 days is flagged", () 
   assert.ok(!checkCert(c({ issuer_type: "Commercial", not_before: "2026-06-01", not_after: "2027-06-01" }), today, false).warnings.length);
   assert.ok(!checkCert(c({ not_before: "2026-01-01", not_after: "2027-06-01" }), today, true).warnings.length, "DoD PKI: not a public CA");
 });
+
+test("the No owner filter lists certificates in use with no owner or a disabled one", () => {
+  const k = checkCert(c(), today, true);
+  assert.equal(certMatches(k, "unowned", c()), true);
+  assert.equal(certMatches(k, "unowned", c({ owner_id: 4, owner_active: 1 })), false);
+  assert.equal(certMatches(k, "unowned", c({ owner_id: 4, owner_active: 0 })), true, "owner's account disabled");
+  assert.equal(certMatches(checkCert(c({ status: "Retired" }), today, true), "unowned", c()), false);
+  assert.equal(certFilterOf("unowned"), "unowned");
+});

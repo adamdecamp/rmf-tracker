@@ -156,3 +156,12 @@ test("a cloud provider is pointed at the Cloud Computing SRG", () => {
   assert.ok(checkFacility(f({ kind: "Cloud provider", approved_level: "Top Secret" }), "Top Secret", today).warnings.some((x) => x.includes("no DoD Cloud Computing SRG impact level")));
   assert.ok(checkFacility(f({ kind: "Data center" }), "Secret", today).warnings.some((x) => x.includes("check the kind")));
 });
+
+test("the No owner filter lists facilities in use with no owner or a disabled one", () => {
+  const m = (o: Partial<Facility>) => { const x = f(o); return facilityMatches(x, checkFacility(x, "Secret", today), "unowned", today); };
+  assert.equal(m({}), true);
+  assert.equal(m({ owner_id: 2, owner_active: 1 }), false);
+  assert.equal(m({ owner_id: 2, owner_active: 0 }), true);
+  assert.equal(m({ status: "Planned" }), false);
+  assert.equal(facilityFilterOf("unowned"), "unowned");
+});

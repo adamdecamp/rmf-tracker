@@ -103,12 +103,13 @@ export function certControlLine(s: { inUse: number; expired: number; expiring: n
   return `${s.inUse} certificate${s.inUse === 1 ? "" : "s"} in use; ${s.expired} expired, ${s.expiring} expiring within 60 days, ${s.attention} needing attention.`;
 }
 
-export const CERT_FILTERS = [["attention", "Needs attention"], ["expired", "Expired"], ["expiring", "Expiring within 60 days"], ["all", "All in use"]] as const;
+export const CERT_FILTERS = [["attention", "Needs attention"], ["expired", "Expired"], ["expiring", "Expiring within 60 days"], ["unowned", "No owner"], ["all", "All in use"]] as const;
 export type CertFilter = (typeof CERT_FILTERS)[number][0];
 export const certFilterOf = (v: string | null | undefined): CertFilter => (CERT_FILTERS.some(([k]) => k === v) ? (v as CertFilter) : "attention");
-/** Whether a certificate in use belongs under the filter. Retired certificates are never listed. */
-export function certMatches(k: CertCheck, f: CertFilter): boolean {
+/** Whether a certificate in use belongs under the filter. Retired certificates are never listed. "unowned" needs the certificate's owner fields. */
+export function certMatches(k: CertCheck, f: CertFilter, c?: Pick<Cert, "owner_id" | "owner_active">): boolean {
   if (k.state === "Retired") return false;
+  if (f === "unowned") return !c?.owner_id || c.owner_active === 0;
   return f === "all" ? true : f === "expired" ? k.state === "Expired" : f === "expiring" ? k.state === "Expiring" : k.tone !== "ok";
 }
 

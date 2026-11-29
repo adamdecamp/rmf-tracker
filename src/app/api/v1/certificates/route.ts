@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (c instanceof Response) return c;
   const q = new URL(req.url).searchParams;
   const show = certFilterOf(q.get("show")), unit = Number(q.get("unit")) || null, under = unit ? systemIdsUnder(unit) : null;
-  const rows = certsAcross(c.user).filter((x) => (!under || under.has(x.s.id)) && certMatches(x.k, show));
+  const rows = certsAcross(c.user).filter((x) => (!under || under.has(x.s.id)) && certMatches(x.k, show, x.c));
   audit(c.user, "API: read certificates across systems", { details: { via: c.via, show, unit, rows: rows.length } });
   return json({
     show, unit,

@@ -120,7 +120,7 @@ export function facilityLocation(f: Facility & { id: number }, uuid: string) {
   };
 }
 
-export const FACILITY_FILTERS = [["attention", "Needs attention"], ["review", "Review due within 90 days"], ["all", "All in use"]] as const;
+export const FACILITY_FILTERS = [["attention", "Needs attention"], ["review", "Review due within 90 days"], ["unowned", "No owner"], ["all", "All in use"]] as const;
 export type FacilityFilter = (typeof FACILITY_FILTERS)[number][0];
 export const facilityFilterOf = (v: string | null | undefined): FacilityFilter => (FACILITY_FILTERS.some(([k]) => k === v) ? (v as FacilityFilter) : "attention");
 /** Whether a facility in use belongs under the filter. Planned and retired facilities are not listed. */
@@ -128,6 +128,7 @@ export function facilityMatches(f: Facility, k: FacilityCheck, filter: FacilityF
   if (f.status !== "In use") return false;
   if (filter === "all") return true;
   if (filter === "attention") return k.tone !== "ok";
+  if (filter === "unowned") return !f.owner_id || f.owner_active === 0;
   return !!f.review_due && (RANK[f.approved_level] ?? 0) > 0 && days(today, f.review_due) <= FACILITY_REVIEW_LEAD_DAYS;
 }
 
