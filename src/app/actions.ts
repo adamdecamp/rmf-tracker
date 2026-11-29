@@ -37,6 +37,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { assertCanImport as integAssertCanImport, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
+import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
@@ -3056,6 +3057,35 @@ export async function integPoamAction(fd: FormData) {
       return `${r.done.length} POA&M item(s) marked Completed${r.requested.length ? `; ${r.requested.length} sent to the ISSM or SCA for closure validation` : ""}${r.decide.length ? `; ${r.decide.length} need a decision because the finding is not verified closed: ${r.decide.slice(0, 5).join(", ")}` : ""}.`;
     }
     throw new Error("Unknown action.");
+  });
+}
+
+/** Record configuration checks from every connected tool, rolled up to controls, as a continuous monitoring assessment. */
+export async function integControlsAssessment(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record tool results as an assessment");
+    const rev = revFor(id);
+    const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
+    const r = integControlResults(id);
+    const rows = r.rows.map((x) => ({ ...x, cid: withRev(rev, x.control) })).filter((x) => x.result && selected.has(x.cid));
+    if (!rows.length) throw new Error("No selected control has reviewed configuration checks from the connected tools yet (controls with only Not Reviewed checks are skipped).");
+    const aid = tx(() => {
+      const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
+        id, `Security tool configuration review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        `${r.checks} current configuration check(s) from connected security tools (SCAP/XCCDF results and STIG checklists); ${r.noCci + r.otherRev} could not be mapped to this system's controls.`,
+        "Automated roll-up of configuration check results to SP 800-53 controls through the DISA CCI list. A control is Other Than Satisfied when any mapped check is open; checks a source no longer reports are left out.",
+        JSON.stringify(rows.map((x) => x.cid))).lastInsertRowid);
+      for (const x of rows) {
+        const ots = x.result === "Other Than Satisfied";
+        const lines = x.open.slice(0, 25).map((o) => `${o.rule ?? ""} ${o.title} (${o.asset ?? "no asset"}; integration finding #${o.id})`.trim());
+        run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
+          a, x.cid, "", x.result!, "Test", `Security tool checks (${x.sources.join(", ")}): ${x.total} mapped, ${x.open.length} open, ${x.pass} passed, ${x.na} not applicable, ${x.notReviewed} not reviewed.`,
+          ots ? `${x.open.length} open check(s):\n${lines.join("\n")}${x.open.length > 25 ? `\n…and ${x.open.length - 25} more` : ""}` : "", ots ? integRollupSeverity(x) : null, u.id);
+      }
+      return a;
+    });
+    audit(u, "Recorded security tool results as assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("Tool results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const TABS: [string, string][] = [["", "Overview"], ["/findings", "Findings"], ["/assets", "Assets"], ["/evidence", "Analyst entries and evidence"], ["/catalog", "Catalog and status"]];
+const TABS: [string, string][] = [["", "Overview"], ["/findings", "Findings"], ["/assets", "Assets"], ["/evidence", "Analyst entries and evidence"], ["/controls", "Controls"], ["/catalog", "Catalog and status"]];
 
 /** Section tabs for the integration layer. */
 export function IntegNav({ on, sub }: { on: string; sub?: string }) {

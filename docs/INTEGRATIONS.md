@@ -53,6 +53,7 @@ Each finding states how it was grouped. If a source later changes a record so it
 - Closed - verified
 - Exception (with an expiry date in the future)
 - False positive
+- Not a finding: a configuration check that every source reports as passed or not applicable, and none has ever reported failing. It isn't active, can't be raised to the POA&M, and needs no verification. If a later result fails it, it opens. Once it has been open, a later pass moves it to Fixed - pending verification as usual.
 
 A full scan that re-checks an asset and no longer reports a finding marks that observation "not detected", and the finding moves to "Fixed - pending verification". It is never closed automatically: a person verifies the fix with a note. A source that stops reporting, or a failed connection, changes nothing. A re-detection reopens a closed finding. Exceptions and false positives hold until they expire or are reopened.
 
@@ -199,6 +200,17 @@ Not built. The official Splunk REST documentation could not be read from this en
 - a sanitized sample export of notable events.
 
 Until then, Splunk findings can come in as analyst entries.
+
+## Controls from configuration checks
+
+The **Controls** tab rolls configuration checks from every connected tool up to SP 800-53 controls, for one system at a time. These are SCAP/XCCDF results (such as SCC) and STIG checklists, whether uploaded, synced or pushed over the API. The roll-up goes through each check's CCIs and the DISA CCI list, in the system's own revision, using the same rule as the STIGs tab:
+- a control is **Other Than Satisfied** when any mapped check is open. An exception doesn't make a check pass;
+- it is **Satisfied** when every mapped check passed or is not applicable, and **Not Applicable** when all are not applicable;
+- a check not yet reviewed leaves the control without a result;
+- checks a source no longer reports are left out;
+- checks without CCIs, or whose CCIs map only to the other revision, are counted rather than guessed.
+
+An SCA or ISSM can record the roll-up as an In Progress continuous monitoring assessment of the selected controls. Each result lists the open checks with their rule, asset and finding number. The STIGs tab keeps its own roll-up of the checklists imported there.
 
 ## Incidents from alerts
 

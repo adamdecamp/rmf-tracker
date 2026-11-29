@@ -162,7 +162,7 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
 
 /** Recompute a finding from its observations: severity, CVEs, KEV, status, due date and risk (with reasons). */
 export function recompute(fid: number) {
-  const f = get<{ id: number; type: RecordType; status: FindingStatus; asset_id: number | null; system_id: number | null; due_date: string | null; exception_until: string | null; first_seen: string }>("SELECT * FROM integ_findings WHERE id = ?", fid);
+  const f = get<{ id: number; type: RecordType; status: FindingStatus; asset_id: number | null; system_id: number | null; due_date: string | null; exception_until: string | null; first_seen: string; ever_open: number }>("SELECT * FROM integ_findings WHERE id = ?", fid);
   if (!f) return;
   const obs = all<{ severity: Severity | null; cves: string; cwes: string; exploit: number | null; state: string; first_seen: string | null; last_seen: string | null; observed_at: string | null; title: string; review: number; stig_rule: string | null }>("SELECT * FROM integ_obs WHERE finding_id = ?", fid);
   const sev = maxSeverity(obs.map((o) => o.severity));
@@ -173,7 +173,10 @@ export function recompute(fid: number) {
   const exploit = obs.some((o) => o.exploit === 1) ? true : obs.every((o) => o.exploit === 0) && obs.length ? false : null;
   const today = new Date().toISOString().slice(0, 10);
   const exceptionActive = !!f.exception_until && f.exception_until >= today;
-  const status = nextStatus(f.status, obs.map((o) => o.state as never), exceptionActive);
+  // A configuration check that has only ever passed (or been not applicable) is not a finding, not something fixed.
+  const everOpen = !!f.ever_open || obs.some((o) => o.state === "open");
+  if (everOpen && !f.ever_open) run("UPDATE integ_findings SET ever_open = 1 WHERE id = ?", fid);
+  const status = nextStatus(f.status, obs.map((o) => o.state as never), exceptionActive, f.type === "configuration" && !everOpen);
   let due = f.due_date;
   if (!due && (f.type === "vulnerability" || f.type === "configuration") && sev) {
     const window = new Date(Date.parse(f.first_seen.replace(" ", "T") + (f.first_seen.includes("Z") ? "" : "Z")) + DUE_DAYS[sev] * 86400000).toISOString().slice(0, 10);
@@ -266,6 +269,7 @@ export function decide(u: User, id: number, op: string, x: { note: string; until
   if (!f) throw new Error("Finding not found.");
   mayEdit(u, f.system_id);
   const open = get<{ n: number }>("SELECT COUNT(*) AS n FROM integ_obs WHERE finding_id = ? AND state = 'open'", id)!.n;
+  if (f.status === "Not a finding" && op !== "assign") throw new Error("Every source reports this check as passed or not applicable, so there is nothing to verify, except or reopen.");
   if (op === "verify") {
     if (open) throw new Error(`${open} source observation(s) still report this as present; it can't be verified closed yet.`);
     if (!x.note.trim()) throw new Error("Say how the fix was verified (rescan, manual check, evidence).");

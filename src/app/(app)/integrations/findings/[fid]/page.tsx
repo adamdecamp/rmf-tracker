@@ -35,7 +35,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
       <div className="grid g-21">
         <div>
           <div className="card">
-            <h2>{f.title} <Chip v={f.status} tone={f.status === "Open" ? "warn" : f.status === "Closed - verified" ? "ok" : "info"} /></h2>
+            <h2>{f.title} <Chip v={f.status} tone={f.status === "Open" ? "warn" : f.status === "Closed - verified" || f.status === "Not a finding" ? "ok" : "info"} /></h2>
             <table className="small"><tbody>
               <tr><th style={{ width: 190 }}>Type</th><td>{f.type} <span className="mut">(vulnerabilities, configuration failures, alerts and incidents are kept separate)</span></td></tr>
               <tr><th>Asset</th><td>{f.asset_id ? <Link href={`/integrations/assets/${f.asset_id}`}>{f.asset}</Link> : "—"} · {f.system ? <Link href={`/systems/${f.system_id}`}>{f.system}</Link> : "No system"}</td></tr>
@@ -111,6 +111,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
               <button className="sm">Save owner and due date</button>
             </F>
             <hr />
+            {f.status === "Not a finding" ? <p className="small mut">Every source reports this check as passed or not applicable, and none has reported it failing. If a later result fails it, it opens.</p> : <>
             {(f.status === "Fixed - pending verification" || (f.status === "Open" && !openObs)) && (
               <F op="verify"><label className="f">Verified how<input name="note" required placeholder="e.g. rescan on 2026-12-01 shows the patch" /></label><button className="pri sm">Verify and close</button></F>
             )}
@@ -120,6 +121,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
             )}
             {f.status !== "False positive" && f.status !== "Closed - verified" && <F op="false-positive"><label className="f">Why it is a false positive<input name="note" /></label><button className="sm">Mark false positive</button></F>}
             {f.status !== "Open" && <F op="reopen"><label className="f">Reason to reopen<input name="note" /></label><button className="sm">Reopen</button></F>}
+            </>}
           </div>
         </div>
       </div>

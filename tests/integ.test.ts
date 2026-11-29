@@ -172,3 +172,12 @@ test("merging assets re-keys observations and findings so the next report does n
   }
   assert.equal(rekeyAsset("vuln|5|CVE-1", 4, 3, "finding"), "vuln|5|CVE-1", "keys for other assets are left alone");
 });
+
+test("a configuration check that never failed is not a finding; once it fails, a later pass needs verification", () => {
+  assert.equal(nextStatus("Open", ["resolved at source", "resolved at source"], false, true), "Not a finding");
+  assert.equal(nextStatus("Not a finding", ["open"], false, true), "Open", "a failing result opens it");
+  assert.equal(nextStatus("Open", ["resolved at source"], false, false), "Fixed - pending verification", "after it has been open, a pass waits for verification");
+  assert.equal(nextStatus("Open", ["resolved at source", "unknown"], false, true), "Open", "a check not yet reviewed is not cleared");
+  assert.equal(nextStatus("Open", ["not detected"], false, true), "Fixed - pending verification", "no longer reported is not the same as passed");
+  assert.equal(nextStatus("False positive", ["resolved at source"], false, true), "False positive");
+});

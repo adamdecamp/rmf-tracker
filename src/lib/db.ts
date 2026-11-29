@@ -1099,6 +1099,15 @@ function migrate(db: DatabaseSync) {
   // v46: security tool alerts linked to incident records
   add("integ_findings", { incident_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("46", 46);
+  // v47: passing configuration checks are "Not a finding". Existing findings count as having been open, except
+  // configuration findings whose every observation the source reports as passed or not applicable; those still awaiting
+  // verification become "Not a finding" (ones a person already closed are left as they are).
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('integ_findings') WHERE name = 'ever_open'").get()) {
+    db.exec("ALTER TABLE integ_findings ADD COLUMN ever_open INTEGER NOT NULL DEFAULT 0");
+    db.exec(`UPDATE integ_findings SET ever_open = 1 WHERE NOT (type = 'configuration' AND NOT EXISTS (SELECT 1 FROM integ_obs o WHERE o.finding_id = integ_findings.id AND o.state <> 'resolved at source'))`);
+    db.exec("UPDATE integ_findings SET status = 'Not a finding' WHERE ever_open = 0 AND status = 'Fixed - pending verification'");
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("47", 47);
 }
 
 export function db(): DatabaseSync {

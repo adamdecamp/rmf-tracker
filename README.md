@@ -575,6 +575,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 - Reports are correlated across tools. Related ACAS sources count once.
 - Findings carry status, ownership, exceptions and a risk score with its reasons.
 - Absent findings wait for a person to verify them; nothing closes on its own.
+- Configuration checks from every tool roll up to controls through their CCIs, and can be recorded as a continuous monitoring assessment.
 
 API connectors are read-only, run only in connected mode against allow-listed hosts, and take secrets from `RMF_INTEG_*` environment variables. Setup, supported formats, vendor caveats and the per-product status matrix are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 

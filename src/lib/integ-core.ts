@@ -200,7 +200,7 @@ export function riskScore(x: { severity: Severity | null; kev: boolean; exploit:
 
 /* ---------- status lifecycle ---------- */
 
-export const FINDING_STATUSES = ["Open", "Fixed - pending verification", "Closed - verified", "Exception", "False positive"] as const;
+export const FINDING_STATUSES = ["Open", "Fixed - pending verification", "Closed - verified", "Exception", "False positive", "Not a finding"] as const;
 export type FindingStatus = (typeof FINDING_STATUSES)[number];
 export type ObsState = "open" | "not detected" | "resolved at source" | "unknown";
 
@@ -212,10 +212,12 @@ export function obsState(o: { open: boolean | null }): ObsState {
 /**
  * A finding's status from its observations and what people decided. Fixed only when every observation was re-checked
  * and not found (or the source resolved it); closing always needs a person to verify. A finding that is detected again
- * after being fixed or closed reopens.
+ * after being fixed or closed reopens. `neverOpen` (configuration checks only): every source reports the check as passed or
+ * not applicable and none ever reported it failing, so it is "Not a finding", never something fixed or to verify.
  */
-export function nextStatus(cur: FindingStatus | null, states: ObsState[], exceptionActive: boolean): FindingStatus {
+export function nextStatus(cur: FindingStatus | null, states: ObsState[], exceptionActive: boolean, neverOpen = false): FindingStatus {
   const anyOpen = states.some((s) => s === "open");
+  if (neverOpen && !anyOpen && states.length > 0 && states.every((s) => s === "resolved at source") && cur !== "False positive" && !(cur === "Exception" && exceptionActive)) return "Not a finding";
   if (cur === "False positive") return anyOpen ? "False positive" : cur;
   if (cur === "Exception" && exceptionActive) return "Exception";
   if (anyOpen) return "Open";
