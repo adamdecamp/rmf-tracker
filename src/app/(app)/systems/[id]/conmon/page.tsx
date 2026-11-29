@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { postureFor, activity, reportFor, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, POSTURE_ROWS, ACTIVITY_ROWS, REPORT_ROLES, ACK_ROLES, type Posture, type Activity } from "@/lib/conmon";
 import { submitConmonReport, acknowledgeConmonReport } from "@/app/actions";
 import { PrintButton } from "@/components/PrintButton";
+import { catoPicture } from "@/lib/cato";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "ConMon report" };
@@ -53,6 +54,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
         {report?.summary && <><h3>Summary for the AO</h3><p style={{ whiteSpace: "pre-wrap" }}>{report.summary}</p></>}
         {p && (
           <>
+            {month === thisMonth && (() => { const c = catoPicture(sys.id).summary; return <p className="small">Toward continuous authorization: {c.pass} of {c.pass + c.warn + c.fail} indicators in place{c.fail ? `, ${c.fail} gap${c.fail === 1 ? "" : "s"}` : ""}. <Link href={`/systems/${sys.id}/conmon/cato`}>See the cATO indicators</Link></p>; })()}
             <h3>Concerns</h3>
             {cs.length ? <ul>{cs.map((c, i) => <li key={i}><Chip v={c.level === "red" ? "Act now" : "Watch"} tone={c.level === "red" ? "bad" : "warn"} /> {c.text}</li>)}</ul> : <p className="small">None: no expiring authorization, overdue vulnerabilities, late POA&amp;M items or stale scans.</p>}
             <h3>Security posture</h3>
