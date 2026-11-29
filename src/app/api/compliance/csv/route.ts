@@ -2,7 +2,8 @@ import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
 import { orgFrameworkRows } from "@/lib/compliance";
-import { orgCsvRow, ORG_CSV_HEAD } from "@/lib/frameworks-core";
+import { orgCsvRow, ORG_CSV_HEAD, target } from "@/lib/frameworks-core";
+import { cmmcReadinessFor } from "@/lib/cmmc-ready";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,11 @@ export async function GET(req: Request) {
     && (!q.get("state") || (q.get("state") === "attention" ? r.standing.tone !== "ok" || r.plan.state === "None" || r.plan.state === "Overdue" || (r.affirm_due ?? "9") <= today : r.standing.state === q.get("state"))));
   const banner = getSetting("classification_banner") || "";
   audit(u, "Exported frameworks across systems", { details: { rows: rows.length } });
-  return new Response(csv([...(banner ? [[banner]] : []), ORG_CSV_HEAD, ...rows.map(orgCsvRow), ...(banner ? [[banner]] : [])]), {
+  // Readiness for CMMC rows, computed once per system.
+  const rd = new Map<number, ReturnType<typeof cmmcReadinessFor>>();
+  const ready = (id: number) => { if (!rd.has(id)) rd.set(id, cmmcReadinessFor(id, today)); return rd.get(id)!; };
+  const withReady = (r: (typeof rows)[number]) => { const x = target(r.target)?.level ? ready(r.system_id) : null; return [...orgCsvRow(r), x ? String(x.failing) : "", x ? String(x.warnings) : ""]; };
+  return new Response(csv([...(banner ? [[banner]] : []), [...ORG_CSV_HEAD, "Readiness: To Fix", "Readiness: To Review"], ...rows.map(withReady), ...(banner ? [[banner]] : [])]), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="frameworks_across_systems_${today}.csv"`, "Cache-Control": "private, no-store" },
   });
 }
