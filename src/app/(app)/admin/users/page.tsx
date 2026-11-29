@@ -44,7 +44,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           <form action={submitAccountReview} style={{ marginTop: 8 }}>
             <Back to={back} />
             <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
-            <table className="small">
+            <div className="tx"><table className="small">
               <thead><tr><th>User</th><th>System roles</th><th>Last activity (UTC)</th><th>Decision</th><th>Reason / note</th></tr></thead>
               <tbody>{toReview.map((a) => {
                 const last = lastActivity(a); const d = daysSince(last, at);
@@ -58,7 +58,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
                   </tr>
                 );
               })}</tbody>
-            </table>
+            </table></div>
             <label className="f">Review notes<textarea name="review_notes" rows={2} placeholder="Scope, sources checked (for example the personnel roster), follow-ups" /></label>
             <button className="pri sm">Record the review</button>
           </form>

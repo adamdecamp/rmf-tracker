@@ -57,23 +57,23 @@ export default async function AuthorizationDecision({ params, searchParams }: { 
             ? <>I have reviewed the authorization package for {sys.name} and have determined that the risk to organizational operations, organizational assets, individuals, other organizations and the Nation from operating the system is <b>not acceptable</b>. Authorization to operate is <b>denied</b>.</>
             : <>I have reviewed the authorization package for {sys.name}, including the security and privacy plans, the assessment results and the plan of action and milestones. I have determined that the residual risk to organizational operations, organizational assets, individuals, other organizations and the Nation is <b>{a.risk_level || "as stated"}</b> and is acceptable{a.decision === "ATO with Conditions" ? <>, subject to the conditions below</> : null}. The system is granted an <b>{DECISION_NAMES[a.decision] ?? a.decision}</b>.</>}
         </p>
-        <table className="small"><tbody>
+        <div className="tx"><table className="small"><tbody>
           <tr><th scope="row" style={cell}>Decision</th><td style={cell}>{DECISION_NAMES[a.decision] ?? a.decision}</td></tr>
           <tr><th scope="row" style={cell}>Decision date</th><td style={cell}>{date}</td></tr>
           {!denied && <tr><th scope="row" style={cell}>Authorization termination date</th><td style={cell}>{a.termination_date ?? "—"}</td></tr>}
           <tr><th scope="row" style={cell}>Residual risk level</th><td style={cell}>{a.risk_level || "—"}</td></tr>
-        </tbody></table>
+        </tbody></table></div>
 
         {conditions.length > 0 && (<><h2>2. Conditions</h2><ol className="small">{conditions.map((c, i) => <li key={i} style={{ marginBottom: 4 }}>{c}</li>)}</ol><p className="small">Failure to meet these conditions may result in the authorization being revoked.</p></>)}
 
         <h2>{conditions.length ? 3 : 2}. System</h2>
-        <table className="small"><tbody>
+        <div className="tx"><table className="small"><tbody>
           <tr><th scope="row" style={cell}>System</th><td style={cell}>{sys.name}{sys.acronym ? ` (${sys.acronym})` : ""}{sys.emass_system_id ? ` · eMASS ID ${sys.emass_system_id}` : ""}</td></tr>
           <tr><th scope="row" style={cell}>Type</th><td style={cell}>{sys.system_type}{sys.is_ccp ? " · common control provider" : ""}</td></tr>
           <tr><th scope="row" style={cell}>Security categorization (FIPS 199)</th><td style={cell}>Confidentiality {sys.conf ?? "—"}, Integrity {sys.integ ?? "—"}, Availability {sys.avail ?? "—"}; overall {impact ?? "not categorized"}</td></tr>
           <tr><th scope="row" style={cell}>Control baseline</th><td style={cell}>{revName(sys.control_rev)} · {baselineName(sys.baseline)}</td></tr>
           {(internal.length > 0 || external.length > 0) && <tr><th scope="row" style={cell}>Inherited controls</th><td style={cell}>{[...internal.map((p) => `${p.name} (${p.n} controls)`), ...external.map((p) => `${p.name}${p.authorization ? `, ${p.authorization}` : ""} (${p.controls} controls)`)].join("; ")}</td></tr>}
-        </tbody></table>
+        </tbody></table></div>
 
         <h2>{conditions.length ? 4 : 3}. Risk at the time of the decision</h2>
         <p className="small">Plan of action and milestones: <b>{poams.total}</b> item(s) open on {date}{poams.total ? ` (${(["Very High", "High", "Moderate", "Low", "Very Low"] as const).filter((s) => poams.by[s]).map((s) => `${poams.by[s]} ${s}`).join(", ")})` : ""}. Counted from each item&apos;s opening and completion dates.</p>
@@ -83,8 +83,8 @@ export default async function AuthorizationDecision({ params, searchParams }: { 
 
         {reviews.length > 0 && (<>
           <h2>{conditions.length ? 5 : 4}. Review of the package</h2>
-          <table className="small"><thead><tr><th scope="col" style={cell}>Stage</th><th scope="col" style={cell}>Action</th><th scope="col" style={cell}>By</th><th scope="col" style={cell}>Date</th></tr></thead>
-            <tbody>{reviews.map((r, i) => <tr key={i}><td style={cell}>{r.role ? roleName(r.role) : r.action === "Submitted" ? "Submission" : "—"}</td><td style={cell}>{r.action}</td><td style={cell}>{r.name ?? "—"}</td><td style={cell}>{r.at.slice(0, 10)}</td></tr>)}</tbody></table>
+          <div className="tx"><table className="small"><thead><tr><th scope="col" style={cell}>Stage</th><th scope="col" style={cell}>Action</th><th scope="col" style={cell}>By</th><th scope="col" style={cell}>Date</th></tr></thead>
+            <tbody>{reviews.map((r, i) => <tr key={i}><td style={cell}>{r.role ? roleName(r.role) : r.action === "Submitted" ? "Submission" : "—"}</td><td style={cell}>{r.action}</td><td style={cell}>{r.name ?? "—"}</td><td style={cell}>{r.at.slice(0, 10)}</td></tr>)}</tbody></table></div>
         </>)}
 
         <div style={{ marginTop: 36 }}>

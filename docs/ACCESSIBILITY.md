@@ -6,7 +6,7 @@ Section 508 edition, based on VPAT® 2.5 Rev 508 (Information Technology Industr
 |---|---|
 | **Name of product** | RMF Tracker |
 | **Version** | 0.1.0 (main branch, November 2026) |
-| **Report date** | 2026-11-28 |
+| **Report date** | 2026-11-29 |
 | **Product description** | Web application for managing NIST SP 800-37 Risk Management Framework packages: systems, controls, POA&M, assessments, authorizations and continuous monitoring. Used in a current desktop web browser. |
 | **Contact** | Open an issue in the project repository. |
 | **Standard** | Revised Section 508 Standards (36 CFR 1194), which incorporate WCAG 2.0 Level A and AA. |
@@ -24,11 +24,16 @@ This is a **self-assessment by the project maintainers**. It has not been indepe
   - text contrast computed against the actual background, including transparency.
 
   After the fixes in this release, both themes report no failures.
+- **200% zoom check** on 84 pages, every page an administrator can reach plus detail pages and the printable reports, with every disclosure opened:
+  - each page is laid out 640 CSS pixels wide, as a 1280-pixel window is at 200% browser zoom;
+  - the check flags any text that is clipped, and any content pushed past the right edge outside a scrolling region.
+
+  The first pass found tables clipped inside cards on 16 pages, and wide tables widening the whole page on the user, settings and printable report pages. Cards and report tables now scroll sideways on their own, and print in full. The pass then reported nothing.
 - **Manual keyboard checks** were done on a sample of pages. Tab order follows the visual order, every control shows a 2 px focus outline, and the "Skip to main content" link is the first tab stop and moves focus to the main region.
 - **Not yet done:**
   - testing with screen readers (JAWS, NVDA, VoiceOver);
   - testing with speech input and screen magnifiers;
-  - checking every page at 200% zoom.
+  - text-only zoom, where a browser enlarges text but not the layout.
 
   Ratings below that depend on these say so.
 
@@ -71,7 +76,7 @@ Terms: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applica
 | 1.2.4 Captions (Live) | Not Applicable | No media. |
 | 1.2.5 Audio Description (Prerecorded) | Not Applicable | No media. |
 | 1.4.3 Contrast (Minimum) | Supports | Measured on every page in light and dark themes: all text is at least 4.5:1, or 3:1 for large text. Inactive rows used to be dimmed with transparency, which failed. They now use the muted text colour (at least 5.2:1 in light and 6.6:1 in dark). |
-| 1.4.4 Resize Text | Partially Supports | Layout uses relative sizes and wraps, and wide tables scroll horizontally. Not yet checked on every page at 200% zoom. |
+| 1.4.4 Resize Text | Supports | Every page was checked at 200% browser zoom with nothing clipped. Layout uses relative sizes and wraps, and wide tables scroll horizontally within their own region. Text-only zoom has not been tested. |
 | 1.4.5 Images of Text | Supports | No images of text. |
 | 2.4.5 Multiple Ways | Supports | Sidebar navigation, system tabs, the dashboard, the portfolio report and links from related items (for example POA&M ↔ risk ↔ incident). |
 | 2.4.6 Headings and Labels | Supports | Headings name each section, and labels describe each field. |
@@ -87,7 +92,7 @@ Terms: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applica
 | Criteria | Conformance | Remarks |
 |---|---|---|
 | 302.1 Without Vision | Partially Supports | Structure, labels and names support screen readers, but screen reader testing has not been done yet. |
-| 302.2 With Limited Vision | Partially Supports | Meets contrast in both themes and follows the operating system's dark mode. 200% zoom not checked on every page. |
+| 302.2 With Limited Vision | Partially Supports | Meets contrast in both themes, follows the operating system's dark mode, and every page works at 200% browser zoom. Not yet tested with screen magnifiers. |
 | 302.3 Without Perception of Color | Supports | Colour is never the only cue. |
 | 302.4 Without Hearing | Not Applicable | No audio. |
 | 302.5 With Limited Hearing | Not Applicable | No audio. |
@@ -120,7 +125,7 @@ Not Applicable: RMF Tracker is software.
 ## Known limitations and planned work
 
 1. Screen reader testing with JAWS and NVDA on Windows and VoiceOver on macOS.
-2. A 200% zoom pass over every page.
+2. Screen magnifier and text-only zoom testing.
 3. Printable reports (SSP, SAR, POA&M) and their print layout have not been tested with assistive technology.
 
 ## Keeping these results current
