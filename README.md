@@ -851,6 +851,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
 | `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |
 | `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |
