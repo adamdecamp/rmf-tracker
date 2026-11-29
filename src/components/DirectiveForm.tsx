@@ -4,7 +4,7 @@ import { KINDS, type Directive } from "@/lib/directives-core";
 import { Back, Field, Hidden, KeyedSelect } from "@/components/ui";
 
 /** Record or edit a security directive (SI-5). Key it by the directive's id where it is used. */
-export function DirectiveForm({ d, back }: { d?: Directive; back: string }) {
+export function DirectiveForm({ d, back, prefill }: { d?: Directive; back: string; prefill?: { pkg_query?: string; pkg_versions?: string } }) {
   return (
     <form action={directiveAction} className="card">
       <Back to={back} /><Hidden name="op" value="save" />{d && <Hidden name="directive_id" value={d.id} />}
@@ -31,8 +31,8 @@ export function DirectiveForm({ d, back }: { d?: Directive; back: string }) {
       </div>
       <h3>Finding the systems affected (optional)</h3>
       <div className="grid g2" style={{ gap: 10 }}>
-        <Field label="Package" hint="A name, package URL or CPE, looked for in SBOMs and software inventories"><input name="pkg_query" maxLength={500} defaultValue={d?.pkg_query} spellCheck={false} autoComplete="off" /></Field>
-        <Field label="Affected versions" hint="Such as >=2.0-beta9 <2.15.0, or before 2.17.1"><input name="pkg_versions" maxLength={500} defaultValue={d?.pkg_versions} spellCheck={false} autoComplete="off" /></Field>
+        <Field label="Package" hint="A name, package URL or CPE, looked for in SBOMs and software inventories"><input name="pkg_query" maxLength={500} defaultValue={d?.pkg_query ?? prefill?.pkg_query} spellCheck={false} autoComplete="off" /></Field>
+        <Field label="Affected versions" hint="Such as >=2.0-beta9 <2.15.0, or before 2.17.1"><input name="pkg_versions" maxLength={500} defaultValue={d?.pkg_versions ?? prefill?.pkg_versions} spellCheck={false} autoComplete="off" /></Field>
       </div>
       <div className="actions"><button className="pri">{d ? "Save" : "Record"}</button><Link className="btn" href={back}>Cancel</Link></div>
     </form>

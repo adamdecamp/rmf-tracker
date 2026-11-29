@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser, visibleSystemIds } from "@/lib/auth";
+import { canManageDirectives } from "@/lib/directives";
 import { findPackages, parsePackageQuery, queryText } from "@/lib/packages";
 import { all } from "@/lib/db";
 import { Chip, Field, Kpi } from "@/components/ui";
@@ -26,7 +27,7 @@ export default async function Packages({ searchParams }: { searchParams: Promise
     <>
       <div className="head">
         <div><h1>Software packages</h1><div className="sub">Which systems include a package, from their SBOMs and software inventories, and whether each version is in an affected range: for a vulnerability advisory, a tasking order or a data call (SR-4, SI-2, SI-5).</div></div>
-        {ok && <div className="actions"><a className="btn sm" href={`/api/packages/csv?${qs}`}>Export (CSV)</a></div>}
+        {ok && <div className="actions"><a className="btn sm" href={`/api/packages/csv?${qs}`}>Export (CSV)</a>{canManageDirectives(u) && <Link className="btn sm" href={`/directives?${new URLSearchParams({ new: "1", pkg: q, versions })}`}>Record a directive for this package</Link>}</div>}
       </div>
 
       {/* Keyed by the search so following a link to another search remounts the inputs with its values. */}

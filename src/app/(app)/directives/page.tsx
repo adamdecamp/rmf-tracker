@@ -36,7 +36,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
           <a className="btn sm" href="/api/directives/csv">Export (CSV)</a>
         </div>
       </div>
-      {manage && sp.new && <DirectiveForm key="new" back="/directives" />}
+      {manage && sp.new && <DirectiveForm key={`new-${sp.pkg ?? ""}`} back="/directives" prefill={{ pkg_query: sp.pkg?.slice(0, 500), pkg_versions: sp.versions?.slice(0, 500) }} />}
       {manage && sp.new && (
         <form action={directiveAction} className="card">
           <Back to="/directives?new=1" /><Hidden name="op" value="import" />
