@@ -1,0 +1,190 @@
+import "server-only";
+import { all, get, run, tx } from "./db";
+import { getSystem } from "./systems";
+import { audit, hasRole, visibleSystemIds, type User } from "./auth";
+import { parseControlId } from "./rev";
+import { findPackages } from "./packages";
+import {
+  DONE, addDays, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
+  type Directive, type DirectiveInput, type DirResponse, type ResponseInput,
+} from "./directives-core";
+export * from "./directives-core";
+
+/** Who answers for a system: its owner, ISSM and ISSO. Owners and ISSMs also add their systems to a directive. */
+const RESPOND = ["SO", "ISSM", "ISSO"] as const;
+const ASSIGN = ["SO", "ISSM"] as const;
+
+/** Administrators record directives, and so does anyone who is an ISSM on a system: the ISSM usually receives them from the CSSP. */
+export function canManageDirectives(u: User) {
+  return !!u.is_admin || !!get("SELECT 1 FROM effective_roles WHERE user_id = ? AND role = 'ISSM'", u.id);
+}
+export const canAssign = (u: User, systemId: number) => hasRole(u, systemId, [...ASSIGN]);
+export const canRespond = (u: User, systemId: number) => hasRole(u, systemId, [...RESPOND]);
+
+export type ResponseRow = DirResponse & { system: string; acronym: string | null; artifact_title: string | null; updated_by_name: string | null; updated_at: string };
+
+const FIELDS = ["number", "kind", "title", "issuer", "issued_on", "ack_due", "comply_due", "report_due", "actions", "reference", "controls", "pkg_query", "pkg_versions"] as const;
+const RFIELDS = ["status", "acknowledged_on", "completed_on", "extension_to", "notes", "artifact_id"] as const;
+const today = () => new Date().toISOString().slice(0, 10);
+const label = (r: { system: string; acronym: string | null }) => (r.acronym ? `${r.system} (${r.acronym})` : r.system);
+
+export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
+
+/** The responses to a directive from the active systems the user can see, and how many others there are. */
+export function responsesFor(u: User, directiveId: number): { rows: ResponseRow[]; hidden: number } {
+  const every = all<ResponseRow>(
+    `SELECT r.*, s.name AS system, s.acronym, a.title AS artifact_title, uu.display_name AS updated_by_name
+     FROM directive_systems r JOIN systems s ON s.id = r.system_id LEFT JOIN artifacts a ON a.id = r.artifact_id LEFT JOIN users uu ON uu.id = r.updated_by
+     WHERE r.directive_id = ? AND s.disposed_at IS NULL ORDER BY s.name`, directiveId).map((r) => ({ ...r, system: label(r) }));
+  const ids = visibleSystemIds(u);
+  const rows = ids === "all" ? every : every.filter((r) => ids.includes(r.system_id));
+  return { rows, hidden: every.length - rows.length };
+}
+
+/** Every directive, open ones first by compliance date, with a summary of the responses the user can see. */
+export function directiveList(u: User, day = today()) {
+  return all<Directive & { created_at: string }>("SELECT * FROM directives ORDER BY status = 'Closed', COALESCE(comply_due, '9999'), id DESC")
+    .map((d) => { const { rows, hidden } = responsesFor(u, d.id); return { ...d, rows, hidden, sum: directiveSummary(d, rows, day) }; });
+}
+
+/** A system's directives and where its response to each stands (system overview, SI-5, reminders). */
+export function systemDirectives(systemId: number, day = today()) {
+  return all<Directive & DirResponse & { directive_status: string; response_status: string }>(
+    `SELECT d.*, d.status AS directive_status, r.status AS response_status, r.system_id, r.acknowledged_on, r.completed_on, r.extension_to, r.notes, r.artifact_id, r.poam_id
+     FROM directive_systems r JOIN directives d ON d.id = r.directive_id WHERE r.system_id = ? ORDER BY d.status = 'Closed', COALESCE(d.comply_due, '9999')`, systemId)
+    .map((x) => {
+      const d = { ...x, status: x.directive_status };
+      const r = { ...x, directive_id: x.id, status: x.response_status };
+      return { d, r, k: responseState(d, r, day) };
+    });
+}
+
+/** Responses waiting on the user: open directives, for systems where the user is the owner, ISSM or ISSO. */
+export function myDirectiveWork(u: User, day = today()) {
+  return all<{ id: number; system_id: number; system: string; acronym: string | null }>(
+    `SELECT DISTINCT r.directive_id AS id, r.system_id, s.name AS system, s.acronym FROM directive_systems r JOIN directives d ON d.id = r.directive_id
+     JOIN systems s ON s.id = r.system_id JOIN effective_roles e ON e.system_id = r.system_id AND e.user_id = ? AND e.role IN ('SO','ISSM','ISSO')
+     WHERE d.status = 'Open' AND s.disposed_at IS NULL`, u.id)
+    .flatMap((x) => {
+      const d = getDirective(x.id)!;
+      const r = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", x.id, x.system_id)!;
+      const k = responseState(d, r, day);
+      return k.state === "Done" || k.state === "Not met" ? [] : [{ d, r, k, system: label(x) }];
+    })
+    .sort((a, b) => (a.k.due ?? "9999").localeCompare(b.k.due ?? "9999"));
+}
+
+export function saveDirective(u: User, id: number | null, d: DirectiveInput) {
+  if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
+  const p = directiveProblem(d);
+  if (p) throw new Error(p);
+  if (id) {
+    if (!getDirective(id)) throw new Error("Directive not found.");
+    run(`UPDATE directives SET ${FIELDS.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...FIELDS.map((k) => d[k]), id);
+    audit(u, "Updated security directive", { entity: "directive", id, details: { number: d.number } });
+    return id;
+  }
+  const nid = Number(run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u.id).lastInsertRowid);
+  audit(u, "Recorded security directive", { entity: "directive", id: nid, details: { number: d.number, kind: d.kind, issuer: d.issuer } });
+  return nid;
+}
+
+export function closeDirective(u: User, id: number, close: boolean, note: string) {
+  if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs close directives.");
+  const d = getDirective(id);
+  if (!d) throw new Error("Directive not found.");
+  if (close && !note.trim()) throw new Error("Say why it is closed: finished, rescinded, or superseded by another order.");
+  run("UPDATE directives SET status = ?, closed_note = ?, closed_at = ?, updated_at = datetime('now') WHERE id = ?", close ? "Closed" : "Open", close ? note.trim().slice(0, 2000) : "", close ? new Date().toISOString() : null, id);
+  audit(u, close ? "Closed security directive" : "Reopened security directive", { entity: "directive", id, details: { number: d.number, note: close ? note.trim().slice(0, 300) : undefined } });
+  return d.number;
+}
+
+export function deleteDirective(u: User, id: number) {
+  if (!u.is_admin) throw new Error("Only administrators delete directives; close it instead to keep the record.");
+  const d = getDirective(id);
+  if (!d) throw new Error("Directive not found.");
+  const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM directive_systems WHERE directive_id = ?", id)!.n;
+  run("DELETE FROM directives WHERE id = ?", id);
+  audit(u, "Deleted security directive", { entity: "directive", id, details: { number: d.number, responses: n } });
+  return d.number;
+}
+
+/** Add systems to a directive: any system for administrators, otherwise those where the user is the owner or ISSM. */
+export function assignSystems(u: User, id: number, systemIds: number[]) {
+  const d = getDirective(id);
+  if (!d) throw new Error("Directive not found.");
+  if (d.status === "Closed") throw new Error("Reopen the directive to add systems.");
+  const ids = [...new Set(systemIds)].filter((s) => Number.isInteger(s) && s > 0);
+  if (!ids.length) throw new Error("Choose at least one system.");
+  for (const s of ids) {
+    const sys = getSystem(s);
+    if (!sys || sys.disposed_at) throw new Error("System not found.");
+    if (!canAssign(u, s)) throw new Error(`You need to be the system owner or ISSM of ${sys.name} to add it.`);
+  }
+  let added = 0;
+  tx(() => { for (const s of ids) added += Number(run("INSERT OR IGNORE INTO directive_systems(directive_id, system_id, updated_by) VALUES (?, ?, ?)", id, s, u.id).changes); });
+  for (const s of ids) audit(u, "Applied security directive to system", { system: s, entity: "directive", id, details: { number: d.number } });
+  return added;
+}
+
+export function unassignSystem(u: User, id: number, systemId: number) {
+  const d = getDirective(id);
+  const r = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);
+  if (!d || !r) throw new Error("That system isn't on this directive.");
+  if (!canAssign(u, systemId)) throw new Error("You need to be the system owner or ISSM to remove it.");
+  run("DELETE FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);
+  audit(u, "Removed system from security directive", { system: systemId, entity: "directive", id, details: { number: d.number, response: r.status, notes: r.notes.slice(0, 300) } });
+}
+
+export function saveResponse(u: User, id: number, systemId: number, input: ResponseInput, day = today()) {
+  const d = getDirective(id);
+  if (!d || !get("SELECT 1 FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId)) throw new Error("That system isn't on this directive.");
+  if (!canRespond(u, systemId)) throw new Error("You need to be the system owner, ISSM or ISSO to respond.");
+  const r: ResponseInput = { ...input, notes: input.notes.trim().slice(0, 4000) };
+  // Recording progress acknowledges receipt; recording completion dates it, unless a date was given.
+  if (r.status !== "Not started" && !r.acknowledged_on) r.acknowledged_on = day;
+  if (!DONE.has(r.status)) r.completed_on = null;
+  else if (!r.completed_on) r.completed_on = day;
+  if (r.artifact_id && !get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", r.artifact_id, systemId)) throw new Error("Choose an artifact of this system.");
+  const p = responseProblem(d, r, day);
+  if (p) throw new Error(p);
+  run(`UPDATE directive_systems SET ${RFIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE directive_id = ? AND system_id = ?`, ...RFIELDS.map((k) => r[k]), u.id, id, systemId);
+  audit(u, "Recorded response to security directive", { system: systemId, entity: "directive", id, details: { number: d.number, status: r.status } });
+}
+
+/** Open a POA&M item for the part of a directive a system hasn't met, and link it to the response. */
+export function responsePoam(u: User, id: number, systemId: number, day = today()) {
+  const d = getDirective(id);
+  const r = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);
+  if (!d || !r) throw new Error("That system isn't on this directive.");
+  if (!canRespond(u, systemId)) throw new Error("You need to be the system owner, ISSM or ISSO to open a POA&M item.");
+  if (r.poam_id && get("SELECT 1 FROM poam_items WHERE id = ?", r.poam_id)) throw new Error(`POA&M item #${r.poam_id} already tracks it.`);
+  if (DONE.has(r.status)) throw new Error(`The response is ${r.status}: nothing is left to track.`);
+  const rev = getSystem(systemId)!.control_rev;
+  const control = parseControlId(firstControl(d.controls), rev);
+  const k = responseState(d, r, day);
+  const due = r.extension_to && r.extension_to > day ? r.extension_to : d.comply_due && d.comply_due > day ? d.comply_due : addDays(day, 30);
+  const pid = tx(() => {
+    const pid = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion) VALUES (?,?,?,?,?,?,?,?)",
+      systemId, control, `Not yet compliant with ${d.number}: ${d.title}`.slice(0, 300),
+      [`Issued by ${d.issuer || "the issuing organization"}${d.issued_on ? ` on ${d.issued_on}` : ""}; compliance ${d.comply_due ? `due ${d.comply_due}` : "date not given"}${r.extension_to ? `, extended to ${r.extension_to}` : ""}.`,
+        d.actions && `Required actions: ${d.actions}`, r.notes && `Response (${r.status}): ${r.notes}`].filter(Boolean).join("\n"),
+      "Security directive", k.state === "Overdue" ? "High" : "Moderate", "Open", due).lastInsertRowid);
+    run("UPDATE directive_systems SET poam_id = ?, updated_by = ?, updated_at = datetime('now') WHERE directive_id = ? AND system_id = ?", pid, u.id, id, systemId);
+    return pid;
+  });
+  audit(u, "Created POA&M item from security directive", { system: systemId, entity: "poam", id: pid, details: { directive: d.number } });
+  return pid;
+}
+
+/**
+ * The systems a directive's package search finds, among those the user can see: in the affected range, with a version
+ * that can't be placed (to check), or, with no range, every system that has the package.
+ */
+export function packageCandidates(u: User, d: Directive) {
+  if (!d.pkg_query.trim()) return null;
+  const r = findPackages(u, d.pkg_query, d.pkg_versions);
+  if (!r.query || r.error) return null;
+  const pick = (f: (a: boolean | null) => boolean) => [...new Set(r.hits.filter((h) => f(h.affected)).map((h) => h.system_id))];
+  return r.range.length ? { affected: pick((a) => a === true), unknown: pick((a) => a === null), ranged: true, search: r } : { affected: pick(() => true), unknown: [] as number[], ranged: false, search: r };
+}

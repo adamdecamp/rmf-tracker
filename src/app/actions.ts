@@ -26,6 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
+import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, responsePoam } from "@/lib/directives";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -844,6 +845,7 @@ export async function deleteArtifact(fd: FormData) {
       run("DELETE FROM artifacts WHERE id = ?", n(fd, "artifact_id"));
       run("UPDATE media_sanitization SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
       run("UPDATE role_appointments SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
+      run("UPDATE directive_systems SET artifact_id = NULL WHERE artifact_id = ?", n(fd, "artifact_id"));
     });
     fs.rmSync(path.join(UPLOAD_DIR, path.basename(a.stored_name)), { force: true });
     audit(u, "Deleted artifact", { system: id, entity: "artifact", details: { file: a.filename, sha256: a.sha256 } });
@@ -3800,5 +3802,46 @@ export async function fwPoamAction(fd: FormData) {
     }
     const made = raiseFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "raise POA&M items"));
     return made ? `${made} POA&M item(s) raised.` : "Every NOT MET requirement already has a POA&M item.";
+  });
+}
+
+/* ---------- Security directives (SI-5) ---------- */
+
+function directiveInput(fd: FormData) {
+  const day = (k: string) => s(fd, k) || null;
+  return {
+    number: s(fd, "number").slice(0, 100), kind: s(fd, "kind"), title: s(fd, "title").slice(0, 300), issuer: s(fd, "issuer").slice(0, 200),
+    issued_on: day("issued_on"), ack_due: day("ack_due"), comply_due: day("comply_due"), report_due: day("report_due"),
+    actions: s(fd, "actions").slice(0, 8000), reference: s(fd, "reference").slice(0, 500), controls: s(fd, "controls").slice(0, 300),
+    pkg_query: s(fd, "pkg_query").slice(0, 500), pkg_versions: s(fd, "pkg_versions").slice(0, 500),
+  };
+}
+
+export async function directiveAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "directive_id") || null;
+    if (op === "save") {
+      const nid = saveDirective(u, id, directiveInput(fd));
+      return id ? "Directive saved." : `/directives/${nid}?ok=${encodeURIComponent("Directive recorded. Now add the systems it applies to.")}`;
+    }
+    if (!id) throw new Error("Directive not found.");
+    if (op === "close" || op === "reopen") return `${closeDirective(u, id, op === "close", s(fd, "closed_note"))} ${op === "close" ? "closed" : "reopened"}.`;
+    if (op === "delete") {
+      if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
+      return `/directives?ok=${encodeURIComponent(`${deleteDirective(u, id)} deleted. POA&M items opened from it stay on their systems.`)}`;
+    }
+    if (op === "assign") {
+      const added = assignSystems(u, id, fd.getAll("sys").map(Number));
+      return added ? `${added} system(s) added.` : "Those systems were already on the directive.";
+    }
+    const sid = n(fd, "system_id");
+    if (op === "unassign") { unassignSystem(u, id, sid); return "System removed from the directive."; }
+    if (op === "respond") {
+      saveResponse(u, id, sid, { status: s(fd, "status"), acknowledged_on: s(fd, "acknowledged_on") || null, completed_on: s(fd, "completed_on") || null,
+        extension_to: s(fd, "extension_to") || null, notes: s(fd, "notes"), artifact_id: n(fd, "artifact_id") || null });
+      return `/directives/${id}?ok=${encodeURIComponent("Response saved.")}#s${sid}`;
+    }
+    if (op === "poam") return `/systems/${sid}/poam/${responsePoam(u, id, sid)}`;
+    throw new Error("Unknown action.");
   });
 }

@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { directiveList, canManageDirectives } from "@/lib/directives";
+import { DirectiveForm } from "@/components/DirectiveForm";
+import { Chip, Flash, Kpi } from "@/components/ui";
+
+export const metadata = { title: "Security directives" };
+export const dynamic = "force-dynamic";
+
+export default async function Directives({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const today = new Date().toISOString().slice(0, 10);
+  const show = sp.show === "closed" ? "closed" : sp.show === "all" ? "all" : "open";
+  const every = directiveList(u, today);
+  const open = every.filter((d) => d.status !== "Closed");
+  const list = show === "all" ? every : show === "closed" ? every.filter((d) => d.status === "Closed") : open;
+  const manage = canManageDirectives(u);
+  const tot = (k: "overdue" | "notAcknowledged" | "notMet" | "dueSoon") => open.reduce((a, d) => a + d.sum[k], 0);
+  const tab = (v: string, l: string) => <Link className={`btn sm${show === v ? " pri" : ""}`} aria-current={show === v ? "page" : undefined} href={v === "open" ? "/directives" : `/directives?show=${v}`}>{l}</Link>;
+  return (
+    <>
+      <Flash sp={sp} />
+      <div className="head">
+        <div><h1>Security directives</h1><div className="sub">Orders and directives the systems must carry out, such as JFHQ-DODIN TASKORDs and FRAGORDs, CISA emergency and binding operational directives, and agency memos, with each system&apos;s response. SI-5 asks that each be carried out on time, or that the issuer be told the degree of noncompliance.</div></div>
+        <div className="actions">
+          {manage && <Link className="btn sm pri" href="/directives?new=1">Record a directive</Link>}
+          <a className="btn sm" href="/api/directives/csv">Export (CSV)</a>
+        </div>
+      </div>
+      {manage && sp.new && <DirectiveForm key="new" back="/directives" />}
+      <div className="grid g4">
+        <Kpi l="Open directives" v={open.length} h={`${every.length - open.length} closed`} />
+        <Kpi l="Responses overdue" v={<span style={{ color: tot("overdue") ? "var(--bad)" : undefined }}>{tot("overdue")}</span>} h={`${tot("dueSoon")} more due within a week`} />
+        <Kpi l="Not acknowledged" v={<span style={{ color: tot("notAcknowledged") ? "var(--bad)" : undefined }}>{tot("notAcknowledged")}</span>} h="Past the acknowledge-by date with nothing recorded" />
+        <Kpi l="Reported not met" v={tot("notMet")} h="Non-compliant, with the degree reported to the issuer" />
+      </div>
+      <div className="card tight">
+        <div className="actions" style={{ padding: "14px 16px 0" }}>
+          <h2 style={{ margin: 0, flex: 1 }}>Directives</h2>
+          <nav aria-label="Which directives" className="actions">{tab("open", "Open")}{tab("closed", "Closed")}{tab("all", "All")}</nav>
+        </div>
+        {list.length ? (
+          <div className="tw"><table>
+            <thead><tr><th>Directive</th><th>Comply by</th><th>Systems</th><th>Done</th><th>Needs attention</th></tr></thead>
+            <tbody>{list.map((d) => {
+              const flags = [[d.sum.overdue, "overdue", "bad"], [d.sum.notAcknowledged, "not acknowledged", "bad"], [d.sum.notMet, "reported not met", "bad"], [d.sum.dueSoon, "due within a week", "warn"]] as const;
+              return (
+                <tr key={d.id}>
+                  <td><Link href={`/directives/${d.id}`}><b>{d.number}</b></Link> <Chip v={d.kind} />{d.status === "Closed" && <> <Chip v="Closed" /></>}<div className="small">{d.title}</div><div className="small mut">{[d.issuer, d.issued_on && `issued ${d.issued_on}`].filter(Boolean).join(" · ")}</div></td>
+                  <td className="small nowrap">{d.comply_due ?? "—"}{d.ack_due && <div className="mut">acknowledge by {d.ack_due}</div>}{d.report_due && <div className="mut">report by {d.report_due}</div>}</td>
+                  <td className="small">{d.sum.systems}{d.hidden ? <div className="mut">and {d.hidden} you can&apos;t see</div> : null}</td>
+                  <td className="small" style={{ minWidth: 130 }}>{d.sum.pct === null ? <span className="mut">No systems yet</span> : <>{d.sum.done} of {d.sum.systems} ({d.sum.pct}%)<div className="bar" aria-hidden="true"><span className="ok" style={{ width: `${d.sum.pct}%` }} /></div></>}</td>
+                  <td className="small">{flags.filter(([n]) => n > 0).map(([n, what, tone]) => <div key={what} style={{ color: `var(--${tone})` }}>{n} {what}</div>)}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table></div>
+        ) : <div className="empty">{show === "open" ? "No open directives." : show === "closed" ? "No closed directives." : "No directives recorded yet."}</div>}
+      </div>
+    </>
+  );
+}

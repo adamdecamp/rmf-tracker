@@ -1,0 +1,120 @@
+// Security directives (SI-5): orders and directives from outside the system, such as JFHQ-DODIN TASKORDs and FRAGORDs,
+// CISA emergency and binding operational directives, and agency memos, and each system's response to them. SI-5 d asks
+// that security directives be implemented within their time frames, or that the issuing organization be told the degree
+// of noncompliance. Pure.
+import type { Reminder } from "./reminder-core.ts";
+import { parsePackageQuery } from "./packages-core.ts";
+import { parseRange } from "./versions-core.ts";
+
+export const KINDS = ["TASKORD", "FRAGORD", "OPORD", "EXORD", "WARNORD", "CTO", "CISA Emergency Directive", "CISA Binding Operational Directive", "Agency directive or memo", "Other"] as const;
+export const RESPONSES = ["Not started", "Acknowledged", "In progress", "Extension requested", "Compliant", "Mitigated", "Not applicable", "Non-compliant"] as const;
+/** Carried out, covered another way, or not applicable to the system. */
+export const DONE: ReadonlySet<string> = new Set(["Compliant", "Mitigated", "Not applicable"]);
+/** Reported to the issuer as not met (SI-5 d), with a POA&M item tracking the gap. */
+export const NOT_MET = "Non-compliant";
+/** Responses that need an explanation in the notes, and what it is. */
+export const NEEDS_NOTE: Record<string, string> = {
+  "Not applicable": "why it doesn't apply", Mitigated: "what covers it instead", "Non-compliant": "the degree of noncompliance reported to the issuer",
+  "Extension requested": "the extension asked for, and why",
+};
+export const DUE_SOON_DAYS = 7;
+
+export type Directive = {
+  id: number; number: string; kind: string; title: string; issuer: string;
+  issued_on: string | null; ack_due: string | null; comply_due: string | null; report_due: string | null;
+  actions: string; reference: string; controls: string; pkg_query: string; pkg_versions: string;
+  status: string; closed_note: string;
+};
+export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note">;
+export type DirResponse = {
+  directive_id: number; system_id: number; status: string;
+  acknowledged_on: string | null; completed_on: string | null; extension_to: string | null;
+  notes: string; artifact_id: number | null; poam_id: number | null;
+};
+export type ResponseInput = Pick<DirResponse, "status" | "acknowledged_on" | "completed_on" | "extension_to" | "notes" | "artifact_id">;
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** What is wrong with a directive as entered, or null. */
+export function directiveProblem(d: DirectiveInput): string | null {
+  if (!d.number.trim()) return "Give the directive's number, such as TASKORD 26-0042.";
+  if (!d.title.trim()) return "Give the directive a title.";
+  if (!(KINDS as readonly string[]).includes(d.kind)) return "Choose the kind of directive.";
+  const dates = [["issued_on", "date issued"], ["ack_due", "acknowledge-by date"], ["comply_due", "compliance date"], ["report_due", "report-by date"]] as const;
+  for (const [k, label] of dates) { const v = d[k]; if (v && !ISO.test(v)) return `The ${label} isn't a date.`; }
+  if (d.issued_on && d.comply_due && d.comply_due < d.issued_on) return "The compliance date is before the date issued.";
+  if (d.ack_due && d.comply_due && d.ack_due > d.comply_due) return "The acknowledge-by date is after the compliance date.";
+  if (d.pkg_query.trim() && !parsePackageQuery(d.pkg_query)) return "The package to look for isn't a name, package URL or CPE that can be read.";
+  if (!d.pkg_query.trim() && d.pkg_versions.trim()) return "Give the package the affected versions are for.";
+  const r = parseRange(d.pkg_versions);
+  if (r.error) return `Affected versions: ${r.error}`;
+  return null;
+}
+
+/** What is wrong with a system's response as entered, or null. */
+export function responseProblem(d: Pick<Directive, "comply_due">, r: ResponseInput, today: string): string | null {
+  if (!(RESPONSES as readonly string[]).includes(r.status)) return "Choose a response.";
+  const dates = [["acknowledged_on", "acknowledged"], ["completed_on", "completed"], ["extension_to", "extension"]] as const;
+  for (const [k, label] of dates) { const v = r[k]; if (v && !ISO.test(v)) return `The ${label} date isn't a date.`; }
+  if (r.acknowledged_on && r.acknowledged_on > today) return "The acknowledged date is in the future.";
+  if (r.completed_on && r.completed_on > today) return "The completed date is in the future.";
+  if (r.extension_to && d.comply_due && r.extension_to <= d.comply_due) return `An extension has to run past the compliance date (${d.comply_due}).`;
+  const why = NEEDS_NOTE[r.status];
+  if (why && !r.notes.trim()) return `Record ${why} in the notes.`;
+  return null;
+}
+
+export type RespState = { state: "Done" | "Not met" | "Closed" | "Overdue" | "Not acknowledged" | "Due soon" | "Open"; due: string | null; tone: "ok" | "bad" | "warn" | "" };
+
+/**
+ * Where one system's response stands. An open response falls due on the extension granted, if any, else on the
+ * directive's compliance date. It is "Not acknowledged" while nothing has been recorded past the acknowledge-by date.
+ * Once a directive is closed (finished, rescinded or superseded), responses still open show as Closed, not overdue.
+ */
+export function responseState(d: Pick<Directive, "ack_due" | "comply_due" | "status">, r: Pick<DirResponse, "status" | "extension_to" | "acknowledged_on">, today: string): RespState {
+  if (DONE.has(r.status)) return { state: "Done", due: null, tone: "ok" };
+  if (r.status === NOT_MET) return { state: "Not met", due: null, tone: "bad" };
+  if (d.status === "Closed") return { state: "Closed", due: null, tone: "" };
+  const due = r.extension_to || d.comply_due || null;
+  if (due && due < today) return { state: "Overdue", due, tone: "bad" };
+  if (r.status === "Not started" && !r.acknowledged_on && d.ack_due && d.ack_due < today) return { state: "Not acknowledged", due: d.ack_due, tone: "bad" };
+  if (due && daysBetween(today, due) <= DUE_SOON_DAYS) return { state: "Due soon", due, tone: "warn" };
+  return { state: "Open", due, tone: "" };
+}
+
+export function directiveSummary(d: Pick<Directive, "ack_due" | "comply_due" | "status">, rs: Pick<DirResponse, "status" | "extension_to" | "acknowledged_on">[], today: string) {
+  const st = rs.map((r) => responseState(d, r, today).state);
+  const c = (s: RespState["state"]) => st.filter((x) => x === s).length;
+  const done = c("Done"), notMet = c("Not met");
+  return { systems: rs.length, done, notMet, open: rs.length - done - notMet, overdue: c("Overdue"), notAcknowledged: c("Not acknowledged"), dueSoon: c("Due soon"), pct: rs.length ? Math.round((100 * done) / rs.length) : null };
+}
+
+/** The first control named in a directive's related controls ("SI-2, CM-6"), for its POA&M items; SI-5 otherwise. */
+export function firstControl(controls: string): string {
+  return (controls.match(/\b[a-z]{2}-\d+(\s*\(\d+\)|\.\d+)?/i)?.[0] ?? "si-5").replace(/\s+/g, "");
+}
+
+/** Digest reminders for the system teams: new, unacknowledged, due soon and overdue responses to open directives. */
+export function directiveReminders(d: Directive, rs: (Pick<DirResponse, "system_id" | "status" | "extension_to" | "acknowledged_on"> & { system: string })[], today: string): Reminder[] {
+  if (d.status === "Closed") return [];
+  const out: Reminder[] = [];
+  for (const r of rs) {
+    const k = responseState(d, r, today);
+    const base = { system_id: r.system_id, system: r.system, kind: "Directive" as const, path: `/directives/${d.id}#s${r.system_id}`, roles: ["SO", "ISSM", "ISSO"] };
+    if (k.state === "Overdue") out.push({ ...base, urgency: "Overdue", due: k.due, title: `${d.number}: compliance was due ${k.due}${r.extension_to ? " (extended)" : ""}. Carry it out, or report the degree of noncompliance to ${d.issuer || "the issuer"} (SI-5).` });
+    else if (k.state === "Not acknowledged") out.push({ ...base, urgency: "Overdue", due: k.due, title: `${d.number}: acknowledge receipt (due ${k.due}).` });
+    else if (k.state === "Due soon") out.push({ ...base, urgency: "Due soon", due: k.due, title: `${d.number}: compliance due ${k.due}. ${d.title}` });
+    else if (k.state === "Open" && r.status === "Not started") out.push({ ...base, urgency: "Waiting", due: d.ack_due ?? k.due, title: `${d.number} applies to this system: ${d.title}${d.ack_due ? `. Acknowledge by ${d.ack_due}` : ""}${k.due ? `; comply by ${k.due}` : ""}.` });
+  }
+  return out;
+}
+
+export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "System", "Response", "State", "Due",
+  "Acknowledged", "Completed", "Extension To", "POA&M", "Notes"];
+export function directiveCsvRow(d: Directive, r: DirResponse & { system: string }, today: string): string[] {
+  const k = responseState(d, r, today);
+  return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", r.system, r.status, k.state, k.due ?? "",
+    r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
+}

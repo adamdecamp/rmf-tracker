@@ -14,7 +14,7 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
-| **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, decommissioning |
+| **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning |
 
 Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP/SAR/POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
@@ -295,6 +295,7 @@ The search box at the top of the sidebar searches across every system the user c
 - the cryptographic inventory: where each use is, its algorithms, module and CMVP certificate;
 - media sanitization records, by serial or property number;
 - software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
+- security directives, by number, title, issuer, required actions or related controls, and the notes of each system's response;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
 - SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
 - comments and organization policies;
@@ -650,6 +651,28 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - The log exports as CSV, and search finds records by serial number.
 - The digests remind the ISSO and ISSM about records still not verified a week after the work (MP-6(1)).
 
+## Security directives (SI-5)
+
+**Security directives** tracks the orders and directives systems must carry out: JFHQ-DODIN TASKORDs and FRAGORDs, CISA emergency and binding operational directives, and agency memos. SI-5 asks that each be carried out within its time frame, or that the issuing organization be told the degree of noncompliance.
+- **Recording one:** administrators and ISSMs record each directive with:
+  - its number, kind, issuer and title;
+  - the issued, acknowledge-by, comply-by and report-by dates;
+  - a summary of the required actions, where the order itself is kept, and the related controls.
+
+  Record only what the instance may hold. For an order above its handling level, keep the number, dates and an unclassified summary.
+- **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system).
+  - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding.
+- **Each system's response:** Not started, Acknowledged, In progress, Extension requested, Compliant, Mitigated, Not applicable, or Non-compliant.
+  - Not applicable, Mitigated, Non-compliant and Extension requested each need notes: the reason, what covers it, the degree of noncompliance reported to the issuer, or the extension asked for.
+  - Recording progress dates the acknowledgment, and completion dates itself.
+  - An extension the issuer grants moves that system's due date.
+  - Evidence comes from the system's artifacts. A **POA&M item** can be opened for what isn't met (source "Security directive", the first related control or SI-5), and is linked to the response.
+- **Where it stands:** Done, Not met, Overdue, Not acknowledged (nothing recorded past the acknowledge-by date), Due soon (within a week) or Open. Closing a directive (finished, rescinded or superseded, with the reason) stops open responses counting as overdue.
+- **Where it shows:**
+  - The list shows each directive's progress and what needs attention. The directive's page shows every system you can see, and exports as CSV: the compliance report the issuer asks for.
+  - Responses waiting on you appear on **My work** and count toward its badge. Overdue, unacknowledged and due-soon responses appear in the system's next actions and in the reminder digests for its owner, ISSM and ISSO. New ones appear in the digests as well.
+  - The SI-5 control page lists the system's directives as evidence. The same data is `GET /api/v1/directives`.
+
 ## Incident handling and reporting (IR-4, IR-5, IR-6, IR-8)
 
 Each system has an **Incidents** tab.
@@ -759,6 +782,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/crypto` | read | The cryptographic inventory: each use with its algorithms, module, validation, quantum exposure and checks, plus the SC-13 suggestion |
 | `POST /api/v1/systems/{id}/crypto` | import | Import cryptographic uses from a CSV or Excel file (the columns the export writes), as multipart/form-data or the raw body with `?filename=`; names already listed are skipped. Needs an editor role on the system |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
+| `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |
 | `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |

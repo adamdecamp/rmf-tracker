@@ -34,6 +34,20 @@ export default async function MyWork() {
         <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
         <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
+      {w.directives.length > 0 && (
+        <section className="card tight" aria-labelledby="h-dir">
+          <h2 id="h-dir" style={{ padding: "10px 12px 0" }}>Security directives awaiting my systems&apos; response</h2>
+          <table>
+            <thead><tr><th>System</th><th>Directive</th><th>Response</th><th>Where it stands</th></tr></thead>
+            <tbody>{w.directives.map((x) => (
+              <tr key={`${x.d.id}-${x.r.system_id}`}><td className="small">{x.system}</td>
+                <td><Link href={`/directives/${x.d.id}?respond=${x.r.system_id}#respond`}>{x.d.number}</Link><div className="small mut">{x.d.title}</div></td>
+                <td className="small">{x.r.status}</td>
+                <td><Chip v={x.k.state} tone={x.k.tone || "info"} />{x.k.due && <div className="small mut">{x.k.state === "Not acknowledged" ? "acknowledge by" : "due"} {x.k.due}</div>}</td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
       {appts.length > 0 && (
         <section className="card tight" aria-labelledby="h-appt">
           <h2 id="h-appt" style={{ padding: "10px 12px 0" }}>My appointments ending</h2>

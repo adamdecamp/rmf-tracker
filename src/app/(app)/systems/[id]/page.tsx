@@ -25,6 +25,7 @@ import { revName } from "@/lib/rev";
 
 import { cryptoItems, cryptoPosture } from "@/lib/crypto";
 import { appointmentPicture } from "@/lib/appointments";
+import { systemDirectives } from "@/lib/directives";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -46,6 +47,12 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
+  for (const x of systemDirectives(sys.id)) {
+    const at = `/directives/${x.d.id}?respond=${sys.id}#respond`;
+    if (x.k.state === "Overdue") next.push([at, `${x.d.number}: compliance was due ${x.k.due}. Carry it out, or report the degree of noncompliance (SI-5).`]);
+    else if (x.k.state === "Not acknowledged") next.push([at, `${x.d.number}: acknowledge receipt (due ${x.k.due}).`]);
+    else if (x.k.state === "Due soon") next.push([at, `${x.d.number}: compliance due ${x.k.due}.`]);
+  }
   { const ap = artifactPicture(sys.id); if (ap.overdue) next.push([`${base}/artifacts?state=overdue`, `${ap.overdue} artifact(s) are past their review date.`]); }
   for (const f of schedulePicture(sys.id).flags) next.push([`${base}/schedule`, `Schedule: ${f.text}`]);
   for (const c of registrationPicture(sys.id).checks) next.push([`${base}/prepare#registration`, `Registration: ${c.text}`]);

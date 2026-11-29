@@ -27,6 +27,7 @@ import { roleHolders, appointments, appointmentReminders } from "./appointments"
 import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
 import { subReminders } from "./contracts-core";
+import { directiveReminders, type Directive, type DirResponse } from "./directives";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -105,6 +106,10 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
+  for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open'")) {
+    const rs = all<DirResponse & { system: string }>("SELECT r.*, s.name AS system FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND s.disposed_at IS NULL", d.id);
+    out.push(...directiveReminders(d, rs, day));
+  }
   out.push(...securityToolReminders(systems, day, cfg.frequency));
   out.push(...reviewReminders(allActiveReviews(), day));
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));

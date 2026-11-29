@@ -1110,6 +1110,35 @@ CREATE TABLE IF NOT EXISTS media_sanitization (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS media_sanitization_system ON media_sanitization(system_id);
+-- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
+CREATE TABLE IF NOT EXISTS directives (
+  id INTEGER PRIMARY KEY,
+  number TEXT NOT NULL,                        -- the order's own identifier, such as TASKORD 26-0042
+  kind TEXT NOT NULL DEFAULT 'TASKORD',
+  title TEXT NOT NULL DEFAULT '',
+  issuer TEXT NOT NULL DEFAULT '',
+  issued_on TEXT, ack_due TEXT, comply_due TEXT, report_due TEXT,
+  actions TEXT NOT NULL DEFAULT '',            -- a summary of the required actions, at this system's handling level
+  reference TEXT NOT NULL DEFAULT '',          -- where the order itself is kept
+  controls TEXT NOT NULL DEFAULT '',           -- related controls, such as "SI-2, CM-6"
+  pkg_query TEXT NOT NULL DEFAULT '', pkg_versions TEXT NOT NULL DEFAULT '', -- a package search that finds the systems affected
+  status TEXT NOT NULL DEFAULT 'Open',         -- Open | Closed
+  closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS directive_systems (
+  directive_id INTEGER NOT NULL REFERENCES directives(id) ON DELETE CASCADE,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'Not started',  -- see RESPONSES in directives-core
+  acknowledged_on TEXT, completed_on TEXT,
+  extension_to TEXT,                           -- the later compliance date the issuer granted
+  notes TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,   -- evidence of compliance, or the report to the issuer
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  updated_by INTEGER, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (directive_id, system_id)
+);
+CREATE INDEX IF NOT EXISTS directive_systems_system ON directive_systems(system_id);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1414,6 +1443,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("60", 60);
   // v61: organization values for SP 800-53 parameters (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("61", 61);
+  // v62: security directives (SI-5) and each system's response (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("62", 62);
 }
 
 export function db(): DatabaseSync {

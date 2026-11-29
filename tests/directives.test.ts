@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
+
+const D = (o: Partial<Directive> = {}): Directive => ({
+  id: 7, number: "TASKORD 26-0042", kind: "TASKORD", title: "Patch the VPN concentrators", issuer: "JFHQ-DODIN", issued_on: "2026-11-01", ack_due: "2026-11-03", comply_due: "2026-11-30",
+  report_due: "2026-12-02", actions: "Apply the vendor fix.", reference: "", controls: "SI-2, CM-6", pkg_query: "", pkg_versions: "", status: "Open", closed_note: "", ...o,
+});
+const R = (o: Partial<DirResponse> = {}): DirResponse => ({ directive_id: 7, system_id: 1, status: "Not started", acknowledged_on: null, completed_on: null, extension_to: null, notes: "", artifact_id: null, poam_id: null, ...o });
+const { id: _id, status: _s, closed_note: _c, ...INPUT } = D();
+
+test("a directive needs a number, title, kind and dates in order", () => {
+  assert.equal(directiveProblem(INPUT), null);
+  assert.match(directiveProblem({ ...INPUT, number: " " })!, /number/);
+  assert.match(directiveProblem({ ...INPUT, kind: "Rumor" })!, /kind/);
+  assert.match(directiveProblem({ ...INPUT, comply_due: "2026-10-01" })!, /before the date issued/);
+  assert.match(directiveProblem({ ...INPUT, ack_due: "2026-12-05" })!, /acknowledge-by date is after/);
+  assert.match(directiveProblem({ ...INPUT, report_due: "12/02/2026" })!, /isn't a date/);
+  assert.equal(directiveProblem({ ...INPUT, pkg_query: "pkg:maven/org.apache.logging.log4j/log4j-core", pkg_versions: ">=2.0-beta9 <2.15.0" }), null);
+  assert.match(directiveProblem({ ...INPUT, pkg_versions: "<2.15.0" })!, /Give the package/);
+  assert.match(directiveProblem({ ...INPUT, pkg_query: "log4j-core", pkg_versions: "latest" })!, /not a version/);
+});
+
+test("a response explains anything short of compliance", () => {
+  const today = "2026-11-20";
+  assert.equal(responseProblem(D(), { status: "Compliant", acknowledged_on: "2026-11-02", completed_on: "2026-11-19", extension_to: null, notes: "", artifact_id: null }, today), null);
+  for (const status of ["Not applicable", "Mitigated", "Non-compliant", "Extension requested"]) assert.match(responseProblem(D(), { status, acknowledged_on: null, completed_on: null, extension_to: null, notes: " ", artifact_id: null }, today)!, /in the notes/, status);
+  assert.match(responseProblem(D(), { status: "Compliant", acknowledged_on: null, completed_on: "2026-11-21", extension_to: null, notes: "", artifact_id: null }, today)!, /future/);
+  assert.match(responseProblem(D(), { status: "In progress", acknowledged_on: null, completed_on: null, extension_to: "2026-11-15", notes: "", artifact_id: null }, today)!, /past the compliance date/);
+  assert.match(responseProblem(D(), { status: "Done-ish", acknowledged_on: null, completed_on: null, extension_to: null, notes: "", artifact_id: null }, today)!, /Choose a response/);
+});
+
+test("where each system's response stands", () => {
+  const st = (r: Partial<DirResponse>, today: string, d = D()) => { const k = responseState(d, R(r), today); return `${k.state}${k.due ? ` ${k.due}` : ""}`; };
+  assert.equal(st({}, "2026-11-02"), "Open 2026-11-30");
+  assert.equal(st({}, "2026-11-04"), "Not acknowledged 2026-11-03");
+  assert.equal(st({ acknowledged_on: "2026-11-02" }, "2026-11-04"), "Open 2026-11-30");
+  assert.equal(st({ status: "In progress" }, "2026-11-25"), "Due soon 2026-11-30");
+  assert.equal(st({ status: "In progress" }, "2026-12-01"), "Overdue 2026-11-30");
+  assert.equal(st({ status: "In progress", extension_to: "2026-12-15" }, "2026-12-01"), "Open 2026-12-15", "an extension moves the due date");
+  assert.equal(st({ status: "Compliant" }, "2026-12-01"), "Done");
+  assert.equal(st({ status: "Non-compliant" }, "2026-12-01"), "Not met");
+  assert.equal(st({ status: "In progress" }, "2026-12-01", D({ status: "Closed" })), "Closed", "a closed directive leaves nothing overdue");
+  assert.equal(st({}, "2026-11-04", D({ ack_due: null, comply_due: null })), "Open");
+  const sum = directiveSummary(D(), [R({ status: "Compliant" }), R({ status: "Not applicable" }), R({ status: "Non-compliant" }), R({ status: "In progress" }), R({})], "2026-12-01");
+  assert.deepEqual(sum, { systems: 5, done: 2, notMet: 1, open: 2, overdue: 2, notAcknowledged: 0, dueSoon: 0, pct: 40 });
+  assert.equal(directiveSummary(D(), [], "2026-12-01").pct, null);
+});
+
+test("digest reminders reach the system team", () => {
+  const rows = [R({ system_id: 1 }), R({ system_id: 2, status: "In progress" }), R({ system_id: 3, status: "Compliant" })].map((r) => ({ ...r, system: `S${r.system_id}` }));
+  const at = (today: string) => directiveReminders(D(), rows, today).map((x) => `${x.system} ${x.urgency} ${x.due}: ${x.title}`);
+  assert.deepEqual(at("2026-11-02"), [
+    "S1 Waiting 2026-11-03: TASKORD 26-0042 applies to this system: Patch the VPN concentrators. Acknowledge by 2026-11-03; comply by 2026-11-30.",
+  ]);
+  assert.deepEqual(at("2026-11-24"), [
+    "S1 Overdue 2026-11-03: TASKORD 26-0042: acknowledge receipt (due 2026-11-03).", // still unacknowledged: that comes first
+    "S2 Due soon 2026-11-30: TASKORD 26-0042: compliance due 2026-11-30. Patch the VPN concentrators",
+  ]);
+  assert.equal(at("2026-11-05")[0], "S1 Overdue 2026-11-03: TASKORD 26-0042: acknowledge receipt (due 2026-11-03).");
+  assert.match(at("2026-12-01")[1], /^S2 Overdue 2026-11-30: TASKORD 26-0042: compliance was due 2026-11-30\. Carry it out, or report the degree of noncompliance to JFHQ-DODIN \(SI-5\)\.$/);
+  assert.deepEqual(directiveReminders(D({ status: "Closed" }), rows, "2026-12-01"), []);
+  for (const x of directiveReminders(D(), rows, "2026-12-01")) { assert.equal(x.kind, "Directive"); assert.deepEqual(x.roles, ["SO", "ISSM", "ISSO"]); assert.equal(x.path, `/directives/7#s${x.system_id}`); }
+});
+
+test("related controls and the CSV row", () => {
+  assert.equal(firstControl("SI-2, CM-6"), "SI-2");
+  assert.equal(firstControl("see AC-2 (7) and AU-6"), "AC-2(7)");
+  assert.equal(firstControl(""), "si-5");
+  assert.deepEqual(directiveCsvRow(D(), { ...R({ status: "Non-compliant", poam_id: 12, notes: "Two appliances wait on a vendor fix." }), system: "DMA" }, "2026-12-01"),
+    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
+});
