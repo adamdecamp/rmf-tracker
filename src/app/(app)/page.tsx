@@ -39,8 +39,8 @@ export default async function Dashboard() {
         <h2>Systems</h2>
         {rows.length === 0 ? <div className="empty">{u.is_admin ? <>No systems yet. <Link href="/systems/new">Register the first system</Link> to start the RMF.</> : <>You don&apos;t hold a role on any system yet. <Link href="/access">Request access</Link>.</>}</div> : (
           <div className="tw"><table>
-            <thead><tr><th>System</th><th>RMF step</th><th>Impact</th><th>Authorization</th><th>Expires</th><th>Implemented</th><th>Assessed</th><th className="num">Open POA&amp;M</th><th className="num">ZT Target</th><th className="num">RAPTOR</th></tr></thead>
-            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, raptorPct, raptorAge }) => (
+            <thead><tr><th>System</th><th>RMF step</th><th>Impact</th><th>Authorization</th><th>Expires</th><th>Implemented</th><th>Assessed</th><th className="num">Open POA&amp;M</th><th className="num">ZT Target</th><th className="num">RAPTOR</th><th>Frameworks</th></tr></thead>
+            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, raptorPct, raptorAge, fws }) => (
               <tr key={s.id}>
                 <td><Link href={`/systems/${s.id}`}><b>{s.name}</b></Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}{!!s.is_ccp && <> <Chip v="CCP" tone="info" /></>}</td>
                 <td>{s.disposed_at ? <Chip v="Disposed" /> : STEPS.find((x) => x.id === s.current_step)?.name}</td>
@@ -52,6 +52,7 @@ export default async function Dashboard() {
                 <td className="num">{st.poamOpen}{st.poamLate > 0 && <span className="chip bad" style={{ marginLeft: 6 }}>{st.poamLate} late</span>}</td>
                 <td className="num">{ztTarget == null ? "—" : `${ztTarget}%`}</td>
                 <td className="num">{raptorPct == null ? "—" : <span title={`Oldest snapshot ${raptorAge} days old`}>{raptorPct}%{raptorAge != null && raptorAge > 30 && <span className="chip warn" style={{ marginLeft: 6 }}>stale</span>}</span>}</td>
+                <td>{fws.length ? fws.map((x) => <span key={x.target} title={`${x.t.label}: ${x.standing.detail}`}><Chip v={`${x.t.short}: ${x.standing.state}`} tone={x.standing.tone} />{" "}</span>) : <span className="mut small">RMF only</span>}</td>
               </tr>
             ))}</tbody>
           </table></div>

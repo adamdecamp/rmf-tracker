@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { systemStats, stepProgress, lastWorkflow, systemControls } from "@/lib/systems";
+import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName } from "@/lib/systems";
 import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
 import { all } from "@/lib/db";
 import { ztReadiness } from "@/lib/zt";
@@ -17,6 +17,8 @@ import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
 import { artifactPicture } from "@/lib/artifacts";
+import { systemStandings } from "@/lib/frameworks";
+import { revName } from "@/lib/rev";
 
 
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -37,6 +39,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const d = daysUntil(sys.ato_expiration);
   const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
   const base = `/systems/${sys.id}`;
+  const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
   { const ap = artifactPicture(sys.id); if (ap.overdue) next.push([`${base}/artifacts?state=overdue`, `${ap.overdue} artifact(s) are past their review date.`]); }
@@ -63,6 +66,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
+  for (const r of fws) if (r.standing.tone !== "ok") next.push([`${base}/frameworks`, `${r.t.label} (required): ${r.standing.state}. ${r.standing.detail}`]);
   if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/raptor`, "RAPTOR personnel snapshot is more than 30 days old."]);
   return (
     <>
@@ -95,6 +99,13 @@ export default async function Overview({ params, searchParams }: { params: Promi
           </div>
         </div>
         <div>
+          <div className="card">
+            <h2>Frameworks</h2>
+            <p className="small" style={{ marginTop: 0 }}><b>RMF:</b> {revName(sys.control_rev)}, {baselineName(sys.baseline)}</p>
+            {fws.length ? fws.map((r) => <p key={r.target} className="small" style={{ margin: "4px 0" }}><b>{r.t.label}:</b> <Chip v={r.standing.state} tone={r.standing.tone} /></p>)
+              : <p className="small mut" style={{ margin: "4px 0" }}>No other framework required.</p>}
+            <Link className="small" href={`${base}/frameworks`}>{fws.length ? "Details" : "Record required frameworks"}</Link>
+          </div>
           <div className="card">
             <h2>Reviews</h2>
             <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {

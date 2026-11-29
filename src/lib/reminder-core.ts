@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -135,7 +135,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "Security tools", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
+    for (const k of ["Authorization", "Approval", "CMMC", "Security tools", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);

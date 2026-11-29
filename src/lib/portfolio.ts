@@ -23,6 +23,7 @@ export function portfolio(u: User) {
       ztTarget: zt?.levels["Target"]?.ready ?? null,
       raptorPct: active.length ? Math.round((active.filter((e) => e.compliant).length / active.length) * 100) : null,
       raptorAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
+      fws: systemStandings(s.id),
     };
   });
 }
@@ -38,6 +39,7 @@ import { inventoryPicture } from "./inventory";
 import type { PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
+import { systemStandings } from "./frameworks";
 
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
@@ -80,6 +82,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
       ...regFields(s.id),
       ...schedFields(s.id),
+      frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
     };
   });
 }

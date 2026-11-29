@@ -51,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>
             <NavLink href="/catalog">800-53 catalog</NavLink>
+            <NavLink href="/frameworks">800-171 and CMMC</NavLink>
             <NavLink href="/zero-trust">Zero Trust reference</NavLink>
             {!!u.is_admin && (
               <>

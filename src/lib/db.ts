@@ -930,6 +930,64 @@ CREATE TABLE IF NOT EXISTS reminder_log (
   status TEXT NOT NULL,                        -- Sent | Failed | Nothing due
   error TEXT
 );
+
+-- NIST SP 800-171 and CMMC assessments (frameworks.ts). Requirement text, objectives and scoring come from the bundled
+-- catalog (data/frameworks); these tables hold only what the organization records.
+CREATE TABLE IF NOT EXISTS fw_assessments (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  target TEXT NOT NULL,                        -- cmmc-l1 | cmmc-l2-self | cmmc-l2-c3pao | cmmc-l3 | nist-171r2 | nist-171r3
+  name TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT '',              -- CMMC Assessment Scope
+  cage_codes TEXT NOT NULL DEFAULT '',
+  assessor TEXT NOT NULL DEFAULT '',           -- organization, C3PAO or DCMA DIBCAC, and assessors
+  assessment_uid TEXT NOT NULL DEFAULT '',     -- the C3PAO or DIBCAC assessment unique identifier
+  ssp_ref TEXT NOT NULL DEFAULT '',            -- name, date and version of the SSP
+  status TEXT NOT NULL DEFAULT 'In progress',  -- In progress | Completed
+  assessed_on TEXT,
+  status_date TEXT,                            -- CMMC Status Date: when the results were submitted to SPRS or eMASS
+  outcome TEXT,                                -- at completion: Final | Conditional | None | Not scored
+  score INTEGER,
+  closeout_on TEXT,                            -- POA&M closeout assessment date
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS fw_assessments_system ON fw_assessments(system_id);
+CREATE TABLE IF NOT EXISTS fw_results (
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  req_id TEXT NOT NULL,
+  result TEXT,                                 -- MET | NOT MET | N/A
+  partial INTEGER NOT NULL DEFAULT 0,          -- the partially effective case of IA.L2-3.5.3 or SC.L2-3.13.11 (3 points)
+  objectives TEXT NOT NULL DEFAULT '{}',       -- {"3.1.1[a]": "MET", ...}
+  note TEXT NOT NULL DEFAULT '',
+  artifact_ids TEXT NOT NULL DEFAULT '[]',
+  poam_id INTEGER,
+  closed_out INTEGER NOT NULL DEFAULT 0,       -- NOT MET at completion, MET at the POA&M closeout
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (assessment_id, req_id)
+);
+-- The frameworks an operator says a system must meet, and why (a contract, solicitation or policy).
+CREATE TABLE IF NOT EXISTS system_frameworks (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  target TEXT NOT NULL,
+  basis TEXT NOT NULL DEFAULT '',
+  added_by INTEGER,
+  added_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (system_id, target)
+);
+CREATE TABLE IF NOT EXISTS fw_affirmations (
+  id INTEGER PRIMARY KEY,
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  affirmed_on TEXT NOT NULL,
+  occasion TEXT NOT NULL,                      -- Conditional status | Final status | POA&M closeout | Annual
+  official TEXT NOT NULL,
+  official_title TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  recorded_by INTEGER,
+  recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -1108,6 +1166,8 @@ function migrate(db: DatabaseSync) {
     db.exec("UPDATE integ_findings SET status = 'Not a finding' WHERE ever_open = 0 AND status = 'Fixed - pending verification'");
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("47", 47);
+  // v48: NIST SP 800-171 and CMMC assessments (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("48", 48);
 }
 
 export function db(): DatabaseSync {

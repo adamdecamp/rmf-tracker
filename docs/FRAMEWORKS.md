@@ -1,0 +1,127 @@
+# NIST SP 800-171 and CMMC
+
+Every system in the tracker follows the RMF with its NIST SP 800-53 baseline. A system may also have to meet NIST SP 800-171 or a CMMC level, usually because a contract requires it. The tracker lets operators record those requirements, assess systems against them, and track the resulting status.
+
+## What is bundled
+
+The catalog ships in `data/frameworks/frameworks.json`, so it works air-gapped. It is built from these official sources, each recorded with its URL, retrieval date and SHA-256 (the **800-171 and CMMC** page lists them):
+
+| Source | Provides |
+| --- | --- |
+| NIST SP 800-171 Rev 2, CPRT export `SP_800_171_2_0_0` | 110 requirements in 14 families, basic or derived, with discussion |
+| NIST SP 800-171A (June 2018), CPRT export `SP_800_171A_1_0_0` | 320 assessment objectives (determination statements), plus examine, interview and test methods |
+| NIST SP 800-171 Rev 3 OSCAL catalog (usnistgov/oscal-content) | 97 requirements in 17 families (33 withdrawn), organization-defined parameters, SP 800-171A Rev 3 objectives and methods, and the SP 800-53 Rev 5 source controls |
+| 32 CFR Part 170 (eCFR) | CMMC levels, identifiers, the Level 3 table with DoD-assigned parameters, the scoring methodology, and the POA&M, closeout and affirmation rules |
+| 48 CFR 52.204-21 (eCFR) | The 15 CMMC Level 1 requirements |
+
+CPRT titles the 800-171A export "Assessing Enhanced Security Requirements…". Its content and document link are SP 800-171A (June 2018), and the build checks this.
+
+To rebuild after a source changes, put the five files in a folder under the names the script lists, then run:
+
+```
+node --experimental-strip-types scripts/build-frameworks.mjs <folder> <retrieved-date> <ecfr-date>
+```
+
+The build stops if any count the sources state does not match:
+- 110 requirements and 320 objectives;
+- the 32 CFR 170.24 point lists (23 + 19 at 5 points, 7 + 7 at 3);
+- the two partially effective requirements and the SSP requirement;
+- the 170.21 POA&M exclusions (6 at Level 2, 7 at Level 3);
+- 15 Level 1 and 24 Level 3 requirements;
+- Level 2 values totaling 313, so a score runs from 110 down to -203.
+
+Not bundled:
+- **SP 800-172A**, which holds the Level 3 assessment objectives. Level 3 is recorded per requirement.
+- **DoD's organization-defined parameters for Rev 3.**
+
+## The catalog
+
+**800-171 and CMMC** in the sidebar shows each set (CMMC Levels 1-3, SP 800-171 Rev 2 and Rev 3) by family. Each requirement opens to show its full text and its objectives, methods and discussion. Additional details appear where they apply:
+- Level 2: its point value and POA&M rule.
+- Level 3: its DoD-defined parameters.
+- Level 1: the SP 800-171 R2 requirements it is assessed with.
+- Rev 3: links to its SP 800-53 source controls.
+
+## Frameworks a system must meet
+
+On a system's **Frameworks** tab, an ISSM or system owner records each framework the system must meet and why, for example "Contract W91XXX-27-C-0042, DFARS 252.204-7021". For each required framework, the tab shows where the system stands:
+
+- **CMMC levels**
+  - **Met:** a current Final status.
+  - **Conditional:** a Conditional status, with its closeout deadline.
+  - **Expired:** the status lapsed.
+  - **Not met:** the latest assessment earned no status, or its CMMC Status Date is missing.
+  - **Not assessed:** no completed assessment.
+- **Higher levels count:**
+  - **For the same CMMC Assessment Scope**, a higher status satisfies a lower one (32 CFR 170.16(a), 170.17(a), 170.18(a)). Level 2 (C3PAO) satisfies Level 2 (Self) and Level 1.
+  - **Level 3** is kept only with a current Final Level 2 (C3PAO) (170.18(a)(1)).
+- **Affirmation due:** if an affirmation is due, the framework is flagged, because contract eligibility needs both the status and a current affirmation (170.15(b)-170.18(b)).
+- **SP 800-171 Rev 2 and Rev 3:** the latest completed assessment's result. A CMMC Level 2 assessment also counts for Rev 2, since it assesses the same requirements (170.14(c)(3)).
+
+Required frameworks also appear in these places:
+- the system overview, both in the **Frameworks** card and as next actions;
+- the dashboard's **Frameworks** column;
+- the portfolio report's **Needs attention** list and its CSV;
+- the reminder digests, under **CMMC**.
+
+## Assessments
+
+Start an assessment on the **Frameworks** tab against any of these:
+- CMMC Level 1 (Self), Level 2 (Self), Level 2 (C3PAO) or Level 3 (DIBCAC);
+- NIST SP 800-171 Rev 2 or Rev 3.
+
+Each assessment records the details that SPRS and the CMMC instance of eMASS ask for:
+- the CMMC Assessment Scope and CAGE codes;
+- the assessor and the assessment's unique identifier;
+- the SSP's name, date and version.
+
+- **Results:** each requirement is MET, NOT MET or N/A. The list takes requirement-level results quickly, which helps when transcribing a findings report.
+- **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).
+- **Notes and evidence:** a requirement can also take notes and evidence artifacts from the system's artifact store.
+- **Score** (Level 2, and Rev 2 for reference): 110 less the value of each NOT MET requirement.
+  - **Partial values:** IA.L2-3.5.3 counts 3 instead of 5 when MFA covers only remote and privileged users, and SC.L2-3.13.11 counts 3 when encryption is employed but not FIPS-validated.
+  - **No SSP:** if CA.L2-3.12.4 is NOT MET, the assessment cannot be completed (170.24(c)(2)(i)(B)(5)).
+  - **Level 3:** one point per requirement.
+- **Status:**
+  - **Final:** every requirement MET or N/A.
+  - **Conditional:** the score is at least 80% of the maximum (88 of 110, or 20 of 24), and every NOT MET requirement may be on a POA&M (32 CFR 170.21(a)):
+    - at Level 2, only 1-point requirements, plus SC.L2-3.13.11 at 3 points, and never the six requirements the rule names;
+    - at Level 3, never the seven requirements the rule names.
+  - **Level 1:** permits no POA&M.
+  - **Explanations:** the page explains the result, lists every NOT MET requirement that blocks Conditional status, and shows the points deducted.
+- **Completion:** completing an assessment records its date, outcome and score, and locks the results.
+- **CMMC Status Date:** the date the results were submitted to SPRS or eMASS. It can be recorded at completion or later.
+- **POA&M closeout:** a Conditional status must be closed out within 180 days of the status date (170.21(b)).
+  - **What can change:** only the requirements that were NOT MET can change.
+  - **Recording it:** the closeout is recorded once none is NOT MET.
+  - **Result:** the status becomes Final, and its status date stays the Conditional one (170.4).
+- **Validity:** Level 1 is reassessed annually; Levels 2 and 3 every three years.
+- **Affirmations** (170.22): record each one the Affirming Official enters in SPRS, with the official's name, title and contact information. They are due at Conditional and Final status, after a closeout, and annually after that.
+- **POA&M items:** one button raises an item for each NOT MET requirement that has none, linked both ways (170.24(c)(2)(i)(B)(6)).
+  - **Severity:** follows the rule's categories. 5 points is High, 3 is Moderate and 1 is Low.
+  - **Completion date:** set within the 180-day closeout window.
+  - **Rev 3 items:** carry the requirement's first SP 800-53 source control when the system uses Rev 5.
+- **Exports:** each export carries the classification banner.
+  - **Results CSV:** the summary and every requirement, with points, POA&M eligibility and evidence.
+  - **Objectives CSV:** the result of each objective.
+  - **Artifact hash list CSV:** the evidence artifacts with their SHA-256 hashes and the algorithm, as 170.17(a)(1)(i)(J) asks.
+- **Reopening and deleting:** an ISSM or system owner can reopen a completed assessment to correct it, with a reason, unless it has been closed out. An assessment still in progress can be deleted. A completed one is kept as a record, because assessment artifacts are retained for six years.
+
+## Reminders
+
+The digests have a **CMMC** section with these items:
+- required frameworks that are not met or not assessed;
+- POA&M closeouts due within 30 days or missed;
+- reassessments due within 60 days or overdue;
+- affirmations due;
+- NOT MET requirements without a POA&M item.
+
+## Roles and records
+
+- **Recording results:** system editors and SCAs record results and complete assessments.
+- **POA&M items:** editors raise them.
+- **ISSMs and system owners:** set the required frameworks, record affirmations, and reopen or delete assessments.
+- **Audit log:** every change is written to it.
+- **Spillage search and redaction:** covers assessment details, result notes, affirmations and the reasons frameworks are required.
+
+The tracker does not submit anything to SPRS or eMASS. It records what was submitted and when.

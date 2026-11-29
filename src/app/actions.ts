@@ -43,6 +43,7 @@ import { integControlResults, rollupSeverity as integRollupSeverity } from "@/li
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -3258,5 +3259,110 @@ export async function integSettingsAction(fd: FormData) {
     setSetting("integ_raw_days", String(d));
     audit(a, "Changed integration retention", { details: { raw_days: d } });
     return "Retention saved.";
+  });
+}
+
+/* ---------- NIST SP 800-171 and CMMC assessments ---------- */
+
+const FW_EDIT: RoleId[] = [...EDITOR_ROLES, "SCA"];
+const FW_MANAGE: RoleId[] = ["ISSM", "SO"];
+
+/** The assessment named in the form, after checking the user may act on its system. */
+function fwFor(u: User, fd: FormData, roles: RoleId[], what: string): FwAssessment {
+  const a = fwAssessment(n(fd, "aid"));
+  if (!a || !canView(u, a.system_id)) throw new Error("Assessment not found.");
+  assertRole(u, a.system_id, roles, what);
+  return a;
+}
+const fwMeta = (fd: FormData) => ({ name: s(fd, "name"), scope: s(fd, "scope"), cage_codes: s(fd, "cage_codes"), assessor: s(fd, "assessor"), assessment_uid: s(fd, "assessment_uid"), ssp_ref: s(fd, "ssp_ref") });
+const fwPath = (a: { id: number; system_id: number }) => `/systems/${a.system_id}/frameworks/${a.id}`;
+
+export async function fwCreateAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, FW_EDIT, "start an assessment");
+    const id = createFwAssessment(u, sid, s(fd, "target"), fwMeta(fd));
+    return `/systems/${sid}/frameworks/${id}?ok=${encodeURIComponent("Assessment started.")}`;
+  });
+}
+
+export async function fwMetaAction(fd: FormData) {
+  await handle(fd, (u) => { updateFwMeta(u, fwFor(u, fd, FW_EDIT, "edit the assessment"), fwMeta(fd)); return "Details saved."; });
+}
+
+/** Requirement-level results from the assessment's list (quick entry). */
+export async function fwQuickAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "record results");
+    const ids = fd.getAll("q").map(String);
+    const r = saveFwQuick(u, a, ids.map((req) => ({ req, result: s(fd, `r:${req}`), partial: fd.get(`p:${req}`) === "on" })));
+    return `${r.changed} result(s) saved.${r.skipped.length ? ` Not changed: ${r.skipped.slice(0, 5).join("; ")}${r.skipped.length > 5 ? `; and ${r.skipped.length - 5} more` : ""}.` : ""}`;
+  });
+}
+
+/** One requirement, with its objectives, notes and evidence. "Save and next" moves on to the next requirement. */
+export async function fwResultAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "record results");
+    const req = s(fd, "req");
+    const objectives: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("o:") && String(v)) objectives[k.slice(2)] = String(v);
+    // A requirement result left as it was loaded gives way to the objectives; one the user changed must agree with them.
+    const chosen = s(fd, "result"), untouched = chosen === s(fd, "prev_result");
+    const r = saveFwResult(u, a, req, { result: Object.keys(objectives).length && untouched ? "" : chosen, partial: fd.get("partial") === "on", objectives, note: s(fd, "note"), artifact_ids: fd.getAll("art").map(Number) });
+    const msg = `${req}: ${r ?? "not assessed"}.`;
+    const next = s(fd, "next");
+    return next && fd.get("go") === "next" ? `${fwPath(a)}/${encodeURIComponent(next)}?ok=${encodeURIComponent(`Saved. ${msg}`)}` : `Saved. ${msg}`;
+  });
+}
+
+export async function fwCompleteAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const label = completeFwAssessment(u, fwFor(u, fd, FW_EDIT, "complete the assessment"), s(fd, "assessed_on"), opt(fd, "status_date"));
+    return `Assessment completed: ${label}.`;
+  });
+}
+
+export async function fwStatusDateAction(fd: FormData) {
+  await handle(fd, (u) => { setFwStatusDate(u, fwFor(u, fd, FW_EDIT, "record the status date"), s(fd, "status_date")); return "CMMC Status Date recorded."; });
+}
+
+export async function fwCloseoutAction(fd: FormData) {
+  await handle(fd, (u) => { closeoutFwAssessment(u, fwFor(u, fd, FW_EDIT, "record the POA&M closeout"), s(fd, "closeout_on")); return "POA&M closeout recorded: the status is now Final."; });
+}
+
+export async function fwAffirmAction(fd: FormData) {
+  await handle(fd, (u) => {
+    recordFwAffirmation(u, fwFor(u, fd, FW_MANAGE, "record an affirmation"), { affirmed_on: s(fd, "affirmed_on"), occasion: s(fd, "occasion"), official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact") });
+    return "Affirmation recorded.";
+  });
+}
+
+export async function fwReopenAction(fd: FormData) {
+  await handle(fd, (u) => { reopenFwAssessment(u, fwFor(u, fd, FW_MANAGE, "reopen the assessment"), s(fd, "reason")); return "Assessment reopened."; });
+}
+
+export async function fwDeleteAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_MANAGE, "delete the assessment");
+    deleteFwAssessment(u, a);
+    return `/systems/${a.system_id}/frameworks?ok=${encodeURIComponent("Assessment deleted.")}`;
+  });
+}
+
+/** The frameworks a system must meet: an ISSM or system owner records each one and why. */
+export async function fwRequireAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const sid = sysId(fd);
+    assertRole(u, sid, FW_MANAGE, "set the frameworks this system must meet");
+    if (s(fd, "op") === "remove") return `${removeRequiredFramework(u, sid, s(fd, "target"))} is no longer required for this system.`;
+    return `${setRequiredFramework(u, sid, s(fd, "target"), s(fd, "basis"))} is required for this system.`;
+  });
+}
+
+export async function fwPoamAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const made = raiseFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "raise POA&M items"));
+    return made ? `${made} POA&M item(s) raised.` : "Every NOT MET requirement already has a POA&M item.";
   });
 }

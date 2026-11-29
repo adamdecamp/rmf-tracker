@@ -22,6 +22,16 @@ Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk
 
 Each system picks its revision when it is registered (it can change only while no controls are selected). Both catalogs, with SP 800-53A objectives, ship with the app. Rev. 4 systems get the Rev. 4 Low/Moderate/High baselines. The privacy baseline, CNSSI 1253, Zero Trust and classified overlays are published against Rev. 5, so they are offered only for Rev. 5 systems. The Zero Trust view still works for Rev. 4 systems, matched by control number and labeled approximate.
 
+### NIST SP 800-171 and CMMC
+
+A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
+- **Assessments:** record results per requirement or per SP 800-171A objective, with notes and evidence.
+- **Scoring:** results are scored with the 32 CFR 170.24 methodology.
+- **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
+- **Exports:** results, objective results, and the SHA-256 artifact hash list that SPRS and the CMMC instance of eMASS ask for.
+
+The requirements, objectives and CMMC rules come from the official NIST and eCFR sources, bundled for offline use. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md).
+
 ### Integrations
 
 **R.A.P.T.O.R.** (a separate personnel-readiness tracker; checked out next to this repository as `../usertracking` for its cross-check tests). Import RAPTOR *Organization Status* snapshots (`.raptor-status.json`, plain or AES-256-GCM encrypted) on a system's **RAPTOR** tab. The app checks each file exactly as RAPTOR does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones), evaluates every user with RAPTOR's rule set, and maps the evidence to controls:
@@ -357,6 +367,7 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - overdue recurring reviews;
   - privacy work (no PTA, PIA not approved or review overdue);
   - unsupported components, stale scans and reassessments due.
+  - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
 - **Table:** one row per system with the same measures.
 
 ## Change control (CM-3, CM-4)

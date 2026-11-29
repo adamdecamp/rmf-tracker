@@ -15,6 +15,8 @@ import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
 import { ORG } from "./reminder-core";
 import { inventoryPicture } from "./inventory";
+import { fwReminderInput } from "./frameworks";
+import { fwReminders } from "./frameworks-core";
 import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
@@ -84,6 +86,8 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
+    const fw = fwReminderInput(s.id, s.name);
+    if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));

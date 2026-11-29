@@ -1,0 +1,391 @@
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+import { APP_ROOT, all, get, run, tx } from "./db";
+import { audit, type User } from "./auth";
+import { getSystem } from "./systems";
+import { withRev } from "./rev";
+import type { Bundle } from "./frameworks-build-core";
+import {
+  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, isResult, addDays, standing, TARGETS,
+  type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done,
+} from "./frameworks-core";
+
+/* ---------------- the bundled catalog ---------------- */
+
+const BUNDLE = path.join(APP_ROOT, "data", "frameworks", "frameworks.json");
+type G = typeof globalThis & { __rmfFw?: { b: Bundle; sets: Map<SetId, Req[]>; all: Map<SetId, Req[]> } };
+
+function cache() {
+  const g = globalThis as G;
+  if (!g.__rmfFw) g.__rmfFw = { b: JSON.parse(fs.readFileSync(BUNDLE, "utf8")), sets: new Map(), all: new Map() };
+  return g.__rmfFw;
+}
+export const bundle = (): Bundle => cache().b;
+/** The requirements of a set; `withdrawn` adds the withdrawn Rev 3 requirements (the catalog view only). */
+export function reqs(set: SetId, withdrawn = false): Req[] {
+  const c = cache(), m = withdrawn ? c.all : c.sets;
+  if (!m.has(set)) m.set(set, requirements(c.b, set, { withdrawn }));
+  return m.get(set)!;
+}
+
+/* ---------------- stored assessments ---------------- */
+
+export type FwAssessment = {
+  id: number; system_id: number; target: string; name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string;
+  status: string; assessed_on: string | null; status_date: string | null; outcome: string | null; score: number | null; closeout_on: string | null;
+  created_by: number | null; created_at: string; updated_at: string;
+};
+export type FwResult = { req_id: string; result: Result | null; partial: number; objectives: string; note: string; artifact_ids: string; poam_id: number | null; closed_out: number; updated_at: string | null; updated_by: string | null; poam_status: string | null };
+export type FwAffirmation = { id: number; affirmed_on: string; occasion: string; official: string; official_title: string; contact: string; recorded_at: string; recorded_by: string | null };
+
+export const fwAssessment = (id: number) => get<FwAssessment>("SELECT * FROM fw_assessments WHERE id = ?", id);
+export const fwAssessments = (systemId: number) => all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? ORDER BY COALESCE(assessed_on, created_at) DESC, id DESC", systemId);
+export const fwAffirmations = (aid: number) => all<FwAffirmation>("SELECT f.*, u.display_name AS recorded_by FROM fw_affirmations f LEFT JOIN users u ON u.id = f.recorded_by WHERE f.assessment_id = ? ORDER BY affirmed_on DESC, id DESC", aid);
+
+export function fwResults(aid: number): Map<string, FwResult> {
+  const rows = all<FwResult>(`SELECT r.*, u.display_name AS updated_by, p.status AS poam_status FROM fw_results r LEFT JOIN users u ON u.id = r.updated_by
+    LEFT JOIN poam_items p ON p.id = r.poam_id WHERE r.assessment_id = ?`, aid);
+  return new Map(rows.map((r) => [r.req_id, r]));
+}
+const LIVE_POAM = ["Open", "Ongoing", "Risk Accepted"];
+export const entries = (res: Map<string, FwResult>) => new Map<string, Entry>([...res].map(([k, r]) => [k, { result: r.result, partial: !!r.partial, poam_id: r.poam_id, poam_status: r.poam_status }]));
+
+function mustTarget(a: FwAssessment): Target {
+  const t = target(a.target);
+  if (!t) throw new Error(`Unknown assessment type ${a.target}.`);
+  return t;
+}
+
+/** Level 3 needs a Final Level 2 (C3PAO) with a maximum score for the same scope (32 CFR 170.18(a)(1), 170.24(c)(3)). */
+export function l3Prereq(systemId: number, today = new Date().toISOString().slice(0, 10)) {
+  const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND target = 'cmmc-l2-c3pao' AND status = 'Completed' AND outcome = 'Final' ORDER BY status_date DESC", systemId);
+  const t = target("cmmc-l2-c3pao")!;
+  const ok = rows.find((a) => a.score === 110 && lifecycle(t, a, [], today).state === "Final");
+  return ok ? { ok: true, note: `Prerequisite met: Final Level 2 (C3PAO), score 110, status date ${ok.status_date} ("${ok.name}").` }
+    : { ok: false, note: "No current Final Level 2 (C3PAO) with a score of 110 is recorded for this system. It is a prerequisite for a Level 3 certification assessment (32 CFR 170.18(a)(1), 170.24(c)(3))." };
+}
+
+/** Everything a page needs about one assessment: requirements, results, score, status and dates. */
+export function fwView(a: FwAssessment, today = new Date().toISOString().slice(0, 10)) {
+  const t = mustTarget(a);
+  const rq = reqs(t.set);
+  const res = fwResults(a.id);
+  const ent = entries(res);
+  const s = score(t, rq, ent);
+  const prereq = t.level === 3 ? l3Prereq(a.system_id, today) : undefined;
+  const o = outcome(t, rq, ent, s, prereq);
+  const affirmations = fwAffirmations(a.id);
+  const life = lifecycle(t, a, affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), today);
+  const notMetNoPoam = rq.filter((r) => ent.get(r.id)?.result === "NOT MET" && !(ent.get(r.id)?.poam_id && LIVE_POAM.includes(ent.get(r.id)?.poam_status ?? "")));
+  return { t, reqs: rq, res, ent, score: s, outcome: o, life, affirmations, prereq, notMetNoPoam };
+}
+
+/* ---------------- changes ---------------- */
+
+const clip = (s: string | null | undefined, n: number) => (s ?? "").trim().slice(0, n);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (d: string | null | undefined): d is string => !!d && DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const today = () => new Date().toISOString().slice(0, 10);
+
+export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };
+const meta = (m: FwMeta) => ({ name: clip(m.name, 200), scope: clip(m.scope, 4000), cage_codes: clip(m.cage_codes, 500), assessor: clip(m.assessor, 1000), assessment_uid: clip(m.assessment_uid, 200), ssp_ref: clip(m.ssp_ref, 500) });
+
+export function createFwAssessment(u: User, systemId: number, targetId: string, m: FwMeta) {
+  const t = target(targetId);
+  if (!t) throw new Error("Choose what to assess.");
+  const x = meta(m);
+  if (!x.name) throw new Error("Give the assessment a name.");
+  const id = Number(run(`INSERT INTO fw_assessments(system_id, target, name, scope, cage_codes, assessor, assessment_uid, ssp_ref, created_by) VALUES (?,?,?,?,?,?,?,?,?)`,
+    systemId, t.id, x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, u.id).lastInsertRowid);
+  audit(u, "Started a framework assessment", { system: systemId, entity: "fw_assessment", id, details: { target: t.label, name: x.name } });
+  return id;
+}
+
+export function updateFwMeta(u: User, a: FwAssessment, m: FwMeta) {
+  const x = meta(m);
+  if (!x.name) throw new Error("Give the assessment a name.");
+  run("UPDATE fw_assessments SET name = ?, scope = ?, cage_codes = ?, assessor = ?, assessment_uid = ?, ssp_ref = ?, updated_at = datetime('now') WHERE id = ?",
+    x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, a.id);
+  audit(u, "Updated framework assessment details", { system: a.system_id, entity: "fw_assessment", id: a.id, details: x });
+}
+
+export type ResultInput = { result: string; partial: boolean; objectives: Record<string, string>; note: string; artifact_ids: number[] };
+
+/**
+ * Which results may change. An assessment in progress takes any result. A Conditional one, during its POA&M closeout,
+ * takes changes only to the requirements that were NOT MET at completion (32 CFR 170.21(b)). Otherwise it is locked.
+ */
+export function fwLocked(a: FwAssessment, prior: FwResult | undefined): string | null {
+  if (a.status !== "Completed") return null;
+  if (a.outcome === "Conditional" && !a.closeout_on && (prior?.result === "NOT MET" || prior?.closed_out)) return null;
+  return a.outcome === "Conditional" && !a.closeout_on
+    ? "Only requirements that were NOT MET can change during the POA&M closeout."
+    : "The assessment is completed. Reopen it to correct results, or start a new assessment.";
+}
+
+/** Record one requirement's result. Objective results, when given, decide it (32 CFR 170.24(b)). */
+export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInput) {
+  const t = mustTarget(a);
+  const r = reqs(t.set).find((q) => q.id === reqId);
+  if (!r) throw new Error(`${reqId} is not a ${t.label} requirement.`);
+  const prior = fwResults(a.id).get(reqId);
+  const lock = fwLocked(a, prior);
+  if (lock) throw new Error(lock);
+  const ids = r.objectives.map((o) => o.id);
+  const objectives: Record<string, Result> = {};
+  for (const [k, v] of Object.entries(x.objectives)) if (ids.includes(k) && isResult(v)) objectives[k] = v;
+  const chosen = isResult(x.result) ? x.result : null;
+  let result: Result | null = chosen;
+  if (Object.keys(objectives).length) {
+    const derived = fromObjectives(ids, objectives);
+    if (chosen && chosen !== derived)
+      throw new Error(derived ? `The objectives give ${derived}, not ${chosen}. A requirement is MET only when every objective is MET or N/A, and NOT MET when any objective is NOT MET.`
+        : `${chosen} needs every objective assessed. ${ids.length - Object.keys(objectives).length} of ${ids.length} objectives have no result yet.`);
+    result = derived;
+  }
+  const partial = !!(r.partial && x.partial && result === "NOT MET");
+  if (x.partial && !r.partial) throw new Error(`${r.id} has no partially effective scoring.`);
+  // During the closeout, closed_out marks the requirements that were NOT MET at completion (and so may still change).
+  const wasNotMet = prior?.result === "NOT MET" || !!prior?.closed_out;
+  if (a.status === "Completed" && !wasNotMet) throw new Error("Only requirements that were NOT MET can change during the POA&M closeout.");
+  if (a.status === "Completed" && !result) throw new Error("During the POA&M closeout a requirement keeps a result: MET or N/A once remediated, otherwise NOT MET.");
+  const art = [...new Set(x.artifact_ids)].filter((id) => Number.isInteger(id) && get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", id, a.system_id));
+  const closedOut = a.status === "Completed" && wasNotMet ? 1 : prior?.closed_out ?? 0;
+  run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))
+       ON CONFLICT(assessment_id, req_id) DO UPDATE SET result = excluded.result, partial = excluded.partial, objectives = excluded.objectives, note = excluded.note,
+       artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    a.id, reqId, result, partial ? 1 : 0, JSON.stringify(objectives), clip(x.note, 4000), JSON.stringify(art), closedOut, u.id);
+  run("UPDATE fw_assessments SET updated_at = datetime('now') WHERE id = ?", a.id);
+  if ((prior?.result ?? null) !== result || !!prior?.partial !== partial)
+    audit(u, "Recorded a framework assessment result", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { requirement: reqId, from: prior?.result ?? null, to: result, partial, objectives: Object.keys(objectives).length } });
+  return result;
+}
+
+/** Quick entry from the list: requirement-level results only. Requirements whose objectives carry results keep them. */
+export function saveQuick(u: User, a: FwAssessment, input: { req: string; result: string; partial: boolean }[]) {
+  const t = mustTarget(a);
+  const known = new Map(reqs(t.set).map((r) => [r.id, r]));
+  const res = fwResults(a.id);
+  let changed = 0;
+  const skipped: string[] = [];
+  tx(() => {
+    for (const x of input) {
+      const r = known.get(x.req);
+      if (!r) continue;
+      const prior = res.get(x.req);
+      const want = isResult(x.result) ? x.result : null;
+      const part = !!(r.partial && x.partial && want === "NOT MET");
+      if ((prior?.result ?? null) === want && !!prior?.partial === part) continue;
+      const objs = JSON.parse(prior?.objectives ?? "{}") as Record<string, string>;
+      if (Object.keys(objs).length) { skipped.push(`${x.req}: its objectives decide the result; change them on the requirement's page`); continue; }
+      const lock = fwLocked(a, prior);
+      if (lock) { skipped.push(`${x.req}: ${lock}`); continue; }
+      try {
+        saveResult(u, a, x.req, { result: want ?? "", partial: part, objectives: {}, note: prior?.note ?? "", artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]") });
+        changed++;
+      } catch (e) { skipped.push(`${x.req}: ${e instanceof Error ? e.message : String(e)}`); }
+    }
+  });
+  return { changed, skipped };
+}
+
+/** Complete the assessment: every requirement needs a result. The outcome and score are kept as they stood then. */
+export function completeFwAssessment(u: User, a: FwAssessment, assessedOn: string, statusDate: string | null) {
+  if (a.status === "Completed") throw new Error("The assessment is already completed.");
+  if (!isDate(assessedOn)) throw new Error("Give the date the assessment was completed.");
+  if (assessedOn > today()) throw new Error("The completion date can't be in the future.");
+  if (statusDate && (!isDate(statusDate) || statusDate < assessedOn || statusDate > today())) throw new Error("The CMMC Status Date is the date the results were submitted: on or after the assessment date, and not in the future.");
+  const v = fwView(a);
+  if (v.score.unassessed) throw new Error(`${v.score.unassessed} requirement${v.score.unassessed === 1 ? " has" : "s have"} no result yet.`);
+  const kind = v.outcome.kind === "Incomplete" ? "None" : v.outcome.kind;
+  run(`UPDATE fw_assessments SET status = 'Completed', assessed_on = ?, status_date = ?, outcome = ?, score = ?, updated_at = datetime('now') WHERE id = ?`,
+    assessedOn, v.t.level ? statusDate : null, kind, v.score.score, a.id);
+  audit(u, "Completed a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { target: v.t.label, outcome: v.outcome.label, score: v.score.score, assessed_on: assessedOn, status_date: statusDate } });
+  return v.outcome.label;
+}
+
+export function setStatusDate(u: User, a: FwAssessment, d: string) {
+  const t = mustTarget(a);
+  if (a.status !== "Completed" || !t.level) throw new Error("A CMMC Status Date is recorded on a completed CMMC assessment.");
+  if (a.closeout_on) throw new Error("The status date can't change after the POA&M closeout.");
+  if (!isDate(d) || (a.assessed_on && d < a.assessed_on) || d > today()) throw new Error("The CMMC Status Date is the date the results were submitted: on or after the assessment date, and not in the future.");
+  run("UPDATE fw_assessments SET status_date = ?, updated_at = datetime('now') WHERE id = ?", d, a.id);
+  audit(u, "Recorded a CMMC Status Date", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { from: a.status_date, to: d } });
+}
+
+/**
+ * Record the POA&M closeout (32 CFR 170.21(b)): every requirement that was NOT MET must now be MET or N/A, within 180 days
+ * of the Conditional status date. The status becomes Final and keeps the Conditional status date (32 CFR 170.4).
+ */
+export function closeoutFwAssessment(u: User, a: FwAssessment, on: string) {
+  if (a.status !== "Completed" || a.outcome !== "Conditional" || a.closeout_on) throw new Error("Only a Conditional status that has not been closed out has a POA&M closeout.");
+  if (!a.status_date) throw new Error("Record the CMMC Status Date first.");
+  if (!isDate(on) || on < a.status_date || on > today()) throw new Error("The closeout date is on or after the CMMC Status Date, and not in the future.");
+  const due = addDays(a.status_date, 180);
+  if (on > due) throw new Error(`The closeout deadline was ${due}. The Conditional status expired, so the closeout can't be recorded; a new assessment is needed.`);
+  const v = fwView(a);
+  if (v.score.notMet) throw new Error(`${v.score.notMet} requirement${v.score.notMet === 1 ? " is" : "s are"} still NOT MET.`);
+  run("UPDATE fw_assessments SET outcome = 'Final', score = ?, closeout_on = ?, updated_at = datetime('now') WHERE id = ?", v.score.score, on, a.id);
+  audit(u, "Recorded a POA&M closeout", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { closeout_on: on, score: v.score.score, closed: [...v.res.values()].filter((r) => r.closed_out).map((r) => r.req_id) } });
+}
+
+export const OCCASIONS = ["Conditional status", "Final status", "POA&M closeout", "Annual"] as const;
+
+/** An affirmation of continuing compliance, as entered in SPRS by the Affirming Official (32 CFR 170.22). */
+export function recordAffirmation(u: User, a: FwAssessment, x: { affirmed_on: string; occasion: string; official: string; official_title: string; contact: string }) {
+  const t = mustTarget(a);
+  if (!t.level || a.status !== "Completed" || (a.outcome !== "Final" && a.outcome !== "Conditional")) throw new Error("Affirmations are recorded for a Final or Conditional CMMC status.");
+  if (!isDate(x.affirmed_on) || x.affirmed_on > today() || (a.status_date && x.affirmed_on < a.status_date)) throw new Error("The affirmation date is on or after the CMMC Status Date, and not in the future.");
+  if (!(OCCASIONS as readonly string[]).includes(x.occasion)) throw new Error("Choose what the affirmation is for.");
+  const official = clip(x.official, 200), title = clip(x.official_title, 200), contact = clip(x.contact, 300);
+  if (!official || !title || !contact) throw new Error("An affirmation names the Affirming Official, their title and contact information (32 CFR 170.22(a)(2)).");
+  run("INSERT INTO fw_affirmations(assessment_id, affirmed_on, occasion, official, official_title, contact, recorded_by) VALUES (?,?,?,?,?,?,?)", a.id, x.affirmed_on, x.occasion, official, title, contact, u.id);
+  audit(u, "Recorded a CMMC affirmation", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { affirmed_on: x.affirmed_on, occasion: x.occasion, official } });
+}
+
+/** Reopen a completed assessment to correct it. Not after a closeout: the record of what was closed out stays. */
+export function reopenFwAssessment(u: User, a: FwAssessment, why: string) {
+  if (a.status !== "Completed") throw new Error("The assessment is not completed.");
+  if (a.closeout_on) throw new Error("A closed-out assessment can't be reopened; start a new assessment.");
+  const reason = clip(why, 1000);
+  if (!reason) throw new Error("Say why the assessment is being reopened.");
+  run("UPDATE fw_assessments SET status = 'In progress', outcome = NULL, score = NULL, assessed_on = NULL, status_date = NULL, updated_at = datetime('now') WHERE id = ?", a.id);
+  audit(u, "Reopened a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { reason, was: { outcome: a.outcome, score: a.score, assessed_on: a.assessed_on, status_date: a.status_date } } });
+}
+
+export function deleteFwAssessment(u: User, a: FwAssessment) {
+  if (a.status === "Completed") throw new Error("A completed assessment is kept as a record (assessment artifacts are retained for six years, 32 CFR 170.15-170.18). Reopen it to correct it instead.");
+  run("DELETE FROM fw_assessments WHERE id = ?", a.id);
+  audit(u, "Deleted a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { name: a.name, target: a.target } });
+}
+
+/** Raise a POA&M item for each NOT MET requirement that has no live item (32 CFR 170.24(c)(2)(i)(B)(6)). */
+export function raiseFwPoams(u: User, a: FwAssessment) {
+  const sys = getSystem(a.system_id);
+  if (!sys) throw new Error("System not found.");
+  const v = fwView(a);
+  let made = 0;
+  tx(() => {
+    for (const r of v.notMetNoPoam) {
+      const e = v.res.get(r.id)!;
+      const p = poamFields(v.t, r, { result: "NOT MET", partial: !!e.partial, note: e.note }, a, today());
+      // Rev 3 names its 800-53 source controls; they apply only to a system on Rev 5.
+      const control = p.control_id && sys.control_rev === "rev5" ? withRev(sys.control_rev, p.control_id) : null;
+      const id = Number(run(`INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion) VALUES (?,?,?,?,?,?,?,?)`,
+        a.system_id, control, p.weakness, p.description, p.source, p.severity, "Open", p.scheduled_completion).lastInsertRowid);
+      run("UPDATE fw_results SET poam_id = ? WHERE assessment_id = ? AND req_id = ?", id, a.id, r.id);
+      made++;
+    }
+  });
+  audit(u, "Raised POA&M items for NOT MET requirements", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { created: made } });
+  return made;
+}
+
+/* ---------------- exports ---------------- */
+
+export const FW_FILES = ["results.csv", "objectives.csv", "artifacts.csv"] as const;
+
+/**
+ * CSV rows for an assessment: the results with the summary SPRS and the CMMC instance of eMASS ask for (32 CFR 170.15(a)(1)(i),
+ * 170.16(a)(1)(i), 170.17(a)(1)(i), 170.18(a)(1)(i)); the result of each objective; or the evidence artifacts with their
+ * SHA-256 hashes (170.17(a)(1)(i)(J), 170.17(c)(4)).
+ */
+export function fwCsvRows(a: FwAssessment, file: (typeof FW_FILES)[number], sysName: string): string[][] {
+  const v = fwView(a);
+  const arts = new Map(all<{ id: number; title: string; filename: string; sha256: string; size: number; uploaded_at: string }>("SELECT id, title, filename, sha256, size, uploaded_at FROM artifacts WHERE system_id = ?", a.system_id).map((x) => [x.id, x]));
+  const artIds = (r: FwResult | undefined) => (JSON.parse(r?.artifact_ids ?? "[]") as number[]).filter((id) => arts.has(id));
+  if (file === "artifacts.csv") {
+    const used = new Map<number, string[]>();
+    for (const r of v.reqs) for (const id of artIds(v.res.get(r.id))) used.set(id, [...(used.get(id) ?? []), r.id]);
+    return [["Artifact", "File name", "Hash value", "Hashing algorithm", "Size (bytes)", "Uploaded", "Requirements"],
+      ...[...used].map(([id, rs]) => { const x = arts.get(id)!; return [x.title, x.filename, x.sha256, "SHA-256", String(x.size), x.uploaded_at, rs.join(" ")]; })];
+  }
+  if (file === "objectives.csv") {
+    const rows = [["Requirement", "Objective", "Objective text", "Objective result", "Requirement result"]];
+    for (const r of v.reqs) {
+      const res = v.res.get(r.id), objs = JSON.parse(res?.objectives ?? "{}") as Record<string, string>;
+      for (const o of r.objectives) rows.push([r.id, o.id, o.text, objs[o.id] ?? "", res?.result ?? ""]);
+    }
+    return rows;
+  }
+  const pts = v.score.max != null;
+  const summary: string[][] = [
+    ["Assessment", a.name], ["Type", v.t.label], ["System", sysName], ["CMMC Assessment Scope", a.scope], ["CAGE codes", a.cage_codes], ["Assessor", a.assessor],
+    ["Assessment unique identifier", a.assessment_uid], ["System security plan (name, date, version)", a.ssp_ref], ["Status", a.status], ["Assessed on", a.assessed_on ?? ""],
+    ...(v.t.level ? [["CMMC Status Date", a.status_date ?? ""], ["POA&M closeout", a.closeout_on ?? ""]] : []),
+    ["Result", v.outcome.label], ...(pts ? [["Score", `${v.score.score} of ${v.score.max}`]] : []),
+    ["MET / NOT MET / N/A / not assessed", `${v.score.met} / ${v.score.notMet} / ${v.score.na} / ${v.score.unassessed}`], [],
+  ];
+  const head = ["Requirement", "Family", "Title", "Requirement text", "Result", ...(pts ? ["Points deducted", "Partially effective"] : []), ...(v.t.level && v.t.level > 1 ? ["POA&M permitted"] : []), "POA&M item", "POA&M status", "Objectives assessed", "Notes", "Evidence artifacts", "Updated", "Updated by"];
+  const ded = new Map(v.score.deductions.map((d) => [d.id, d.points]));
+  const body = v.reqs.map((r) => {
+    const res = v.res.get(r.id);
+    const objs = Object.keys(JSON.parse(res?.objectives ?? "{}")).length;
+    return [r.id, r.familyTitle, r.title, r.text, res?.result ?? "", ...(pts ? [res?.result === "NOT MET" ? String(ded.get(r.id) ?? 0) : "", res?.partial ? "Yes" : ""] : []),
+      ...(v.t.level && v.t.level > 1 ? [r.poam || (r.partial?.poam && res?.partial) ? "Yes" : "No"] : []),
+      res?.poam_id ? String(res.poam_id) : "", res?.poam_status ?? "", r.objectives.length ? `${objs} of ${r.objectives.length}` : "", res?.note ?? "",
+      artIds(res).map((id) => arts.get(id)!.filename).join("; "), res?.updated_at ?? "", res?.updated_by ?? ""];
+  });
+  return [...summary, head, ...body];
+}
+
+/* ---------------- frameworks a system must meet ---------------- */
+
+export type Required = { target: string; basis: string; added_at: string; added_by: string | null };
+export const requiredFrameworks = (systemId: number) =>
+  all<Required>("SELECT f.target, f.basis, f.added_at, u.display_name AS added_by FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE f.system_id = ?", systemId)
+    .filter((r) => target(r.target))
+    .sort((a, b) => TARGETS.findIndex((t) => t.id === a.target) - TARGETS.findIndex((t) => t.id === b.target));
+
+/** The system's completed assessments, as the required-framework check reads them. */
+export function doneFor(systemId: number): Done[] {
+  return all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed'", systemId).filter((a) => target(a.target)).map((a) => {
+    const v = fwView(a);
+    return { id: a.id, name: a.name, target: a.target, dates: a, assessed_on: a.assessed_on, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })),
+      met: v.score.met, na: v.score.na, notMet: v.score.notMet, total: v.score.total };
+  });
+}
+
+/** Each framework the system must meet, with where it stands today. */
+export function systemStandings(systemId: number, today = new Date().toISOString().slice(0, 10)) {
+  const done = doneFor(systemId);
+  return requiredFrameworks(systemId).map((r) => ({ ...r, t: target(r.target)!, standing: standing(r.target, done, today) }));
+}
+
+export function setRequired(u: User, systemId: number, targetId: string, basis: string) {
+  const t = target(targetId);
+  if (!t) throw new Error("Choose a framework.");
+  const b = clip(basis, 300);
+  const had = get<{ basis: string }>("SELECT basis FROM system_frameworks WHERE system_id = ? AND target = ?", systemId, t.id);
+  run(`INSERT INTO system_frameworks(system_id, target, basis, added_by) VALUES (?,?,?,?) ON CONFLICT(system_id, target) DO UPDATE SET basis = excluded.basis`, systemId, t.id, b, u.id);
+  audit(u, had ? "Changed why a system must meet a framework" : "Required a framework for a system", { system: systemId, entity: "system_framework", id: t.id, details: { framework: t.label, basis: b, was: had?.basis } });
+  return t.label;
+}
+
+export function removeRequired(u: User, systemId: number, targetId: string) {
+  const t = target(targetId);
+  if (!t || !run("DELETE FROM system_frameworks WHERE system_id = ? AND target = ?", systemId, t.id).changes) throw new Error("That framework is not required for this system.");
+  audit(u, "Removed a required framework from a system", { system: systemId, entity: "system_framework", id: t.id, details: { framework: t.label } });
+  return t.label;
+}
+
+/* ---------------- reminders ---------------- */
+
+/** The latest completed CMMC assessment of each kind on a system, and its required frameworks, for the digests. */
+export function fwReminderInput(systemId: number, system: string): FwReminderInput | null {
+  const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed' ORDER BY COALESCE(status_date, assessed_on) DESC, id DESC", systemId);
+  const latest = new Map<string, FwAssessment>();
+  for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
+  const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));
+  if (!latest.size && !required.length) return null;
+  return {
+    system_id: systemId, system, required,
+    assessments: [...latest.values()].map((a) => {
+      const v = fwView(a);
+      return { id: a.id, name: a.name, target: a.target, dates: a, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), notMetWithoutPoam: v.notMetNoPoam.length };
+    }),
+  };
+}
+
+export { TARGETS };
