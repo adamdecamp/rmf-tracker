@@ -69,7 +69,7 @@ export default async function Facilities({ params, searchParams }: { params: Pro
                 <td>{f.name}{f.location && <div className="small mut">{f.location}</div>}</td>
                 <td className="small">{f.kind || <span className="mut">Not recorded</span>}</td>
                 <td>{f.approved_level || <span className="mut">Not recorded</span>}{(f.approval_ref || f.approved_by) && <div className="small mut">{[f.approval_ref, f.approved_by].filter(Boolean).join(" · ")}</div>}</td>
-                <td>{f.review_due ?? <span className="mut">None</span>}</td>
+                <td>{f.review_due ? <>{f.review_due}<div className="small mut">{(() => { const d = Math.round((Date.parse(f.review_due) - Date.parse(today)) / 86400000); return d < 0 ? `${-d} days ago` : `in ${d} days`; })()}</div></> : <span className="mut">None</span>}{f.approved_on && <div className="small mut">Approved {f.approved_on}</div>}</td>
                 <td>{f.status !== "In use" ? <Chip v={f.status} tone="" /> : <Chip v={k.tone === "ok" ? "OK" : k.tone === "bad" ? "Not approved" : "Check"} tone={k.tone} />}{(k.problems.length > 0 || k.warnings.length > 0) && <ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...k.problems, ...k.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul>}</td>
                 {edit && <td><Link className="btn sm" href={`${back}?edit=${f.id}#facility-form`}>Edit</Link></td>}
               </tr>

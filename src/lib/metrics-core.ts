@@ -19,6 +19,10 @@ export type SysFacts = {
   dir?: DirectiveFacts;
   /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
   ia?: { total: number; ok: number; evaluated: number; required: boolean };
+  /** PKI certificates in use, expired, and expiring within 60 days. */
+  certs?: { inUse: number; expired: number; expiring: number };
+  /** Classified systems only: facilities in use and whether any has a problem; role holders and those not cleared. */
+  classified?: { facilities: number; facilityProblems: number; holders: number; notCleared: number };
 };
 
 /**
@@ -127,6 +131,28 @@ function iaGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** PKI certificates (SC-17), over the systems that record any. */
+function certGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.certs).filter((x): x is NonNullable<SysFacts["certs"]> => !!x && x.inUse > 0);
+  const t = (k: "inUse" | "expired" | "expiring") => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "PKI certificates (SC-17)", metrics: [
+    { key: "cert_systems", label: "Systems recording their certificates", value: ys.length, of: xs.length, better: "up" },
+    { key: "cert_in_use", label: "Certificates in use", value: t("inUse") },
+    { key: "cert_expired", label: "Certificates expired and still in use", value: t("expired"), of: t("inUse"), better: "down" },
+    { key: "cert_expiring", label: "Certificates expiring within 60 days", value: t("expiring"), of: t("inUse"), better: "down" },
+  ] };
+}
+
+/** Classified systems: where they run (PE-3) and who holds roles on them (PS-3, PS-6). Counts only. */
+function classifiedGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.classified).filter((x): x is NonNullable<SysFacts["classified"]> => !!x);
+  return { title: "Classified systems: facilities and personnel", metrics: [
+    { key: "cls_systems", label: "Classified systems", value: ys.length, of: xs.length },
+    { key: "cls_facility_ok", label: "Classified systems with every facility approved at their level", value: ys.filter((y) => y.facilities > 0 && !y.facilityProblems).length, of: ys.length, better: "up" },
+    { key: "cls_cleared", label: "Role holders cleared for their classified system", value: ys.reduce((a, y) => a + y.holders - y.notCleared, 0), of: ys.reduce((a, y) => a + y.holders, 0), better: "up" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -177,6 +203,8 @@ export function metrics(xs: SysFacts[]): Group[] {
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
     ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
     ...(xs.some((s) => s.ia?.total) ? [iaGroup(xs)] : []),
+    ...(xs.some((s) => s.certs?.inUse) ? [certGroup(xs)] : []),
+    ...(xs.some((s) => s.classified) ? [classifiedGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },

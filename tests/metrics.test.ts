@@ -167,3 +167,13 @@ test("maintenance: records needing attention and remote sessions without MFA", a
   const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return m.of == null ? String(m.value) : `${m.value}/${m.of}`; };
   assert.deepEqual([v("maint_systems"), v("maint_attention"), v("maint_no_mfa")], ["2/3", "2/8", "1"]);
 });
+
+test("certificate and classified-system groups appear only with data, counts only", () => {
+  const titles = (xs: Parameters<typeof metrics>[0]) => metrics(xs).map((g) => g.title);
+  assert.ok(!titles([s({})]).includes("PKI certificates (SC-17)"));
+  assert.ok(!titles([s({})]).includes("Classified systems: facilities and personnel"));
+  const gs = metrics([s({ certs: { inUse: 3, expired: 1, expiring: 1 }, classified: { facilities: 2, facilityProblems: 0, holders: 4, notCleared: 1 } }), s({ classified: { facilities: 0, facilityProblems: 1, holders: 2, notCleared: 2 } })]);
+  const g = (t: string) => Object.fromEntries(gs.find((x) => x.title === t)!.metrics.map((m) => [m.key, [m.value, m.of]]));
+  assert.deepEqual(g("PKI certificates (SC-17)"), { cert_systems: [1, 2], cert_in_use: [3, undefined], cert_expired: [1, 3], cert_expiring: [1, 3] });
+  assert.deepEqual(g("Classified systems: facilities and personnel"), { cls_systems: [2, 2], cls_facility_ok: [1, 2], cls_cleared: [3, 6] });
+});

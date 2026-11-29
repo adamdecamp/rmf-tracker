@@ -67,9 +67,12 @@ export function disabledRoleHolders(systemId: number) {
 /** Every account with its record, in the columns the import reads. */
 export function exportPersonnel(): string {
   const recs = personRecords();
-  const users = all<{ id: number; username: string; display_name: string; email: string | null }>("SELECT id, username, display_name, email FROM users ORDER BY username COLLATE NOCASE");
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number }>("SELECT id, username, display_name, email, active FROM users ORDER BY username COLLATE NOCASE");
   return csv([PERSON_CSV_HEAD, ...users.map((u) => personCsvRow(u, recs.get(u.id)))]);
 }
+
+const COLUMN_NAMES: Record<string, string> = { eligibility: "eligibility", interim: "interim", investigation: "investigation", investigated_on: "investigation date", cv_enrolled: "continuous vetting",
+  nda_signed_on: "SF 312", debriefed_on: "debriefing", verified_on: "verified on", verified_in: "verified in", notes: "notes" };
 
 /** Apply a personnel spreadsheet: all rows or none. Returns what changed, or what would with checkOnly. */
 export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): string {
@@ -83,7 +86,9 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   const entries = parsed.entries.filter((e) => existing.has(e.user_id) || !blank(e)), skipped = parsed.entries.length - entries.length;
   const created = entries.filter((e) => !existing.has(e.user_id)).length, updated = entries.length - created;
   const counts = `${created} record(s) ${checkOnly ? "to add" : "added"}, ${updated} ${checkOnly ? "to update" : "updated"}${skipped ? `, ${skipped} blank row(s) for accounts without a record skipped` : ""}`;
-  if (checkOnly) return `Check only, nothing changed: ${counts}.`;
+  const cols = [...new Set(entries.flatMap((e) => Object.keys(e.fields)))];
+  const read = cols.length ? ` Fields set: ${cols.map((c) => COLUMN_NAMES[c] ?? c).join(", ")}.` : "";
+  if (checkOnly) return `Check only, nothing changed: ${counts}.${read}`;
   tx(() => {
     for (const e of entries) {
       if (!existing.has(e.user_id)) run("INSERT INTO personnel_security(user_id, updated_by) VALUES (?, ?)", e.user_id, a.id);
@@ -93,7 +98,7 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   });
   // Counts and column names only: no clearance details in the audit log.
   audit(a, "Imported personnel security records", { details: { added: created, updated, columns: [...new Set(entries.flatMap((e) => Object.keys(e.fields)))] } });
-  return `Imported: ${counts}.`;
+  return `Imported: ${counts}.${read}`;
 }
 
 /** The counts a control or requirement page shows (no names). */

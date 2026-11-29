@@ -23,6 +23,8 @@ export type PersonRecord = {
   nda_signed_on: string | null;   // SF 312, Classified Information Nondisclosure Agreement
   debriefed_on?: string | null;   // security debriefing when access ended (PS-4)
   interim?: number;               // the eligibility is an interim determination, pending final adjudication
+  updated_by?: number | null;
+  updated_at?: string;
   verified_on: string | null;     // last checked against the system of record (for example DISS)
   verified_in: string;
   notes: string;
@@ -112,11 +114,11 @@ export function personnelReminders(n: { notCleared: number; investigationsDue: n
 
 /* ---------- spreadsheet export and import ---------- */
 
-export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes", "Interim"];
+export const PERSON_CSV_HEAD = ["Username", "Name", "Email", "Eligibility", "Investigation", "Investigation Closed", "Continuous Vetting", "SF 312 Signed", "Security Debriefing", "Verified On", "Verified In", "Notes", "Interim", "Account Active"];
 
-export function personCsvRow(u: { username: string; display_name: string; email: string | null }, r: Partial<PersonRecord> | undefined): string[] {
+export function personCsvRow(u: { username: string; display_name: string; email: string | null; active?: number }, r: Partial<PersonRecord> | undefined): string[] {
   return [u.username, u.display_name, u.email ?? "", r?.eligibility ?? "", r?.investigation ?? "", r?.investigated_on ?? "", r ? (r.cv_enrolled ? "Yes" : "No") : "",
-    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? "", r ? (r.interim ? "Yes" : "No") : ""];
+    r?.nda_signed_on ?? "", r?.debriefed_on ?? "", r?.verified_on ?? "", r?.verified_in ?? "", r?.notes ?? "", r ? (r.interim ? "Yes" : "No") : "", u.active === undefined ? "" : u.active ? "Yes" : "No"];
 }
 
 /** The record fields an import can set, by the column that sets them. */

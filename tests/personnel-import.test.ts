@@ -63,6 +63,8 @@ test("the export reads back as the same record", () => {
   assert.deepEqual(errors, []);
   assert.deepEqual(entries[0].fields, rec);
   assert.deepEqual(personCsvRow(u, undefined).slice(3), Array(PERSON_CSV_HEAD.length - 3).fill(""), "no record: blank cells");
+  assert.equal(personCsvRow({ ...u, active: 0 }, rec).at(-1), "No", "the account's state is exported");
+  assert.equal(parsePersonnel([PERSON_CSV_HEAD, personCsvRow({ ...u, active: 0 }, rec)], users, today).errors.length, 0, "and ignored on import");
 });
 
 test("interim eligibility from the eligibility cell, or from an Interim column", () => {

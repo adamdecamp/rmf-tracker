@@ -23,6 +23,9 @@ import { cryptoItems, cryptoMetricFacts } from "./crypto";
 import { systemDirectives, DONE } from "./directives";
 import { iaPicture } from "./niap";
 import { maintenancePicture } from "./maintenance";
+import { certPicture } from "./certs";
+import { facilityPicture } from "./facility";
+import { systemPersonnel, eligibilityNeeded } from "./personnel";
 /** A system's required frameworks, as the metrics count them. */
 export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
   const req = systemStandings(systemId, today);
@@ -81,6 +84,13 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     integ: integFacts(s.id),
     fw: fwFacts(s.id),
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+    certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),
+    classified: (() => {
+      const fp = facilityPicture(s.id);
+      if (!eligibilityNeeded(fp.classification)) return undefined;
+      const pp = systemPersonnel(s.id);
+      return { facilities: fp.rows.filter((r) => r.f.status === "In use").length, facilityProblems: fp.problems.length, holders: pp.rows.length, notCleared: pp.bad };
+    })(),
     ia: (() => { const p = iaPicture(s.id); return { total: p.summary.total, ok: p.summary.ok, evaluated: p.summary.evaluated, required: p.required }; })(),
     dir: (() => {
       const xs = systemDirectives(s.id), open = xs.filter((x) => x.d.status !== "Closed");

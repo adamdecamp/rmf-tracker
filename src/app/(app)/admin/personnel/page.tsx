@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
+import { get } from "@/lib/db";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
 import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
@@ -7,6 +8,11 @@ import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components
 export const metadata = { title: "Personnel security" };
 
 const TONE = { ok: "ok", warn: "warn", bad: "bad" } as const;
+/** "this month", "3 months ago", "2 years ago": how long since a date, for reading at a glance. */
+const monthsAgo = (d: string, today: string) => {
+  const m = (Number(today.slice(0, 4)) - Number(d.slice(0, 4))) * 12 + Number(today.slice(5, 7)) - Number(d.slice(5, 7));
+  return m <= 0 ? "this month" : m < 24 ? `${m} month${m === 1 ? "" : "s"} ago` : `${Math.floor(m / 12)} years ago`;
+};
 
 export default async function Personnel({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireAdminPage();
@@ -17,6 +23,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) ?? leavers.find((p) => p.id === Number(sp.edit)) : undefined;
   const editingHighest = editing && "highest" in editing ? editing.highest : "";
   const rec = editing ? personRecord(editing.id) : undefined;
+  const updatedBy = rec?.updated_by ? get<{ username: string }>("SELECT username FROM users WHERE id = ?", rec.updated_by)?.username : undefined;
   const today = new Date().toISOString().slice(0, 10);
   const recorded = people.filter((p) => p.rec).length;
   const onClassified = people.filter((p) => p.highest);
@@ -42,6 +49,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         <form action={savePersonnel} className="card" id="person-form" key={`person-${editing.id}`}>
           <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} />
           <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
+          {rec && <p className="small mut" style={{ margin: "0 0 4px" }}>Last updated {(rec.updated_at ?? "").slice(0, 16).replace("T", " ")} UTC{updatedBy ? ` by ${updatedBy}` : ""}.</p>}
           <p className="small mut" style={{ marginTop: 0 }}>Copy the values from the system of record (for example DISS); this app doesn&apos;t connect to it. {editing && !("highest" in editing) ? "The account is disabled." : editingHighest ? `Holds a role on a ${editingHighest} system.` : "Holds no role on a classified system."}</p>
           <div className="grid g3" style={{ gap: 10 }}>
             <div>
@@ -130,7 +138,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td>{p.rec?.eligibility ? <>{p.rec.eligibility}{p.rec.interim ? <div className="small mut">Interim</div> : null}</> : <span className="mut">Not recorded</span>}</td>
                 <td>{p.rec?.investigation ? <>{p.rec.investigation}{p.rec.investigated_on ? `, ${p.rec.investigated_on}` : ""}{p.rec.cv_enrolled ? <div className="small">Continuous vetting</div> : due ? <div className="small mut">{due <= today ? `Reinvestigation was due ${due}` : `Current until ${due}`}</div> : null}</> : <span className="mut">Not recorded</span>}</td>
                 <td>{p.rec?.nda_signed_on ?? <span className="mut">None</span>}</td>
-                <td>{p.rec?.verified_on ? <>{p.rec.verified_on}{p.rec.verified_in ? <div className="small mut">{p.rec.verified_in}</div> : null}</> : <span className="mut">Never</span>}</td>
+                <td>{p.rec?.verified_on ? <>{p.rec.verified_on}<div className="small mut">{monthsAgo(p.rec.verified_on, today)}{p.rec.verified_in ? ` · ${p.rec.verified_in}` : ""}</div></> : <span className="mut">Never</span>}</td>
                 <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={TONE[p.check.tone]} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
                 <td><Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link></td>
               </tr>

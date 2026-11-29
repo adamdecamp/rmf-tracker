@@ -92,7 +92,7 @@ import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTru
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
-import { parseCertFile, certificate, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
+import { parseCertFile, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 /* ---------- helpers ---------- */
 
@@ -4123,6 +4123,7 @@ export async function saveCertificate(fd: FormData) {
     };
     if ("not_after" in entered && !entered.not_after) throw new Error("Enter the expiry date.");
     if (entered.not_before && entered.not_after && String(entered.not_before) > String(entered.not_after)) throw new Error("The valid-from date is after the expiry date.");
+    if (!common.issuer_type && entered.subject && entered.issuer) common.issuer_type = guessIssuerType(String(entered.subject), String(entered.issuer)) as typeof common.issuer_type;
     const r: Record<string, string | number | null> = { ...common, ...entered };
     const cols = Object.keys(r);
     if (was) {
