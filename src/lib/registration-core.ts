@@ -60,7 +60,7 @@ export function connectionStatus(r: Registration, today: string): { status: "Not
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -98,6 +98,7 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
 
   // Cloud: DoD Cloud Computing SRG impact levels and FedRAMP baselines.
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
+  if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
   if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
   const lvl = r.cloud_level;
   if (/^IL[245]$/.test(lvl) && isClassified(c)) red(`${lvl} is for unclassified data; classified data needs IL6 (Secret) or a classified environment.`);

@@ -110,3 +110,11 @@ test("who operates the system", () => {
   assert.equal(inputProblem(r({ operated_by: "Contractor" })), null);
   assert.match(inputProblem(r({ operated_by: "Vendor" }))!, /Unknown operator/);
 });
+
+test("a cloud-hosted system without the provider's customer responsibility matrix", () => {
+  const cloud = r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate" });
+  assert.match(texts(checks(cloud, sys({ cloudProviders: 0 }), today)), /amber: Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded/);
+  assert.doesNotMatch(texts(checks(cloud, sys({ cloudProviders: 1 }), today)), /responsibility matrix/);
+  assert.doesNotMatch(texts(checks(cloud, sys(), today)), /responsibility matrix/, "not counted: not asked");
+  assert.doesNotMatch(texts(checks(r(), sys({ cloudProviders: 0 }), today)), /responsibility matrix/, "not cloud-hosted");
+});

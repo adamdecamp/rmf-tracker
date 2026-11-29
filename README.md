@@ -280,7 +280,7 @@ The profile is checked against itself and against the categorization and baselin
 **Checks** (amber) include:
 - an NSS without the CNSSI 1253 baseline, or the reverse;
 - High confidentiality at IL2 or IL4;
-- a cloud model with no impact level;
+- a cloud model with no impact level, or no cloud provider's customer responsibility matrix recorded on the Implement step;
 - a CSSP agreement expiring within 90 days or without dates;
 - a system on NIPRNet or SIPRNet with no connection approval recorded, one pending, or one marked not required;
 - an ATC or IATC expiring within 90 days, without an expiry date, recorded for a system on neither NIPRNet nor SIPRNet, or running past the system's authorization;
