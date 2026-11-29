@@ -23,3 +23,45 @@ test("a page that edits one record at a time keys its form by the record", () =>
   }).map((f) => path.relative(SRC, f));
   assert.deepEqual(bad, []);
 });
+
+test("every internal link's query parameters are read by the page it opens", () => {
+  // The authorization package once asked for the SAR with ?assessment= while the SAR page read only ?a=, so a package
+  // built for a chosen assessment held the latest one. Links are found in template text: a literal path, or a path that
+  // starts from a variable the same file defines as a literal path (const back = `/systems/...`). A page that hands its
+  // search params to a helper or component is taken to read them all.
+  const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const src = all(SRC), app = path.join(SRC, "app");
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pages = src.filter((f) => /[\\/](page\.tsx|route\.ts)$/.test(f)).map((f) => {
+    const rel = path.relative(app, path.dirname(f)).split(path.sep).filter((s) => !/^\(.*\)$/.test(s));
+    return { file: f, re: new RegExp("^/" + rel.map((s) => (s.startsWith("[") ? "[^/]+" : esc(s))).join("/") + "$") };
+  });
+  const reads = (f: string) => {
+    const t = fs.readFileSync(f, "utf8"), out = new Set<string>();
+    for (const m of t.matchAll(/\bsp\??\.([a-zA-Z_]\w*)/g)) out.add(m[1]);
+    for (const m of t.matchAll(/\.get\(["']([^"']+)["']\)/g)) out.add(m[1]);
+    for (const m of t.matchAll(/\{([^}]*)\}\s*=\s*(?:await\s+)?(?:sp|searchParams)\b/g)) for (const k of m[1].split(",")) out.add(k.split(":")[0].trim());
+    if (/\(\s*sp\s*[,)]|sp=\{sp\}|\{\.\.\.sp\}/.test(t.replace(/<Flash sp=\{sp\}/g, ""))) out.add("*");
+    return out;
+  };
+  const bad: string[] = [];
+  let checked = 0;
+  for (const f of src) {
+    const t = fs.readFileSync(f, "utf8");
+    const vars: Record<string, string> = {};
+    for (const m of t.matchAll(/const (\w+) = `(\/[^`]*)`/g)) vars[m[1]] = m[2];
+    for (const m of t.matchAll(/const (\w+) = "(\/[^"]*)"/g)) vars[m[1]] = m[2];
+    for (const m of t.matchAll(/(\$\{(\w+)\}|\/)([\w\-/.]*(?:\$\{[\w.]+\}[\w\-/.]*)*)(?:\$\{[^}`]*`)?\?([a-zA-Z_]\w*)=/g)) {
+      const base = m[1] === "/" ? "/" : vars[m[2]];
+      if (base == null) continue;
+      const p = (base + m[3]).replace(/\$\{[^}]+\}/g, "X").replace(/\/+$/, "") || "/";
+      const target = pages.find((pg) => pg.re.test(p));
+      if (!target) continue;
+      checked++;
+      const r = reads(target.file);
+      if (!r.has("*") && !r.has(m[4]) && !["ok", "err"].includes(m[4])) bad.push(`${path.relative(SRC, f)}: ${p} doesn't read "${m[4]}"`);
+    }
+  }
+  assert.ok(checked > 100, `only ${checked} links found; the pattern no longer matches the code`);
+  assert.deepEqual([...new Set(bad)], []);
+});
