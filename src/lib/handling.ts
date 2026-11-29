@@ -1,0 +1,114 @@
+import "server-only";
+import { all, get, getSetting, run, setSetting } from "./db";
+import { audit, type User } from "./auth";
+import { notifyUsers } from "./notify";
+import { unzipEntries } from "./stig-core";
+import { parseLines, markingProblem, findIndicators, findIndicatorsInText, embeddedProblem } from "./handling-core";
+export * from "./handling-core";
+
+/** The instance's handling boundary: markings it may hold (empty: not enforced) and spillage indicators (empty: none). */
+export function handlingSettings() {
+  const lines = (k: string) => { try { return parseLines(getSetting(k) ?? ""); } catch { return []; } };
+  return { markings: lines("integ_markings"), indicators: lines("integ_spill_words") };
+}
+
+export function saveHandling(u: User, markingsText: string, indicatorsText: string) {
+  if (!u.is_admin) throw new Error("Only an administrator can change the handling boundary.");
+  const markings = parseLines(markingsText), indicators = parseLines(indicatorsText);
+  setSetting("integ_markings", markings.join("\n"));
+  setSetting("integ_spill_words", indicators.join("\n"));
+  // The indicator terms are not logged: a dirty-word list can itself be sensitive.
+  audit(u, "Changed handling boundary", { details: { markings, indicators: indicators.length } });
+  return { markings, indicators };
+}
+
+/** Throw if a marking can't be held here. */
+export function assertMarking(marking: string | null | undefined, what?: string) {
+  const p = markingProblem(marking, handlingSettings().markings, what);
+  if (p) throw new Error(p);
+}
+
+export class SpillError extends Error {}
+
+type Source = { id?: number; name: string; system_id: number | null; impl?: string; schedule_minutes?: number | null };
+
+/**
+ * A possible spill was stopped before anything was stored: audit it without content, turn off a connector that would
+ * pull the same data again, and tell administrators and the system's ISSM and ISSO. Returns the message for the person.
+ */
+function spill(u: User | null, src: Source, rawWhat: string, rawReason: string): never {
+  // Labels come from the submitter (file names, connector names): never repeat one that itself matches an indicator.
+  const words = handlingSettings().indicators;
+  const what = findIndicators(rawWhat, words).length ? "[name withheld: it matches a spillage indicator]" : rawWhat;
+  const reason = findIndicators(rawReason, words).length ? "it matched the handling boundary (details withheld)" : rawReason;
+  const scheduledApi = !!src.id && (!!src.schedule_minutes || /_api$/.test(src.impl ?? ""));
+  if (scheduledApi) run("UPDATE integ_connectors SET enabled = 0, last_error = ?, last_attempt_at = datetime('now') WHERE id = ?", `Turned off after a possible spill was blocked: ${reason}`.slice(0, 500), src.id!);
+  audit(u, "Possible spillage blocked", { system: src.system_id ?? undefined, entity: src.id ? "integ_connector" : undefined, id: src.id, details: { source: src.name, what: what.slice(0, 300), reason, connector_disabled: scheduledApi || undefined } });
+  const admins = all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((r) => r.id);
+  const staff = src.system_id ? all<{ user_id: number }>("SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN ('ISSM','ISSO')", src.system_id).map((r) => r.user_id) : [];
+  const sys = src.system_id ? get<{ name: string }>("SELECT name FROM systems WHERE id = ?", src.system_id)?.name : null;
+  notifyUsers([...admins, ...staff], `Possible spillage blocked: ${src.name}`,
+    [`An import into "${src.name}"${sys ? ` (${sys})` : ""} was refused because ${reason}.`, `Source: ${what.slice(0, 300)}.`, u ? `Submitted by ${u.username}.` : "Found by a scheduled sync.",
+      "Nothing was stored. No content is included in this notice.", scheduledApi ? "The connector has been turned off so it cannot pull the same data again." : "",
+      "Follow your organization's spillage procedure (IR-9): identify where else the data went, and contain it."].filter(Boolean).join("\n"), src.id ? `/integrations/connectors/${src.id}` : "/integrations");
+  throw new SpillError(`Refused: ${reason}. Nothing was stored. Administrators and the system's ISSM and ISSO have been notified. Do not try again; follow your spillage procedure.`);
+}
+
+/**
+ * A typed entry (analyst finding, evidence reference) whose text has already been submitted: a marking that is not
+ * authorized means the content may be above this instance's level, so it is handled as a possible spill. A missing
+ * marking is a plain refusal: nothing suggests the content is above the level.
+ */
+export function assertEntryMarking(u: User, src: Source, marking: string, what: string) {
+  const p = markingProblem(marking, handlingSettings().markings, what);
+  if (!p) return;
+  if (!marking.trim()) throw new Error(p);
+  spill(u, src, what, p.replace(/\.$/, ""));
+}
+
+/** Expand ZIP archives so their contents are screened, not their compressed bytes. */
+function expand(files: { name: string; data: Buffer }[]) {
+  const out: { name: string; text: string }[] = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) {
+      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: e.data.toString("utf8") }); }
+      catch { out.push({ name: f.name, text: f.data.toString("latin1") }); }
+    } else out.push({ name: f.name, text: f.data.toString("utf8") });
+  }
+  return out;
+}
+
+/**
+ * Screen uploaded files before they are parsed or previewed: checklist markings must be authorized, and no spillage
+ * indicator may appear anywhere in the (decompressed) content.
+ */
+export function screenFiles(u: User | null, src: Source, files: { name: string; data: Buffer }[]) {
+  const h = handlingSettings();
+  if (!h.markings.length && !h.indicators.length) return;
+  for (const f of expand(files)) {
+    // The name is submitted content too.
+    const nameHits = findIndicators(f.name, h.indicators);
+    if (nameHits.length) spill(u, src, f.name, `a file name matched spillage indicator${nameHits.length === 1 ? "" : "s"} #${nameHits.join(", #")} on the administrator's list`);
+    const p = embeddedProblem(f.name, f.text, h.markings);
+    if (p) spill(u, src, f.name, p.replace(/\.$/, ""));
+    const hits = findIndicatorsInText(f.text, h.indicators);
+    if (hits.length) spill(u, src, f.name, `it matched spillage indicator${hits.length === 1 ? "" : "s"} #${hits.join(", #")} on the administrator's list`);
+  }
+}
+
+/** Screen records already parsed (API syncs, previews, analyst entries) before they are shown or stored. */
+export function screenRecords(u: User | null, src: Source, label: string, records: unknown) {
+  const h = handlingSettings();
+  if (!h.indicators.length) return;
+  // Screen the string values themselves: JSON text would turn a line break into "\n" and hide a term at a line start.
+  const parts: string[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 40 || v == null) return;
+    if (typeof v === "string") parts.push(v);
+    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (typeof v === "object") for (const [k, x] of Object.entries(v)) { parts.push(k); walk(x, depth + 1); }
+  };
+  walk(records, 0);
+  const hits = findIndicators(parts.join("\n"), h.indicators);
+  if (hits.length) spill(u, src, label, `it matched spillage indicator${hits.length === 1 ? "" : "s"} #${hits.join(", #")} on the administrator's list`);
+}

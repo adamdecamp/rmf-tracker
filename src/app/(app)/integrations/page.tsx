@@ -5,7 +5,8 @@ import { visibleConnectors, coverage, COVERAGE_KINDS } from "@/lib/integ";
 import { IMPLS, impl } from "@/lib/integ-connectors";
 import { CATALOG } from "@/lib/integ-catalog-core";
 import { networkMode } from "@/lib/network";
-import { integConnectorAction, integSettingsAction } from "@/app/actions";
+import { integConnectorAction, integSettingsAction, integHandlingAction } from "@/app/actions";
+import { handlingSettings, markingProblem } from "@/lib/handling";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
 import { connectorHealth as health } from "@/lib/integ-reminder-core";
@@ -20,6 +21,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
   const hs = list.map((c) => ({ c, h: health(c) }));
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const counts = all<{ connector_id: number; n: number }>("SELECT connector_id, COUNT(*) AS n FROM integ_obs GROUP BY connector_id");
+  const hb = handlingSettings();
   return (
     <>
       <IntegNav on="" />
@@ -28,7 +30,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
         <Kpi l="Connectors" v={list.length} h={`${hs.filter((x) => x.h.label === "Healthy").length} healthy · ${list.filter((c) => !c.enabled).length} disabled`} />
         <Kpi l="Failing or partial" v={<span style={{ color: hs.some((x) => x.h.tone === "bad") ? "var(--bad)" : undefined }}>{hs.filter((x) => x.h.label === "Failing" || x.h.label === "Partial").length}</span>} h="See the last error on each connector" />
         <Kpi l="Stale or never run" v={hs.filter((x) => x.h.label === "Stale" || x.h.label === "Never run").length} h="Scheduled syncs more than three intervals late" />
-        <Kpi l="Network mode" v={networkMode() === "connected" ? "Connected" : "Air-gapped"} h={networkMode() === "connected" ? "API connectors may run (allow-listed hosts only)" : "API connectors are off; file imports work"} />
+        <Kpi l="Network mode" v={networkMode() === "connected" ? "Connected" : "Air-gapped"} h={`${networkMode() === "connected" ? "API connectors may run (allow-listed hosts only)" : "API connectors are off; file imports work"} · ${hb.markings.length ? `${hb.markings.length} authorized marking(s)` : "markings not enforced"}, ${hb.indicators.length} spillage indicator(s)`} />
       </div>
 
       <section className="card tight" aria-labelledby="h-conn">
@@ -41,7 +43,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
               <td className="small">{impl(c.impl)?.kind === "api" ? "API" : impl(c.impl)?.kind === "file" ? "File import" : "Built in"}{c.schedule_minutes ? <div className="mut">every {c.schedule_minutes} min</div> : null}</td>
               <td className="small">{systems.find((s) => s.id === c.system_id)?.name ?? <span className="mut">Not set</span>}</td>
               <td className="small nowrap">{ageText(c.last_success_at)}</td>
-              <td><Chip v={h.label} tone={h.tone} />{c.last_error && <div className="small" style={{ color: "var(--bad)", maxWidth: 320 }}>{c.last_error}</div>}</td>
+              <td><Chip v={h.label} tone={h.tone} />{c.impl !== "analyst" && markingProblem(c.marking, hb.markings) && <div className="small" style={{ color: "var(--bad)", maxWidth: 320 }}>Blocked: marking {c.marking ? `"${c.marking}" ` : ""}not authorized here</div>}{c.last_error && <div className="small" style={{ color: "var(--bad)", maxWidth: 320 }}>{c.last_error}</div>}</td>
               <td className="num small">{counts.find((x) => x.connector_id === c.id)?.n ?? 0}</td>
             </tr>
           ))}</tbody>
@@ -79,6 +81,26 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
             </div>
             <p className="small mut">Assets are matched only within the same environment, so separate enclaves never merge. API settings are entered on the connector after it is created.</p>
             <button className="pri sm">Create connector</button>
+          </form>
+          <form action={integHandlingAction} className="card" style={{ gridColumn: "1 / -1" }}>
+            <Back to="/integrations" />
+            <h2>Handling boundary (AC-4, AC-16, IR-9)</h2>
+            <p className="small mut" style={{ marginTop: 0 }}>
+              Keeps data this instance is not authorized to hold from being stored. With authorized markings listed, every connector, analyst entry and evidence reference needs one of them,
+              and a STIG checklist whose own marking or STIG classification is not listed is refused. Spillage indicators are screened, case-sensitively and as whole terms, in every upload
+              (after decompression; Scans and STIGs tabs and the API included), every API sync and preview, and every analyst entry.
+              A match stores nothing, turns off a scheduled API connector, is audited without content, and emails administrators and the system&apos;s ISSM and ISSO.
+            </p>
+            <div className="row">
+              <label className="f">Authorized markings (one per line; blank: not enforced)<textarea name="markings" rows={4} defaultValue={hb.markings.join("\n")} placeholder={"UNCLASSIFIED\nCUI"} /></label>
+              <label className="f">Spillage indicators (one per line)<textarea name="indicators" rows={4} defaultValue={hb.indicators.join("\n")} placeholder={"SECRET//\nTOP SECRET"} /></label>
+            </div>
+            <p className="small mut">
+              List every marking the instance may hold, lower ones included: checklists mark their STIGs UNCLASSIFIED, and older ones may say UNCLASSIFIED//FOR OFFICIAL USE ONLY.
+              {hb.markings.length > 0 && !hb.markings.some((m) => /^UNCLASSIFIED$/i.test(m.trim())) && <b style={{ color: "var(--warn)" }}> UNCLASSIFIED is not listed, so checklists whose STIGs are marked UNCLASSIFIED (nearly all) will be refused.</b>}
+              {" "}Indicator terms are never written to the audit log or to notices; matches are reported by their position in this list.
+            </p>
+            <button className="sm">Save handling boundary</button>
           </form>
           <form action={integSettingsAction} className="card">
             <Back to="/integrations" />

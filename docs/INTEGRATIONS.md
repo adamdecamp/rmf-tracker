@@ -238,6 +238,33 @@ A system's **Inventory** tab compares the hardware inventory with every host the
 - **Tool coverage of hardware:** for each component, the last vulnerability scan (RA-5), configuration check (CM-6) and endpoint agent check-in (SI-4). Endpoint agents are the products in the catalog's "Endpoint protection and visibility" category. Analyst entries don't count as coverage. Each kind is Current, Stale or Missing, against a threshold you set on the page.
 - The counts go into the evidence of the CM-8 assessment. They don't change its result, because coverage thresholds are set by your organization, not by the tool.
 
+## Handling boundary and spillage screening
+
+Under **Integrations → Overview**, an administrator sets the instance's handling boundary (AC-4, AC-16, IR-9). It is off until set.
+
+**Authorized markings** are the markings this instance may hold, one per line, for example `UNCLASSIFIED` and `CUI`. Once they are set:
+- every connector, analyst entry and evidence reference needs one of them. A blank marking is refused, because unknown handling is not assumed to be the lowest;
+- a STIG Viewer checklist (`.ckl`) whose own `MARKING` or STIG `classification` is not on the list is refused. List every level the instance may hold, lower ones included: checklists mark their STIGs `UNCLASSIFIED`, and older ones may say `UNCLASSIFIED//FOR OFFICIAL USE ONLY`;
+- markings are compared ignoring case and spacing. A more specific marking, such as `CUI//SP-PRVCY`, must be listed itself;
+- other formats (Nessus, SCAP, SARIF, JSON and `.cklb`) carry no marking the app reads, so they rely on the indicator screen.
+
+**Spillage indicators** ("dirty words") are terms that must never appear in this instance, one per line, for example `SECRET//` or `TOP SECRET`.
+- They are matched case-sensitively and as whole terms, so `SECRET` does not match `SECRETS` or `AWS_SECRET_ACCESS_KEY`. A term that starts or ends with punctuation, like `SECRET//`, also matches next to letters.
+- JSON escapes (`\n`, `\/`, `\u0053`) are decoded before matching, so escaping can't hide a term.
+- They are checked in:
+  - every upload, including its file names and the contents of ZIP archives. This covers integration connectors, the Scans and STIGs tabs, and the REST API;
+  - every API sync page and preview, before anything is shown or stored;
+  - every analyst entry and evidence reference.
+
+**When something is refused:**
+- Nothing is stored, and nothing is shown, not even a preview.
+- The event is audited as "Possible spillage blocked", without content. Indicator terms are never written to the audit log or to notices: matches are reported by their position in the list, and a name that itself matches is withheld.
+- A scheduled or API connector is turned off, so it can't pull the same data again. A turned-off connector refuses syncs, previews and imports until an administrator turns it back on.
+- Administrators and the system's ISSM and ISSO are emailed, if email is set up. The person who submitted it is told not to try again and to follow the spillage procedure.
+- An analyst entry or evidence reference marked with an unauthorized marking is treated the same way, since its text has already been submitted. A connector marked that way is simply refused, because it holds no data yet.
+
+The screen stops a spill at this instance. It can't undo what happened before the data arrived. Data stored before an indicator was added is not re-screened, so search for it as part of the spillage response.
+
 ## Retention and handling
 
 - Normalized observations and findings are kept.

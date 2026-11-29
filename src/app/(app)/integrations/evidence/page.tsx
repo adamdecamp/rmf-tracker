@@ -38,6 +38,7 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
           <div className="row">
             <label className="f">Tool<input name="tool" placeholder="e.g. Volatility, Autopsy, BloodHound" /></label>
             <label className="f">Reference<input name="reference" placeholder="Case number, report, evidence ID" /></label>
+            <label className="f">Handling marking<input name="marking" defaultValue={getSetting("classification_banner") ?? ""} placeholder="e.g. CUI" /></label>
           </div>
           <label className="chk"><input type="checkbox" name="narrative" /> Taken from a narrative report (marked for review)</label>
           <button className="pri sm">Record finding</button>

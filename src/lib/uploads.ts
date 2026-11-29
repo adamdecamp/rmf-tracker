@@ -8,6 +8,7 @@ import { parseCsv } from "./table-core";
 import { parseScanCsv } from "./scan-csv-core";
 import { readScanUploads, importScan } from "./scan";
 import { readUploads, importChecklist } from "./stig";
+import { screenFiles } from "./handling";
 
 export type Upload = { name: string; data: Buffer };
 export const MAX_UPLOAD = 200 * 1024 * 1024;
@@ -22,6 +23,7 @@ export function startTask(systemId: number, taskId: string, userId: number) {
 export function importScanUploads(u: User, id: number, files: Upload[], linkComponents: boolean, via?: string) {
   assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import vulnerability scans");
   if (!files.length) throw new Error("Choose .nessus, .zip or .csv files.");
+  screenFiles(u, { name: "Scans tab", system_id: id }, files);
   const raw: Upload[] = [];
   const csvParsed: { name: string; data: Buffer; scan: ReturnType<typeof parseScanCsv> }[] = [];
   for (const f of files) {
@@ -50,6 +52,7 @@ export function importScanUploads(u: User, id: number, files: Upload[], linkComp
 export function importStigUploads(u: User, id: number, files: Upload[], linkComponents: boolean, via?: string) {
   assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import STIG checklists");
   if (!files.length) throw new Error("Choose .ckl, .cklb or .zip files.");
+  screenFiles(u, { name: "STIGs tab", system_id: id }, files);
   for (const f of files) {
     if (!/\.(ckl|cklb|zip)$/i.test(f.name)) throw new Error(`${path.basename(f.name)}: only .ckl, .cklb and .zip files are accepted.`);
     if (f.data.length > MAX_UPLOAD) throw new Error(`${path.basename(f.name)} is larger than 200 MB.`);

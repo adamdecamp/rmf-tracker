@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
 import { audit, assertRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
+import { assertMarking } from "./handling";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
@@ -63,6 +64,8 @@ const DUE_DAYS: Record<Severity, number> = { critical: 30, high: 30, medium: 90,
  * re-checked and did not report as "not detected", and recompute the affected findings. Nothing is closed.
  */
 export function ingest(c: Connector, runId: number, product: string, b: Batch): Counts {
+  // Nothing is stored under a marking this instance may not hold (the callers screen content before this point).
+  assertMarking(c.marking, `Connector "${c.name}"`);
   const counts: Counts = { assets_new: 0, assets_matched: 0, obs_new: 0, obs_updated: 0, findings_new: 0, not_detected: 0, review: 0 };
   const env = c.environment || "default", ts = now(), fam = familyOf(product);
   const touched = new Set<number>(), findings = new Set<number>();

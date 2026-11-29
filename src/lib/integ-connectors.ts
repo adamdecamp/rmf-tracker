@@ -9,6 +9,7 @@ import { readUploads } from "./stig";
 import { fromNessus, fromChecklist, fromXccdf, fromSarif, fromNmap, fromSuricata, fromTenableSc, fromDefenderAlerts, fromDefenderVulns } from "./integ-parsers-core";
 import { emptyAsset, emptyObs, sevFromTenable, sevFromStig, stigBase, isoTime, normHost, type Batch, type Obs, type AssetObs } from "./integ-core";
 import { ingest, startRun, finishRun, alreadyImported, sha, configOf, type Connector } from "./integ";
+import { assertMarking, screenFiles, screenRecords } from "./handling";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -76,6 +77,9 @@ export const impl = (key: string) => IMPLS.find((i) => i.key === key) ?? null;
 export function importFiles(u: User, c: Connector, files: { name: string; data: Buffer }[], opts: { preview: boolean; force: boolean }) {
   const im = impl(c.impl);
   if (!im?.parse) throw new Error("This connector does not take files.");
+  assertMarking(c.marking, `Connector "${c.name}"`);
+  // Before anything is parsed, previewed or stored: checklist markings and spillage indicators (AC-4, IR-9).
+  screenFiles(u, c, files);
   const hash = sha(Buffer.concat(files.map((f) => f.data)));
   if (!opts.preview && !opts.force && alreadyImported(c.id, hash)) return { message: "These files were already imported by this connector; nothing changed. Tick \"import again\" to re-run them.", preview: null };
   let parsed: Parsed;
@@ -119,6 +123,7 @@ export function summarizePreview(parsed: Parsed) {
 
 export function syncInternal(u: User | null, c: Connector) {
   if (!c.system_id) throw new Error("Set the system this connector reads from.");
+  assertMarking(c.marking, `Connector "${c.name}"`);
   const runId = startRun(c, "sync", u);
   try {
     let parsed: Parsed;
@@ -273,9 +278,10 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
  */
 export async function syncApi(u: User | null, c: Connector, opts: { preview?: boolean } = {}, f: Fetcher = guardedFetch) {
   const label = c.name;
+  assertMarking(c.marking, `Connector "${c.name}"`);
   if (c.impl === "tenable_sc_api") {
     const size = Math.min(10_000, Math.max(50, Number(configOf(c).pageSize) || 1000)), full = !(Number(configOf(c).lookbackDays) > 0);
-    if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc(resp.results ?? [], label, false) }]) }; }
+    if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); screenRecords(u, c, `${label}: preview`, resp.results ?? []); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc(resp.results ?? [], label, false) }]) }; }
     const runId = startRun(c, "sync", u);
     const totals: Record<string, number> = {}, errors: string[] = [];
     const seen: Record<string, any>[] = [];
@@ -285,6 +291,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
         const resp = await tscJson(f, c, "/analysis", tscQuery(c, start, start + size));
         const rows = (resp.results ?? []) as Record<string, any>[];
         total = Number(resp.totalRecords ?? rows.length);
+        screenRecords(u, c, `${label}: records ${start + 1} to ${start + rows.length}`, rows);
         const counts = ingest(c, runId, "tenable_sc", fromTenableSc(rows, label, false));
         for (const [k, v] of Object.entries(counts)) totals[k] = (totals[k] ?? 0) + v;
         if (full) seen.push(...rows);
@@ -306,6 +313,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const machines = await mdeList(f, t, "/api/machines", "", opts.preview ? 1 : 100_000);
     const alerts = await mdeList(f, t, "/api/alerts", `$filter=lastUpdateTime+ge+${since}`, opts.preview ? 1 : 100_000);
     const vulns = cfg.pull === "alerts+vulnerabilities" ? await mdeList(f, t, "/api/vulnerabilities/machinesVulnerabilities", "", opts.preview ? 1 : 1_000_000) : [];
+    screenRecords(u, c, `${label}: machines, alerts and vulnerabilities`, [machines, alerts, vulns]);
     const parsed: Parsed = [{ product: "defender_endpoint", batch: fromDefenderAlerts(alerts, machines, `${label}: alerts`) }];
     if (vulns.length || cfg.pull === "alerts+vulnerabilities") parsed.push({ product: "defender_endpoint", batch: fromDefenderVulns(vulns, machines, `${label}: vulnerabilities`, !opts.preview) });
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };

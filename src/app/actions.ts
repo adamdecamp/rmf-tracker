@@ -37,6 +37,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { assertCanImport as integAssertCanImport, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
+import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
@@ -2962,6 +2963,7 @@ export async function integConnectorAction(fd: FormData) {
         if (v) cfg[f.key] = v.slice(0, 500);
       }
       const name = s(fd, "name") || im.label;
+      assertMarking(s(fd, "marking"), "The connector");
       const vals = [s(fd, "product") || im.key, im.key, name, JSON.stringify(cfg), n(fd, "schedule_minutes") || null, n(fd, "system_id") || null, s(fd, "environment") || "default", s(fd, "marking")] as const;
       if (op === "create") {
         const nid = Number(run("INSERT INTO integ_connectors(product, impl, name, config, schedule_minutes, system_id, environment, marking, created_by) VALUES (?,?,?,?,?,?,?,?,?)", ...vals, a.id).lastInsertRowid);
@@ -2998,6 +3000,7 @@ export async function integConnectorAction(fd: FormData) {
       return (await integSyncApi(u, c)).message ?? "Synced.";
     }
     if (op === "preview") {
+      if (!c.enabled) throw new Error("The connector is disabled. Turn it on before previewing (after a blocked spill, find the cause first).");
       const r = await integSyncApi(u, c, { preview: true });
       const rid = integStartRun(c, "preview", u);
       integFinishRun(c, rid, "ok", {}, [JSON.stringify(r.preview)], "Preview (nothing stored)");
@@ -3136,13 +3139,19 @@ export async function integAnalystAction(fd: FormData) {
       if (!s(fd, "name") || !s(fd, "location")) throw new Error("Give the artifact a name and where it is stored.");
       const h = s(fd, "sha256").toLowerCase();
       if (h && !/^[0-9a-f]{64}$/.test(h)) throw new Error("SHA-256 is 64 hexadecimal characters.");
+      assertEntryMarking(u, { name: "Evidence reference", system_id: sid }, s(fd, "marking"), "The evidence reference");
+      screenRecords(u, { name: "Evidence reference", system_id: sid }, "an evidence reference (its text is not repeated)", [s(fd, "name"), s(fd, "location"), String(fd.get("notes") ?? "")]);
       const id = Number(run("INSERT INTO integ_evidence(system_id, kind, name, location, sha256, size_bytes, marking, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)",
         sid, s(fd, "kind") || "other", s(fd, "name").slice(0, 300), s(fd, "location").slice(0, 1000), h || null, n(fd, "size_bytes") || null, s(fd, "marking"), String(fd.get("notes") ?? "").slice(0, 4000), u.id).lastInsertRowid);
       audit(u, "Recorded evidence reference", { system: sid, entity: "integ_evidence", id, details: { name: s(fd, "name"), kind: s(fd, "kind"), sha256: h || undefined } });
       return "Evidence reference recorded.";
     }
     if (!s(fd, "title")) throw new Error("Give the finding a title.");
-    const c = integAnalystConnector(u, sid);
+    // Each entry carries its own handling marking (the analyst connector is shared by every entry on the system).
+    const marking = s(fd, "marking");
+    assertEntryMarking(u, { name: "Analyst entry", system_id: sid }, marking, "The analyst entry");
+    const c = { ...integAnalystConnector(u, sid), marking };
+    screenRecords(u, { name: "Analyst entry", system_id: sid }, "an analyst entry (its text is not repeated)", [...fd.entries()].filter(([k]) => !k.startsWith("$")).map(([, v]) => String(v)));
     const rid = integStartRun(c, "import", u);
     const sev = s(fd, "severity"), type = s(fd, "type");
     const b = integFromAnalyst({
@@ -3152,6 +3161,15 @@ export async function integAnalystAction(fd: FormData) {
     const counts = integIngest(c, rid, s(fd, "tool") ? `analyst:${s(fd, "tool").toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "analyst", b);
     integFinishRun(c, rid, "ok", counts, b.warnings, s(fd, "title").slice(0, 120));
     return fd.get("narrative") ? "Entry recorded and marked for review (from a narrative report)." : "Entry recorded.";
+  });
+}
+
+/** The handling boundary: markings this instance may hold, and spillage indicators screened on every import. */
+export async function integHandlingAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = saveHandling(a, String(fd.get("markings") ?? ""), String(fd.get("indicators") ?? ""));
+    return `Handling boundary saved: ${r.markings.length ? `${r.markings.length} authorized marking(s)` : "markings not enforced"}, ${r.indicators.length} spillage indicator(s).`;
   });
 }
 
