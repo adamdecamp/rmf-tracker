@@ -29,6 +29,7 @@ This is a **self-assessment by the project maintainers**. It has not been indepe
   - the check flags any text that is clipped, and any content pushed past the right edge outside a scrolling region.
 
   The first pass found tables clipped inside cards on 16 pages, and wide tables widening the whole page on the user, settings and printable report pages. Cards and report tables now scroll sideways on their own, and print in full. The pass then reported nothing.
+- **Pages added since** were put through the automated checks in both themes and the 200% zoom check, with no failures. They are the cryptographic inventory, the media sanitization log, the organization values for SP 800-53 and SP 800-171 Rev 3 parameters, contracts with subcontractors, and the CMMC readiness checklist.
 - **Manual keyboard checks** were done on a sample of pages. Tab order follows the visual order, every control shows a 2 px focus outline, and the "Skip to main content" link is the first tab stop and moves focus to the main region.
 - **Not yet done:**
   - testing with screen readers (JAWS, NVDA, VoiceOver);
