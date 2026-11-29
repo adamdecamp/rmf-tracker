@@ -50,6 +50,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // One agreement summary per connection still in place (CA-3).
   for (const ic of all<{ id: number; name: string }>("SELECT id, name FROM interconnections WHERE system_id = ? AND status <> 'Disconnected' ORDER BY name", s.id))
     docs.push([`documents/interconnections/${ic.id}-${safeName(ic.name)}.html`, `/systems/${s.id}/reports/isa?ic=${ic.id}`, `Interconnection Agreement Summary: ${ic.name}`]);
+  // Security impact analyses of significant changes (flagged for reauthorization or High impact), not rejected (CM-4).
+  for (const ch of all<{ id: number; title: string }>("SELECT id, title FROM change_requests WHERE system_id = ? AND (reauth_required = 1 OR security_impact = 'High') AND status <> 'Rejected' ORDER BY id", s.id))
+    docs.push([`documents/changes/${ch.id}-${safeName(ch.title)}.html`, `/systems/${s.id}/reports/sia?change=${ch.id}`, `Security Impact Analysis: change #${ch.id}, ${ch.title}`]);
   for (const [p, url, title] of docs) {
     try {
       const r = await fetch(INTERNAL() + url, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(120_000) });

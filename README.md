@@ -813,7 +813,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
-- **Documents:** the security categorization, the SSP, an interconnection agreement summary for each connection still in place, the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Documents:** the security categorization, the SSP, an interconnection agreement summary for each connection still in place, the security impact analysis of each significant change (flagged for reauthorization or High impact, and not rejected), the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
 - **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
 - **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.
