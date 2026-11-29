@@ -94,9 +94,9 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <Kpi l="Suggests" v={res.length ? <span className="small">{res.map((r) => <div key={r.control}>{r.control.toUpperCase()} <Chip v={r.result} /></div>)}</span> : "—"} h={sum.unknown ? `${sum.unknown} hardware/software without an end-of-support date` : undefined} />
       </div>
 
-      {editing ? <ItemForm sysId={sys.id} back={back} c={editing} kind={editing.kind} /> : (
+      {editing ? <ItemForm key={editing.id} sysId={sys.id} back={back} c={editing} kind={editing.kind} /> : (
         <div className="grid g2">
-          {edit && <ItemForm sysId={sys.id} back={back} kind={sp.kind === "Software" ? "Software" : "Hardware"} />}
+          {edit && <ItemForm key={`new-${sp.kind === "Software" ? "Software" : "Hardware"}`} sysId={sys.id} back={back} kind={sp.kind === "Software" ? "Software" : "Hardware"} />}
           <div>
             {edit && (
               <form action={importInventoryCsv} className="card">

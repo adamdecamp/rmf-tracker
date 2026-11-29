@@ -72,7 +72,7 @@ export default async function Interconnections({ params, searchParams }: { param
   const mineFrom = new Set(list.map((c) => c.partner_system_id).filter(Boolean));
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Disconnected");
   const hidden = list.length - list.filter((c) => c.status !== "Disconnected").length;
-  const form = (c?: Interconnection) => <IcForm sysId={sys.id} back={back} c={c} partners={partners} artifacts={artifacts} />;
+  const form = (c?: Interconnection) => <IcForm key={c?.id ?? "new"} sysId={sys.id} back={back} c={c} partners={partners} artifacts={artifacts} />;
   return (
     <>
       <Flash sp={sp} />

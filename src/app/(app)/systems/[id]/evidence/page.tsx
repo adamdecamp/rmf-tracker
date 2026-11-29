@@ -39,7 +39,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
         <Kpi l="Requests" v={list.length} h={assessment ? "For this assessment" : "All assessments"} />
       </div>
       {cur && (
-        <div className="card" id="request">
+        <div className="card" id="request" key={`${cur.id}-${cur.status}`}>
           <h2>Request #{cur.id}: {cur.title} <Chip v={cur.status} tone={tone(cur.status)} />{overdue(cur, today) && <> <Chip v="Overdue" tone="bad" /></>}</h2>
           <p className="small mut">
             Requested by {cur.requester ?? "—"} on {fmtDate(cur.created_at)} from <b>{cur.assignee ?? "—"}</b>{cur.due_date && <>, due {cur.due_date}</>}.

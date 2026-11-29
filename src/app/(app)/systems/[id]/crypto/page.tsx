@@ -58,7 +58,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Retired");
   const hidden = list.length - list.filter((c) => c.status !== "Retired").length;
   const actionable = list.filter((c) => cryptoWeakness(c, today)).length;
-  const form = (c?: CryptoRow) => <CryptoForm sysId={sys.id} back={back} c={c} comps={comps} />;
+  const form = (c?: CryptoRow) => <CryptoForm key={c?.id ?? "new"} sysId={sys.id} back={back} c={c} comps={comps} />;
   // What the system's own scans and checklists say about its cryptography, to check the inventory against.
   const scanGroups = vulnsByPlugin(sys.id).filter((g) => isCryptoPlugin(g.plugin_name));
   const stigOpen = currentFindings(sys.id, { control: "sc-13", status: "Open" });

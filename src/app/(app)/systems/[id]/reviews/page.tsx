@@ -76,7 +76,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
         </form>
       )}
 
-      {editing ? <EditForm sysId={sys.id} back={back} r={editing} /> : (
+      {editing ? <EditForm key={editing.id} sysId={sys.id} back={back} r={editing} /> : (
         <div className="grid g2">
           {edit && <EditForm sysId={sys.id} back={back} />}
           <div className="card">

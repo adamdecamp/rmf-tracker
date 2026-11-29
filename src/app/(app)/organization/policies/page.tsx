@@ -40,7 +40,7 @@ export default async function Policies({ searchParams }: { searchParams: Promise
 
       {(cur || (fresh && admin)) && (
         <div className="grid g-21" id="doc">
-          <form action={policyAction} className="card">
+          <form action={policyAction} className="card" key={cur ? `doc-${cur.id}-${cur.updated_at}` : `new-${sp.new ?? ""}`}>
             <Back to={back} /><Hidden name="op" value="save" />{cur && <Hidden name="doc_id" value={cur.id} />}
             <h2>{cur ? <>{cur.title} {curState && <Chip v={curState.state} tone={DOC_TONE[curState.state]} />}</> : "New document"}</h2>
             {cur && <p className="small mut" style={{ marginTop: 0 }}>{famTitle(cur.family)} · last changed {fmtDate(cur.updated_at)}{cur.updater && ` by ${cur.updater}`}{curState?.next && <> · next review <b>{curState.next}</b></>} <Link href="/organization/policies">Close</Link></p>}

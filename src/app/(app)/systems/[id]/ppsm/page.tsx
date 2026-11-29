@@ -56,7 +56,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
       </div>
       {summary.withoutPorts > 0 && <div className="note">{summary.withoutPorts} current scan host(s) were imported before port tracking and are left out of the comparison. Import their .nessus files again to include them.</div>}
 
-      {editing ? <EntryForm sysId={sys.id} back={back} e={editing} /> : (
+      {editing ? <EntryForm key={editing.id} sysId={sys.id} back={back} e={editing} /> : (
         <div className="grid g2">
           {edit && <EntryForm sysId={sys.id} back={back} />}
           <div>
