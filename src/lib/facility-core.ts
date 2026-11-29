@@ -40,8 +40,13 @@ export function checkFacility(f: Facility, classification: string, today: string
   if (need) {
     if (!f.approved_level) out.problems.push(`Approval not recorded; a ${classification} system needs a facility approved for ${classification} (PE-3).`);
     else if (have < need) out.problems.push(`${f.approved_level === "None" ? "Not approved for classified processing" : `Approved for ${f.approved_level}`}; the system is ${classification} (PE-3).`);
+    else if (f.kind === "Cloud provider") out.warnings.push(need >= RANK["Top Secret"]
+      ? "A cloud provider for Top Secret: no DoD Cloud Computing SRG impact level covers Top Secret, so check the authorization and record it in the reference."
+      : `A cloud provider for ${classification}: it needs a DoD provisional authorization at Impact Level 6 (DoD Cloud Computing SRG); record it in the reference.`);
     else if (!APPROVING_KINDS.includes(f.kind)) out.warnings.push(`A ${f.kind.toLowerCase()} approved for ${f.approved_level}: classified processing is approved for a SCIF, an open storage area or a closed area; check the kind.`);
     if (have >= need && !f.approval_ref.trim()) out.warnings.push("Record the accreditation or approval reference.");
+    if (have >= need && !f.approved_on) out.warnings.push("Record when the approval was granted.");
+    if (have >= need && !f.review_due) out.warnings.push("Record when the approval is due for re-inspection or expires, so the review is flagged in time.");
     if (have >= need && f.artifact_id === null) out.warnings.push("Link the approval letter or accreditation record (upload it on the Artifacts tab).");
   }
   if (have > 0 && f.review_due) {

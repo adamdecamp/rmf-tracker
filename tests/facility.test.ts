@@ -141,3 +141,18 @@ test("facilityState names where a facility stands, and the CSV uses it", () => {
   const x = f({ artifact_id: 1 });
   assert.equal(facilityCsvRow(x, checkFacility(x, "Secret", today))[FACILITY_CSV_HEAD.indexOf("Where It Stands")], "OK");
 });
+
+test("an approval for classified work needs its dates", () => {
+  assert.ok(checkFacility(f({ approved_on: null }), "Secret", today).warnings.some((x) => x.includes("when the approval was granted")));
+  assert.ok(checkFacility(f({ review_due: null }), "Secret", today).warnings.some((x) => x.includes("re-inspection")));
+  assert.equal(checkFacility(f({ approved_on: null, review_due: null }), "CUI", today).tone, "ok", "not checked below Confidential");
+  assert.ok(!checkFacility(f({ approved_level: "Confidential", review_due: null }), "Secret", today).warnings.some((x) => x.includes("re-inspection")), "the level problem comes first");
+});
+
+test("a cloud provider is pointed at the Cloud Computing SRG", () => {
+  const s = checkFacility(f({ kind: "Cloud provider" }), "Secret", today);
+  assert.ok(s.warnings.some((x) => x.includes("Impact Level 6")));
+  assert.ok(!s.warnings.some((x) => x.includes("open storage area")));
+  assert.ok(checkFacility(f({ kind: "Cloud provider", approved_level: "Top Secret" }), "Top Secret", today).warnings.some((x) => x.includes("no DoD Cloud Computing SRG impact level")));
+  assert.ok(checkFacility(f({ kind: "Data center" }), "Secret", today).warnings.some((x) => x.includes("check the kind")));
+});
