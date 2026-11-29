@@ -65,3 +65,12 @@ test("every internal link's query parameters are read by the page it opens", () 
   assert.ok(checked > 100, `only ${checked} links found; the pattern no longer matches the code`);
   assert.deepEqual([...new Set(bad)], []);
 });
+
+test("no source file holds a stray control character", () => {
+  // A regex word boundary written through one escaping layer too many lands as a literal backspace (code 8): the regex
+  // still compiles but silently stops matching. Only tab, newline and carriage return belong in source.
+  const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.(tsx?|css|json|md)$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const bad = [...all(SRC), ...all(path.join(SRC, "..", "tests")).filter((f) => !f.includes(`${path.sep}fixtures${path.sep}`))].filter((f) =>
+    [...fs.readFileSync(f, "utf8")].some((ch) => { const c = ch.charCodeAt(0); return c < 32 && c !== 9 && c !== 10 && c !== 13; })).map((f) => path.relative(SRC, f));
+  assert.deepEqual(bad, []);
+});
