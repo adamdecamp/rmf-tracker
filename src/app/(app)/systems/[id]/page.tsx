@@ -23,6 +23,8 @@ import { conditionSummary } from "@/lib/ato-conditions-core";
 import { revName } from "@/lib/rev";
 
 
+import { cryptoItems, cryptoPosture } from "@/lib/crypto";
+import { appointmentPicture } from "@/lib/appointments";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -61,6 +63,12 @@ export default async function Overview({ params, searchParams }: { params: Promi
   else if (!rv.total) next.push([`${base}/reviews`, "Track the annual tests and reviews: contingency and incident response tests, plan reviews, the annual assessment."]);
   if (ic.noAgreement + ic.expired) next.push([`${base}/interconnections`, `${ic.noAgreement + ic.expired} interconnection(s) lack a signed, current agreement (CA-3).`]);
   if (ic.expiring + ic.review) next.push([`${base}/interconnections`, `${ic.expiring + ic.review} interconnection agreement(s) need renewal or the annual review.`]);
+  { const cp = cryptoPosture(cryptoItems(sys.id), new Date().toISOString().slice(0, 10));
+    if (cp.cui) next.push([`${base}/crypto`, `${cp.cui} cryptographic use(s) protect CUI without FIPS-validated cryptography (SC-13, 3.13.11).`]);
+    if (cp.revoked) next.push([`${base}/crypto`, `${cp.revoked} cryptographic module(s) have a revoked CMVP certificate.`]);
+    if (cp.pqOverdue) next.push([`${base}/crypto`, `${cp.pqOverdue} post-quantum migration(s) are past their planned date.`]); }
+  { const apc = appointmentPicture(sys.id).check;
+    if (apc.ended.length) next.push([`${base}/prepare#roles`, `Appointment ended: ${apc.ended.slice(0, 3).join(", ")}${apc.ended.length > 3 ? ` and ${apc.ended.length - 3} more` : ""} (P-1).`]); }
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
   if (inv.unmanaged) next.push([`${base}/inventory`, `${inv.unmanaged} scanned host(s) are not in the inventory (CM-8).`]);
   if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
