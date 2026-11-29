@@ -32,7 +32,10 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const open = d.status !== "Closed";
   const assigned = new Set(all<{ system_id: number }>("SELECT system_id FROM directive_systems WHERE directive_id = ?", id).map((r) => r.system_id));
   const addable = open ? visibleSystems(u).filter((s) => !s.disposed_at && !assigned.has(s.id) && canAssign(u, s.id)) : [];
-  const cand = open ? packageCandidates(u, d) : null;
+  const cand = d.pkg_query ? packageCandidates(u, d) : null;
+  // What the package search found on each system, shown beside its response.
+  const found = new Map<number, string[]>();
+  for (const h of cand?.search.hits ?? []) found.set(h.system_id, [...(found.get(h.system_id) ?? []), `${h.name} ${h.version || "(no version)"}${cand!.ranged ? (h.affected === true ? " (in range)" : h.affected === null ? " (version unknown)" : "") : ""}`]);
   const pre = new Set([...(cand?.affected ?? []), ...(cand?.unknown ?? [])]);
   const respond = Number(sp.respond) || null;
   const editing = respond ? rows.find((r) => r.system_id === respond && canRespond(u, r.system_id)) : undefined;
@@ -118,7 +121,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
               const k = responseState(d, r, today);
               return (
                 <tr key={r.system_id} id={`s${r.system_id}`}>
-                  <td><Link href={`/systems/${r.system_id}`}>{r.system}</Link></td>
+                  <td><Link href={`/systems/${r.system_id}`}>{r.system}</Link>{found.get(r.system_id) && <div className="small mut">{[...new Set(found.get(r.system_id))].slice(0, 4).join("; ")}</div>}</td>
                   <td className="small"><Chip v={r.status} tone={DONE.has(r.status) ? "ok" : r.status === NOT_MET ? "bad" : "info"} />{r.acknowledged_on && <div className="mut">acknowledged {r.acknowledged_on}</div>}{r.completed_on && <div className="mut">completed {r.completed_on}</div>}</td>
                   <td className="small"><Chip v={k.state} tone={k.tone || "info"} />{k.due && <div className="mut">{k.state === "Not acknowledged" ? "acknowledge by" : "due"} {k.due}{r.extension_to && k.state !== "Not acknowledged" ? " (extended)" : ""}</div>}</td>
                   <td className="small">{r.artifact_id && r.artifact_title && <div><a href={`/api/artifacts/${r.artifact_id}`}>{r.artifact_title}</a></div>}{r.poam_id ? <div><Link href={`/systems/${r.system_id}/poam/${r.poam_id}`}>POA&amp;M #{r.poam_id}</Link></div> : null}{!r.artifact_title && !r.poam_id && <span className="mut">—</span>}</td>
