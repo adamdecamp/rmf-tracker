@@ -196,6 +196,8 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Result:** the status becomes Final, and its status date stays the Conditional one (170.4).
 - **Validity:** Level 1 is reassessed annually; Levels 2 and 3 every three years.
 - **Affirmations** (170.22): record each one the Affirming Official enters in SPRS, with the official's name, title and contact information. They are due at Conditional and Final status, after a closeout, and annually after that.
+  - **Prefilled values:** an administrator can set the organization's Affirming Official and CAGE codes once, under **Frameworks (all systems) → Organization defaults for CMMC**. They prefill affirmations and new assessments.
+  - **Later affirmations:** each prefills from the previous one recorded on the same assessment.
 - **POA&M items:** one button raises an item for each NOT MET requirement that has none, linked both ways (170.24(c)(2)(i)(B)(6)).
   - **Severity:** follows the rule's categories. 5 points is High, 3 is Moderate and 1 is Low.
   - **Completion date:** set within the 180-day closeout window.

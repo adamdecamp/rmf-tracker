@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { fwAssessments, fwView, systemStandings, carrySources, TARGETS } from "@/lib/frameworks";
+import { fwAssessments, fwView, systemStandings, carrySources, fwDefaults, TARGETS } from "@/lib/frameworks";
 import { target as fwTarget } from "@/lib/frameworks-core";
 import { scopePicture } from "@/lib/cmmc-scope";
 import { summaryLine } from "@/lib/cmmc-scope-core";
@@ -143,7 +143,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           )}
           <label className="f">CMMC Assessment Scope<textarea name="scope" maxLength={4000} style={{ minHeight: 50 }} placeholder="The systems, assets and locations in scope (32 CFR 170.19)" /></label>
           <div className="row">
-            <label className="f">CAGE codes<input name="cage_codes" maxLength={500} placeholder="Every CAGE code the scope covers" /></label>
+            <label className="f">CAGE codes<input name="cage_codes" maxLength={500} placeholder="Every CAGE code the scope covers" defaultValue={fwDefaults().cage_codes} /></label>
             <label className="f">Assessor<input name="assessor" maxLength={1000} placeholder="Your organization, the C3PAO, or DCMA DIBCAC, and the assessors" /></label>
           </div>
           <div className="row">

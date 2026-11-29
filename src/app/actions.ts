@@ -45,7 +45,7 @@ import { raisePoams as integRaisePoams, completeVerified as integCompleteVerifie
 import { setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev } from "@/lib/ssp171";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
@@ -3410,6 +3410,15 @@ export async function fwSspAction(fd: FormData) {
     const n = saveSsp171(u, sid, rev, fd.getAll("q").map(String).map((req) => ({ req, status: s(fd, `st:${req}`), statement: String(fd.get(`tx:${req}`) ?? ""), responsible: s(fd, `rs:${req}`),
       provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })));
     return `${n} requirement(s) saved.`;
+  });
+}
+
+/** The organization's Affirming Official and CAGE codes (administrators). */
+export async function fwDefaultsAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    saveFwDefaults(a, { official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact"), cage_codes: s(fd, "cage_codes") });
+    return "Defaults saved.";
   });
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
-import { fwAssessment, fwView, fwLocked, completablePoams, OCCASIONS } from "@/lib/frameworks";
+import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, OCCASIONS } from "@/lib/frameworks";
 import { RESULTS } from "@/lib/frameworks-core";
 import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -140,9 +140,9 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
                     <label className="f">For<select name="occasion" required defaultValue={a.closeout_on && !v.affirmations.some((x) => x.occasion === "POA&M closeout") ? "POA&M closeout" : !v.affirmations.length ? (a.outcome === "Conditional" ? "Conditional status" : "Final status") : "Annual"}>{OCCASIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
                   </div>
                   <div className="row">
-                    <label className="f">Affirming Official<input name="official" required maxLength={200} /></label>
-                    <label className="f">Title<input name="official_title" required maxLength={200} /></label>
-                    <label className="f">Contact information<input name="contact" required maxLength={300} /></label>
+                    <label className="f">Affirming Official<input name="official" required maxLength={200} defaultValue={v.affirmations[0]?.official ?? fwDefaults().official} /></label>
+                    <label className="f">Title<input name="official_title" required maxLength={200} defaultValue={v.affirmations[0]?.official_title ?? fwDefaults().official_title} /></label>
+                    <label className="f">Contact information<input name="contact" required maxLength={300} defaultValue={v.affirmations[0]?.contact ?? fwDefaults().contact} /></label>
                   </div>
                   <button>Record affirmation</button>
                 </form>

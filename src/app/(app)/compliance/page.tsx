@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireUser, hasRole } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { systemIdsUnder } from "@/lib/orgs";
-import { fwRequireBulkAction } from "@/app/actions";
+import { fwRequireBulkAction, fwDefaultsAction } from "@/app/actions";
+import { fwDefaults } from "@/lib/frameworks";
 import { Back } from "@/components/ui";
 import { orgFrameworkRows } from "@/lib/compliance";
 import { orgSummary, TARGETS } from "@/lib/frameworks-core";
@@ -67,6 +68,22 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
           </form>
         </details>
       )}
+      {!!u.is_admin && (() => { const d = fwDefaults(); return (
+        <details className="card noprint">
+          <summary>Organization defaults for CMMC</summary>
+          <form action={fwDefaultsAction} style={{ marginTop: 8 }}>
+            <Back to="/compliance" />
+            <p className="small mut" style={{ marginTop: 0 }}>The Affirming Official is the senior representative who affirms continuing compliance in SPRS (32 CFR 170.22(a)(1)). These prefill affirmations and new assessments; each can still be changed where it is used.</p>
+            <div className="row">
+              <label className="f">Affirming Official<input name="official" maxLength={200} defaultValue={d.official} /></label>
+              <label className="f">Title<input name="official_title" maxLength={200} defaultValue={d.official_title} /></label>
+              <label className="f">Contact information<input name="contact" maxLength={300} defaultValue={d.contact} /></label>
+            </div>
+            <label className="f">CAGE codes<input name="cage_codes" maxLength={500} defaultValue={d.cage_codes} /></label>
+            <button>Save defaults</button>
+          </form>
+        </details>
+      ); })()}
       <div className="card tight">
         <div className="tw"><table>
           <thead><tr><th>System</th><th>Framework</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th>System security plan</th><th>CMMC scope</th></tr></thead>

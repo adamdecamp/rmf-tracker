@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_ROOT, all, get, run, tx } from "./db";
+import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
@@ -395,6 +395,18 @@ export function deletionBlocked(systemId: number, artifactId: number): string | 
   return h.until
     ? `This artifact is ${h.why}. Assessment artifacts are kept for ${RETAIN_YEARS} years from the CMMC Status Date, so it can't be deleted before ${h.until} (32 CFR 170.15(c)(2), 170.16(c)(4), 170.17(c)(4), 170.18(c)(4)). Upload a new version instead.`
     : `This artifact is ${h.why}. Remove it from the requirement first, or upload a new version instead.`;
+}
+
+/* ---------------- organization defaults ---------------- */
+
+/** The organization's Affirming Official and CAGE codes, to prefill affirmations and new assessments. */
+export function fwDefaults() {
+  return { official: getSetting("fw_affirming_official") ?? "", official_title: getSetting("fw_affirming_title") ?? "", contact: getSetting("fw_affirming_contact") ?? "", cage_codes: getSetting("fw_cage_codes") ?? "" };
+}
+export function saveFwDefaults(u: User, d: ReturnType<typeof fwDefaults>) {
+  const x = { official: clip(d.official, 200), official_title: clip(d.official_title, 200), contact: clip(d.contact, 300), cage_codes: clip(d.cage_codes, 500) };
+  setSetting("fw_affirming_official", x.official); setSetting("fw_affirming_title", x.official_title); setSetting("fw_affirming_contact", x.contact); setSetting("fw_cage_codes", x.cage_codes);
+  audit(u, "Changed the CMMC organization defaults", { details: x });
 }
 
 /* ---------------- exports ---------------- */
