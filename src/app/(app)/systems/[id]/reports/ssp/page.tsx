@@ -14,6 +14,7 @@ import { risksFor } from "@/lib/risks";
 import { registrationPicture } from "@/lib/registration";
 
 import { cryptoPicture } from "@/lib/crypto";
+import { iaPicture } from "@/lib/niap";
 import { appointments, appointmentKey } from "@/lib/appointments";
 export const metadata = { title: "System security plan" };
 
@@ -30,6 +31,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   const cp = cpProfile(sys.id), cpf = cpFunctions(sys.id), cpt = cpTests(sys.id).slice(0, 5);
   const rks = risksFor(sys.id).filter((r) => r.status !== "Closed");
   const cry = cryptoPicture(sys.id);
+  const ia = iaPicture(sys.id);
   const appts = appointments(sys.id);
   const cryUsed = cry.list.filter((c) => c.status !== "Retired");
   const ident: [string, string][] = [
@@ -78,6 +80,11 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
         : <p>None recorded.</p>}
       <h2>6. Continuous monitoring strategy</h2>
       <p style={{ whiteSpace: "pre-wrap" }}>{sys.conmon_strategy || "Not documented."}</p>
+      <h3>IA and IA-enabled products (SA-4(7))</h3>
+      {ia.list.length ? <div className="tx"><table className="small"><thead><tr><th>Product</th><th>Role and technology</th><th>NIAP</th><th>Where it stands</th></tr></thead>
+        <tbody>{ia.list.map((p) => { const k = ia.check.get(p.component_id)!; return <tr key={p.component_id}><td>{p.name}<div className="mut">{[p.vendor, p.model || p.version].filter(Boolean).join(" ")}</div></td><td>{p.role}{p.technology && `, ${p.technology}`}</td>
+          <td>{p.niap || "Not recorded"}{p.pcl_id && `, PCL ${p.pcl_id}`}{p.waiver && <div className="mut">Waiver: {p.waiver}</div>}</td><td>{k.state}</td></tr>; })}</tbody></table></div>
+        : <p className="small">No IA or IA-enabled products are listed{ia.required ? "; NIAP evaluation is required for this system (CNSSP 11, DoDI 8500.01)" : ""}.</p>}
       <h3>Recurring tests and reviews</h3>
       {rvs.length ? <div className="tx"><table className="small"><thead><tr><th>Activity</th><th>Control</th><th>Frequency</th><th>Owner</th><th>Last done</th><th>Next due</th></tr></thead><tbody>{rvs.map((r) => <tr key={r.id}><td>{r.title}</td><td>{r.control_id ? controlAcronymForSsp(r.control_id) : ""}</td><td>Every {r.months} month(s)</td><td>{r.owner_role}</td><td>{r.last_done ?? "Not yet recorded"}</td><td>{r.state.due}</td></tr>)}</tbody></table></div> : <p className="small">None tracked.</p>}
       <h3>Risk register (RA-3)</h3>
