@@ -72,7 +72,9 @@ export function disabledRoleHolders(systemId: number) {
 /** Every account with its record, in the columns the import reads. */
 export function exportPersonnel(): string {
   const recs = personRecords();
-  const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number; edipi: string | null }>("SELECT id, username, display_name, email, active, cert_edipi AS edipi FROM users ORDER BY username COLLATE NOCASE");
+  const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number; edipi: string | null; roles: string | null }>(`SELECT u.id, u.username, u.display_name, u.email, u.active, u.cert_edipi AS edipi,
+     (SELECT group_concat(x, '; ') FROM (SELECT DISTINCT e.role || ' on ' || s.name AS x FROM effective_roles e JOIN systems s ON s.id = e.system_id WHERE e.user_id = u.id ORDER BY s.name)) AS roles
+     FROM users u ORDER BY u.username COLLATE NOCASE`);
   return csv([PERSON_CSV_HEAD, ...users.map((u) => personCsvRow(u, recs.get(u.id)))]);
 }
 
@@ -82,7 +84,7 @@ const COLUMN_NAMES: Record<string, string> = { eligibility: "eligibility", inter
 /** Apply a personnel spreadsheet: all rows or none. Returns what changed, or what would with checkOnly. */
 export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): string {
   if (!a.is_admin) throw new Error("Only an administrator can import personnel records.");
-  const users = all<{ id: number; username: string; email: string | null; edipi: string | null }>("SELECT id, username, email, cert_edipi AS edipi FROM users");
+  const users = all<{ id: number; username: string; email: string | null; edipi: string | null; display_name: string }>("SELECT id, username, email, cert_edipi AS edipi, display_name FROM users");
   const parsed = parsePersonnel(rows, users, today());
   if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 8).join(" ")}${parsed.errors.length > 8 ? " …" : ""}`);
   const recs = personRecords();
@@ -99,12 +101,15 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
     const diffs = Object.entries(e.fields).filter(([k, v]) => String(r?.[k] ?? "") !== String(v ?? "")).map(([k, v]) => `${COLUMN_NAMES[k] ?? k} ${r ? `${String(r[k] ?? "") || "blank"} → ` : ""}${String(v ?? "") || "blank"}`);
     return `${e.username}: ${diffs.join(", ")}`;
   });
-  const created = entries.filter((e) => !existing.has(e.user_id)).length, updated = entries.length - created;
+  // Rows that already match are reported on their own, not counted as updates.
+  const created = entries.filter((e) => !existing.has(e.user_id)).length, updated = entries.length - created - unchanged;
   const counts = `${created} record(s) ${checkOnly ? "to add" : "added"}, ${updated} ${checkOnly ? "to update" : "updated"}${skipped ? `, ${skipped} blank row(s) for accounts without a record skipped` : ""}`;
   const cols = [...new Set(entries.flatMap((e) => Object.keys(e.fields)))];
   const read = cols.length ? ` Fields set: ${cols.map((c) => COLUMN_NAMES[c] ?? c).join(", ")}.` : "";
+  const names = entries.filter((e) => e.nameNote).map((e) => e.nameNote!);
+  const nameNote = names.length ? ` Check the names: ${names.slice(0, 3).join("; ")}${names.length > 3 ? "; …" : ""}.` : "";
   const sameNote = unchanged ? ` ${unchanged} row(s) match the records already.` : "";
-  if (checkOnly) return `Check only, nothing changed: ${counts}.${sameNote}${read}${preview.length ? ` Changes: ${preview.join("; ")}${entries.length - unchanged > preview.length ? "; …" : ""}.` : ""}`;
+  if (checkOnly) return `Check only, nothing changed: ${counts}.${sameNote}${nameNote}${read}${preview.length ? ` Changes: ${preview.join("; ")}${entries.length - unchanged > preview.length ? "; …" : ""}.` : ""}`;
   tx(() => {
     for (const e of entries) {
       if (!existing.has(e.user_id)) run("INSERT INTO personnel_security(user_id, updated_by) VALUES (?, ?)", e.user_id, a.id);
@@ -114,7 +119,7 @@ export function importPersonnel(a: User, rows: string[][], checkOnly: boolean): 
   });
   // Counts and column names only: no clearance details in the audit log.
   audit(a, "Imported personnel security records", { details: { added: created, updated, columns: [...new Set(entries.flatMap((e) => Object.keys(e.fields)))] } });
-  return `Imported: ${counts}.${sameNote}${read}`;
+  return `Imported: ${counts}.${sameNote}${nameNote}${read}`;
 }
 
 /** The counts a control or requirement page shows (no names). */

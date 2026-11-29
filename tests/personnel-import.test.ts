@@ -89,5 +89,13 @@ test("rows can be matched by DoD ID (EDIPI)", () => {
   const { entries, errors } = parsePersonnel([["DoD ID (EDIPI)", "Eligibility"], ["1234567890", "Secret"], ["9999999999", "Secret"]], withIds, today);
   assert.deepEqual(entries.map((e) => e.username), ["issm.test"]);
   assert.deepEqual(errors, ["Row 3: no account with DoD ID 9999999999."]);
-  assert.equal(personCsvRow({ username: "a", display_name: "A", email: null, edipi: "1234567890" }, undefined).at(-1), "1234567890");
+  assert.equal(personCsvRow({ username: "a", display_name: "A", email: null, edipi: "1234567890" }, undefined)[PERSON_CSV_HEAD.indexOf("DoD ID (EDIPI)")], "1234567890");
+});
+
+test("a Name that differs from the account is noted, not refused", () => {
+  const us = [{ id: 1, username: "issm.test", email: null, display_name: "Test ISSM" }];
+  const { entries, errors } = parsePersonnel([["Username", "Name", "Eligibility"], ["issm.test", "Someone Else", "Secret"], ], us, today);
+  assert.deepEqual(errors, []);
+  assert.equal(entries[0].nameNote, 'row 2 says "Someone Else" for issm.test (Test ISSM)');
+  assert.equal(parsePersonnel([["Username", "Name", "Eligibility"], ["issm.test", "test issm", "Secret"]], us, today).entries[0].nameNote, undefined, "case doesn't matter");
 });

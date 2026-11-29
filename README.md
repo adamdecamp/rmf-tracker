@@ -266,7 +266,7 @@ Administrators keep one record per account under **Administration > Personnel se
 - when the SF 312 (Classified Information Nondisclosure Agreement) was signed;
 - when and where the record was last verified, for example in DISS.
 
-The app doesn't connect to DISS or any other system of record; copy the values in. Records can also be imported from a CSV or Excel sheet, such as a security office roster, matched by username, DoD ID (EDIPI) or email. TS/SCI reads as Top Secret eligibility, "Interim Secret" as Secret marked interim (or use an Interim column), and T3 or T5R as the tier. The legacy investigation names map to the tiers that replaced them under the 2012 Federal Investigative Standards: NACLC and ANACI to Tier 3, SSBI to Tier 5. Continuous Evaluation (CE) counts as continuous vetting. Only the columns present are changed, a blank cell clears that value (a row left blank for an account with no record is skipped), and any problem stops the whole import; "Check only" shows what would change, naming the first few people and the values that change, and how many rows already match. The export writes every account in the same columns, plus whether the account is active, with the classification banner above the header. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
+The app doesn't connect to DISS or any other system of record; copy the values in. Records can also be imported from a CSV or Excel sheet, such as a security office roster, matched by username, DoD ID (EDIPI) or email. TS/SCI reads as Top Secret eligibility, "Interim Secret" as Secret marked interim (or use an Interim column), and T3 or T5R as the tier. The legacy investigation names map to the tiers that replaced them under the 2012 Federal Investigative Standards: NACLC and ANACI to Tier 3, SSBI to Tier 5. Continuous Evaluation (CE) counts as continuous vetting. Only the columns present are changed, a blank cell clears that value (a row left blank for an account with no record is skipped), and any problem stops the whole import; "Check only" shows what would change, naming the first few people and the values that change, and how many rows already match. The export writes every account in the same columns, plus whether the account is active, its DoD ID and the roles it holds, with the classification banner above the header. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
 
 Each account is checked against the classification in the registration profile of every system it holds a role on, directly or through its organization unit:
 
@@ -696,7 +696,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 
 ## Facilities (PE-2, PE-3, PE-18)
 
-The **Facilities** page, linked from the Inventory tab, records where a system runs. Facilities can be entered one at a time or imported from a CSV or Excel sheet, such as the security office's list of approved areas or the page's own CSV; names already listed are skipped. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
+The **Facilities** page, linked from the Inventory tab, records where a system runs. Facilities can be entered one at a time or imported from a CSV or Excel sheet, such as the security office's list of approved areas or the page's own CSV; an Owner column is matched by username or name and an Approval Document column by artifact title; names already listed are skipped. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
 
 A system classified Confidential, Secret or Top Secret in its registration profile needs every facility in use approved at its level or higher: a SCIF (ICD 705), an open storage area (DoDM 5200.01, Volume 3) or a contractor closed area (32 CFR 117.15). The page flags:
 
@@ -710,7 +710,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 
 ## PKI certificates (SC-12, SC-17)
 
-The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload PEM files (one certificate or a chain each) or DER certificates, up to 20 at once, enter one by hand, or import a list from a CSV or Excel sheet (a CMDB export, or this page's own CSV; Where Used and Expires are required, and certificates already listed are skipped). For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
+The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload PEM files (one certificate or a chain each) or DER certificates, up to 20 at once, enter one by hand, or import a list from a CSV or Excel sheet (a CMDB export, or this page's own CSV; Where Used and Expires are required; an Owner column is matched by username or name and a Component column by name; certificates already listed are skipped). For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
 
 - the subject, issuer and serial number;
 - the validity dates;

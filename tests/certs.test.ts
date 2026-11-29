@@ -94,12 +94,17 @@ test("a disabled owner's certificate reminders go back to the system's leads", (
 test("certificates from a spreadsheet, including this app's own CSV", () => {
   const x = c({ not_after: "2027-06-01", not_before: "2026-01-01", sha256: "AB:CD" });
   const row = certCsvRow({ ...x, component_name: null, source: "Uploaded" }, checkCert(x, today, true));
-  const back = parseCertRows([CERT_CSV_HEAD, row as string[]], today);
+  const back = parseCertRows([CERT_CSV_HEAD, row as string[]]);
   assert.deepEqual(back.errors, []);
   assert.deepEqual([back.entries[0].name, back.entries[0].not_after, back.entries[0].key_alg, back.entries[0].key_size, back.entries[0].issuer_type, back.entries[0].sha256], ["Portal TLS", "2027-06-01", "rsa", 2048, "DoD PKI", "AB:CD"]);
-  const bad = parseCertRows([["Where Used", "Expires", "Use", "Issued By"], ["", "2027-01-01", "", ""], ["VPN", "soon", "", ""], ["Web", "2027-01-01", "Teleport", "Acme"]], today);
+  const bad = parseCertRows([["Where Used", "Expires", "Use", "Issued By"], ["", "2027-01-01", "", ""], ["VPN", "soon", "", ""], ["Web", "2027-01-01", "Teleport", "Acme"]]);
   assert.deepEqual(bad.errors, ["Row 2: no Where Used.", 'Row 3: Expires "soon" is not a date.', 'Row 4: use "Teleport" is not one of TLS server, TLS client, Code signing, Email (S/MIME), Device or VPN, Other.', 'Row 4: issued by "Acme" is not one of DoD PKI, DoD ECA, Federal PKI, Commercial, Internal CA, Self-signed.']);
-  assert.deepEqual(parseCertRows([["Where Used"], ["x"]], today).errors, ["No Expires column."]);
-  const ec = parseCertRows([["Name", "Expires", "Key"], ["Portal", "06/01/2027", "ec prime256v1"]], today).entries[0];
+  assert.deepEqual(parseCertRows([["Where Used"], ["x"]]).errors, ["No Expires column."]);
+  const ec = parseCertRows([["Name", "Expires", "Key"], ["Portal", "06/01/2027", "ec prime256v1"]]).entries[0];
   assert.deepEqual([ec.key_alg, ec.curve, ec.not_after], ["ec", "prime256v1", "2027-06-01"]);
+});
+
+test("a certificate list passes Owner and Component through for the import to resolve", () => {
+  const e = parseCertRows([["Where Used", "Expires", "Owner", "Component"], ["Portal", "2027-01-01", "pat.lee", "web01"]]).entries[0];
+  assert.deepEqual([e.owner_text, e.component_text, e.line], ["pat.lee", "web01", 2]);
 });

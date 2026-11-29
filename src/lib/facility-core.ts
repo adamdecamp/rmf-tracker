@@ -128,8 +128,9 @@ const colOf = (head: string[], ...names: RegExp[]) => head.findIndex((h) => name
  * Facilities from a spreadsheet, such as a security office's list of approved areas or this app's own CSV. Facility is
  * required; Kind, Status and Approved For must be the listed values when given. The same date rules as the form apply.
  */
-export function parseFacilityRows(rows: string[][], today: string): { entries: Facility[]; errors: string[] } {
-  const errors: string[] = [], entries: Facility[] = [];
+export type FacilityImport = Facility & { owner_text: string; document_text: string; line: number };
+export function parseFacilityRows(rows: string[][], today: string): { entries: FacilityImport[]; errors: string[] } {
+  const errors: string[] = [], entries: FacilityImport[] = [];
   const hi = rows.findIndex((r) => r.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
   if (hi < 0) return { entries, errors: ["No header row with a Facility column."] };
   const head = rows[hi].map((c) => (c ?? "").trim());
@@ -138,6 +139,7 @@ export function parseFacilityRows(rows: string[][], today: string): { entries: F
     level: colOf(head, /^(approved for|approval level|level|classification)$/i), ref: colOf(head, /^(approval reference|accreditation|accreditation id|reference)$/i),
     by: colOf(head, /^(approved by|approving authority|authority)$/i), on: colOf(head, /^(approved on|approval date|accredited on)$/i),
     due: colOf(head, /^(review due|re-?inspection due|expires|review date)$/i), notes: colOf(head, /^notes?$/i),
+    owner: colOf(head, /^owner$/i), doc: colOf(head, /^(approval document|document)$/i),
   };
   const pick = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
   const seen = new Set<string>();
@@ -158,7 +160,7 @@ export function parseFacilityRows(rows: string[][], today: string): { entries: F
     if (status === undefined) errors.push(`Row ${line}: status "${cell(i.status)}" is not one of ${FACILITY_STATUSES.join(", ")}.`);
     if (level === undefined) errors.push(`Row ${line}: approved for "${cell(i.level)}" is not one of ${APPROVED_LEVELS.join(", ")}.`);
     entries.push({ name: name.slice(0, 300), location: cell(i.location).slice(0, 300), kind: kind ?? "", status: status ?? "In use", approved_level: level ?? "",
-      approval_ref: cell(i.ref).slice(0, 200), approved_by: cell(i.by).slice(0, 200), approved_on, review_due, notes: cell(i.notes).slice(0, 4000) });
+      approval_ref: cell(i.ref).slice(0, 200), approved_by: cell(i.by).slice(0, 200), approved_on, review_due, notes: cell(i.notes).slice(0, 4000), owner_text: cell(i.owner), document_text: cell(i.doc), line });
   });
   if (!entries.length && !errors.length) errors.push("No rows to import.");
   return { entries, errors };

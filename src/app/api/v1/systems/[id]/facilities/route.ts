@@ -18,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     facilities: p.rows.map(({ f, k }) => ({
       id: f.id, name: f.name, location: f.location || null, kind: f.kind || null, status: f.status, approved_level: f.approved_level || null,
       approval_ref: f.approval_ref || null, approved_by: f.approved_by || null, approved_on: f.approved_on, review_due: f.review_due,
-      owner: f.owner_name ?? null, state: facilityCsvRow(f, k)[9], problems: k.problems, warnings: k.warnings, notes: f.notes,
+      owner: f.owner_name ?? null, approval_document: f.artifact_id ? { id: f.artifact_id, title: f.artifact_title ?? null } : null, state: facilityCsvRow(f, k)[9], problems: k.problems, warnings: k.warnings, notes: f.notes,
     })),
   };
   audit(c.user, "API: read facilities", { system: s.id, details: { via: c.via } });

@@ -127,3 +127,8 @@ test("facilities from a spreadsheet, including this app's own CSV", () => {
   ]);
   assert.equal(parseFacilityRows([["Facility", "Approved For"], ["Vault", "TS/SCI"]], today).entries[0].approved_level, "Top Secret/SCI");
 });
+
+test("a facility list passes Owner and Approval Document through", () => {
+  const e = parseFacilityRows([["Facility", "Owner", "Approval Document"], ["Vault", "Sam Ortiz", "OSA approval memo"]], today).entries[0];
+  assert.deepEqual([e.owner_text, e.document_text], ["Sam Ortiz", "OSA approval memo"]);
+});

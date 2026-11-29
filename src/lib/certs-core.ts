@@ -109,13 +109,13 @@ export function certMatches(k: CertCheck, f: CertFilter): boolean {
 /** Find a column by any of its header names (case and spacing ignored). */
 const colOf = (head: string[], ...names: RegExp[]) => head.findIndex((h) => names.some((re) => re.test(h.trim())));
 
-export type CertImport = Omit<Cert, "owner_id" | "owner_active"> & { component_name?: string };
+export type CertImport = Omit<Cert, "owner_id" | "owner_active"> & { owner_text: string; component_text: string; line: number };
 /**
  * Certificates from a spreadsheet, such as a CMDB export or this app's own CSV. Where Used and Expires are required;
  * Use, Status and Issued By must be the listed values when given; Key reads "rsa 2048 bits" or "ec prime256v1". Every
  * problem is reported and the caller imports nothing when there are any.
  */
-export function parseCertRows(rows: string[][], today: string): { entries: CertImport[]; errors: string[] } {
+export function parseCertRows(rows: string[][]): { entries: CertImport[]; errors: string[] } {
   const errors: string[] = [], entries: CertImport[] = [];
   const hi = rows.findIndex((r) => r.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
   if (hi < 0) return { entries, errors: ["No header row with a Where Used column."] };
@@ -125,6 +125,7 @@ export function parseCertRows(rows: string[][], today: string): { entries: CertI
     issuer: colOf(head, /^issuer( dn)?$/i), type: colOf(head, /^(issued by|issuer type)$/i), serial: colOf(head, /^serial( number)?$/i),
     from: colOf(head, /^(valid from|not before)$/i), to: colOf(head, /^(expires|valid to|not after|expiry|expiration)$/i), key: colOf(head, /^key$/i),
     sans: colOf(head, /^(subject alternative names|sans?)$/i), sha: colOf(head, /^(sha-?256( fingerprint)?|fingerprint)$/i), notes: colOf(head, /^notes?$/i),
+    owner: colOf(head, /^owner$/i), component: colOf(head, /^component$/i),
   };
   if (i.to < 0) return { entries, errors: ["No Expires column."] };
   const pick = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
@@ -146,9 +147,8 @@ export function parseCertRows(rows: string[][], today: string): { entries: CertI
     if (not_before && not_after && not_before > not_after) errors.push(`Row ${line}: valid from is after expires.`);
     entries.push({ name: name.slice(0, 300), use: use ?? "TLS server", status: status ?? "In use", subject: cell(i.subject).slice(0, 1000), issuer: cell(i.issuer).slice(0, 1000),
       issuer_type: issuer_type ?? "", serial: cell(i.serial).slice(0, 200), not_before, not_after, key_alg: alg, key_size: size, curve, sans: cell(i.sans).slice(0, 2000),
-      sha256: cell(i.sha).toUpperCase().slice(0, 200), notes: cell(i.notes).slice(0, 4000) });
+      sha256: cell(i.sha).toUpperCase().slice(0, 200), notes: cell(i.notes).slice(0, 4000), owner_text: cell(i.owner), component_text: cell(i.component), line });
   });
   if (!entries.length && !errors.length) errors.push("No rows to import.");
-  void today;
   return { entries, errors };
 }

@@ -52,7 +52,7 @@ import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
 import { raisePoams as integRaisePoams, completeVerified as integCompleteVerified, raisable as integRaisable } from "@/lib/integ-poam";
-import { checkOwner, reassignOwned, setPoamOwner, setControlOwner } from "@/lib/assign";
+import { assignable, checkOwner, reassignOwned, setPoamOwner, setControlOwner } from "@/lib/assign";
 import { saveScope as saveCmmcScope, saveEsps as saveCmmcEsps } from "@/lib/cmmc-scope";
 import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
@@ -4328,12 +4328,22 @@ export async function importCertificateSheet(fd: FormData) {
     if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
     if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
-    const { entries, errors } = parseCertRows(rows, new Date().toISOString().slice(0, 10));
+    const { entries, errors } = parseCertRows(rows);
+    // Owner by username or name among people who can own work here; component by name.
+    const owners = assignable(id).map((p) => ({ id: p.id, keys: [p.display_name.toLowerCase(), (get<{ username: string }>("SELECT username FROM users WHERE id = ?", p.id)?.username ?? "").toLowerCase()] }));
+    const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
+    const resolved = entries.map((e) => {
+      const o = e.owner_text ? owners.find((p) => p.keys.includes(e.owner_text.toLowerCase())) : undefined;
+      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
+      const c = e.component_text ? comps.find((x) => x.name.toLowerCase() === e.component_text.toLowerCase()) : undefined;
+      if (e.component_text && !c) errors.push(`Row ${e.line}: no component named "${e.component_text}" on this system.`);
+      return { ...e, owner_id: o?.id ?? null, component_id: c?.id ?? null };
+    });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
-    tx(() => { for (const e of entries) {
+    tx(() => { for (const e of resolved) {
       if ((e.sha256 && get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, e.sha256)) || get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND name = ? AND subject = ?", id, e.name, e.subject)) { known++; continue; }
-      const cols = ["name", "use", "status", "subject", "issuer", "issuer_type", "serial", "not_before", "not_after", "key_alg", "key_size", "curve", "sans", "sha256", "notes"] as const;
+      const cols = ["name", "use", "status", "subject", "issuer", "issuer_type", "serial", "not_before", "not_after", "key_alg", "key_size", "curve", "sans", "sha256", "notes", "owner_id", "component_id"] as const;
       run(`INSERT INTO certificates(system_id, ${cols.join(", ")}, source, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, 'Entered', ?)`, id, ...cols.map((k) => e[k] ?? null), u.id);
       added++;
     } });
@@ -4351,11 +4361,21 @@ export async function importFacilitySheet(fd: FormData) {
     if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
     const { entries, errors } = parseFacilityRows(rows, new Date().toISOString().slice(0, 10));
+    // Owner by username or name among people who can own work here; the approval document by its title on this system.
+    const owners = assignable(id).map((p) => ({ id: p.id, keys: [p.display_name.toLowerCase(), (get<{ username: string }>("SELECT username FROM users WHERE id = ?", p.id)?.username ?? "").toLowerCase()] }));
+    const docs = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL", id);
+    const resolved = entries.map((e) => {
+      const o = e.owner_text ? owners.find((p) => p.keys.includes(e.owner_text.toLowerCase())) : undefined;
+      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
+      const d = e.document_text ? docs.find((x) => x.title.toLowerCase() === e.document_text.toLowerCase()) : undefined;
+      if (e.document_text && !d) errors.push(`Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
+      return { ...e, owner_id: o?.id ?? null, artifact_id: d?.id ?? null };
+    });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
-    tx(() => { for (const e of entries) {
+    tx(() => { for (const e of resolved) {
       if (get("SELECT 1 AS x FROM facilities WHERE system_id = ? AND name = ? COLLATE NOCASE", id, e.name)) { known++; continue; }
-      const cols = ["name", "location", "kind", "status", "approved_level", "approval_ref", "approved_by", "approved_on", "review_due", "notes"] as const;
+      const cols = ["name", "location", "kind", "status", "approved_level", "approval_ref", "approved_by", "approved_on", "review_due", "notes", "owner_id", "artifact_id"] as const;
       run(`INSERT INTO facilities(system_id, ${cols.join(", ")}, created_by) VALUES (?, ${cols.map(() => "?").join(", ")}, ?)`, id, ...cols.map((k) => e[k] ?? null), u.id);
       added++;
     } });
