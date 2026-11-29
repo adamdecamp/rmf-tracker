@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
-import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, responsePoam } from "@/lib/directives";
+import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
 import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
@@ -3833,6 +3833,11 @@ export async function directiveAction(fd: FormData) {
     if (op === "assign") {
       const added = assignSystems(u, id, fd.getAll("sys").map(Number));
       return added ? `${added} system(s) added.` : "Those systems were already on the directive.";
+    }
+    if (op === "respond-many") {
+      const saved = saveResponses(u, id, fd.getAll("sys").map(Number), { status: s(fd, "status"), acknowledged_on: s(fd, "acknowledged_on") || null, completed_on: s(fd, "completed_on") || null,
+        extension_to: s(fd, "extension_to") || null, notes: s(fd, "notes") });
+      return `${saved} response(s) saved.`;
     }
     const sid = n(fd, "system_id");
     if (op === "unassign") { unassignSystem(u, id, sid); return "System removed from the directive."; }

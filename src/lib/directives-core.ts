@@ -66,6 +66,23 @@ export function responseProblem(d: Pick<Directive, "comply_due">, r: ResponseInp
   return null;
 }
 
+/**
+ * A response as it will be saved. Recording progress dates the acknowledgment and recording completion dates itself, unless
+ * a date was given; only done responses keep a completion date. With `keep` (several systems at once), a blank field keeps
+ * each system's own value, and each keeps its own evidence.
+ */
+export function mergeResponse(prev: Omit<ResponseInput, "status"> & { status: string }, input: ResponseInput, day: string, keep = false): ResponseInput {
+  const r: ResponseInput = keep
+    ? { status: input.status, acknowledged_on: input.acknowledged_on || prev.acknowledged_on, completed_on: input.completed_on || (DONE.has(prev.status) ? prev.completed_on : null),
+        extension_to: input.extension_to || prev.extension_to, notes: input.notes.trim() || prev.notes, artifact_id: prev.artifact_id }
+    : { ...input };
+  r.notes = r.notes.trim().slice(0, 4000);
+  if (r.status !== "Not started" && !r.acknowledged_on) r.acknowledged_on = day;
+  if (!DONE.has(r.status)) r.completed_on = null;
+  else if (!r.completed_on) r.completed_on = day;
+  return r;
+}
+
 export type RespState = { state: "Done" | "Not met" | "Closed" | "Overdue" | "Not acknowledged" | "Due soon" | "Open"; due: string | null; tone: "ok" | "bad" | "warn" | "" };
 
 /**

@@ -37,6 +37,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const respond = Number(sp.respond) || null;
   const editing = respond ? rows.find((r) => r.system_id === respond && canRespond(u, r.system_id)) : undefined;
   const arts = editing ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", editing.system_id) : [];
+  const mine = open ? rows.filter((r) => canRespond(u, r.system_id)) : [];
   const pkgHref = d.pkg_query ? `/packages?${new URLSearchParams({ q: d.pkg_query, versions: d.pkg_versions })}` : null;
   const red = (n: number, tone = "bad") => <span style={{ color: n ? `var(--${tone})` : undefined }}>{n}</span>;
   return (
@@ -114,6 +115,26 @@ export default async function DirectivePage({ params, searchParams }: { params: 
         ) : <div className="empty">No systems yet.{open && addable.length ? " Add the systems it applies to below." : ""}</div>}
         {hidden > 0 && <p className="small mut" style={{ padding: "0 16px 10px" }}>{hidden} more system(s) you don&apos;t have a role on are on this directive.</p>}
       </div>
+
+      {mine.length > 1 && (
+        <form key={rows.map((r) => `${r.system_id}:${r.status}`).join(",")} action={directiveAction} className="card" id="respond-many">
+          <Back to={`${back}#respond-many`} /><Hidden name="op" value="respond-many" /><Hidden name="directive_id" value={id} />
+          <h2>Respond for several systems</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Record the same response for each system ticked. A blank field keeps each system&apos;s own value, and each keeps its own evidence. If one system&apos;s response would be refused, none is saved.</p>
+          <fieldset style={{ border: 0, padding: 0, margin: "0 0 8px" }}>
+            <legend className="small mut">Systems you can respond for</legend>
+            <div className="grid g3" style={{ gap: 2 }}>{mine.map((r) => <label key={r.system_id} className="chk"><input type="checkbox" name="sys" value={r.system_id} /> {r.system} <span className="mut">· {r.status}</span></label>)}</div>
+          </fieldset>
+          <div className="grid g4" style={{ gap: 10 }}>
+            <Field label="Response"><KeyedSelect name="status" defaultValue="Compliant">{RESPONSES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></Field>
+            <Field label="Acknowledged" hint="Blank keeps each system's date, or today"><input type="date" name="acknowledged_on" max={today} /></Field>
+            <Field label="Completed" hint="Blank keeps each system's date, or today"><input type="date" name="completed_on" max={today} /></Field>
+            <Field label="Extension granted to" hint="Blank keeps each system's own"><input type="date" name="extension_to" /></Field>
+          </div>
+          <Field label="Notes" hint="Blank keeps each system's notes"><textarea name="notes" rows={2} maxLength={4000} /></Field>
+          <div className="actions"><button className="pri">Save for the systems ticked</button></div>
+        </form>
+      )}
 
       {addable.length > 0 && (
         <form key={[...assigned].join(",")} action={directiveAction} className="card">

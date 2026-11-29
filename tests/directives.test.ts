@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
+import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, mergeResponse, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
 
 const D = (o: Partial<Directive> = {}): Directive => ({
   id: 7, number: "TASKORD 26-0042", kind: "TASKORD", title: "Patch the VPN concentrators", issuer: "JFHQ-DODIN", issued_on: "2026-11-01", ack_due: "2026-11-03", comply_due: "2026-11-30",
@@ -69,4 +69,16 @@ test("related controls and the CSV row", () => {
   assert.equal(firstControl(""), "si-5");
   assert.deepEqual(directiveCsvRow(D(), { ...R({ status: "Non-compliant", poam_id: 12, notes: "Two appliances wait on a vendor fix." }), system: "DMA" }, "2026-12-01"),
     ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
+});
+
+test("what a response saves, alone or for several systems at once", () => {
+  const day = "2026-11-29";
+  const prev = { status: "In progress", acknowledged_on: "2026-11-02", completed_on: null, extension_to: "2026-12-15", notes: "Waiting on the vendor.", artifact_id: 9 };
+  const blank = { status: "Compliant", acknowledged_on: null, completed_on: null, extension_to: null, notes: " ", artifact_id: null };
+  assert.deepEqual(mergeResponse(prev, blank, day), { status: "Compliant", acknowledged_on: day, completed_on: day, extension_to: null, notes: "", artifact_id: null }, "one system: the form holds every value");
+  assert.deepEqual(mergeResponse(prev, blank, day, true), { status: "Compliant", acknowledged_on: "2026-11-02", completed_on: day, extension_to: "2026-12-15", notes: "Waiting on the vendor.", artifact_id: 9 }, "several: blanks keep each system's own");
+  assert.deepEqual(mergeResponse(prev, { ...blank, status: "In progress", completed_on: "2026-11-20", notes: "Patched 3 of 5." }, day, true),
+    { status: "In progress", acknowledged_on: "2026-11-02", completed_on: null, extension_to: "2026-12-15", notes: "Patched 3 of 5.", artifact_id: 9 }, "only done responses keep a completion date");
+  assert.equal(mergeResponse({ ...prev, status: "Compliant", completed_on: "2026-11-20" }, { ...blank, status: "Mitigated", notes: "Compensating ACL." }, day, true).completed_on, "2026-11-20", "a done system keeps its completion date");
+  assert.equal(mergeResponse(prev, { ...blank, status: "Not started" }, day).acknowledged_on, null, "nothing recorded: not acknowledged");
 });

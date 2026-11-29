@@ -668,6 +668,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - Recording progress dates the acknowledgment, and completion dates itself.
   - An extension the issuer grants moves that system's due date.
   - Evidence comes from the system's artifacts. A **POA&M item** can be opened for what isn't met (source "Security directive", the first related control or SI-5), and is linked to the response.
+  - **Several systems at once:** someone who answers for several systems can record the same response for each one ticked. A blank field keeps each system's own value, and each keeps its own evidence. If one system's response would be refused (Not applicable with no reason, say), none is saved and the error names that system.
 - **Where it stands:** Done, Not met, Overdue, Not acknowledged (nothing recorded past the acknowledge-by date), Due soon (within a week) or Open. Closing a directive (finished, rescinded or superseded, with the reason) stops open responses counting as overdue.
 - **Where it shows:**
   - The list shows each directive's progress and what needs attention. The directive's page shows every system you can see, and exports as CSV: the compliance report the issuer asks for.

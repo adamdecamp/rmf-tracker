@@ -5,7 +5,7 @@ import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { parseControlId } from "./rev";
 import { findPackages } from "./packages";
 import {
-  DONE, addDays, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
+  DONE, addDays, mergeResponse, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
   type Directive, type DirectiveInput, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
@@ -140,16 +140,37 @@ export function saveResponse(u: User, id: number, systemId: number, input: Respo
   const d = getDirective(id);
   if (!d || !get("SELECT 1 FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId)) throw new Error("That system isn't on this directive.");
   if (!canRespond(u, systemId)) throw new Error("You need to be the system owner, ISSM or ISSO to respond.");
-  const r: ResponseInput = { ...input, notes: input.notes.trim().slice(0, 4000) };
-  // Recording progress acknowledges receipt; recording completion dates it, unless a date was given.
-  if (r.status !== "Not started" && !r.acknowledged_on) r.acknowledged_on = day;
-  if (!DONE.has(r.status)) r.completed_on = null;
-  else if (!r.completed_on) r.completed_on = day;
+  const prev = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId)!;
+  const r = mergeResponse(prev, input, day);
   if (r.artifact_id && !get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", r.artifact_id, systemId)) throw new Error("Choose an artifact of this system.");
   const p = responseProblem(d, r, day);
   if (p) throw new Error(p);
   run(`UPDATE directive_systems SET ${RFIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE directive_id = ? AND system_id = ?`, ...RFIELDS.map((k) => r[k]), u.id, id, systemId);
   audit(u, "Recorded response to security directive", { system: systemId, entity: "directive", id, details: { number: d.number, status: r.status } });
+}
+
+/**
+ * The same response for several systems at once, such as an ISSM recording that every enclave has applied a patch.
+ * Blank fields keep each system's own value and each keeps its own evidence. All or nothing: if one system's response
+ * would be refused, none is saved and the error names it.
+ */
+export function saveResponses(u: User, id: number, systemIds: number[], input: Omit<ResponseInput, "artifact_id">, day = today()) {
+  const d = getDirective(id);
+  if (!d) throw new Error("Directive not found.");
+  const ids = [...new Set(systemIds)].filter((s) => Number.isInteger(s) && s > 0);
+  if (!ids.length) throw new Error("Tick at least one system.");
+  const planned = ids.map((sid) => {
+    const prev = get<DirResponse & { name: string }>("SELECT r.*, s.name FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND r.system_id = ?", id, sid);
+    if (!prev) throw new Error("A ticked system isn't on this directive.");
+    if (!canRespond(u, sid)) throw new Error(`You need to be the system owner, ISSM or ISSO of ${prev.name} to respond for it.`);
+    const r = mergeResponse(prev, { ...input, artifact_id: null }, day, true);
+    const p = responseProblem(d, r, day);
+    if (p) throw new Error(`${prev.name}: ${p}`);
+    return { sid, r };
+  });
+  tx(() => { for (const { sid, r } of planned) run(`UPDATE directive_systems SET ${RFIELDS.map((k) => `${k} = ?`).join(", ")}, updated_by = ?, updated_at = datetime('now') WHERE directive_id = ? AND system_id = ?`, ...RFIELDS.map((k) => r[k]), u.id, id, sid); });
+  for (const { sid, r } of planned) audit(u, "Recorded response to security directive", { system: sid, entity: "directive", id, details: { number: d.number, status: r.status, bulk: planned.length } });
+  return planned.length;
 }
 
 /** Open a POA&M item for the part of a directive a system hasn't met, and link it to the response. */
