@@ -20,6 +20,8 @@ export type Facts = {
   directives?: { open: number; late: string[]; notMet: string[] };
   /** People holding the SCA role together with SO, ISSM or ISSO on the system (CA-2(1)). */
   assessorsNotIndependent?: string[];
+  /** Problems with internal common control providers the system inherits from (unauthorized, expired, decommissioned). */
+  inheritance?: { providers: number; problems: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -66,6 +68,10 @@ export function checks(f: Facts): Check[] {
   const ni = f.assessorsNotIndependent;
   add("independence", "A-1", "Assessors independent of the system", false, ni ? !ni.length : null,
     "No one assessing the system also owns, manages or operates it.", ni?.length ? `Also the system owner, ISSM or ISSO: ${list(ni)} (CA-2(1)).` : "", "prepare#roles");
+  const ih = f.inheritance;
+  add("inheritance", "S-2", "Inherited controls rest on authorized providers", false, ih && ih.providers ? !ih.problems.length : null,
+    ih && ih.providers ? `Every internal provider the system inherits from (${ih.providers}) holds a current authorization.` : "No controls are inherited from an internal provider.",
+    ih?.problems.join(" ") ?? "", "select");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

@@ -16,6 +16,7 @@ import { cryptoItems, isValidated } from "./crypto";
 import { checks, summary, type Facts } from "./readiness-core";
 import { systemDirectives } from "./directives";
 import { iaPicture } from "./niap";
+import { inheritedProviders, providerProblems } from "./crm";
 export * from "./readiness-core";
 
 const approved = (systemId: number, kind: string) => !!get("SELECT 1 AS x FROM workflows WHERE system_id = ? AND kind = ? AND status = 'Approved'", systemId, kind);
@@ -53,6 +54,7 @@ export function facts(systemId: number): Facts {
     })(),
     crypto: (() => { const used = cryptoItems(systemId).filter((c) => c.status === "In use"); return { inUse: used.length, failing: used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked")).map((c) => c.name) }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
+    inheritance: (() => { const ps = inheritedProviders(systemId); return { providers: ps.length, problems: providerProblems(ps, new Date().toISOString().slice(0, 10)) }; })(),
     assessorsNotIndependent: (() => {
       const hs = appointmentPicture(systemId).holders, owners = new Set(hs.filter((h) => ["SO", "ISSM", "ISSO"].includes(h.role)).map((h) => h.user_id));
       return [...new Set(hs.filter((h) => h.role === "SCA" && owners.has(h.user_id)).map((h) => h.name))];

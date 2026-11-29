@@ -817,6 +817,7 @@ The **Authorize** step opens with a readiness check of everything the package to
 - the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue;
 - everyone holding a role the organization appoints in writing has a current appointment;
 - no one assessing the system also holds its system owner, ISSM or ISSO role (CA-2(1));
+- every internal common control provider the system inherits from holds a current authorization;
 - every cryptographic use in service is FIPS-validated or NSA-approved, with no revoked certificate (SC-13).
 
 An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.

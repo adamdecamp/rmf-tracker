@@ -89,3 +89,12 @@ test("assessor independence is a recommended check (CA-2(1))", () => {
   assert.equal(x.status, "warn");
   assert.equal(x.detail, "Also the system owner, ISSM or ISSO: Pat Lee (CA-2(1)).");
 });
+
+test("inherited controls rest on authorized providers (recommended)", () => {
+  assert.equal(by(ready).get("inheritance")!.status, "na");
+  assert.equal(by({ ...ready, inheritance: { providers: 0, problems: [] } }).get("inheritance")!.status, "na");
+  assert.equal(by({ ...ready, inheritance: { providers: 2, problems: [] } }).get("inheritance")!.status, "pass");
+  const x = by({ ...ready, inheritance: { providers: 1, problems: ["ECS is not authorized (Not Authorized), but 3 inherited controls come from it."] } }).get("inheritance")!;
+  assert.equal(x.status, "warn");
+  assert.match(x.detail, /ECS is not authorized/);
+});
