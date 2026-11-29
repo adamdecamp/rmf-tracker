@@ -134,6 +134,19 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Bulk account provisioning (roster import)
+
+Administrators can create or update many accounts at once under **Users → Import accounts**, from a CSV or Excel roster.
+- **Columns:** Username, Name, Email, DoD ID (EDIPI), UPN, System roles and Unit roles.
+- **Roles** are written as `DMA:ISSO; ECS:VIEW`, using a system's acronym or name, or an organization unit's name.
+- **Starting point:** **Download the current roster** exports every account and its directly assigned roles in the same columns, so it can be edited and imported back. The classification banner sits above the header row, and the import skips it.
+- **New accounts** have no usable password. With a DoD ID or UPN they sign in with CAC/PIV straight away; otherwise they use single sign-on, or an administrator sets a password.
+- **Existing accounts** are matched by username. A blank Name or Email leaves the current value. A DoD ID or UPN is added only when the account has none; changing one is done on the Users page.
+- **Only adds:** the import never removes a role, disables an account or grants administrator rights.
+- **Check only** (ticked by default) reports what would change, with warnings for conflicting roles such as an SCA who also secures the system.
+- **All or nothing:** if any row has a problem, nothing is imported and the problems are listed. Problems include an invalid username, e-mail, DoD ID or UPN, a duplicate row, a DoD ID or UPN that belongs to someone else, or an unknown system, unit or role.
+- **Audit:** each created account, updated account and granted role is audited, along with a summary of the import.
+
 ## Access requests and rules of behavior (AC-2, PL-4)
 
 Any signed-in user can ask for a role on a system from **Request access**. It's linked from the account page, and from the dashboard for users who hold no role yet. It works like a DD Form 2875 (SAAR):

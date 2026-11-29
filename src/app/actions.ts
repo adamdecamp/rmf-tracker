@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { importRoster } from "@/lib/roster";
 import { importWorkbook as importAssessmentWb } from "@/lib/assess-workbook";
 import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
 import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
@@ -2865,5 +2866,18 @@ export async function importAssessmentWorkbook(fd: FormData) {
     if (!(f instanceof File) || !f.size) throw new Error("Choose the filled-in workbook (.xlsx).");
     if (f.size > 30 * 1024 * 1024) throw new Error("File is larger than 30 MB.");
     return importAssessmentWb(u, n(fd, "assessment_id"), Buffer.from(await f.arrayBuffer()), !!fd.get("overwrite"));
+  });
+}
+
+/* ---------- Account roster import ---------- */
+
+export async function importRosterAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the roster file (.csv or .xlsx).");
+    if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), hasColumns(/^(user ?name|login|account)$/i));
+    return importRoster(a, rows, !!fd.get("check_only"));
   });
 }

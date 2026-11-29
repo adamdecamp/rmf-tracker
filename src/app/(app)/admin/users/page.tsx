@@ -1,6 +1,6 @@
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview } from "@/app/actions";
+import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction } from "@/app/actions";
 import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 
@@ -114,6 +114,20 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           <label className="chk auto"><input type="checkbox" name="is_admin" /> Administrator</label>
           <button className="auto pri" style={{ marginBottom: 10 }}>Create</button>
         </div>
+      </form>
+      <form action={importRosterAction} className="card" style={{ maxWidth: 760 }} id="roster">
+        <Back to={`${back}#roster`} />
+        <h2>Import accounts (roster)</h2>
+        <p className="small mut" style={{ marginTop: 0 }}>
+          Create or update many accounts at once from a CSV or Excel roster with the columns Username, Name, Email, DoD ID (EDIPI), UPN, System roles and Unit roles.
+          Roles are written as <span className="mono">DMA:ISSO; ECS:VIEW</span>, using a system&apos;s acronym or name, or a unit&apos;s name.
+          New accounts get no usable password: with a DoD ID or UPN they sign in with CAC/PIV, otherwise through single sign-on or after you set a password.
+          The import only adds; it never removes roles, disables accounts or makes anyone an administrator. If any row has a problem, nothing is imported.
+          {" "}<a href="/api/admin/roster">Download the current roster</a> to start from.
+        </p>
+        <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx" required aria-label="Account roster (.csv or .xlsx)" style={{ marginBottom: 6 }} />
+        <label className="chk"><input type="checkbox" name="check_only" defaultChecked /> Check only: show what would change without changing anything</label>
+        <button className="pri sm">Import roster</button>
       </form>
     </>
   );
