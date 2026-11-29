@@ -17,7 +17,9 @@ const RANK = ["Planned", "Partially Implemented", "Alternative Implementation", 
 const LEVEL = (v: string) => { const m = v.toLowerCase().match(/(low|moderate|high)$/); return m ? m[1][0].toUpperCase() + m[1].slice(1) : null; };
 
 export type SspControl = { id: string; status: string | null; statement: string; responsible: string; controlType: string | null; params: Record<string, string> };
-export type ParsedSsp = { title: string; systemName: string; shortName: string; description: string; boundary: string; cia: [string, string, string] | null; revision: "rev4" | "rev5" | null; oscalVersion: string; controls: SspControl[]; warnings: string[] };
+/** An OSCAL metadata location: where the system runs. */
+export type SspLocation = { title: string; address: string; remarks: string };
+export type ParsedSsp = { locations?: SspLocation[]; title: string; systemName: string; shortName: string; description: string; boundary: string; cia: [string, string, string] | null; revision: "rev4" | "rev5" | null; oscalVersion: string; controls: SspControl[]; warnings: string[] };
 
 function stateOf(bc: J): string | null {
   const st = str(obj(bc["implementation-status"]).state);
@@ -60,7 +62,14 @@ export function parseSsp(json: unknown): ParsedSsp {
     controls.push({ id, status, statement: parts.join("\n\n").slice(0, 8000), responsible: (fromRemarks || roles.join(", ")).slice(0, 300), controlType, params });
   }
   if (!controls.length) warnings.push("The SSP has no implemented requirements.");
+  const locations: SspLocation[] = arr(md.locations).map((l) => {
+    const a = obj(l.address);
+    const lines = Array.isArray(a["addr-lines"]) ? (a["addr-lines"] as unknown[]).map(str).filter(Boolean) : [];
+    const address = [...lines, str(a.city), str(a.state), str(a["postal-code"]), str(a.country)].filter(Boolean).join(", ");
+    return { title: str(l.title) || lines[0] || "", address, remarks: str(l.remarks) };
+  }).filter((l) => l.title);
   return {
+    locations,
     title: str(md.title), systemName: str(sc["system-name"]), shortName: str(sc["system-name-short"]), description: str(sc.description).slice(0, 8000),
     boundary: desc(obj(sc["authorization-boundary"]).description).slice(0, 8000),
     cia: lv.every(Boolean) ? (lv as [string, string, string]) : null, revision, oscalVersion: str(md["oscal-version"]), controls, warnings,

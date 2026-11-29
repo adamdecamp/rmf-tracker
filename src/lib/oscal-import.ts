@@ -40,7 +40,16 @@ export function profileFills(systemId: number, p: ParsedSsp) {
   if (!s.description.trim() && p.description) out.push({ field: "description", label: "Description", value: p.description });
   if (!s.boundary.trim() && p.boundary) out.push({ field: "boundary", label: "Authorization boundary", value: p.boundary });
   if (!s.conf && !s.integ && !s.avail && p.cia) out.push({ field: "cia", label: "Security categorization (C/I/A)", value: p.cia.join(" / ") });
+  const locs = newLocations(systemId, p);
+  if (locs.length) out.push({ field: "facilities", label: `Facilities (${locs.length} location${locs.length === 1 ? "" : "s"})`, value: locs.map((l) => l.title).join("; ") });
   return out;
+}
+
+/** Locations in the SSP whose name this system doesn't already list as a facility. */
+function newLocations(systemId: number, p: ParsedSsp) {
+  const have = new Set(all<{ name: string }>("SELECT name FROM facilities WHERE system_id = ?", systemId).map((r) => r.name.trim().toLowerCase()));
+  const seen = new Set<string>();
+  return (p.locations ?? []).filter((l) => { const k = l.title.trim().toLowerCase(); if (have.has(k) || seen.has(k)) return false; seen.add(k); return true; });
 }
 
 export function sspPreview(systemId: number, imp: StoredSsp, mode: "fill" | "overwrite") {
@@ -68,6 +77,12 @@ export function applySsp(systemId: number, imp: StoredSsp, u: User, mode: "fill"
       }
     }
     for (const f of fills) {
+      if (f.field === "facilities") {
+        // Approvals for classified processing are recorded on purpose, never read from free text: remarks go to the notes.
+        for (const l of newLocations(systemId, imp.data))
+          run("INSERT INTO facilities(system_id, name, location, notes, created_by) VALUES (?,?,?,?,?)", systemId, l.title.slice(0, 300), (l.address === l.title ? "" : l.address).slice(0, 300), (l.remarks ? `From the imported SSP: ${l.remarks}` : "From the imported SSP.").slice(0, 4000), u.id);
+        continue;
+      }
       if (f.field === "cia") { const [c, i, a] = f.value.split(" / "); run("UPDATE systems SET conf = ?, integ = ?, avail = ?, categorization_justification = CASE WHEN categorization_justification = '' THEN ? ELSE categorization_justification END WHERE id = ? AND conf IS NULL AND integ IS NULL AND avail IS NULL", c, i, a, `From OSCAL SSP ${imp.filename}.`, systemId); }
       else run(`UPDATE systems SET ${f.field} = ? WHERE id = ?`, f.value, systemId);
     }
