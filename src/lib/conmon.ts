@@ -31,7 +31,7 @@ export function posture(systemId: number): Posture {
     cat1: sc.cat1, cat2: sc.cat2, cat3: sc.cat3, vulnOverdue: sc.overdue,
     scanHosts: sc.hosts, credentialedPct: sc.hosts ? Math.round((sc.credentialed / sc.hosts) * 100) : 0, staleHosts: sc.stale,
     reviewsOverdue: rv.overdue,
-    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
+    openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
   };
 }
 

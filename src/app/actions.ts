@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
 import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
@@ -1206,17 +1207,19 @@ export async function scanPoams(fd: FormData) {
           `Affected hosts (${g.hosts.length}): ${g.hosts.join(", ")}`,
           `First detected: ${g.first_seen.slice(0, 10)}`,
           g.iavm.length ? `IAVM: ${g.iavm.join(", ")}` : "", g.cves.length ? `CVEs: ${g.cves.slice(0, 60).join(", ")}${g.cves.length > 60 ? ` (+${g.cves.length - 60})` : ""}` : "",
+          g.kev.length ? `CISA KEV (BOD 22-01): ${g.kev.map((k) => `${k.cve} due ${k.due}${k.ransomware ? ", known ransomware use" : ""}`).join("; ")}. Required action: ${g.kev[0].action || "apply the vendor fix"}` : "",
           g.synopsis ? `Synopsis: ${g.synopsis}` : "",
         ].filter(Boolean).join("\n");
         const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE, `% Plugin ${g.plugin_id}:%`);
-        if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
+        // A KEV due date (which may arrive with a later catalog import) can only pull the scheduled completion in.
+        if (existing) { run("UPDATE poam_items SET description = ?, scheduled_completion = CASE WHEN ? AND (scheduled_completion IS NULL OR scheduled_completion > ?) THEN ? ELSE scheduled_completion END, updated_at = datetime('now') WHERE id = ?", desc, g.dueBasis.startsWith("CISA KEV") ? 1 : 0, g.due, g.due, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
           id, withRev(rev, "si-2"), weak, desc, SCAN_SOURCE, CAT_SEVERITY[g.cat] ?? "Moderate", g.due, g.solution.slice(0, 4000) || "Apply the vendor fix.");
         made++;
       }
     });
     audit(u, "Created POA&M items from scan findings", { system: id, details: { created: made, updated, min: minSev } });
-    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per plugin, hosts listed, due ${CAT_DAYS_TEXT} from first detection).`;
+    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per plugin, hosts listed, due ${CAT_DAYS_TEXT} from first detection, or earlier IAVM or CISA KEV dates).`;
   });
 }
 
@@ -2825,5 +2828,30 @@ export async function accessAction(fd: FormData) {
     if (op === "withdraw") { withdrawAccessRequest(u, n(fd, "request_id")); return "Request withdrawn."; }
     if (op === "save-rob") { return saveRob(u, String(fd.get("rob_text") ?? ""), !!fd.get("rob_gate")) ? "Rules of behavior settings saved." : "No changes."; }
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- CISA KEV catalog ---------- */
+
+export async function kevAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op");
+    if (op === "clear") { clearKev(); audit(a, "Cleared CISA KEV catalog"); return "KEV catalog cleared."; }
+    let text: string, source: string;
+    if (op === "download") {
+      const res = await outboundFetch(KEV_URL);
+      if (!res.ok) throw new Error(`CISA returned HTTP ${res.status}.`);
+      text = await res.text(); source = "CISA feed";
+    } else {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose the KEV catalog file (.json or .csv).");
+      if (f.size > 30 * 1024 * 1024) throw new Error("File is larger than 30 MB.");
+      text = await f.text(); source = f.name;
+    }
+    const c = parseKev(text);
+    const n = saveKev(c, source);
+    audit(a, "Loaded CISA KEV catalog", { details: { version: c.version, entries: n, skipped: c.skipped || undefined, source } });
+    return `Loaded ${n} known exploited vulnerabilities (catalog ${c.version}).${c.skipped ? ` Skipped ${c.skipped} incomplete entr${c.skipped === 1 ? "y" : "ies"}.` : ""}`;
   });
 }

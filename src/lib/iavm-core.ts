@@ -3,6 +3,7 @@
 // so loading notices never loosens local policy. Pure.
 import { cellDate } from "./xlsx-read-core.ts";
 import { dueDate, type Cat } from "./scan-core.ts";
+import { kevMatches, type KevEntry } from "./kev-core.ts";
 
 export type Notice = { iav: string; title: string; released: string | null; compliance: string | null };
 
@@ -31,10 +32,13 @@ export function noticesFromRows(rows: string[][]): { notices: Notice[]; errors: 
   return { notices: [...notices.values()], errors };
 }
 
-export type Due = { due: string; basis: string; iav: string | null };
+export type Due = { due: string; basis: string; iav: string | null; kev?: string | null };
 
-/** Remediation deadline for a finding: the CAT window from first detection, or an earlier IAVM compliance date. */
-export function effectiveDue(firstSeen: string, cat: Cat, iavms: string[], notices: Map<string, Notice>): Due {
+/**
+ * Remediation deadline for a finding: the CAT window from first detection, or an earlier IAVM compliance date, or an
+ * earlier CISA KEV due date (BOD 22-01) for any of its CVEs. The earliest wins, so neither list loosens local policy.
+ */
+export function effectiveDue(firstSeen: string, cat: Cat, iavms: string[], notices: Map<string, Notice>, cves: string[] = [], kev?: Map<string, KevEntry>): Due {
   const catDue = dueDate(firstSeen, cat);
   let best: Due = { due: catDue, basis: "CAT window", iav: null };
   for (const raw of iavms) {
@@ -42,5 +46,7 @@ export function effectiveDue(firstSeen: string, cat: Cat, iavms: string[], notic
     const n = iav ? notices.get(iav) : undefined;
     if (n?.compliance && n.compliance < best.due) best = { due: n.compliance, basis: `IAV${iav!.split("-")[1]} ${iav}`, iav };
   }
+  const k = kev ? kevMatches(cves, kev)[0] : undefined;
+  if (k && k.due < best.due) best = { due: k.due, basis: `CISA KEV ${k.cve}`, iav: null, kev: k.cve };
   return best;
 }

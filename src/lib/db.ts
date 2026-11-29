@@ -330,6 +330,11 @@ CREATE TABLE IF NOT EXISTS access_requests (
   approver_id INTEGER, approved_at TEXT, approver_note TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- CISA Known Exploited Vulnerabilities catalog (BOD 22-01), replaced whole on each import.
+CREATE TABLE IF NOT EXISTS kev_catalog (
+  cve TEXT PRIMARY KEY, vendor TEXT NOT NULL DEFAULT '', product TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
+  added TEXT NOT NULL, due TEXT NOT NULL, action TEXT NOT NULL DEFAULT '', ransomware INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1008,6 +1013,8 @@ function migrate(db: DatabaseSync) {
   // v37: access requests (table in SCHEMA) and rules-of-behavior acknowledgement (PL-4)
   add("users", { rob_version: "TEXT", rob_ack_at: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("37", 37);
+  // v38: CISA KEV catalog (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("38", 38);
 }
 
 export function db(): DatabaseSync {

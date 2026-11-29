@@ -14,6 +14,7 @@ export type PortfolioRow = {
   classification?: string; nss?: boolean; hva?: boolean; missionCriticality?: string; fisma?: boolean; cloudLevel?: string;
   cssp?: string; csspExpires?: string | null; ditprId?: string; inventoryId?: string; regChecks?: Flag[];
   forecastDecision?: string | null; milestonesLate?: number; scheduleFlags?: Flag[];
+  kevOpen?: number; kevOverdue?: number;
 };
 
 export type Flag = { level: "red" | "amber"; text: string };
@@ -31,6 +32,8 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.poamLate) red(`${r.poamLate} POA&M item(s) past scheduled completion`);
   if (r.scanOverdue) red(`${r.scanOverdue} vulnerability(ies) past remediation date${r.scanCat1 ? `; ${r.scanCat1} CAT I instance(s) open` : ""}`);
   else if (r.scanCat1) amber(`${r.scanCat1} CAT I vulnerability instance(s) open`);
+  if (r.kevOverdue) red(`${r.kevOverdue} known exploited vulnerabilit${r.kevOverdue === 1 ? "y" : "ies"} past the CISA KEV due date`);
+  else if (r.kevOpen) amber(`${r.kevOpen} known exploited vulnerabilit${r.kevOpen === 1 ? "y" : "ies"} open (CISA KEV)`);
   if (r.stigCat1) red(`${r.stigCat1} open CAT I STIG finding(s)`);
   if (r.icNoAgreement) red(`${r.icNoAgreement} interconnection(s) without a signed, current agreement`);
   if (r.reviewsOverdue) amber(`${r.reviewsOverdue} recurring test(s) or review(s) overdue`);
@@ -63,11 +66,11 @@ export function rollup(rows: PortfolioRow[]) {
 
 export const CSV_HEAD = ["System", "Acronym", "Impact", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
-  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "Needs Attention"];
+  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Needs Attention"];
 
 const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
   return [r.name, r.acronym ?? "", r.impact ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
-    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", flags(r).map((f) => f.text).join("; ")];
+    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", flags(r).map((f) => f.text).join("; ")];
 }

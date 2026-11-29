@@ -671,6 +671,22 @@ Under **Settings & data → IAVM notices**, an administrator imports the DISA IA
 - The deadline and its basis ("IAVA 2026-A-0042" or "CAT window") show on the Scans tab. They are also used for SI-2 results and for POA&M items created from scans, and appear in the scan CSV export.
 - Notices are updated by IAV number on each import, and can be cleared.
 
+## CISA Known Exploited Vulnerabilities (BOD 22-01)
+
+Under **Settings & data → CISA Known Exploited Vulnerabilities**, an administrator loads CISA's KEV catalog, as the JSON feed or the CSV. In connected mode a button downloads the current feed from cisa.gov. Air-gapped installations import the file carried over from a connected machine. Each load replaces the catalog, because CISA publishes it whole.
+
+Scan findings whose CVEs are in the catalog are then marked as known exploited, with the KEV due date and whether the CVE is known to be used in ransomware.
+- **Deadlines:** a finding falls due on its KEV due date when that is earlier than its CAT window or IAVM date. The earliest of the three always wins, so the catalog never loosens local policy. This deadline drives:
+  - the Scans tab;
+  - SI-2 results;
+  - POA&M items created from scans;
+  - the scan CSV export, which has a new CISA KEV column.
+- **POA&M items:** items created from scans list the KEV entries and CISA's required action. Refreshing an existing item pulls its scheduled completion in to the KEV due date when that is earlier, for example after a newer catalog is loaded.
+- **Where it shows:**
+  - the Scans tab, with a KEV count, the number past due, and those used in ransomware;
+  - the ConMon report, where past due is "act now" and open is "watch";
+  - the portfolio, as flags and two CSV columns.
+
 ## Cloud provider inheritance (customer responsibility matrix)
 
 For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement → Cloud provider inheritance** imports the provider's customer responsibility matrix (CRM) as .xlsx or .csv.

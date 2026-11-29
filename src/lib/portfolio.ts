@@ -76,7 +76,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       poamOpen: st.poamOpen, poamLate: st.poamLate, poamHigh: st.poamHigh,
       reviewsTotal: rv.total, reviewsOverdue: rv.overdue, privacy: pv.text, privacyAttention: pv.attention,
       icActive: ic.active, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review,
-      scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale,
+      scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale, kevOpen: sc.kev, kevOverdue: sc.kevOverdue,
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
       ...regFields(s.id),
       ...schedFields(s.id),

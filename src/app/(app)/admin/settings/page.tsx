@@ -19,6 +19,7 @@ import { cciMap, cciIsOverride } from "@/lib/stig";
 import { Back, Chip, Flash, Hidden } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
+import { KevSettings } from "@/components/KevSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -62,6 +63,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <EmassSettings back={back} />
 
       <IavmSettings back={back} />
+      <KevSettings back={back} />
 
       <BackupSettings back={back} />
       <SyslogSettings back={back} />

@@ -32,7 +32,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
         <Kpi l="Open CAT I" v={<span style={{ color: sum.cat1 ? "var(--bad)" : undefined }}>{sum.cat1}</span>} h={`CAT II ${sum.cat2} · CAT III ${sum.cat3} (instances)`} />
         <Kpi l="Past remediation date" v={<span style={{ color: sum.overdue ? "var(--bad)" : undefined }}>{sum.overdue}</span>} h={`${sum.overdueCat1} CAT I${sum.iavmTracked ? ` · ${sum.iavmOverdue} of ${sum.iavmTracked} on IAVM dates` : ""} · of ${sum.plugins} distinct vulnerabilities`} />
         <Kpi l="Hosts" v={sum.hosts} h={`${sum.credentialed} credentialed · ${sum.stale} not scanned in ${SCAN_MAX_AGE_DAYS} days`} />
-        <Kpi l="Exploit available" v={sum.exploitable} h={sum.newest ? `Latest scan ${fmtDate(sum.newest)}` : "No scans"} />
+        <Kpi l="Known exploited (CISA KEV)" v={<span style={{ color: sum.kevOverdue ? "var(--bad)" : undefined }}>{sum.kev}</span>} h={`${sum.kevOverdue} past the KEV due date${sum.kevRansomware ? ` · ${sum.kevRansomware} used in ransomware` : ""} · ${sum.exploitable} with exploits available`} />
       </div>
       {sum.hosts > 0 && sum.credentialed < sum.hosts && (
         <div className="note">{sum.hosts - sum.credentialed} host(s) were scanned without credentials. Uncredentialed scans miss most missing patches and configuration flaws (RA-5(5)); DoD ACAS policy expects credentialed scans.</div>
@@ -90,10 +90,10 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <tbody>{groups.slice(0, 1000).map((g) => (
             <tr key={g.plugin_id}>
               <td className="nowrap"><Chip v={catOf(g.cat)} tone={CAT_TONE[g.cat]} /><div className="small"><Chip v={SEVERITY_NAME[g.severity]} tone={SEV_TONE[g.severity]} /></div></td>
-              <td><b className="mono small">{g.plugin_id}</b> {g.plugin_name}<div className="small mut">{g.family}{g.cvss3 != null ? ` · CVSS v3 ${g.cvss3}` : ""}{g.exploit ? " · exploit available" : ""}</div></td>
+              <td><b className="mono small">{g.plugin_id}</b> {g.plugin_name}<div className="small mut">{g.family}{g.cvss3 != null ? ` · CVSS v3 ${g.cvss3}` : ""}{g.exploit ? " · exploit available" : ""}</div>{g.kev.length > 0 && <div className="small"><Chip v="CISA KEV" tone="bad" /> {g.kev.map((k) => `${k.cve} due ${k.due}${k.ransomware ? " (ransomware)" : ""}`).join(", ")}</div>}</td>
               <td className="num" title={g.hosts.join("\n")}>{g.hosts.length}<div className="small mut" style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.hosts.slice(0, 3).join(", ")}</div></td>
               <td className="small nowrap">{fmtDate(g.first_seen)}<div className="mut">{age(g.first_seen)} days</div></td>
-              <td className="small nowrap" style={{ color: g.overdue ? "var(--bad)" : undefined }}>{g.due}{g.dueBasis !== "CAT window" && <div className="mut" title="Due on this IAVM notice's compliance date, earlier than the CAT window">{g.dueBasis}</div>}{g.overdue && <div>past due</div>}</td>
+              <td className="small nowrap" style={{ color: g.overdue ? "var(--bad)" : undefined }}>{g.due}{g.dueBasis !== "CAT window" && <div className="mut" title="Due on this IAVM notice's compliance date or CISA KEV due date, earlier than the CAT window">{g.dueBasis}</div>}{g.overdue && <div>past due</div>}</td>
               <td className="small mono" style={{ maxWidth: 200 }}>{g.iavm.length > 0 && <div><b>IAVM</b> {g.iavm.join(", ")}</div>}{g.cves.slice(0, 4).join(", ")}{g.cves.length > 4 && <span className="mut"> +{g.cves.length - 4}</span>}</td>
               <td className="small" style={{ maxWidth: 360 }}>{g.solution.slice(0, 300)}</td>
             </tr>

@@ -15,6 +15,7 @@ export type Posture = {
   evidenceOverdue?: number;
   csspExpired?: number; csspExpiring?: number;
   milestonesLate?: number;
+  kevOpen?: number; kevOverdue?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -67,6 +68,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (authorized && p.atoDays != null && p.atoDays < 0) red(`Authorization expired ${-p.atoDays} days ago`);
   else if (authorized && p.atoDays != null && p.atoDays <= 90) red(`Authorization expires in ${p.atoDays} days`);
   else if (authorized && p.atoDays != null && p.atoDays <= 180) amber(`Authorization expires in ${p.atoDays} days`);
+  if (p.kevOverdue) red(`${p.kevOverdue} known exploited vulnerabilit${p.kevOverdue === 1 ? "y" : "ies"} past the CISA KEV due date (BOD 22-01)`);
+  else if (p.kevOpen) amber(`${p.kevOpen} known exploited vulnerabilit${p.kevOpen === 1 ? "y" : "ies"} open (CISA KEV)`);
   if (p.vulnOverdue) red(`${p.vulnOverdue} vulnerabilit${p.vulnOverdue === 1 ? "y" : "ies"} past remediation date`);
   if (p.cat1) red(`${p.cat1} CAT I vulnerability instance${p.cat1 === 1 ? "" : "s"} open`);
   if (p.incidentReportsOverdue) red(`${p.incidentReportsOverdue} incident report${p.incidentReportsOverdue === 1 ? "" : "s"} overdue (IR-6)`);
@@ -108,6 +111,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "evidenceOverdue", label: "Evidence requests overdue" },
   { key: "csspExpired", label: "CSSP agreement expired" },
   { key: "milestonesLate", label: "Schedule milestones late" },
+  { key: "kevOverdue", label: "CISA KEV past due" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
