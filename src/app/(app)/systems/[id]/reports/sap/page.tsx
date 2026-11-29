@@ -21,7 +21,7 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
   const a = aid ? get<A>("SELECT a.*, u.display_name AS assessor FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.id = ? AND a.system_id = ?", aid, sys.id) : undefined;
   if (!a) return <div className="card empty">No assessments yet. Plan one on the Assess step.</div>;
   const ids = JSON.parse(a.control_ids) as string[];
-  const controls = ids.length ? all<{ id: string; label: string; title: string; family_id: string }>(`SELECT id, label, title, family_id FROM controls WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY family_id, sort_id`, ...ids) : [];
+  const controls = ids.length ? all<{ id: string; label: string; title: string; family_id: string; objectives: string }>(`SELECT id, label, title, family_id, objectives FROM controls WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY family_id, sort_id`, ...ids) : [];
   const families = [...new Set(controls.map((c) => c.family_id.toUpperCase()))];
   const wf = get<{ id: number; status: string; submitted_at: string }>("SELECT id, status, submitted_at FROM workflows WHERE system_id = ? AND kind = 'sap' ORDER BY id DESC LIMIT 1", sys.id);
   const events = wf ? all<{ role: string | null; action: string; who: string | null; comment: string; at: string }>("SELECT e.role, e.action, u.display_name AS who, e.comment, e.at FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.workflow_id = ? ORDER BY e.id", wf.id) : [];
@@ -50,15 +50,15 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
       <h2>3. Scope</h2>
       {a.scope ? <p style={pre}>{a.scope}</p> : <p className="mut">No scope statement recorded.</p>}
       {sys.boundary && <><h3>Authorization boundary</h3><p style={pre}>{sys.boundary}</p></>}
-      <p className="small">{controls.length} control(s) in scope across {families.length} famil{families.length === 1 ? "y" : "ies"}{families.length ? `: ${families.join(", ")}` : ""}.</p>
+      <p className="small">{controls.length} control(s) and {controls.reduce((n, c) => n + (JSON.parse(c.objectives || "[]") as unknown[]).length, 0)} SP 800-53A objective(s) in scope across {families.length} famil{families.length === 1 ? "y" : "ies"}{families.length ? `: ${families.join(", ")}` : ""}.</p>
 
       <h2>4. Methodology</h2>
       {a.methodology ? <p style={pre}>{a.methodology}</p> : <p className="mut">No methodology recorded.</p>}
       <p className="small">Each control is assessed against its NIST SP 800-53A objectives by examining documents and records, interviewing staff, and testing mechanisms, as the objective calls for. Results are recorded per control or per objective as Satisfied, Other Than Satisfied or Not Applicable, with the evidence.</p>
 
       <h2>5. Controls in scope</h2>
-      {controls.length ? <div className="tx"><table className="small"><thead><tr><th>Control</th><th>Title</th></tr></thead>
-        <tbody>{controls.map((c) => <tr key={c.id}><td className="nowrap mono">{bareId(c.id).toUpperCase()}</td><td>{c.title}</td></tr>)}</tbody></table></div>
+      {controls.length ? <div className="tx"><table className="small"><thead><tr><th>Control</th><th>Title</th><th className="num">SP 800-53A objectives</th></tr></thead>
+        <tbody>{controls.map((c) => <tr key={c.id}><td className="nowrap mono">{bareId(c.id).toUpperCase()}</td><td>{c.title}</td><td className="num">{(JSON.parse(c.objectives || "[]") as unknown[]).length || "—"}</td></tr>)}</tbody></table></div>
         : <p className="mut">No controls selected for this assessment.</p>}
 
       <h2>6. Approval</h2>
