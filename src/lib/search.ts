@@ -3,6 +3,8 @@ import { all } from "./db";
 import { visibleSystemIds, type User } from "./auth";
 import { matchClause, snippet } from "./search-core";
 import { linkFor as commentLink, labelFor as commentLabel, type Entity } from "./comments";
+import { reqs } from "./frameworks";
+import { SET_NAMES, target as fwTarget, type SetId } from "./frameworks-core";
 export * from "./search-core";
 
 export const PER_GROUP = 25;
@@ -59,6 +61,15 @@ const SOURCES: Source[] = [
   { key: "comments", label: "Comments", from: "comments m JOIN systems s ON s.id = m.system_id LEFT JOIN users au ON au.id = m.author_id", where: "m.deleted_at IS NULL", columns: ["m.body"],
     select: "m.id, m.system_id, m.entity, m.ref, m.body, au.display_name AS author, m.created_at, s.name AS sys_name, s.acronym", order: "m.id DESC",
     hit: (r, t) => ({ title: `${str(r.author) || "Former user"} on ${commentLabel(r.entity as Entity, str(r.ref))}`, text: snippet(str(r.body), t), href: commentLink(Number(r.system_id), r.entity as Entity, str(r.ref)), system: sysName(r), meta: str(r.created_at).slice(0, 10) }) },
+  { key: "fw_assessments", label: "800-171 and CMMC assessments", from: "fw_assessments x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.scope", "x.assessor", "x.assessment_uid", "x.ssp_ref", "x.cage_codes"],
+    select: "x.id, x.system_id, x.name, x.target, x.status, x.scope, x.assessed_on, s.name AS sys_name, s.acronym", order: "x.id DESC",
+    hit: (r, t) => ({ title: str(r.name), text: snippet(str(r.scope), t) || (fwTarget(str(r.target))?.label ?? ""), href: `/systems/${r.system_id}/frameworks/${r.id}`, system: sysName(r), meta: `${fwTarget(str(r.target))?.label ?? ""} · ${str(r.status)}` }) },
+  { key: "fw_results", label: "800-171 and CMMC result notes", from: "fw_results x JOIN fw_assessments a ON a.id = x.assessment_id JOIN systems s ON s.id = a.system_id", where: "x.note <> ''", columns: ["x.note", "x.req_id"],
+    select: "x.assessment_id, x.req_id, x.result, x.note, a.name AS aname, a.system_id, s.name AS sys_name, s.acronym", order: "x.assessment_id DESC, x.req_id",
+    hit: (r, t) => ({ title: `${str(r.req_id)} in ${str(r.aname)}`, text: snippet(str(r.note), t), href: `/systems/${r.system_id}/frameworks/${r.assessment_id}/${encodeURIComponent(str(r.req_id))}`, system: sysName(r), meta: str(r.result) || "Not assessed" }) },
+  { key: "fw_ssp", label: "SP 800-171 system security plans", from: "fw_ssp x JOIN systems s ON s.id = x.system_id", where: "(x.statement <> '' OR x.responsible <> '')", columns: ["x.statement", "x.responsible", "x.req_id"],
+    select: "x.system_id, x.rev, x.req_id, x.status, x.statement, s.name AS sys_name, s.acronym", order: "s.name, x.rev, x.req_id",
+    hit: (r, t) => ({ title: `${str(r.req_id)} (${r.rev === "r3" ? "Rev 3" : "Rev 2"} plan)`, text: snippet(str(r.statement), t), href: `/systems/${r.system_id}/frameworks/ssp?rev=${str(r.rev)}&family=${encodeURIComponent(str(r.req_id).split(".").slice(0, 2).join("."))}`, system: sysName(r), meta: str(r.status) || "Status not set" }) },
   { key: "policies", label: "Organization policies", org: true, from: "policy_docs d", columns: ["d.title", "d.owner", "d.notes", "d.location", "d.family"],
     select: "d.id, d.title, d.kind, d.family, d.status", order: "d.family, d.title",
     hit: (r) => ({ title: str(r.title), text: `${str(r.family).toUpperCase()}-1 · ${str(r.kind)}`, href: `/organization/policies?d=${r.id}#doc`, system: null, meta: str(r.status) }) },
@@ -81,7 +92,24 @@ export function search(u: User, terms: string[], only?: string): Group[] {
     const rows = all<Record<string, unknown>>(`SELECT ${src.select} FROM ${src.from} WHERE ${where.join(" AND ")} ORDER BY ${src.order} LIMIT ${limit + 1}`, ...args);
     if (rows.length) out.push({ key: src.key, label: src.label, hits: rows.slice(0, limit).map((r) => src.hit(r, terms)), more: rows.length > limit });
   }
+  if (!only || only === FW_CATALOG.key) {
+    const hits = catalogHits(terms);
+    const limit = only ? 200 : PER_GROUP;
+    if (hits.length) out.push({ ...FW_CATALOG, hits: hits.slice(0, limit), more: hits.length > limit });
+  }
   return out;
 }
 
-export const GROUPS = SOURCES.map((s) => ({ key: s.key, label: s.label }));
+/** The bundled 800-171 and CMMC requirements (reference material, open to everyone): every term must appear. */
+const FW_CATALOG = { key: "fw_catalog", label: "800-171 and CMMC requirements" };
+function catalogHits(terms: string[]): Hit[] {
+  const out: Hit[] = [];
+  for (const set of ["l1", "l2", "l3", "r3"] as SetId[]) for (const r of reqs(set)) {
+    const hay = `${r.id} ${r.title} ${r.text}`.toLowerCase();
+    if (!terms.every((t) => hay.includes(t.toLowerCase()))) continue;
+    out.push({ title: `${r.id}${r.title ? ` ${r.title}` : ""}`, text: snippet(r.text, terms), href: `/frameworks?${new URLSearchParams({ set, q: r.id })}`, system: null, meta: SET_NAMES[set] });
+  }
+  return out;
+}
+
+export const GROUPS = [...SOURCES.map((s) => ({ key: s.key, label: s.label })), FW_CATALOG];

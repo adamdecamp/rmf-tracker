@@ -268,7 +268,9 @@ The search box at the top of the sidebar searches across every system the user c
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
-- comments and organization policies.
+- SP 800-171 and CMMC assessments, result notes and system security plan entries;
+- comments and organization policies;
+- the bundled SP 800-171 and CMMC requirements, by identifier (such as 3.5.3) or text.
 
 Every word must appear in the result, and a "quoted phrase" is matched as written. Matches are highlighted, and each result links to where the record lives. Results are grouped by kind, 25 per group, with a link to show more.
 
