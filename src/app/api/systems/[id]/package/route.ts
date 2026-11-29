@@ -47,6 +47,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     ["documents/poam.html", `/systems/${s.id}/reports/poam`, "Plan of Action and Milestones"],
     ["documents/pta-pia.html", `/systems/${s.id}/reports/pia`, "Privacy Threshold Analysis / Privacy Impact Assessment"],
   ];
+  // One agreement summary per connection still in place (CA-3).
+  for (const ic of all<{ id: number; name: string }>("SELECT id, name FROM interconnections WHERE system_id = ? AND status <> 'Disconnected' ORDER BY name", s.id))
+    docs.push([`documents/interconnections/${ic.id}-${safeName(ic.name)}.html`, `/systems/${s.id}/reports/isa?ic=${ic.id}`, `Interconnection Agreement Summary: ${ic.name}`]);
   for (const [p, url, title] of docs) {
     try {
       const r = await fetch(INTERNAL() + url, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(120_000) });
