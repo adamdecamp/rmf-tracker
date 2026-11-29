@@ -4,7 +4,7 @@ import { all } from "@/lib/db";
 import { vulnsByPlugin } from "@/lib/scan";
 import { currentFindings, effSeverity } from "@/lib/stig";
 import { cryptoPicture, cryptoWeakness, isCryptoPlugin, classify, USES, VALIDATIONS, CERT_STATUSES, STATUSES, QUANTUM, SUNSET_SOON_DAYS, type CryptoRow } from "@/lib/crypto";
-import { saveCryptoItem, deleteCryptoItem, cryptoPoams, cryptoToAssessment } from "@/app/actions";
+import { saveCryptoItem, deleteCryptoItem, cryptoPoams, cryptoToAssessment, importCryptoCsv } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Cryptographic inventory" };
@@ -90,6 +90,15 @@ export default async function Crypto({ params, searchParams }: { params: Promise
                 <a className="btn" href={`/api/systems/${sys.id}/export/crypto.csv`}>Export inventory (CSV)</a>
               </div>
             </div>
+            {edit && (
+              <form action={importCryptoCsv} className="card">
+                <Back to={back} /><Hidden name="system_id" value={sys.id} />
+                <h2>Import a spreadsheet</h2>
+                <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx) with the columns this inventory exports. Only <b>Name</b> is required; <b>Use</b>, <b>Status</b>, <b>Protects CUI</b>, <b>Component</b>, <b>Algorithms</b>, <b>Module</b>, <b>Vendor</b>, <b>Validation</b>, <b>CMVP Certificate</b>, <b>Certificate Status</b>, <b>Validation Sunset</b>, <b>Migration Plan</b>, <b>Planned Migration</b> and <b>Notes</b> are read when present. Components are matched by name to the Inventory tab. Names already listed are skipped, so importing again is safe.</p>
+                <input type="file" name="file" aria-label="Cryptographic inventory spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+                <button>Import</button>
+              </form>
+            )}
           </div>
         </div>
       )}

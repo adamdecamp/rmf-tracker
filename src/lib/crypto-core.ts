@@ -187,6 +187,50 @@ export function cryptoPosture(list: CryptoItem[], today: string) {
   };
 }
 
+/* ---------------- import from a spreadsheet ---------------- */
+
+const pickOne = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+const yes = (v: string) => /^(y|yes|true|1|x)$/i.test(v.trim());
+
+/**
+ * Cryptographic uses from a spreadsheet whose first row is its header: the columns this inventory exports (other columns
+ * are ignored, and the computed ones are recomputed), or the obvious variants. Components are matched by name to the
+ * system's inventory; an unknown name is left unlinked and noted.
+ */
+export function cryptoFromRows(rows: string[][], components: { id: number; name: string }[], isoDate: (v: string) => string | null): { items: CryptoDraft[]; errors: string[]; notes: string[] } {
+  const [head, ...body] = rows;
+  if (!head) return { items: [], errors: ["The file is empty."], notes: [] };
+  const h = head.map((x) => (x ?? "").trim().toLowerCase());
+  const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
+  const c = {
+    name: col(/^name$/, /^where/, /^(cryptographic )?use name$/), use: col(/^use$/, /^purpose$/), status: col(/^status$/), cui: col(/cui/), component: col(/^component/, /^host/, /^asset/),
+    algorithms: col(/^algorithms?/, /cipher/), module: col(/^(cryptographic )?module/, /^product/), vendor: col(/^vendor/, /manufacturer/), validation: col(/^validation$/, /^fips/, /validation status/),
+    cert: col(/cmvp/, /^certificate( number| #)?$/), certStatus: col(/certificate status/, /cert status/), sunset: col(/sunset/), plan: col(/migration plan/, /^plan$/), target: col(/planned migration/, /migration date/, /target/),
+    notes: col(/^notes?$/, /comment/),
+  };
+  if (c.name < 0) return { items: [], errors: ['Need a "Name" column in the first row (where the cryptography is used).'], notes: [] };
+  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const items: CryptoDraft[] = [], errors: string[] = [], notes: string[] = [];
+  body.forEach((r, i) => {
+    const g = (k: number, max = 300) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
+    const row = i + 2;
+    const name = g(c.name);
+    if (!name) { errors.push(`Row ${row}: no name.`); return; }
+    const date = (k: number, label: string) => { try { return isoDate(g(k)); } catch { notes.push(`Row ${row}: ${label} "${g(k)}" is not a date; left blank.`); return null; } };
+    const validation = pickOne(VALIDATIONS, g(c.validation)) ?? (/140-3/.test(g(c.validation)) ? "FIPS 140-3" : /140-2/.test(g(c.validation)) ? "FIPS 140-2" : /nsa/i.test(g(c.validation)) ? "NSA-approved" : /^not\b|^no$/i.test(g(c.validation)) ? "Not validated" : "Unknown");
+    const fips = isValidated(validation);
+    const compName = g(c.component);
+    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
+    if (compName && component_id === null) notes.push(`Row ${row}: component "${compName}" is not in the inventory; left unlinked.`);
+    items.push({
+      component_id, name, use: pickOne(USES, g(c.use)) ?? "Other", protects_cui: yes(g(c.cui)) ? 1 : 0, algorithms: g(c.algorithms, 1000), module: g(c.module), vendor: g(c.vendor, 200),
+      validation, cmvp_cert: fips ? g(c.cert, 100) : "", cert_status: fips ? pickOne(CERT_STATUSES, g(c.certStatus)) ?? "" : "", sunset_date: fips ? date(c.sunset, "Validation sunset") : null,
+      quantum: "", pq_plan: g(c.plan, 2000), pq_target: date(c.target, "Planned migration"), status: pickOne(STATUSES, g(c.status)) ?? "In use", notes: g(c.notes, 4000),
+    });
+  });
+  return { items, errors, notes };
+}
+
 /* ---------------- export and reminders ---------------- */
 
 export const CRYPTO_CSV_HEAD = ["Name", "Use", "Status", "Protects CUI", "Component", "Algorithms", "Quantum Exposure", "Legacy Algorithms", "Module", "Vendor", "Validation", "CMVP Certificate", "Certificate Status", "Validation Sunset", "Migration Plan", "Planned Migration", "Issues", "Warnings", "Notes"];

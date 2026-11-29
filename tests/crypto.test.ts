@@ -137,3 +137,33 @@ test("national security systems: names below CNSA are flagged", async () => {
   assert.deepEqual(k(false), []);
   assert.match(k(true)[0], /^National security system: names AES-128, curves below P-384, below the CNSA suite that CNSSP 15 calls for/);
 });
+
+test("a spreadsheet import reads the inventory's own CSV back", async () => {
+  const { cryptoFromRows } = await import("../src/lib/crypto-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const src = [
+    c({ name: "Portal TLS", component_id: 7, protects_cui: 1, algorithms: "TLS 1.3, ECDHE P-384", pq_plan: "Hybrid ML-KEM", pq_target: "2028-06-30", notes: "Load balancer" }),
+    c({ id: 2, name: "Backups", use: "Data at rest", validation: "Not validated", cmvp_cert: "", cert_status: "", status: "Planned", algorithms: "AES-256" }),
+    c({ id: 3, name: "Old VPN", use: "Remote access", validation: "FIPS 140-2", cmvp_cert: "1234", cert_status: "Historical", sunset_date: "2026-09-21", status: "Retired" }),
+  ];
+  const rows = [CRYPTO_CSV_HEAD, ...src.map((x) => cryptoCsvRow({ ...x, component_name: x.component_id === 7 ? "web01" : null }, checkCrypto(x, today)))];
+  const { items, errors, notes } = cryptoFromRows(rows, [{ id: 7, name: "WEB01" }], isoDate);
+  assert.deepEqual([errors, notes], [[], []]);
+  const strip = ({ id: _id, quantum: _q, ...rest }: CryptoItem) => rest;
+  assert.deepEqual(items, src.map((x) => ({ ...strip(x), quantum: "" })));
+});
+
+test("import: header variants, defaults and notes", async () => {
+  const { cryptoFromRows } = await import("../src/lib/crypto-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const r = cryptoFromRows([
+    ["Where it is used", "Algorithm", "FIPS validation", "CMVP", "Host", "Planned migration date"],
+    ["SSH", "curve25519", "FIPS 140-3 validated", "4321", "nohost", "06/30/2027"],
+    ["", "AES", "", "", "", ""],
+    ["Disk", "XTS-AES-256", "no", "", "", "soon"],
+  ], [], isoDate);
+  assert.deepEqual(r.errors, ["Row 3: no name."]);
+  assert.deepEqual(r.notes, ['Row 2: component "nohost" is not in the inventory; left unlinked.', 'Row 4: Planned migration "soon" is not a date; left blank.']);
+  assert.deepEqual(r.items.map((x) => [x.name, x.use, x.status, x.validation, x.cmvp_cert, x.pq_target]), [["SSH", "Other", "In use", "FIPS 140-3", "4321", "2027-06-30"], ["Disk", "Other", "In use", "Not validated", "", null]]);
+  assert.deepEqual(cryptoFromRows([["Algorithms"], ["AES"]], [], isoDate).errors, ['Need a "Name" column in the first row (where the cryptography is used).']);
+});

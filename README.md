@@ -578,6 +578,10 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - **Evidence to check against:** the tab lists two kinds of finding, so the inventory can be checked against what the tools see. The SC-13 control page links to them when scans report any.
   - Current scan findings about cryptography: SSL/TLS and SSH versions, ciphers, certificates, and cryptographic libraries such as OpenSSL.
   - Open STIG findings mapped to SC-13.
+- **Import:** a CSV or Excel workbook with the same columns as the export can be imported.
+  - Only Name is required.
+  - Components are matched by name to the Inventory tab.
+  - Names already listed are skipped, so importing again is safe.
 - **Exports:** the tab exports the system's inventory as CSV.
   - The **Portfolio report** exports every visible system's inventory, or only the quantum-vulnerable uses, which is what agencies inventory each year under NSM-10 and OMB M-23-02.
   - The CSV columns are the inventory's own, not a reporting template.
@@ -999,7 +1003,7 @@ On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1
 
 ## Spreadsheet imports
 
-The SCTM, inventory, PPSM and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
+The SCTM, inventory, PPSM, cryptographic inventory and assessment procedure map imports accept CSV, TSV or Excel workbooks (`.xlsx`).
 - Title rows above the table are skipped.
 - In a workbook, the first sheet with the expected column headings is used.
 - Older `.xls` files need to be saved as `.xlsx`.
