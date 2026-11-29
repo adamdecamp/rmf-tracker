@@ -23,6 +23,11 @@ export function addCondition(u: User, systemId: number, x: { text: string; due_d
   return id;
 }
 
+/** Open conditions a person owns, on systems they can still see. */
+export const ownedConditions = (userId: number) => all<ConditionRow & { system: string; acronym: string | null }>(
+  `SELECT c.*, s.name AS system, s.acronym, NULL AS owner, NULL AS closer FROM ato_conditions c JOIN systems s ON s.id = c.system_id
+   WHERE c.owner_id = ? AND c.status = 'Open' AND s.disposed_at IS NULL ORDER BY COALESCE(c.due_date, '9999'), c.id`, userId);
+
 /** The conditions written into a decision, one per line, as conditions to track. */
 export function conditionsFromDecision(u: User, systemId: number, authorizationId: number, text: string) {
   let n = 0;

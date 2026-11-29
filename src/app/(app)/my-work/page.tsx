@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { myWork } from "@/lib/assign";
 import { myFrameworkItems } from "@/lib/compliance";
+import { ownedConditions } from "@/lib/ato-conditions";
+import { conditionState } from "@/lib/ato-conditions-core";
 import { Chip, Kpi } from "@/components/ui";
 
 export const metadata = { title: "My work" };
@@ -13,6 +15,8 @@ export default async function MyWork() {
   const u = await requireUser();
   const w = myWork(u);
   const fw = myFrameworkItems(u);
+  const conds = ownedConditions(u.id);
+  const today = new Date().toISOString().slice(0, 10);
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
   return (
     <>
@@ -23,6 +27,18 @@ export default async function MyWork() {
         <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
         <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions and overdue assessments${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
+      {conds.length > 0 && (
+        <section className="card tight" aria-labelledby="h-cond">
+          <h2 id="h-cond" style={{ padding: "10px 12px 0" }}>Conditions of authorization I own</h2>
+          <table>
+            <thead><tr><th>System</th><th>Condition</th><th>Due</th><th>State</th></tr></thead>
+            <tbody>{conds.map((c) => { const st = conditionState(c, today); return (
+              <tr key={c.id}><td className="small"><Link href={`/systems/${c.system_id}/authorize#conditions`}>{c.acronym || c.system}</Link></td><td><Link href={`/systems/${c.system_id}/authorize#conditions`}>{c.text.slice(0, 140)}</Link></td><td className="small nowrap">{c.due_date ?? "—"}</td>
+                <td><Chip v={st} tone={st === "Overdue" ? "bad" : st === "Due soon" || st === "No due date" ? "warn" : "info"} /></td></tr>
+            ); })}</tbody>
+          </table>
+        </section>
+      )}
       {fw.length > 0 && (
         <section className="card tight" aria-labelledby="h-fw">
           <h2 id="h-fw" style={{ padding: "10px 12px 0" }}>Frameworks (SP 800-171, CMMC)</h2>
