@@ -48,3 +48,9 @@ test("security directive flags (SI-5)", () => {
     "amber | 1 security directive(s) reported not met (SI-5)",
   ]);
 });
+
+test("IA product flags (SA-4(7))", () => {
+  assert.deepEqual(flags(row({ ia: { notMet: 0, required: true } })), []);
+  assert.deepEqual(flags(row({ ia: { notMet: 2, required: true } })).map((f) => f.level), ["red"]);
+  assert.deepEqual(flags(row({ ia: { notMet: 2, required: false } })).map((f) => `${f.level} | ${f.text}`), ["amber | 2 IA product(s) not meeting SA-4(7) NIAP evaluation"]);
+});

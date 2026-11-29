@@ -43,6 +43,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Software baseline (CSV)", `${api}/export/software.csv`, "Software inventory with vendor, version, approval, license and end-of-support dates; columns follow eMASS software baseline fields."],
     ["Interconnections (CSV)", `${api}/export/interconnections.csv`, "Interconnection register: partner, authorization, method, data, ISA/MOU type, signed, expiry and review dates, and agreement status."],
     ["Cryptographic inventory (CSV)", `${api}/export/crypto.csv`, "Each use of cryptography with its algorithms, module, FIPS 140 validation, CMVP certificate and status, quantum exposure, and what needs attention."],
+    ["IA products and NIAP evaluation (CSV)", `${api}/export/ia-products.csv`, "Each IA or IA-enabled product with its NIAP status, Product Compliant List entry, protection profile, maintenance date, waiver and where it stands against SA-4(7)."],
     ["Media sanitization log (CSV)", `${api}/export/sanitization.csv`, "Each sanitized or destroyed item with its SP 800-88 method, technique, who did and verified it, destination and certificate (MP-6)."],
     ["Security directives (CSV)", `${api}/export/directives.csv`, "Each TASKORD, FRAGORD or CISA directive that applies to this system, with its dates, this system's response and where it stands (SI-5)."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],

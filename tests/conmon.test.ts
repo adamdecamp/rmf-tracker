@@ -64,3 +64,9 @@ test("security directive concerns for the AO (SI-5)", () => {
     "amber | 1 security directive reported not met (SI-5)",
   ]);
 });
+
+test("IA product concerns: act now where NIAP evaluation is required, watch where recommended", () => {
+  assert.deepEqual(concerns({ ...base, iaNotMet: 0, iaRequired: 1 }), []);
+  assert.deepEqual(concerns({ ...base, iaNotMet: 2, iaRequired: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | 2 IA products not meeting SA-4(7) NIAP evaluation (CNSSP 11)"]);
+  assert.deepEqual(concerns({ ...base, iaNotMet: 1, iaRequired: 0 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 IA product not meeting SA-4(7) NIAP evaluation"]);
+});

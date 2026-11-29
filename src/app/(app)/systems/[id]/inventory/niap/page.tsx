@@ -70,7 +70,7 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
       {edit && (editing ? <IaForm key={editing.component_id} sysId={sys.id} back={back} p={editing} comps={comps} /> : comps.length > 0 && <IaForm key="new" sysId={sys.id} back={back} comps={comps} />)}
 
       <div className="card tight">
-        <div style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0 }}>Products <span className="small mut" style={{ fontWeight: 400 }}>{x.list.length}</span></h2></div>
+        <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Products <span className="small mut" style={{ fontWeight: 400 }}>{x.list.length}</span></h2>{x.list.length > 0 && <a className="btn sm" href={`/api/systems/${sys.id}/export/ia-products.csv`}>Export (CSV)</a>}</div>
         {x.list.length ? (
           <div className="tw"><table>
             <thead><tr><th>Component</th><th>Role and technology</th><th>NIAP</th><th>Where it stands</th><th><span className="sr-only">Actions</span></th></tr></thead>

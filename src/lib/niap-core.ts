@@ -65,3 +65,9 @@ export function iaControlResult(checks: IaCheck[]): { result: "Satisfied" | "Oth
     evidence: `${checks.length} IA or IA-enabled product(s) recorded: ${checks.filter((c) => c.state === "Evaluated").length} NIAP-evaluated, ${checks.filter((c) => c.state === "Waived").length} under a waiver, ${checks.filter((c) => c.state === "Validated crypto").length} without a protection profile using validated cryptography${bad.length ? `; ${bad.length} not meeting SA-4(7)` : ""}.`,
   };
 }
+
+export const IA_CSV_HEAD = ["Component", "Kind", "Vendor", "Model or Version", "Role", "Technology", "NIAP Status", "PCL Entry", "Protection Profile", "Assurance Maintenance Date",
+  "Waiver", "Where It Stands", "Problems", "Notes"];
+export function iaCsvRow(p: IaProduct & { name: string; kind: string; vendor: string; model: string; version: string }, k: IaCheck): string[] {
+  return [p.name, p.kind, p.vendor, p.model || p.version, p.role, p.technology, p.niap || "Not recorded", p.pcl_id, p.pp, p.maintenance_date ?? "", p.waiver, k.state, k.problems.join(" "), p.notes];
+}
