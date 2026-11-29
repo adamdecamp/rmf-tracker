@@ -105,25 +105,29 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
   if (!from) throw new Error("User not found.");
   if (from.active) throw new Error("Disable the account first; this moves the work of disabled accounts only.");
   if (!to || !to.active) throw new Error("Choose an active person to take the work.");
-  const kinds: { label: string; rows: { id: string | number; system_id: number }[]; set: (id: string | number, sid: number) => void; entity: string }[] = [
+  const kinds: { label: string; rows: { id: string | number; system_id: number }[]; set: (id: string | number, sid: number) => void; entity: string; may?: (sid: number) => boolean }[] = [
     { label: "POA&M item", entity: "poam", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM poam_items WHERE owner_id = ? AND status IN ('Open','Ongoing')", fromId), set: (id) => run("UPDATE poam_items SET owner_id = ?, updated_at = datetime('now') WHERE id = ?", toId, id) },
     { label: "control", entity: "control", rows: all<{ id: string; system_id: number }>("SELECT control_id AS id, system_id FROM system_controls WHERE owner_id = ?", fromId), set: (id, sid) => run("UPDATE system_controls SET owner_id = ? WHERE system_id = ? AND control_id = ?", toId, sid, id) },
     { label: "condition of authorization", entity: "condition", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM ato_conditions WHERE owner_id = ? AND status = 'Open'", fromId), set: (id) => run("UPDATE ato_conditions SET owner_id = ? WHERE id = ?", toId, id) },
     { label: "certificate", entity: "certificate", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM certificates WHERE owner_id = ?", fromId), set: (id) => run("UPDATE certificates SET owner_id = ? WHERE id = ?", toId, id) },
     { label: "facility", entity: "facility", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM facilities WHERE owner_id = ?", fromId), set: (id) => run("UPDATE facilities SET owner_id = ? WHERE id = ?", toId, id) },
     { label: "integration finding", entity: "integ_finding", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM integ_findings WHERE owner_id = ? AND system_id IS NOT NULL AND status IN ('Open','Fixed - pending verification')", fromId), set: (id) => run("UPDATE integ_findings SET owner_id = ? WHERE id = ?", toId, id) },
+    { label: "evidence request", entity: "evidence_request", rows: all<{ id: number; system_id: number }>("SELECT id, system_id FROM evidence_requests WHERE assignee_id = ? AND status IN ('Open','Returned')", fromId),
+      set: (id) => run("UPDATE evidence_requests SET assignee_id = ? WHERE id = ?", toId, id),
+      // Evidence is answered by the system team, as when a request is made.
+      may: (sid) => !!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role IN (" + EDITOR_ROLES.map(() => "?").join(",") + ")", sid, toId, ...EDITOR_ROLES) },
   ];
   let moved = 0, kept = 0;
   const can = new Map<number, boolean>();
   tx(() => {
     for (const k of kinds) for (const r of k.rows) {
       if (!can.has(r.system_id)) can.set(r.system_id, canOwn(r.system_id, toId));
-      if (!can.get(r.system_id)) { kept++; continue; }
+      if (!can.get(r.system_id) || (k.may && !k.may(r.system_id))) { kept++; continue; }
       k.set(r.id, r.system_id); moved++;
       audit(a, "Reassigned owned work", { system: r.system_id, entity: k.entity, id: r.id, details: { from: from.username, to: to.username, reason: "disabled account (PS-4)" } });
     }
   });
-  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities or integration findings).`, "/my-work");
+  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities, integration findings or evidence requests).`, "/my-work");
   return { moved, kept, to: to.display_name };
 }
 

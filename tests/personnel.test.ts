@@ -132,3 +132,8 @@ test("open integration findings count as owned work for a disabled account", () 
   assert.equal(p, "Still owns 2 open integration findings; give them a new owner (PS-4).");
   assert.deepEqual(separationProblems({ systems: 0, owns: { poams: 0, certs: 0, facilities: 0, findings: 0 }, nda_signed_on: null, debriefed_on: null }), []);
 });
+
+test("evidence requests waiting on a disabled account are listed", () => {
+  const [p] = separationProblems({ systems: 0, owns: { poams: 1, certs: 0, facilities: 0, evidence: 1 }, nda_signed_on: null, debriefed_on: null });
+  assert.equal(p, "Still owns 1 open POA&M item, 1 evidence request to answer; give them a new owner (PS-4).");
+});

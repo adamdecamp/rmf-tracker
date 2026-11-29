@@ -4314,7 +4314,7 @@ export async function reassignOwnedAction(fd: FormData) {
     const a = await requireAdmin();
     const r = reassignOwned(a, n(fd, "user_id"), n(fd, "to_id"));
     if (!r.moved && !r.kept) throw new Error("Nothing to reassign.");
-    return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't own work on those systems (needs a role other than read-only).` : ""}`);
+    return withParam("/admin/personnel#disabled", "ok", `Reassigned ${r.moved} item(s) to ${r.to}.${r.kept ? ` ${r.kept} item(s) stayed: ${r.to} can't take them on those systems (owning work needs a role other than read-only; answering evidence requests needs SO, ISSM, ISSO, CCP or PO).` : ""}`);
   });
 }
 

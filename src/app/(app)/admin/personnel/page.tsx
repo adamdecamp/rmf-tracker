@@ -109,7 +109,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                 <td>
                   <div className="actions">
                     <Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link>
-                    {(p.own_poams + p.own_controls + p.own_conditions + p.own_certs + p.own_facilities + p.own_findings) > 0 && (
+                    {(p.own_poams + p.own_controls + p.own_conditions + p.own_certs + p.own_facilities + p.own_findings + p.own_evidence) > 0 && (
                       <form action={reassignOwnedAction} className="actions"><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
                         <KeyedSelect name="to_id" required defaultValue="" aria-label={`Person to take ${p.display_name}'s owned work`}><option value="" disabled>Reassign owned work to…</option>{activePeople.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect>
                         <button className="sm">Reassign</button>
