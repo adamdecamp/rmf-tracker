@@ -22,6 +22,8 @@ export type Facts = {
   assessorsNotIndependent?: string[];
   /** Problems with internal common control providers the system inherits from (unauthorized, expired, decommissioned). */
   inheritance?: { providers: number; problems: string[] };
+  /** On a classified system, how many role holders lack eligibility at its level or a signed SF 312 (PS-3, PS-6). A count only: the records are PII. */
+  personnel?: { classified: boolean; holders: number; notCleared: number };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -72,6 +74,10 @@ export function checks(f: Facts): Check[] {
   add("inheritance", "S-2", "Inherited controls rest on authorized providers", false, ih && ih.providers ? !ih.problems.length : null,
     ih && ih.providers ? `Every internal provider the system inherits from (${ih.providers}) holds a current authorization.` : "No controls are inherited from an internal provider.",
     ih?.problems.join(" ") ?? "", "select");
+  const ps = f.personnel;
+  add("personnel", "PS-3, PS-6", "Role holders cleared for the system", false, ps && ps.classified && ps.holders ? !ps.notCleared : null,
+    ps && ps.classified ? (ps.holders ? `Every role holder (${ps.holders}) has eligibility at the system's level and a signed SF 312.` : "No one holds a role yet.") : "The system is not classified.",
+    ps?.notCleared ? `${ps.notCleared} of ${ps.holders} role holder${ps.holders === 1 ? "" : "s"} lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.` : "", "prepare#personnel");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

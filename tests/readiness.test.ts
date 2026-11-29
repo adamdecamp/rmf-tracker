@@ -98,3 +98,14 @@ test("inherited controls rest on authorized providers (recommended)", () => {
   assert.equal(x.status, "warn");
   assert.match(x.detail, /ECS is not authorized/);
 });
+
+test("role holders on a classified system are cleared for it (recommended, a count only)", () => {
+  assert.equal(by(ready).get("personnel")!.status, "na", "not computed");
+  assert.equal(by({ ...ready, personnel: { classified: false, holders: 4, notCleared: 0 } }).get("personnel")!.status, "na", "not classified");
+  assert.equal(by({ ...ready, personnel: { classified: true, holders: 0, notCleared: 0 } }).get("personnel")!.status, "na", "no role holders");
+  assert.equal(by({ ...ready, personnel: { classified: true, holders: 3, notCleared: 0 } }).get("personnel")!.status, "pass");
+  const x = by({ ...ready, personnel: { classified: true, holders: 3, notCleared: 2 } }).get("personnel")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "2 of 3 role holders lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.");
+  assert.equal(x.path, "prepare#personnel");
+});

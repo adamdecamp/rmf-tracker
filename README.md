@@ -272,7 +272,7 @@ Each account is checked against the classification in the registration profile o
 - A Tier 3 investigation more than 10 years old, or a Tier 5 more than 5 years old, is flagged when the person isn't enrolled in continuous vetting.
 - Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
 
-On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem.
+On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. The system overview's next actions and the package readiness check (recommended, not required) give only the number of role holders not cleared, so they name no one.
 
 ## Registration profile (P-18)
 

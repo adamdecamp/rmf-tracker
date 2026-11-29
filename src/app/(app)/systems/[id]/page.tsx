@@ -29,6 +29,7 @@ import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
 import { maintenancePicture } from "@/lib/maintenance";
 import { inheritanceProblems } from "@/lib/crm";
+import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -94,6 +95,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
   { const reg = ppsEntries(sys.id, false);
     const gaps = reg.length ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").reduce((n, c) => n + unregisteredPorts(c.ports, reg).length, 0) : 0;
     if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
+  { const p = systemPersonnel(sys.id);
+    if (eligibilityNeeded(p.classification) && p.bad) next.push([`${base}/prepare#personnel`, `${p.bad} role holder${p.bad === 1 ? " is" : "s are"} not cleared for this ${p.classification} system: eligibility or SF 312 missing (PS-3, PS-6).`]); }
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   { const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", sys.id)?.n ?? 0;
