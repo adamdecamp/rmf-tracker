@@ -12,10 +12,10 @@ export const TECH_SUGGESTIONS = ["Firewall", "Network device", "VPN gateway", "V
 
 export type IaProduct = {
   component_id: number; role: string; technology: string; niap: string; pcl_id: string; pp: string;
-  maintenance_date: string | null; waiver: string; notes: string;
+  maintenance_date: string | null; waiver: string; waiver_expires: string | null; notes: string;
 };
 
-export type IaState = "Evaluated" | "Maintenance lapsed" | "In evaluation" | "Not evaluated" | "Waived" | "Validated crypto" | "Crypto not validated" | "No protection profile" | "Not recorded";
+export type IaState = "Evaluated" | "Maintenance lapsed" | "In evaluation" | "Not evaluated" | "Waived" | "Validated crypto" | "Crypto not validated" | "No protection profile" | "Waiver expired" | "Not recorded";
 export type IaCheck = { state: IaState; ok: boolean; problems: string[] };
 
 /**
@@ -35,6 +35,7 @@ export function checkIaProduct(p: IaProduct, today: string, crypto: boolean | nu
   }
   if (p.niap === "In evaluation") return { state: "In evaluation", ok: false, problems: ["In evaluation, not yet on the Product Compliant List."] };
   if (p.niap === "Not evaluated") {
+    if (p.waiver.trim() && p.waiver_expires && p.waiver_expires < today) return { state: "Waiver expired", ok: false, problems: [`The waiver ended ${p.waiver_expires}: renew it, or replace the product (SA-4(7)(a); CNSSP 11).`] };
     if (p.waiver.trim()) return { state: "Waived", ok: true, problems: [] };
     return { state: "Not evaluated", ok: false, problems: ["Not NIAP-evaluated though a protection profile exists for its technology: replace it, or record the waiver or risk acceptance (SA-4(7)(a); CNSSP 11)."] };
   }
@@ -68,9 +69,9 @@ export function iaControlResult(checks: IaCheck[]): { result: "Satisfied" | "Oth
 }
 
 export const IA_CSV_HEAD = ["Component", "Kind", "Vendor", "Model or Version", "Role", "Technology", "NIAP Status", "PCL Entry", "Protection Profile", "Assurance Maintenance Date",
-  "Waiver", "Where It Stands", "Problems", "Notes"];
+  "Waiver", "Waiver Expires", "Where It Stands", "Problems", "Notes"];
 export function iaCsvRow(p: IaProduct & { name: string; kind: string; vendor: string; model: string; version: string }, k: IaCheck): string[] {
-  return [p.name, p.kind, p.vendor, p.model || p.version, p.role, p.technology, p.niap || "Not recorded", p.pcl_id, p.pp, p.maintenance_date ?? "", p.waiver, k.state, k.problems.join(" "), p.notes];
+  return [p.name, p.kind, p.vendor, p.model || p.version, p.role, p.technology, p.niap || "Not recorded", p.pcl_id, p.pp, p.maintenance_date ?? "", p.waiver, p.waiver_expires ?? "", k.state, k.problems.join(" "), p.notes];
 }
 
 /** A NIAP status from a spreadsheet's words, or "" when it doesn't say. */
@@ -95,10 +96,10 @@ export function iaFromRows(rows: string[][], components: { id: number; name: str
   const h = head.map((x) => (x ?? "").trim().toLowerCase());
   const col = (...res: RegExp[]) => { for (const re of res) { const i = h.findIndex((x) => re.test(x)); if (i >= 0) return i; } return -1; };
   const c = { comp: col(/^(component|product|name|asset)$/, /component|product/), role: col(/^role$/), tech: col(/technology|type/), niap: col(/niap/, /status/),
-    pcl: col(/pcl|validation id/), pp: col(/protection profile|^pp$/), maint: col(/maintenance/), waiver: col(/waiver|exception/), notes: col(/^notes?$/) };
+    pcl: col(/pcl|validation id/), pp: col(/protection profile|^pp$/), maint: col(/maintenance/), waiver: col(/^waiver$/, /^(waiver|exception)(?! expir)/), wexp: col(/expir/), notes: col(/^notes?$/) };
   if (c.comp < 0) return { items: [], errors: ['Need a "Component" column naming the inventory component.'], present: [] };
   // The fields the file has a column for: an update leaves the others as they are.
-  const present = ([["role", c.role], ["technology", c.tech], ["niap", c.niap], ["pcl_id", c.pcl], ["pp", c.pp], ["maintenance_date", c.maint], ["waiver", c.waiver], ["notes", c.notes]] as const).filter(([, i]) => i >= 0).map(([k]) => k as keyof IaProduct);
+  const present = ([["role", c.role], ["technology", c.tech], ["niap", c.niap], ["pcl_id", c.pcl], ["pp", c.pp], ["maintenance_date", c.maint], ["waiver", c.waiver], ["waiver_expires", c.wexp], ["notes", c.notes]] as const).filter(([, i]) => i >= 0).map(([k]) => k as keyof IaProduct);
   const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
   const items: IaProduct[] = [], errors: string[] = [], seen = new Set<number>();
   body.forEach((r, i) => {
@@ -108,11 +109,12 @@ export function iaFromRows(rows: string[][], components: { id: number; name: str
     const id = byName.get(name.toLowerCase());
     if (!id) { errors.push(`Row ${row}: "${name}" is not in the inventory.`); return; }
     if (seen.has(id)) { errors.push(`Row ${row}: "${name}" is listed twice.`); return; }
-    let maintenance_date: string | null = null;
+    let maintenance_date: string | null = null, waiver_expires: string | null = null;
+    try { waiver_expires = isoDate(g(c.wexp)); } catch { errors.push(`Row ${row}: the waiver expiry isn't a date.`); return; }
     try { maintenance_date = isoDate(g(c.maint)); } catch { errors.push(`Row ${row}: the maintenance date isn't a date.`); return; }
     seen.add(id);
     const role = (IA_ROLES as readonly string[]).find((x) => x.toLowerCase() === g(c.role).toLowerCase()) ?? (/enabled/i.test(g(c.role)) ? "IA-enabled product" : "IA product");
-    items.push({ component_id: id, role, technology: g(c.tech, 200), niap: niapOf(g(c.niap)), pcl_id: g(c.pcl, 100), pp: g(c.pp), maintenance_date, waiver: g(c.waiver, 1000), notes: g(c.notes, 4000) });
+    items.push({ component_id: id, role, technology: g(c.tech, 200), niap: niapOf(g(c.niap)), pcl_id: g(c.pcl, 100), pp: g(c.pp), maintenance_date, waiver: g(c.waiver, 1000), waiver_expires, notes: g(c.notes, 4000) });
   });
   return { items, errors, present };
 }
@@ -124,6 +126,13 @@ export const IA_LEAD_DAYS = 60;
 export function iaReminders(s: { id: number; name: string }, list: (IaProduct & { name: string })[], today: string): Reminder[] {
   const out: Reminder[] = [];
   for (const p of list) {
+    // A waiver for a product not evaluated, ending within the lead time or already ended.
+    if (p.niap === "Not evaluated" && p.waiver.trim() && p.waiver_expires) {
+      const w = Math.round((Date.parse(p.waiver_expires + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000);
+      if (w <= IA_LEAD_DAYS) out.push({ system_id: s.id, system: s.name, kind: "IA product", urgency: w < 0 ? "Overdue" : "Due soon", due: p.waiver_expires, roles: ["ISSO", "ISSM"],
+        path: "/systems/" + s.id + "/inventory/niap?edit=" + p.component_id + "#ia-form",
+        title: w < 0 ? p.name + ": its waiver for not being NIAP-evaluated ended " + p.waiver_expires + "." : p.name + ": its waiver for not being NIAP-evaluated ends " + p.waiver_expires + "." });
+    }
     if (p.niap !== "Evaluated" || !p.maintenance_date) continue;
     const left = Math.round((Date.parse(`${p.maintenance_date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
     if (left > IA_LEAD_DAYS) continue;

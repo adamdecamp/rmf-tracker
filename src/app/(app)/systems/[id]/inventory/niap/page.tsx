@@ -9,7 +9,7 @@ export const metadata = { title: "IA products and NIAP evaluation" };
 
 const TONE: Record<string, string> = {
   Evaluated: "ok", Waived: "ok", "Validated crypto": "ok", "Maintenance lapsed": "warn", "In evaluation": "warn", "No protection profile": "warn", "Not recorded": "warn",
-  "Not evaluated": "bad", "Crypto not validated": "bad",
+  "Not evaluated": "bad", "Crypto not validated": "bad", "Waiver expired": "bad",
 };
 
 function IaForm({ sysId, back, p, comps, pick }: { sysId: number; back: string; p?: IaRow; comps: { id: number; name: string; kind: string }[]; pick?: number }) {
@@ -30,7 +30,10 @@ function IaForm({ sysId, back, p, comps, pick }: { sysId: number; back: string; 
         <Field label="Protection profile" hint="Evaluated against"><input name="pp" defaultValue={p?.pp} maxLength={300} /></Field>
         <Field label="Assurance maintenance date"><input type="date" name="maintenance_date" defaultValue={p?.maintenance_date ?? ""} /></Field>
       </div>
-      <Field label="Waiver or risk acceptance" hint="For a product not evaluated: the reference, and who approved it"><input name="waiver" defaultValue={p?.waiver} maxLength={1000} /></Field>
+      <div className="grid g2" style={{ gap: 10 }}>
+        <Field label="Waiver or risk acceptance" hint="For a product not evaluated: the reference, and who approved it"><input name="waiver" defaultValue={p?.waiver} maxLength={1000} /></Field>
+        <Field label="Waiver expires"><input type="date" name="waiver_expires" defaultValue={p?.waiver_expires ?? ""} /></Field>
+      </div>
       <Field label="Notes"><textarea name="notes" rows={2} defaultValue={p?.notes} maxLength={4000} /></Field>
       <div className="actions"><button className="pri">{p ? "Save" : "Record"}</button>{p && <Link className="btn" href={back}>Cancel</Link>}</div>
     </form>
@@ -91,7 +94,7 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
                 <tr key={p.component_id}>
                   <td><b>{p.name}</b><div className="small mut">{[p.vendor, p.model || p.version, p.kind].filter(Boolean).join(" · ")}</div></td>
                   <td className="small">{p.role}{p.technology && <div className="mut">{p.technology}</div>}</td>
-                  <td className="small">{p.niap || <span className="mut">Not recorded</span>}{p.pcl_id && <div className="mono">PCL {p.pcl_id}</div>}{p.pp && <div className="mut">{p.pp}</div>}{p.maintenance_date && <div className="mut">maintained to {p.maintenance_date}</div>}{p.waiver && <div className="mut">Waiver: {p.waiver}</div>}</td>
+                  <td className="small">{p.niap || <span className="mut">Not recorded</span>}{p.pcl_id && <div className="mono">PCL {p.pcl_id}</div>}{p.pp && <div className="mut">{p.pp}</div>}{p.maintenance_date && <div className="mut">maintained to {p.maintenance_date}</div>}{p.waiver && <div className="mut">Waiver: {p.waiver}{p.waiver_expires && `, until ${p.waiver_expires}`}</div>}</td>
                   <td className="small" style={{ maxWidth: 340 }}><Chip v={k.state} tone={TONE[k.state]} />{k.problems.map((t, i) => <div key={i} style={{ color: k.ok ? undefined : x.required ? "var(--bad)" : "var(--warn)" }}>{t}</div>)}</td>
                   <td className="nowrap">{edit && <>
                     <Link className="btn sm" href={`${back}?edit=${p.component_id}#ia-form`} aria-label={`Edit ${p.name}`}>Edit</Link>{" "}

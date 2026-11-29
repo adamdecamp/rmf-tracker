@@ -47,13 +47,14 @@ export function saveIaProduct(u: User, systemId: number, x: IaProduct) {
   if (!(IA_ROLES as readonly string[]).includes(x.role)) throw new Error("Choose whether it is an IA product or an IA-enabled product.");
   if (x.niap && !(NIAP_STATUSES as readonly string[]).includes(x.niap)) throw new Error("Choose its NIAP status.");
   if (x.maintenance_date && !/^\d{4}-\d{2}-\d{2}$/.test(x.maintenance_date)) throw new Error("The assurance maintenance date isn't a date.");
+  if (x.waiver_expires && !/^\d{4}-\d{2}-\d{2}$/.test(x.waiver_expires)) throw new Error("The waiver expiry isn't a date.");
   const existed = !!get("SELECT 1 FROM ia_products WHERE component_id = ?", x.component_id);
-  run(`INSERT INTO ia_products(component_id, system_id, role, technology, niap, pcl_id, pp, maintenance_date, waiver, notes, updated_by, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?, datetime('now'))
+  run(`INSERT INTO ia_products(component_id, system_id, role, technology, niap, pcl_id, pp, maintenance_date, waiver, waiver_expires, notes, updated_by, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))
        ON CONFLICT(component_id) DO UPDATE SET role = excluded.role, technology = excluded.technology, niap = excluded.niap, pcl_id = excluded.pcl_id, pp = excluded.pp,
-         maintenance_date = excluded.maintenance_date, waiver = excluded.waiver, notes = excluded.notes, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+         maintenance_date = excluded.maintenance_date, waiver = excluded.waiver, waiver_expires = excluded.waiver_expires, notes = excluded.notes, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     x.component_id, systemId, x.role, x.technology.trim().slice(0, 200), x.niap, x.pcl_id.trim().slice(0, 100), x.pp.trim().slice(0, 300), x.maintenance_date || null,
-    x.waiver.trim().slice(0, 1000), x.notes.trim().slice(0, 4000), u.id);
+    x.waiver.trim().slice(0, 1000), x.waiver_expires || null, x.notes.trim().slice(0, 4000), u.id);
   audit(u, existed ? "Updated IA product" : "Recorded IA product", { system: systemId, entity: "ia_product", id: x.component_id, details: { component: comp.name, niap: x.niap || "not recorded" } });
   return comp.name;
 }
@@ -69,14 +70,14 @@ export function importIaProducts(u: User, systemId: number, file: { name: string
     for (const x0 of items) {
       // A listed product keeps what the file has no column for.
       const cur = get<IaProduct>("SELECT * FROM ia_products WHERE component_id = ?", x0.component_id);
-      const keep = (["role", "technology", "niap", "pcl_id", "pp", "maintenance_date", "waiver", "notes"] as const).filter((k) => !present.includes(k));
+      const keep = (["role", "technology", "niap", "pcl_id", "pp", "maintenance_date", "waiver", "waiver_expires", "notes"] as const).filter((k) => !present.includes(k));
       const x: IaProduct = cur ? { ...x0, ...Object.fromEntries(keep.map((k) => [k, cur[k]])) } : x0;
       if (cur) updated++; else added++;
-      run(`INSERT INTO ia_products(component_id, system_id, role, technology, niap, pcl_id, pp, maintenance_date, waiver, notes, updated_by, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?, datetime('now'))
+      run(`INSERT INTO ia_products(component_id, system_id, role, technology, niap, pcl_id, pp, maintenance_date, waiver, waiver_expires, notes, updated_by, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))
            ON CONFLICT(component_id) DO UPDATE SET role = excluded.role, technology = excluded.technology, niap = excluded.niap, pcl_id = excluded.pcl_id, pp = excluded.pp,
-             maintenance_date = excluded.maintenance_date, waiver = excluded.waiver, notes = excluded.notes, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-        x.component_id, systemId, x.role, x.technology, x.niap, x.pcl_id, x.pp, x.maintenance_date, x.waiver, x.notes, u.id);
+             maintenance_date = excluded.maintenance_date, waiver = excluded.waiver, waiver_expires = excluded.waiver_expires, notes = excluded.notes, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+        x.component_id, systemId, x.role, x.technology, x.niap, x.pcl_id, x.pp, x.maintenance_date, x.waiver, x.waiver_expires, x.notes, u.id);
     }
   });
   audit(u, "Imported IA products", { system: systemId, entity: "ia_product", details: { file: file.name, added, updated, errors: errors.slice(0, 20) } });

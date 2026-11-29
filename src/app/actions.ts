@@ -3880,7 +3880,7 @@ export async function iaProductAction(fd: FormData) {
       return `${r.added} product(s) added, ${r.updated} updated${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.`;
     }
     const name = saveIaProduct(u, id, { component_id: n(fd, "component_id"), role: s(fd, "role"), technology: s(fd, "technology"), niap: s(fd, "niap"), pcl_id: s(fd, "pcl_id"), pp: s(fd, "pp"),
-      maintenance_date: s(fd, "maintenance_date") || null, waiver: s(fd, "waiver"), notes: s(fd, "notes") });
+      maintenance_date: s(fd, "maintenance_date") || null, waiver: s(fd, "waiver"), waiver_expires: s(fd, "waiver_expires") || null, notes: s(fd, "notes") });
     return `/systems/${id}/inventory/niap?ok=${encodeURIComponent(`${name} saved.`)}`;
   });
 }

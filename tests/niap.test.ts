@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkIaProduct, iaSummary, iaControlResult, type IaProduct } from "../src/lib/niap-core.ts";
 
-const P = (o: Partial<IaProduct> = {}): IaProduct => ({ component_id: 1, role: "IA product", technology: "Firewall", niap: "Evaluated", pcl_id: "11234", pp: "NDcPP", maintenance_date: "2027-06-01", waiver: "", notes: "", ...o });
+const P = (o: Partial<IaProduct> = {}): IaProduct => ({ component_id: 1, role: "IA product", technology: "Firewall", niap: "Evaluated", pcl_id: "11234", pp: "NDcPP", maintenance_date: "2027-06-01", waiver: "", waiver_expires: null, notes: "", ...o });
 const today = "2026-11-29";
 const st = (p: IaProduct, crypto: boolean | null = null) => { const c = checkIaProduct(p, today, crypto); return `${c.state} ${c.ok}`; };
 
@@ -47,7 +47,7 @@ test("an IA product list from a spreadsheet, including the list's own export", a
   assert.deepEqual(errors, ['Row 4: "ghost9" is not in the inventory.', 'Row 5: "fw01" is listed twice.', "Row 6: the maintenance date isn't a date."]);
   assert.deepEqual(iaFromRows([["Component", "Role", "Technology", "NIAP", "PCL", "Maintenance"]], comps, isoDate).present, ["role", "technology", "niap", "pcl_id", "maintenance_date"], "the columns a file has; an update keeps the rest");
   assert.deepEqual(["Evaluated", "no protection profile", "Not on PCL", "maybe"].map(niapOf), ["Evaluated", "No protection profile", "Not evaluated", ""]);
-  const back = iaFromRows([IA_CSV_HEAD, ["fw01", "Hardware", "Palo Alto", "PA-3220", "IA product", "Firewall", "Evaluated", "11234", "NDcPP", "2027-06-01", "", "Evaluated", "", ""]], comps, isoDate);
+  const back = iaFromRows([IA_CSV_HEAD, ["fw01", "Hardware", "Palo Alto", "PA-3220", "IA product", "Firewall", "Evaluated", "11234", "NDcPP", "2027-06-01", "", "", "Evaluated", "", ""]], comps, isoDate);
   assert.deepEqual(back.items.map((x) => [x.component_id, x.niap, x.pcl_id, x.pp, x.maintenance_date]), [[1, "Evaluated", "11234", "NDcPP", "2027-06-01"]], "the export re-imports");
 });
 
@@ -69,4 +69,14 @@ test("inventory items that look like IA products (a hint, not a finding)", async
   const no = [{ name: "web01", component_type: "Server" }, { name: "Training slides" }, { name: "chips-db" }, { name: "SQL Server 2019" }];
   assert.deepEqual(yes.map(looksLikeIa), yes.map(() => true));
   assert.deepEqual(no.map(looksLikeIa), no.map(() => false));
+});
+
+test("a waiver for a product not evaluated can lapse", async () => {
+  const { iaReminders } = await import("../src/lib/niap-core.ts");
+  const w = (o: Partial<IaProduct>) => P({ niap: "Not evaluated", waiver: "AO memo 26-12", ...o });
+  assert.equal(st(w({ waiver_expires: "2027-01-31" })), "Waived true");
+  assert.equal(st(w({ waiver_expires: null })), "Waived true", "no end date recorded");
+  assert.equal(st(w({ waiver_expires: "2026-11-01" })), "Waiver expired false");
+  const r = iaReminders({ id: 9, name: "DMA" }, [{ ...w({ component_id: 5, waiver_expires: "2026-12-20" }), name: "vpn01" }, { ...w({ component_id: 6, waiver_expires: "2026-11-01" }), name: "ids01" }], today);
+  assert.deepEqual(r.map((x) => `${x.urgency} ${x.title}`), ["Due soon vpn01: its waiver for not being NIAP-evaluated ends 2026-12-20.", "Overdue ids01: its waiver for not being NIAP-evaluated ended 2026-11-01."]);
 });

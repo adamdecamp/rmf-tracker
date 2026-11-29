@@ -664,7 +664,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 - **Checks (SA-4(7)):**
   - an evaluated product needs its PCL entry, and one past its assurance maintenance date is flagged so someone checks whether NIAP archived the listing;
   - a product in evaluation is flagged until it is listed;
-  - a product not evaluated, though a protection profile exists for its technology, needs replacing or a recorded waiver;
+  - a product not evaluated, though a protection profile exists for its technology, needs replacing or a recorded waiver. A waiver can carry an end date; once it passes, the product is flagged again, and the digests warn 60 days ahead;
   - where no protection profile exists, the product must rely on FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). This is checked against what the cryptographic inventory records for the same component.
 - **Finding them:** inventory items whose type, name, vendor or model suggests an IA product (firewall, VPN, IDS/IPS, router, switch, gateway, HSM, PKI, cross-domain, MDM, endpoint security) but which aren't listed are named on the page, each opening the form with that component chosen. This is a hint, not a finding.
 - **Importing a list:** CSV or Excel, such as the list's own export, with an inventory component on each row. Products already listed are updated, keeping anything the file has no column for, and a component not in the inventory is reported.

@@ -1152,6 +1152,7 @@ CREATE TABLE IF NOT EXISTS ia_products (
   pp TEXT NOT NULL DEFAULT '',                 -- protection profile(s) evaluated against
   maintenance_date TEXT,                       -- PCL assurance maintenance date
   waiver TEXT NOT NULL DEFAULT '',             -- waiver or risk acceptance when not evaluated
+  waiver_expires TEXT,                         -- when that waiver ends
   notes TEXT NOT NULL DEFAULT '',
   updated_by INTEGER, updated_at TEXT
 );
@@ -1470,6 +1471,9 @@ function migrate(db: DatabaseSync) {
   // v65: the cross-domain solution on an interconnection and its NCDSMO Baseline List status
   add("interconnections", { cds_product: "TEXT NOT NULL DEFAULT ''", cds_baseline: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("65", 65);
+  // v66: when an IA product's waiver ends
+  add("ia_products", { waiver_expires: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("66", 66);
 }
 
 export function db(): DatabaseSync {
