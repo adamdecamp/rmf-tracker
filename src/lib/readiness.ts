@@ -12,6 +12,7 @@ import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
 import { artifactPicture } from "./artifacts";
 import { appointmentPicture } from "./appointments";
+import { cryptoItems, isValidated } from "./crypto";
 import { checks, summary, type Facts } from "./readiness-core";
 export * from "./readiness-core";
 
@@ -43,6 +44,7 @@ export function facts(systemId: number): Facts {
     registrationConflicts: reg.checks.filter((c) => c.level === "red").length, reviewsOverdue: reviewSummary(systemId).overdue,
     artifactsOverdue: artifactPicture(systemId).overdue,
     appointments: (() => { const c = appointmentPicture(systemId).check; return { required: c.required, missing: c.missing, ended: c.ended }; })(),
+    crypto: (() => { const used = cryptoItems(systemId).filter((c) => c.status === "In use"); return { inUse: used.length, failing: used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked")).map((c) => c.name) }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
   };
 }

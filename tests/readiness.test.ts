@@ -54,3 +54,11 @@ test("role appointments in writing are recommended, not required", () => {
   assert.deepEqual([c.status, c.detail, c.path], ["warn", "No appointment recorded: ISSO Sam Roe. Appointment ended: AO Gen Ray.", "prepare#roles"]);
   assert.equal(summary(checks({ ...ready, appointments: { required: 3, missing: ["ISSO Sam Roe"], ended: [] } })).ready, true, "a warning does not hold the package");
 });
+
+test("cryptography validated is recommended, from the inventory", () => {
+  assert.equal(by(ready).get("crypto")!.status, "na");
+  assert.equal(by({ ...ready, crypto: { inUse: 0, failing: [] } }).get("crypto")!.status, "na");
+  assert.equal(by({ ...ready, crypto: { inUse: 4, failing: [] } }).get("crypto")!.status, "pass");
+  const c = by({ ...ready, crypto: { inUse: 4, failing: ["Backup encryption", "Legacy feed"] } }).get("crypto")!;
+  assert.deepEqual([c.status, c.detail, c.path], ["warn", "Not FIPS-validated or NSA-approved, or with a revoked certificate: Backup encryption, Legacy feed.", "crypto"]);
+});

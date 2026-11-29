@@ -12,6 +12,8 @@ export type Facts = {
   artifactsOverdue?: number;
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
   appointments?: { required: number; missing: string[]; ended: string[] };
+  /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
+  crypto?: { inUse: number; failing: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -55,6 +57,10 @@ export function checks(f: Facts): Check[] {
   add("appointments", "P-1", "Role appointments in writing", false, ap && ap.required ? !ap.missing.length && !ap.ended.length : null,
     ap && ap.required ? `Every ${ap.required === 1 ? "holder" : `one of the ${ap.required} holders`} of a role your organization appoints in writing has a current appointment.` : "No role holder needs a written appointment.",
     [ap?.missing.length ? `No appointment recorded: ${list(ap.missing)}.` : "", ap?.ended.length ? `Appointment ended: ${list(ap.ended)}.` : ""].filter(Boolean).join(" "), "prepare#roles");
+  const cr = f.crypto;
+  add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
+    cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",
+    `Not FIPS-validated or NSA-approved, or with a revoked certificate: ${list(cr?.failing ?? [])}.`, "crypto");
   add("artifacts", "PL-2, CA-7", "Artifacts reviewed", false, !f.artifactsOverdue, "No plan, diagram or evidence file is past its review date.", `${f.artifactsOverdue} artifact(s) are past their review date.`, "artifacts");
   add("reviews", "CA-7", "Recurring reviews current", false, !f.reviewsOverdue, "No recurring test or review is overdue.", `${f.reviewsOverdue} recurring test(s) or review(s) overdue.`, "reviews");
   return out;
