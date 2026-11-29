@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
-import { recordDirectiveReport, assignableSystems, importDirectives } from "@/lib/directives";
+import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct, importIaProducts } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
@@ -2798,7 +2798,9 @@ export async function uploadSbom(fd: FormData) {
     if (!(f instanceof File) || !f.size) throw new Error("Choose an SBOM file.");
     if (f.size > SBOM_MAX) throw new Error("The SBOM is larger than 50 MB.");
     const r = importSbom(u, id, f.name, Buffer.from(await f.arrayBuffer()), n(fd, "component_id") || null);
-    return `${r.sbom.format} ${r.sbom.specVersion.replace(/^SPDX-/, "")} SBOM imported: ${r.sbom.packages.length} package(s)${r.sbom.vulns.length ? `, ${r.sbom.vulns.length} vulnerability record(s)` : ""}${r.replaced ? "; it replaced the earlier version of the same document" : ""}. ${r.quality.meetsMinimum ? "It meets the NTIA minimum elements." : `NTIA minimum elements: ${r.quality.issues.join(" ")}`}`;
+    const dirs = directivesNowMatching(u, id);
+    const dirNote = dirs.length ? ` Open directive(s) whose package search now finds this system: ${dirs.map((d) => `${d.number}${d.affected ? " (in the affected range)" : " (version to check)"}`).join(", ")}. Add it on the directive's page.` : "";
+    return `${r.sbom.format} ${r.sbom.specVersion.replace(/^SPDX-/, "")} SBOM imported: ${r.sbom.packages.length} package(s)${r.sbom.vulns.length ? `, ${r.sbom.vulns.length} vulnerability record(s)` : ""}${r.replaced ? "; it replaced the earlier version of the same document" : ""}. ${r.quality.meetsMinimum ? "It meets the NTIA minimum elements." : `NTIA minimum elements: ${r.quality.issues.join(" ")}`}` + dirNote;
   });
 }
 

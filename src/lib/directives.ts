@@ -159,6 +159,22 @@ export function assignSystems(u: User, id: number, systemIds: number[]) {
   return added;
 }
 
+/**
+ * Open directives whose package search finds this system (in the affected range, or with a version to check) though
+ * the system isn't on them yet: said when an SBOM is imported, so the system is added before the deadline passes it by.
+ */
+export function directivesNowMatching(u: User, systemId: number) {
+  const out: { id: number; number: string; affected: boolean }[] = [];
+  for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open' AND pkg_query <> ''")) {
+    if (get("SELECT 1 FROM directive_systems WHERE directive_id = ? AND system_id = ?", d.id, systemId)) continue;
+    const c = packageCandidates(u, d);
+    if (!c) continue;
+    if (c.affected.includes(systemId)) out.push({ id: d.id, number: d.number, affected: c.ranged });
+    else if (c.unknown.includes(systemId)) out.push({ id: d.id, number: d.number, affected: false });
+  }
+  return out;
+}
+
 /** The active systems not yet on a directive that the user may add: any for administrators, else those they own or are ISSM of. */
 export function assignableSystems(u: User, id: number) {
   const on = new Set(all<{ system_id: number }>("SELECT system_id FROM directive_systems WHERE directive_id = ?", id).map((r) => r.system_id));

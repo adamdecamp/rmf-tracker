@@ -681,7 +681,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
 
   An existing tracker can be imported from CSV or Excel (Number and Title required; kind, issuer, dates, required actions, reference and controls when present). The kind can come from the number, such as FRAGORD 26-0107 or ED 24-01. Numbers already recorded are skipped, and rows that would be refused are listed.
 - **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system), ticked one by one or all at once for a directive that applies to every system.
-  - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding. Systems that match later, for example once a new SBOM is imported, are counted on the directives list until they are added.
+  - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding. Systems that match later are counted on the directives list until they are added. Importing an SBOM also names any open directive whose package search now finds that system.
 - **Each system's response:** Not started, Acknowledged, In progress, Extension requested, Compliant, Mitigated, Not applicable, or Non-compliant.
   - Not applicable, Mitigated, Non-compliant and Extension requested each need notes: the reason, what covers it, the degree of noncompliance reported to the issuer, or the extension asked for.
   - Recording progress dates the acknowledgment, and completion dates itself.
