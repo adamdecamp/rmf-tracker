@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
 import { profile, functions, tests, gaps, CP_ROLES, TEST_KINDS, type Outcome } from "@/lib/contingency";
 import { saveContingencyProfile, saveContingencyFunction, recordContingencyTest } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Contingency planning" };
 
 const h = (v: number | null) => (v == null ? "—" : `${v} h`);
@@ -19,7 +19,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
   const funcs = functions(sys.id);
   const list = tests(sys.id);
   const gs = gaps(sys.id);
-  const arts = all<{ id: number; title: string; category: string }>("SELECT id, title, category FROM artifacts WHERE system_id = ? ORDER BY category <> 'Contingency Plan', title", sys.id);
+  const arts = artifactChoices(sys.id, [p?.plan_artifact_id], "Contingency Plan");
   const lastTest = list.find((t) => t.kind !== "Backup restoration test");
   const Sys = () => <><Back to={back} /><Hidden name="system_id" value={sys.id} /></>;
   return (

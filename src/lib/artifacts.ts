@@ -73,10 +73,10 @@ export function supersede(u: User, systemId: number, oldId: number, newId: numbe
   audit(u, "Uploaded new artifact version", { system: systemId, entity: "artifact", id: newId, details: { replaces: oldId, title: old.title } });
 }
 
-/** Documents for a form's picker on the system: the 200 newest current ones, plus the ones the record(s) already link. */
-export function artifactChoices(systemId: number, linked: (number | null | undefined)[] = []) {
+/** Documents for a form's picker on the system: the 200 newest current ones (category `first` listed first), plus the ones the record(s) already link. */
+export function artifactChoices(systemId: number, linked: (number | null | undefined)[] = [], first?: string) {
   const ids = [...new Set(linked.filter((x): x is number => typeof x === "number" && x > 0))];
-  const current = all<{ id: number; title: string; superseded_at: string | null }>("SELECT id, title, superseded_at FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", systemId);
-  const kept = ids.length ? all<{ id: number; title: string; superseded_at: string | null }>(`SELECT id, title, superseded_at FROM artifacts WHERE system_id = ? AND id IN (${ids.map(() => "?").join(",")})`, systemId, ...ids) : [];
+  const current = all<{ id: number; title: string; category: string; superseded_at: string | null }>(`SELECT id, title, category, superseded_at FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY ${first ? "category <> ?, " : ""}uploaded_at DESC LIMIT 200`, systemId, ...(first ? [first] : []));
+  const kept = ids.length ? all<{ id: number; title: string; category: string; superseded_at: string | null }>(`SELECT id, title, category, superseded_at FROM artifacts WHERE system_id = ? AND id IN (${ids.map(() => "?").join(",")})`, systemId, ...ids) : [];
   return pickerChoices(current, kept);
 }

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
 import { EDITOR_ROLES, SYSTEM_ROLES } from "@/lib/rmf";
 import { systemControls } from "@/lib/systems";
 import { bareId } from "@/lib/rev";
@@ -10,6 +9,7 @@ import { addStandardReviews, saveReview, deleteReview, recordReview } from "@/ap
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 import { controlLinker } from "@/lib/page";
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Reviews" };
 
 const TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok", Paused: "" };
@@ -48,7 +48,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
   const suggest = suggestedTemplates(selected, new Set(list.map((r) => r.template_key).filter((k): k is string => !!k)));
   const editing = edit && sp.edit ? list.find((r) => r.id === Number(sp.edit)) : undefined;
   const recording = rec && sp.record ? list.find((r) => r.id === Number(sp.record)) : undefined;
-  const artifacts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY uploaded_at DESC", sys.id);
+  const artifacts = artifactChoices(sys.id);
   const history = reviewEvents(sys.id).slice(0, 30);
   const today = new Date().toISOString().slice(0, 10);
   const next = active.filter((r) => r.state.state !== "Overdue").sort((a, b) => a.state.due.localeCompare(b.state.due))[0];

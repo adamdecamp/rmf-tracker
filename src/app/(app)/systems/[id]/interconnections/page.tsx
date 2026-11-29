@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
 import { canView } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { CDS_BASELINE, interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Interconnections" };
 
 const STATE_TONE: Record<string, string> = { Current: "ok", "Review due": "warn", Expiring: "warn", Expired: "bad", Unsigned: "bad", "No agreement": "bad", Disconnected: "" };
@@ -71,7 +71,7 @@ export default async function Interconnections({ params, searchParams }: { param
   const { list, check, result, summary } = interconnectPicture(sys.id);
   const editing = edit && sp.edit ? list.find((c) => c.id === Number(sp.edit)) : undefined;
   const partners = visibleSystems(u).filter((s) => s.id !== sys.id).map((s) => ({ id: s.id, name: s.acronym ? `${s.name} (${s.acronym})` : s.name }));
-  const artifacts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY uploaded_at DESC", sys.id);
+  const artifacts = artifactChoices(sys.id, [editing?.artifact_id]);
   const inbound = inboundLinks(sys.id).filter((l) => canView(u, l.system_id));
   const mineFrom = new Set(list.map((c) => c.partner_system_id).filter(Boolean));
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Disconnected");

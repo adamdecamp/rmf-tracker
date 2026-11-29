@@ -5,6 +5,7 @@ import { scrmPicture, sbomPackages, supplierDue, isOpenVuln, SCRM_ROLES, CRITICA
 import { uploadSbom, sbomAction, saveSupplierAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Supply chain" };
 
 const sevTone = (s: string) => (s === "critical" || s === "high" ? "bad" : s === "medium" ? "warn" : undefined);
@@ -17,7 +18,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
   const x = scrmPicture(sys.id);
   const today = new Date().toISOString().slice(0, 10);
   const software = all<{ id: number; name: string; version: string }>("SELECT id, name, version FROM components WHERE system_id = ? AND kind = 'Software' ORDER BY name", sys.id);
-  const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY title", sys.id);
+  const arts = artifactChoices(sys.id, x.suppliers.map((s) => s.attestation_artifact_id));
   const Sys = () => <><Back to={back} /><Hidden name="system_id" value={sys.id} /></>;
   // SBOMs past 180 days may not describe the software as installed now (SR-4; NTIA: a new SBOM with each release).
   const staleBefore = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
