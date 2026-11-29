@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { inventoryPicture, inventoryResults, componentMatches, KINDS, APPROVAL, HW_TYPES, SW_TYPES, EOL_REF_AS_OF, EOL_SOON_DAYS, type Component, type EolStatus } from "@/lib/inventory";
+import { inventoryPicture, inventoryResults, inventoryCoverage, COVERAGE, componentMatches, KINDS, APPROVAL, HW_TYPES, SW_TYPES, EOL_REF_AS_OF, EOL_SOON_DAYS, type Component, type EolStatus } from "@/lib/inventory";
 import { saveInventoryItem, deleteComponent, importInventoryCsv, inventoryFromScans, applyEolReference, inventoryPoams, inventoryToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
 
@@ -80,6 +80,9 @@ export default async function Inventory({ params, searchParams }: { params: Prom
     <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>{title} <span className="small mut" style={{ fontWeight: 400 }}>{n}</span></h2>{extra}</div>
   );
   const q = (eol: string) => (eol ? `${back}?eol=${encodeURIComponent(eol)}` : back);
+  const staleDays = Math.min(365, Math.max(1, Number(sp.stale) || 30));
+  const cov = inventoryCoverage(sys.id, staleDays);
+  const COV_TONE = { Current: "ok", Stale: "warn", Missing: "bad" } as const;
 
   return (
     <>
@@ -87,7 +90,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
       <div className="grid g4">
         <Kpi l="Components" v={sum.hw + sum.sw + sum.other} h={`${sum.hw} hardware · ${sum.sw} software · ${sum.other} other`} />
         <Kpi l="Past end of support" v={<Link href={q("Unsupported")} style={{ color: sum.unsupported ? "var(--bad)" : undefined }}>{sum.unsupported}</Link>} h={`${sum.exception} with extended support or exception · ${sum.soon} ending within ${Math.round(EOL_SOON_DAYS / 30)} months`} />
-        <Kpi l="Scanned, not in inventory" v={<span style={{ color: sum.unmanaged ? "var(--bad)" : undefined }}>{sum.scanned ? sum.unmanaged : "—"}</span>} h={sum.scanned ? `of ${sum.scanned} host(s) in current scans` : "Import ACAS/Nessus scans to check"} />
+        <Kpi l="Seen by tools, not in inventory" v={<span style={{ color: sum.unmanaged ? "var(--bad)" : undefined }}>{sum.scanned ? sum.unmanaged : "—"}</span>} h={sum.scanned ? `of ${sum.scanned} host(s) seen by scans and security tools` : "Import scans or connect security tools to check"} />
         <Kpi l="Suggests" v={res.length ? <span className="small">{res.map((r) => <div key={r.control}>{r.control.toUpperCase()} <Chip v={r.result} /></div>)}</span> : "—"} h={sum.unknown ? `${sum.unknown} hardware/software without an end-of-support date` : undefined} />
       </div>
 
@@ -121,12 +124,38 @@ export default async function Inventory({ params, searchParams }: { params: Prom
 
       {sum.scanned > 0 && p.unmanaged.length > 0 && (
         <div className="card tight">
-          {head("Scanned but not in the inventory", p.unmanaged.length, edit && <form action={inventoryFromScans}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Add all as hardware</button></form>)}
+          {head("Seen by scans and tools, not in the inventory (CM-8(3))", p.unmanaged.length, edit && <form action={inventoryFromScans}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Add all as hardware</button></form>)}
           <div className="tw" style={{ maxHeight: 300 }}><table>
-            <thead><tr><th>Host</th><th>IP</th><th>Operating system</th></tr></thead>
-            <tbody>{p.unmanaged.map((h) => <tr key={h.key}><td>{h.key}</td><td className="mono small">{h.ip}</td><td className="small">{h.os}</td></tr>)}</tbody>
+            <thead><tr><th>Host</th><th>IP</th><th>Operating system</th><th>Seen by</th></tr></thead>
+            <tbody>{p.unmanaged.map((h) => <tr key={h.key}><td>{h.key}</td><td className="mono small">{h.ip}</td><td className="small">{h.os}</td><td className="small">{h.via.join(", ")}</td></tr>)}</tbody>
           </table></div>
         </div>
+      )}
+
+      {cov.rows.length > 0 && (
+        <section className="card tight" aria-labelledby="h-cov">
+          <div className="actions" style={{ padding: "14px 16px 0" }}>
+            <h2 id="h-cov" style={{ margin: 0, flex: 1 }}>Tool coverage of hardware <span className="small mut" style={{ fontWeight: 400 }}>{cov.rows.length}</span></h2>
+            <form method="get" className="actions"><label className="small">Stale after <input type="number" name="stale" min={1} max={365} defaultValue={staleDays} style={{ width: 70 }} /> days</label><button className="sm">Apply</button></form>
+          </div>
+          <p className="small mut" style={{ padding: "0 16px", margin: "6px 0 0" }}>
+            Which inventory hardware the security tools have actually seen, and when: a vulnerability scan (RA-5), a configuration check such as STIG or SCAP results (CM-6), and an endpoint agent (SI-4).
+            Components match hosts by name, FQDN or IP. &ldquo;Missing&rdquo; means no tool has reported it, which is a coverage gap, not a clean result.
+            {" "}{COVERAGE.map((k) => `${k.label}: ${cov.summary[k.key].current} current, ${cov.summary[k.key].stale} stale, ${cov.summary[k.key].missing} missing`).join(" · ")}.
+          </p>
+          <div className="tw" style={{ maxHeight: 420 }}><table>
+            <thead><tr><th>Component</th>{COVERAGE.map((k) => <th key={k.key}>{k.label} <span className="mut small">({k.control})</span></th>)}<th>Seen by</th></tr></thead>
+            <tbody>{cov.rows.map((r) => (
+              <tr key={r.c.id}>
+                <td>{r.c.name}{r.c.ip_or_fqdn && <div className="small mono mut">{r.c.ip_or_fqdn}</div>}</td>
+                {COVERAGE.map((k) => (
+                  <td key={k.key} className="small nowrap"><Chip v={r.state[k.key]} tone={COV_TONE[r.state[k.key]]} />{r.dates[k.key] && <div className="mut">{r.dates[k.key]!.slice(0, 10)}</div>}{k.key === "vuln" && r.credentialed === false && <div style={{ color: "var(--warn)" }}>uncredentialed</div>}</td>
+                ))}
+                <td className="small">{r.via.join(", ") || <span className="mut">No tool</span>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </section>
       )}
 
       {filt && <div className="note">Showing components that are <b>{filt}</b>. <Link href={back}>Show all</Link></div>}

@@ -75,6 +75,8 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
       }
       if (m.review) counts.review++;
       for (const i of ids) run("INSERT INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) VALUES (?,?,?,?,?,?) ON CONFLICT(kind, value, environment, asset_id) DO UPDATE SET last_seen = excluded.last_seen", id, i.kind, i.value, env, ts, ts);
+      // Which connectors have reported this asset (some, like Nmap, report hosts without findings).
+      run("UPDATE integ_assets SET seen_by = CASE WHEN instr(',' || COALESCE(seen_by, '') || ',', ',' || ? || ',') > 0 THEN seen_by ELSE COALESCE(seen_by || ',', '') || ? END WHERE id = ?", String(c.id), String(c.id), id);
       refs.set(a.ref, id);
     }
     // Identities.
@@ -281,6 +283,7 @@ export function mergeAssets(u: User, from: number, into: number) {
   if (a.environment !== b.environment) throw new Error("Assets in different environments can't be merged.");
   tx(() => {
     run("UPDATE integ_assets SET merged_into = ?, review = 0 WHERE id = ?", into, from);
+    run("UPDATE integ_assets SET seen_by = trim(COALESCE(seen_by, '') || ',' || COALESCE((SELECT seen_by FROM integ_assets WHERE id = ?), ''), ',') WHERE id = ?", from, into);
     run("INSERT OR IGNORE INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ?", into, from);
     run("DELETE FROM integ_asset_ids WHERE asset_id = ?", from);
     // Keys embed the asset, so re-key them; otherwise the next report of the same host would duplicate everything.

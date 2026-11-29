@@ -1093,6 +1093,9 @@ function migrate(db: DatabaseSync) {
   // v44: integration findings linked to POA&M items
   add("integ_findings", { poam_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("44", 44);
+  // v45: which connectors reported each integration asset (for inventory reconciliation)
+  add("integ_assets", { seen_by: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("45", 45);
 }
 
 export function db(): DatabaseSync {

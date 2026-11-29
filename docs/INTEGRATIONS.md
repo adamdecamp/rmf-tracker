@@ -181,6 +181,14 @@ Not built. The official Splunk REST documentation could not be read from this en
 
 Until then, Splunk findings can come in as analyst entries.
 
+## Inventory reconciliation
+
+A system's **Inventory** tab compares the hardware inventory with every host the tools have seen: current scans on the Scans tab and integration assets from any connector. The same host reported by several tools counts once. Hosts join on a shared FQDN or host name, and on a shared IP only when no conflicting name is present.
+
+- **Seen by tools, not in the inventory (CM-8(3)):** possible unauthorized or unmanaged devices, with the connectors that reported them. Nmap and similar discovery tools count even when they report no findings. Administrators and editors can add them as hardware.
+- **Tool coverage of hardware:** for each component, the last vulnerability scan (RA-5), configuration check (CM-6) and endpoint agent check-in (SI-4). Endpoint agents are the products in the catalog's "Endpoint protection and visibility" category. Analyst entries don't count as coverage. Each kind is Current, Stale or Missing, against a threshold you set on the page.
+- The counts go into the evidence of the CM-8 assessment. They don't change its result, because coverage thresholds are set by your organization, not by the tool.
+
 ## Retention and handling
 
 - Normalized observations and findings are kept.

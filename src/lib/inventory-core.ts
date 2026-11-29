@@ -91,7 +91,7 @@ export function componentMatches(c: Pick<Component, "id" | "name" | "ip_or_fqdn"
 }
 
 /** Scanned hosts not in the inventory. Only Hardware components count. */
-export const unmanagedHosts = (comps: Pick<Component, "id" | "name" | "ip_or_fqdn" | "kind">[], hosts: HostRef[]) =>
+export const unmanagedHosts = <H extends HostRef>(comps: Pick<Component, "id" | "name" | "ip_or_fqdn" | "kind">[], hosts: H[]) =>
   hosts.filter((h) => !comps.some((c) => c.kind === "Hardware" && componentMatches(c, h)));
 
 export function inventoryControlResults(input: {
@@ -110,7 +110,7 @@ export function inventoryControlResults(input: {
   out.push({
     control: "cm-8",
     result: !comps.length || unmanaged.length ? "Other Than Satisfied" : "Satisfied",
-    evidence: `Inventory: ${hw.length} hardware, ${sw.length} software, ${comps.length - hw.length - sw.length} other component(s). ${hosts.length ? `${hosts.length - unmanaged.length} of ${hosts.length} host(s) in current ACAS/Nessus scans are in the inventory.` : "No current scan data to check completeness against."}`,
+    evidence: `Inventory: ${hw.length} hardware, ${sw.length} software, ${comps.length - hw.length - sw.length} other component(s). ${hosts.length ? `${hosts.length - unmanaged.length} of ${hosts.length} host(s) seen in current ACAS/Nessus scans or by integrated security tools are in the inventory.` : "No current scan data to check completeness against."}`,
     finding: [!comps.length ? "The inventory is empty." : "", unmanaged.length ? `Scanned but not in the inventory (${unmanaged.length}): ${unmanaged.slice(0, 40).map((h) => h.key).join(", ")}${unmanaged.length > 40 ? ` +${unmanaged.length - 40}` : ""}` : ""].filter(Boolean).join("\n"),
     severity: !comps.length || unmanaged.length ? "Moderate" : null,
   });

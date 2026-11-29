@@ -1471,19 +1471,19 @@ export async function inventoryFromScans(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the inventory");
     const { unmanaged } = inventoryPicture(id);
-    if (!unmanaged.length) throw new Error("Every scanned host is already in the inventory.");
+    if (!unmanaged.length) throw new Error("Every host seen by scans and security tools is already in the inventory.");
     const ids = tx(() => unmanaged.map((h) => {
       const ref = h.os ? eolLookup({ os: h.os, vendor: "", name: "", version: "" }) : null;
       const cid = insertComponent(id, {
-        name: h.fqdn || h.netbios || h.name || h.ip, kind: "Hardware", vendor: "", version: "", location: "", ip_or_fqdn: h.fqdn && h.ip ? h.ip : h.fqdn || h.ip, notes: "Added from ACAS/Nessus scan results.",
+        name: h.fqdn || h.netbios || h.name || h.ip, kind: "Hardware", vendor: "", version: "", location: "", ip_or_fqdn: h.fqdn && h.ip ? h.ip : h.fqdn || h.ip, notes: `Added from ${h.via.join(", ")} results.`,
         component_type: "", model: "", serial: "", os: h.os.slice(0, 300), approval_status: "", approval_date: null, eol_date: ref?.eol ?? null, extended_eol_date: null,
-        eol_source: ref ? `Built-in reference (${ref.product})` : "", support_note: "", software_type: "", license: "", public_facing: 0, virtual_asset: 0, critical_asset: 0, source: "ACAS scan",
+        eol_source: ref ? `Built-in reference (${ref.product})` : "", support_note: "", software_type: "", license: "", public_facing: 0, virtual_asset: 0, critical_asset: 0, source: h.via.includes("ACAS scans") ? "ACAS scan" : "Security tool",
       });
       run("UPDATE scan_hosts SET component_id = ? WHERE system_id = ? AND host_key = ? AND component_id IS NULL", cid, id, h.key);
       return cid;
     }));
     startTask(id, "P-10", u.id);
-    audit(u, "Added scanned hosts to inventory", { system: id, entity: "component", details: { ids, hosts: unmanaged.map((h) => h.key) } });
+    audit(u, "Added hosts seen by tools to inventory", { system: id, entity: "component", details: { ids, hosts: unmanaged.map((h) => h.key) } });
     return `${ids.length} host(s) added to the inventory as Hardware. Fill in manufacturer, model, serial number and location.`;
   });
 }
@@ -1542,7 +1542,7 @@ export async function inventoryToAssessment(fd: FormData) {
     const aid = tx(() => {
       const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
         id, `Inventory review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
-        "System hardware and software inventory, compared with hosts in current ACAS/Nessus scans; vendor end-of-support dates.",
+        "System hardware and software inventory, compared with hosts in current ACAS/Nessus scans and hosts reported by integrated security tools; vendor end-of-support dates.",
         "Automated review. CM-8: the inventory is not empty and contains every host seen in current scans. SA-22: no component is past vendor end of support without extended support or a documented exception, and no scan reports unsupported software.",
         JSON.stringify(rows.map((r) => r.cid))).lastInsertRowid);
       for (const r of rows) run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
