@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkInterconnection, interconnectControlResult, needsAction, icCsvRow, IC_CSV_HEAD, addDays, portsIn, unregisteredPorts, portRefText, type Interconnection } from "../src/lib/interconnect-core.ts";
+import { checkInterconnection, interconnectControlResult, needsAction, icCsvRow, IC_CSV_HEAD, addDays, portsIn, unregisteredPorts, portRefText, partnerRecordDiffers, type Interconnection } from "../src/lib/interconnect-core.ts";
 
 const today = "2026-11-28";
 let id = 1;
@@ -101,4 +101,19 @@ test("a connection sharing PII contradicts a PTA that finds no PII", () => {
   assert.deepEqual(checkInterconnection(ic({ pii_shared: 1, ports: "" }), today, { ptaNoPii: true }).issues, ["Shares PII, but the privacy threshold analysis finds the system handles none; revisit the PTA (RA-8, PT-2)."]);
   assert.deepEqual(checkInterconnection(ic({ pii_shared: 1, ports: "" }), today, { ptaNoPii: false }).issues, []);
   assert.deepEqual(checkInterconnection(ic({ pii_shared: 0, ports: "" }), today, { ptaNoPii: true }).issues, []);
+});
+
+test("the partner system's own record of the connection should match the agreement", () => {
+  const mine = { agreement_type: "ISA", agreement_ref: "ISA-001", signed_date: "2026-06-01", expiration_date: "2029-06-01" };
+  assert.deepEqual(partnerRecordDiffers(mine, { ...mine, system: "GCSS-Army" }), []);
+  assert.deepEqual(partnerRecordDiffers(mine, { ...mine, agreement_ref: "", system: "GCSS-Army" }), [], "a reference missing on one side is not a conflict");
+  assert.deepEqual(partnerRecordDiffers(mine, { agreement_type: "isa", agreement_ref: "ISA-002", signed_date: "2026-06-01", expiration_date: "2028-06-01", system: "GCSS-Army" }), [
+    "GCSS-Army records the agreement reference as ISA-002; this record says ISA-001.",
+    "GCSS-Army records the expiry as 2028-06-01; this record says 2029-06-01.",
+  ]);
+  assert.deepEqual(partnerRecordDiffers(mine, { agreement_type: "MOU / MOA", agreement_ref: "", signed_date: null, expiration_date: null, system: "ECS" }), [
+    "ECS records the agreement as MOU / MOA; this record says ISA.",
+    "ECS records the signing date as not recorded; this record says 2026-06-01.",
+    "ECS records the expiry as not recorded; this record says 2029-06-01.",
+  ]);
 });

@@ -142,3 +142,21 @@ export function icCsvRow(c: Interconnection, k: IcCheck): (string | number)[] {
     c.pii_shared ? "Yes" : "No", c.cds ? "Yes" : "No", c.cds_product, c.cds_baseline, c.security_controls, c.agreement_type, c.agreement_ref, c.signed_date ?? "", c.expiration_date ?? "", c.last_review ?? "",
     c.local_signatory, c.partner_signatory, c.status, k.state, [...k.issues, k.partnerIssue].filter(Boolean).join(" "), c.notes];
 }
+
+type AgreementTerms = Pick<Interconnection, "agreement_type" | "agreement_ref" | "signed_date" | "expiration_date">;
+
+/**
+ * Where the partner system's own record of the same connection disagrees with this one about the agreement: its type,
+ * reference, signing date or expiry. Both sides keep the same agreement on file, so a difference means one record is stale.
+ */
+export function partnerRecordDiffers(mine: AgreementTerms, theirs: AgreementTerms & { system: string }): string[] {
+  const out: string[] = [];
+  const norm = (v: string | null) => (v ?? "").trim().toLowerCase();
+  const say = (what: string, a: string | null, b: string | null) =>
+    out.push(`${theirs.system} records the ${what} as ${b || "not recorded"}; this record says ${a || "not recorded"}.`);
+  if (norm(mine.agreement_type) !== norm(theirs.agreement_type)) say("agreement", mine.agreement_type, theirs.agreement_type);
+  if (norm(mine.agreement_ref) && norm(theirs.agreement_ref) && norm(mine.agreement_ref) !== norm(theirs.agreement_ref)) say("agreement reference", mine.agreement_ref, theirs.agreement_ref);
+  if ((mine.signed_date ?? "") !== (theirs.signed_date ?? "")) say("signing date", mine.signed_date, theirs.signed_date);
+  if ((mine.expiration_date ?? "") !== (theirs.expiration_date ?? "")) say("expiry", mine.expiration_date, theirs.expiration_date);
+  return out;
+}
