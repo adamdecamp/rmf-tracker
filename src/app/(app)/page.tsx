@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
-import { directiveList } from "@/lib/directives";
+import { directiveList, reportState, canManageDirectives } from "@/lib/directives";
 import { STEPS, WORKFLOWS } from "@/lib/rmf";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 
@@ -17,7 +17,10 @@ export default async function Dashboard() {
   const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
   const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
   // Open directives where one of the user's systems is overdue, unacknowledged or due within a week (SI-5).
-  const dirs = directiveList(u).filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
+  const allDirs = directiveList(u);
+  const dirs = allDirs.filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
+  // Compliance reports to issuers that are overdue: for those who record directives.
+  const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   return (
     <>
       <div className="head">
@@ -37,6 +40,9 @@ export default async function Dashboard() {
             <tr key={w.id}><td><Link href={`/systems/${w.system_id}/approvals#w${w.id}`}>{WORKFLOWS[w.kind]?.name}</Link></td><td>{w.system_name}</td><td className="mut">submitted {fmtDate(w.submitted_at)}</td><td><Chip v={WORKFLOWS[w.kind]?.stages[w.stage]} tone="info" /></td></tr>
           ))}</tbody></table>
         </div>
+      )}
+      {lateReports.length > 0 && (
+        <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
       )}
       {dirs.length > 0 && (
         <div className="card">
