@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { saveRegistration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
@@ -2718,5 +2719,22 @@ export async function commentAction(fd: FormData) {
     if (op === "delete") { deleteComment(u, id, n(fd, "comment_id")); return "Comment deleted."; }
     if (op === "resolve" || op === "reopen") { resolveThread(u, id, n(fd, "comment_id"), op === "resolve"); return op === "resolve" ? "Thread resolved." : "Thread reopened."; }
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- Registration profile (P-18) ---------- */
+
+export async function saveRegistrationAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+    const k = saveRegistration(u, id, {
+      classification: s(fd, "classification"), networks: fd.getAll("networks").map(String), nss: !!fd.get("nss"), fisma_reportable: !!fd.get("fisma_reportable"),
+      mission_criticality: s(fd, "mission_criticality"), hva: !!fd.get("hva"), hva_id: s(fd, "hva_id"),
+      cloud_model: s(fd, "cloud_model"), cloud_level: s(fd, "cloud_level"), cloud_provider: s(fd, "cloud_provider"),
+      cssp_provider: s(fd, "cssp_provider"), cssp_signed: date("cssp_signed", "CSSP agreement signed"), cssp_expires: date("cssp_expires", "CSSP agreement expires"),
+      dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
+    });
+    return k ? "Registration profile saved." : "No changes.";
   });
 }

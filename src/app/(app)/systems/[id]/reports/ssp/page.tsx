@@ -11,6 +11,7 @@ import { interconnectPicture } from "@/lib/interconnect";
 import { reviews as recurringReviews, controlAcronymForSsp } from "@/lib/reviews";
 import { profile as cpProfile, functions as cpFunctions, tests as cpTests } from "@/lib/contingency";
 import { risksFor } from "@/lib/risks";
+import { registrationPicture } from "@/lib/registration";
 
 export const metadata = { title: "System security plan" };
 
@@ -30,6 +31,17 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
     ["System type", sys.system_type], ["Life cycle phase", sys.lifecycle], ["Control catalog", revName(sys.control_rev)], ["Baseline", baselineName(sys.baseline)],
     ["Authorization status", sys.ato_status + (sys.ato_expiration ? ` (terminates ${sys.ato_expiration})` : "")], ["Common control provider", sys.is_ccp ? "Yes" : "No"], ["Processes PII", sys.privacy_pii ? "Yes" : "No"],
   ];
+  const rg = registrationPicture(sys.id);
+  const yn = (b: boolean) => (b ? "Yes" : "No");
+  if (rg.reg.updated_at) ident.push(
+    ["Classification", rg.reg.classification || "Not recorded"], ["National security system", yn(rg.reg.nss)], ["Networks", rg.reg.networks.join(", ") || "Not recorded"],
+    ["Mission criticality", rg.reg.mission_criticality || "Not recorded"], ["High value asset", rg.reg.hva ? `Yes${rg.reg.hva_id ? ` (${rg.reg.hva_id})` : ""}` : "No"], ["FISMA reportable", yn(rg.reg.fisma_reportable)],
+    ...(rg.reg.cloud_model || rg.reg.cloud_level ? [["Cloud", [rg.reg.cloud_model, rg.reg.cloud_level, rg.reg.cloud_provider].filter(Boolean).join(" · ")] as [string, string]] : []),
+    ...(rg.reg.cssp_provider ? [["CSSP alignment", `${rg.reg.cssp_provider}${rg.reg.cssp_expires ? `, agreement expires ${rg.reg.cssp_expires}` : ""}`] as [string, string]] : []),
+    ...(rg.reg.dod_component ? [["DoD Component", rg.reg.dod_component] as [string, string]] : []),
+    ...(rg.reg.ditpr_id ? [["DITPR ID", rg.reg.ditpr_id] as [string, string]] : []),
+    ...(rg.reg.inventory_id ? [["Inventory ID", rg.reg.inventory_id] as [string, string]] : []),
+  );
   const desc: [string, string][] = [["Description", sys.description], ["Mission and business functions", sys.mission], ["Authorization boundary", sys.boundary], ["Operating environment", sys.environment], ["Interconnections", sys.interconnections], ["Users", sys.users_description]];
   return (
     <div style={{ maxWidth: 960 }}>

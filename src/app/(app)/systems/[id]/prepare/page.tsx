@@ -8,6 +8,7 @@ import { TaskList } from "@/components/TaskList";
 import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { RegistrationProfile } from "@/components/RegistrationProfile";
 
 export const metadata = { title: "Prepare" };
 
@@ -120,6 +121,8 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </form>
         )}
       </div>
+
+      <RegistrationProfile systemId={sys.id} back={back} edit={can(["SO", "ISSM", "ISSO"])} />
 
       <div className="card tight">
         <h2>System risk assessment (P-14) <Link className="small" href={`/systems/${sys.id}/risks`}>Open the full risk register</Link></h2>

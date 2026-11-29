@@ -1,0 +1,58 @@
+import "server-only";
+import { get, run } from "./db";
+import { audit, assertRole, type User } from "./auth";
+import { getSystem, overallImpact } from "./systems";
+import { EMPTY, checks, csspStatus, inputProblem, type Registration } from "./registration-core";
+export * from "./registration-core";
+
+type Row = Omit<Registration, "networks" | "nss" | "fisma_reportable" | "hva"> & { networks: string; nss: number; fisma_reportable: number; hva: number; updated_at: string | null };
+
+export function registration(systemId: number): Registration & { updated_at: string | null } {
+  const r = get<Row>("SELECT * FROM registrations WHERE system_id = ?", systemId);
+  if (!r) return { ...EMPTY, updated_at: null };
+  let networks: string[] = [];
+  try { networks = JSON.parse(r.networks); } catch { /* keep empty */ }
+  return {
+    classification: r.classification, networks, nss: !!r.nss, fisma_reportable: !!r.fisma_reportable, mission_criticality: r.mission_criticality,
+    hva: !!r.hva, hva_id: r.hva_id, cloud_model: r.cloud_model, cloud_level: r.cloud_level, cloud_provider: r.cloud_provider,
+    cssp_provider: r.cssp_provider, cssp_signed: r.cssp_signed, cssp_expires: r.cssp_expires,
+    dod_component: r.dod_component, ditpr_id: r.ditpr_id, inventory_id: r.inventory_id, updated_at: r.updated_at,
+  };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The profile, its CSSP status and its consistency checks. */
+export function registrationPicture(systemId: number) {
+  const s = getSystem(systemId);
+  const reg = registration(systemId);
+  if (!s) return { reg, cssp: csspStatus(reg, today()), checks: [] };
+  return {
+    reg, cssp: csspStatus(reg, today()),
+    checks: s.disposed_at ? [] : checks(reg, { impact: overallImpact(s), conf: s.conf, avail: s.avail, baseline: s.baseline, registered: !!s.registered_at }, today()),
+  };
+}
+
+export function saveRegistration(u: User, systemId: number, r: Registration) {
+  assertRole(u, systemId, ["SO", "ISSM", "ISSO"], "edit the registration profile");
+  const p = inputProblem(r);
+  if (p) throw new Error(p);
+  const before = registration(systemId);
+  const t = (v: string) => v.trim().slice(0, 200);
+  run(`INSERT INTO registrations(system_id, classification, networks, nss, fisma_reportable, mission_criticality, hva, hva_id, cloud_model, cloud_level, cloud_provider, cssp_provider, cssp_signed, cssp_expires, dod_component, ditpr_id, inventory_id, updated_at, updated_by)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),?)
+       ON CONFLICT(system_id) DO UPDATE SET classification = excluded.classification, networks = excluded.networks, nss = excluded.nss, fisma_reportable = excluded.fisma_reportable,
+         mission_criticality = excluded.mission_criticality, hva = excluded.hva, hva_id = excluded.hva_id, cloud_model = excluded.cloud_model, cloud_level = excluded.cloud_level,
+         cloud_provider = excluded.cloud_provider, cssp_provider = excluded.cssp_provider, cssp_signed = excluded.cssp_signed, cssp_expires = excluded.cssp_expires,
+         dod_component = excluded.dod_component, ditpr_id = excluded.ditpr_id, inventory_id = excluded.inventory_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+    systemId, r.classification, JSON.stringify(r.networks), r.nss ? 1 : 0, r.fisma_reportable ? 1 : 0, r.mission_criticality, r.hva ? 1 : 0, t(r.hva_id), r.cloud_model, r.cloud_level, t(r.cloud_provider),
+    t(r.cssp_provider), r.cssp_signed, r.cssp_expires, t(r.dod_component), t(r.ditpr_id), t(r.inventory_id), u.id);
+  // Record only what changed.
+  const changed: Record<string, unknown> = {};
+  for (const k of Object.keys(EMPTY) as (keyof Registration)[]) {
+    const a = JSON.stringify(before[k]), b = JSON.stringify(r[k]);
+    if (a !== b) changed[k] = r[k];
+  }
+  audit(u, "Updated registration profile", { system: systemId, entity: "system", id: systemId, details: changed });
+  return Object.keys(changed).length;
+}

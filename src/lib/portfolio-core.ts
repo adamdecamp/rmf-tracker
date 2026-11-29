@@ -10,6 +10,9 @@ export type PortfolioRow = {
   icActive: number; icNoAgreement: number; icRenewal: number;
   scanHosts: number; scanCat1: number; scanOverdue: number; scanStale: number;
   stigCat1: number; unsupported: number;
+  // Registration profile (optional so older callers still type-check)
+  classification?: string; nss?: boolean; hva?: boolean; missionCriticality?: string; fisma?: boolean; cloudLevel?: string;
+  cssp?: string; csspExpires?: string | null; ditprId?: string; inventoryId?: string; regChecks?: Flag[];
 };
 
 export type Flag = { level: "red" | "amber"; text: string };
@@ -36,6 +39,7 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.unsupported) amber(`${r.unsupported} component(s) past vendor end of support`);
   if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);
   if (r.overdueAssessments) amber(`${r.overdueAssessments} control(s) due for reassessment`);
+  for (const f of r.regChecks ?? []) out.push({ level: f.level, text: `Registration: ${f.text}` });
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
 }
 
@@ -57,10 +61,11 @@ export function rollup(rows: PortfolioRow[]) {
 
 export const CSV_HEAD = ["System", "Acronym", "Impact", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
-  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Needs Attention"];
+  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DITPR ID", "Inventory ID", "Needs Attention"];
 
+const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
   return [r.name, r.acronym ?? "", r.impact ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
-    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, flags(r).map((f) => f.text).join("; ")];
+    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", flags(r).map((f) => f.text).join("; ")];
 }

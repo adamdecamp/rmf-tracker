@@ -1,0 +1,55 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checks, csspStatus, inputProblem, isDod, EMPTY, type Registration } from "../src/lib/registration-core.ts";
+
+const today = "2026-11-28";
+const r = (o: Partial<Registration> = {}): Registration => ({ ...EMPTY, ...o });
+const sys = (o: Partial<Parameters<typeof checks>[1]> = {}) => ({ impact: "Moderate", conf: "Moderate", avail: "Moderate", baseline: "nist-moderate", registered: false, ...o });
+const texts = (x: ReturnType<typeof checks>) => x.map((c) => `${c.level}: ${c.text}`).join("\n");
+
+test("classification and networks", () => {
+  const t = texts(checks(r({ classification: "Secret", networks: ["NIPRNet", "SIPRNet"] }), sys(), today));
+  assert.match(t, /red: A Secret system is connected to NIPRNet/);
+  assert.match(t, /red: .*national security systems/);
+  assert.doesNotMatch(t, /SIPRNet carries/);
+  assert.match(texts(checks(r({ classification: "CUI", networks: ["SIPRNet"] }), sys(), today)), /SIPRNet carries Secret data, but the system is marked CUI/);
+  assert.match(texts(checks(r({ classification: "Secret", nss: true, networks: ["JWICS"] }), sys({ baseline: "cnssi-moderate" }), today)), /JWICS carries Top Secret/);
+  assert.equal(checks(r({ classification: "Secret", nss: true, networks: ["SIPRNet"], cssp_provider: "DISA", cssp_expires: "2027-06-01", mission_criticality: "Mission Support" }), sys({ baseline: "cnssi-moderate" }), today).length, 0);
+  assert.match(texts(checks(r({ networks: ["Standalone", "Internet (public-facing)"] }), sys(), today)), /standalone/);
+});
+
+test("NSS and baseline", () => {
+  assert.match(texts(checks(r({ nss: true }), sys(), today)), /amber: National security systems use the CNSSI 1253/);
+  assert.match(texts(checks(r(), sys({ baseline: "cnssi-high" }), today)), /not marked NSS/);
+});
+
+test("cloud levels", () => {
+  assert.match(texts(checks(r({ classification: "CUI", cloud_model: "SaaS", cloud_level: "IL2" }), sys(), today)), /red: IL2 is for public or non-CUI/);
+  assert.match(texts(checks(r({ classification: "Secret", nss: true, cloud_model: "IaaS", cloud_level: "IL5" }), sys(), today)), /red: IL5 is for unclassified/);
+  assert.match(texts(checks(r({ classification: "CUI", cloud_model: "IaaS", cloud_level: "IL4" }), sys({ conf: "High", impact: "High" }), today)), /IL5 or above/);
+  assert.match(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate" }), sys({ impact: "High" }), today)), /red: The system is High impact, but .* FedRAMP Moderate/);
+  assert.equal(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP High" }), sys({ impact: "High" }), today)), "");
+  assert.match(texts(checks(r({ cloud_model: "PaaS" }), sys(), today)), /no DoD impact level or FedRAMP/);
+});
+
+test("CSSP", () => {
+  assert.deepEqual(csspStatus(r(), today), { status: "None", days: null });
+  assert.equal(csspStatus(r({ cssp_provider: "DISA", cssp_expires: "2026-11-01" }), today).status, "Expired");
+  assert.equal(csspStatus(r({ cssp_provider: "DISA", cssp_expires: "2027-01-15" }), today).status, "Expiring");
+  assert.equal(csspStatus(r({ cssp_provider: "DISA", cssp_expires: "2027-11-01" }), today).status, "Current");
+  assert.match(texts(checks(r({ networks: ["NIPRNet"] }), sys(), today)), /No CSSP alignment/);
+  assert.doesNotMatch(texts(checks(r({ networks: ["Agency intranet"] }), sys(), today)), /CSSP/); // civilian systems are not DoD
+  assert.match(texts(checks(r({ cssp_provider: "DISA", cssp_expires: "2026-11-01" }), sys(), today)), /red: The CSSP agreement with DISA expired 27 day/);
+  assert.ok(isDod(r({ cloud_level: "IL4" })) && !isDod(r({ cloud_level: "FedRAMP High" })));
+});
+
+test("completeness, HVA, criticality and input", () => {
+  assert.match(texts(checks(r(), sys({ registered: true }), today)), /incomplete: classification, networks/);
+  assert.match(texts(checks(r({ networks: ["NIPRNet"], classification: "CUI" }), sys({ registered: true }), today)), /incomplete: mission criticality/);
+  assert.match(texts(checks(r({ hva: true }), sys(), today)), /HVA identifier/);
+  assert.match(texts(checks(r({ mission_criticality: "Mission Critical" }), sys({ avail: "Low" }), today)), /availability is categorized Low/);
+  assert.match(inputProblem(r({ networks: ["Telnet"] }))!, /network/);
+  assert.match(inputProblem(r({ cssp_provider: "DISA", cssp_signed: "2026-05-01", cssp_expires: "2026-01-01" }))!, /before it was signed/);
+  assert.match(inputProblem(r({ cssp_expires: "2027-01-01" }))!, /Name the CSSP/);
+  assert.equal(inputProblem(r({ classification: "CUI", networks: ["NIPRNet"], cloud_model: "SaaS", cloud_level: "IL4" })), null);
+});

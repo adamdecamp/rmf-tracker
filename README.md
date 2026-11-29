@@ -134,6 +134,43 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## Registration profile (P-18)
+
+The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
+- highest classification processed;
+- networks the system connects to (NIPRNet, SIPRNet, JWICS, Internet, agency intranet, commercial cloud, closed restricted network, standalone);
+- national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
+- mission criticality, DoD Component or agency, DITPR ID and agency inventory ID;
+- cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
+- the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01).
+
+The SO, ISSM or ISSO edits it, and each save is audited with only the fields that changed.
+
+The profile is checked against itself and against the categorization and baseline. **Conflicts** (red) include:
+- a classified system on NIPRNet, the Internet or another unclassified network;
+- an unclassified or CUI system on SIPRNet, or anything below Top Secret on JWICS;
+- a classified system not marked as a national security system;
+- CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
+- a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
+- an expired CSSP agreement.
+
+**Checks** (amber) include:
+- an NSS without the CNSSI 1253 baseline, or the reverse;
+- High confidentiality at IL2 or IL4;
+- a cloud model with no impact level;
+- a CSSP agreement expiring within 90 days or without dates;
+- an HVA without an identifier;
+- a Mission Critical system with Low availability;
+- a registered system with an incomplete profile.
+
+CSSP checks apply only to DoD systems: those on a DoD network or at a DoD impact level, or with a DoD Component, DITPR ID or CSSP recorded.
+
+**Where it appears:**
+- the system overview's next actions;
+- the portfolio report, as classification, NSS and HVA in the table, flags under "needs attention", and ten new CSV columns;
+- the SSP's system identification table;
+- the ConMon report, which flags an expired CSSP agreement as "act now" and one expiring within 90 days as "watch".
+
 ## Organization hierarchy
 
 For enterprise use, **Organization → Organization units** arranges systems in a tree, for example Component › Command › Program Office.

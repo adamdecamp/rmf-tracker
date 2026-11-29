@@ -278,6 +278,16 @@ CREATE TABLE IF NOT EXISTS comment_mentions (
   seen_at TEXT,
   PRIMARY KEY (comment_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS registrations (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  classification TEXT NOT NULL DEFAULT '', networks TEXT NOT NULL DEFAULT '[]',   -- JSON array
+  nss INTEGER NOT NULL DEFAULT 0, fisma_reportable INTEGER NOT NULL DEFAULT 1, mission_criticality TEXT NOT NULL DEFAULT '',
+  hva INTEGER NOT NULL DEFAULT 0, hva_id TEXT NOT NULL DEFAULT '',
+  cloud_model TEXT NOT NULL DEFAULT '', cloud_level TEXT NOT NULL DEFAULT '', cloud_provider TEXT NOT NULL DEFAULT '',
+  cssp_provider TEXT NOT NULL DEFAULT '', cssp_signed TEXT, cssp_expires TEXT,
+  dod_component TEXT NOT NULL DEFAULT '', ditpr_id TEXT NOT NULL DEFAULT '', inventory_id TEXT NOT NULL DEFAULT '',
+  updated_at TEXT, updated_by INTEGER
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -947,6 +957,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("32", 32);
   // v33: comment threads and @mentions (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("33", 33);
+  // v34: registration profile (classification, networks, NSS, HVA, cloud level, CSSP alignment; table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("34", 34);
 }
 
 export function db(): DatabaseSync {

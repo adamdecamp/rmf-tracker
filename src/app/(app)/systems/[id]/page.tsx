@@ -14,6 +14,7 @@ import { interconnectPicture } from "@/lib/interconnect";
 import { reviewSummary } from "@/lib/reviews";
 import { setStep } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { registrationPicture } from "@/lib/registration";
 
 
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -36,6 +37,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const base = `/systems/${sys.id}`;
   const next: [string, string][] = [];
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
+  for (const c of registrationPicture(sys.id).checks) next.push([`${base}/prepare#registration`, `Registration: ${c.text}`]);
   if (!sys.conf) next.push([`${base}/categorize`, "Add information types to categorize the system (C-2)."]);
   else if (sys.categorization_status !== "approved") next.push([`${base}/categorize`, "Submit the categorization for ISSM/AO approval (C-3)."]);
   if (!st.total) next.push([`${base}/select`, "Select a control baseline and overlays (S-1, S-2)."]);

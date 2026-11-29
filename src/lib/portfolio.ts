@@ -36,6 +36,16 @@ import { scanSummary } from "./scan";
 import { stigSummary } from "./stig";
 import { inventoryPicture } from "./inventory";
 import type { PortfolioRow } from "./portfolio-core";
+import { registrationPicture } from "./registration";
+
+function regFields(systemId: number): Partial<PortfolioRow> {
+  const { reg, cssp, checks } = registrationPicture(systemId);
+  if (!reg.updated_at) return { regChecks: checks };
+  return {
+    classification: reg.classification, nss: reg.nss, hva: reg.hva, missionCriticality: reg.mission_criticality, fisma: reg.fisma_reportable, cloudLevel: reg.cloud_level,
+    cssp: reg.cssp_provider ? `${reg.cssp_provider} (${cssp.status})` : "", csspExpires: reg.cssp_expires, ditprId: reg.ditpr_id, inventoryId: reg.inventory_id, regChecks: checks,
+  };
+}
 export * from "./portfolio-core";
 
 function privacyText(systemId: number) {
@@ -61,6 +71,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       icActive: ic.active, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review,
       scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale,
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
+      ...regFields(s.id),
     };
   });
 }

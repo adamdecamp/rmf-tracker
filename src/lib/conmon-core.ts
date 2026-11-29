@@ -13,6 +13,7 @@ export type Posture = {
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
   evidenceOverdue?: number;
+  csspExpired?: number; csspExpiring?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -82,6 +83,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.sbomSevereOpen) amber(`${p.sbomSevereOpen} critical or high SBOM vulnerabilit${p.sbomSevereOpen === 1 ? "y" : "ies"} open and not on a POA&M`);
   if (p.risksHigh) amber(`${p.risksHigh} open High or Very High risk${p.risksHigh === 1 ? "" : "s"} in the risk register`);
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
+  if (p.csspExpired) red("CSSP agreement expired (DoDI 8530.01)");
+  if (p.csspExpiring) amber("CSSP agreement expires within 90 days");
   if (p.evidenceOverdue) amber(`${p.evidenceOverdue} evidence request${p.evidenceOverdue === 1 ? "" : "s"} overdue`);
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
@@ -101,6 +104,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "risksHigh", label: "Open High / Very High risks" }, { key: "riskAcceptancesExpired", label: "Risk acceptances expired" }, { key: "riskReviewsOverdue", label: "Risk reviews overdue" },
   { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
   { key: "evidenceOverdue", label: "Evidence requests overdue" },
+  { key: "csspExpired", label: "CSSP agreement expired" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [

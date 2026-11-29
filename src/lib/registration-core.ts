@@ -1,0 +1,100 @@
+// System registration profile (P-18): the inventory attributes eMASS and agency FISMA inventories record, and
+// consistency checks between them. Pure.
+
+export const CLASSIFICATIONS = ["Unclassified", "CUI", "Confidential", "Secret", "Top Secret"] as const;
+export const NETWORKS = ["NIPRNet", "SIPRNet", "JWICS", "Internet (public-facing)", "Agency intranet", "Commercial cloud", "Closed restricted network", "Standalone"] as const;
+export const CRITICALITY = ["Mission Critical", "Mission Essential", "Mission Support"] as const;
+export const CLOUD_MODELS = ["IaaS", "PaaS", "SaaS", "Hybrid"] as const;
+export const CLOUD_LEVELS = ["IL2", "IL4", "IL5", "IL6", "FedRAMP Low", "FedRAMP Moderate", "FedRAMP High", "FedRAMP Tailored (LI-SaaS)"] as const;
+
+export type Registration = {
+  classification: string; networks: string[]; nss: boolean; fisma_reportable: boolean; mission_criticality: string;
+  hva: boolean; hva_id: string; cloud_model: string; cloud_level: string; cloud_provider: string;
+  cssp_provider: string; cssp_signed: string | null; cssp_expires: string | null;
+  dod_component: string; ditpr_id: string; inventory_id: string;
+};
+export const EMPTY: Registration = {
+  classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
+  cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, dod_component: "", ditpr_id: "", inventory_id: "",
+};
+
+const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
+export const isClassified = (c: string) => (RANK[c] ?? 0) >= 2;
+
+/** DoD-specific checks apply when anything in the profile marks the system as DoD. */
+export const isDod = (r: Registration) =>
+  r.networks.some((n) => ["NIPRNet", "SIPRNet", "JWICS"].includes(n)) || /^IL/.test(r.cloud_level) || !!r.dod_component.trim() || !!r.ditpr_id.trim() || !!r.cssp_provider.trim();
+
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** CSSP alignment (DoDI 8530.01): every DoD system is aligned to a cybersecurity service provider under a current agreement. */
+export function csspStatus(r: Registration, today: string): { status: "None" | "Current" | "Expiring" | "Expired" | "No dates"; days: number | null } {
+  if (!r.cssp_provider.trim()) return { status: "None", days: null };
+  if (!r.cssp_expires) return { status: "No dates", days: null };
+  const d = days(today, r.cssp_expires);
+  return { status: d < 0 ? "Expired" : d <= 90 ? "Expiring" : "Current", days: d };
+}
+
+export type Check = { level: "red" | "amber"; text: string };
+
+/** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean }, today: string): Check[] {
+  const out: Check[] = [];
+  const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
+  const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
+
+  if (sys.registered) {
+    const missing = [!c && "classification", !r.networks.length && "networks", isDod(r) && !r.mission_criticality && "mission criticality"].filter(Boolean);
+    if (missing.length) amber(`Registration profile incomplete: ${missing.join(", ")}.`);
+  }
+
+  // Classification and networks.
+  if (isClassified(c)) {
+    const low = ["NIPRNet", "Internet (public-facing)", "Agency intranet", "Commercial cloud"].filter((n) => net.has(n));
+    if (low.length) red(`A ${c} system is connected to ${low.join(", ")}, which carr${low.length === 1 ? "ies" : "y"} only unclassified data.`);
+    if (!r.nss) red("Systems that process classified information are national security systems (44 U.S.C. 3552(b)(6)); mark it NSS.");
+  }
+  if (net.has("SIPRNet") && c && rank < 3) red(`SIPRNet carries Secret data, but the system is marked ${c}.`);
+  if (net.has("JWICS") && c && rank < 4) red(`JWICS carries Top Secret/SCI data, but the system is marked ${c}.`);
+  if (net.has("Standalone") && net.size > 1) amber("Marked standalone but also connected to other networks.");
+
+  // National security systems use CNSSI 1253.
+  if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
+  if (!r.nss && sys.baseline?.startsWith("cnssi")) amber("The CNSSI 1253 baseline is selected, but the system is not marked NSS.");
+
+  // Cloud: DoD Cloud Computing SRG impact levels and FedRAMP baselines.
+  if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
+  if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
+  const lvl = r.cloud_level;
+  if (/^IL[245]$/.test(lvl) && isClassified(c)) red(`${lvl} is for unclassified data; classified data needs IL6 (Secret) or a classified environment.`);
+  if (lvl === "IL6" && c === "Top Secret") red("IL6 covers data up to Secret; Top Secret needs a TS environment.");
+  if (lvl === "IL6" && c && rank < 3) amber(`IL6 is for classified (Secret) data, but the system is marked ${c}.`);
+  if (lvl === "IL2" && c === "CUI") red("IL2 is for public or non-CUI data; CUI needs IL4 or IL5.");
+  if ((lvl === "IL2" || lvl === "IL4") && sys.conf === "High") amber(`Confidentiality is High; the Cloud Computing SRG generally calls for IL5 or above, not ${lvl}.`);
+  const fr: Record<string, number> = { "FedRAMP Tailored (LI-SaaS)": 0, "FedRAMP Low": 0, "FedRAMP Moderate": 1, "FedRAMP High": 2 };
+  const need = sys.impact === "High" ? 2 : sys.impact === "Moderate" ? 1 : 0;
+  if (lvl in fr && fr[lvl] < need) red(`The system is ${sys.impact} impact, but the cloud service is authorized only at ${lvl}.`);
+
+  // CSSP alignment.
+  const cs = csspStatus(r, today);
+  if (cs.status === "Expired") red(`The CSSP agreement with ${r.cssp_provider} expired ${-cs.days!} day(s) ago (DoDI 8530.01).`);
+  else if (cs.status === "Expiring") amber(`The CSSP agreement with ${r.cssp_provider} expires in ${cs.days} day(s).`);
+  else if (cs.status === "No dates") amber(`Aligned to ${r.cssp_provider}, but no agreement expiry date is recorded.`);
+  else if (cs.status === "None" && isDod(r)) amber("No CSSP alignment recorded; DoD systems must be aligned to a cybersecurity service provider (DoDI 8530.01).");
+
+  if (r.hva && !r.hva_id.trim()) amber("Designated a high value asset, but no HVA identifier is recorded (OMB M-19-03).");
+  if (r.mission_criticality === "Mission Critical" && sys.avail === "Low") amber("Mission Critical, but availability is categorized Low.");
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "red" ? -1 : 1));
+}
+
+/** Validate form input; returns a problem or null. */
+export function inputProblem(r: Registration) {
+  if (r.classification && !(CLASSIFICATIONS as readonly string[]).includes(r.classification)) return "Unknown classification.";
+  if (r.networks.some((n) => !(NETWORKS as readonly string[]).includes(n))) return "Unknown network.";
+  if (r.mission_criticality && !(CRITICALITY as readonly string[]).includes(r.mission_criticality)) return "Unknown mission criticality.";
+  if (r.cloud_model && !(CLOUD_MODELS as readonly string[]).includes(r.cloud_model)) return "Unknown cloud service model.";
+  if (r.cloud_level && !(CLOUD_LEVELS as readonly string[]).includes(r.cloud_level)) return "Unknown cloud impact level.";
+  if (r.cssp_signed && r.cssp_expires && r.cssp_expires < r.cssp_signed) return "The CSSP agreement expires before it was signed.";
+  if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
+  return null;
+}
