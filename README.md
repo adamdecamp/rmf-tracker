@@ -455,6 +455,9 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - unsupported components, stale scans and reassessments due;
   - cryptography: uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates (red), historical modules and missed post-quantum migration dates (amber).
   - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
+  - PKI certificates expired (red) or expiring within 60 days (amber);
+  - facility problems on a classified system (red);
+  - role holders not cleared for a classified system (red), and roles held by disabled accounts (amber). These are counts only; personnel records stay with administrators.
 - **Table:** one row per system with the same measures.
 - **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
 
@@ -693,7 +696,7 @@ A system classified Confidential, Secret or Top Secret in its registration profi
 - a facility of another kind (such as a data center) recorded as approved, so the kind can be checked;
 - a missing approval reference.
 
-Problems appear in the system overview's next actions and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
+Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
 
 ## PKI certificates (SC-12, SC-17)
 

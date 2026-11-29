@@ -49,6 +49,9 @@ import { iaPicture } from "./niap";
 import { appointmentPicture } from "./appointments";
 import { inheritanceProblems } from "./crm";
 import { ppsmPicture } from "./ppsm";
+import { certPicture } from "./certs";
+import { facilityPicture } from "./facility";
+import { systemPersonnel, disabledRoleHolders } from "./personnel";
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
   if (!p.ms.length) return {};
@@ -104,6 +107,9 @@ export function portfolioRows(u: User): PortfolioRow[] {
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
       conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
       crypto: cryptoPosture(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+      certs: (() => { const x = certPicture(s.id).summary; return { expired: x.expired, expiring: x.expiring }; })(),
+      facilityProblems: facilityPicture(s.id).problems.length,
+      personnel: { notCleared: systemPersonnel(s.id).bad, disabledRoles: disabledRoleHolders(s.id).length },
       ia: (() => { const x = iaPicture(s.id); return { notMet: x.summary.attention, required: x.required }; })(),
       directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };
