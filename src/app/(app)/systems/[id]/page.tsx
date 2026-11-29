@@ -68,6 +68,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (st.total && st.notAssessed) next.push([`${base}/assess`, `${st.notAssessed} controls have not been assessed (A-3).`]);
   if (stig.cat1) next.push([`${base}/stigs`, `${stig.cat1} open CAT I STIG finding(s).`]);
   if (scan.overdueCat1) next.push([`${base}/scans?overdue=1&cat=high`, `${scan.overdueCat1} CAT I vulnerabilit${scan.overdueCat1 === 1 ? "y is" : "ies are"} past the 30-day remediation date.`]);
+  for (const c of priv.conflicts) next.push([`${base}/privacy`, `Privacy: ${c}`]);
   if (!priv.summary.started || priv.det.required === null) next.push([`${base}/privacy`, "Complete the privacy threshold analysis (PTA)."]);
   else if (priv.summary.review === "Overdue") next.push([`${base}/privacy`, `PIA review was due ${priv.summary.nextReview}.`]);
   else if (priv.summary.status !== "Approved") next.push([`${base}/privacy`, `PTA/PIA is ${priv.summary.status}; it needs privacy officer approval (RA-8).`]);

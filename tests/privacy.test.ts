@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blankPrivacy, determination, obligations, privacyControlResults, suggestImpact, reviewState, addYears, SSN, PHI, SELF, type Privacy } from "../src/lib/privacy-core.ts";
+import { blankPrivacy, determination, obligations, privacyControlResults, suggestImpact, reviewState, addYears, privacyConflicts, SSN, PHI, SELF, type Privacy } from "../src/lib/privacy-core.ts";
 
 const today = "2026-11-27";
 const ctx = { today, rev: "rev5", privacyBaseline: true };
@@ -77,4 +77,17 @@ test("RA-8 and PT control results", () => {
   assert.equal(r["pt-7"].result, "Other Than Satisfied");
   const ok = Object.fromEntries(privacyControlResults(pia({ status: "Approved", approved_at: "2026-06-01", next_review: "2029-06-01" }), ctx).map((x) => [x.control, x.result]));
   assert.deepEqual(ok, { "ra-8": "Satisfied", "pt-2": "Satisfied", "pt-3": "Satisfied", "pt-5": "Not Applicable", "pt-6": "Not Applicable", "pt-7": "Not Applicable" });
+});
+
+test("other records that disagree with the PTA's answer about PII", () => {
+  const none = { systemPii: false, piiConnections: [] as string[], piiIncidents: 0 };
+  assert.deepEqual(privacyConflicts("", { systemPii: true, piiConnections: ["HR feed"], piiIncidents: 2 }), [], "nothing is asked before the PTA is answered");
+  assert.deepEqual(privacyConflicts("No", none), []);
+  assert.deepEqual(privacyConflicts("No", { systemPii: true, piiConnections: ["HR feed", "Payroll"], piiIncidents: 1 }), [
+    "The system is marked as processing PII on the Prepare step, but the PTA finds it handles none.",
+    "2 interconnections are marked as sharing PII (HR feed, Payroll), but the PTA finds the system handles none.",
+    "An incident involved PII, but the PTA finds the system handles none.",
+  ]);
+  assert.deepEqual(privacyConflicts("Yes", none), ["The PTA finds PII, but the system is not marked as processing PII on the Prepare step."]);
+  assert.deepEqual(privacyConflicts("Yes", { ...none, systemPii: true }), []);
 });

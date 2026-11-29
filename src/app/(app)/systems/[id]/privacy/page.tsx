@@ -29,7 +29,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/privacy`;
-  const { rec, p, obs, det, results, summary, ctx } = privacyPicture(sys.id);
+  const { rec, p, obs, det, results, summary, ctx, conflicts } = privacyPicture(sys.id);
   const edit = can([...EDITOR_ROLES, "PO"]);
   const po = can(["PO"]);
   const sug = suggestImpact(p);
@@ -50,6 +50,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
         <div className="card">
           <h2>{det.headline}</h2>
           <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{det.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          {conflicts.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{conflicts.map((c, i) => <li key={i}><Chip v="Check" tone="warn" /> {c}</li>)}</ul>}
           <div className="actions">
             {rec && p.status === "Draft" && edit && <form action={privacyWorkflow}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="submit" /><button className="pri">Submit for privacy officer review</button></form>}
             <Link className="btn" href={`/systems/${sys.id}/reports/pia`}>Printable PTA/PIA</Link>

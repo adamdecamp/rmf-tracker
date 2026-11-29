@@ -1,7 +1,7 @@
 import "server-only";
-import { get } from "./db";
+import { all, get } from "./db";
 import { getSystem } from "./systems";
-import { blankPrivacy, determination, obligations, privacyControlResults, reviewState, ARRAY_FIELDS, type Privacy } from "./privacy-core";
+import { blankPrivacy, determination, privacyConflicts, obligations, privacyControlResults, reviewState, ARRAY_FIELDS, type Privacy } from "./privacy-core";
 export * from "./privacy-core";
 
 export type PrivacyRow = Privacy & { system_id: number; submitted_at: string | null; updated_at: string | null; updated_by_name: string | null };
@@ -25,6 +25,11 @@ export function privacyPicture(systemId: number) {
   const obs = obligations(p, ctx);
   return {
     rec, p, ctx, obs, det: determination(p), results: privacyControlResults(p, ctx),
+    conflicts: privacyConflicts(p.collects_pii, {
+      systemPii: !!sys.privacy_pii,
+      piiConnections: all<{ name: string }>("SELECT name FROM interconnections WHERE system_id = ? AND pii_shared = 1 AND status <> 'Disconnected' ORDER BY name", systemId).map((r) => r.name),
+      piiIncidents: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND pii = 1", systemId)?.n ?? 0,
+    }),
     summary: { started: !!rec, collects: p.collects_pii, status: p.status, review: reviewState(p, today), nextReview: p.next_review, open: obs.filter((o) => o.state === "Open").length, impact: p.pii_impact },
   };
 }
