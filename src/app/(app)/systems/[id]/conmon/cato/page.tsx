@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { catoPicture, AREAS, type CatoStatus } from "@/lib/cato";
 import { Chip, Kpi } from "@/components/ui";
+import { PrintButton } from "@/components/PrintButton";
 
 export const metadata = { title: "Toward continuous authorization (cATO)" };
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function Cato({ params }: { params: Promise<{ id: string }>
   const order: Record<CatoStatus, number> = { fail: 0, warn: 1, pass: 2, na: 3 };
   return (
     <>
+      <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
       <div className="card">
         <div className="small"><Link href={`/systems/${sys.id}/conmon`}>ConMon</Link> ›</div>
         <h2 style={{ margin: "2px 0" }}>Toward continuous authorization (cATO)</h2>
