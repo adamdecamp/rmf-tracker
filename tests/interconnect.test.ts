@@ -85,14 +85,20 @@ test("ports crossing a connection must be in the PPSM registry (DoDI 8551.01)", 
   assert.deepEqual(unregisteredPorts("TCP/636 LDAPS, 443/udp", reg).map(portRefText), ["TCP 636", "UDP 443"], "a removed entry does not count; the protocol must match");
   assert.deepEqual(unregisteredPorts("1523", reg).map(portRefText), [], "no protocol given: any registered entry covering it");
   assert.deepEqual(unregisteredPorts("1520-1526", reg).map(portRefText), ["1520-1526"], "a range wider than any entry");
-  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636 LDAPS" }), today, reg).issues, ["Port TCP 636 crosses this connection but is not in the PPSM registry (DoDI 8551.01)."]);
-  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636, TCP 8080" }), today, reg).issues, ["Ports TCP 636, TCP 8080 cross this connection but are not in the PPSM registry (DoDI 8551.01)."]);
-  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636" }), today, []).issues, [], "a system that keeps no PPSM registry is not asked");
-  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636", status: "Disconnected" }), today, reg).issues, []);
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636 LDAPS" }), today, { registry: reg }).issues, ["Port TCP 636 crosses this connection but is not in the PPSM registry (DoDI 8551.01)."]);
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636, TCP 8080" }), today, { registry: reg }).issues, ["Ports TCP 636, TCP 8080 cross this connection but are not in the PPSM registry (DoDI 8551.01)."]);
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636" }), today, { registry: [] }).issues, [], "a system that keeps no PPSM registry is not asked");
+  assert.deepEqual(checkInterconnection(ic({ ports: "TCP/636", status: "Disconnected" }), today, { registry: reg }).issues, []);
 });
 
 test("a connection cannot carry data above the system's registered classification", () => {
-  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, [], "CUI").issues, ["Carries Secret data, but the system is registered to process at most CUI."]);
-  assert.deepEqual(checkInterconnection(ic({ classification: "CUI", ports: "" }), today, [], "Secret").issues, []);
-  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, [], "").issues, [], "no classification registered: not asked");
+  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, { classification: "CUI" }).issues, ["Carries Secret data, but the system is registered to process at most CUI."]);
+  assert.deepEqual(checkInterconnection(ic({ classification: "CUI", ports: "" }), today, { classification: "Secret" }).issues, []);
+  assert.deepEqual(checkInterconnection(ic({ classification: "Secret", ports: "" }), today, { classification: "" }).issues, [], "no classification registered: not asked");
+});
+
+test("a connection sharing PII contradicts a PTA that finds no PII", () => {
+  assert.deepEqual(checkInterconnection(ic({ pii_shared: 1, ports: "" }), today, { ptaNoPii: true }).issues, ["Shares PII, but the privacy threshold analysis finds the system handles none; revisit the PTA (RA-8, PT-2)."]);
+  assert.deepEqual(checkInterconnection(ic({ pii_shared: 1, ports: "" }), today, { ptaNoPii: false }).issues, []);
+  assert.deepEqual(checkInterconnection(ic({ pii_shared: 0, ports: "" }), today, { ptaNoPii: true }).issues, []);
 });

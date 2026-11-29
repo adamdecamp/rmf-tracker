@@ -63,13 +63,21 @@ export function unregisteredPorts(text: string, registry: { port_low: number; po
   return portsIn(text).filter((r) => !live.some((e) => (!r.protocol || e.protocol.toUpperCase() === r.protocol) && e.port_low <= r.lo && e.port_high >= r.hi));
 }
 
-/**
- * Agreement status of one interconnection on a given day. With the system's PPSM registry (when it keeps one), the ports
- * the connection names are also checked against it.
- */
+/** What the rest of the system's record says, for checks that compare a connection with it. */
+export type IcContext = {
+  /** The system's PPSM registry; ports are checked only when it has entries in use. */
+  registry?: { port_low: number; port_high: number; protocol: string; status: string }[];
+  /** The highest classification the registration profile says the system processes ("" when not recorded). */
+  classification?: string;
+  /** The privacy threshold analysis finds the system handles no PII. */
+  ptaNoPii?: boolean;
+};
+
+/** Agreement status of one interconnection on a given day, and where it disagrees with the rest of the system's record. */
 const CLASS_RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
 
-export function checkInterconnection(c: Interconnection, today: string, registry: { port_low: number; port_high: number; protocol: string; status: string }[] = [], systemClassification = ""): IcCheck {
+export function checkInterconnection(c: Interconnection, today: string, ctx: IcContext = {}): IcCheck {
+  const registry = ctx.registry ?? [], systemClassification = ctx.classification ?? "";
   if (c.status === "Disconnected") return { state: "Disconnected", issues: [], partnerIssue: null, due: null };
   const issues: string[] = [];
   let state: IcState = "Current";
@@ -97,6 +105,7 @@ export function checkInterconnection(c: Interconnection, today: string, registry
   // A connection cannot carry data above the classification the system itself is registered to process (P-18).
   if (systemClassification in CLASS_RANK && (CLASS_RANK[c.classification] ?? 0) > CLASS_RANK[systemClassification])
     issues.push(`Carries ${c.classification} data, but the system is registered to process at most ${systemClassification}.`);
+  if (c.pii_shared && ctx.ptaNoPii) issues.push("Shares PII, but the privacy threshold analysis finds the system handles none; revisit the PTA (RA-8, PT-2).");
   if (registry.some((e) => e.status !== "Removed")) {
     const gaps = unregisteredPorts(c.ports, registry);
     if (gaps.length) issues.push(`${gaps.length === 1 ? "Port" : "Ports"} ${gaps.map(portRefText).join(", ")} ${gaps.length === 1 ? "crosses" : "cross"} this connection but ${gaps.length === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`);
