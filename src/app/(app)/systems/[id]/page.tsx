@@ -7,10 +7,10 @@ import { ztReadiness } from "@/lib/zt";
 import { raptorEvidence } from "@/lib/raptor";
 import { stigSummary } from "@/lib/stig";
 import { scanSummary, SCAN_MAX_AGE_DAYS } from "@/lib/scan";
-import { ppsmPicture } from "@/lib/ppsm";
+import { ppsmPicture, ppsEntries } from "@/lib/ppsm";
 import { inventoryPicture } from "@/lib/inventory";
 import { privacyPicture } from "@/lib/privacy";
-import { interconnectPicture } from "@/lib/interconnect";
+import { interconnectPicture, interconnections, unregisteredPorts } from "@/lib/interconnect";
 import { reviewSummary } from "@/lib/reviews";
 import { setStep } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
@@ -91,6 +91,9 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (inv.unmanaged) next.push([`${base}/inventory`, `${inv.unmanaged} scanned host(s) are not in the inventory (CM-8).`]);
   if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
   if (pps.mismatched) next.push([`${base}/ppsm`, `${pps.mismatched} PPSM registry entr${pps.mismatched === 1 ? "y disagrees" : "ies disagree"} with the registration profile's networks or classification.`]);
+  { const reg = ppsEntries(sys.id, false);
+    const gaps = reg.length ? interconnections(sys.id).filter((c) => c.status !== "Disconnected").reduce((n, c) => n + unregisteredPorts(c.ports, reg).length, 0) : 0;
+    if (gaps) next.push([`${base}/ppsm`, `${gaps} port${gaps === 1 ? "" : "s"} named on interconnections ${gaps === 1 ? "is" : "are"} not in the PPSM registry (DoDI 8551.01).`]); }
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   { const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", sys.id)?.n ?? 0;
