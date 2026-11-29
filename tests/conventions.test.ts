@@ -34,8 +34,10 @@ test("every internal link's query parameters are read by the page it opens", () 
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pages = src.filter((f) => /[\\/](page\.tsx|route\.ts)$/.test(f)).map((f) => {
     const rel = path.relative(app, path.dirname(f)).split(path.sep).filter((s) => !/^\(.*\)$/.test(s));
-    return { file: f, re: new RegExp("^/" + rel.map((s) => (s.startsWith("[") ? "[^/]+" : esc(s))).join("/") + "$") };
-  });
+    return { file: f, rel, re: new RegExp("^/" + rel.map((s) => (s.startsWith("[") ? "[^/]+" : esc(s))).join("/") + "$") };
+  // Like Next.js, a static segment wins over a dynamic one at the same depth (/frameworks/ssp before /frameworks/[aid]).
+  // Directory order differs by file system, so without this the target page depends on the OS.
+  }).sort((x, y) => { for (let i = 0; i < Math.min(x.rel.length, y.rel.length); i++) { const d = Number(x.rel[i].startsWith("[")) - Number(y.rel[i].startsWith("[")); if (d) return d; } return 0; });
   const reads = (f: string) => {
     const t = fs.readFileSync(f, "utf8"), out = new Set<string>();
     for (const m of t.matchAll(/\bsp\??\.([a-zA-Z_]\w*)/g)) out.add(m[1]);
