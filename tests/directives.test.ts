@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, mergeResponse, reportState, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
+import { directiveProblem, responseProblem, responseState, directiveSummary, directiveReminders, firstControl, directiveCsvRow, mergeResponse, reportState, directiveReportReminder, type Directive, type DirResponse } from "../src/lib/directives-core.ts";
 
 const D = (o: Partial<Directive> = {}): Directive => ({
   id: 7, number: "TASKORD 26-0042", kind: "TASKORD", title: "Patch the VPN concentrators", issuer: "JFHQ-DODIN", issued_on: "2026-11-01", ack_due: "2026-11-03", comply_due: "2026-11-30",
@@ -113,4 +113,12 @@ test("directives from a TASKORD tracker spreadsheet", async () => {
   assert.deepEqual([kindOf("", "BOD 22-01"), kindOf("Fragmentary order", "FRAGO 3"), kindOf("taskord", ""), kindOf("Agency memo", "M-24-01"), kindOf("", "Q-1")],
     ["CISA Binding Operational Directive", "FRAGORD", "TASKORD", "Agency directive or memo", "Other"]);
   assert.deepEqual(directivesFromRows([["Order", "Due"]], isoDate).errors, ['Need a "Number" and a "Title" column in the first row.']);
+});
+
+test("administrators are reminded of a compliance report coming due", () => {
+  assert.equal(directiveReportReminder(D(), "2026-11-20"), null, "not yet near");
+  const soon = directiveReportReminder(D(), "2026-11-30")!;
+  assert.deepEqual([soon.system_id, soon.urgency, soon.roles, soon.path, soon.title], [0, "Due soon", ["ADMIN"], "/directives/7#report", "TASKORD 26-0042: the compliance report to JFHQ-DODIN is due 2026-12-02 (SI-5)."]);
+  assert.equal(directiveReportReminder(D(), "2026-12-03")!.urgency, "Overdue");
+  assert.equal(directiveReportReminder(D({ reported_on: "2026-12-01" }), "2026-12-03"), null, "sent");
 });

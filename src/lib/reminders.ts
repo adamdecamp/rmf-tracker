@@ -27,7 +27,7 @@ import { roleHolders, appointments, appointmentReminders } from "./appointments"
 import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
 import { subReminders } from "./contracts-core";
-import { directiveReminders, type Directive, type DirResponse } from "./directives";
+import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -109,6 +109,8 @@ export function gatherReminders(day = today()): Reminder[] {
   for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open'")) {
     const rs = all<DirResponse & { system: string }>("SELECT r.*, s.name AS system FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND s.disposed_at IS NULL", d.id);
     out.push(...directiveReminders(d, rs, day));
+    const rep = directiveReportReminder(d, day);
+    if (rep) out.push(rep);
   }
   out.push(...securityToolReminders(systems, day, cfg.frequency));
   out.push(...reviewReminders(allActiveReviews(), day));

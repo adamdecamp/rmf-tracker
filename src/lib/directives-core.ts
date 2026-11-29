@@ -2,7 +2,7 @@
 // CISA emergency and binding operational directives, and agency memos, and each system's response to them. SI-5 d asks
 // that security directives be implemented within their time frames, or that the issuing organization be told the degree
 // of noncompliance. Pure.
-import type { Reminder } from "./reminder-core.ts";
+import { ORG, type Reminder } from "./reminder-core.ts";
 import { parsePackageQuery } from "./packages-core.ts";
 import { parseRange } from "./versions-core.ts";
 
@@ -136,6 +136,14 @@ export function directiveReminders(d: Directive, rs: (Pick<DirResponse, "system_
     else if (k.state === "Open" && r.status === "Not started") out.push({ ...base, urgency: "Waiting", due: d.ack_due ?? k.due, title: `${d.number} applies to this system: ${d.title}${d.ack_due ? `. Acknowledge by ${d.ack_due}` : ""}${k.due ? `; comply by ${k.due}` : ""}.` });
   }
   return out;
+}
+
+/** The organization's reminder about a compliance report due to the issuer: to administrators, who record directives. */
+export function directiveReportReminder(d: Directive, today: string): Reminder | null {
+  const r = reportState(d, today);
+  if (!r || (r.state !== "Overdue" && r.state !== "Due soon")) return null;
+  return { ...ORG, kind: "Directive", urgency: r.state === "Overdue" ? "Overdue" : "Due soon", due: d.report_due, path: `/directives/${d.id}#report`, roles: ["ADMIN"],
+    title: `${d.number}: the compliance report to ${d.issuer || "the issuer"} ${r.state === "Overdue" ? "was" : "is"} due ${d.report_due} (SI-5).` };
 }
 
 export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "Report Sent", "System", "Response", "State", "Due",
