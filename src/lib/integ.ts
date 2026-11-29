@@ -1,7 +1,8 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
-import { audit, visibleSystemIds, type User } from "./auth";
+import { audit, assertRole, visibleSystemIds, type User } from "./auth";
+import { EDITOR_ROLES } from "./rmf";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
@@ -16,6 +17,19 @@ export type Connector = {
 export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; counts: string; messages: string; who: string | null };
 
 export const connectors = () => all<Connector>("SELECT * FROM integ_connectors ORDER BY name");
+
+/** Who may import files into a connector: administrators, or an editor or SCA on the connector's system. */
+export function assertCanImport(u: User, c: Connector) {
+  if (u.is_admin) return;
+  if (!c.system_id) throw new Error("Only an administrator can import into a connector that is not tied to a system.");
+  assertRole(u, c.system_id, [...EDITOR_ROLES, "SCA"], "import into this connector");
+}
+
+/** Connectors a user can see: all for administrators, otherwise those tied to systems where they hold a role. */
+export function visibleConnectors(u: User) {
+  const vis = visibleSystemIds(u);
+  return connectors().filter((c) => u.is_admin || (c.system_id && vis !== "all" && vis.includes(c.system_id)));
+}
 export const connector = (id: number) => get<Connector>("SELECT * FROM integ_connectors WHERE id = ?", id) ?? null;
 export const runsFor = (id: number, limit = 25) => all<RunRow>("SELECT r.*, u.display_name AS who FROM integ_runs r LEFT JOIN users u ON u.id = r.triggered_by WHERE r.connector_id = ? ORDER BY r.id DESC LIMIT ?", id, limit);
 export const configOf = (c: Connector) => { try { return JSON.parse(c.config) as Record<string, string>; } catch { return {}; } };

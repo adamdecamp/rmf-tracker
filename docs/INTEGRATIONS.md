@@ -90,6 +90,25 @@ Who can do what:
 
 The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
 
+### Pushing results from a pipeline or script
+
+File connectors can also receive files over the REST API (README: **API for scripts and integrations**). For example, a CI/CD pipeline can send each build's SARIF or Trivy report, or a scan server its weekly `.nessus` export. That gives DevSecOps pipelines and continuous ATO a record of every run without anyone uploading by hand.
+
+- Create a personal access token with the **read and import** scope for a service account that holds an editor or SCA role on the connector's system.
+- Send `POST /api/v1/integrations/connectors/{id}/import` with `multipart/form-data` (one or more `file` fields), or with the raw file as the body and `?filename=`.
+- The same rules apply as for a browser upload:
+  - duplicate files are skipped unless `force=1` is added;
+  - files of the wrong kind are refused with the reason;
+  - `preview=1` parses without storing.
+- The response says what was added, updated and no longer detected. Every request is audited with the token's prefix, and a connector you can't import into answers 404.
+
+```sh
+# The header comes from standard input, so the token never appears in the process list.
+printf 'Authorization: Bearer %s' "$RMF_TOKEN" | curl -sf -H @- --data-binary @results.sarif   "https://rmf.example.mil/api/v1/integrations/connectors/4/import?filename=results.sarif"
+```
+
+Read tokens can pull connectors with their health, correlated findings (with filters and paging), each finding's source observations and assets. A SIEM, SOAR or dashboard can then use the same correlated view.
+
 ### Network and secrets
 
 API connectors run only when the network mode is "connected" (shown in the sidebar and on the Overview tab). They use HTTPS only, follow no redirects, and reach only hosts on the allow-list. Add each vendor host to **Settings & data → Allowed outbound hosts**. In air-gapped mode API connectors are off and file imports still work.

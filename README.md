@@ -598,6 +598,11 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/controls` | read | Selected controls with implementation and assessment status |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
+| `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |
+| `GET /api/v1/integrations/findings` | read | Correlated findings. Filters: `type`, `severity`, `status` (default open or pending verification; `all`), `system`, `source`, `since`, `q`. Paging: `limit` (up to 1000) and `offset`. |
+| `GET /api/v1/integrations/findings/{id}[?raw=1]` | read | One finding with every source observation, and each source's original record with `raw=1` |
+| `GET /api/v1/integrations/assets` | read | Correlated assets with their sources. Filters: `system`, `q`, `review=1`. Paging as above. |
+| `POST /api/v1/integrations/connectors/{id}/import` | import | Push files into a file connector, such as SARIF or Trivy output from a build pipeline. Add `preview=1` to parse without storing, `force=1` to re-import a file already seen. Needs an editor or SCA role on the connector's system. |
 
 Uploads take `multipart/form-data` with one or more `file` fields, or the raw file as the body with `?filename=`. Add `link_components=1` to add hosts to the inventory. Imports follow the same rules as the Scans and STIGs tabs, including duplicate detection.
 

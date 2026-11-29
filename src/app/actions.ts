@@ -34,7 +34,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { assertCanImport as integAssertCanImport, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
@@ -2943,11 +2943,7 @@ export async function assignAction(fd: FormData) {
 
 /* ---------- Cybersecurity integration layer ---------- */
 
-function integCanImport(u: User, c: IntegConnector) {
-  if (u.is_admin) return;
-  if (!c.system_id) throw new Error("Only an administrator can import into a connector that is not tied to a system.");
-  assertRole(u, c.system_id, [...EDITOR_ROLES, "SCA"], "import into this connector");
-}
+const integCanImport = (u: User, c: IntegConnector) => integAssertCanImport(u, c);
 
 export async function integConnectorAction(fd: FormData) {
   await handle(fd, async (u) => {

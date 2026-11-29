@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { requireUser, visibleSystemIds } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
-import { connectors, coverage, COVERAGE_KINDS } from "@/lib/integ";
+import { visibleConnectors, coverage, COVERAGE_KINDS } from "@/lib/integ";
 import { IMPLS, impl } from "@/lib/integ-connectors";
 import { CATALOG } from "@/lib/integ-catalog-core";
 import { networkMode } from "@/lib/network";
@@ -15,8 +15,7 @@ export const metadata = { title: "Integrations" };
 export default async function Integrations({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const vis = visibleSystemIds(u);
-  const list = connectors().filter((c) => u.is_admin || (c.system_id && vis !== "all" && vis.includes(c.system_id)));
+  const list = visibleConnectors(u);
   const cov = coverage(u);
   const hs = list.map((c) => ({ c, h: health(c) }));
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
