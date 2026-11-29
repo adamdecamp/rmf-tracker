@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export function Flash({ sp }: { sp: Record<string, string | string[] | undefined> }) {
   const ok = typeof sp.ok === "string" ? sp.ok : undefined, err = typeof sp.err === "string" ? sp.err : undefined;
@@ -38,9 +38,21 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
+const keyOf = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "string" ? v : JSON.stringify(v));
+
+/**
+ * A <select> that follows its stored value. React applies a select's defaultValue only when the element mounts, so when a
+ * server action re-renders the page with a different stored value (another form or button changed it, someone else saved,
+ * or the server adjusted what was sent), a plain select keeps showing the old choice, and saving its form again writes that
+ * choice back. Keying the element by its default remounts it whenever the stored value changes. Use it for every select.
+ */
+export function KeyedSelect(props: ComponentProps<"select">) {
+  return <select key={keyOf(props.defaultValue)} {...props} />;
+}
+
 export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string })[]; value?: string | number | null; required?: boolean }) {
   return (
-    <select name={name} defaultValue={value ?? ""} required={required}>
+    <select key={keyOf(value ?? "")} name={name} defaultValue={value ?? ""} required={required}>
       {!required && <option value="">—</option>}
       {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>))}
     </select>

@@ -5,7 +5,7 @@ import { visibleSystems } from "@/lib/portfolio";
 import { HANDLES } from "@/lib/contracts-core";
 import { TARGETS, target } from "@/lib/frameworks-core";
 import { contractAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Contracts" };
 export const dynamic = "force-dynamic";
@@ -21,8 +21,8 @@ function ContractFields({ c }: { c?: ContractView }) {
         <label className="f">Customer<input name="customer" maxLength={200} defaultValue={c?.customer} placeholder="Contracting activity" /></label>
       </div>
       <div className="row">
-        <label className="f">CMMC status required<select name="target" defaultValue={c?.target ?? ""}><option value="">None</option>{TARGETS.filter((t) => t.level).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
-        <label className="f">Information it involves<select name="handles" defaultValue={c?.handles ?? ""}><option value="">—</option>{HANDLES.map((h) => <option key={h}>{h}</option>)}</select></label>
+        <label className="f">CMMC status required<KeyedSelect name="target" defaultValue={c?.target ?? ""}><option value="">None</option>{TARGETS.filter((t) => t.level).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</KeyedSelect></label>
+        <label className="f">Information it involves<KeyedSelect name="handles" defaultValue={c?.handles ?? ""}><option value="">—</option>{HANDLES.map((h) => <option key={h}>{h}</option>)}</KeyedSelect></label>
         <label className="f">Period of performance starts<input type="date" name="starts_on" defaultValue={c?.starts_on ?? ""} /></label>
         <label className="f">Ends<input type="date" name="ends_on" defaultValue={c?.ends_on ?? ""} /></label>
       </div>
@@ -83,7 +83,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
           {manageable.some((m) => !c.systems.some((s) => s.system_id === m.id)) && (
             <form action={contractAction} className="row" style={{ marginTop: 8 }}>
               <Back to={back} /><Hidden name="op" value="link" /><Hidden name="contract_id" value={c.id} />
-              <label className="f">Link a system that processes this contract&apos;s {c.handles || "FCI or CUI"}<select name="system_id" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...manageable.filter((m) => !c.systems.some((s) => s.system_id === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)]}</select></label>
+              <label className="f">Link a system that processes this contract&apos;s {c.handles || "FCI or CUI"}<KeyedSelect name="system_id" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...manageable.filter((m) => !c.systems.some((s) => s.system_id === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)]}</KeyedSelect></label>
               <button className="auto" style={{ marginBottom: 10 }} aria-label={`Link the chosen system to ${c.number}`}>Link</button>
             </form>
           )}

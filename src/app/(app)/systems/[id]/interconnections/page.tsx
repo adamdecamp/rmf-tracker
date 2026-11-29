@@ -5,7 +5,7 @@ import { canView } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Interconnections" };
 
@@ -21,20 +21,20 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
       <h3>Partner</h3>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name"><input name="name" defaultValue={c?.name} required maxLength={300} placeholder="DMA to GCSS-Army logistics feed" /></Field>
-        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><select name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
         <Field label="Partner system"><input name="partner_system" defaultValue={c?.partner_system} maxLength={300} /></Field>
         <Field label="Partner organization"><input name="partner_org" defaultValue={c?.partner_org} maxLength={300} placeholder="PEO EIS" /></Field>
         <Field label="Partner points of contact" hint="Technical and security POCs"><input name="partner_poc" defaultValue={c?.partner_poc} maxLength={500} /></Field>
-        <Field label="Partner authorization"><select name="partner_ato" defaultValue={c?.partner_ato ?? "Unknown"}>{opts(PARTNER_ATO)}</select></Field>
+        <Field label="Partner authorization"><KeyedSelect name="partner_ato" defaultValue={c?.partner_ato ?? "Unknown"}>{opts(PARTNER_ATO)}</KeyedSelect></Field>
         <Field label="Partner ATO expires"><input type="date" name="partner_ato_expiration" defaultValue={c?.partner_ato_expiration ?? ""} /></Field>
-        <Field label="Partner impact level"><select name="partner_impact" defaultValue={c?.partner_impact ?? ""}>{opts(IMPACTS, "Unknown")}</select></Field>
-        <Field label="Status"><select name="status" defaultValue={c?.status ?? "Active"}>{opts(STATUSES)}</select></Field>
+        <Field label="Partner impact level"><KeyedSelect name="partner_impact" defaultValue={c?.partner_impact ?? ""}>{opts(IMPACTS, "Unknown")}</KeyedSelect></Field>
+        <Field label="Status"><KeyedSelect name="status" defaultValue={c?.status ?? "Active"}>{opts(STATUSES)}</KeyedSelect></Field>
       </div>
       <h3>Connection</h3>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Direction of data flow"><select name="direction" defaultValue={c?.direction ?? "Bidirectional"}>{opts(DIRECTIONS)}</select></Field>
-        <Field label="Method"><select name="method" defaultValue={c?.method ?? METHODS[0]}>{opts(METHODS)}</select></Field>
-        <Field label="Highest classification exchanged"><select name="classification" defaultValue={c?.classification ?? "Unclassified"}>{opts(CLASSIFICATIONS)}</select></Field>
+        <Field label="Direction of data flow"><KeyedSelect name="direction" defaultValue={c?.direction ?? "Bidirectional"}>{opts(DIRECTIONS)}</KeyedSelect></Field>
+        <Field label="Method"><KeyedSelect name="method" defaultValue={c?.method ?? METHODS[0]}>{opts(METHODS)}</KeyedSelect></Field>
+        <Field label="Highest classification exchanged"><KeyedSelect name="classification" defaultValue={c?.classification ?? "Unclassified"}>{opts(CLASSIFICATIONS)}</KeyedSelect></Field>
         <Field label="Data exchanged"><input name="data_types" defaultValue={c?.data_types} maxLength={1000} placeholder="Supply requisitions, status" /></Field>
         <Field label="Ports, protocols and services" hint="Register them on the PPSM tab too"><input name="ports" defaultValue={c?.ports} maxLength={1000} placeholder="TCP/443 HTTPS" /></Field>
         <div>
@@ -45,9 +45,9 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
       <Field label="Security controls for the exchange" hint="Encryption, authentication, firewall rules, monitoring, incident reporting between the parties"><textarea name="security_controls" rows={2} defaultValue={c?.security_controls} maxLength={4000} /></Field>
       <h3>Agreement</h3>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Type"><select name="agreement_type" defaultValue={c?.agreement_type ?? "ISA"}>{opts(AGREEMENTS)}</select></Field>
+        <Field label="Type"><KeyedSelect name="agreement_type" defaultValue={c?.agreement_type ?? "ISA"}>{opts(AGREEMENTS)}</KeyedSelect></Field>
         <Field label="Reference number"><input name="agreement_ref" defaultValue={c?.agreement_ref} maxLength={200} /></Field>
-        <Field label="Signed copy" hint="Upload it on the Artifacts tab first"><select name="artifact_id" defaultValue={c?.artifact_id ?? ""}><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>
+        <Field label="Signed copy" hint="Upload it on the Artifacts tab first"><KeyedSelect name="artifact_id" defaultValue={c?.artifact_id ?? ""}><option value="">None</option>{artifacts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></Field>
         <Field label="Signed (last signature)"><input type="date" name="signed_date" defaultValue={c?.signed_date ?? ""} /></Field>
         <Field label="Expires" hint="Blank if the agreement has no end date"><input type="date" name="expiration_date" defaultValue={c?.expiration_date ?? ""} /></Field>
         <Field label="Last review" hint={`Reviewed at least every ${REVIEW_DAYS} days`}><input type="date" name="last_review" defaultValue={c?.last_review ?? ""} /></Field>

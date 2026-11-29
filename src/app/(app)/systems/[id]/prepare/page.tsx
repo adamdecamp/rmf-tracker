@@ -7,7 +7,7 @@ import { unitTree, unitPath } from "@/lib/orgs";
 import { TaskList } from "@/components/TaskList";
 import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
-import { Back, Chip, Flash, Hidden, Select } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
 
@@ -66,7 +66,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             {!!u.is_admin && tree.length > 0 && (
               <form action={setSystemUnitAction} className="actions">
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
-                <select name="org_unit_id" aria-label="Organization unit" defaultValue={sys.org_unit_id ?? ""}><option value="">— none —</option>{tree.map((t) => <option key={t.id} value={t.id}>{"\u00a0\u00a0".repeat(t.depth)}{t.name}</option>)}</select>
+                <KeyedSelect name="org_unit_id" aria-label="Organization unit" defaultValue={sys.org_unit_id ?? ""}><option value="">— none —</option>{tree.map((t) => <option key={t.id} value={t.id}>{"\u00a0\u00a0".repeat(t.depth)}{t.name}</option>)}</KeyedSelect>
                 <button className="sm">Move system</button>
               </form>
             )}

@@ -4,7 +4,7 @@ import { systemControls, effImpl, effAssess } from "@/lib/systems";
 import { families } from "@/lib/catalog";
 import { IMPL_STATUSES, ASSESS_RESULTS } from "@/lib/rmf";
 import { toZtId, ztData } from "@/lib/zt";
-import { Chip, Flash } from "@/components/ui";
+import { Chip, Flash, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Controls" };
 
@@ -28,10 +28,10 @@ export default async function Controls({ params, searchParams }: { params: Promi
       <Flash sp={sp} />
       <form className="card row" method="get">
         <label className="f">Search<input name="q" defaultValue={sp.q} placeholder="ID, title or statement" /></label>
-        <label className="f">Family<select name="family" defaultValue={sp.family ?? ""}><option value="">All</option>{fams.map((f) => <option key={f.id} value={f.id}>{f.id.toUpperCase()} {f.title}</option>)}</select></label>
-        <label className="f">Implementation<select name="impl" defaultValue={sp.impl ?? ""}><option value="">All</option>{IMPL_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="f">Assessment<select name="assess" defaultValue={sp.assess ?? ""}><option value="">All</option><option>Not Assessed</option>{ASSESS_RESULTS.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="f">Type<select name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></select></label>
+        <label className="f">Family<KeyedSelect name="family" defaultValue={sp.family ?? ""}><option value="">All</option>{fams.map((f) => <option key={f.id} value={f.id}>{f.id.toUpperCase()} {f.title}</option>)}</KeyedSelect></label>
+        <label className="f">Implementation<KeyedSelect name="impl" defaultValue={sp.impl ?? ""}><option value="">All</option>{IMPL_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+        <label className="f">Assessment<KeyedSelect name="assess" defaultValue={sp.assess ?? ""}><option value="">All</option><option>Not Assessed</option>{ASSESS_RESULTS.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+        <label className="f">Type<KeyedSelect name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>

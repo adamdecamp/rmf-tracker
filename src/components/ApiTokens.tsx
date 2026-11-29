@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { myTokens, apiSettings } from "@/lib/api";
 import type { User } from "@/lib/auth";
 import { apiTokenAction } from "@/app/actions";
-import { Back, Chip, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 const state = (t: { revoked_at: string | null; expires_at: string }) => (t.revoked_at ? "Revoked" : t.expires_at <= new Date().toISOString().slice(0, 19).replace("T", " ") ? "Expired" : "Active");
 
@@ -43,7 +43,7 @@ export async function ApiTokens({ u }: { u: User }) {
         <form action={apiTokenAction} className="row" style={{ marginTop: 10 }}>
           <Back to="/account#api" /><Hidden name="op" value="create" />
           <label className="f">Name<input name="name" required maxLength={100} placeholder="e.g. ACAS weekly import" /></label>
-          <label className="f">Scope<select name="scope" defaultValue="read"><option value="read">Read</option><option value="import">Read and import</option></select></label>
+          <label className="f">Scope<KeyedSelect name="scope" defaultValue="read"><option value="read">Read</option><option value="import">Read and import</option></KeyedSelect></label>
           <label className="f">Lasts (days)<input type="number" name="days" min={1} max={s.maxDays} defaultValue={Math.min(90, s.maxDays)} required /></label>
           <button className="auto pri" style={{ marginBottom: 10 }}>Create token</button>
         </form>

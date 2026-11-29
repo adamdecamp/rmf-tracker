@@ -8,7 +8,7 @@ import { RESULTS, poamProblem } from "@/lib/frameworks-core";
 import { fwResultAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { label53 } from "@/components/FwReq";
-import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ req: string }> }) {
   return { title: decodeURIComponent((await params).req) };
@@ -100,9 +100,9 @@ export default async function FwRequirement({ params, searchParams }: { params: 
                   <td className="mono small">{o.id}</td>
                   <td className="small">{o.text}</td>
                   <td>{edit ? (
-                    <select name={`o:${o.id}`} defaultValue={objs[o.id] ?? ""} aria-label={`Result for objective ${o.id}`}>
+                    <KeyedSelect name={`o:${o.id}`} defaultValue={objs[o.id] ?? ""} aria-label={`Result for objective ${o.id}`}>
                       <option value="">—</option>{RESULTS.filter((x) => !closeout || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out).map((x) => <option key={x}>{x}</option>)}
-                    </select>
+                    </KeyedSelect>
                   ) : <Chip v={objs[o.id] ?? "—"} tone={TONE[objs[o.id] ?? ""]} />}</td>
                 </tr>
               ))}</tbody>
@@ -111,9 +111,9 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         )}
         <div className="row" style={{ marginTop: 10 }}>
           <label className="f">Requirement result{edit ? (
-            <select name="result" defaultValue={Object.keys(objs).length ? "" : res?.result ?? ""}>
+            <KeyedSelect name="result" defaultValue={Object.keys(objs).length ? "" : res?.result ?? ""}>
               <option value="">{r.objectives.length ? "From the objectives (or not assessed)" : "Not assessed"}</option>{options.map((x) => <option key={x}>{x}</option>)}
-            </select>
+            </KeyedSelect>
           ) : <span><Chip v={res?.result ?? "Not assessed"} tone={TONE[res?.result ?? ""]} /></span>}</label>
           {r.partial && (
             <label className="chk" style={{ alignSelf: "flex-end", marginBottom: 12 }}>

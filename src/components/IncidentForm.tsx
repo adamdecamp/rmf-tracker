@@ -1,6 +1,6 @@
 import { CATEGORIES, IMPACTS, type Incident } from "@/lib/incidents";
 import { saveIncident } from "@/app/actions";
-import { Back, Hidden } from "@/components/ui";
+import { Back, Hidden, KeyedSelect } from "@/components/ui";
 
 const local = (iso: string | null | undefined) => (iso ? iso.slice(0, 16) : new Date().toISOString().slice(0, 16));
 
@@ -11,8 +11,8 @@ export function IncidentForm({ sysId, i, back, disabled }: { sysId: number; i?: 
       <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0 }}>
         <label className="f">Title<input name="title" required maxLength={200} defaultValue={i?.title} placeholder="Short description, for example: Ransomware on file server FS01" /></label>
         <div className="row">
-          <label className="f" style={{ flex: 2 }}>Category (DoD CAT)<select name="category" defaultValue={i?.category ?? 8}>{CATEGORIES.map((c) => <option key={c.cat} value={c.cat}>CAT {c.cat} — {c.name} ({c.kind})</option>)}</select></label>
-          <label className="f">Impact<select name="impact" defaultValue={i?.impact ?? "Moderate"}>{IMPACTS.map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label className="f" style={{ flex: 2 }}>Category (DoD CAT)<KeyedSelect name="category" defaultValue={i?.category ?? 8}>{CATEGORIES.map((c) => <option key={c.cat} value={c.cat}>CAT {c.cat} — {c.name} ({c.kind})</option>)}</KeyedSelect></label>
+          <label className="f">Impact<KeyedSelect name="impact" defaultValue={i?.impact ?? "Moderate"}>{IMPACTS.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
           <label className="f">Detected (UTC)<input type="datetime-local" name="detected_at" required defaultValue={local(i?.detected_at)} /></label>
         </div>
         <label className="chk"><input type="checkbox" name="pii" defaultChecked={!!i?.pii} /> <span>Personally identifiable information may be involved (a possible breach: report within 1 hour, and tell the privacy officer)</span></label>

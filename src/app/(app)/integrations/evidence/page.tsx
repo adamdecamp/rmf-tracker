@@ -2,7 +2,7 @@ import { requireUser, visibleSystemIds } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { evidenceRefs } from "@/lib/integ";
 import { integAnalystAction } from "@/app/actions";
-import { Back, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 import { IntegNav } from "@/components/IntegNav";
 
 export const metadata = { title: "Analyst entries and evidence" };
@@ -14,7 +14,7 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
   const ids = visibleSystemIds(u);
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
   const refs = evidenceRefs(u);
-  const sysSelect = <label className="f">System<select name="system_id" required={!u.is_admin} defaultValue="">{[<option key="" value="">{u.is_admin ? "No system" : "Choose…"}</option>, ...systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)]}</select></label>;
+  const sysSelect = <label className="f">System<KeyedSelect name="system_id" required={!u.is_admin} defaultValue="">{[<option key="" value="">{u.is_admin ? "No system" : "Choose…"}</option>, ...systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)]}</KeyedSelect></label>;
   return (
     <>
       <IntegNav on="/evidence" sub="For forensics, malware analysis, packet analysis, authorized assessments and narrative reports: findings are entered by an analyst and large artifacts are referenced, not uploaded" />
@@ -24,8 +24,8 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
           <Back to="/integrations/evidence" /><Hidden name="op" value="finding" />
           <h2>Record a finding</h2>
           <div className="row">
-            <label className="f">Type<select name="type" defaultValue="vulnerability"><option value="vulnerability">Vulnerability</option><option value="configuration">Configuration failure</option><option value="alert">Alert</option><option value="incident">Confirmed incident</option></select></label>
-            <label className="f">Severity<select name="severity" defaultValue=""><option value="">Unknown</option>{["critical", "high", "medium", "low", "info"].map((s) => <option key={s}>{s}</option>)}</select></label>
+            <label className="f">Type<KeyedSelect name="type" defaultValue="vulnerability"><option value="vulnerability">Vulnerability</option><option value="configuration">Configuration failure</option><option value="alert">Alert</option><option value="incident">Confirmed incident</option></KeyedSelect></label>
+            <label className="f">Severity<KeyedSelect name="severity" defaultValue=""><option value="">Unknown</option>{["critical", "high", "medium", "low", "info"].map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
             {sysSelect}
           </div>
           <label className="f">Title<input name="title" required maxLength={300} /></label>
@@ -48,7 +48,7 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
           <h2>Reference an artifact</h2>
           <p className="small mut" style={{ marginTop: 0 }}>Packet captures, memory dumps, disk images and other large artifacts stay in your controlled evidence storage. Record where they are, their hash and their handling marking.</p>
           <div className="row">
-            <label className="f">Kind<select name="kind" defaultValue="Packet capture">{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
+            <label className="f">Kind<KeyedSelect name="kind" defaultValue="Packet capture">{KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
             {sysSelect}
           </div>
           <label className="f">Name<input name="name" required /></label>

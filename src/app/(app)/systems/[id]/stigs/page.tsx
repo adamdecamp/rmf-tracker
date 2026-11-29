@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { checklists, currentFindings, stigSummary, effSeverity, catOf, cciMap } from "@/lib/stig";
 import { withRev, bareId } from "@/lib/rev";
 import { importStigs, deleteChecklist, stigPoams, stigToAssessment } from "@/app/actions";
-import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "STIGs" };
 
@@ -59,7 +59,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           {(edit || can(["SCA"])) && (
             <form action={stigPoams} className="row" style={{ alignItems: "flex-end" }}>
               <Back to={back} /><Hidden name="system_id" value={sys.id} />
-              <label className="f">Create POA&amp;M items for open findings at or above<select name="min" defaultValue="medium"><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select></label>
+              <label className="f">Create POA&amp;M items for open findings at or above<KeyedSelect name="min" defaultValue="medium"><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect></label>
               <button className="auto" style={{ marginBottom: 10 }}>Create POA&amp;M items</button>
             </form>
           )}
@@ -105,8 +105,8 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           {Object.entries(STATUS_LABEL).map(([k, l]) => <Link key={k} className={`btn sm ${status === k ? "pri" : ""}`} href={q({ status: k })}>{l}</Link>)}
           <form method="get" className="actions">
             <input type="hidden" name="status" value={status} />
-            <select name="sev" aria-label="Filter by category" defaultValue={sev} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
-            <select name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 180 }}><option value="">All hosts</option>{hosts.map((h) => <option key={h}>{h}</option>)}</select>
+            <KeyedSelect name="sev" aria-label="Filter by category" defaultValue={sev} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect>
+            <KeyedSelect name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 180 }}><option value="">All hosts</option>{hosts.map((h) => <option key={h}>{h}</option>)}</KeyedSelect>
             <button className="sm">Filter</button>
           </form>
         </div>

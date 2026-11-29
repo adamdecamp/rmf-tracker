@@ -4,7 +4,7 @@ import { raptorEvidence, raptorImports, KINDS, type ReqStatus } from "@/lib/rapt
 import { systemControls } from "@/lib/systems";
 import { withRev } from "@/lib/rev";
 import { importRaptor, deleteRaptorImport, raptorToAssessment } from "@/app/actions";
-import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "RAPTOR evidence" };
 
@@ -75,7 +75,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Users</h2>
           {[["gaps", "Active with gaps"], ["all", "All"], ["disabled", "Disabled"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}${org ? `&org=${encodeURIComponent(org)}` : ""}`}>{l}</Link>)}
-          <form method="get" className="actions"><input type="hidden" name="show" value={show} /><select name="org" aria-label="Filter by organization" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</select><button className="sm">Filter</button></form>
+          <form method="get" className="actions"><input type="hidden" name="show" value={show} /><KeyedSelect name="org" aria-label="Filter by organization" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</KeyedSelect><button className="sm">Filter</button></form>
         </div>
         <div className="tw"><table>
           <thead><tr><th>User</th><th>Org</th><th>Role</th>{KINDS.map((k) => <th key={k} className="small">{k.replace(" Cert", "").replace("Privileged User Training", "Priv. Training")}</th>)}</tr></thead>

@@ -13,7 +13,7 @@ import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
 import { reviewSummary } from "@/lib/reviews";
 import { setStep } from "@/app/actions";
-import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
 import { artifactPicture } from "@/lib/artifacts";
@@ -95,7 +95,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             {can(["SO", "ISSM", "AO"]) && (
               <form action={setStep} className="row" style={{ marginTop: 12 }}>
                 <Back to={base} /><Hidden name="system_id" value={sys.id} />
-                <label className="f">Current RMF step<select name="step" defaultValue={sys.current_step}>{STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                <label className="f">Current RMF step<KeyedSelect name="step" defaultValue={sys.current_step}>{STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
                 <button className="auto">Update</button>
               </form>
             )}

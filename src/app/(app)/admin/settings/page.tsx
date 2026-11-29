@@ -16,7 +16,7 @@ import { catalogMetas } from "@/lib/catalog";
 import { ztData, ztSourceIsOverride } from "@/lib/zt";
 import { saveSettings, importCatalog, updateCatalogOnline, installZt, installCci } from "@/app/actions";
 import { cciMap, cciIsOverride } from "@/lib/stig";
-import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
@@ -84,7 +84,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <p className="small mut">OSCAL catalog JSON, for example <span className="mono">NIST_SP-800-53_rev5_catalog.json</span>. Existing controls are updated in place; system data is kept.</p>
             <div className="row">
               <input type="file" name="file" aria-label="NIST SP 800-53 OSCAL catalog file (.json)" accept=".json" required />
-              <select name="rev" aria-label="Catalog revision" defaultValue="" className="auto" style={{ width: 160 }}><option value="">Detect revision</option><option value="rev5">Rev. 5</option><option value="rev4">Rev. 4</option></select>
+              <KeyedSelect name="rev" aria-label="Catalog revision" defaultValue="" className="auto" style={{ width: 160 }}><option value="">Detect revision</option><option value="rev5">Rev. 5</option><option value="rev4">Rev. 4</option></KeyedSelect>
               <button className="auto">Import</button>
             </div>
           </form>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { inventoryPicture, inventoryResults, inventoryCoverage, COVERAGE, componentMatches, KINDS, APPROVAL, HW_TYPES, SW_TYPES, EOL_REF_AS_OF, EOL_SOON_DAYS, type Component, type EolStatus } from "@/lib/inventory";
 import { saveInventoryItem, deleteComponent, importInventoryCsv, inventoryFromScans, applyEolReference, inventoryPoams, inventoryToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Inventory" };
 
@@ -16,7 +16,7 @@ function ItemForm({ sysId, back, c, kind }: { sysId: number; back: string; c?: C
       <h2>{c ? `Edit ${c.name}` : "Add a component"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name" hint="Asset name, or software product name"><input name="name" required defaultValue={c?.name} maxLength={300} /></Field>
-        <Field label="Kind"><select name="kind" defaultValue={c?.kind ?? kind}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></Field>
+        <Field label="Kind"><KeyedSelect name="kind" defaultValue={c?.kind ?? kind}>{KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
         <Field label="Manufacturer / vendor"><input name="vendor" defaultValue={c?.vendor} maxLength={200} /></Field>
         <Field label="Version" hint="Software version, or hardware firmware"><input name="version" defaultValue={c?.version} maxLength={100} /></Field>
         <Field label="Hardware type" hint="Hardware only"><input name="component_type" list="inv-hw-types" defaultValue={c?.component_type} maxLength={100} /></Field>

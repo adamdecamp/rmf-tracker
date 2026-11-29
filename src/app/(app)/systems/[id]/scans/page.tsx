@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { scanHosts, scanImports, vulnsByPlugin, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, REMEDIATION_DAYS } from "@/lib/scan";
 import { catOf } from "@/lib/stig";
 import { importScans, deleteScanImport, scanPoams, scanClosePoams, scanToAssessment } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Vulnerability scans" };
 
@@ -53,7 +53,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           {editor && (
             <form action={scanPoams} className="row" style={{ alignItems: "flex-end" }}>
               <Back to={back} /><Hidden name="system_id" value={sys.id} />
-              <label className="f">Create POA&amp;M items for vulnerabilities at or above<select name="min" defaultValue="medium"><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select></label>
+              <label className="f">Create POA&amp;M items for vulnerabilities at or above<KeyedSelect name="min" defaultValue="medium"><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect></label>
               <button className="auto" style={{ marginBottom: 10 }}>Create POA&amp;M items</button>
             </form>
           )}
@@ -80,8 +80,8 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <h2 style={{ margin: 0, flex: 1 }}>Vulnerabilities <span className="small mut" style={{ fontWeight: 400 }}>{groups.length}</span></h2>
           <Link className={`btn sm ${sp.overdue === "1" ? "pri" : ""}`} href={q(sp.overdue === "1" ? {} : { overdue: "1" })}>Past due only</Link>
           <form method="get" className="actions">
-            <select name="cat" aria-label="Filter by category" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></select>
-            <select name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</select>
+            <KeyedSelect name="cat" aria-label="Filter by category" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect>
+            <KeyedSelect name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</KeyedSelect>
             <button className="sm">Filter</button>
           </form>
         </div>

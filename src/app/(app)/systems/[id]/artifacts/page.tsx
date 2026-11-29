@@ -4,7 +4,7 @@ import { bareId } from "@/lib/rev";
 import { artifactsFor, artifactById, versions, summary, stateOf, CATEGORIES, DEFAULT_REVIEW_MONTHS, type State } from "@/lib/artifacts";
 import { uploadArtifact, deleteArtifact, artifactAction } from "@/app/actions";
 import { artifactHolds } from "@/lib/frameworks";
-import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Artifacts" };
 
@@ -104,7 +104,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
       <div className="card tight">
         <div className="actions" style={{ padding: "12px 12px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>{rows.length} artifact(s)</h2>
-          <form method="get" className="actions"><select name="state" aria-label="Show" defaultValue={filter}>{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="sm">Show</button></form>
+          <form method="get" className="actions"><KeyedSelect name="state" aria-label="Show" defaultValue={filter}>{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</KeyedSelect><button className="sm">Show</button></form>
         </div>
         <div className="tw"><table>
           <thead><tr><th>Title</th><th>Category</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Review</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>

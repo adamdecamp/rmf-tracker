@@ -4,7 +4,7 @@ import { systemControls } from "@/lib/systems";
 import { ztData, ztReadiness, PILLARS, ZT_LABEL, toOscalId, type ZtMode, type ZtStatus } from "@/lib/zt";
 import { withRev } from "@/lib/rev";
 import { ztPoams } from "@/app/actions";
-import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Bar, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Zero Trust" };
 
@@ -32,9 +32,9 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
       <Flash sp={sp} />
       {sys.control_rev === "rev4" && <div className="note">This system uses SP 800-53 Rev. 4. The DoD ZT Overlays map Rev. 5 controls, so this view matches controls by number and is approximate.</div>}
       <form className="card row" method="get">
-        <label className="f">Roll-up rule<select name="mode" defaultValue={mode}><option value="standard">Standard: mixed results = Partial</option><option value="strict">Strict: any non-compliant = Non-compliant</option><option value="threshold">Threshold: score ≥ T% = Compliant</option></select></label>
+        <label className="f">Roll-up rule<KeyedSelect name="mode" defaultValue={mode}><option value="standard">Standard: mixed results = Partial</option><option value="strict">Strict: any non-compliant = Non-compliant</option><option value="threshold">Threshold: score ≥ T% = Compliant</option></KeyedSelect></label>
         <label className="f">Threshold T (%)<input type="number" name="t" min={1} max={100} defaultValue={T} /></label>
-        <label className="f">Pillar<select name="pillar" defaultValue={pillar ?? ""}><option value="">All pillars</option>{PILLARS.map((p) => <option key={p}>{p}</option>)}</select></label>
+        <label className="f">Pillar<KeyedSelect name="pillar" defaultValue={pillar ?? ""}><option value="">All pillars</option>{PILLARS.map((p) => <option key={p}>{p}</option>)}</KeyedSelect></label>
         <button className="auto" style={{ marginBottom: 10 }}>Apply</button>
       </form>
       <div className="grid g4">

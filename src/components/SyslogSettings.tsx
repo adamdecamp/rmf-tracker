@@ -1,6 +1,6 @@
 import { syslogConfig, syslogState, syslogBacklog, syslogCursor, FACILITIES, DEFAULT_PORT } from "@/lib/syslog";
 import { saveSyslogSettings, syslogTestMessage, syslogSendNow } from "@/app/actions";
-import { Back, Chip } from "@/components/ui";
+import { Back, Chip, KeyedSelect } from "@/components/ui";
 
 export function SyslogSettings({ back }: { back: string }) {
   const c = syslogConfig();
@@ -22,14 +22,14 @@ export function SyslogSettings({ back }: { back: string }) {
         <label className="chk"><input type="checkbox" name="syslog_enabled" defaultChecked={c.enabled} /> <span>Forward the audit log</span></label>
         <div className="grid g3" style={{ gap: 10 }}>
           <label className="f">Syslog server<input name="syslog_host" defaultValue={c.host} placeholder="siem.example.mil" /></label>
-          <label className="f">Transport<select name="syslog_transport" defaultValue={c.transport}>
+          <label className="f">Transport<KeyedSelect name="syslog_transport" defaultValue={c.transport}>
             <option value="tls">TLS (RFC 5425), recommended</option><option value="tcp">TCP (RFC 6587)</option><option value="udp">UDP (RFC 5426), no delivery confirmation</option>
-          </select></label>
+          </KeyedSelect></label>
           <label className="f">Port<input name="syslog_port" type="number" min={1} max={65535} defaultValue={c.host ? c.port : ""} placeholder={`${DEFAULT_PORT.tls} for TLS, ${DEFAULT_PORT.tcp} for TCP/UDP`} /></label>
-          <label className="f">Format<select name="syslog_format" defaultValue={c.format}>
+          <label className="f">Format<KeyedSelect name="syslog_format" defaultValue={c.format}>
             <option value="rfc5424">RFC 5424 with structured data</option><option value="cef">CEF (ArcSight Common Event Format)</option>
-          </select></label>
-          <label className="f">Facility<select name="syslog_facility" defaultValue={c.facility}>{FACILITIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          </KeyedSelect></label>
+          <label className="f">Facility<KeyedSelect name="syslog_facility" defaultValue={c.facility}>{FACILITIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</KeyedSelect></label>
         </div>
         <label className="f">CA certificate for TLS (PEM, optional)<textarea name="syslog_ca" rows={3} defaultValue={c.ca} placeholder="Blank trusts the server's operating system CA store. Paste the DoD root or your collector's CA here otherwise." className="mono small" /></label>
         <label className="chk"><input type="checkbox" name="syslog_send_existing" /> <span>When the destination changes, also send the entries already in the log (otherwise forwarding starts from now)</span></label>

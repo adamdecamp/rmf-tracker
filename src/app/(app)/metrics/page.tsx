@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { orgMetrics, snapshots, snapshotData, pct, delta } from "@/lib/metrics";
 import { unitTree } from "@/lib/orgs";
 import { metricsAction } from "@/app/actions";
-import { Back, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Security metrics" };
 
@@ -27,9 +27,9 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
       </div>
       <Flash sp={sp} />
       <form method="get" className="card actions noprint">
-        {tree.length > 0 && <label className="small">Unit <select name="unit" defaultValue={unit ?? ""}><option value="">Whole organization</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</select></label>}
+        {tree.length > 0 && <label className="small">Unit <KeyedSelect name="unit" defaultValue={unit ?? ""}><option value="">Whole organization</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
         <label className="chk" style={{ margin: 0 }}><input type="checkbox" name="fisma" value="1" defaultChecked={fisma} /> FISMA-reportable systems only</label>
-        {snaps.length > 0 && <label className="small">Compare with <select name="vs" defaultValue={vs?.id ?? ""}>{snaps.map((x) => <option key={x.id} value={x.id}>{x.taken_at.slice(0, 10)}{x.label ? ` · ${x.label}` : ""}</option>)}</select></label>}
+        {snaps.length > 0 && <label className="small">Compare with <KeyedSelect name="vs" defaultValue={vs?.id ?? ""}>{snaps.map((x) => <option key={x.id} value={x.id}>{x.taken_at.slice(0, 10)}{x.label ? ` · ${x.label}` : ""}</option>)}</KeyedSelect></label>}
         <button className="sm">Show</button>
       </form>
       <div className="grid g2">

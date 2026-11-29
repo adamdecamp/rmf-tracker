@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { ppsmPicture, ppsmResults, portText, cleartext, PROTOCOLS, DIRECTIONS, STATUSES, CAL, BOUNDARIES, CLASSIFICATIONS, type PpsEntry } from "@/lib/ppsm";
 import { savePps, deletePps, importPpsCsv, ppsFromScans, ppsmToAssessment } from "@/app/actions";
-import { Back, Chip, Field, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "PPSM" };
 
@@ -15,15 +15,15 @@ function EntryForm({ sysId, back, e }: { sysId: number; back: string; e?: PpsEnt
       <Back to={back} /><Hidden name="system_id" value={sysId} />{e && <Hidden name="entry_id" value={e.id} />}
       <h2>{e ? `Edit entry #${e.id}` : "Register a port, protocol or service"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
-        <Field label="Protocol"><select name="protocol" defaultValue={e?.protocol ?? "TCP"}>{PROTOCOLS.map((p) => <option key={p}>{p}</option>)}</select></Field>
+        <Field label="Protocol"><KeyedSelect name="protocol" defaultValue={e?.protocol ?? "TCP"}>{PROTOCOLS.map((p) => <option key={p}>{p}</option>)}</KeyedSelect></Field>
         <Field label="Port(s)" hint={e ? "One port or range" : "443, 8000-8080; several make several entries. Ignored for ICMP, ESP, GRE."}><input name="ports" defaultValue={e ? portText(e).replace("—", "") : ""} placeholder="443" /></Field>
         <Field label="Service"><input name="service" defaultValue={e?.service} placeholder="HTTPS" maxLength={200} /></Field>
-        <Field label="Direction" hint="Relative to the system boundary"><select name="direction" defaultValue={e?.direction ?? "Inbound"}>{DIRECTIONS.map((d) => <option key={d}>{d}</option>)}</select></Field>
+        <Field label="Direction" hint="Relative to the system boundary"><KeyedSelect name="direction" defaultValue={e?.direction ?? "Inbound"}>{DIRECTIONS.map((d) => <option key={d}>{d}</option>)}</KeyedSelect></Field>
         <Field label="Boundary crossed"><input name="boundary" list="ppsm-boundaries" defaultValue={e?.boundary} maxLength={200} /></Field>
-        <Field label="PPSM CAL" hint="Color the current CAL gives this PPS at that boundary"><select name="cal" defaultValue={e?.cal ?? "Not checked"}>{CAL.map((c) => <option key={c}>{c}</option>)}</select></Field>
+        <Field label="PPSM CAL" hint="Color the current CAL gives this PPS at that boundary"><KeyedSelect name="cal" defaultValue={e?.cal ?? "Not checked"}>{CAL.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></Field>
         <Field label="Remote end" hint="Networks, systems or CSP on the other side"><input name="remote" defaultValue={e?.remote} maxLength={2000} /></Field>
         <Field label="Hosts" hint="Blank for all hosts; short names match FQDNs"><input name="hosts" defaultValue={e?.hosts} maxLength={2000} placeholder="web01, web02" /></Field>
-        <Field label="Status"><select name="status" defaultValue={e?.status ?? "Registered"}>{STATUSES.map((st) => <option key={st}>{st}</option>)}</select></Field>
+        <Field label="Status"><KeyedSelect name="status" defaultValue={e?.status ?? "Registered"}>{STATUSES.map((st) => <option key={st}>{st}</option>)}</KeyedSelect></Field>
         <Field label="Data type"><input name="data_type" defaultValue={e?.data_type} maxLength={200} placeholder="Web content, logs, email" /></Field>
         <Field label="Classification"><input name="classification" list="ppsm-class" defaultValue={e?.classification ?? "Unclassified"} maxLength={60} /></Field>
         <Field label="Registration no." hint="PPSM registry or eMASS PPS ID"><input name="registration" defaultValue={e?.registration} maxLength={100} /></Field>

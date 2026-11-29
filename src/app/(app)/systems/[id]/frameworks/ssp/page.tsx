@@ -5,7 +5,7 @@ import { sspPicture, sspVersions, isSspRev } from "@/lib/ssp171";
 import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef, odpsOf, odpShort, odpLabel } from "@/lib/ssp171-core";
 import { fwSspAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "SP 800-171 system security plan" };
 
@@ -79,11 +79,11 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
                   <>
                     <Hidden name="q" value={r.id} />
                     <div className="row">
-                      <label className="f">Status<select name={`st:${r.id}`} defaultValue={e?.status ?? ""}><option value="">Not set</option>{SSP_STATUSES.map((x) => <option key={x}>{x}</option>)}</select></label>
+                      <label className="f">Status<KeyedSelect name={`st:${r.id}`} defaultValue={e?.status ?? ""}><option value="">Not set</option>{SSP_STATUSES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
                       <label className="f">Planned completion<input type="date" name={`pd:${r.id}`} defaultValue={e?.planned_date ?? ""} /></label>
                       <label className="f">Responsible<input name={`rs:${r.id}`} maxLength={300} defaultValue={e?.responsible ?? ""} /></label>
-                      <label className="f">Provided by<select name={`pb:${r.id}`} defaultValue={e?.provided_by ?? ""}><option value="">—</option>{PROVIDED_BY.map((x) => <option key={x}>{x}</option>)}</select></label>
-                      {services.length > 0 && <label className="f">Service provider<select name={`pv:${r.id}`} defaultValue={e?.provider_id ?? ""}><option value="">—</option>{services.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+                      <label className="f">Provided by<KeyedSelect name={`pb:${r.id}`} defaultValue={e?.provided_by ?? ""}><option value="">—</option>{PROVIDED_BY.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                      {services.length > 0 && <label className="f">Service provider<KeyedSelect name={`pv:${r.id}`} defaultValue={e?.provider_id ?? ""}><option value="">—</option>{services.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></label>}
                     </div>
                     <label className="f">How it is implemented (or planned, or why it is not applicable)<textarea name={`tx:${r.id}`} maxLength={8000} defaultValue={e?.statement ?? ""} style={{ minHeight: 70 }} /></label>
                     {ps.length > 0 && (

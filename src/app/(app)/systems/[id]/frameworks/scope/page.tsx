@@ -4,7 +4,7 @@ import { scopePicture, scopeLevel } from "@/lib/cmmc-scope";
 import { CATEGORIES, SPECIALIZED, ESP_DATA, FEDRAMP, rule, isCategory, type Level } from "@/lib/cmmc-scope-core";
 import { fwScopeAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
-import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "CMMC scope" };
 
@@ -85,8 +85,8 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
                   <td className="small"><b>{a.name}</b><div className="mut">{a.kind}{a.ip_or_fqdn ? ` · ${a.ip_or_fqdn}` : ""}</div>{gapIds.has(a.id) && <Chip v="Gap" tone="warn" />}</td>
                   {edit ? (
                     <>
-                      <td><Hidden name="c" value={a.id} /><select name={`cat:${a.id}`} defaultValue={a.category} aria-label={`Category for ${a.name}`}><option value="">Not categorized</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></td>
-                      <td><select name={`sp:${a.id}`} defaultValue={a.specialized} aria-label={`Kind of Specialized Asset for ${a.name}`}><option value="">—</option>{SPECIALIZED.map((c) => <option key={c}>{c}</option>)}</select></td>
+                      <td><Hidden name="c" value={a.id} /><KeyedSelect name={`cat:${a.id}`} defaultValue={a.category} aria-label={`Category for ${a.name}`}><option value="">Not categorized</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></td>
+                      <td><KeyedSelect name={`sp:${a.id}`} defaultValue={a.specialized} aria-label={`Kind of Specialized Asset for ${a.name}`}><option value="">—</option>{SPECIALIZED.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></td>
                       <td><label className="chk small"><input type="checkbox" name={`dg:${a.id}`} defaultChecked={!!a.diagram} aria-label={`${a.name} is shown in the network diagram`} /> Shown</label></td>
                       <td><input name={`note:${a.id}`} defaultValue={a.note} maxLength={1000} aria-label={`Treatment or justification for ${a.name}`} /></td>
                     </>
@@ -117,8 +117,8 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
                   {edit ? (
                     <>
                       <td><Hidden name="e" value={a.id} /><label className="chk small"><input type="checkbox" name={`csp:${a.id}`} defaultChecked={!!a.esp_csp} aria-label={`${a.name} is a cloud service provider`} /> CSP</label></td>
-                      <td><select name={`data:${a.id}`} defaultValue={a.esp_data} aria-label={`What ${a.name} handles`}><option value="">—</option>{ESP_DATA.map((c) => <option key={c}>{c}</option>)}</select></td>
-                      <td><select name={`fr:${a.id}`} defaultValue={a.esp_fedramp} aria-label={`FedRAMP status of ${a.name}`}><option value="">—</option>{FEDRAMP.map((c) => <option key={c}>{c}</option>)}</select></td>
+                      <td><KeyedSelect name={`data:${a.id}`} defaultValue={a.esp_data} aria-label={`What ${a.name} handles`}><option value="">—</option>{ESP_DATA.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></td>
+                      <td><KeyedSelect name={`fr:${a.id}`} defaultValue={a.esp_fedramp} aria-label={`FedRAMP status of ${a.name}`}><option value="">—</option>{FEDRAMP.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></td>
                       <td><label className="chk small"><input type="checkbox" name={`crm:${a.id}`} defaultChecked={!!a.esp_crm} aria-label={`Service description and CRM on file for ${a.name}`} /> On file</label></td>
                     </>
                   ) : (

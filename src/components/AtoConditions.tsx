@@ -1,7 +1,7 @@
 import { atoConditionAction } from "@/app/actions";
 import { conditionState, conditionSummary } from "@/lib/ato-conditions-core";
 import type { ConditionRow } from "@/lib/ato-conditions";
-import { Back, Chip, Hidden } from "@/components/ui";
+import { Back, Chip, Hidden, KeyedSelect } from "@/components/ui";
 
 const TONE: Record<string, string> = { Met: "ok", Waived: "", Overdue: "bad", "Due soon": "warn", Open: "info", "No due date": "warn" };
 
@@ -37,7 +37,7 @@ export function AtoConditions({ sysId, list, people, back, canPlan, canAdd, isAo
                   <Back to={`${back}#conditions`} /><Hidden name="condition_id" value={c.id} />
                   <div className="row">
                     <label className="f">Due date<input type="date" name="due_date" defaultValue={c.due_date ?? ""} /></label>
-                    <label className="f">Owner<select name="owner_id" defaultValue={c.owner_id ?? ""}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+                    <label className="f">Owner<KeyedSelect name="owner_id" defaultValue={c.owner_id ?? ""}><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
                   </div>
                   <button className="sm" name="op" value="plan">Save due date and owner</button>
                   <div className="row" style={{ marginTop: 8 }}>
@@ -66,7 +66,7 @@ export function AtoConditions({ sysId, list, people, back, canPlan, canAdd, isAo
           <div className="row">
             <label className="f" style={{ flex: 3 }}>Add a condition<input name="text" required maxLength={2000} placeholder="e.g. Close POA&M items 12 and 14" /></label>
             <label className="f">Due date<input type="date" name="due_date" /></label>
-            <label className="f">Owner<select name="owner_id" defaultValue=""><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+            <label className="f">Owner<KeyedSelect name="owner_id" defaultValue=""><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
           </div>
           <button className="sm">Add condition</button>
         </form>

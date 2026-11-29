@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { assets } from "@/lib/integ";
-import { Chip, Kpi } from "@/components/ui";
+import { Chip, Kpi, KeyedSelect } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration assets" };
@@ -24,8 +24,8 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
       </div>
       <form method="get" className="card row noprint">
         <label className="f">Name, IP or OS<input name="q" defaultValue={sp.q} /></label>
-        <label className="f">System<select name="system" defaultValue={sp.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label className="f">Reported by<select name="source" defaultValue={sp.source ?? ""}><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="f">System<KeyedSelect name="system" defaultValue={sp.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
+        <label className="f">Reported by<KeyedSelect name="source" defaultValue={sp.source ?? ""}><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="review" value="1" defaultChecked={sp.review === "1"} /> Uncertain matches only</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { changeAction } from "@/app/actions";
 import { decisionProblem, implementProblem, deciderRoles, needsAo, nextStep, emergencyOverdue, affectedControls, IMPACTS, EMERGENCY_DAYS, type ChangeRow } from "@/lib/changes";
 import { controlAcronym } from "@/lib/emass-core";
-import { Back, Chip, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 type Can = (roles: string[]) => boolean;
 
@@ -32,7 +32,7 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
         <details open={!c.analyzed_at}><summary className="small">{c.analyzed_at ? "Revise the analysis" : "Record the analysis"}</summary>
           <F op="analyze">
             <div className="row">
-              <label className="f">Security impact<select name="security_impact" defaultValue={IMPACTS.includes(c.security_impact as never) ? c.security_impact : "Low"}>{IMPACTS.map((i) => <option key={i}>{i}</option>)}</select></label>
+              <label className="f">Security impact<KeyedSelect name="security_impact" defaultValue={IMPACTS.includes(c.security_impact as never) ? c.security_impact : "Low"}>{IMPACTS.map((i) => <option key={i}>{i}</option>)}</KeyedSelect></label>
               <label className="f" style={{ flex: 2 }}>Affected controls<input name="affected_controls" defaultValue={c.affected_controls} placeholder="CM-2, SC-7(4)" /></label>
             </div>
             <label className="f">Analysis<textarea name="analysis" required minLength={20} defaultValue={c.analysis} placeholder="What the change touches, which controls and how, new risks, and how they are handled" /></label>

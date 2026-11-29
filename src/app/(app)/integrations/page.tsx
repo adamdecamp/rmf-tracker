@@ -7,7 +7,7 @@ import { CATALOG } from "@/lib/integ-catalog-core";
 import { networkMode } from "@/lib/network";
 import { integConnectorAction, integSettingsAction, integHandlingAction, integMaintenanceAction } from "@/app/actions";
 import { handlingSettings, markingProblem } from "@/lib/handling";
-import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
 import { connectorHealth as health } from "@/lib/integ-reminder-core";
 
@@ -68,11 +68,11 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
           <form action={integConnectorAction} className="card">
             <Back to="/integrations" /><Hidden name="op" value="create" />
             <h2>Add a connector</h2>
-            <label className="f">Type<select name="impl" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...IMPLS.filter((i) => i.key !== "analyst").map((i) => <option key={i.key} value={i.key}>{i.kind === "api" ? "API: " : i.kind === "file" ? "File: " : "Built in: "}{i.label}</option>)]}</select></label>
-            <label className="f">Product<select name="product" defaultValue=""><option value="">Same as the type</option>{CATALOG.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</select></label>
+            <label className="f">Type<KeyedSelect name="impl" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...IMPLS.filter((i) => i.key !== "analyst").map((i) => <option key={i.key} value={i.key}>{i.kind === "api" ? "API: " : i.kind === "file" ? "File: " : "Built in: "}{i.label}</option>)]}</KeyedSelect></label>
+            <label className="f">Product<KeyedSelect name="product" defaultValue=""><option value="">Same as the type</option>{CATALOG.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</KeyedSelect></label>
             <div className="row">
               <label className="f">Name<input name="name" placeholder="e.g. ACAS repository 1" /></label>
-              <label className="f">System<select name="system_id" defaultValue=""><option value="">None (administrators only)</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+              <label className="f">System<KeyedSelect name="system_id" defaultValue=""><option value="">None (administrators only)</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
             </div>
             <div className="row">
               <label className="f">Environment or enclave<input name="environment" defaultValue="default" /></label>

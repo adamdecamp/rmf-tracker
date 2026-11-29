@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { postureFor, activity, reportFor, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, POSTURE_ROWS, ACTIVITY_ROWS, REPORT_ROLES, ACK_ROLES, type Posture, type Activity } from "@/lib/conmon";
 import { submitConmonReport, acknowledgeConmonReport } from "@/app/actions";
 import { PrintButton } from "@/components/PrintButton";
-import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "ConMon report" };
 
@@ -37,7 +37,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
     <>
       <Flash sp={sp} />
       <div className="actions noprint" style={{ marginBottom: 12 }}>
-        <form method="get" className="actions"><select name="month" aria-label="Month" defaultValue={month}>{choices.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form>
+        <form method="get" className="actions"><KeyedSelect name="month" aria-label="Month" defaultValue={month}>{choices.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</KeyedSelect><button className="sm">Show</button></form>
         <PrintButton />
       </div>
       <div className="card">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { familyCoverage, policyDoc, policyReviews, stateOf, KINDS, STATUSES, type PolicyDoc } from "@/lib/policies";
 import { policyAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Policy and procedure library" };
 
@@ -46,7 +46,7 @@ export default async function Policies({ searchParams }: { searchParams: Promise
             {cur && <p className="small mut" style={{ marginTop: 0 }}>{famTitle(cur.family)} · last changed {fmtDate(cur.updated_at)}{cur.updater && ` by ${cur.updater}`}{curState?.next && <> · next review <b>{curState.next}</b></>} <Link href="/organization/policies">Close</Link></p>}
             <fieldset disabled={!admin} style={{ border: 0, padding: 0, margin: 0 }}>
               <div className="row">
-                <label className="f">Control family<select name="family" required defaultValue={editing.family ?? ""}><option value="" disabled>Choose…</option>{cov.map((c) => <option key={c.family} value={c.family}>{c.family.toUpperCase()} — {c.title}</option>)}</select></label>
+                <label className="f">Control family<KeyedSelect name="family" required defaultValue={editing.family ?? ""}><option value="" disabled>Choose…</option>{cov.map((c) => <option key={c.family} value={c.family}>{c.family.toUpperCase()} — {c.title}</option>)}</KeyedSelect></label>
                 <label className="f">Type<Select name="kind" required value={editing.kind} options={KINDS} /></label>
                 <label className="f">Status<Select name="status" required value={editing.status} options={STATUSES} /></label>
               </div>

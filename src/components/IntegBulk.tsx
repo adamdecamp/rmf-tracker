@@ -1,3 +1,5 @@
+import { KeyedSelect } from "./ui";
+
 /**
  * Decisions for the findings selected on a system's list, the same ones a finding's own page offers. Rendered inside the
  * list's one form, whose action is the bulk action: each button names its operation in bulk_op, so the form works the
@@ -9,7 +11,7 @@ export function BulkTriage({ people, poam }: { people: { id: number; display_nam
     <fieldset style={{ border: 0, padding: 0, margin: "10px 0 0" }}>
       <legend className="small"><b>Decide for the selected findings</b></legend>
       <div className="row">
-        <label className="f">Owner<select name="bulk_owner" defaultValue=""><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+        <label className="f">Owner<KeyedSelect name="bulk_owner" defaultValue=""><option value="">No owner</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
         <label className="f">Due<input type="date" name="bulk_due" /></label>
       </div>
       <div className="actions">{btn("assign", "Assign owner and due date", true)}</div>

@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { CATALOG, CATEGORIES, STATUS_LABEL, bestStatus, matrix, type PathStatus } from "@/lib/integ-catalog-core";
-import { Chip, Kpi } from "@/components/ui";
+import { Chip, Kpi, KeyedSelect } from "@/components/ui";
 import { IntegNav } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration catalog" };
@@ -21,7 +21,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         <Kpi l={STATUS_LABEL.planned} v={m.planned} h={`of ${m.total} products`} />
       </div>
       <form method="get" className="card actions noprint">
-        <label className="small">Show <select name="status" defaultValue={only ?? ""}><option value="">All products</option>{(["verified", "awaiting", "file", "planned"] as const).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></label>
+        <label className="small">Show <KeyedSelect name="status" defaultValue={only ?? ""}><option value="">All products</option>{(["verified", "awaiting", "file", "planned"] as const).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</KeyedSelect></label>
         <button className="sm">Show</button>
       </form>
       <p className="small mut">Nothing here is shown as a live connection unless a configured connector has synced successfully; see the Overview for connector health. Sample data in the test suite is synthetic.

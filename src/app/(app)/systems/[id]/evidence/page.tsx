@@ -5,7 +5,7 @@ import { EDITOR_ROLES } from "@/lib/rmf";
 import { controlAcronym } from "@/lib/emass-core";
 import { requestsFor, requestById, requestFiles, tally, overdue, isOpen, reviewProblem } from "@/lib/evidence";
 import { evidenceAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 
 export const metadata = { title: "Evidence requests" };
@@ -79,7 +79,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           <h2 style={{ margin: 0, flex: 1 }}>Evidence requests (CA-2)</h2>
           {assessments.length > 0 && (
             <form method="get" className="actions">
-              <select name="a" aria-label="Assessment" defaultValue={assessment ?? ""}><option value="">All assessments</option>{assessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+              <KeyedSelect name="a" aria-label="Assessment" defaultValue={assessment ?? ""}><option value="">All assessments</option>{assessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</KeyedSelect>
               <button className="sm">Show</button>
             </form>
           )}
@@ -107,8 +107,8 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           <label className="f">Details<textarea name="detail" style={{ minHeight: 50 }} placeholder="Format, period covered, sample size, the assessment objective it supports" /></label>
           <div className="row">
             <label className="f">Control<input name="control_id" placeholder="AC-2(7)" /></label>
-            <label className="f">Assessment<select name="assessment_id" defaultValue={assessment ?? ""}><option value="">—</option>{assessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-            <label className="f">Assign to<select name="assignee_id" required defaultValue=""><option value="" disabled>Choose…</option>{assignees.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.roles})</option>)}</select></label>
+            <label className="f">Assessment<KeyedSelect name="assessment_id" defaultValue={assessment ?? ""}><option value="">—</option>{assessments.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</KeyedSelect></label>
+            <label className="f">Assign to<KeyedSelect name="assignee_id" required defaultValue=""><option value="" disabled>Choose…</option>{assignees.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.roles})</option>)}</KeyedSelect></label>
             <label className="f">Due<input type="date" name="due_date" min={today} /></label>
           </div>
           <button className="pri sm">Send request</button>

@@ -6,6 +6,7 @@ import { fwAssessments } from "@/lib/frameworks";
 import { sspVersions } from "@/lib/ssp171";
 import { target as fwTarget } from "@/lib/frameworks-core";
 
+import { KeyedSelect } from "@/components/ui";
 export const metadata = { title: "Reports & export" };
 
 export default async function Reports({ params }: { params: Promise<{ id: string }> }) {
@@ -53,8 +54,8 @@ export default async function Reports({ params }: { params: Promise<{ id: string
         <h2>Authorization package</h2>
         <p className="small">One ZIP with everything an AO, SCA or receiving enclave needs: the SSP, SAR, POA&amp;M and PTA/PIA as standalone pages (open in any browser, print to PDF), every CSV export, OSCAL SSP, POA&amp;M and assessment results, the eMASS import workbooks, and the evidence artifacts. An index page lists every file with its SHA-256, and <span className="mono">manifest.json</span> and <span className="mono">SHA256SUMS.txt</span> let the receiver check nothing changed in transit, including across an air gap.</p>
         <form method="get" action={`${api}/package`} className="row">
-          <label className="f auto">Evidence artifacts<select name="artifacts" defaultValue="1"><option value="1">Include ({artCount.n}, {(artCount.b / 1048576).toFixed(1)} MB)</option><option value="0">Leave out (listed only)</option></select></label>
-          <label className="f auto">Security assessment report<select name="assessment" defaultValue=""><option value="">Latest assessment</option>{assessments.map((a) => <option key={a.id} value={a.id}>#{a.id} {a.name} ({a.status})</option>)}</select></label>
+          <label className="f auto">Evidence artifacts<KeyedSelect name="artifacts" defaultValue="1"><option value="1">Include ({artCount.n}, {(artCount.b / 1048576).toFixed(1)} MB)</option><option value="0">Leave out (listed only)</option></KeyedSelect></label>
+          <label className="f auto">Security assessment report<KeyedSelect name="assessment" defaultValue=""><option value="">Latest assessment</option>{assessments.map((a) => <option key={a.id} value={a.id}>#{a.id} {a.name} ({a.status})</option>)}</KeyedSelect></label>
           <button className="pri auto" style={{ alignSelf: "end", marginBottom: 10 }}>Download package</button>
         </form>
         <p className="small mut">The package carries the system&apos;s data and evidence; mark and handle it at the system&apos;s sensitivity. Packages are limited to 500 MB; larger evidence sets are listed but left out. Each download is recorded below and in the history with the ZIP&apos;s SHA-256, so the receiver can confirm it with you through a separate channel.</p>
@@ -75,13 +76,13 @@ export default async function Reports({ params }: { params: Promise<{ id: string
         <div className="grid g2">
           <form method="get" action={`${api}/emass/poam.xlsx`}>
             <h3>POA&amp;M</h3>
-            <label className="f">Template layout<select name="branch" defaultValue="navy">{Object.entries(BRANCHES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+            <label className="f">Template layout<KeyedSelect name="branch" defaultValue="navy">{Object.entries(BRANCHES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</KeyedSelect></label>
             <button className="pri">Download POA&amp;M workbook</button>
             <p className="small mut" style={{ marginTop: 6 }}>Every POA&amp;M item, one row per milestone, with eMASS status, severity and risk values.</p>
           </form>
           <form method="get" action={`${api}/emass/test-results.xlsx`}>
             <h3>Control test results</h3>
-            <label className="f">Results from<select name="assessment" defaultValue=""><option value="">Latest assessment of each control</option>{assessments.map((a) => <option key={a.id} value={a.id}>#{a.id} {a.name} ({a.status})</option>)}</select></label>
+            <label className="f">Results from<KeyedSelect name="assessment" defaultValue=""><option value="">Latest assessment of each control</option>{assessments.map((a) => <option key={a.id} value={a.id}>#{a.id} {a.name} ({a.status})</option>)}</KeyedSelect></label>
             <button className="pri">Download test results workbook</button>
             <p className="small mut" style={{ marginTop: 6 }}>One row per CCI with Compliant, Non-Compliant or Not Applicable, date tested and tester.</p>
           </form>

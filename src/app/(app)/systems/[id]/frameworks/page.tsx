@@ -11,7 +11,7 @@ import { fwCreateAction, fwRequireAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { baselineName } from "@/lib/systems";
 import { revName } from "@/lib/rev";
-import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Frameworks" };
 
@@ -64,7 +64,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
         {manage && TARGETS.some((t) => !requiredIds.has(t.id)) && (
           <form action={fwRequireAction} className="row" style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
-            <label className="f">Framework<select name="target" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...TARGETS.filter((t) => !requiredIds.has(t.id)).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)]}</select></label>
+            <label className="f">Framework<KeyedSelect name="target" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...TARGETS.filter((t) => !requiredIds.has(t.id)).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)]}</KeyedSelect></label>
             <label className="f" style={{ flex: 2 }}>Why it is required<input name="basis" maxLength={300} placeholder="e.g. contract clause DFARS 252.204-7021, CMMC Level 2 (C3PAO)" /></label>
             <button className="auto" style={{ marginBottom: 10 }}>Require framework</button>
           </form>
@@ -131,15 +131,15 @@ export default async function SystemFrameworks({ params, searchParams }: { param
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
           <h2>Start an assessment</h2>
           <div className="row">
-            <label className="f">Assess against<select name="target" required defaultValue={next}>{TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}{requiredIds.has(t.id) ? " (required)" : ""}</option>)}</select></label>
+            <label className="f">Assess against<KeyedSelect name="target" required defaultValue={next}>{TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}{requiredIds.has(t.id) ? " (required)" : ""}</option>)}</KeyedSelect></label>
             <label className="f" style={{ flex: 2 }}>Name<input name="name" required maxLength={200} defaultValue={`${sys.acronym || sys.name} assessment ${new Date().getFullYear()}`} /></label>
           </div>
           {carrySources(sys.id).length > 0 && (
             <label className="f">Start from
-              <select name="from" defaultValue="">
+              <KeyedSelect name="from" defaultValue="">
                 <option value="">Nothing: every requirement starts unassessed</option>
                 {carrySources(sys.id).map((x) => <option key={x.id} value={x.id}>Carry forward &ldquo;{x.name}&rdquo; ({fwTarget(x.target)?.label}, {x.assessed_on ?? "date not recorded"})</option>)}
-              </select>
+              </KeyedSelect>
               <span className="hint">Results, objectives, notes and evidence are copied, and each one must be confirmed or changed before the new assessment is completed. Only an assessment of the same requirements can be carried forward.</span>
             </label>
           )}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { findings, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
-import { Back, Chip, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { integPoamAction, integBulkAction } from "@/app/actions";
 import { raisable } from "@/lib/integ-poam";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -48,11 +48,11 @@ export default async function Findings({ searchParams }: { searchParams: Promise
       <form method="get" className="card row noprint">
         {f.type && <input type="hidden" name="type" value={f.type} />}
         <label className="f">Contains<input name="q" defaultValue={f.q} placeholder="Title, CVE, STIG rule" /></label>
-        <label className="f">Source<select name="source" defaultValue={f.source}><option value="">Any</option>{sources.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="f">System<select name="system" defaultValue={f.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-        <label className="f">Severity<select name="severity" defaultValue={f.severity}><option value="">Any</option>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="f">Status<select name="status" defaultValue={sp.status === "all" ? "all" : f.status}><option value="active">Open or fixed, pending verification</option><option value="all">All</option>{FINDING_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="f">Owner<select name="owner" defaultValue={sp.owner ?? ""}><option value="">Anyone</option><option value="me">Me</option></select></label>
+        <label className="f">Source<KeyedSelect name="source" defaultValue={f.source}><option value="">Any</option>{sources.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+        <label className="f">System<KeyedSelect name="system" defaultValue={f.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
+        <label className="f">Severity<KeyedSelect name="severity" defaultValue={f.severity}><option value="">Any</option>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+        <label className="f">Status<KeyedSelect name="status" defaultValue={sp.status === "all" ? "all" : f.status}><option value="active">Open or fixed, pending verification</option><option value="all">All</option>{FINDING_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+        <label className="f">Owner<KeyedSelect name="owner" defaultValue={sp.owner ?? ""}><option value="">Anyone</option><option value="me">Me</option></KeyedSelect></label>
         <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
@@ -77,8 +77,8 @@ export default async function Findings({ searchParams }: { searchParams: Promise
             <p className="small mut" style={{ marginTop: 0 }}>Each vulnerability or configuration finding becomes its own POA&amp;M item (SI-2 or CM-6), linked both ways and carrying its asset, sources, CVEs, KEV date and risk reasons. Linked items are refreshed rather than duplicated; an active exception is noted on the item as a requested risk acceptance for the AO to decide. Alerts and incidents go to incident response instead. {ready.length} finding(s) have no live item yet.</p>
             <div className="actions">
               <form action={integPoamAction} className="actions"><Back to={back} /><Hidden name="op" value="bulk" /><Hidden name="system_id" value={f.system} />
-                <label className="small">Type <select name="type" defaultValue=""><option value="">Vulnerabilities and configuration</option><option value="vulnerability">Vulnerabilities</option><option value="configuration">Configuration</option></select></label>
-                <label className="small">At least <select name="min" defaultValue="medium">{(["critical", "high", "medium", "low", "info"] as const).map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+                <label className="small">Type <KeyedSelect name="type" defaultValue=""><option value="">Vulnerabilities and configuration</option><option value="vulnerability">Vulnerabilities</option><option value="configuration">Configuration</option></KeyedSelect></label>
+                <label className="small">At least <KeyedSelect name="min" defaultValue="medium">{(["critical", "high", "medium", "low", "info"] as const).map((x) => <option key={x} value={x}>{x}</option>)}</KeyedSelect></label>
                 <button className="pri sm">Raise POA&amp;M items</button>
               </form>
               {(u.is_admin || hasRole(u, f.system, ["ISSM", "ISSO", "SO"])) && <form action={integPoamAction}><Back to={back} /><Hidden name="op" value="complete" /><Hidden name="system_id" value={f.system} /><button className="sm">Complete items for verified findings</button></form>}

@@ -7,7 +7,7 @@ import { impl, IMPLS, summarizePreview } from "@/lib/integ-connectors";
 import { CATALOG, STATUS_LABEL } from "@/lib/integ-catalog-core";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { integConnectorAction, integImportAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 import { IntegNav, ageText, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Connector" };
@@ -102,7 +102,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               <Back to={back} /><Hidden name="connector_id" value={c.id} /><Hidden name="op" value="update" /><Hidden name="impl" value={c.impl} /><Hidden name="product" value={c.product} />
               <h2>Settings</h2>
               <label className="f">Name<input name="name" defaultValue={c.name} /></label>
-              <label className="f">System<select name="system_id" defaultValue={c.system_id ?? ""}><option value="">None (administrators only)</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+              <label className="f">System<KeyedSelect name="system_id" defaultValue={c.system_id ?? ""}><option value="">None (administrators only)</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
               <div className="row">
                 <label className="f">Environment<input name="environment" defaultValue={c.environment} /></label>
                 <label className="f">Marking<input name="marking" defaultValue={c.marking} /></label>
@@ -110,7 +110,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               {(im.kind === "api" || im.kind === "internal") && <label className="f">Sync every (minutes)<input type="number" name="schedule_minutes" min={15} defaultValue={c.schedule_minutes ?? ""} placeholder="Manual only" /></label>}
               {(im.fields ?? []).map((f) => (
                 <label key={f.key} className="f">{f.label}{f.required ? " *" : ""}
-                  {f.options ? <select name={`cfg_${f.key}`} defaultValue={cfg[f.key] ?? ""}>{!f.required && <option value="">Default</option>}{f.options.map((o) => <option key={o}>{o}</option>)}</select>
+                  {f.options ? <KeyedSelect name={`cfg_${f.key}`} defaultValue={cfg[f.key] ?? ""}>{!f.required && <option value="">Default</option>}{f.options.map((o) => <option key={o}>{o}</option>)}</KeyedSelect>
                     : <input name={`cfg_${f.key}`} defaultValue={cfg[f.key] ?? ""} placeholder={f.secret ? "RMF_INTEG_..." : undefined} autoComplete="off" />}
                   {f.help && <span className="hint">{f.help}</span>}
                 </label>

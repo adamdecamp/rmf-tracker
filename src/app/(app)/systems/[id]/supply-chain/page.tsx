@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { scrmPicture, sbomPackages, supplierDue, isOpenVuln, SCRM_ROLES, CRITICALITY, ASSESSMENT_RESULTS, type Supplier } from "@/lib/scrm";
 import { uploadSbom, sbomAction, saveSupplierAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Supply chain" };
 
@@ -43,7 +43,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
           <form action={uploadSbom} className="actions" style={{ marginBottom: 10 }}>
             <Sys />
             <input type="file" name="file" aria-label="SBOM file (CycloneDX JSON or SPDX)" required accept=".json,.spdx,.txt" />
-            <select name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</select>
+            <KeyedSelect name="component_id" aria-label="Software component (optional)"><option value="">— Software component (optional) —</option>{software.map((c) => <option key={c.id} value={c.id}>{c.name} {c.version}</option>)}</KeyedSelect>
             <button className="sm">Import SBOM</button>
           </form>
         )}
@@ -125,13 +125,13 @@ function SupplierForm({ sysId, back, s, arts }: { sysId: number; back: string; s
       <div className="row">
         <label className="f" style={{ flex: 2 }}>Supplier<input name="name" required defaultValue={s?.name} /></label>
         <label className="f">Country<input name="country" defaultValue={s?.country} /></label>
-        <label className="f">Criticality<select name="criticality" defaultValue={s?.criticality ?? "Moderate"}>{CRITICALITY.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className="f">Criticality<KeyedSelect name="criticality" defaultValue={s?.criticality ?? "Moderate"}>{CRITICALITY.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></label>
       </div>
       <label className="f">Products or services<input name="products" defaultValue={s?.products} /></label>
       <div className="row">
         <label className="f">Last assessed<input type="date" name="last_assessed" defaultValue={s?.last_assessed ?? ""} /></label>
-        <label className="f">Result<select name="result" defaultValue={s?.result ?? "Not assessed"}>{ASSESSMENT_RESULTS.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label className="f" style={{ flex: 2 }}>Attestation (artifact)<select name="attestation_artifact_id" defaultValue={s?.attestation_artifact_id ?? ""}><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
+        <label className="f">Result<KeyedSelect name="result" defaultValue={s?.result ?? "Not assessed"}>{ASSESSMENT_RESULTS.map((c) => <option key={c}>{c}</option>)}</KeyedSelect></label>
+        <label className="f" style={{ flex: 2 }}>Attestation (artifact)<KeyedSelect name="attestation_artifact_id" defaultValue={s?.attestation_artifact_id ?? ""}><option value="">— none —</option>{arts.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</KeyedSelect></label>
       </div>
       <label className="f">Notes<input name="notes" defaultValue={s?.notes} placeholder="Foreign ownership, single source, open findings" /></label>
       <div className="actions"><button className="sm">{s ? "Save" : "Add supplier"}</button>{s && <button className="sm danger" name="op" value="delete" aria-label={`Remove supplier ${s.name}`}>Remove</button>}</div>

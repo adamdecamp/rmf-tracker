@@ -1,7 +1,7 @@
 import { reciprocityAction } from "@/app/actions";
 import { reciprocityState, acceptanceEnds, RECIPROCITY_STATUSES } from "@/lib/reciprocity-core";
 import type { ReciprocityRow } from "@/lib/reciprocity";
-import { Back, Chip, Hidden } from "@/components/ui";
+import { Back, Chip, Hidden, KeyedSelect } from "@/components/ui";
 
 const TONE: Record<string, string> = { Accepted: "ok", "Renewal due": "warn", Lapsed: "bad", Requested: "info", Declined: "", Withdrawn: "" };
 
@@ -11,7 +11,7 @@ function Fields({ r, today }: { r?: ReciprocityRow; today: string }) {
       <div className="row">
         <label className="f" style={{ flex: 2 }}>Organization<input name="organization" required maxLength={200} defaultValue={r?.organization} /></label>
         <label className="f" style={{ flex: 2 }}>Point of contact<input name="poc" maxLength={300} defaultValue={r?.poc} /></label>
-        <label className="f">Status<select name="status" defaultValue={r?.status ?? "Requested"}>{RECIPROCITY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="f">Status<KeyedSelect name="status" defaultValue={r?.status ?? "Requested"}>{RECIPROCITY_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
       </div>
       <div className="row">
         <label className="f">Requested on<input type="date" name="requested_on" max={today} defaultValue={r?.requested_on ?? ""} /></label>

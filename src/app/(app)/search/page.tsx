@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { search, parseQuery, highlight, GROUPS, PER_GROUP, MIN_LEN } from "@/lib/search";
-import { Chip } from "@/components/ui";
+import { Chip, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Search" };
 
@@ -21,7 +21,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       <form method="get" className="card actions" role="search">
         <label className="sr-only" htmlFor="q-main">Search for</label>
         <input id="q-main" name="q" defaultValue={q} placeholder='For example: log4j, 10.0.0.5, CVE-2021-44228, "privileged accounts"' style={{ flex: 1 }} autoFocus />
-        <select name="in" defaultValue={only ?? ""} aria-label="Search in"><option value="">Everything</option>{GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</select>
+        <KeyedSelect name="in" defaultValue={only ?? ""} aria-label="Search in"><option value="">Everything</option>{GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</KeyedSelect>
         <button className="pri">Search</button>
       </form>
       {q && !terms && <p className="small mut">Type at least {MIN_LEN} characters.</p>}

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
 import { PrintButton } from "@/components/PrintButton";
-import { Chip, Kpi, fmtDate } from "@/components/ui";
+import { Chip, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { systemIdsUnder } from "@/lib/orgs";
 
@@ -35,7 +35,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   return (
     <>
       <div className="head"><div><h1>Continuous monitoring</h1><div className="sub">Monthly security status reporting to authorizing officials (CA-7, PM-31)</div></div>
-        <div className="actions noprint"><UnitFilter unit={unit} keep={{ month }} /><form method="get" className="actions">{unit && <input type="hidden" name="unit" value={unit} />}<select name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</select><button className="sm">Show</button></form><PrintButton /></div>
+        <div className="actions noprint"><UnitFilter unit={unit} keep={{ month }} /><form method="get" className="actions">{unit && <input type="hidden" name="unit" value={unit} />}<KeyedSelect name="month" aria-label="Month" defaultValue={month}>{monthsBack(thisMonth, 12).reverse().map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</KeyedSelect><button className="sm">Show</button></form><PrintButton /></div>
       </div>
       <div className="grid g4">
         <Kpi l={`Reports for ${monthLabel(month)}`} v={`${submitted}/${rows.length}`} h={`${acked} acknowledged by the AO`} />

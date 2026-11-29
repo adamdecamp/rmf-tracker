@@ -4,7 +4,7 @@ import { all } from "@/lib/db";
 import { visibleSystems } from "@/lib/portfolio";
 import { integControlResults } from "@/lib/integ-controls";
 import { integControlsAssessment } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Controls from security tools" };
@@ -27,7 +27,7 @@ export default async function IntegControls({ searchParams }: { searchParams: Pr
       <IntegNav on="/controls" sub="Configuration checks from every connected tool (SCAP results, STIG checklists), rolled up to SP 800-53 controls through their CCIs" />
       <Flash sp={sp} />
       <form method="get" className="card actions noprint">
-        <label className="small">System <select name="system" defaultValue={sys?.id ?? ""}>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label className="small">System <KeyedSelect name="system" defaultValue={sys?.id ?? ""}>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
         <button className="sm">Show</button>
       </form>
       {!sys || !r ? <div className="empty">No systems you can see.</div> : <>

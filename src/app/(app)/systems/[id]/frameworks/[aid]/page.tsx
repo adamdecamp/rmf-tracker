@@ -5,7 +5,7 @@ import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, OCCASIONS
 import { RESULTS } from "@/lib/frameworks-core";
 import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) {
   return { title: fwAssessment(Number((await params).aid))?.name ?? "Assessment" };
@@ -140,7 +140,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
                   <Back to={back} /><Hidden name="aid" value={a.id} />
                   <div className="row">
                     <label className="f">Affirmed on<input type="date" name="affirmed_on" required max={today} min={a.status_date ?? undefined} /></label>
-                    <label className="f">For<select name="occasion" required defaultValue={a.closeout_on && !v.affirmations.some((x) => x.occasion === "POA&M closeout") ? "POA&M closeout" : !v.affirmations.length ? (a.outcome === "Conditional" ? "Conditional status" : "Final status") : "Annual"}>{OCCASIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
+                    <label className="f">For<KeyedSelect name="occasion" required defaultValue={a.closeout_on && !v.affirmations.some((x) => x.occasion === "POA&M closeout") ? "POA&M closeout" : !v.affirmations.length ? (a.outcome === "Conditional" ? "Conditional status" : "Final status") : "Annual"}>{OCCASIONS.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
                   </div>
                   <div className="row">
                     <label className="f">Affirming Official<input name="official" required maxLength={200} defaultValue={v.affirmations[0]?.official ?? fwDefaults().official} /></label>
@@ -191,8 +191,8 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
       <div className="card tight">
         <h2>Requirements</h2>
         <form method="get" className="row" style={{ padding: "0 12px" }}>
-          <label className="f">Family<select name="family" defaultValue={fam}><option value="">All</option>{fams.map(([f, ti]) => <option key={f} value={f}>{ti}</option>)}</select></label>
-          <label className="f">Result<select name="result" defaultValue={rf}><option value="">Any</option>{RESULTS.map((x) => <option key={x}>{x}</option>)}<option value="none">Not assessed</option>{carried > 0 && <option value="carried">Carried forward, not confirmed</option>}</select></label>
+          <label className="f">Family<KeyedSelect name="family" defaultValue={fam}><option value="">All</option>{fams.map(([f, ti]) => <option key={f} value={f}>{ti}</option>)}</KeyedSelect></label>
+          <label className="f">Result<KeyedSelect name="result" defaultValue={rf}><option value="">Any</option>{RESULTS.map((x) => <option key={x}>{x}</option>)}<option value="none">Not assessed</option>{carried > 0 && <option value="carried">Carried forward, not confirmed</option>}</KeyedSelect></label>
           <button className="auto" style={{ marginBottom: 10 }}>Show</button>
         </form>
         <form action={fwQuickAction} key={resultsKey}>
@@ -211,9 +211,9 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
                   ) : (
                     <>
                       <input type="hidden" name="q" value={r.id} />{res?.carried ? <><Hidden name="cf" value={r.id} /><Chip v="Carried forward" tone="warn" /> </> : null}
-                      <select name={`r:${r.id}`} defaultValue={res?.result ?? ""} aria-label={`Result for ${r.id}`}>
+                      <KeyedSelect name={`r:${r.id}`} defaultValue={res?.result ?? ""} aria-label={`Result for ${r.id}`}>
                         {a.status !== "Completed" && <option value="">Not assessed</option>}{RESULTS.filter((x) => a.status !== "Completed" || x !== "NOT MET" || res?.result === "NOT MET" || res?.closed_out).map((x) => <option key={x}>{x}</option>)}
-                      </select>
+                      </KeyedSelect>
                       {r.partial && <label className="chk small" style={{ marginTop: 4 }}><input type="checkbox" name={`p:${r.id}`} defaultChecked={!!res?.partial} /> {r.id.startsWith("IA.") || r.nist[0] === "3.5.3" ? "MFA for remote and privileged users only" : "Encryption not FIPS-validated"} (3)</label>}
                     </>
                   )}

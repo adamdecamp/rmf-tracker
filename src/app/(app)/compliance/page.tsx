@@ -4,7 +4,7 @@ import { visibleSystems } from "@/lib/portfolio";
 import { systemIdsUnder } from "@/lib/orgs";
 import { fwRequireBulkAction, fwDefaultsAction } from "@/app/actions";
 import { fwDefaults } from "@/lib/frameworks";
-import { Back } from "@/components/ui";
+import { Back, KeyedSelect } from "@/components/ui";
 import { orgFrameworkRows } from "@/lib/compliance";
 import { orgSummary, TARGETS } from "@/lib/frameworks-core";
 import { Chip, Kpi } from "@/components/ui";
@@ -44,8 +44,8 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
       </div>
       <form method="get" className="card row noprint">
         {unit && <input type="hidden" name="unit" value={unit} />}
-        <label className="f">Framework<select name="fw" defaultValue={fw}><option value="">All</option>{TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
-        <label className="f">Standing<select name="state" defaultValue={st}><option value="">Any</option><option value="attention">Needs attention</option>{STATES.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="f">Framework<KeyedSelect name="fw" defaultValue={fw}><option value="">All</option>{TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</KeyedSelect></label>
+        <label className="f">Standing<KeyedSelect name="state" defaultValue={st}><option value="">Any</option><option value="attention">Needs attention</option>{STATES.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
         <button className="auto" style={{ marginBottom: 10 }}>Show</button>
       </form>
       {manageable.length > 0 && (
@@ -54,7 +54,7 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
           <form action={fwRequireBulkAction} style={{ marginTop: 8 }}>
             <Back to={`/compliance${unit ? `?unit=${unit}` : ""}`} />
             <div className="row">
-              <label className="f">Framework<select name="target" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)]}</select></label>
+              <label className="f">Framework<KeyedSelect name="target" required defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)]}</KeyedSelect></label>
               <label className="f" style={{ flex: 2 }}>Why it is required<input name="basis" maxLength={300} placeholder="e.g. contract W91XXX-27-C-0042, DFARS 252.204-7021" /></label>
             </div>
             <fieldset style={{ border: 0, padding: 0, margin: "4px 0 8px" }}>

@@ -5,7 +5,7 @@ import { incident, incidentEvents, statusOf, catName, reportTone, timeLeft, clos
 import { incidentAction } from "@/app/actions";
 import { IncidentForm } from "@/components/IncidentForm";
 import { incidentAlerts } from "@/lib/integ-incident";
-import { Back, Chip, Flash, Hidden } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ iid: string }> }) { return { title: `Incident #${Number((await params).iid)}` }; }
 
@@ -55,7 +55,7 @@ export default async function IncidentPage({ params, searchParams }: { params: P
             {edit && (
               <Act>
                 <Hidden name="op" value="stage" />
-                <select name="stage" aria-label="Next stage" defaultValue={STAGES[Math.min(STAGES.indexOf(i.stage as never) + 1, STAGES.length - 1)]}>{STAGES.filter((st) => st !== i.stage).map((st) => <option key={st} value={st}>{st}{st === "Closed" ? " (ISSM)" : ""}</option>)}</select>
+                <KeyedSelect name="stage" aria-label="Next stage" defaultValue={STAGES[Math.min(STAGES.indexOf(i.stage as never) + 1, STAGES.length - 1)]}>{STAGES.filter((st) => st !== i.stage).map((st) => <option key={st} value={st}>{st}{st === "Closed" ? " (ISSM)" : ""}</option>)}</KeyedSelect>
                 <input name="note" aria-label="Stage change note (optional)" placeholder="Note (optional)" style={{ width: 160 }} />
                 <button className="sm">{closed ? "Reopen" : "Set stage"}</button>
               </Act>
