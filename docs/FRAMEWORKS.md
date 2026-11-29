@@ -150,18 +150,20 @@ Requirement 3.12.4 (CMMC CA.L2-3.12.4) calls for a system security plan. Without
   - an implemented or planned item has a description;
   - a not-applicable item has a rationale;
   - a planned or partial item has a date;
-  - a provider-supplied item names the provider.
+  - a provider-supplied item names the provider;
+  - for Rev 3, an implemented or partially implemented item has a value for each of its organization-defined parameters.
 
   Each family shows what is left to do.
+- **Organization-defined parameters (Rev 3):** Rev 3 leaves 85 values in 50 requirements to the organization, such as how long an account may be inactive before it is disabled. SP 800-171A Rev 3 assesses that each one is defined, so each requirement lists its parameters (for example 03.01.01.ODP[01]) with a field for the value assigned. A planned item can wait for its values. Where a contract or agency assigns values, enter those; none are filled in for you.
 - **Drafting Rev 3:** empty Rev 3 descriptions can be drafted two ways. Statuses are always left for a person to set, and drafts never overwrite text already written.
   - **From SP 800-53:** Rev 3 names its SP 800-53 source controls, so a description can be drafted from those controls' implementation statements on the system.
   - **From the Rev 2 plan, when moving to Rev 3:** Rev 3 keeps Rev 2's numbering, and the NIST catalog records where each withdrawn requirement went. A description is drafted from the Rev 2 entry with the same number, plus the Rev 2 entries Rev 3 folded into it (for example 3.12.4 into 03.15.02), each labeled with its source. The responsible party and provider carry over.
 - **Publishing:** an ISSM or system owner publishes a version, with title, version number, date and approver, once every entry is complete.
-  - **What the version holds:** a fixed snapshot of the plan with the system's identification, description and roles; its required frameworks; its CMMC scope and external service providers; its interconnections; and every requirement.
+  - **What the version holds:** a fixed snapshot of the plan with the system's identification, description and roles; its required frameworks; its CMMC scope and external service providers; its interconnections; and every requirement, with the parameter values for Rev 3.
   - **Integrity:** each version is kept with the SHA-256 of its content. Its print view warns if the stored content no longer matches.
   - **Citing it:** assessments cite a version by its title, date and version number, and new assessments are given that reference by default.
 - **Printing:** the current draft can also be printed.
-- **Comparing versions:** **Changes** on a published version lists what differs from the version before it, field by field with the before and after text. That covers system details, the CMMC scope summary, and each requirement's status, implementation, planned date, responsible party and provider.
+- **Comparing versions:** **Changes** on a published version lists what differs from the version before it, field by field with the before and after text. That covers system details, the CMMC scope summary, and each requirement's status, implementation, planned date, responsible party and provider, and each Rev 3 parameter value.
 - **Updates:** CMMC defines "periodically" as at least once a year (32 CFR 170.4). The tab and the digests show when an update is due or overdue, and when no plan is published although SP 800-171 or CMMC Level 2 or 3 is required.
 - **In assessments:** each assessment requirement's page shows what the plan says about it. For Level 1, that is every SP 800-171 requirement it maps to.
 

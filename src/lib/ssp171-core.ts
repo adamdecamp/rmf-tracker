@@ -9,10 +9,29 @@ export const SSP_REVS: Record<SspRev, string> = { r2: "NIST SP 800-171 Rev 2", r
 
 export type SspEntry = { req_id: string; status: string; statement: string; responsible: string; provided_by: string; provider_id: number | null; planned_date: string | null; updated_at?: string | null };
 
-/** What keeps one requirement's entry from being complete. */
-export function entryProblems(e: SspEntry | undefined): string[] {
+/** A Rev 3 requirement's organization-defined parameters: its SP 800-171A objectives that ask for a value to be defined. */
+export const odpsOf = (objectives: { id: string; text: string }[]) => objectives.filter((o) => /\.ODP\[\d+\]$/.test(o.id));
+/** "A.03.01.01.ODP[01]" as SP 800-171 Rev 3 writes it in a plan: "03.01.01.ODP[01]". */
+export const odpShort = (id: string) => id.replace(/^A\./, "");
+/** The objective's wording as a field label: "the time period for ... is defined." becomes "The time period for ...". */
+export function odpLabel(text: string): string {
+  const t = text.trim(), m = t.match(/^(.*?)\s+(?:is|are) defined(\s+\(if selected\))?\.?$/);
+  const s = m ? `${m[1]}${m[2] ?? ""}` : t.replace(/\.$/, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+/** For each requirement, how many of its parameters have no value yet (requirements with none missing are left out). */
+export function odpGaps(list: { id: string; objectives: { id: string; text: string }[] }[], values: Map<string, { value: string }>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of list) { const n = odpsOf(r.objectives).filter((o) => !values.get(o.id)?.value.trim()).length; if (n) out.set(r.id, n); }
+  return out;
+}
+
+/** What keeps one requirement's entry from being complete. `odpMissing` counts Rev 3 parameters with no value yet. */
+export function entryProblems(e: SspEntry | undefined, odpMissing = 0): string[] {
   if (!e || !e.status) return ["No implementation status."];
   const out: string[] = [];
+  if (odpMissing && (e.status === "Implemented" || e.status === "Partially implemented"))
+    out.push(`${odpMissing} organization-defined parameter${odpMissing === 1 ? " has" : "s have"} no value.`);
   const text = e.statement.trim();
   if (e.status === "Not applicable" && !text) out.push("Not applicable without a rationale.");
   else if ((e.status === "Implemented" || e.status === "Partially implemented") && !text) out.push("No description of how it is implemented.");
@@ -22,15 +41,15 @@ export function entryProblems(e: SspEntry | undefined): string[] {
   return out;
 }
 
-export function completeness(reqIds: string[], entries: Map<string, SspEntry>) {
+export function completeness(reqIds: string[], entries: Map<string, SspEntry>, odpMissing: Map<string, number> = new Map()) {
   const by = Object.fromEntries(SSP_STATUSES.map((s) => [s, 0])) as Record<(typeof SSP_STATUSES)[number], number>;
   const problems: { req: string; problem: string }[] = [];
   for (const id of reqIds) {
     const e = entries.get(id);
     if (e?.status && e.status in by) by[e.status as keyof typeof by]++;
-    for (const p of entryProblems(e)) problems.push({ req: id, problem: p });
+    for (const p of entryProblems(e, odpMissing.get(id) ?? 0)) problems.push({ req: id, problem: p });
   }
-  const documented = reqIds.filter((id) => !entryProblems(entries.get(id)).length).length;
+  const documented = reqIds.filter((id) => !entryProblems(entries.get(id), odpMissing.get(id) ?? 0).length).length;
   return { total: reqIds.length, documented, by, problems, pct: reqIds.length ? Math.round((documented / reqIds.length) * 100) : 0 };
 }
 
@@ -57,7 +76,7 @@ export function sspDue(latest: { published_on: string } | null, today: string): 
 
 /* ---------------- comparing two published versions ---------------- */
 
-type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string };
+type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string; odps?: { id: string; value: string }[] };
 type Snap = { system: Record<string, string>; scope: { summary: string }; requirements: SnapReq[] };
 export type SnapChange = { where: string; field: string; before: string; after: string };
 
@@ -71,7 +90,9 @@ export function diffSnapshots(a: Snap, b: Snap): SnapChange[] {
   const F: [keyof SnapReq, string][] = [["status", "Status"], ["statement", "Implementation"], ["planned_date", "Planned completion"], ["responsible", "Responsible"], ["provided_by", "Provided by"], ["provider", "Service provider"]];
   for (const r of b.requirements ?? []) {
     const p = prev.get(r.id);
-    for (const [k, label] of F) if ((p?.[k] ?? "") !== (r[k] ?? "")) out.push({ where: r.id, field: label, before: p?.[k] ?? "", after: r[k] ?? "" });
+    for (const [k, label] of F) if ((p?.[k] ?? "") !== (r[k] ?? "")) out.push({ where: r.id, field: label, before: String(p?.[k] ?? ""), after: String(r[k] ?? "") });
+    const pv = new Map((p?.odps ?? []).map((o) => [o.id, o.value]));
+    for (const o of r.odps ?? []) if ((pv.get(o.id) ?? "") !== o.value) out.push({ where: r.id, field: `Parameter ${o.id.replace(/^.*\.(ODP\[\d+\])$/, "$1")}`, before: pv.get(o.id) ?? "", after: o.value });
   }
   return out;
 }

@@ -30,7 +30,7 @@ A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. I
 - **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).
 - **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
 - **Exports:** results, objective results, and the SHA-256 artifact hash list that SPRS and the CMMC instance of eMASS ask for.
-- **System security plan:** write the SP 800-171 plan requirement by requirement, then publish fixed versions with a SHA-256. Assessments cite the published version, and it shows when the yearly update is due.
+- **System security plan:** write the SP 800-171 plan requirement by requirement, including the values for Rev 3's organization-defined parameters, then publish fixed versions with a SHA-256. Assessments cite the published version, and it shows when the yearly update is due.
 - **Evidence retention:** artifacts cited by a CMMC assessment are held from deletion for six years from its CMMC Status Date.
 
 The requirements, objectives and CMMC rules come from the official NIST and eCFR sources, bundled for offline use. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md).
@@ -268,7 +268,7 @@ The search box at the top of the sidebar searches across every system the user c
 - POA&M items, risks, artifacts (by title, file name or SHA-256), evidence requests and incidents;
 - change requests, interconnections and inventory, such as host names and IP addresses;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
-- SP 800-171 and CMMC assessments, result notes and system security plan entries;
+- SP 800-171 and CMMC assessments, result notes, system security plan entries and Rev 3 parameter values;
 - comments and organization policies;
 - the bundled SP 800-171 and CMMC requirements, by identifier (such as 3.5.3) or text.
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { sspPicture, sspVersions, isSspRev } from "@/lib/ssp171";
-import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef } from "@/lib/ssp171-core";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef, odpsOf, odpShort, odpLabel } from "@/lib/ssp171-core";
 import { fwSspAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
@@ -15,7 +15,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const rev = isSspRev(sp.rev) ? sp.rev : "r2";
-  const { list, entries, c } = sspPicture(sys.id, rev);
+  const { list, entries, odps, gaps, c } = sspPicture(sys.id, rev);
   const fams = [...new Map(list.map((r) => [r.family, r.familyTitle])).entries()];
   const fam = fams.some(([f]) => f === sp.family) ? sp.family : fams[0][0];
   const shown = list.filter((r) => r.family === fam);
@@ -26,9 +26,11 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
   const edit = can(EDITOR_ROLES), manage = can(["ISSM", "SO"]);
   const base = `/systems/${sys.id}/frameworks/ssp`;
   const here = `${base}?rev=${rev}&family=${encodeURIComponent(fam)}`;
-  // Remount the family form when any stored entry changes (a draft action fills providers), so no select shows a stale value.
-  const entriesKey = `${entries.size}|${[...entries.values()].reduce((m, e) => ((e.updated_at ?? "") > m ? e.updated_at ?? "" : m), "")}`;
-  const famProblems = (f: string) => list.filter((r) => r.family === f && entryProblems(entries.get(r.id)).length).length;
+  // Remount the family form when any stored entry or parameter value changes (a draft action fills providers), so no select shows a stale value.
+  const latest = (xs: { updated_at?: string | null }[]) => xs.reduce((m, e) => ((e.updated_at ?? "") > m ? e.updated_at ?? "" : m), "");
+  const entriesKey = `${entries.size}|${latest([...entries.values()])}|${odps.size}|${latest([...odps.values()])}`;
+  const famProblems = (f: string) => list.filter((r) => r.family === f && entryProblems(entries.get(r.id), gaps.get(r.id) ?? 0).length).length;
+  const odpCount = list.reduce((n, r) => n + odpsOf(r.objectives).length, 0);
   return (
     <>
       <Flash sp={sp} />
@@ -44,6 +46,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
         <p className="small mut" style={{ margin: "4px 0 0" }}>
           For each requirement, record whether it is implemented, how, who is responsible, and whether a service provider provides it. CMMC requires a plan for every system in the
           assessment scope (CA.L2-3.12.4), updated at least once a year (&ldquo;periodically&rdquo;, 32 CFR 170.4). Rev 2 is the version CMMC assesses.
+          {rev === "r3" && <> Rev 3 leaves {odpCount} organization-defined parameters to the organization (for example, how long an account may be inactive before it is disabled); record the value assigned to each. A requirement marked implemented or partially implemented needs a value for each of its parameters, and published versions include them. Where a contract or agency assigns values, use those.</>}
         </p>
       </div>
       <div className="grid g4">
@@ -66,7 +69,8 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
           <h2>{fams.find(([f]) => f === fam)?.[1]}</h2>
           {shown.map((r) => {
             const e = entries.get(r.id);
-            const probs = entryProblems(e);
+            const probs = entryProblems(e, gaps.get(r.id) ?? 0);
+            const ps = rev === "r3" ? odpsOf(r.objectives) : [];
             return (
               <fieldset key={r.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 12px", margin: "0 0 10px" }}>
                 <legend className="small"><b className="mono">{r.id}</b>{r.title && <b> {r.title}</b>}</legend>
@@ -82,9 +86,27 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
                       {services.length > 0 && <label className="f">Service provider<select name={`pv:${r.id}`} defaultValue={e?.provider_id ?? ""}><option value="">—</option>{services.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
                     </div>
                     <label className="f">How it is implemented (or planned, or why it is not applicable)<textarea name={`tx:${r.id}`} maxLength={8000} defaultValue={e?.statement ?? ""} style={{ minHeight: 70 }} /></label>
+                    {ps.length > 0 && (
+                      <fieldset style={{ border: 0, borderTop: "1px dashed var(--line)", padding: "6px 0 0", margin: "6px 0 0" }}>
+                        <legend className="small" style={{ fontWeight: 600, padding: "0 4px 0 0" }}>Organization-defined parameters</legend>
+                        {ps.map((o) => (
+                          <div key={o.id}>
+                            <Hidden name="o" value={o.id} />
+                            <label className="f"><span><span className="mono">{odpShort(o.id)}</span> {odpLabel(o.text)}</span><input name={`ov:${o.id}`} maxLength={1000} defaultValue={odps.get(o.id)?.value ?? ""} /></label>
+                          </div>
+                        ))}
+                        {(() => {
+                          const last = ps.map((o) => odps.get(o.id)).filter((v) => v?.updated_at).sort((a, b) => (b!.updated_at! > a!.updated_at! ? 1 : -1))[0];
+                          return last && <p className="small mut" style={{ margin: "2px 0 0" }}>Values last updated {last.updated_at!.slice(0, 16)}{last.updated_by ? ` by ${last.updated_by}` : ""}</p>;
+                        })()}
+                      </fieldset>
+                    )}
                   </>
                 ) : (
-                  <p className="small" style={{ whiteSpace: "pre-wrap", margin: 0 }}><Chip v={e?.status || "Not set"} /> {e?.statement}</p>
+                  <>
+                    <p className="small" style={{ whiteSpace: "pre-wrap", margin: 0 }}><Chip v={e?.status || "Not set"} /> {e?.statement}</p>
+                    {ps.length > 0 && <ul className="small" style={{ margin: "4px 0 0" }}>{ps.map((o) => <li key={o.id}><span className="mono">{odpShort(o.id)}</span> {odpLabel(o.text)}: {odps.get(o.id)?.value || <span className="mut">not set</span>}</li>)}</ul>}
+                  </>
                 )}
                 {probs.length > 0 && <p className="small" style={{ color: "var(--warn)", margin: "4px 0 0" }}>{probs.join(" ")}</p>}
                 {e?.updated_at && <p className="small mut" style={{ margin: "2px 0 0" }}>Updated {e.updated_at.slice(0, 16)}{e.updated_by ? ` by ${e.updated_by}` : ""}</p>}

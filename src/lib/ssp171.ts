@@ -8,7 +8,7 @@ import { reqs, sourceControls, systemStandings } from "./frameworks";
 import { scopePicture } from "./cmmc-scope";
 import { summaryLine, rule, type Category } from "./cmmc-scope-core";
 import { interconnectPicture } from "./interconnect";
-import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, type SspEntry, type SspRev } from "./ssp171-core";
+import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, completeness, canonical, draftFromControls, rev2Sources, draftFromRev2, r2Number, odpsOf, odpGaps, type SspEntry, type SspRev } from "./ssp171-core";
 
 export const isSspRev = (v: unknown): v is SspRev => v === "r2" || v === "r3";
 
@@ -18,18 +18,35 @@ export function sspEntries(systemId: number, rev: SspRev): Map<string, SspEntry 
   return new Map(rows.map((r) => [r.req_id, r]));
 }
 
+export type OdpValue = { odp_id: string; value: string; updated_by: string | null; updated_at: string | null };
+
+/** The system's values for the Rev 3 organization-defined parameters. */
+export function sspOdps(systemId: number): Map<string, OdpValue> {
+  const rows = all<OdpValue>("SELECT o.odp_id, o.value, u.display_name AS updated_by, o.updated_at FROM fw_ssp_odp o LEFT JOIN users u ON u.id = o.updated_by WHERE o.system_id = ?", systemId);
+  return new Map(rows.map((r) => [r.odp_id, r]));
+}
+
 export function sspPicture(systemId: number, rev: SspRev) {
   const list = reqs(rev);
   const entries = sspEntries(systemId, rev);
-  return { list, entries, c: completeness(list.map((r) => r.id), entries) };
+  const odps = rev === "r3" ? sspOdps(systemId) : new Map<string, OdpValue>();
+  const gaps = odpGaps(list, odps);
+  return { list, entries, odps, gaps, c: completeness(list.map((r) => r.id), entries, gaps) };
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const lf = (s: string) => s.replace(/\r\n?/g, "\n");
 const pick = <T extends readonly string[]>(l: T, v: string) => ((l as readonly string[]).includes(v) ? v : "");
 
-/** Save some requirements' entries. Unknown requirements, statuses and providers are ignored or rejected. */
-export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: string; status: string; statement: string; responsible: string; provided_by: string; provider_id: number | null; planned_date: string }[]) {
+/**
+ * Save some requirements' entries and, for Rev 3, parameter values. Unknown requirements, parameters, statuses and providers
+ * are ignored; clearing a parameter's value removes it.
+ */
+export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: string; status: string; statement: string; responsible: string; provided_by: string; provider_id: number | null; planned_date: string }[], odps: { id: string; value: string }[] = []) {
   const known = new Set(reqs(rev).map((r) => r.id));
+  const knownOdp = new Set(rev === "r3" ? reqs("r3").flatMap((r) => odpsOf(r.objectives).map((o) => o.id)) : []);
+  const priorOdp = rev === "r3" ? sspOdps(systemId) : new Map<string, OdpValue>();
+  let params = 0;
   const services = new Set(all<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND kind = 'Service'", systemId).map((r) => r.id));
   const prior = sspEntries(systemId, rev);
   let changed = 0;
@@ -37,11 +54,12 @@ export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: str
     for (const r of rows) {
       if (!known.has(r.req)) continue;
       const e = {
-        status: pick(SSP_STATUSES, r.status), statement: r.statement.trim().slice(0, 8000), responsible: r.responsible.trim().slice(0, 300), provided_by: pick(PROVIDED_BY, r.provided_by),
+        // Browsers send textarea line breaks as CRLF; store LF so an untouched entry compares equal.
+        status: pick(SSP_STATUSES, r.status), statement: lf(r.statement).trim().slice(0, 8000), responsible: r.responsible.trim().slice(0, 300), provided_by: pick(PROVIDED_BY, r.provided_by),
         provider_id: r.provider_id && services.has(r.provider_id) ? r.provider_id : null, planned_date: DATE.test(r.planned_date) ? r.planned_date : null,
       };
       const p = prior.get(r.req);
-      if (p ? p.status === e.status && p.statement === e.statement && p.responsible === e.responsible && p.provided_by === e.provided_by && p.provider_id === e.provider_id && p.planned_date === e.planned_date
+      if (p ? p.status === e.status && lf(p.statement) === e.statement && p.responsible === e.responsible && p.provided_by === e.provided_by && p.provider_id === e.provider_id && p.planned_date === e.planned_date
         : !e.status && !e.statement && !e.responsible && !e.provided_by && !e.planned_date) continue;
       run(`INSERT INTO fw_ssp(system_id, rev, req_id, status, statement, responsible, provided_by, provider_id, planned_date, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
            ON CONFLICT(system_id, rev, req_id) DO UPDATE SET status = excluded.status, statement = excluded.statement, responsible = excluded.responsible, provided_by = excluded.provided_by,
@@ -49,9 +67,18 @@ export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: str
         systemId, rev, r.req, e.status, e.statement, e.responsible, e.provided_by, e.provider_id, e.planned_date, u.id);
       changed++;
     }
+    for (const o of odps) {
+      if (!knownOdp.has(o.id)) continue;
+      const value = o.value.trim().slice(0, 1000);
+      if ((priorOdp.get(o.id)?.value ?? "") === value) continue;
+      if (value) run(`INSERT INTO fw_ssp_odp(system_id, odp_id, value, updated_by, updated_at) VALUES (?,?,?,?,datetime('now'))
+        ON CONFLICT(system_id, odp_id) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, systemId, o.id, value, u.id);
+      else run("DELETE FROM fw_ssp_odp WHERE system_id = ? AND odp_id = ?", systemId, o.id);
+      params++;
+    }
   });
-  if (changed) audit(u, "Updated the SP 800-171 system security plan", { system: systemId, details: { rev, changed } });
-  return changed;
+  if (changed || params) audit(u, "Updated the SP 800-171 system security plan", { system: systemId, details: { rev, changed, ...(params ? { parameters: params } : {}) } });
+  return { changed, params };
 }
 
 /** Fill empty Rev 3 descriptions from the implementation statements of each requirement's SP 800-53 source controls. */
@@ -110,7 +137,7 @@ export type SspSnapshot = ReturnType<typeof buildSnapshot>;
 /** The plan as it stands: system details, roles, required frameworks, scope, providers, interconnections and every requirement. */
 export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: string; version: string; published_on: string; approved_by: string }) {
   const sys = getSystem(systemId)!;
-  const { list, entries, c } = sspPicture(systemId, rev);
+  const { list, entries, odps, c } = sspPicture(systemId, rev);
   const sc = scopePicture(systemId);
   const services = new Map(sc.assets.filter((a) => a.kind === "Service").map((a) => [a.id, a.name]));
   return {
@@ -128,7 +155,8 @@ export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: stri
     requirements: list.map((r) => {
       const e = entries.get(r.id);
       return { id: r.id, family: r.familyTitle, title: r.title, text: r.text, status: e?.status ?? "", statement: e?.statement ?? "", responsible: e?.responsible ?? "",
-        provided_by: e?.provided_by ?? "", provider: e?.provider_id ? services.get(e.provider_id) ?? "" : "", planned_date: e?.planned_date ?? "" };
+        provided_by: e?.provided_by ?? "", provider: e?.provider_id ? services.get(e.provider_id) ?? "" : "", planned_date: e?.planned_date ?? "",
+        ...(rev === "r3" ? { odps: odpsOf(r.objectives).map((o) => ({ id: o.id, text: o.text, value: odps.get(o.id)?.value ?? "" })) } : {}) };
     }),
   };
 }

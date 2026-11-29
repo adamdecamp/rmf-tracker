@@ -82,3 +82,50 @@ test("comparing two published plans lists what changed", async () => {
     "3.1.3 | Provided by |  -> Organization",
   ]);
 });
+
+test("Rev 3 organization-defined parameters: labels, gaps, and what they block", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const { requirements } = await import("../src/lib/frameworks-core.ts");
+  const { odpsOf, odpShort, odpLabel, odpGaps } = await import("../src/lib/ssp171-core.ts");
+  const B = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "data", "frameworks", "frameworks.json"), "utf8"));
+  const R3 = requirements(B, "r3");
+  const all = R3.flatMap((r) => odpsOf(r.objectives));
+  assert.equal(all.length, 85, "SP 800-171A Rev 3 assesses 85 parameters of the active requirements");
+  assert.equal(R3.filter((r) => odpsOf(r.objectives).length).length, 50);
+  assert.ok(requirements(B, "r2").every((r) => !odpsOf(r.objectives).length), "Rev 2 has none");
+  const ac1 = odpsOf(R3.find((r) => r.id === "03.01.01")!.objectives);
+  assert.equal(ac1.length, 6);
+  assert.equal(odpShort(ac1[0].id), "03.01.01.ODP[01]");
+  assert.equal(odpLabel(ac1[0].text), "The time period for account inactivity before disabling");
+  assert.equal(odpLabel("the time period for an account or node to be locked is defined (if selected)."), "The time period for an account or node to be locked (if selected)");
+  assert.equal(odpLabel("the frequency of event types selected for logging are reviewed and updated."), "The frequency of event types selected for logging are reviewed and updated");
+  for (const o of all) assert.ok(!/ (is|are) defined/.test(odpLabel(o.text)) && /^[A-Z]/.test(odpLabel(o.text)), o.id);
+
+  const values = new Map([[ac1[0].id, { value: "35 days" }], [ac1[1].id, { value: "  " }]]);
+  const gaps = odpGaps(R3, values);
+  assert.equal(gaps.get("03.01.01"), 5, "a blank value counts as missing");
+  assert.equal([...gaps.values()].reduce((a, b) => a + b, 0), 84);
+  assert.ok(!gaps.has("03.01.02") || odpsOf(R3.find((r) => r.id === "03.01.02")!.objectives).length > 0);
+
+  const done = e({ req_id: "03.01.01", status: "Implemented", statement: "Directory accounts." });
+  assert.deepEqual(entryProblems(done, 5), ["5 organization-defined parameters have no value."]);
+  assert.deepEqual(entryProblems({ ...done, status: "Partially implemented", planned_date: "2027-01-01" }, 1), ["1 organization-defined parameter has no value."]);
+  assert.deepEqual(entryProblems({ ...done, status: "Planned", planned_date: "2027-01-01" }, 5), [], "values can wait until it is implemented");
+  assert.deepEqual(entryProblems({ ...done, status: "Not applicable" }, 5), []);
+  const c = completeness(["03.01.01"], new Map([["03.01.01", done]]), gaps);
+  assert.equal(c.documented, 0);
+  assert.equal(completeness(["03.01.01"], new Map([["03.01.01", done]])).documented, 1);
+});
+
+test("comparing published Rev 3 plans lists changed parameter values", async () => {
+  const { diffSnapshots } = await import("../src/lib/ssp171-core.ts");
+  const req = (odps: { id: string; value: string }[]) => ({ id: "03.01.01", status: "Implemented", statement: "x", responsible: "", provided_by: "", provider: "", planned_date: "", odps });
+  const a = { system: {}, scope: { summary: "" }, requirements: [req([{ id: "A.03.01.01.ODP[01]", value: "35 days" }, { id: "A.03.01.01.ODP[02]", value: "" }])] };
+  const b = { system: {}, scope: { summary: "" }, requirements: [req([{ id: "A.03.01.01.ODP[01]", value: "30 days" }, { id: "A.03.01.01.ODP[02]", value: "24 hours" }])] };
+  assert.deepEqual(diffSnapshots(a, b).map((c) => `${c.where} | ${c.field} | ${c.before} -> ${c.after}`), [
+    "03.01.01 | Parameter ODP[01] | 35 days -> 30 days",
+    "03.01.01 | Parameter ODP[02] |  -> 24 hours",
+  ]);
+  const old = { system: {}, scope: { summary: "" }, requirements: [{ ...req([]), odps: undefined }] };
+  assert.deepEqual(diffSnapshots(old, b).map((c) => c.field), ["Parameter ODP[01]", "Parameter ODP[02]"], "a version published before parameters were recorded");
+});

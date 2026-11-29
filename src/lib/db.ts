@@ -1016,6 +1016,15 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- Values the organization assigns to the SP 800-171 Rev 3 organization-defined parameters (ODPs), per system.
+CREATE TABLE IF NOT EXISTS fw_ssp_odp (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  odp_id TEXT NOT NULL,                        -- A.03.01.01.ODP[01], as SP 800-171A Rev 3 numbers it
+  value TEXT NOT NULL,
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (system_id, odp_id)
+);
 -- Reciprocity: other organizations that accept this system's authorization, what they were given, and until when.
 CREATE TABLE IF NOT EXISTS reciprocity (
   id INTEGER PRIMARY KEY,
@@ -1285,6 +1294,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("53", 53);
   // v54: reciprocity, the organizations that accept a system's authorization (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("54", 54);
+  // v55: values for the SP 800-171 Rev 3 organization-defined parameters (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("55", 55);
 }
 
 export function db(): DatabaseSync {

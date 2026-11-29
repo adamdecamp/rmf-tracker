@@ -3414,8 +3414,10 @@ export async function fwSspAction(fd: FormData) {
       return n ? `Drafted ${n} description(s) from SP 800-53 implementation statements. Review each one and set its status.` : "Nothing to draft: every requirement already has a description, or its source controls have no implementation statements.";
     }
     const n = saveSsp171(u, sid, rev, fd.getAll("q").map(String).map((req) => ({ req, status: s(fd, `st:${req}`), statement: String(fd.get(`tx:${req}`) ?? ""), responsible: s(fd, `rs:${req}`),
-      provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })));
-    return `${n} requirement(s) saved.`;
+      provided_by: s(fd, `pb:${req}`), provider_id: Number(fd.get(`pv:${req}`)) || null, planned_date: s(fd, `pd:${req}`) })),
+      fd.getAll("o").map(String).map((id) => ({ id, value: s(fd, `ov:${id}`) })));
+    const parts = [n.changed ? `${n.changed} requirement(s)` : "", n.params ? `${n.params} parameter value(s)` : ""].filter(Boolean);
+    return parts.length ? `${parts.join(" and ")} saved.` : "No changes to save.";
   });
 }
 

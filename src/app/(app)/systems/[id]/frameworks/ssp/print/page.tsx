@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { buildSnapshot, sspVersion, readSnapshot, isSspRev, type SspSnapshot } from "@/lib/ssp171";
-import { SSP_REVS } from "@/lib/ssp171-core";
+import { SSP_REVS, odpShort, odpLabel } from "@/lib/ssp171-core";
 import { PrintButton } from "@/components/PrintButton";
 
 export const metadata = { title: "System security plan" };
@@ -63,6 +63,7 @@ export default async function SspPrint({ params, searchParams }: { params: Promi
                 <tr><th>Implementation</th><td style={{ whiteSpace: "pre-wrap" }}>{r.statement || "Not documented."}</td></tr>
                 {r.responsible && <tr><th>Responsible</th><td>{r.responsible}</td></tr>}
                 {r.provided_by && <tr><th>Provided by</th><td>{r.provided_by}{r.provider && `: ${r.provider}`}</td></tr>}
+                {!!r.odps?.length && <tr><th>Organization-defined parameters</th><td><ul style={{ margin: 0, paddingLeft: 18 }}>{r.odps.map((o) => <li key={o.id}><span className="mono">{odpShort(o.id)}</span> {odpLabel(o.text)}: {o.value || <i>not assigned</i>}</li>)}</ul></td></tr>}
               </tbody></table>
             </div>
           ))}
