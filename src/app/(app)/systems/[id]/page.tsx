@@ -86,6 +86,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (inv.unsupported) next.push([`${base}/inventory?eol=Unsupported`, `${inv.unsupported} component(s) are past vendor end of support (SA-22).`]);
   if (inv.unmanaged) next.push([`${base}/inventory`, `${inv.unmanaged} scanned host(s) are not in the inventory (CM-8).`]);
   if (pps.undeclared) next.push([`${base}/ppsm`, `${pps.undeclared} port(s) seen listening in scans are not in the PPSM registry (CM-7).`]);
+  if (pps.mismatched) next.push([`${base}/ppsm`, `${pps.mismatched} PPSM registry entr${pps.mismatched === 1 ? "y disagrees" : "ies disagree"} with the registration profile's networks or classification.`]);
   if (pps.red) next.push([`${base}/ppsm`, `${pps.red} registered service(s) are banned by the PPSM CAL.`]);
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);

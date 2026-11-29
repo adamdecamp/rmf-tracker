@@ -19,6 +19,24 @@ export type PpsEntry = {
 };
 export type PpsDraft = Omit<PpsEntry, "id">;
 
+/** The registration network each PPSM boundary implies. */
+const BOUNDARY_NETWORK: Record<string, string> = { "DISN (NIPRNet)": "NIPRNet", SIPRNet: "SIPRNet", Internet: "Internet (public-facing)" };
+const CLASS_RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
+
+/**
+ * Where an entry in use disagrees with the system's registration profile: a boundary on a network the profile does not
+ * list, or data above the classification the system is registered to process. Nothing is asked of a profile left blank.
+ */
+export function registrationProblems(e: Pick<PpsEntry, "boundary" | "classification" | "status">, reg: { networks: string[]; classification: string }): string[] {
+  if (e.status === "Removed") return [];
+  const out: string[] = [];
+  const net = BOUNDARY_NETWORK[e.boundary];
+  if (net && reg.networks.length && !reg.networks.includes(net)) out.push(`Crosses the ${e.boundary} boundary, but the registration profile does not list ${net} among the system's networks.`);
+  if (reg.classification in CLASS_RANK && (CLASS_RANK[e.classification] ?? 0) > CLASS_RANK[reg.classification])
+    out.push(`Carries ${e.classification} data, but the system is registered to process at most ${reg.classification}.`);
+  return out;
+}
+
 export function normProtocol(p: string) {
   const u = p.trim().toUpperCase();
   if (u === "IPSEC" || u === "ESP") return "ESP";

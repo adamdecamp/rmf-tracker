@@ -40,7 +40,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
   const { sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/ppsm`;
-  const { entries, cmp, summary } = ppsmPicture(sys.id);
+  const { entries, cmp, summary, problems } = ppsmPicture(sys.id);
   const [res] = ppsmResults(sys.id);
   const editing = edit && sp.edit ? entries.find((e) => e.id === Number(sp.edit)) : undefined;
   const show = sp.removed === "1" ? entries : entries.filter((e) => e.status !== "Removed");
@@ -117,13 +117,13 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
         <div className="tw"><table>
           <thead><tr><th>Protocol</th><th className="num">Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>CAL</th><th>Hosts</th><th>Purpose</th><th>Status</th><th>Seen listening</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((e) => {
-            const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e);
+            const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e), probs = problems.get(e.id) ?? [];
             return (
               <tr key={e.id} className={e.status === "Removed" ? "dim" : undefined}>
                 <td>{e.protocol}</td><td className="num mono nowrap">{portText(e)}</td>
                 <td className="small">{e.service}{ct.length > 0 && <div title={`Cleartext: ${ct.join(", ")}. Encrypt across the boundary (SC-8) or record the CAL mitigation.`}><Chip v="Cleartext" tone="warn" /></div>}</td>
                 <td className="small">{e.direction}</td>
-                <td className="small">{e.boundary}{e.remote && <div className="mut">{e.remote.slice(0, 80)}</div>}</td>
+                <td className="small">{e.boundary}{e.remote && <div className="mut">{e.remote.slice(0, 80)}</div>}{probs.map((p, i) => <div key={i} style={{ color: "var(--warn)", maxWidth: 260 }}>{p}</div>)}</td>
                 <td><Chip v={e.cal} tone={CAL_TONE[e.cal]} /></td>
                 <td className="small" style={{ maxWidth: 160 }}>{e.hosts || <span className="mut">All</span>}</td>
                 <td className="small" style={{ maxWidth: 300 }}>{e.purpose.slice(0, 200)}{e.registration && <div className="mut mono">{e.registration}</div>}</td>

@@ -1,7 +1,8 @@
 import "server-only";
 import { all } from "./db";
 import { scanHosts } from "./scan";
-import { comparePps, ppsmControlResults, type PpsEntry, type OpenPort } from "./ppsm-core";
+import { comparePps, ppsmControlResults, registrationProblems, type PpsEntry, type OpenPort } from "./ppsm-core";
+import { registration } from "./registration";
 export * from "./ppsm-core";
 
 export const ppsEntries = (systemId: number, includeRemoved = true) => all<PpsEntry & { updated_at: string }>(
@@ -22,13 +23,15 @@ export function ppsmPicture(systemId: number) {
   const scan = scannedPorts(systemId);
   const cmp = comparePps(entries, scan.hosts);
   const active = entries.filter((e) => e.status !== "Removed");
+  const reg = registration(systemId);
+  const problems = new Map(entries.map((e) => [e.id, registrationProblems(e, reg)]));
   return {
-    entries, scan, cmp,
+    entries, scan, cmp, problems,
     summary: {
       active: active.length, pending: active.filter((e) => e.status === "Pending review").length,
       red: active.filter((e) => e.cal === "Red").length, unchecked: active.filter((e) => e.cal === "Not checked").length,
       undeclared: cmp.undeclared.length, undeclaredHosts: new Set(cmp.undeclared.flatMap((o) => o.hosts)).size,
-      scanned: scan.hosts.length, withoutPorts: scan.withoutPorts,
+      scanned: scan.hosts.length, withoutPorts: scan.withoutPorts, mismatched: active.filter((e) => problems.get(e.id)!.length).length,
     },
   };
 }
