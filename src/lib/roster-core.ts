@@ -35,7 +35,7 @@ export function parseRoster(all: string[][]): { entries: Entry[]; errors: string
   const entries: Entry[] = [];
   rows.slice(1).forEach((r, i) => {
     const line = i + 2 + skip;
-    const cell = (k: string) => { const j = idx.get(k as never)!; return j >= 0 ? String(r[j] ?? "").trim() : ""; };
+    const cell = (k: string) => { const j = idx.get(k as never)!; return j >= 0 ? unguard(String(r[j] ?? "").trim()) : ""; };
     if (!r.some((c) => String(c ?? "").trim())) return;
     const username = cell("username");
     if (!/^[A-Za-z0-9._-]{3,64}$/.test(username)) { errors.push(`Row ${line}: username "${username}" must be 3–64 letters, digits, dot, dash or underscore.`); return; }
@@ -113,7 +113,13 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
   return p;
 }
 
-const quote = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+/**
+ * One CSV cell. A value a spreadsheet would run as a formula (starting =, +, -, @, tab or return) gets a leading apostrophe,
+ * as the other CSV exports do; the import takes it off again.
+ */
+const quote = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+/** A cell as exported, without the apostrophe that kept a spreadsheet from running it as a formula. */
+const unguard = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 /** The roster as CSV, in the same columns the import reads. */
 export function rosterCsv(rows: { username: string; name: string; email: string | null; edipi: string | null; upn: string | null; roles: string; unitRoles: string }[]) {
   return [HEAD.join(","), ...rows.map((r) => [r.username, r.name, r.email ?? "", r.edipi ?? "", r.upn ?? "", r.roles, r.unitRoles].map((v) => quote(String(v))).join(","))].join("\r\n") + "\r\n";
