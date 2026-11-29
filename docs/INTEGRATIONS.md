@@ -345,7 +345,10 @@ The screen stops a spill at this instance. It can't undo what happened before th
   - STIG checklists and results;
   - system descriptions (mission, boundary, environment, users and the ConMon strategy);
   - control implementations: statements, responsible roles, tailoring rationale, provider and customer responsibility text, and parameter values;
-  - assessment results, the risk register, interconnections and inventory components;
+  - assessments and their results, the risk register, interconnections and inventory components;
+  - evidence requests, change requests, authorization decisions and approval comments;
+  - privacy threshold and impact assessments, contingency plans, functions and tests, PPSM entries, suppliers, access requests, ConMon report text and recurring reviews;
+  - the policy and procedure library (titles and notes, not uploaded files);
   - POA&M items and milestones;
   - incidents and their timelines;
   - SP 800-171 and CMMC assessments, result notes, affirmations, CMMC scoping notes, system security plan entries, Rev 3 parameter values and published plans;
