@@ -139,12 +139,15 @@ export const swRow = (c: Component) => [c.vendor, c.name, c.version, c.software_
 export function isoDate(v: string) {
   const t = v.trim();
   if (!t) return null;
+  // A date cell read from an .xlsx workbook arrives as its serial day number (Excel's 1900 date system).
+  if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   const d = Date.parse(t);
-  if (Number.isFinite(d)) return new Date(d).toISOString().slice(0, 10);
+  // Date.parse accepts odd inputs such as "123456" as a far-off year; only a four-digit year is a date here.
+  if (Number.isFinite(d)) { const iso = new Date(d).toISOString().slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; }
   throw new Error(`"${t}" is not a date.`);
 }
 const truthy = (v: string) => (/^(y|yes|true|1|x)$/i.test(v.trim()) ? 1 : 0);

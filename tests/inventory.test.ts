@@ -95,3 +95,17 @@ test("CSV import: hardware and software lists, dates, flags, errors, round trip"
   assert.equal(isoDate("2026-07-14T00:00:00Z"), "2026-07-14");
   assert.equal(isoDate(""), null);
 });
+
+test("dates from spreadsheets, including Excel's serial day numbers", async () => {
+  const { cellDate } = await import("../src/lib/xlsx-read-core.ts");
+  assert.equal(isoDate("45658"), "2025-01-01", "an .xlsx date cell arrives as its serial day number");
+  assert.equal(isoDate("46000.75"), "2025-12-09", "the time of day is dropped");
+  assert.equal(isoDate("2026-11-20"), "2026-11-20");
+  assert.equal(isoDate("2026-11-20T08:30:00Z"), "2026-11-20");
+  assert.equal(isoDate("11/20/2026"), "2026-11-20");
+  assert.equal(isoDate("  "), null);
+  assert.throws(() => isoDate("123456"), /is not a date/, "not a far-off year");
+  assert.throws(() => isoDate("soon"), /is not a date/);
+  assert.equal(cellDate("123456"), null);
+  assert.equal(cellDate("45658"), "2025-01-01");
+});
