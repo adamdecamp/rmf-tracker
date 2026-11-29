@@ -193,6 +193,7 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Severity:** follows the rule's categories. 5 points is High, 3 is Moderate and 1 is Low.
   - **Completion date:** set within the 180-day closeout window.
   - **Rev 3 items:** carry the requirement's first SP 800-53 source control when the system uses Rev 5.
+- **Printable report:** each assessment has a report to print or save as PDF. It covers the assessment's details and scope, the result with its explanation and deductions, the affirmations, and every requirement with its objective results, notes and POA&M item.
 - **Exports:** each export carries the classification banner.
   - **Results CSV:** the summary and every requirement, with points, POA&M eligibility and evidence.
   - **Objectives CSV:** the result of each objective.

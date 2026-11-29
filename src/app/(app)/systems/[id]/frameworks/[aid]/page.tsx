@@ -54,6 +54,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
           </div>
           <div className="actions">
             <Chip v={a.status === "Completed" ? life.state : "In progress"} tone={a.status === "Completed" ? life.tone : "warn"} />
+            <Link className="btn sm" href={`${here}/report`}>Printable report</Link>
             <a className="btn sm" href={`${csvBase}/results.csv`}>Results CSV</a>
             {v.reqs.some((r) => r.objectives.length) && <a className="btn sm" href={`${csvBase}/objectives.csv`}>Objectives CSV</a>}
             <a className="btn sm" href={`${csvBase}/artifacts.csv`}>Artifact hashes CSV</a>
