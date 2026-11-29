@@ -11,6 +11,8 @@ import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
+import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
+import { hasRole } from "@/lib/auth";
 
 export const metadata = { title: "Prepare" };
 
@@ -19,6 +21,8 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const tree = unitTree();
   const sp = await searchParams;
   const back = `/systems/${sys.id}/prepare`;
+  // Personnel security status (PS-3, PS-6) for the people holding roles here: status only, no dates; for administrators and the system's leads.
+  const people = hasRole(u, sys.id, ["AO", "SO", "ISSM", "ISSO"]) ? systemPersonnel(sys.id) : null;
   const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const inherited = all<{ user_id: number; role: string; display_name: string; unit: string }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
   const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
@@ -131,6 +135,30 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </div>
         </div>
       </div>
+
+      {people && (eligibilityNeeded(people.classification) || people.bad + people.warn > 0) && (
+        <div className="card" id="personnel">
+          <h2>Personnel security (PS-3, PS-6)</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>
+            {eligibilityNeeded(people.classification)
+              ? `A ${people.classification} system: everyone holding a role here needs ${eligibilityNeeded(people.classification)} eligibility and a signed SF 312. `
+              : "Problems found in the records of people holding roles here. "}
+            {u.is_admin ? <>Records are kept on <Link href="/admin/personnel">Personnel security</Link>.</> : "Administrators keep the records."}
+          </p>
+          {people.rows.length === 0 ? <p className="small mut">No one holds a role on this system yet.</p> : (
+            <table>
+              <thead><tr><th scope="col">Person</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
+              <tbody>{people.rows.map((p) => (
+                <tr key={p.user_id}>
+                  <td>{p.display_name}</td>
+                  <td className="small">{p.roles}</td>
+                  <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={p.check.tone} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+        </div>
+      )}
 
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Assets &amp; components (P-10)</h2><Link className="btn sm" href={`/systems/${sys.id}/inventory`}>Full inventory</Link></div>

@@ -150,6 +150,8 @@ export const PLACES: Place[] = [
   { key: "maintenance_records", label: "Maintenance records", table: "maintenance_records", select: "SELECT id, system_id, description, performed_by, organization, escort, approved_by, tools, removed, checked_by, notes FROM maintenance_records",
     search: ["description", "performed_by", "organization", "escort", "approved_by", "tools", "removed", "checked_by", "notes"],
     redact: { description: REMOVED, performed_by: "", organization: "", escort: "", approved_by: "", tools: "", removed: "", checked_by: "", notes: "" }, link: (r) => sys(r, "/inventory/maintenance") },
+  { key: "personnel_security", label: "Personnel security records", table: "personnel_security", idCol: "user_id", select: "SELECT user_id AS id, verified_in, notes FROM personnel_security",
+    search: ["verified_in", "notes"], redact: { verified_in: "", notes: REMOVED }, link: () => "/admin/personnel" },
   { key: "maintenance_personnel", label: "Authorized maintenance personnel", table: "maintenance_personnel", select: "SELECT id, system_id, name, organization, access, notes FROM maintenance_personnel",
     search: ["name", "organization", "access", "notes"], redact: { name: REMOVED, organization: "", access: "", notes: "" }, link: (r) => sys(r, "/inventory/maintenance#personnel") },
   { key: "role_appointments", label: "Role appointments", table: "role_appointments", idCol: "rowid", select: "SELECT rowid AS id, system_id, appointed_by, reference FROM role_appointments",

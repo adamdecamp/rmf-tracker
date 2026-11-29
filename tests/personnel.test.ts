@@ -1,0 +1,51 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkPerson, eligibilityNeeded, investigationDue, oneOf, ELIGIBILITY, type PersonRecord } from "../src/lib/personnel-core.ts";
+
+const today = "2026-11-29";
+const p = (o: Partial<PersonRecord> = {}): PersonRecord => ({
+  user_id: 1, eligibility: "Secret", investigation: "Tier 3", investigated_on: "2022-03-01", cv_enrolled: 1, nda_signed_on: "2022-04-01",
+  verified_on: "2026-10-01", verified_in: "DISS", notes: "", ...o,
+});
+
+test("only classified systems call for eligibility", () => {
+  assert.equal(eligibilityNeeded("Secret"), "Secret");
+  assert.equal(eligibilityNeeded("Top Secret"), "Top Secret");
+  assert.equal(eligibilityNeeded("Confidential"), "Confidential");
+  for (const c of ["Unclassified", "CUI", ""]) assert.equal(eligibilityNeeded(c), null);
+});
+
+test("a classified system needs a record, enough eligibility and an SF 312", () => {
+  assert.match(checkPerson(undefined, "Secret", today).problems[0], /No personnel security record; a Secret system needs Secret/);
+  assert.equal(checkPerson(undefined, "CUI", today).tone, "ok", "no record is fine where no eligibility is needed");
+  assert.equal(checkPerson(p(), "Secret", today).tone, "ok");
+  assert.equal(checkPerson(p(), "Confidential", today).tone, "ok", "higher eligibility covers a lower classification");
+  assert.match(checkPerson(p(), "Top Secret", today).problems.join(), /Secret eligibility; a Top Secret system needs Top Secret/);
+  assert.match(checkPerson(p({ eligibility: "None" }), "Secret", today).problems.join(), /No eligibility; a Secret system/);
+  assert.match(checkPerson(p({ eligibility: "" }), "Secret", today).problems.join(), /Eligibility not recorded/);
+  assert.match(checkPerson(p({ nda_signed_on: null }), "Secret", today).problems.join(), /No SF 312/);
+  assert.equal(checkPerson(p({ nda_signed_on: null }), "CUI", today).tone, "ok", "the SF 312 is for classified access");
+});
+
+test("an investigation goes out of date only without continuous vetting", () => {
+  assert.equal(investigationDue(p()), null, "enrolled in continuous vetting");
+  assert.equal(investigationDue(p({ cv_enrolled: 0 })), "2032-03-01", "Tier 3: ten years");
+  assert.equal(investigationDue(p({ cv_enrolled: 0, investigation: "Tier 5" })), "2027-03-01", "Tier 5: five years");
+  assert.equal(investigationDue(p({ cv_enrolled: 0, investigation: "Tier 1" })), null, "no interval known");
+  const old = checkPerson(p({ cv_enrolled: 0, investigation: "Tier 5", eligibility: "Top Secret", investigated_on: "2020-06-01" }), "Top Secret", today);
+  assert.equal(old.tone, "warn");
+  assert.match(old.warnings.join(), /Tier 5 investigation from 2020-06-01 was due for reinvestigation on 2025-06-01/);
+  assert.equal(checkPerson(p({ cv_enrolled: 0, investigated_on: "2016-11-29" }), "Secret", today).tone, "warn", "due on the day itself");
+});
+
+test("eligibility and investigation tier should agree", () => {
+  assert.match(checkPerson(p({ eligibility: "Top Secret" }), "Top Secret", today).warnings.join(), /rests on a Tier 5 investigation; the record shows Tier 3/);
+  assert.match(checkPerson(p({ investigation: "Tier 1" }), "Secret", today).warnings.join(), /Tier 3 investigation or higher; the record shows Tier 1/);
+  assert.match(checkPerson(p({ investigation: "" }), "Secret", today).warnings.join(), /Investigation not recorded/);
+  assert.match(checkPerson(p({ investigated_on: "2027-01-01" }), "CUI", today).warnings.join(), /in the future/);
+});
+
+test("values are matched without regard to case and refused when unknown", () => {
+  assert.equal(oneOf(ELIGIBILITY, " top secret "), "Top Secret");
+  assert.equal(oneOf(ELIGIBILITY, "TS/SCI"), "");
+});

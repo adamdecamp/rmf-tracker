@@ -62,6 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <>
                 <div className="sec">Administration</div>
                 <NavLink href="/admin/users">Users</NavLink>
+                <NavLink href="/admin/personnel">Personnel security</NavLink>
                 <NavLink href="/admin/settings">Settings &amp; data</NavLink>
                 <NavLink href="/admin/audit">Audit log</NavLink>
               </>

@@ -89,6 +89,7 @@ import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVI
 import { runArchive, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem as syslogHostProblem, TRANSPORTS as SYSLOG_TRANSPORTS, FORMATS as SYSLOG_FORMATS, FACILITIES as SYSLOG_FACILITIES, DEFAULT_PORT as SYSLOG_PORTS } from "@/lib/syslog";
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
+import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
 
 /* ---------- helpers ---------- */
 
@@ -4003,5 +4004,57 @@ export async function iaProductAction(fd: FormData) {
     const name = saveIaProduct(u, id, { component_id: n(fd, "component_id"), role: s(fd, "role"), technology: s(fd, "technology"), niap: s(fd, "niap"), pcl_id: s(fd, "pcl_id"), pp: s(fd, "pp"),
       maintenance_date: s(fd, "maintenance_date") || null, waiver: s(fd, "waiver"), waiver_expires: s(fd, "waiver_expires") || null, notes: s(fd, "notes") });
     return `/systems/${id}/inventory/niap?ok=${encodeURIComponent(`${name} saved.`)}`;
+  });
+}
+
+/* ---------- personnel security (PS-3, PS-6) ---------- */
+
+/** Save one person's personnel security record. Administrators only: eligibility and investigation details are PII. */
+export async function savePersonnel(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const uid = n(fd, "user_id");
+    const who = get<{ username: string }>("SELECT username FROM users WHERE id = ?", uid);
+    if (!who) throw new Error("User not found.");
+    const today = new Date().toISOString().slice(0, 10);
+    const date = (k: string, label: string) => {
+      let v: string | null;
+      try { v = isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); }
+      if (v && v > today) throw new Error(`${label} is in the future.`);
+      return v;
+    };
+    const pick = <T extends readonly string[]>(list: T, k: string, label: string) => {
+      const raw = s(fd, k), v = oneOf(list, raw);
+      if (raw && !v) throw new Error(`${label}: choose one of the listed values.`);
+      return v;
+    };
+    const r = {
+      eligibility: pick(ELIGIBILITY, "eligibility", "Eligibility"),
+      investigation: pick(INVESTIGATIONS, "investigation", "Investigation"),
+      investigated_on: date("investigated_on", "Investigation date"),
+      cv_enrolled: fd.get("cv_enrolled") ? 1 : 0,
+      nda_signed_on: date("nda_signed_on", "SF 312 date"),
+      verified_on: date("verified_on", "Verified on"),
+      verified_in: s(fd, "verified_in").slice(0, 100),
+      notes: s(fd, "notes").slice(0, 2000),
+    };
+    const cols = Object.keys(r) as (keyof typeof r)[];
+    run(`INSERT INTO personnel_security(user_id, ${cols.join(", ")}, updated_by) VALUES (?, ${cols.map(() => "?").join(", ")}, ?)
+      ON CONFLICT(user_id) DO UPDATE SET ${cols.map((k) => `${k} = excluded.${k}`).join(", ")}, updated_by = excluded.updated_by, updated_at = datetime('now')`,
+      uid, ...cols.map((k) => r[k]), a.id);
+    // The audit entry names what changed in outline only; dates and notes stay out of the log.
+    audit(a, "Updated personnel security record", { entity: "user", id: who.username, details: { eligibility: r.eligibility, investigation: r.investigation, cv: !!r.cv_enrolled, sf312: !!r.nda_signed_on } });
+    return withParam("/admin/personnel", "ok", `Record saved for ${who.username}.`);
+  });
+}
+
+export async function deletePersonnel(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const uid = n(fd, "user_id");
+    const who = get<{ username: string }>("SELECT username FROM users WHERE id = ?", uid);
+    if (!who || !run("DELETE FROM personnel_security WHERE user_id = ?", uid).changes) throw new Error("Record not found.");
+    audit(a, "Deleted personnel security record", { entity: "user", id: who.username });
+    return withParam("/admin/personnel", "ok", `Record deleted for ${who.username}.`);
   });
 }

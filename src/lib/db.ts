@@ -1158,6 +1158,19 @@ CREATE TABLE IF NOT EXISTS maintenance_personnel (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
+-- Personnel security (PS-3, PS-6): each person's eligibility, investigation and SF 312, kept by administrators.
+CREATE TABLE IF NOT EXISTS personnel_security (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  eligibility TEXT NOT NULL DEFAULT '',        -- None | Confidential | Secret | Top Secret
+  investigation TEXT NOT NULL DEFAULT '',      -- Tier 1 to Tier 5, or Other
+  investigated_on TEXT,                        -- when the investigation closed
+  cv_enrolled INTEGER NOT NULL DEFAULT 0,      -- enrolled in continuous vetting
+  nda_signed_on TEXT,                          -- SF 312, Classified Information Nondisclosure Agreement
+  verified_on TEXT, verified_in TEXT NOT NULL DEFAULT '',   -- last checked against the system of record (for example DISS)
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
 CREATE TABLE IF NOT EXISTS directives (
   id INTEGER PRIMARY KEY,
@@ -1531,6 +1544,8 @@ function migrate(db: DatabaseSync) {
   // v70: who operates the system (agency or contractor), for the FISMA inventory
   add("registrations", { operated_by: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("70", 70);
+  // v71: personnel security records (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("71", 71);
 }
 
 export function db(): DatabaseSync {

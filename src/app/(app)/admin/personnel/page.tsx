@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth";
+import { allPersonnel, personRecord, investigationDue, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
+import { savePersonnel, deletePersonnel } from "@/app/actions";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+
+export const metadata = { title: "Personnel security" };
+
+const TONE = { ok: "ok", warn: "warn", bad: "bad" } as const;
+
+export default async function Personnel({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await requireAdminPage();
+  const sp = await searchParams;
+  const back = "/admin/personnel";
+  const people = allPersonnel();
+  const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) : undefined;
+  const rec = editing ? personRecord(editing.id) : undefined;
+  const today = new Date().toISOString().slice(0, 10);
+  const recorded = people.filter((p) => p.rec).length;
+  const onClassified = people.filter((p) => p.highest);
+  const short = onClassified.filter((p) => p.check.tone === "bad").length;
+  const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
+  return (
+    <>
+      <div className="head"><div><h1>Personnel security</h1><div className="sub">Eligibility, investigation and SF 312 for each account (PS-3, PS-6). Administrators only: these records are PII.</div></div></div>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Active accounts" v={people.length} />
+        <Kpi l="With a record" v={recorded} />
+        <Kpi l="On classified systems" v={onClassified.length} h="Holding a role on a Confidential, Secret or Top Secret system" />
+        <Kpi l="Not cleared for them" v={short} h="Missing eligibility at the system's level, or an SF 312" />
+      </div>
+
+      {editing && (
+        <form action={savePersonnel} className="card" id="person-form" key={`person-${editing.id}`}>
+          <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} />
+          <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Copy the values from the system of record (for example DISS); this app doesn&apos;t connect to it. {editing.highest ? `Holds a role on a ${editing.highest} system.` : "Holds no role on a classified system."}</p>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <Field label="Eligibility"><KeyedSelect name="eligibility" defaultValue={rec?.eligibility ?? ""}><option value="">Not recorded</option>{opts(ELIGIBILITY)}</KeyedSelect></Field>
+            <Field label="Investigation" hint="Tier 3 supports Confidential and Secret; Tier 5 supports Top Secret"><KeyedSelect name="investigation" defaultValue={rec?.investigation ?? ""}><option value="">Not recorded</option>{opts(INVESTIGATIONS)}</KeyedSelect></Field>
+            <Field label="Investigation closed on"><input type="date" name="investigated_on" max={today} defaultValue={rec?.investigated_on ?? ""} /></Field>
+          </div>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <label className="f" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><input type="checkbox" name="cv_enrolled" value="1" defaultChecked={!!rec?.cv_enrolled} /> Enrolled in continuous vetting</label>
+            <Field label="SF 312 signed on" hint="Classified Information Nondisclosure Agreement (PS-6)"><input type="date" name="nda_signed_on" max={today} defaultValue={rec?.nda_signed_on ?? ""} /></Field>
+            <div />
+          </div>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <Field label="Last verified on"><input type="date" name="verified_on" max={today} defaultValue={rec?.verified_on ?? ""} /></Field>
+            <Field label="Verified in" hint="Such as DISS, or the security office"><input name="verified_in" maxLength={100} defaultValue={rec?.verified_in ?? ""} /></Field>
+            <div />
+          </div>
+          <Field label="Notes" hint="No investigation details; record only what access decisions need"><textarea name="notes" rows={2} maxLength={2000} defaultValue={rec?.notes ?? ""} /></Field>
+          <div className="actions"><button>Save</button><Link className="btn" href={back}>Cancel</Link></div>
+        </form>
+      )}
+      {editing && rec && (
+        <form action={deletePersonnel} className="card tight">
+          <Back to={back} /><Hidden name="user_id" value={editing.id} />
+          <button className="sm danger">Delete this record</button> <span className="small mut">For example when the person no longer needs access. The account itself stays.</span>
+        </form>
+      )}
+
+      <div className="card">
+        <h2>Accounts</h2>
+        <p className="small mut" style={{ marginTop: 0 }}>Each account is checked against the highest classification among the systems it holds a role on, from their registration profiles. A system&apos;s own list is on its Prepare tab.</p>
+        <table>
+          <thead><tr><th scope="col">Person</th><th scope="col">Eligibility</th><th scope="col">Investigation</th><th scope="col">SF 312</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{people.map((p) => {
+            const due = p.rec ? investigationDue(p.rec) : null;
+            return (
+              <tr key={p.id}>
+                <td>{p.display_name}<div className="small mut">{p.username}{p.highest ? ` · roles on a ${p.highest} system` : p.systems ? ` · ${p.systems} system${p.systems === 1 ? "" : "s"}` : ""}</div></td>
+                <td>{p.rec?.eligibility || <span className="mut">Not recorded</span>}</td>
+                <td>{p.rec?.investigation ? <>{p.rec.investigation}{p.rec.investigated_on ? `, ${p.rec.investigated_on}` : ""}{p.rec.cv_enrolled ? <div className="small">Continuous vetting</div> : due ? <div className="small mut">{due <= today ? `Reinvestigation was due ${due}` : `Current until ${due}`}</div> : null}</> : <span className="mut">Not recorded</span>}</td>
+                <td>{p.rec?.nda_signed_on ?? <span className="mut">None</span>}</td>
+                <td>{p.rec?.verified_on ? <>{p.rec.verified_on}{p.rec.verified_in ? <div className="small mut">{p.rec.verified_in}</div> : null}</> : <span className="mut">Never</span>}</td>
+                <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={TONE[p.check.tone]} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
+                <td><Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link></td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}

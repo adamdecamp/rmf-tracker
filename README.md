@@ -254,6 +254,26 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
 
+## Personnel security (PS-3, PS-6)
+
+Administrators keep one record per account under **Administration > Personnel security**. A record holds:
+
+- eligibility (None, Confidential, Secret or Top Secret);
+- the investigation tier and when it closed;
+- enrollment in continuous vetting;
+- when the SF 312 (Classified Information Nondisclosure Agreement) was signed;
+- when and where the record was last verified, for example in DISS.
+
+The app doesn't connect to DISS or any other system of record; copy the values in. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
+
+Each account is checked against the classification in the registration profile of every system it holds a role on, directly or through its organization unit:
+
+- On a Confidential, Secret or Top Secret system, a person needs eligibility at that level or higher and a signed SF 312. Missing either marks the person "Not cleared".
+- A Tier 3 investigation more than 10 years old, or a Tier 5 more than 5 years old, is flagged when the person isn't enrolled in continuous vetting.
+- Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
+
+On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem.
+
 ## Registration profile (P-18)
 
 The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
