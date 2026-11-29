@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { canView } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
-import { interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
+import { CDS_BASELINE, interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -41,6 +41,10 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
           <label className="chk"><input type="checkbox" name="pii_shared" defaultChecked={!!c?.pii_shared} /> PII is exchanged</label>
           <label className="chk"><input type="checkbox" name="cds" defaultChecked={!!c?.cds} /> Crosses security domains</label>
         </div>
+      </div>
+      <div className="grid g2" style={{ gap: 10 }}>
+        <Field label="Cross-domain solution" hint="For connections that cross security domains: the product and version"><input name="cds_product" defaultValue={c?.cds_product} maxLength={200} /></Field>
+        <Field label="NCDSMO Baseline List" hint="DoDI 8540.01: use a solution from the list, or hold an approved exception"><KeyedSelect name="cds_baseline" defaultValue={c?.cds_baseline ?? ""}><option value="">Not recorded</option>{CDS_BASELINE.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></Field>
       </div>
       <Field label="Security controls for the exchange" hint="Encryption, authentication, firewall rules, monitoring, incident reporting between the parties"><textarea name="security_controls" rows={2} defaultValue={c?.security_controls} maxLength={4000} /></Field>
       <h3>Agreement</h3>
@@ -123,7 +127,7 @@ export default async function Interconnections({ params, searchParams }: { param
               <tr key={c.id} className={c.status === "Disconnected" ? "dim" : undefined}>
                 <td className="small"><b>{c.name}</b>{c.data_types && <div className="mut">{c.data_types.slice(0, 100)}</div>}</td>
                 <td className="small">{c.linked ? <Link href={`/systems/${c.partner_system_id}/interconnections`}>{c.partner_system}</Link> : c.partner_system}{c.partner_org && <div className="mut">{c.partner_org}</div>}<div className="mut">{c.partner_ato}{c.partner_ato_expiration ? ` to ${c.partner_ato_expiration}` : ""}{c.partner_impact ? ` · ${c.partner_impact}` : ""}</div>{k.partnerIssue && <Chip v="Partner authorization" tone="warn" />}</td>
-                <td className="small">{c.direction} · {c.method}<div className="mut">{c.classification}{c.pii_shared ? " · PII" : ""}{c.cds ? " · cross-domain" : ""}{c.ports ? ` · ${c.ports.slice(0, 40)}` : ""}</div></td>
+                <td className="small">{c.direction} · {c.method}<div className="mut">{c.classification}{c.pii_shared ? " · PII" : ""}{c.cds ? ` · cross-domain${c.cds_product ? ` (${c.cds_product})` : ""}` : ""}{c.ports ? ` · ${c.ports.slice(0, 40)}` : ""}</div></td>
                 <td className="small">{c.agreement_type || "None"}{c.agreement_ref && <div className="mut mono">{c.agreement_ref}</div>}{c.artifact_id && c.artifact_title && <div><a href={`/api/artifacts/${c.artifact_id}`}>{c.artifact_title}</a></div>}</td>
                 <td className="small nowrap">{c.signed_date ?? "—"}<div className="mut">{c.expiration_date ? `to ${c.expiration_date}` : "no end date"}</div>{c.last_review && <div className="mut">reviewed {c.last_review}</div>}</td>
                 <td className="small"><Chip v={k.state} tone={STATE_TONE[k.state]} />{k.due && k.state !== "Expired" && <div className="mut">next action {k.due}</div>}{[...k.issues, k.partnerIssue].filter(Boolean).length > 0 && <div className="mut" style={{ maxWidth: 260 }}>{[...k.issues, k.partnerIssue].filter(Boolean).join(" ")}</div>}</td>

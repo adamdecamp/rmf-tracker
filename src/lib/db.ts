@@ -803,6 +803,7 @@ CREATE TABLE IF NOT EXISTS interconnections (
   partner_poc TEXT NOT NULL DEFAULT '', partner_ato TEXT NOT NULL DEFAULT 'Unknown', partner_ato_expiration TEXT, partner_impact TEXT NOT NULL DEFAULT '',
   direction TEXT NOT NULL DEFAULT 'Bidirectional', method TEXT NOT NULL DEFAULT '', data_types TEXT NOT NULL DEFAULT '', classification TEXT NOT NULL DEFAULT 'Unclassified',
   ports TEXT NOT NULL DEFAULT '', pii_shared INTEGER NOT NULL DEFAULT 0, cds INTEGER NOT NULL DEFAULT 0, security_controls TEXT NOT NULL DEFAULT '',
+  cds_product TEXT NOT NULL DEFAULT '', cds_baseline TEXT NOT NULL DEFAULT '', -- the cross-domain solution and whether it is on the NCDSMO Baseline List
   agreement_type TEXT NOT NULL DEFAULT '', agreement_ref TEXT NOT NULL DEFAULT '', artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
   signed_date TEXT, expiration_date TEXT, last_review TEXT, local_signatory TEXT NOT NULL DEFAULT '', partner_signatory TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'Active',       -- Planned | Active | Disconnected
@@ -1466,6 +1467,9 @@ function migrate(db: DatabaseSync) {
   // v64: when the compliance report for a directive was sent to the issuer
   add("directives", { reported_on: "TEXT", reported_by: "INTEGER", report_ref: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("64", 64);
+  // v65: the cross-domain solution on an interconnection and its NCDSMO Baseline List status
+  add("interconnections", { cds_product: "TEXT NOT NULL DEFAULT ''", cds_baseline: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("65", 65);
 }
 
 export function db(): DatabaseSync {

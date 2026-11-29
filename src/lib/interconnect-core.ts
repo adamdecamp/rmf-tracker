@@ -20,11 +20,16 @@ export type Interconnection = {
   id: number; name: string; partner_system: string; partner_org: string; partner_system_id: number | null;
   partner_poc: string; partner_ato: string; partner_ato_expiration: string | null; partner_impact: string;
   direction: string; method: string; data_types: string; classification: string; ports: string; pii_shared: number; cds: number;
+  /** The cross-domain solution (product and version) and whether it is on the NCDSMO Baseline List. */
+  cds_product: string; cds_baseline: string;
   security_controls: string; agreement_type: string; agreement_ref: string; artifact_id: number | null;
   signed_date: string | null; expiration_date: string | null; last_review: string | null; local_signatory: string; partner_signatory: string;
   status: string; notes: string;
 };
 export type IcDraft = Omit<Interconnection, "id">;
+
+/** NCDSMO Baseline List status of a cross-domain solution (DoDI 8540.01). */
+export const CDS_BASELINE = ["On the Baseline List", "Not on the list, with an approved exception", "Not on the list"] as const;
 
 export type IcState = "Current" | "Review due" | "Expiring" | "Expired" | "Unsigned" | "No agreement" | "Disconnected";
 export type IcCheck = { state: IcState; issues: string[]; partnerIssue: string | null; due: string | null };
@@ -53,6 +58,11 @@ export function checkInterconnection(c: Interconnection, today: string): IcCheck
   else if (c.partner_ato_expiration && c.partner_ato_expiration < today && !c.partner_ato.startsWith("Commercial")) partnerIssue = `The partner system's authorization expired ${c.partner_ato_expiration}.`;
   else if (!c.partner_ato || c.partner_ato === "Unknown") partnerIssue = "The partner system's authorization status is unknown.";
   if (c.cds && c.method !== "Cross-domain solution") issues.push("Crosses security domains but the method is not a cross-domain solution.");
+  if (c.cds || c.method === "Cross-domain solution") {
+    if (!c.cds_product.trim()) issues.push("Name the cross-domain solution and its version.");
+    if (!c.cds_baseline) issues.push("Record whether the cross-domain solution is on the NCDSMO Baseline List (DoDI 8540.01).");
+    else if (c.cds_baseline === "Not on the list") issues.push("The cross-domain solution is not on the NCDSMO Baseline List: it needs an approved exception, or a solution from the list (DoDI 8540.01).");
+  }
   return { state, issues, partnerIssue, due };
 }
 
@@ -79,9 +89,9 @@ export function interconnectControlResult(list: Interconnection[], today: string
   };
 }
 
-export const IC_CSV_HEAD = ["Name", "Partner System", "Partner Organization", "Partner POC", "Partner Authorization", "Partner ATO Expiration", "Partner Impact", "Direction", "Connection Method", "Data Types", "Classification", "Ports / Protocols", "PII Shared", "Cross-Domain", "Security Controls", "Agreement Type", "Agreement Reference", "Signed", "Expires", "Last Review", "Local Signatory", "Partner Signatory", "Status", "Agreement Status", "Issues", "Notes"];
+export const IC_CSV_HEAD = ["Name", "Partner System", "Partner Organization", "Partner POC", "Partner Authorization", "Partner ATO Expiration", "Partner Impact", "Direction", "Connection Method", "Data Types", "Classification", "Ports / Protocols", "PII Shared", "Cross-Domain", "Cross-Domain Solution", "NCDSMO Baseline List", "Security Controls", "Agreement Type", "Agreement Reference", "Signed", "Expires", "Last Review", "Local Signatory", "Partner Signatory", "Status", "Agreement Status", "Issues", "Notes"];
 export function icCsvRow(c: Interconnection, k: IcCheck): (string | number)[] {
   return [c.name, c.partner_system, c.partner_org, c.partner_poc, c.partner_ato, c.partner_ato_expiration ?? "", c.partner_impact, c.direction, c.method, c.data_types, c.classification, c.ports,
-    c.pii_shared ? "Yes" : "No", c.cds ? "Yes" : "No", c.security_controls, c.agreement_type, c.agreement_ref, c.signed_date ?? "", c.expiration_date ?? "", c.last_review ?? "",
+    c.pii_shared ? "Yes" : "No", c.cds ? "Yes" : "No", c.cds_product, c.cds_baseline, c.security_controls, c.agreement_type, c.agreement_ref, c.signed_date ?? "", c.expiration_date ?? "", c.last_review ?? "",
     c.local_signatory, c.partner_signatory, c.status, k.state, [...k.issues, k.partnerIssue].filter(Boolean).join(" "), c.notes];
 }

@@ -6,7 +6,7 @@ const today = "2026-11-28";
 let id = 1;
 const ic = (o: Partial<Interconnection>): Interconnection => ({
   id: id++, name: "DMA to GCSS", partner_system: "GCSS-Army", partner_org: "PEO EIS", partner_system_id: null, partner_poc: "", partner_ato: "Authorized (ATO)", partner_ato_expiration: "2028-01-01", partner_impact: "Moderate",
-  direction: "Bidirectional", method: "Site-to-site VPN (IPsec)", data_types: "Logistics", classification: "Unclassified", ports: "TCP/443", pii_shared: 0, cds: 0, security_controls: "",
+  direction: "Bidirectional", method: "Site-to-site VPN (IPsec)", data_types: "Logistics", classification: "Unclassified", ports: "TCP/443", pii_shared: 0, cds: 0, cds_product: "", cds_baseline: "", security_controls: "",
   agreement_type: "ISA", agreement_ref: "ISA-001", artifact_id: null, signed_date: "2026-06-01", expiration_date: "2029-06-01", last_review: null, local_signatory: "", partner_signatory: "",
   status: "Active", notes: "", ...o,
 });
@@ -54,4 +54,13 @@ test("CSV row matches header", () => {
   const row = icCsvRow(c, checkInterconnection(c, today));
   assert.equal(row.length, IC_CSV_HEAD.length);
   assert.equal(row[IC_CSV_HEAD.indexOf("Agreement Status")], "Current");
+});
+
+test("a cross-domain solution names its product and NCDSMO Baseline List status (DoDI 8540.01)", () => {
+  const cdsIssues = (o: Record<string, unknown>) => checkInterconnection(ic({ cds: 1, method: "Cross-domain solution", ...o }), today).issues.filter((x) => /cross-domain solution|NCDSMO/.test(x));
+  assert.deepEqual(cdsIssues({}), ["Name the cross-domain solution and its version.", "Record whether the cross-domain solution is on the NCDSMO Baseline List (DoDI 8540.01)."]);
+  assert.deepEqual(cdsIssues({ cds_product: "Guard X 4.2", cds_baseline: "On the Baseline List" }), []);
+  assert.deepEqual(cdsIssues({ cds_product: "Guard X 4.2", cds_baseline: "Not on the list, with an approved exception" }), []);
+  assert.match(cdsIssues({ cds_product: "Homegrown filter", cds_baseline: "Not on the list" })[0], /not on the NCDSMO Baseline List/);
+  assert.deepEqual(checkInterconnection(ic({}), today).issues.filter((x) => /NCDSMO/.test(x)), [], "a connection within one domain needs none of this");
 });

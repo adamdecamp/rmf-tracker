@@ -31,7 +31,7 @@ import { saveDirective, closeDirective, deleteDirective, assignSystems, unassign
 import { saveIaProduct, removeIaProduct } from "@/lib/niap";
 import { MEDIA_TYPES as SAN_MEDIA, METHODS as SAN_METHODS, TECHNIQUES as SAN_TECHNIQUES, VERIFICATIONS as SAN_VERIFICATIONS, DESTINATIONS as SAN_DESTINATIONS, CLASSIFICATIONS as SAN_CLASSIFICATIONS, type SanitizationDraft } from "@/lib/sanitize-core";
 import { cryptoPicture, cryptoWeakness, importCrypto, USES as CRYPTO_USES, VALIDATIONS as CRYPTO_VALIDATIONS, CERT_STATUSES as CRYPTO_CERT_STATUSES, STATUSES as CRYPTO_STATUSES, QUANTUM as CRYPTO_QUANTUM, type CryptoDraft } from "@/lib/crypto";
-import { interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
+import { CDS_BASELINE, interconnectPicture, needsAction as icNeedsAction, addDays as icAddDays, REVIEW_DAYS as IC_REVIEW_DAYS, AGREEMENTS as IC_AGREEMENTS, STATUSES as IC_STATUSES, DIRECTIONS as IC_DIRECTIONS, METHODS as IC_METHODS, PARTNER_ATO as IC_PARTNER_ATO, IMPACTS as IC_IMPACTS, CLASSIFICATIONS as IC_CLASSIFICATIONS, type IcDraft } from "@/lib/interconnect";
 import { runReminders, sendTestEmail as sendReminderTest, FREQUENCIES as REMINDER_FREQUENCIES } from "@/lib/reminders";
 import { validAddress } from "@/lib/smtp";
 import { parseGroupMap } from "@/lib/group-map-core";
@@ -1700,7 +1700,7 @@ export async function privacyToAssessment(fd: FormData) {
 
 /* ---------- Interconnections and agreements (SP 800-47, CA-3) ---------- */
 
-const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id", "partner_poc", "partner_ato", "partner_ato_expiration", "partner_impact", "direction", "method", "data_types", "classification", "ports", "pii_shared", "cds", "security_controls", "agreement_type", "agreement_ref", "artifact_id", "signed_date", "expiration_date", "last_review", "local_signatory", "partner_signatory", "status", "notes"] as const;
+const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id", "partner_poc", "partner_ato", "partner_ato_expiration", "partner_impact", "direction", "method", "data_types", "classification", "ports", "pii_shared", "cds", "cds_product", "cds_baseline", "security_controls", "agreement_type", "agreement_ref", "artifact_id", "signed_date", "expiration_date", "last_review", "local_signatory", "partner_signatory", "status", "notes"] as const;
 
 function icFromForm(fd: FormData, id: number, u: User): IcDraft {
   const t = (k: string, max = 300) => s(fd, k).slice(0, max);
@@ -1725,7 +1725,8 @@ function icFromForm(fd: FormData, id: number, u: User): IcDraft {
     name, partner_system: t("partner_system"), partner_org: t("partner_org"), partner_system_id: partnerId, partner_poc: t("partner_poc", 500),
     partner_ato: one("partner_ato", IC_PARTNER_ATO, "Unknown"), partner_ato_expiration: date("partner_ato_expiration", "Partner ATO expiration"), partner_impact: one("partner_impact", IC_IMPACTS, ""),
     direction: one("direction", IC_DIRECTIONS, "Bidirectional"), method: one("method", IC_METHODS, "Other"), data_types: t("data_types", 1000), classification: one("classification", IC_CLASSIFICATIONS, "Unclassified"),
-    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, security_controls: t("security_controls", 4000),
+    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, cds_product: t("cds_product", 200), cds_baseline: (CDS_BASELINE as readonly string[]).includes(s(fd, "cds_baseline")) ? s(fd, "cds_baseline") : "",
+    security_controls: t("security_controls", 4000),
     agreement_type: one("agreement_type", IC_AGREEMENTS, "None"), agreement_ref: t("agreement_ref", 200), artifact_id: artifactId,
     signed_date: signed, expiration_date: exp, last_review: rev, local_signatory: t("local_signatory"), partner_signatory: t("partner_signatory"),
     status: one("status", IC_STATUSES, "Active"), notes: t("notes", 4000),
