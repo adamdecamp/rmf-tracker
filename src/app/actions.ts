@@ -35,6 +35,7 @@ import { parseScanCsv } from "@/lib/scan-csv-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
+import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
@@ -2775,6 +2776,30 @@ export async function policyAction(fd: FormData) {
       if (stored) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(stored))); } catch { /* already gone */ } }
       return withParam("/organization/policies", "ok", "Draft deleted.");
     }
+    throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- RMF schedule ---------- */
+
+export async function scheduleAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op");
+    const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
+    if (op === "generate") {
+      const target = date("target", "Target decision");
+      if (!target) throw new Error("Target decision: enter a date.");
+      generatePlan(u, id, target, date("cycle_start", "Cycle start"), !!fd.get("replace"));
+      return "Schedule planned from the target date.";
+    }
+    if (op === "save") {
+      const ids = fd.getAll("mid").map(Number);
+      const k = savePlan(u, id, ids.map((m) => ({ id: m, title: s(fd, `title_${m}`), planned: date(`planned_${m}`, "Planned"), actual: date(`actual_${m}`, "Actual"), notes: s(fd, `notes_${m}`) })), date("cycle_start", "Cycle start"));
+      return k ? `Schedule saved (${k} date change(s)).` : "Schedule saved.";
+    }
+    if (op === "rebaseline") { const k = rebaseline(u, id, s(fd, "reason")); return `Re-baselined ${k} milestone(s).`; }
+    if (op === "add") { addMilestone(u, id, s(fd, "title"), date("planned", "Planned")); return "Milestone added."; }
+    if (op === "delete") { deleteMilestone(u, id, n(fd, "milestone_id")); return "Milestone deleted."; }
     throw new Error("Unknown action.");
   });
 }

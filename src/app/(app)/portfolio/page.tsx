@@ -53,7 +53,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
               <tr key={x.id} className={x.disposed ? "dim" : undefined}>
                 <td><Link href={`/systems/${x.id}`}><b>{x.name}</b></Link>{x.acronym && <span className="mut"> ({x.acronym})</span>}{x.ccp && <> <Chip v="CCP" tone="info" /></>}{red && <> <Chip v="Action" tone="bad" /></>}</td>
                 <td>{x.impact ?? "—"}{x.classification && <div className="small mut">{x.classification}{x.nss ? " · NSS" : ""}</div>}{x.hva && <Chip v="HVA" tone="warn" />}</td>
-                <td className="nowrap">{x.disposed ? "Decommissioned" : x.atoStatus}{x.atoExpiration && <div className="mut">{x.atoExpiration}{x.atoDays != null && ` (${x.atoDays < 0 ? `${-x.atoDays}d ago` : `${x.atoDays}d`})`}</div>}</td>
+                <td className="nowrap">{x.disposed ? "Decommissioned" : x.atoStatus}{x.forecastDecision && <div className="small mut">Next decision {x.forecastDecision}</div>}{x.atoExpiration && <div className="mut">{x.atoExpiration}{x.atoDays != null && ` (${x.atoDays < 0 ? `${-x.atoDays}d ago` : `${x.atoDays}d`})`}</div>}</td>
                 <td className="num">{x.controls ? `${x.implPct}%` : "—"}</td><td className="num">{x.controls ? `${x.assessPct}%` : "—"}</td>
                 <td className="num">{x.poamOpen} / <span style={{ color: x.poamLate ? "var(--bad)" : undefined }}>{x.poamLate}</span></td>
                 <td className="num" style={{ color: x.reviewsOverdue ? "var(--warn)" : undefined }}>{x.reviewsTotal ? x.reviewsOverdue : "—"}</td>

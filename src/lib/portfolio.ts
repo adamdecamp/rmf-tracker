@@ -37,6 +37,13 @@ import { stigSummary } from "./stig";
 import { inventoryPicture } from "./inventory";
 import type { PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
+import { schedulePicture } from "./schedule";
+
+function schedFields(systemId: number): Partial<PortfolioRow> {
+  const p = schedulePicture(systemId);
+  if (!p.ms.length) return {};
+  return { forecastDecision: p.forecast?.date ?? null, milestonesLate: [...p.states.values()].filter((x) => x.state === "Late").length, scheduleFlags: p.flags };
+}
 
 function regFields(systemId: number): Partial<PortfolioRow> {
   const { reg, cssp, checks } = registrationPicture(systemId);
@@ -72,6 +79,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
       scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale,
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
       ...regFields(s.id),
+      ...schedFields(s.id),
     };
   });
 }

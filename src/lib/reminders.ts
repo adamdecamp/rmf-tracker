@@ -8,7 +8,9 @@ import { interconnectPicture } from "./interconnect";
 import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
 import { allActiveReviews } from "./reviews";
 import { registrationPicture } from "./registration";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { schedulePicture } from "./schedule";
+import { policyDocs, stateOf as policyState } from "./policies";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -55,10 +57,13 @@ export function gatherReminders(day = today()): Reminder[] {
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
     if (cr) out.push(cr);
+    const sch = schedulePicture(s.id);
+    out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
   out.push(...reviewReminders(allActiveReviews(), day));
+  out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];
@@ -70,7 +75,8 @@ export function gatherReminders(day = today()): Reminder[] {
 /** Active users with an email address who have not opted out, and their system roles. */
 export const reminderRoster = () => all<RosterEntry>(
   `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r ON r.user_id = u.id
-   WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''`);
+   WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''
+   UNION ALL SELECT id, email, display_name, 0, 'ADMIN' FROM users WHERE is_admin = 1 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''`);
 
 export function previewDigests() {
   return buildDigests(gatherReminders(), reminderRoster());

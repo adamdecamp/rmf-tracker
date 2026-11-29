@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule";
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[] };
 
 export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
@@ -61,6 +61,25 @@ export function csspReminder(x: { system_id: number; system: string; provider: s
   };
 }
 
+/** Organization policy documents whose periodic review is overdue or due within 60 days; they go to administrators (system 0). */
+export const ORG = { system_id: 0, system: "Organization" } as const;
+export function policyReminders(docs: { id: number; family: string; title: string; state: string; next: string | null }[]): Reminder[] {
+  return docs.filter((d) => d.state === "Review overdue" || d.state === "Review due soon").map((d) => ({
+    ...ORG, kind: "Policy", roles: ["ADMIN"], path: `/organization/policies?d=${d.id}`,
+    urgency: d.state === "Review overdue" ? "Overdue" : "Due soon", due: d.next,
+    title: `${d.family.toUpperCase()}-1 ${d.title}: review ${d.state === "Review overdue" ? "was due" : "due"} ${d.next}.`,
+  }));
+}
+
+/** RMF schedule milestones that are late or due within 14 days. */
+export function milestoneReminders(rows: { system_id: number; system: string; title: string; planned: string | null; state: string }[]): Reminder[] {
+  return rows.filter((m) => m.state === "Late" || m.state === "Due soon").map((m) => ({
+    system_id: m.system_id, system: m.system, kind: "Schedule", path: `/systems/${m.system_id}/schedule`, roles: ["ISSM", "SO"],
+    urgency: m.state === "Late" ? "Overdue" : "Due soon", due: m.planned,
+    title: `${m.title} ${m.state === "Late" ? "was planned for" : "is planned for"} ${m.planned}.`,
+  }));
+}
+
 export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
   const d = days(w.submitted_at, today);
   return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
@@ -92,12 +111,12 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
   const subject = `${o.banner ? `${o.banner} // ` : ""}RMF Tracker: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
   const url = (p: string) => (o.baseUrl ? o.baseUrl.replace(/\/+$/, "") + p : p);
-  const lines = [...(o.banner ? [o.banner, ""] : []), `${d.name},`, "", `These items on systems where you hold a role need attention as of ${o.today}.`, ""];
+  const lines = [...(o.banner ? [o.banner, ""] : []), `${d.name},`, "", `These items on systems where you hold a role${d.items.some((i) => i.system_id === ORG.system_id) ? ", and organization records you administer," : ""} need attention as of ${o.today}.`, ""];
   const systems = [...new Set(d.items.map((i) => i.system_id))];
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
-    lines.push(`== ${mine[0].system} ==`, `   ${url(`/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "Review", "Privacy", "Agreement", "POA&M"] as ReminderKind[]) {
+    lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
+    for (const k of ["Authorization", "Approval", "Review", "Privacy", "Schedule", "Agreement", "POA&M", "Policy"] as ReminderKind[]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);
@@ -106,7 +125,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
     }
     lines.push("");
   }
-  lines.push("--", `${o.org} RMF Tracker. You get this because you hold a role on these systems.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
+  lines.push("--", `${o.org} RMF Tracker. You get this because you hold a role on these systems or administer the tracker.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
   if (o.banner) lines.push("", o.banner);
   return { subject, text: lines.join("\n") };
 }

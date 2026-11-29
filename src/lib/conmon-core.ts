@@ -14,6 +14,7 @@ export type Posture = {
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
   evidenceOverdue?: number;
   csspExpired?: number; csspExpiring?: number;
+  milestonesLate?: number;
 };
 export type Activity = {
   scans: number; scannedHosts: number;
@@ -85,6 +86,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.riskReviewsOverdue) amber(`${p.riskReviewsOverdue} risk review${p.riskReviewsOverdue === 1 ? "" : "s"} overdue (RA-3)`);
   if (p.csspExpired) red("CSSP agreement expired (DoDI 8530.01)");
   if (p.csspExpiring) amber("CSSP agreement expires within 90 days");
+  if (p.milestonesLate) amber(`${p.milestonesLate} RMF schedule milestone${p.milestonesLate === 1 ? "" : "s"} late`);
   if (p.evidenceOverdue) amber(`${p.evidenceOverdue} evidence request${p.evidenceOverdue === 1 ? "" : "s"} overdue`);
   if (p.controlsChanged) amber(`${p.controlsChanged} control${p.controlsChanged === 1 ? "" : "s"} changed and awaiting reassessment`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
@@ -105,6 +107,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "changesReauth", label: "Changes requiring reauthorization" }, { key: "changesEmergencyOverdue", label: "Emergency changes awaiting approval past the deadline" }, { key: "controlsChanged", label: "Controls changed, awaiting reassessment" },
   { key: "evidenceOverdue", label: "Evidence requests overdue" },
   { key: "csspExpired", label: "CSSP agreement expired" },
+  { key: "milestonesLate", label: "Schedule milestones late" },
 ];
 
 export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [

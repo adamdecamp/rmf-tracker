@@ -306,6 +306,18 @@ CREATE TABLE IF NOT EXISTS policy_reviews (
   reviewed_on TEXT NOT NULL, outcome TEXT NOT NULL, version TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
   reviewed_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- RMF schedule (ATO timeline) for the current authorization cycle.
+CREATE TABLE IF NOT EXISTS schedules (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  cycle_start TEXT, updated_by INTEGER, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS schedule_milestones (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,                            -- standard key (categorized, ssp, ...) or custom-...
+  title TEXT NOT NULL, planned TEXT, baseline TEXT, actual TEXT, notes TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (system_id, key)
+);
 CREATE TABLE IF NOT EXISTS external_providers (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -979,6 +991,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("34", 34);
   // v35: organization policy and procedure library (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("35", 35);
+  // v36: RMF schedule (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("36", 36);
 }
 
 export function db(): DatabaseSync {

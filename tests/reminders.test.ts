@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -131,4 +131,36 @@ test("CSSP agreement reminders", () => {
   assert.equal(csspReminder({ ...base, status: "Expired" })!.urgency, "Overdue");
   assert.equal(csspReminder({ ...base, status: "Current" }), null);
   assert.equal(csspReminder({ ...base, status: "None" }), null);
+});
+
+test("policy review reminders go to administrators", () => {
+  const items = policyReminders([
+    { id: 1, family: "ac", title: "Access Control Policy", state: "Review overdue", next: "2026-10-01" },
+    { id: 2, family: "at", title: "Training Procedures", state: "Review due soon", next: "2026-12-15" },
+    { id: 3, family: "au", title: "Audit Policy", state: "Current", next: "2027-06-01" },
+  ]);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].urgency, "Overdue");
+  assert.match(items[0].title, /AC-1 Access Control Policy: review was due 2026-10-01/);
+  const digests = buildDigests(items, [
+    { user_id: 9, email: "admin@example.mil", name: "Admin", system_id: 0, role: "ADMIN" },
+    { user_id: 8, email: "isso@example.mil", name: "ISSO", system_id: 1, role: "ISSO" },
+  ]);
+  assert.equal(digests.length, 1);
+  const m = renderDigest(digests[0], { org: "Org", baseUrl: "https://rmf.example.mil", today: "2026-11-28" });
+  assert.match(m.text, /== Organization ==\n   https:\/\/rmf\.example\.mil\/organization\n/);
+  assert.match(m.text, /Policy \(2\)/);
+  assert.match(m.text, /organization records you administer/);
+});
+
+test("schedule milestone reminders", () => {
+  const r = milestoneReminders([
+    { system_id: 1, system: "DMA", title: "Assessment plan approved", planned: "2026-11-01", state: "Late" },
+    { system_id: 1, system: "DMA", title: "Package submitted to the AO", planned: "2026-12-05", state: "Due soon" },
+    { system_id: 1, system: "DMA", title: "Authorization decision", planned: "2027-03-01", state: "Planned" },
+  ]);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].urgency, "Overdue");
+  assert.match(r[0].title, /Assessment plan approved was planned for 2026-11-01/);
+  assert.equal(r[1].path, "/systems/1/schedule");
 });

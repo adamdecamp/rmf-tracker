@@ -134,6 +134,41 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
+## RMF schedule (ATO timeline)
+
+A system's **Schedule** tab plans the current authorization cycle.
+- **Planning:** pick a target decision date. The standard milestones are set back from it:
+  - categorization approved (C-3), 270 days before;
+  - security and privacy plan approved (S-6), 210 days;
+  - controls implemented (I-2), 150 days;
+  - assessment plan approved (A-2), 120 days;
+  - assessment complete (A-4), 60 days;
+  - package submitted to the AO (R-1), 30 days;
+  - authorization decision (R-4).
+
+  Every date can be edited, and custom milestones can be added.
+- **Actual dates:** these fill in by themselves from records already in the app, as long as they are on or after the cycle start:
+  - approved categorization, SSP and SAP reviews;
+  - completed assessments;
+  - package submissions;
+  - authorization decisions.
+
+  A date typed under Actual overrides them. The suggested cycle start is the day after the last authorization decision.
+- **Baseline and slip:** the first planned date of each milestone becomes its baseline, and later changes show as slip. The ISSM, system owner or AO can re-baseline with a reason, for example after the AO approves a revised schedule.
+- **Status:** each milestone is Done, Late, Due soon (within 14 days), Planned or Unplanned.
+- **Forecast:** the forecast decision date is the planned decision pushed back by the worst lateness among open milestones.
+- **Timeline:** a chart shows baseline, planned and done dates against today and the current authorization's expiry.
+
+**Where it appears:**
+- the system overview's next actions;
+- the portfolio, with the next decision date, flags and two CSV columns;
+- the ConMon report, which flags late milestones as "watch";
+- reminder emails to the ISSM and system owner for late milestones and those due within 14 days.
+
+The portfolio and overview raise "act now" when the forecast decision falls after the current authorization expires, and "watch" when it slips more than 30 days from the baseline.
+
+Editors (SO, ISSM, ISSO) change the plan. Every change is audited with the old and new dates.
+
 ## Registration profile (P-18)
 
 The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
@@ -190,7 +225,8 @@ Administrators manage the library. Everyone signed in can read it and download t
 
 **Where it appears:**
 - the Organization page shows how many families are covered;
-- each system's -1 control page shows the family's documents and the result the library suggests: Satisfied when covered, Other Than Satisfied with the reason otherwise.
+- each system's -1 control page shows the family's documents and the result the library suggests: Satisfied when covered, Other Than Satisfied with the reason otherwise;
+- reminder emails to administrators (who have an e-mail address and haven't opted out) for documents whose review is overdue or due within 60 days, under an "Organization" section of the digest.
 
 Every save, review, deletion and download is audited.
 
