@@ -62,3 +62,11 @@ test("digest reminders for NIAP listings reaching their assurance maintenance da
   ]);
   assert.deepEqual([r[0].kind, r[0].roles, r[0].path], ["IA product", ["ISSO", "ISSM"], "/systems/9/inventory/niap?edit=1#ia-form"]);
 });
+
+test("inventory items that look like IA products (a hint, not a finding)", async () => {
+  const { looksLikeIa } = await import("../src/lib/niap-core.ts");
+  const yes = [{ name: "fw01", component_type: "Firewall" }, { name: "edge-vpn" }, { name: "core01", component_type: "Switch" }, { name: "x", vendor: "Example", model: "IPS 3000" }, { name: "Endpoint security agent" }];
+  const no = [{ name: "web01", component_type: "Server" }, { name: "Training slides" }, { name: "chips-db" }, { name: "SQL Server 2019" }];
+  assert.deepEqual(yes.map(looksLikeIa), yes.map(() => true));
+  assert.deepEqual(no.map(looksLikeIa), no.map(() => false));
+});

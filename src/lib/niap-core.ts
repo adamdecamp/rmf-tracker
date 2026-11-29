@@ -134,3 +134,7 @@ export function iaReminders(s: { id: number; name: string }, list: (IaProduct & 
   }
   return out;
 }
+
+/** Whether an inventory item looks like an IA or IA-enabled product from its type, name, vendor or model (a hint to list it, not a finding). */
+export const looksLikeIa = (c: { name: string; component_type?: string; vendor?: string; model?: string }) =>
+  /firewall|\bvpn\b|\bids\b|\bips\b|intrusion|\bwaf\b|proxy|router|\bswitch\b|gateway|\butm\b|load balancer|\bhsm\b|\bpki\b|certificate authority|cross.?domain|\bmdm\b|endpoint (protection|security)|antivirus|\bedr\b/i.test([c.name, c.component_type ?? "", c.vendor ?? "", c.model ?? ""].join(" "));

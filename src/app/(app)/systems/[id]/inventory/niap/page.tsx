@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { iaPicture, IA_ROLES, NIAP_STATUSES, TECH_SUGGESTIONS, type IaRow } from "@/lib/niap";
+import { iaPicture, looksLikeIa, IA_ROLES, NIAP_STATUSES, TECH_SUGGESTIONS, type IaRow } from "@/lib/niap";
 import { iaProductAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -44,7 +44,7 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
   const x = iaPicture(sys.id);
   const editing = edit && sp.edit ? x.list.find((p) => p.component_id === Number(sp.edit)) : undefined;
   const listed = new Set(x.list.map((p) => p.component_id));
-  const comps = all<{ id: number; name: string; kind: string }>("SELECT id, name, kind FROM components WHERE system_id = ? AND kind IN ('Hardware', 'Software') ORDER BY kind, name", sys.id).filter((c) => !listed.has(c.id));
+  const comps = all<{ id: number; name: string; kind: string; component_type: string; vendor: string; model: string }>("SELECT id, name, kind, component_type, vendor, model FROM components WHERE system_id = ? AND kind IN ('Hardware', 'Software') ORDER BY kind, name", sys.id).filter((c) => !listed.has(c.id));
   const s = x.summary;
   return (
     <>
@@ -61,7 +61,7 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
         </p>
       </div>
       <div className="grid g4">
-        <Kpi l="IA products listed" v={s.total} h={`${comps.length} more inventory component(s) not listed`} />
+        <Kpi l="IA products listed" v={s.total} h={`${(() => { const l = comps.filter(looksLikeIa); return l.length ? `Also look like IA products: ${l.slice(0, 3).map((c) => c.name).join(", ")}${l.length > 3 ? ` and ${l.length - 3} more` : ""} · ` : ""; })()}${comps.length} more inventory component(s) not listed`} />
         <Kpi l="NIAP-evaluated" v={s.evaluated} h={`${s.ok} meet SA-4(7)`} />
         <Kpi l="Needing attention" v={<span style={{ color: s.attention ? (x.required ? "var(--bad)" : "var(--warn)") : undefined }}>{s.attention}</span>} h={`${s.notEvaluated} not evaluated without a waiver`} />
         <Kpi l="SA-4(7) suggestion" v={x.result ? <Chip v={x.result.result} /> : "—"} h={x.result ? "From the list below" : "Nothing listed yet"} />
