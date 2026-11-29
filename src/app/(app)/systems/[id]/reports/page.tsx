@@ -18,6 +18,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
   const artCount = all<{ n: number; b: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM artifacts WHERE system_id = ?", sys.id)[0];
   const items: [string, string, string][] = [
     ["System Security & Privacy Plan", `${b}/ssp`, "Printable SSP: description, categorization, roles, control implementations and parameters."],
+    ["Security Categorization", `${b}/categorization`, "Printable FIPS 199 (or CNSSI 1253) categorization: information types with provisional and selected levels and the rationale for adjustments, the categorization, and the review and approval record (C-1 to C-3)."],
     ["Privacy Threshold Analysis / Privacy Impact Assessment", `${b}/pia`, "Printable PTA and, when PII is handled, PIA: determination, Privacy Act, SORN and PRA answers, requirements and contacts."],
     ["Security Assessment Plan", `${b}/sap`, "Printable SAP for the latest (or a chosen) assessment: approval history, team and schedule, scope, methodology and the controls in scope (A-2)."],
     ["Security Assessment Report", `${b}/sar`, "Printable SAR for the latest (or a chosen) assessment with findings."],

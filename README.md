@@ -9,14 +9,14 @@ A multi-user web application for managing systems through the NIST Risk Manageme
 | RMF step | In the app |
 | --- | --- |
 | **Prepare** (P-1 to P-18) | Organization tasks, risk strategy and risk register, common control providers; per-system description, boundary, roles, assets/components, system risk assessment, registration |
-| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval |
+| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
 | **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning |
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
@@ -813,7 +813,7 @@ An administrator can turn on **Don't allow a package to be submitted while a req
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
-- **Documents:** the SSP, the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
+- **Documents:** the security categorization, the SSP, the SAP and SAR (latest assessment or a chosen one), the risk assessment report, the contingency plan summary, POA&M and PTA/PIA, as standalone HTML pages. They open in any browser without the app and print to PDF, with the classification banner kept.
 - **Data:** every CSV export, the OSCAL SSP, POA&M and assessment results, and the eMASS POA&M and test result workbooks.
 - **Evidence:** the artifacts, optionally. Each artifact is checked against the SHA-256 recorded at upload, and a mismatch or missing file is flagged in the package.
 - **Verification:** an index page lists every file with its size and SHA-256. `manifest.json` and `SHA256SUMS.txt` let the receiver check the files with `sha256sum -c` after carrying the package across an air gap. The SHA-256 of the ZIP itself is shown in the package history and recorded in the audit log, so it can be confirmed with the sender through a separate channel.

@@ -38,6 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const cookie = req.headers.get("cookie") ?? "";
   const cssCache = new Map<string, string | null>();
   const docs: [string, string, string][] = [
+    ["documents/categorization.html", `/systems/${s.id}/reports/categorization`, "Security Categorization"],
     ["documents/ssp.html", `/systems/${s.id}/reports/ssp`, "System Security and Privacy Plan"],
     ["documents/sap.html", `/systems/${s.id}/reports/sap${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Plan (assessment #${aid})` : "Security Assessment Plan (latest assessment)"],
     ["documents/sar.html", `/systems/${s.id}/reports/sar${aid ? `?assessment=${aid}` : ""}`, aid ? `Security Assessment Report (assessment #${aid})` : "Security Assessment Report (latest assessment)"],
