@@ -88,3 +88,15 @@ test("maintenance records: remote sessions without MFA act now, other gaps are w
     ["red | 1 nonlocal maintenance session in the last 90 days without multifactor authentication (MA-4c)", "amber | 3 maintenance records need attention (MA-2, MA-5)"]);
   assert.deepEqual(concerns({ ...base, maintAttention: 1 }).map((c) => c.text), ["1 maintenance record needs attention (MA-2, MA-5)"]);
 });
+
+test("certificate, facility and personnel concerns (counts only)", () => {
+  assert.deepEqual(concerns({ ...base, certExpired: 0, certExpiring: 0, facilityProblems: 0, facilityReviewsDue: 0, notCleared: 0, disabledRoles: 0 }), []);
+  assert.deepEqual(concerns({ ...base, certExpired: 1, certExpiring: 2, facilityProblems: 1, facilityReviewsDue: 1, notCleared: 3, disabledRoles: 2 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 1 PKI certificate expired (SC-17)",
+    "red | 1 facility problem for a classified system (PE-3)",
+    "red | 3 role holders not cleared for the system (PS-3, PS-6)",
+    "amber | 2 PKI certificates expiring within 60 days",
+    "amber | 1 facility approval review due within 90 days",
+    "amber | 2 roles held by disabled accounts (PS-4)",
+  ]);
+});

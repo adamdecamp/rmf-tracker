@@ -561,6 +561,7 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
   - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
 - **Cryptographic inventory:** uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates are "act now". Modules on the CMVP Historical list and missed post-quantum migration dates are "watch". All four are posture measures.
+- **Certificates, facilities and personnel:** expired PKI certificates, facility problems on a classified system, and role holders not cleared for it are "act now". Certificates expiring within 60 days, facility approval reviews due within 90 days, and roles held by disabled accounts are "watch". All six are posture measures, and they are counts only.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 

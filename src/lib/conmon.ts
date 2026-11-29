@@ -21,6 +21,9 @@ import { cryptoItems, cryptoPosture } from "./crypto";
 import { systemDirectives } from "./directives";
 import { iaPicture } from "./niap";
 import { maintenancePicture } from "./maintenance";
+import { certPicture } from "./certs";
+import { facilityPicture, facilityReminders } from "./facility";
+import { systemPersonnel, disabledRoleHolders } from "./personnel";
 /** Security tool measures, only for systems with tool data or inventoried hardware (so other systems show nothing new). */
 function toolPosture(systemId: number): Partial<Posture> {
   const f = integFacts(systemId);
@@ -61,6 +64,12 @@ export function posture(systemId: number): Posture {
     ...(() => {
       const m = maintenancePicture(systemId), since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
       return { maintAttention: m.summary.attention, maintNoMfa: m.list.filter((r) => r.mode === "Nonlocal (remote)" && !r.mfa && r.performed_on >= since).length };
+    })(),
+    ...(() => {
+      const c = certPicture(systemId).summary, fp = facilityPicture(systemId), day = new Date().toISOString().slice(0, 10);
+      const reviews = facilityReminders({ id: systemId, name: "" }, fp.rows.map((r) => r.f), day).filter((r) => r.urgency === "Due soon").length;
+      return { certExpired: c.expired, certExpiring: c.expiring, facilityProblems: fp.problems.length, facilityReviewsDue: reviews,
+        notCleared: systemPersonnel(systemId).bad, disabledRoles: disabledRoleHolders(systemId).length };
     })(),
     ...(() => { const ia = iaPicture(systemId); return { iaNotMet: ia.summary.attention, iaRequired: ia.required ? 1 : 0 }; })(),
     ...(() => { const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed"); return { directivesOverdue: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, directivesNotMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
