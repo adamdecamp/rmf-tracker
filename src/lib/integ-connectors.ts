@@ -19,6 +19,7 @@ import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
 import { fromMdcAssessments, armValues } from "./integ-mdc-core";
 import { fromGithubAlerts, ghAlerts, type GhKind } from "./integ-github-core";
+import { fromRapid7, r7Page, type R7Input } from "./integ-rapid7-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -198,6 +199,14 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "rapid7_api", label: "Rapid7 InsightVM / Nexpose Security Console API v3 (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Security Console URL", help: "https://console.example.mil:3780 (HTTPS, as Rapid7 requires)", required: true },
+    { key: "username", label: "User name", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "tokenEnv", label: "Two-factor token: environment variable name (optional)", help: "RMF_INTEG_..., sent in the Token header when the console requires two-factor authentication", secret: true },
+    { key: "maxAssets", label: "Most assets per sync", help: "Default 5,000" },
+  ], access: { permissions: "A Security Console user (HTTP Basic) with read access to the sites or asset groups in scope. Rapid7's API reference describes the authentication, not a minimum role; use a role that can view assets and vulnerabilities and nothing more. Nothing is written: no scan is started and no exception is created.",
+    calls: ["GET /api/3/assets?page=&size=500", "GET /api/3/assets/{id}/vulnerabilities?page=&size=500", "GET /api/3/vulnerabilities/{id} (details, once per vulnerability)"] } },
   { key: "github_api", label: "GitHub Advanced Security alerts (organization, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "API URL", help: "Default https://api.github.com; for GitHub Enterprise Server enter your API URL (GitHub's pages read here don't state its form)" },
     { key: "org", label: "Organization", required: true },
@@ -597,6 +606,29 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Rapid7 InsightVM / Nexpose ---------- */
+
+function rapid7Base(c: Connector) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set the Security Console URL (https://host:port, without a path).");
+  return b;
+}
+function rapid7Headers(c: Connector) {
+  const cfg = configOf(c);
+  if (!cfg.username) throw new Error("Enter the user name.");
+  return { Authorization: `Basic ${Buffer.from(`${cfg.username}:${secret(c, "passwordEnv")}`).toString("base64")}`, Accept: "application/json", ...(cfg.tokenEnv ? { Token: secret(c, "tokenEnv") } : {}) };
+}
+async function rapid7All(f: Fetcher, c: Connector, path: string, what: string, maxPages: number) {
+  const out: Record<string, any>[] = [];
+  let page = 0, total = 1;
+  for (; page < total && page < maxPages; page++) {
+    const r = await request(f, `${rapid7Base(c)}${path}${path.includes("?") ? "&" : "?"}page=${page}&size=500`, { headers: rapid7Headers(c) }, what);
+    const p = r7Page(await r.json());
+    out.push(...p.resources); total = p.totalPages;
+  }
+  return { items: out, complete: page >= total };
+}
+
 /* ---------- GitHub Advanced Security ---------- */
 
 function githubBase(c: Connector) {
@@ -745,6 +777,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "rapid7_api") { const r = await request(f, `${rapid7Base(c)}/api/3/assets?page=0&size=1`, { headers: rapid7Headers(c) }, "Rapid7 assets"); const p = r7Page(await r.json()); return `Connected: the console accepted the credentials${p.totalPages ? ` and lists assets` : ""}.`; }
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
@@ -860,6 +893,31 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "rapid7_api") {
+    const cfg = configOf(c), maxAssets = Math.max(1, Number(cfg.maxAssets) || 5000);
+    // Every asset the account can see, then each one's findings, then each vulnerability's details once.
+    const assets = await rapid7All(f, c, "/api/3/assets", "Rapid7 assets", opts.preview ? 1 : Math.ceil(maxAssets / 500));
+    const list = assets.items.slice(0, opts.preview ? 5 : maxAssets);
+    const items: R7Input[] = [];
+    for (const a of list) {
+      // Never assessed: inventoried only, not re-checked. Assessed with no vulnerabilities: re-checked, nothing to read.
+      if (a.assessedForVulnerabilities === false) { items.push({ asset: a, findings: [], complete: false }); continue; }
+      if (a.vulnerabilities && Number(a.vulnerabilities.total) === 0) { items.push({ asset: a, findings: [], complete: true }); continue; }
+      const fs2 = await rapid7All(f, c, `/api/3/assets/${encodeURIComponent(String(a.id))}/vulnerabilities`, "Rapid7 asset vulnerabilities", 40);
+      items.push({ asset: a, findings: fs2.items, complete: fs2.complete });
+    }
+    const defs = new Map<string, Record<string, any>>();
+    for (const vid of [...new Set(items.flatMap((x) => x.findings.map((v) => String(v.id))))].slice(0, opts.preview ? 50 : 5000)) {
+      const r = await request(f, `${rapid7Base(c)}/api/3/vulnerabilities/${encodeURIComponent(vid)}`, { headers: rapid7Headers(c) }, "Rapid7 vulnerability");
+      defs.set(vid, await r.json() as Record<string, any>);
+    }
+    screenRecords(u, c, `${label}: assets and findings`, items.map((x) => ({ asset: x.asset.hostName ?? x.asset.ip, findings: x.findings.length })));
+    const parsed: Parsed = [{ product: "rapid7", batch: fromRapid7(items, defs, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Rapid7 Security Console API v3");
+    const gaps = [!assets.complete || assets.items.length > maxAssets ? `Read ${list.length} of the assets (the limit is ${maxAssets}); the rest were not read this time.` : "", items.some((x) => x.complete === false && x.findings.length) ? "Some assets had more findings than were read; they aren't treated as re-checked." : ""].filter(Boolean);
+    return { message: finish(c, runId, parsed, gaps, "Synced"), preview: null };
   }
   if (c.impl === "github_api") {
     const cfg = configOf(c), org = encodeURIComponent(cfg.org);

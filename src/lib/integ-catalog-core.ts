@@ -107,7 +107,9 @@ export const CATALOG: Product[] = [
       API("cloud resource IDs are already a stable asset identifier in the model")] })),
   // Additional vulnerability management
   { key: "qualys", name: "Qualys", category: "Additional vulnerability management", paths: [API("")] },
-  { key: "rapid7", name: "Rapid7 InsightVM / Nexpose", category: "Additional vulnerability management", paths: [API("")] },
+  { key: "rapid7", name: "Rapid7 InsightVM / Nexpose", category: "Additional vulnerability management", paths: [
+    { method: "Security Console API v3", status: "awaiting", impl: "rapid7_api", note: "Built from Rapid7's published OpenAPI specification for the Security Console API v3: HTTP Basic (with the optional two-factor Token header), page and size paging (at most 500), assets, each asset's vulnerability findings and results, and the vulnerability details. Assets read completely count as re-checked, so a finding no longer reported becomes not detected (pending verification), never closed. Not yet run against a live console." },
+  ] },
   // Governance and authorization
   ...([["archer", "Archer"], ["servicenow_irm", "ServiceNow Integrated Risk Management"], ["xacta", "Telos Xacta"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Governance and authorization", paths: [API("this app already exports OSCAL SSP, POA&M and assessment results, which may be the simpler exchange")] })),
@@ -127,7 +129,7 @@ export const CATALOG: Product[] = [
   { key: "jfrog_xray", name: "JFrog Xray", category: "Application and software security", paths: [SARIF()] },
   { key: "owasp_zap", name: "OWASP ZAP", category: "Application and software security", paths: [{ method: "Traditional JSON report", status: "file", impl: "zap_json", note: "Alerts per site with affected URLs, risk 0 to 3 as informational to high, CWE IDs; alerts marked false positive are skipped. Built from the format's public documentation and verified with a sanitized hand-written file, not with this product's own output." }, SARIF("Or a SARIF report.")] },
   { key: "black_duck", name: "Black Duck", category: "Application and software security", paths: [SARIF()] },
-  { key: "sonarqube", name: "SonarQube", category: "Application and software security", paths: [API("SonarQube is not known to export SARIF natively")] },
+  { key: "sonarqube", name: "SonarQube", category: "Application and software security", paths: [P("Web API (issues and security hotspots)", "Planned. Confirmed from SonarSource's documentation: a User token in the Authorization: Bearer header carries the user's permissions, and the Web API reference is published inside each SonarQube Server instance (Help, then Web API). The issues and hotspots parameters and fields aren't in SonarSource's public pages, so they need your instance's reference (or a sanitized response) to build from.")] },
   { key: "burp", name: "Burp Suite", category: "Application and software security", paths: [P("Report import", "Planned: Burp's XML issue export. PortSwigger's documentation names only some of its elements (serialNumber, type, name, path, location, and request and response with a base64 attribute) and says the file carries its own DTD; it does not document the root, the issue element, host or the severity and confidence values in the XML. Needs a sanitized export from your Burp version to build from."), ANALYST] },
   // Network analysis and investigation
   { key: "suricata", name: "Suricata", category: "Network analysis and investigation", paths: [{ method: "EVE JSON", status: "verified", impl: "suricata_eve", note: "Alerts are grouped per signature, source and destination within a file, with counts." }] },

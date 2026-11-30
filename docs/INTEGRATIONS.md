@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 24 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 25 implemented, awaiting credentials or representative data, 50 supported through file import, 32 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -590,7 +590,7 @@ Totals: 12 implemented and verified, 24 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Qualys | Planned | Vendor REST API: planned |
-| Rapid7 InsightVM / Nexpose | Planned | Vendor REST API: planned |
+| Rapid7 InsightVM / Nexpose | Implemented, awaiting credentials or representative data | Security Console API v3: implemented, awaiting credentials |
 
 ### Governance and authorization
 
@@ -621,7 +621,7 @@ Totals: 12 implemented and verified, 24 implemented, awaiting credentials or rep
 | JFrog Xray | Supported through file import | SARIF file: supported through file import |
 | OWASP ZAP | Supported through file import | Traditional JSON report: supported through file import (built from the format's documentation; not verified with the product's own output); SARIF file: supported through file import |
 | Black Duck | Supported through file import | SARIF file: supported through file import |
-| SonarQube | Planned | Vendor REST API: planned |
+| SonarQube | Planned | Web API (issues and security hotspots): planned (needs the instance's own Web API reference) |
 | Burp Suite | Supported through file import | Report import: planned; Analyst entry and evidence reference: supported through file import |
 
 ### Network analysis and investigation
@@ -814,3 +814,14 @@ Connector **GitHub Advanced Security alerts (organization, read-only)**, built f
   - **Secret scanning:** the secret type and validity. Rated high, or medium when GitHub reports it inactive (RAMP's rating).
   - **Status:** open is open; fixed, dismissed, auto-dismissed and resolved are closed, with the reason kept.
 - **Without a connection:** a saved list imports as a file; its kind is recognized from its fields.
+
+## Rapid7 InsightVM / Nexpose
+
+Connector **Rapid7 InsightVM / Nexpose Security Console API v3 (read-only)**, built from Rapid7's published OpenAPI specification. Not yet run against a live console.
+
+- **Sign-in:** a Security Console user, using HTTP Basic, with the password from an `RMF_INTEG_` environment variable. The optional two-factor token goes in the Token header. Rapid7's reference describes the authentication, not a minimum role: use one that can view the sites or asset groups in scope and nothing more.
+- **Calls:** `GET /api/3/assets`, then each asset's `/api/3/assets/{id}/vulnerabilities`, then each vulnerability's details once (`/api/3/vulnerabilities/{id}`). All are paged by zero-based page and size 500, Rapid7's maximum. Nothing is written.
+- **Mapping:**
+  - Each finding result (vulnerability, asset, port) is a vulnerability: title, CVEs, CVSS (v3, else v2) and proof. Without a score, Rapid7's Moderate, Severe and Critical read as medium, high and critical.
+  - A finding "vulnerable" is open, "invulnerable" closed and "no-results" unknown; each result's own status, including exceptions applied, is kept.
+- **Re-checks:** an asset whose findings were all read counts as re-checked. A finding it no longer reports becomes "not detected" (pending verification), never closed. Assets never assessed are inventoried only.

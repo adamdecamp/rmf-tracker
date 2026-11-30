@@ -1,7 +1,7 @@
 // CrowdStrike and Splunk connectors through their full sync path against simulated servers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { get } from "../../src/lib/db.ts";
+import { get, all } from "../../src/lib/db.ts";
 import { connector as loadConnector } from "../../src/lib/integ.ts";
 import { testApi, syncApi, impl } from "../../src/lib/integ-connectors.ts";
 import { user, system, connector, count } from "./fixtures.ts";
@@ -110,4 +110,32 @@ test("Tenable VM: a pending export older than 20 hours is dropped and requested 
   assert.equal(asked.filter((x) => x === "POST /vulns/export").length, 2);
   assert.match(res.message!, /older than 20 hours and were requested again/);
   delete process.env.RMF_INTEG_TEST_TVM_A; delete process.env.RMF_INTEG_TEST_TVM_S;
+});
+
+test("Rapid7: Basic auth, zero-based pages of 500, findings per asset, details once per vulnerability; a missed finding is not detected, not closed", async () => {
+  const { syncApi } = await import("../../src/lib/integ-connectors.ts");
+  const { connector: loadC } = await import("../../src/lib/integ.ts");
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_R7 = "TEST-PASS";
+  const cid = connector({ impl: "rapid7_api", product: "rapid7", system_id: system("TEST rapid7"), config: { baseUrl: "https://r7.example.test:3780", username: "svc-ramp", passwordEnv: "RMF_INTEG_TEST_R7" } });
+  let second = false; const urls: string[] = []; const auths = new Set<string | null>();
+  const fake = async (url: string, init: RequestInit) => {
+    urls.push(url); auths.add(new Headers(init.headers).get("authorization"));
+    const u = new URL(url);
+    if (u.pathname === "/api/3/assets") return new Response(JSON.stringify(u.searchParams.get("page") === "0" ? { resources: [{ id: 1, hostName: "r7host", ip: "10.9.8.7", vulnerabilities: { total: 2 } }], page: { totalPages: 2 } } : { resources: [{ id: 2, hostName: "clean", vulnerabilities: { total: 0 } }], page: { totalPages: 2 } }), { status: 200 });
+    if (u.pathname === "/api/3/assets/1/vulnerabilities") return new Response(JSON.stringify({ resources: second ? [{ id: "v1", status: "vulnerable", results: [{ port: 22, protocol: "tcp" }] }] : [{ id: "v1", status: "vulnerable", results: [{ port: 22, protocol: "tcp" }] }, { id: "v2", status: "vulnerable", results: [{ port: 443, protocol: "tcp" }] }], page: { totalPages: 1 } }), { status: 200 });
+    if (u.pathname.startsWith("/api/3/vulnerabilities/")) return new Response(JSON.stringify({ title: `TEST ${u.pathname.split("/").pop()}`, severity: "Severe", cvss: { v3: { score: 7.5 } } }), { status: 200 });
+    return new Response("{}", { status: 404 });
+  };
+  const r = await syncApi(admin, loadC(cid)!, {}, fake);
+  assert.match(r.message!, /2 new/);
+  assert.deepEqual([...auths], [`Basic ${Buffer.from("svc-ramp:TEST-PASS").toString("base64")}`]);
+  assert.ok(urls.includes("https://r7.example.test:3780/api/3/assets?page=0&size=500") && urls.includes("https://r7.example.test:3780/api/3/assets?page=1&size=500"));
+  assert.ok(!urls.some((x) => x.includes("/assets/2/vulnerabilities")), "an assessed asset with no vulnerabilities needs no call");
+  // Next sync: v2 is no longer reported on the re-checked asset: not detected (pending verification), not closed.
+  second = true;
+  await syncApi(admin, loadC(cid)!, {}, fake);
+  const states = all<{ title: string; state: string }>("SELECT title, state FROM integ_obs WHERE connector_id = ? ORDER BY title", cid);
+  assert.deepEqual(states.map((x) => [x.title, x.state]), [["TEST v1", "open"], ["TEST v2", "not detected"]]);
+  delete process.env.RMF_INTEG_TEST_R7;
 });

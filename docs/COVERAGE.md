@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 24 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 25 implemented, awaiting credentials or representative data, 50 supported through file import, 32 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -104,7 +104,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Product | Coverage |
 | --- | --- |
 | Qualys | Planned or unsupported |
-| Rapid7 InsightVM / Nexpose | Planned or unsupported |
+| Rapid7 InsightVM / Nexpose | Implemented, awaiting credentials or representative data |
 
 ### Governance and authorization
 
