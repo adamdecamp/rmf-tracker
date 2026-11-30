@@ -9,6 +9,10 @@ import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
 import { relatedResults } from "@/lib/related-results";
 import { Discussion } from "@/components/Discussion";
+import { requestsForProfileAssessment } from "@/lib/evidence";
+import { evidenceAction } from "@/app/actions";
+import { hasRole as hasSysRole } from "@/lib/auth";
+import { EDITOR_ROLES } from "@/lib/rmf";
 import { coverageAndGaps } from "@/lib/profile-package";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -25,6 +29,9 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
   const rule = reviewRule(a.system_id), steps = reviewLog(a.id), related = relatedResults(u, a);
+  const evReq = a.system_id ? requestsForProfileAssessment(a.system_id, a.id) : new Map();
+  const mayRequest = !!a.system_id && hasSysRole(u, a.system_id, ["SCA", "ISSM"]) && a.status !== "Completed";
+  const responders = mayRequest ? all<{ id: number; display_name: string }>(`SELECT DISTINCT u.id, u.display_name FROM users u JOIN effective_roles r ON r.user_id = u.id WHERE r.system_id = ? AND r.role IN (${EDITOR_ROLES.map(() => "?").join(",")}) AND u.active = 1 ORDER BY u.display_name`, a.system_id, ...EDITOR_ROLES) : [];
   const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
   const submitter = a.submitter ?? null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
@@ -84,11 +91,12 @@ export default async function ProfileAssessment({ params, searchParams }: { para
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
         <tbody>{shown.map((r) => { const q = titles.get(r.req_ref); return (
-          <tr key={r.req_ref}>
+          <tr key={r.req_ref} id={`req-${r.req_ref}`}>
             <td style={{ maxWidth: 420 }}>{edit && <input type="checkbox" name="refs" value={r.req_ref} form="assign-form" aria-label={`Choose ${r.req_ref} to assign`} style={{ marginRight: 6 }} />}{show === "Gaps" && gapBy.get(r.req_ref) && <div className="small" style={{ color: "var(--warn)", marginBottom: 2 }}>{gapBy.get(r.req_ref)!.reasons.join(" · ")}</div>}<b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}
               {(() => { const reuse = reusableFor(u, a.profile_id, r.req_ref, a, a.system_id); return reuse.length > 0 && (
                 <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence from mapped controls (suggestions; check scope and period):</span>
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{reuse.slice(0, 5).map((e) => <li key={e.id}><Link href={`/control-library/${e.control_id}`}>{e.control_ref}</Link> ({e.relation}): {e.title}{e.collected_on ? `, ${e.collected_on}` : ""}{e.state === "Stale" ? <span style={{ color: "var(--warn)" }}> stale</span> : null}{!e.fit.fits && <span style={{ color: "var(--warn)" }}> ({e.fit.why})</span>}</li>)}</ul></div>); })()}
+              {(evReq.get(r.req_ref) ?? []).length > 0 && <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence requests: </span>{evReq.get(r.req_ref)!.map((x: { id: number; status: string; assignee: string | null; due_date: string | null }) => <span key={x.id} style={{ marginRight: 8 }}><Link href={`/systems/${a.system_id}/evidence?r=${x.id}#request`}>#{x.id}</Link> <Chip v={x.status} tone={x.status === "Accepted" ? "ok" : x.status === "Returned" ? "bad" : "warn"} />{x.assignee ? ` ${x.assignee}` : ""}{x.due_date ? `, due ${x.due_date}` : ""}</span>)}</div>}
               {related.get(r.req_ref) && <div className="small" style={{ marginTop: 4 }}><span className="mut">Related results{a.system ? ` for ${a.system}` : ""} (through NIST&apos;s CSF 2.0 informative references; context only):</span>
                 <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{related.get(r.req_ref)!.slice(0, 6).map((x) => <li key={`${x.assessment_id}-${x.req_ref}`}>{x.profile} {x.edition} <b className="mono">{x.req_ref}</b>: <Chip v={x.result} tone={TONE[x.result]} /> <Link href={`/frameworks/profiles/assessments/${x.assessment_id}`}>{x.assessment}</Link><span className="mut"> ({x.status.toLowerCase()})</span></li>)}</ul></div>}
               {(() => { const tf = findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id); return tf.rows.length > 0 && (
@@ -152,6 +160,18 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         </div>
       )}
       {a.status === "In progress" && a.review_note && <div className="flash err" role="status">Returned by the reviewer: {a.review_note}</div>}
+      {mayRequest && responders.length > 0 && (
+        <form action={evidenceAction} className="card row" style={{ gap: 8 }}>
+          <Back to={back} /><Hidden name="op" value="create" /><Hidden name="system_id" value={a.system_id!} /><Hidden name="profile_assessment_id" value={a.id} />
+          <label className="f">Request evidence for<KeyedSelect name="profile_req_ref" defaultValue="">{rows.map((r) => <option key={r.req_ref} value={r.req_ref}>{r.req_ref}</option>)}</KeyedSelect></label>
+          <label className="f" style={{ flex: 1 }}>What is needed<input name="title" maxLength={300} required placeholder="e.g. the last quarterly access review" /></label>
+          <label className="f">From<KeyedSelect name="assignee_id" defaultValue="">{responders.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
+          <label className="f">Due<input type="date" name="due_date" /></label>
+          <label className="f" style={{ flex: 1 }}>Detail<input name="detail" maxLength={4000} /></label>
+          <button className="sm">Request</button>
+          <span className="small mut">Goes to the system&apos;s <Link href={`/systems/${a.system_id}/evidence`}>evidence requests</Link>, where the system team answers and you accept or return it; it shows on the requirement here.</span>
+        </form>
+      )}
       {a.system_id && <Discussion u={u} systemId={a.system_id} entity="assessment" record={String(a.id)} back={`${back}#discussion`} label={`the assessment "${a.name}"`} />}
       {steps.length > 0 && (
         <details className="card">

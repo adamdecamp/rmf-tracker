@@ -3125,7 +3125,10 @@ export async function evidenceAction(fd: FormData) {
     if (op === "create") {
       let due: string | null;
       try { due = isoDate(s(fd, "due_date")); } catch { throw new Error("Due date: enter a date."); }
-      const nid = createEvidenceRequest(u, id, { title: s(fd, "title"), detail: s(fd, "detail"), assessment_id: n(fd, "assessment_id") || null, control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, assignee_id: n(fd, "assignee_id"), due_date: due });
+      const pa = n(fd, "profile_assessment_id"), pref = s(fd, "profile_req_ref");
+      const nid = createEvidenceRequest(u, id, { title: s(fd, "title"), detail: s(fd, "detail"), assessment_id: n(fd, "assessment_id") || null, control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, assignee_id: n(fd, "assignee_id"), due_date: due,
+        profile: pa && pref ? { assessment_id: pa, req_ref: pref } : null });
+      if (pa && pref) return withParam(`/frameworks/profiles/assessments/${pa}#req-${encodeURIComponent(pref)}`, "ok", `Evidence requested (#${nid}). The assignee answers it on the system's Evidence requests page.`);
       return back("Evidence requested.", nid);
     }
     if (op === "respond") {

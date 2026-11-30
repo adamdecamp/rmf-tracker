@@ -1837,6 +1837,9 @@ function migrate(db: DatabaseSync) {
   // v95: how often a profile that applies is to be reassessed (months), on the applicability decision
   add("profile_applicability", { reassess_months: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("95", 95);
+  // v96: an evidence request can be raised for a framework profile assessment's requirement
+  add("evidence_requests", { profile_assessment_id: "INTEGER REFERENCES profile_assessments(id) ON DELETE SET NULL", profile_req_ref: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("96", 96);
 }
 
 export function db(): DatabaseSync {

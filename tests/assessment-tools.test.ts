@@ -43,3 +43,15 @@ test("reassessment cadence: never assessed, overdue, due within 30 days; nothing
   assert.equal(reassessState({ decision: "Does not apply", months: 12, lastCompleted: null }, t), null);
   assert.equal(reassessState({ decision: "Applies", months: null, lastCompleted: null }, t), null);
 });
+
+import { ownerSheetChanges } from "../src/lib/profile-assess-core.ts";
+test("owner and due columns: named by user name or unique display name; blank clears; past due and unknown people refused", () => {
+  const people = [{ id: 1, name: "Pat Lee", username: "plee" }, { id: 2, name: "Sam Roe", username: "sroe" }, { id: 3, name: "Sam Roe", username: "sroe2" }];
+  const cur = new Map([["R1", { owner_id: null, due_date: null }], ["R2", { owner_id: 1, due_date: "2026-12-31" }], ["R3", { owner_id: 1, due_date: null }], ["R4", { owner_id: null, due_date: null }], ["R5", { owner_id: null, due_date: null }]]);
+  const rows = [["Requirement", "Result", "Owner", "Due"], ["R1", "", "pat lee", "2027-01-15"], ["R2", "", "Pat Lee", "2026-12-31"], ["R3", "", "", ""], ["R4", "", "Sam Roe", ""], ["R5", "", "nobody", ""], ["R1x", "", "plee", ""]];
+  const r = ownerSheetChanges(rows, cur, people, cellDate, "2026-11-30");
+  assert.deepEqual(r.changes, [{ ref: "R1", owner_id: 1, due_date: "2027-01-15" }, { ref: "R3", owner_id: null, due_date: null }]);
+  assert.equal(r.errors.length, 2); assert.match(r.errors[0], /more than one person is named "Sam Roe"; give the user name/); assert.match(r.errors[1], /"nobody" is not someone who can own work here/);
+  assert.match(ownerSheetChanges([["Requirement", "Result", "Owner", "Due"], ["R1", "", "sroe", "2026-01-01"]], cur, people, cellDate, "2026-11-30").errors[0], /in the past/);
+  assert.deepEqual(ownerSheetChanges([["Requirement", "Result"], ["R1", "x"]], cur, people, cellDate, "2026-11-30"), { changes: [], errors: [] }, "no Owner or Due column: nothing changes");
+});

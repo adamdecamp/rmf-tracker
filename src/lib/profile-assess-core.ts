@@ -267,3 +267,40 @@ export function compareResults(before: { ref: string; result: string }[], after:
   const count = (c: Change) => rows.filter((r) => r.change === c).length;
   return { rows, summary: { improved: count("Improved"), worsened: count("Worsened"), changed: count("Changed"), same: count("Same"), added: count("New"), removed: count("Removed") } };
 }
+
+/**
+ * Owner and due-date changes from a results sheet's Owner and Due columns (either may be absent; absent keeps what is
+ * recorded). An owner is named by display name or user name among `people` (those who may own work here); a name two
+ * people share must be given as the user name. A blank owner clears it, and a due date needs an owner.
+ */
+export function ownerSheetChanges(rows: string[][], current: Map<string, { owner_id: number | null; due_date: string | null }>, people: { id: number; name: string; username: string }[], toDate: (v: string) => string | null, today: string) {
+  const h = rows.findIndex((r) => r.some((c) => /^requirement$/i.test((c ?? "").trim())) && r.some((c) => /^result$/i.test((c ?? "").trim())));
+  if (h < 0) return { changes: [], errors: [] };
+  const at = (re: RegExp) => rows[h].findIndex((c) => re.test((c ?? "").trim()));
+  const ci = at(/^requirement$/i), oi = at(/^owner$/i), di = at(/^due$/i);
+  const changes: { ref: string; owner_id: number | null; due_date: string | null }[] = [], errors: string[] = [];
+  if (oi < 0 && di < 0) return { changes, errors };
+  const byUser = new Map(people.map((p) => [p.username.toLowerCase(), p]));
+  const byName = new Map<string, typeof people>(); for (const p of people) { const k = p.name.trim().toLowerCase(); byName.set(k, [...(byName.get(k) ?? []), p]); }
+  for (const [i, r] of rows.slice(h + 1).entries()) {
+    const ref = (r[ci] ?? "").trim(), cur = current.get(ref); if (!ref || !cur) continue;
+    const line = `Row ${h + i + 2} (${ref})`;
+    let owner = cur.owner_id, due = cur.due_date;
+    if (oi >= 0) {
+      const v = String(r[oi] ?? "").trim();
+      if (!v) owner = null;
+      else { const u = byUser.get(v.toLowerCase()), n = byName.get(v.toLowerCase()) ?? [];
+        if (u) owner = u.id; else if (n.length === 1) owner = n[0].id;
+        else { errors.push(n.length > 1 ? `${line}: more than one person is named "${v.slice(0, 60)}"; give the user name.` : `${line}: owner "${v.slice(0, 60)}" is not someone who can own work here.`); continue; } }
+    }
+    if (di >= 0) {
+      const v = String(r[di] ?? "").trim();
+      if (!v) due = null; else { const d = toDate(v); if (!d) { errors.push(`${line}: due "${v.slice(0, 20)}" is not a date.`); continue; } due = d; }
+    }
+    if (!owner) due = null;
+    if (owner === cur.owner_id && due === cur.due_date) continue;
+    if (due && due < today) { errors.push(`${line}: the due date is in the past; set a new one.`); continue; }
+    changes.push({ ref, owner_id: owner, due_date: due });
+  }
+  return { changes, errors };
+}

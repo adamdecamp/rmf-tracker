@@ -5,7 +5,8 @@ import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor, unitChain } from "./applicability";
 import { csf11Previously } from "./related-results";
 import { cellDate } from "./xlsx-read-core";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, resultSheetChanges, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { notifyUsers } from "./notify";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, resultSheetChanges, ownerSheetChanges, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
@@ -212,6 +213,10 @@ export function assignRequirements(u: User, id: number, refs: string[], ownerId:
   let n = 0;
   tx(() => { for (const ref of [...new Set(refs)].slice(0, 2000)) n += Number(run("UPDATE profile_results SET owner_id = ?, due_date = ? WHERE assessment_id = ? AND req_ref = ?", ownerId, ownerId ? due || null : null, id, ref).changes); });
   if (!n) throw new Error("None of those requirements is in this assessment.");
+  if (ownerId && ownerId !== u.id) {
+    const x = get<{ name: string; title: string; edition: string; system: string | null }>("SELECT a.name, p.title, p.edition, s.name system FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id WHERE a.id = ?", id)!;
+    notifyUsers([ownerId], `Assessment requirements assigned to you: ${x.name}`, `${u.display_name} assigned you ${n} requirement(s) of ${x.title} ${x.edition} in the assessment "${x.name}" (${x.system ?? "organization-wide"})${due ? `, due ${due}` : ""}. Record their results, or ask the assessor.`, `/frameworks/profiles/assessments/${id}?show=Assigned+to+me`);
+  }
   audit(u, ownerId ? "Assigned profile assessment requirements" : "Cleared profile assessment requirement owners", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirements: n, owner: ownerId, due: due || null } });
   return n;
 }
@@ -346,18 +351,32 @@ export function importResults(u: User, id: number, rows: string[][], checkOnly: 
   const cur = resultsOf(id);
   const shown = (r: PResultRow) => [r.artifact, r.evidence_ref].filter(Boolean).join(" · ");
   const current = new Map(cur.map((r) => [r.req_ref, { result: r.result, implementation: r.implementation, evidence: r.evidence, evidence_ref: shown(r), evidence_on: r.evidence_on ?? "", remediation: r.remediation, justification: r.justification, note: r.note }]));
-  const { changes, errors, unchanged, unknown } = resultSheetChanges(rows, current, cellDate, new Date().toISOString().slice(0, 10));
-  const tail = `${unchanged} unchanged${unknown.length ? `; ${unknown.length} requirement(s) not in this assessment skipped (${unknown.slice(0, 5).join(", ")})` : ""}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const { changes, errors: e1, unchanged, unknown } = resultSheetChanges(rows, current, cellDate, today);
+  // Owners: whoever may own work here (a role on the system; anyone active for an organization assessment).
+  const sysId = get<{ system_id: number | null }>("SELECT system_id FROM profile_assessments WHERE id = ?", id)!.system_id;
+  const people = all<{ id: number; name: string; username: string }>(sysId
+    ? "SELECT DISTINCT u.id, u.display_name name, u.username FROM users u WHERE u.active = 1 AND (u.is_admin = 1 OR u.id IN (SELECT user_id FROM effective_roles WHERE system_id = ?))"
+    : "SELECT id, display_name name, username FROM users WHERE active = 1", ...(sysId ? [sysId] : []));
+  const own = ownerSheetChanges(rows, new Map(cur.map((r) => [r.req_ref, { owner_id: r.owner_id, due_date: r.due_date }])), people, cellDate, today);
+  const errors = [...e1, ...own.errors];
+  const tail = `${unchanged} with unchanged results${unknown.length ? `; ${unknown.length} requirement(s) not in this assessment skipped (${unknown.slice(0, 5).join(", ")})` : ""}`;
   if (errors.length) throw new Error(`Nothing was applied. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
-  if (checkOnly) return `Check only: ${changes.length} requirement(s) would change, ${tail}.`;
-  if (!changes.length) return `No changes: ${tail}.`;
+  const ownMsg = own.changes.length ? `, ${own.changes.length} owner or due date change(s)` : "";
+  if (checkOnly) return `Check only: ${changes.length} result change(s)${ownMsg} would be applied; ${tail}.`;
+  if (!changes.length && !own.changes.length) return `No changes: ${tail}.`;
   const byRef = new Map(cur.map((r) => [r.req_ref, r]));
   tx(() => { for (const c of changes) {
     const was = byRef.get(c.ref)!, art = was.artifact;
     let ref = c.values.evidence_ref;
     if (art && ref === art) ref = ""; else if (art && ref.startsWith(`${art} · `)) ref = ref.slice(art.length + 3);
     saveResult(u, id, c.ref, { ...c.values, evidence_ref: ref, artifact_id: was.artifact_id });
-  } });
-  audit(u, "Imported profile assessment results", { entity: "profile_assessment", id, details: { changed: changes.length, unchanged, skipped: unknown.length } });
-  return `Applied ${changes.length} change(s); ${tail}.`;
+  }
+  // Owners, grouped so each person is assigned (and told) once per due date.
+  const groups = new Map<string, string[]>();
+  for (const c of own.changes) { const k = `${c.owner_id ?? ""}|${c.due_date ?? ""}`; groups.set(k, [...(groups.get(k) ?? []), c.ref]); }
+  for (const [k, refs] of groups) { const [o, d] = k.split("|"); assignRequirements(u, id, refs, o ? Number(o) : null, d); }
+  });
+  audit(u, "Imported profile assessment results", { entity: "profile_assessment", id, details: { changed: changes.length, owners: own.changes.length, unchanged, skipped: unknown.length } });
+  return `Applied ${changes.length} result change(s)${ownMsg}; ${tail}.`;
 }

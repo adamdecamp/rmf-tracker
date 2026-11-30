@@ -10,9 +10,10 @@ export type EvidenceRequest = {
   title: string; detail: string; assignee_id: number | null; assignee: string | null; requested_by: number | null; requester: string | null;
   due_date: string | null; status: string; response: string; responded_by: number | null; responder: string | null; responded_at: string | null;
   reviewed_by: number | null; reviewer: string | null; reviewed_at: string | null; review_note: string; created_at: string;
+  profile_assessment_id?: number | null; profile_req_ref?: string | null; profile_assessment?: string | null;
 };
-const SELECT = `SELECT e.*, a.name AS assessment, c.label AS control_label, au.display_name AS assignee, ru.display_name AS requester, pu.display_name AS responder, vu.display_name AS reviewer
-  FROM evidence_requests e LEFT JOIN assessments a ON a.id = e.assessment_id LEFT JOIN controls c ON c.id = e.control_id
+const SELECT = `SELECT e.*, a.name AS assessment, pa.name AS profile_assessment, c.label AS control_label, au.display_name AS assignee, ru.display_name AS requester, pu.display_name AS responder, vu.display_name AS reviewer
+  FROM evidence_requests e LEFT JOIN assessments a ON a.id = e.assessment_id LEFT JOIN profile_assessments pa ON pa.id = e.profile_assessment_id LEFT JOIN controls c ON c.id = e.control_id
   LEFT JOIN users au ON au.id = e.assignee_id LEFT JOIN users ru ON ru.id = e.requested_by LEFT JOIN users pu ON pu.id = e.responded_by LEFT JOIN users vu ON vu.id = e.reviewed_by`;
 const ORDER = "ORDER BY CASE e.status WHEN 'Returned' THEN 0 WHEN 'Open' THEN 1 WHEN 'Submitted' THEN 2 ELSE 3 END, e.due_date IS NULL, e.due_date, e.id DESC";
 
@@ -24,16 +25,17 @@ export const requestFiles = (id: number) => all<{ id: number; title: string; fil
 const today = () => new Date().toISOString().slice(0, 10);
 const load = (systemId: number, id: number) => { const r = requestById(systemId, id); if (!r) throw new Error("Evidence request not found."); return r; };
 
-export function createRequest(u: User, systemId: number, x: { title: string; detail: string; assessment_id: number | null; control_id: string | null; assignee_id: number; due_date: string | null }) {
+export function createRequest(u: User, systemId: number, x: { title: string; detail: string; assessment_id: number | null; control_id: string | null; assignee_id: number; due_date: string | null; profile?: { assessment_id: number; req_ref: string } | null }) {
   if (!hasRole(u, systemId, ["SCA", "ISSM"])) throw new Error("Only an SCA or the ISSM can request evidence.");
   if (x.assessment_id && !get("SELECT 1 AS x FROM assessments WHERE id = ? AND system_id = ?", x.assessment_id, systemId)) throw new Error("Assessment not found.");
   if (x.control_id && !get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ?", systemId, x.control_id)) throw new Error("That control is not selected for this system.");
+  if (x.profile && !get("SELECT 1 AS x FROM profile_results r JOIN profile_assessments a ON a.id = r.assessment_id WHERE a.id = ? AND a.system_id = ? AND r.req_ref = ?", x.profile.assessment_id, systemId, x.profile.req_ref)) throw new Error("That requirement is not in a framework assessment of this system.");
   const assignee = get<{ id: number; is_admin: number; active: number; username: string; display_name: string; email: string | null }>("SELECT * FROM users WHERE id = ?", x.assignee_id);
   const p = createProblem({ title: x.title, due_date: x.due_date, today: today(), assigneeHasRole: !!assignee && !!assignee.active && hasRole(assignee as unknown as User, systemId, [...EDITOR_ROLES]) });
   if (p) throw new Error(p);
-  const id = Number(run("INSERT INTO evidence_requests(system_id, assessment_id, control_id, title, detail, assignee_id, requested_by, due_date) VALUES (?,?,?,?,?,?,?,?)",
-    systemId, x.assessment_id, x.control_id, x.title.trim().slice(0, 300), x.detail.slice(0, 4000), x.assignee_id, u.id, x.due_date).lastInsertRowid);
-  audit(u, "Requested evidence", { system: systemId, entity: "evidence_request", id, details: { title: x.title, control: x.control_id, assignee: assignee!.username, due: x.due_date } });
+  const id = Number(run("INSERT INTO evidence_requests(system_id, assessment_id, control_id, title, detail, assignee_id, requested_by, due_date, profile_assessment_id, profile_req_ref) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    systemId, x.assessment_id, x.control_id, x.title.trim().slice(0, 300), x.detail.slice(0, 4000), x.assignee_id, u.id, x.due_date, x.profile?.assessment_id ?? null, x.profile?.req_ref ?? null).lastInsertRowid);
+  audit(u, "Requested evidence", { system: systemId, entity: "evidence_request", id, details: { title: x.title, control: x.control_id, profile_requirement: x.profile ? `${x.profile.assessment_id}:${x.profile.req_ref}` : undefined, assignee: assignee!.username, due: x.due_date } });
   return id;
 }
 
@@ -78,3 +80,10 @@ export function evidencePicture(systemId: number) {
   return tally(rows, today());
 }
 export { overdue };
+
+/** Evidence requests raised for a framework assessment's requirements, by requirement. */
+export function requestsForProfileAssessment(systemId: number, assessmentId: number) {
+  const by = new Map<string, EvidenceRequest[]>();
+  for (const r of all<EvidenceRequest>(`${SELECT} WHERE e.system_id = ? AND e.profile_assessment_id = ? ${ORDER}`, systemId, assessmentId)) (by.get(r.profile_req_ref ?? "") ?? by.set(r.profile_req_ref ?? "", []).get(r.profile_req_ref ?? "")!).push(r);
+  return by;
+}

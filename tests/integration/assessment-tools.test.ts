@@ -28,10 +28,10 @@ test("results round-trip: export the CSV, edit it, import it; all-or-nothing; ch
   assert.throws(() => importResults(issm, a.id, sheet, false), /Nothing was applied\. 1 problem/);
   assert.equal(resultsOf(a.id).find((r) => r.req_ref === "R1")!.result, "Not assessed");
   row("R2")[col("Not Applicable Because")] = "TEST out of scope";
-  assert.match(importResults(issm, a.id, sheet, true), /Check only: 2 requirement\(s\) would change, 1 unchanged/);
+  assert.match(importResults(issm, a.id, sheet, true), /Check only: 2 result change\(s\) would be applied; 1 with unchanged results/);
   assert.equal(resultsOf(a.id).find((r) => r.req_ref === "R1")!.result, "Not assessed");
   assert.throws(() => importResults(viewer, a.id, sheet, false), /Only an administrator, or the system's ISSM or SCA/);
-  assert.match(importResults(issm, a.id, sheet, false), /Applied 2 change\(s\); 1 unchanged/);
+  assert.match(importResults(issm, a.id, sheet, false), /Applied 2 result change\(s\); 1 with unchanged results/);
   const after = new Map(resultsOf(a.id).map((r) => [r.req_ref, r]));
   assert.deepEqual([after.get("R1")!.result, after.get("R1")!.note, after.get("R2")!.result, after.get("R3")!.evidence_ref], ["Partially satisfied", "TEST gap", "Not applicable", "TEST-KEEP"]);
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Imported profile assessment results'"));
@@ -91,4 +91,26 @@ test("assessment discussion, readiness trend and the posture API", async () => {
   const mine = body.scopes.find((s: any) => s.system_id === sys).profiles[0];
   assert.deepEqual([mine.state, mine.latest.pct, mine.trend.length], ["Assessed", 100, 2]);
   assert.equal(body.scopes.some((s: any) => s.system_id === other), false);
+});
+
+test("owners from the sheet, and evidence requests raised for a requirement", async () => {
+  const { createRequest, requestsForProfileAssessment, requestById } = await import("../../src/lib/evidence.ts");
+  const admin = user({ admin: true }), issm = user(), so = user(), outsider = user();
+  const sys = system("TEST owners sys"), other = system("TEST owners other");
+  role(issm, sys, "ISSM"); role(so, sys, "SO"); role(outsider, other, "SO");
+  const p = importProfile(admin, meta("test-owners"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\nR2,TEST,TEST\n") });
+  const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name: "TEST owners", ...blank });
+  const soName = get<{ username: string }>("SELECT username FROM users WHERE id = ?", so.id)!.username, outName = get<{ username: string }>("SELECT username FROM users WHERE id = ?", outsider.id)!.username;
+  const sheet = [["Requirement", "Result", "Owner", "Due"], ["R1", "Not assessed", soName, "2099-01-31"], ["R2", "Not assessed", outName, ""]];
+  assert.throws(() => importResults(issm, a.id, sheet, false), /is not someone who can own work here/, "an owner needs a role on the system");
+  sheet[2][2] = "";
+  assert.match(importResults(issm, a.id, sheet, false), /1 owner or due date change/);
+  const r1 = resultsOf(a.id).find((r) => r.req_ref === "R1")!;
+  assert.deepEqual([r1.owner_id, r1.due_date], [so.id, "2099-01-31"]);
+  // Evidence requested for R1 from the system owner, linked both ways.
+  const rid = createRequest(issm, sys, { title: "TEST access review", detail: "", assessment_id: null, control_id: null, assignee_id: so.id, due_date: null, profile: { assessment_id: a.id, req_ref: "R1" } });
+  assert.deepEqual(requestsForProfileAssessment(sys, a.id).get("R1")!.map((x) => x.id), [rid]);
+  assert.equal(requestById(sys, rid)!.profile_assessment, "TEST owners");
+  assert.throws(() => createRequest(issm, sys, { title: "TEST", detail: "", assessment_id: null, control_id: null, assignee_id: so.id, due_date: null, profile: { assessment_id: a.id, req_ref: "NOPE" } }), /not in a framework assessment of this system/);
+  assert.throws(() => createRequest(issm, other, { title: "TEST", detail: "", assessment_id: null, control_id: null, assignee_id: outsider.id, due_date: null, profile: { assessment_id: a.id, req_ref: "R1" } }), /Only an SCA or the ISSM|not in a framework assessment/);
 });

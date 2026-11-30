@@ -45,7 +45,8 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           <p className="small mut">
             Requested by {cur.requester ?? "—"} on {fmtDate(cur.created_at)} from <b>{cur.assignee ?? "—"}</b>{cur.due_date && <>, due {cur.due_date}</>}.
             {cur.control_label && <> Control <Link href={controlLinker(sys.id)(cur.control_id!)}>{cur.control_label}</Link>.</>}
-            {cur.assessment && <> Assessment: {cur.assessment}.</>} <Link href={back}>Close</Link>
+            {cur.assessment && <> Assessment: {cur.assessment}.</>}
+            {cur.profile_assessment_id && <> For <Link href={`/frameworks/profiles/assessments/${cur.profile_assessment_id}#req-${encodeURIComponent(cur.profile_req_ref ?? "")}`}>{cur.profile_req_ref}</Link> in the framework assessment {cur.profile_assessment}.</>} <Link href={back}>Close</Link>
           </p>
           {cur.detail && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cur.detail}</p>}
           {(cur.response || files.length > 0) && (
