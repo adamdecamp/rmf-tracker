@@ -185,3 +185,32 @@ test("inheriting never replaces a result recorded on the system's assessment", a
   assert.deepEqual([rs.get("R1")!.result, rs.get("R1")!.note, rs.get("R2")!.result], ["Not satisfied", "TEST local gap", "Satisfied"]);
   assert.throws(() => inheritResults(sca, a.id, ["R1"]), /inheriting never replaces a recorded result/);
 });
+
+test("one assessment across several systems; one result for many requirements; open past the period reminds", async () => {
+  const { createForSystems, setResults, pastPeriodRows } = await import("../../src/lib/profile-assess.ts");
+  const admin = user({ admin: true }), sca = user();
+  const s1 = system("TEST many one"), s2 = system("TEST many two"), s3 = system("TEST many three");
+  for (const s of [s1, s2, s3]) role(sca, s, "SCA");
+  const p = importProfile(admin, meta("test-many"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\nR2,TEST,TEST\nR3,TEST,TEST\n") });
+  setApplicability(admin, { family: "test-many", system_id: s3, unit_id: null, decision: "Does not apply", rationale: "TEST no", source: "", review_by: "" });
+  // s1 has a completed assessment to start from.
+  const old = createAssessment(sca, { profile_id: p.id, system_id: s1, name: "TEST old", ...blank });
+  saveResult(sca, old.id, "R1", { result: "Satisfied", implementation: "Implemented", evidence: "Reviewed", evidence_ref: "", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "" });
+  submitAssessment(sca, old.id, ""); completeAssessment(admin, old.id);
+  const r = createForSystems(sca, { profile_id: p.id, name: "TEST 2027: {system}", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "" }, [s1, s2, s3], true);
+  assert.deepEqual(r.made.map((m) => [m.system_id, m.carried]), [[s1, true], [s2, false]]);
+  assert.equal(r.refused.length, 1); assert.match(r.refused[0].why, /not applying/);
+  assert.equal(get<{ name: string }>("SELECT name FROM profile_assessments WHERE id = ?", r.made[1].id)!.name, "TEST 2027: TEST many two");
+  assert.equal(get<{ previously: string }>("SELECT previously FROM profile_results WHERE assessment_id = ? AND req_ref = 'R1'", r.made[0].id)!.previously, "Satisfied");
+  // One result for several requirements, all or nothing.
+  const a = r.made[1].id;
+  assert.throws(() => setResults(sca, a, ["R1", "R2"], { result: "Not applicable", note: "", justification: "" }), /justification/);
+  assert.equal(resultsOf(a).filter((x) => x.result !== "Not assessed").length, 0, "nothing applied");
+  assert.equal(setResults(sca, a, ["R1", "R2"], { result: "Not applicable", note: "TEST out of scope", justification: "TEST out of scope" }), 2);
+  assert.deepEqual(resultsOf(a).map((x) => x.result), ["Not applicable", "Not applicable", "Not assessed"]);
+  // Open past its period.
+  run("UPDATE profile_assessments SET period_end = date('now', '-30 days') WHERE id = ?", a);
+  assert.ok(pastPeriodRows().some((x) => x.id === a));
+  run("UPDATE profile_assessments SET period_end = date('now', '-3 days') WHERE id = ?", a);
+  assert.equal(pastPeriodRows().some((x) => x.id === a), false, "two weeks' grace");
+});

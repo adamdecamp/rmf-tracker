@@ -463,3 +463,55 @@ export function requestEvidenceFor(u: User, id: number, refs: string[], x: { ass
   tx(() => { for (const ref of want) ids.push(createEvidenceRequest(u, a.system_id!, { title: `${ref}: ${x.title.trim()}`.slice(0, 300), detail: "", assessment_id: null, control_id: null, assignee_id: x.assignee_id, due_date: x.due_date, profile: { assessment_id: id, req_ref: ref } })); });
   return ids;
 }
+
+/* ---------- one assessment across several systems ---------- */
+
+/**
+ * Start the same assessment for several systems: one assessment each, named from the pattern ("{system}" is replaced
+ * by the system's name). Each is an ordinary start, with the same checks (who may assess, applicability), so a system
+ * can be refused while the others start; the reasons are returned. With `carryLatest`, each starts from that
+ * system's latest completed assessment of the same profile family, if it has one.
+ */
+export function createForSystems(u: User, x: { profile_id: number; name: string; type: string; as_of: string; period_start: string; period_end: string; assessor: string; formal_ref: string }, systemIds: number[], carryLatest: boolean) {
+  const ids = [...new Set(systemIds.filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200);
+  if (!ids.length) throw new Error("Choose at least one system.");
+  if (!x.name.trim()) throw new Error("Name the assessments.");
+  const p = profile(x.profile_id);
+  if (!p) throw new Error("Profile not found.");
+  const made: { system_id: number; id: number; carried: boolean }[] = [], refused: { system: string; why: string }[] = [];
+  for (const sid of ids) {
+    const sys = get<{ name: string }>("SELECT name FROM systems WHERE id = ? AND disposed_at IS NULL", sid);
+    if (!sys) { refused.push({ system: `#${sid}`, why: "System not found." }); continue; }
+    const name = x.name.includes("{system}") ? x.name.replaceAll("{system}", sys.name) : `${x.name} (${sys.name})`;
+    const carry = carryLatest ? get<{ id: number }>("SELECT a.id FROM profile_assessments a JOIN profiles q ON q.id = a.profile_id WHERE q.family = ? AND a.system_id = ? AND a.status = 'Completed' ORDER BY a.completed_at DESC, a.id DESC LIMIT 1", p.family, sid)?.id ?? null : null;
+    try { const r = createAssessment(u, { ...x, profile_id: p.id, system_id: sid, name, carry_from: carry }); made.push({ system_id: sid, id: r.id, carried: !!carry }); }
+    catch (e) { refused.push({ system: sys.name, why: e instanceof Error ? e.message : String(e) }); }
+  }
+  return { made, refused };
+}
+
+/**
+ * Record one result for several requirements (for example, a group judged not applicable with the same
+ * justification). Implementation, evidence and remediation stay as recorded; the note or justification given replaces
+ * each one's. Same rules as one by one; all or nothing.
+ */
+export function setResults(u: User, id: number, refs: string[], x: { result: string; note: string; justification: string }) {
+  loadForEdit(u, id);
+  const want = [...new Set(refs)].slice(0, 2000);
+  if (!want.length) throw new Error("Choose at least one requirement.");
+  const cur = new Map(resultsOf(id).map((r) => [r.req_ref, r]));
+  const missing = want.filter((r) => !cur.has(r));
+  if (missing.length) throw new Error(`Not in this assessment: ${missing.slice(0, 5).join(", ")}.`);
+  tx(() => { for (const ref of want) { const c = cur.get(ref)!;
+    saveResult(u, id, ref, { result: x.result, implementation: c.implementation, evidence: c.evidence, evidence_ref: c.evidence_ref, evidence_on: c.evidence_on ?? "", artifact_id: c.artifact_id, remediation: c.remediation,
+      justification: x.result === "Not applicable" ? x.justification : c.justification, note: x.note.trim() ? x.note : c.note });
+  } });
+  return want.length;
+}
+
+/** Open assessments whose period ended more than `graceDays` ago: for the reminder digest. */
+export function pastPeriodRows(today = new Date().toISOString().slice(0, 10), graceDays = 14) {
+  const cut = new Date(Date.parse(`${today}T00:00:00Z`) - graceDays * 86400000).toISOString().slice(0, 10);
+  return all<{ id: number; name: string; system_id: number | null; system: string | null; status: string; period_end: string }>(`SELECT a.id, a.name, a.system_id, s.name system, a.status, a.period_end FROM profile_assessments a LEFT JOIN systems s ON s.id = a.system_id
+    WHERE a.status IN ('Planned','In progress') AND a.period_end IS NOT NULL AND a.period_end < ? AND (a.system_id IS NULL OR s.disposed_at IS NULL)`, cut);
+}

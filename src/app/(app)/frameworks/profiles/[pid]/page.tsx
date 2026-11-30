@@ -79,6 +79,28 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <button className="pri">Start assessment</button>
           </form>
         )}
+        {p.status === "Active" && systems.length > 1 && (
+          <details style={{ padding: "0 16px 16px" }}>
+            <summary className="small"><b>Start it for several systems at once</b></summary>
+            <form action={profileAssessmentAction}>
+              <Back to={back} /><Hidden name="op" value="create-many" /><Hidden name="profile_id" value={p.id} />
+              <div className="grid g3" style={{ gap: 10 }}>
+                <Field label="Name" hint="{system} is replaced by each system's name"><input name="name" required maxLength={200} defaultValue={`${p.title} ${p.edition}: {system}`} /></Field>
+                <Field label="Type"><KeyedSelect name="type" defaultValue="Internal readiness">{ASSESS_TYPES.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></Field>
+                <Field label="As of"><input type="date" name="as_of" /></Field>
+                <Field label="Period start"><input type="date" name="period_start" /></Field>
+                <Field label="Period end"><input type="date" name="period_end" /></Field>
+                <Field label="Assessor or audit firm"><input name="assessor" maxLength={200} /></Field>
+              </div>
+              <fieldset className="small" style={{ margin: "8px 0" }}><legend>Systems</legend>
+                <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>{systems.map((s) => <label key={s.id} className="row" style={{ gap: 4 }}><input type="checkbox" name="system_ids" value={s.id} /> {s.name}</label>)}</div>
+              </fieldset>
+              <label className="row small" style={{ gap: 4 }}><input type="checkbox" name="carry_latest" defaultChecked /> Start each from that system&apos;s latest completed assessment of this profile, if any (earlier results as a reference only)</label>
+              <button className="pri" style={{ marginTop: 8 }}>Start assessments</button>
+              <span className="small mut"> Each is started separately with the usual checks; a system where the profile is recorded as not applying is refused and named.</span>
+            </form>
+          </details>
+        )}
       </div>
       {xref && <p className="small mut" style={{ margin: 0 }}>{xref.kind === "listed" ? "Each Subcategory shows the informative references in " : "Requirements listed by CSF 2.0 Subcategories in "}{xref.label} (bundled; identifiers only). {xref.caveat} Mapping suggestions use them to carry accepted mappings across profiles; nothing is mapped automatically. <a href={`/api/profiles/${p.id}/references/csv`}>Download as CSV</a></p>}
       <nav className="row small" aria-label="Filter requirements" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>

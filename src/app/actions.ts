@@ -103,7 +103,7 @@ import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, del
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4539,6 +4539,17 @@ export async function profileAssessmentAction(fd: FormData) {
       return withParam(`/frameworks/profiles/assessments/${r.id}`, "ok", c ? `Assessment started from the earlier one: ${c.carried.length} requirement(s) show their earlier result as a reference only and start Not assessed; ${c.added.length} are new in this edition${c.dropped.length ? `; ${c.dropped.length} earlier requirement(s) are not in it (${c.dropped.slice(0, 5).join(", ")}${c.dropped.length > 5 ? ", …" : ""})` : ""}.` : "Assessment started. Every requirement starts Not assessed.");
     }
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
+    if (op === "create-many") {
+      const r = createProfileForSystems(u, { profile_id: n(fd, "profile_id"), name: s(fd, "name"), type: s(fd, "type"), as_of: s(fd, "as_of"), period_start: s(fd, "period_start"), period_end: s(fd, "period_end"), assessor: s(fd, "assessor"), formal_ref: "" },
+        fd.getAll("system_ids").map(Number), !!fd.get("carry_latest"));
+      const msg = `Started ${r.made.length} assessment(s)${r.made.some((m) => m.carried) ? ` (${r.made.filter((m) => m.carried).length} from each system's latest completed one)` : ""}.${r.refused.length ? ` Not started for ${r.refused.length}: ${r.refused.slice(0, 5).map((x) => `${x.system}: ${x.why}`).join(" ")}` : ""}`;
+      if (!r.made.length) throw new Error(msg);
+      return msg;
+    }
+    if (op === "set-results") {
+      const n2 = setProfileResults(u, id, fd.getAll("refs").map(String), { result: s(fd, "bulk_result"), note: String(fd.get("bulk_note") ?? ""), justification: String(fd.get("bulk_note") ?? "") });
+      return `Recorded ${s(fd, "bulk_result")} for ${n2} requirement(s).`;
+    }
     if (op === "inherit") return inheritProfileResults(u, id, fd.getAll("refs").map(String).concat(s(fd, "req_ref") ? [s(fd, "req_ref")] : []));
     if (op === "request-evidence") {
       const ids = requestProfileEvidence(u, id, fd.getAll("refs").map(String), { assignee_id: n(fd, "owner_id"), title: s(fd, "evidence_title"), due_date: s(fd, "due_date") || null });

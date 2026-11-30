@@ -81,6 +81,9 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           <label className="f">Due<input type="date" name="due_date" /></label>
           {mayRequest && <label className="f">Evidence needed (for a request)<input name="evidence_title" maxLength={250} placeholder="e.g. the latest access review" /></label>}
           <button className="sm auto" name="op" value="assign">Assign</button>
+          <label className="f">Or record<KeyedSelect name="bulk_result" defaultValue="Not applicable">{RESULTS.filter((x) => x !== "Not assessed").map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+          <label className="f" style={{ flex: "1 1 200px" }}>with the note or justification<input name="bulk_note" maxLength={2000} placeholder="Required for not applicable, not or partially satisfied" /></label>
+          <button className="sm" name="op" value="set-results">Record for ticked</button>
           {mayRequest && <button className="sm" name="op" value="request-evidence">Request evidence</button>}
           {org && <button className="sm" name="op" value="inherit">Inherit organization results</button>}
         </form>); })()}
