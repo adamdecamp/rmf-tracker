@@ -103,7 +103,7 @@ import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, del
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams } from "@/lib/profile-assess";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4535,7 +4535,9 @@ export async function profileAssessmentAction(fd: FormData) {
       return withParam(`/frameworks/profiles/assessments/${r.id}`, "ok", c ? `Assessment started from the earlier one: ${c.carried.length} requirement(s) show their earlier result as a reference only and start Not assessed; ${c.added.length} are new in this edition${c.dropped.length ? `; ${c.dropped.length} earlier requirement(s) are not in it (${c.dropped.slice(0, 5).join(", ")}${c.dropped.length > 5 ? ", …" : ""})` : ""}.` : "Assessment started. Every requirement starts Not assessed.");
     }
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
-    if (op === "complete") { completeProfileAssessment(u, id, s(fd, "formal_ref")); return "Assessment completed. It is now read-only."; }
+    if (op === "submit") { submitProfileAssessment(u, id, s(fd, "formal_ref")); return "Submitted for review. It is read-only until someone else who may assess it approves or returns it."; }
+    if (op === "return") { returnProfileAssessment(u, id, String(fd.get("note") ?? "")); return "Returned to the assessors with your note."; }
+    if (op === "complete") { completeProfileAssessment(u, id, String(fd.get("note") ?? "")); return "Approved: the assessment is completed and read-only."; }
     if (op === "delete") { const pid = deleteProfileAssessment(u, id); return withParam(`/frameworks/profiles/${pid}`, "ok", "Assessment deleted. Nothing had been recorded in it."); }
     if (op === "assign") { const n2 = assignProfileRequirements(u, id, fd.getAll("refs").map(String), n(fd, "owner_id") || null, s(fd, "due_date")); return n(fd, "owner_id") ? `Assigned ${n2} requirement(s).` : `Cleared the owner of ${n2} requirement(s).`; }
     if (op === "reopen") { reopenProfileAssessment(u, id, String(fd.get("reason") ?? "")); return "Assessment reopened."; }

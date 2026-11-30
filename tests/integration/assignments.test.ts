@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { run } from "../../src/lib/db.ts";
 import { importProfile } from "../../src/lib/profiles.ts";
-import { createAssessment, assignRequirements, myRequirements, saveResult, resultsOf, completeAssessment } from "../../src/lib/profile-assess.ts";
+import { createAssessment, assignRequirements, myRequirements, saveResult, resultsOf, completeAssessment, submitAssessment } from "../../src/lib/profile-assess.ts";
 import { gatherReminders } from "../../src/lib/reminders.ts";
 import { user, system, role } from "./fixtures.ts";
 
@@ -31,6 +31,6 @@ test("requirement owners: assigned by whoever records results, owners need a rol
   assignRequirements(issm, a.id, ["R2"], null, "");
   assert.equal(resultsOf(a.id).find((r) => r.req_ref === "R2")!.owner_id, null);
   // A completed assessment leaves My work.
-  completeAssessment(issm, a.id, "");
+  submitAssessment(issm, a.id, ""); completeAssessment(admin, a.id);
   assert.equal(myRequirements(isso).length, 0);
 });

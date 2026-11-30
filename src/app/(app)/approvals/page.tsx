@@ -14,6 +14,7 @@ import { accessWaitingOn, roleConflicts } from "@/lib/access";
 import { systemRoles } from "@/lib/auth";
 import { accessAction } from "@/app/actions";
 import { libraryWaitingOn } from "@/lib/lib-evidence";
+import { assessmentsToReview } from "@/lib/profile-assess";
 
 export const metadata = { title: "Approvals" };
 
@@ -31,7 +32,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const mentions = mentionsFor(u).filter(inUnit);
   const aw = accessWaitingOn(u);
   const access = [...aw.asSupervisor.map((r) => ({ r, as: "Supervisor" })), ...aw.asApprover.map((r) => ({ r, as: "System approver" }))].filter((x) => inUnit(x.r));
-  const lib = libraryWaitingOn(u);
+  const lib = libraryWaitingOn(u), toReview = assessmentsToReview(u);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
@@ -145,6 +146,18 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
         </table>
         {!ev.length && <div className="empty">No evidence requests are waiting on you.</div>}
       </div>
+      {toReview.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Framework assessments to review (two-person)</h2>
+          <table>
+            <thead><tr><th scope="col">Assessment</th><th scope="col">Scope</th><th scope="col">Submitted</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{toReview.map((a) => (
+              <tr key={a.id}><td>{a.name}<div className="small mut">{a.profile} {a.edition} · {a.type}</div></td><td className="small">{a.system ?? "Organization"}</td>
+                <td className="small">{a.submitter ?? "?"} {(a.submitted_at ?? "").slice(0, 10)}</td>
+                <td><Link className="btn sm pri" href={`/frameworks/profiles/assessments/${a.id}`} aria-label={`Review the assessment ${a.name}`}>Review</Link></td></tr>))}</tbody>
+          </table>
+        </div>
+      )}
       {u.is_admin && (
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Control library reviews (two-person)</h2>

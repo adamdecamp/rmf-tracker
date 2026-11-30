@@ -1814,6 +1814,9 @@ function migrate(db: DatabaseSync) {
   // v91: the POA&M item raised for a profile assessment shortfall
   add("profile_results", { poam_id: "INTEGER REFERENCES poam_items(id) ON DELETE SET NULL" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("91", 91);
+  // v92: completion is submitted for review and approved by someone else
+  add("profile_assessments", { submitted_by: "INTEGER REFERENCES users(id) ON DELETE SET NULL", submitted_at: "TEXT", review_note: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("92", 92);
 }
 
 export function db(): DatabaseSync {

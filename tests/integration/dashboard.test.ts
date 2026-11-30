@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { importProfile } from "../../src/lib/profiles.ts";
-import { createAssessment, saveResult, raiseProfilePoams, completeAssessment, openAssessmentsFor } from "../../src/lib/profile-assess.ts";
+import { createAssessment, saveResult, raiseProfilePoams, completeAssessment, submitAssessment, openAssessmentsFor } from "../../src/lib/profile-assess.ts";
 import { user, system, role } from "./fixtures.ts";
 
 test("dashboard: open assessments the user can see, with shortfalls lacking an open POA&M item", () => {
@@ -17,6 +17,6 @@ test("dashboard: open assessments the user can see, with shortfalls lacking an o
   assert.equal(openAssessmentsFor(other).filter((o) => o.a.name.startsWith("TEST dash")).length, 0, "not visible from another system");
   raiseProfilePoams(issm, x.id);
   assert.equal(openAssessmentsFor(issm).find((o) => o.a.id === x.id)!.unraised, 0);
-  completeAssessment(issm, x.id, "");
+  submitAssessment(issm, x.id, ""); completeAssessment(admin, x.id);
   assert.equal(openAssessmentsFor(issm).filter((o) => o.a.id === x.id).length, 0, "completed ones leave the dashboard");
 });

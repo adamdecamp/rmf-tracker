@@ -15,7 +15,15 @@ export const ASSESS_TYPES = ["Internal readiness", "Internal audit", "SOC 2 Type
 export type AssessType = (typeof ASSESS_TYPES)[number];
 export const isFormal = (t: string) => !["Internal readiness", "Internal audit"].includes(t);
 
-export const ASSESS_STATUSES = ["Planned", "In progress", "Completed"] as const;
+export const ASSESS_STATUSES = ["Planned", "In progress", "In review", "Completed"] as const;
+
+/** Who may approve a submitted assessment: someone who may assess it, other than whoever submitted it (two-person review). */
+export function approvalProblem(x: { status: string; submittedBy: number | null; approver: number; mayAssess: boolean }): string | null {
+  if (x.status !== "In review") return "Only an assessment submitted for review can be approved or returned.";
+  if (!x.mayAssess) return "Only an administrator, or the system's ISSM or SCA, reviews this assessment.";
+  if (x.submittedBy === x.approver) return "Someone other than the person who submitted it reviews the assessment.";
+  return null;
+}
 
 /**
  * Dates an assessment needs. A SOC 2 Type 1 report is as of a date; a Type 2 report covers a period. Other types

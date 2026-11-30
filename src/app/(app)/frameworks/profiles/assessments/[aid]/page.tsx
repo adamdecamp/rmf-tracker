@@ -21,7 +21,9 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   if (!a) notFound();
   const reqs = profileReqs(a.profile_id).filter(assessable), titles = new Map(reqs.map((r) => [r.ref, r]));
   const rows = resultsOf(a.id), sc = scoreOf(a);
-  const edit = a.status !== "Completed" && mayAssess(u, a.system_id);
+  const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
+  const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
+  const submitter = a.submitted_by ? all<{ display_name: string }>("SELECT display_name FROM users WHERE id = ?", a.submitted_by)[0]?.display_name ?? null : null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const cg = coverageAndGaps(u, a), gapBy = new Map(cg.gaps.map((g) => [g.ref, g]));
   const shown = show === "Gaps" ? rows.filter((r) => gapBy.has(r.req_ref)).sort((x, y) => gapBy.get(x.req_ref)!.rank - gapBy.get(y.req_ref)!.rank) : rows.filter((r) => show === "all" || r.result === show || (show === "Assigned to me" && r.owner_id === u.id));
@@ -115,11 +117,25 @@ export default async function ProfileAssessment({ params, searchParams }: { para
       </table></div></div>
       {edit && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
-          <Back to={back} /><Hidden name="op" value="complete" /><Hidden name="assessment_id" value={a.id} />
+          <Back to={back} /><Hidden name="op" value="submit" /><Hidden name="assessment_id" value={a.id} />
           {isFormal(a.type) && <label className="f">Report or certificate reference<input name="formal_ref" maxLength={300} defaultValue={a.formal_ref} /></label>}
-          <button className="pri">Complete the assessment</button><span className="small mut">A completed assessment is read-only, so its results stay as recorded.</span>
+          <button className="pri">Submit for review</button><span className="small mut">Someone else who may assess it (an administrator, or the system&apos;s ISSM or SCA) then approves it, which completes it and makes it read-only, or returns it with a note.</span>
         </form>
       )}
+      {a.status === "In review" && (
+        <div className="card">
+          <p className="small" style={{ marginTop: 0 }}><b>Submitted for review</b>{submitter ? ` by ${submitter}` : ""}{a.submitted_at ? ` on ${a.submitted_at.slice(0, 10)}` : ""}. Read-only until it is approved or returned.{!canReview && (a.submitted_by === u.id ? " Someone else reviews it." : " You can't review it.")}</p>
+          {canReview && (
+            <div className="row" style={{ gap: 8 }}>
+              <form action={profileAssessmentAction} className="row" style={{ gap: 8, flex: 1 }}><Back to={back} /><Hidden name="op" value="complete" /><Hidden name="assessment_id" value={a.id} />
+                <label className="f" style={{ flex: 1 }}>Approval note (optional)<input name="note" maxLength={1000} /></label><button className="pri">Approve and complete</button></form>
+              <form action={profileAssessmentAction} className="row" style={{ gap: 8, flex: 1 }}><Back to={back} /><Hidden name="op" value="return" /><Hidden name="assessment_id" value={a.id} />
+                <label className="f" style={{ flex: 1 }}>What needs changing<input name="note" maxLength={1000} required /></label><button className="sm">Return</button></form>
+            </div>
+          )}
+        </div>
+      )}
+      {a.status === "In progress" && a.review_note && <div className="flash err" role="status">Returned by the reviewer: {a.review_note}</div>}
       {edit && a.status === "Planned" && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={back} /><Hidden name="op" value="delete" /><Hidden name="assessment_id" value={a.id} />

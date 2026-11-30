@@ -3,11 +3,12 @@ import { all, get, run, tx } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor } from "./applicability";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
-  status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string };
+  status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string;
+  submitted_by?: number | null; submitted_at?: string | null; review_note?: string };
 export type PResultRow = { req_ref: string; result: PResult; implementation: string; evidence: string; evidence_ref: string; evidence_on: string | null; artifact_id: number | null; artifact: string | null;
   remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null; owner_id: number | null; owner_name: string | null; due_date: string | null };
 
@@ -70,6 +71,7 @@ function loadForEdit(u: User, id: number) {
   if (!a) throw new Error("Assessment not found.");
   if (!mayAssess(u, a.system_id)) throw new Error("Only an administrator, or the system's ISSM or SCA, records results for this assessment.");
   if (a.status === "Completed") throw new Error("This assessment is completed and read-only. Reopen it, with a reason, to change it.");
+  if (a.status === "In review") throw new Error("This assessment is submitted for review, so it is read-only until it is approved or returned.");
   return a;
 }
 
@@ -88,10 +90,41 @@ export function saveResult(u: User, id: number, ref: string, x: { result: string
   audit(u, "Recorded profile assessment result", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirement: ref, ...r } });
 }
 
-export function completeAssessment(u: User, id: number, formalRef: string) {
+/** Submit an assessment for review: it becomes read-only until someone else approves it (then Completed) or returns it. */
+export function submitAssessment(u: User, id: number, formalRef: string) {
   const a = loadForEdit(u, id);
-  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
-  audit(u, "Completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
+  run("UPDATE profile_assessments SET status = 'In review', submitted_by = ?, submitted_at = datetime('now'), review_note = '', formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
+  audit(u, "Submitted profile assessment for review", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
+}
+
+function forReview(u: User, id: number) {
+  const a = get<{ system_id: number | null; status: string; submitted_by: number | null }>("SELECT system_id, status, submitted_by FROM profile_assessments WHERE id = ?", id);
+  if (!a) throw new Error("Assessment not found.");
+  const p = approvalProblem({ status: a.status, submittedBy: a.submitted_by, approver: u.id, mayAssess: !!mayAssess(u, a.system_id) });
+  if (p) throw new Error(p);
+  return a;
+}
+
+/** Approve a submitted assessment (someone other than the submitter): it becomes Completed and read-only. */
+export function completeAssessment(u: User, id: number, note = "") {
+  const a = forReview(u, id);
+  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ? WHERE id = ?", u.id, note.trim().slice(0, 1000), id);
+  audit(u, "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
+}
+
+/** Return a submitted assessment to the assessors, with what to change. */
+export function returnAssessment(u: User, id: number, note: string) {
+  const a = forReview(u, id);
+  if (!note.trim()) throw new Error("Say what needs changing before it is approved.");
+  run("UPDATE profile_assessments SET status = 'In progress', review_note = ? WHERE id = ?", note.trim().slice(0, 1000), id);
+  audit(u, "Returned profile assessment for changes", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { note: note.trim().slice(0, 300) } });
+}
+
+/** Assessments submitted for review that this user may approve (not their own submissions). */
+export function assessmentsToReview(u: User) {
+  return all<PAssessment & { submitted_by: number | null; submitted_at: string | null; submitter: string | null }>(`SELECT a.*, s.name system, p.title profile, p.edition, p.family, su.display_name submitter, NULL creator, NULL completer
+    FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' ORDER BY a.submitted_at`)
+    .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
 }
 
 export function reopenAssessment(u: User, id: number, reason: string) {

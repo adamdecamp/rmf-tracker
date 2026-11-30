@@ -65,3 +65,12 @@ test("POA&M fields for a shortfall: named by profile and requirement, severity a
   assert.equal(p.severity, "Low"); assert.equal(p.scheduled_completion, null); assert.equal(p.source, "Framework profile assessment");
   assert.equal(profilePoamFields({ profile: "X", edition: "1", ref: "R", title: "", result: "Not satisfied", note: "", due_date: "2027-01-01", assessment: "A" }).severity, "Moderate");
 });
+
+import { approvalProblem } from "../src/lib/profile-assess-core.ts";
+
+test("approval: only submitted assessments, only by someone who may assess, never by the submitter", () => {
+  assert.match(approvalProblem({ status: "In progress", submittedBy: 1, approver: 2, mayAssess: true })!, /submitted for review/);
+  assert.match(approvalProblem({ status: "In review", submittedBy: 1, approver: 2, mayAssess: false })!, /Only an administrator/);
+  assert.match(approvalProblem({ status: "In review", submittedBy: 2, approver: 2, mayAssess: true })!, /Someone other/);
+  assert.equal(approvalProblem({ status: "In review", submittedBy: 1, approver: 2, mayAssess: true }), null);
+});

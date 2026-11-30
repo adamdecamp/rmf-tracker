@@ -12,6 +12,7 @@ import { evidenceWaitingOn } from "@/lib/evidence";
 import { mentionsFor } from "@/lib/comments";
 import { accessWaitingOn, robGateOn, robStatus } from "@/lib/access";
 import { libraryWaitingOn } from "@/lib/lib-evidence";
+import { assessmentsToReview } from "@/lib/profile-assess";
 import { RobGate } from "@/components/RobGate";
 import { myWork } from "@/lib/assign";
 
@@ -22,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const u = await requireUser();
   ensureReady();
   const ev = evidenceWaitingOn(u);
-  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })() + (() => { const l = libraryWaitingOn(u); return l.mappings.length + l.evidence.length; })();
+  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })() + (() => { const l = libraryWaitingOn(u); return l.mappings.length + l.evidence.length; })() + assessmentsToReview(u).length;
   const mine = myWork(u).attention;
   const mode = networkMode();
   const banner = getSetting("classification_banner");
