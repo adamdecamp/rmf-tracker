@@ -97,6 +97,7 @@ import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LE
 import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
+import { shownError, errorRef } from "@/lib/error-core";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -128,15 +129,23 @@ function withParam(url: string, k: string, v: string) {
 async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
   const back = s(fd, "_back") || "/";
   let dest: string;
+  let who: User | null = null;
   try {
     const u = await requireUser();
+    who = u;
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
     const r = await fn(u);
     dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
-    dest = withParam(back, "err", msg(e));
+    const ref = errorRef(), shown = shownError(e, ref);
+    if (shown.internal) {
+      // The detail is for administrators (SI-11 b): the server log, and the audit log when we know who it was.
+      console.error(`[${ref}] ${shown.detail}`, e instanceof Error ? e.stack : "");
+      try { if (who) audit(who, "Action failed with an unexpected error", { details: { ref, error: shown.detail.slice(0, 500), back: back.slice(0, 200) } }); } catch { /* the audit write itself failed; the server log has it */ }
+    }
+    dest = withParam(back, "err", shown.text);
   }
   revalidatePath("/", "layout");
   redirect(dest);

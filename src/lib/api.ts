@@ -4,6 +4,7 @@ import { all, get, run, getSetting, setSetting } from "./db";
 import { audit, canView, type User } from "./auth";
 import { robGateOn, robStatus } from "./access";
 import { PREFIX, DEFAULT_MAX_DAYS, LIMIT_MAX_DAYS, allows, createProblem, useProblem, bearer, type Scope } from "./api-core";
+import { shownError, errorRef } from "./error-core";
 export * from "./api-core";
 
 const hash = (t: string) => crypto.createHash("sha256").update(t).digest("hex");
@@ -78,4 +79,8 @@ export function systemFor(c: ApiCaller, raw: string) {
   return s && canView(c.user, s.id) ? s : null;
 }
 export const notFound = () => fail(404, "No such system, or you don't have a role on it.");
-export const badRequest = (e: unknown) => fail(400, e instanceof Error ? e.message : String(e));
+export const badRequest = (e: unknown) => {
+  const ref = errorRef(), shown = shownError(e, ref);
+  if (shown.internal) console.error(`[${ref}] API: ${shown.detail}`, e instanceof Error ? e.stack : "");
+  return fail(shown.internal ? 500 : 400, shown.text);
+};
