@@ -36,6 +36,7 @@ import { fromDelineaSecrets, delineaSecretsPage } from "./integ-delinea-core";
 import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS } from "./integ-tenableot-core";
 import { fromSoarContainers, soarPage } from "./integ-soar-core";
 import { fromXsoarIncidents, xsoarPage, xsoarSearch } from "./integ-xsoar-core";
+import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } from "./integ-mimecast-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -286,6 +287,14 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "mimecast_api", label: "Mimecast threat events (API 2.0 SIEM stream, read-only)", kind: "api", fields: [
+    { key: "gateway", label: "API gateway", options: Object.keys(MIMECAST_GATEWAYS), help: "global (api.services.mimecast.com), or the US, UK or DE instance to keep traffic in that region", required: true },
+    { key: "clientId", label: "API 2.0 application client ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+  ], access: { permissions: "A Mimecast API 2.0 application whose role has Security Events and Data Retrieval | Threat and Security Events (SIEM) | Read (Mimecast's requirement for the SIEM stream) and nothing else. Mimecast allows 300 calls an hour on this endpoint; each sync uses at most 20 per event type. Nothing is written: no message is released, held or remediated.",
+    calls: ["POST /oauth/token (client_credentials; tokens last 30 minutes)", "GET /siem/v1/events/cg?types=url protect | attachment protect | impersonation protect&pageSize=100 (dateRangeStartsAt on the first sync, then nextPage from the last one), Accept: application/json"] } },
+  { key: "mimecast_json", label: "Mimecast threat events (saved SIEM stream response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "mimecast", batch: fromMimecastEvents(mimecastPage(d).value, f.name) }; }) },
   { key: "xsoar_api", label: "Cortex XSOAR incidents (REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "XSOAR server URL", help: "https://xsoar.example.mil (XSOAR 6), or your XSOAR 8 API URL including its path, without a trailing slash", required: true },
     { key: "apiKeyEnv", label: "API key: environment variable name", help: "RMF_INTEG_..., sent in the Authorization header", secret: true, required: true },
@@ -880,6 +889,18 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Mimecast ---------- */
+
+async function mimecastSession(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = MIMECAST_GATEWAYS[cfg.gateway ?? ""];
+  if (!base) throw new Error("Choose the API gateway.");
+  if (!cfg.clientId) throw new Error("Enter the client ID.");
+  const r = await request(f, `${base}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv"), grant_type: "client_credentials" }) }, "Mimecast sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Mimecast returned no access token.");
+  return { base, headers: { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" } };
+}
+
 /* ---------- Cortex XSOAR ---------- */
 
 function xsoarPost(f: Fetcher, c: Connector, page: number, size: number) {
@@ -1088,6 +1109,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "mimecast_api") { const sx = await mimecastSession(f, c); mimecastPage(await (await request(f, `${sx.base}/siem/v1/events/cg?${new URLSearchParams({ types: "url protect", pageSize: "50", dateRangeStartsAt: new Date(Date.now() - 3600_000).toISOString() })}`, { headers: sx.headers }, "Mimecast SIEM events")).json()); return "Connected: Mimecast issued a token and returned SIEM events."; }
   if (c.impl === "xsoar_api") { const p = xsoarPage(await (await xsoarPost(f, c, 0, 1)).json()); return `Connected: Cortex XSOAR accepted the API key and searched incidents${p.total != null ? ` (${p.total} visible)` : ""}.`; }
   if (c.impl === "soar_api") { const p = soarPage(await (await request(f, soarUrl(c, 0, 1), { headers: soarHeaders(c) }, "Splunk SOAR containers")).json()); return `Connected: Splunk SOAR accepted the token and listed containers${p.count != null ? ` (${p.count} in scope)` : ""}.`; }
   if (c.impl === "tenable_ot_api") { const p = await totQuery(f, c, TOT_ASSETS, { ...TOT_ASSET_VARS, limit: 1 }, "assets"); return `Connected: Tenable OT Security accepted the API key and listed assets${p.count != null ? ` (${p.count} not hidden)` : ""}.`; }
@@ -1348,6 +1370,29 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [...(still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : []), ...(expired ? [`${expired} export(s) from an earlier sync were older than 20 hours and were requested again.`] : [])], "Synced");
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "mimecast_api") {
+    const sx = await mimecastSession(f, c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as Record<string, string>; } catch { return {}; } })();
+    const next: Record<string, string> = { ...cur }, got: Record<string, any>[] = [], notes: string[] = [];
+    for (const type of MIMECAST_TYPES) {
+      let token: string | null = opts.preview ? null : cur[type] ?? null, caught = false;
+      for (let pages = 0; pages < (opts.preview ? 1 : 20) && !caught; pages++) {
+        // Mimecast keeps 24 hours of stream data: the first sync starts there; later ones continue from the saved token.
+        const q = new URLSearchParams({ types: type, pageSize: "100", ...(token ? { nextPage: token } : { dateRangeStartsAt: new Date(Date.now() - 24 * 3600_000 + 60_000).toISOString() }) });
+        const p = mimecastPage(await (await request(f, `${sx.base}/siem/v1/events/cg?${q}`, { headers: sx.headers }, "Mimecast SIEM events")).json());
+        got.push(...p.value); caught = p.caughtUp || !p.nextPage;
+        if (p.nextPage) { token = p.nextPage; next[type] = p.nextPage; }
+      }
+      if (!caught && !opts.preview) notes.push(`${type}: not caught up after 20 pages; the next sync continues.`);
+    }
+    screenRecords(u, c, `${label}: events`, got);
+    const parsed: Parsed = [{ product: "mimecast", batch: fromMimecastEvents(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Mimecast API 2.0 /siem/v1/events/cg");
+    const msg = finish(c, runId, parsed, notes, "Synced");
+    run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify(next), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "xsoar_api") {

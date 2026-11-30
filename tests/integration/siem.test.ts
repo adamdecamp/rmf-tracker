@@ -486,6 +486,31 @@ test("Cortex XSOAR: API key and key ID headers, incidents search paged by page a
   delete process.env.RMF_INTEG_TEST_XSOAR;
 });
 
+test("Mimecast: client credentials token, SIEM stream per event type, nextPage token kept for the next sync", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_MC = "TEST-SECRET";
+  const cid = connector({ impl: "mimecast_api", product: "mimecast", system_id: system("TEST mimecast"), config: { gateway: "us", clientId: "TEST-CLIENT", clientSecretEnv: "RMF_INTEG_TEST_MC" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    if (url.endsWith("/oauth/token")) return new Response(JSON.stringify({ access_token: "TEST-TOKEN", token_type: "Bearer", expires_in: 1800 }), { status: 200 });
+    const q = new URL(url).searchParams, type = q.get("types")!;
+    const value = type === "impersonation protect" ? [{ aggregateId: `agg-${q.get("nextPage") ?? "first"}`, eventType: type, action: "None", recipients: "a@example.test", timestamp: Date.now() }] : [];
+    return new Response(JSON.stringify({ value, "@nextPage": `tok-${type.split(" ")[0]}-${q.get("nextPage") ? 2 : 1}`, pageSize: 100, isCaughtUp: true }), { status: 200 });
+  };
+  let r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen[0].url, "https://us-api.services.mimecast.com/oauth/token");
+  const q1 = new URL(seen[1].url).searchParams;
+  assert.equal(new URL(seen[1].url).pathname, "/siem/v1/events/cg"); assert.equal(q1.get("types"), "url protect"); assert.equal(q1.get("pageSize"), "100"); assert.ok(q1.get("dateRangeStartsAt")); assert.equal(seen[1].auth, "Bearer TEST-TOKEN");
+  assert.equal(seen.length, 4, "token, then one call per event type when caught up");
+  seen.length = 0;
+  r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(new URL(seen[3].url).searchParams.get("nextPage"), "tok-impersonation-1", "the saved token is used"); assert.equal(new URL(seen[3].url).searchParams.get("dateRangeStartsAt"), null);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 2);
+  delete process.env.RMF_INTEG_TEST_MC;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

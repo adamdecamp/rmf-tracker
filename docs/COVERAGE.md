@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 39 implemented, awaiting credentials or representative data, 51 supported through file import, 17 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 40 implemented, awaiting credentials or representative data, 51 supported through file import, 16 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -81,7 +81,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | --- | --- |
 | Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data |
 | Proofpoint | Implemented, awaiting credentials or representative data |
-| Mimecast | Planned or unsupported |
+| Mimecast | Implemented, awaiting credentials or representative data |
 | Microsoft Purview | Implemented, awaiting credentials or representative data |
 | Forcepoint DLP | Planned or unsupported |
 | Trellix DLP | Planned or unsupported |

@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 39 implemented, awaiting credentials or representative data, 51 supported through file import, 17 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 40 implemented, awaiting credentials or representative data, 51 supported through file import, 16 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -567,7 +567,7 @@ Totals: 12 implemented and verified, 39 implemented, awaiting credentials or rep
 | --- | --- | --- |
 | Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import; Vendor REST API: planned |
 | Proofpoint | Implemented, awaiting credentials or representative data | TAP SIEM API (service principal): implemented, awaiting credentials; saved SIEM API response (JSON): file import; Email security and Protection Server APIs: planned |
-| Mimecast | Planned | Vendor REST API: planned |
+| Mimecast | Implemented, awaiting credentials or representative data | Threat events (API 2.0 SIEM stream): implemented, awaiting credentials; saved SIEM stream response (JSON): file import; batch SIEM files and Cloud Integrated threats: planned |
 | Microsoft Purview | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import (data loss prevention alerts); Vendor REST API: planned |
 | Forcepoint DLP | Planned | Vendor REST API: planned |
 | Trellix DLP | Planned | Vendor REST API: planned |
@@ -927,6 +927,25 @@ Connector **SailPoint Identity Security Cloud accounts (v3 API, read-only)**, bu
 
   Disabled accounts and accounts of active identities are recorded as closed, so a fixed account closes on the next sync. Locked accounts and accounts with entitlements are noted on the finding.
 - **Without a connection:** a saved `GET /v3/accounts` response imports as a file.
+
+## Mimecast threat events
+
+Connector **Mimecast threat events (API 2.0 SIEM stream, read-only)**, for Email Security Cloud Gateway. Built from Mimecast's developer portal: the "Threats, Security Events, and Data" OpenAPI specification, the API overview, and the SIEM tutorial's field tables and sample lines. Not yet run against a live account.
+
+- **Sign-in:** an API 2.0 application's client ID, and its secret from an `RMF_INTEG_` environment variable, exchanged at `POST /oauth/token` (client credentials; tokens last 30 minutes) for a Bearer token.
+- **Gateway:** choose the global gateway, or the US, UK or DE instance to keep API traffic in that region, as Mimecast documents.
+- **Access:** Mimecast requires the role permission *Security Events and Data Retrieval | Threat and Security Events (SIEM) | Read* for the stream. Give the application that and nothing else.
+- **Calls:**
+  - `GET /siem/v1/events/cg?types=<type>&pageSize=100` with `Accept: application/json`, once for each of *url protect*, *attachment protect* and *impersonation protect*.
+  - The first sync starts at Mimecast's 24-hour limit with `dateRangeStartsAt`. Later syncs continue from the `@nextPage` token kept for each type, until `isCaughtUp`.
+  - Mimecast allows 300 calls an hour here, and each sync uses at most 20 per type.
+  - Nothing is written: no message is released, held or remediated.
+- **Mapping:**
+  - Each event is an alert on its recipient.
+  - Mimecast gives no severity. RAMP's reading: a blocked URL click, a malicious attachment caught, or an impersonation that was held is informational and closed, since nothing reached the user. An impersonation detection whose action was None (the message went on, perhaps tagged) is medium and open.
+  - The URL and its category, the file name, type and SHA-256, the policy, and the sender and route are kept on the record.
+  - Other event types (receipt, process, delivery and so on) are left out.
+- **Without a connection:** a saved stream response in JSON imports as a file.
 
 ## Proofpoint TAP
 
