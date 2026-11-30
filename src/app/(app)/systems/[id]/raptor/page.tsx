@@ -48,7 +48,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
         <div className="card tight">
           <h2>Control evidence from RAPTOR</h2>
           <table>
-            <thead><tr><th>Control</th><th>Evidence</th><th>Users current</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Evidence</th><th scope="col">Users current</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{ev.controls.map((c) => {
               const id = withRev(sys.control_rev, c.control);
               return (
@@ -78,7 +78,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
           <form method="get" className="actions"><input type="hidden" name="show" value={show} /><KeyedSelect name="org" aria-label="Filter by organization" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</KeyedSelect><button className="sm">Filter</button></form>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>User</th><th>Org</th><th>Role</th>{KINDS.map((k) => <th key={k} className="small">{k.replace(" Cert", "").replace("Privileged User Training", "Priv. Training")}</th>)}</tr></thead>
+          <thead><tr><th scope="col">User</th><th scope="col">Org</th><th scope="col">Role</th>{KINDS.map((k) => <th scope="col" key={k} className="small">{k.replace(" Cert", "").replace("Privileged User Training", "Priv. Training")}</th>)}</tr></thead>
           <tbody>{users.slice(0, 500).map((e) => (
             <tr key={e.organization + e.user.id}>
               <td>{e.user.last}, {e.user.first} {e.user.middle}{e.user.disabled && <> <Chip v="Disabled" /></>}</td>
@@ -94,7 +94,7 @@ export default async function Raptor({ params, searchParams }: { params: Promise
       <div className="card tight">
         <h2>Snapshot history</h2>
         <table>
-          <thead><tr><th>Organization</th><th>RAPTOR system</th><th>Generated</th><th>Users</th><th>Compliant</th><th>Protection</th><th>Rule set</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Organization</th><th scope="col">RAPTOR system</th><th scope="col">Generated</th><th scope="col">Users</th><th scope="col">Compliant</th><th scope="col">Protection</th><th scope="col">Rule set</th><th scope="col">Imported</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{hist.map((h) => (
             <tr key={h.id}>
               <td>{h.organization}</td><td className="small">{h.raptor_system_name}</td><td className="small nowrap">{h.generated_at.slice(0, 16).replace("T", " ")}</td>

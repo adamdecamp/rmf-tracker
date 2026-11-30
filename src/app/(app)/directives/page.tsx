@@ -59,7 +59,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
         </div>
         {list.length ? (
           <div className="tw"><table>
-            <thead><tr><th>Directive</th><th>Comply by</th><th>Systems</th><th>Done</th><th>Needs attention</th></tr></thead>
+            <thead><tr><th scope="col">Directive</th><th scope="col">Comply by</th><th scope="col">Systems</th><th scope="col">Done</th><th scope="col">Needs attention</th></tr></thead>
             <tbody>{list.map((d) => {
               const flags = [[d.sum.overdue, "overdue", "bad"], [d.sum.notAcknowledged, "not acknowledged", "bad"], [d.sum.notMet, "reported not met", "bad"], [d.sum.dueSoon, "due within a week", "warn"], [unassigned.get(d.id) ?? 0, "more system(s) match its package search", "warn"]] as const;
               return (

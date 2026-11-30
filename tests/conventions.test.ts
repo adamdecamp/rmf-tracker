@@ -139,3 +139,31 @@ test("every server action writes an audit entry, directly or in a function it ca
     .map((a) => a.name);
   assert.deepEqual(missing, [], "these actions change data without an audit entry");
 });
+
+test("every form control has an accessible name (WCAG 1.3.1, 4.1.2)", () => {
+  const bare: string[] = [];
+  for (const f of files(SRC).filter((x) => x.endsWith(".tsx") && path.basename(x) !== "ui.tsx")) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/<(input|select|textarea|KeyedSelect|Select)\b([^>]*?)\/?>/gs)) {
+      const attrs = m[2];
+      if (/type=["'](hidden|submit|button|reset|image)["']/.test(attrs) || /aria-label(ledby)?=|\btitle=/.test(attrs)) continue;
+      // Inside a <label> or <Field> that is still open at this point.
+      const before = t.slice(0, m.index);
+      const open = (before.match(/<label\b|<Field\b/g) ?? []).length, close = (before.match(/<\/label>|<\/Field>/g) ?? []).length;
+      if (open > close) continue;
+      const id = attrs.match(/\bid=["{]([^"}]+)/)?.[1];
+      if (id && t.includes(`htmlFor="${id}"`)) continue;
+      bare.push(`${path.relative(SRC, f)}:${before.split("\n").length} <${m[1]}`);
+    }
+  }
+  assert.deepEqual(bare, [], "give these a <label>, a <Field> or an aria-label");
+});
+
+test("every table header cell has a scope (col in a header row, row at the start of a body row)", () => {
+  const bare: string[] = [];
+  for (const f of files(SRC).filter((x) => x.endsWith(".tsx"))) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/<th(?=[\s>])([^>]*)>/g)) if (!/\bscope=/.test(m[1])) bare.push(`${path.relative(SRC, f)}:${t.slice(0, m.index).split("\n").length}`);
+  }
+  assert.deepEqual(bare, []);
+});

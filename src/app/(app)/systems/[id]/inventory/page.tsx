@@ -127,7 +127,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <div className="card tight">
           {head("Seen by scans and tools, not in the inventory (CM-8(3))", p.unmanaged.length, edit && <form action={inventoryFromScans}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="sm">Add all as hardware</button></form>)}
           <div className="tw" style={{ maxHeight: 300 }}><table>
-            <thead><tr><th>Host</th><th>IP</th><th>Operating system</th><th>Seen by</th></tr></thead>
+            <thead><tr><th scope="col">Host</th><th scope="col">IP</th><th scope="col">Operating system</th><th scope="col">Seen by</th></tr></thead>
             <tbody>{p.unmanaged.map((h) => <tr key={h.key}><td>{h.key}</td><td className="mono small">{h.ip}</td><td className="small">{h.os}</td><td className="small">{h.via.join(", ")}</td></tr>)}</tbody>
           </table></div>
         </div>
@@ -146,7 +146,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
             {" "}Federal civilian agencies under CISA BOD 23-01 enumerate vulnerabilities on every asset every 14 days: {staleDays === 14 ? "this view uses that window." : <Link href={`/systems/${sys.id}/inventory?stale=14#h-cov`}>use a 14-day window</Link>}
           </p>
           <div className="tw" style={{ maxHeight: 420 }}><table>
-            <thead><tr><th>Component</th>{COVERAGE.map((k) => <th key={k.key}>{k.label} <span className="mut small">({k.control})</span></th>)}<th>Seen by</th></tr></thead>
+            <thead><tr><th scope="col">Component</th>{COVERAGE.map((k) => <th scope="col" key={k.key}>{k.label} <span className="mut small">({k.control})</span></th>)}<th scope="col">Seen by</th></tr></thead>
             <tbody>{cov.rows.map((r) => (
               <tr key={r.c.id}>
                 <td>{r.c.name}{r.c.ip_or_fqdn && <div className="small mono mut">{r.c.ip_or_fqdn}</div>}</td>
@@ -165,7 +165,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
       <div className="card tight">
         {head("Hardware", hw.length, edit && <Link className="btn sm" href={`${back}?kind=Hardware`}>Add hardware</Link>)}
         <div className="tw"><table>
-          <thead><tr><th>Asset</th><th>Type</th><th>Manufacturer / model</th><th>Operating system</th><th>Serial</th><th>Location</th><th>Approval</th><th>End of support</th><th>Scan</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Asset</th><th scope="col">Type</th><th scope="col">Manufacturer / model</th><th scope="col">Operating system</th><th scope="col">Serial</th><th scope="col">Location</th><th scope="col">Approval</th><th scope="col">End of support</th><th scope="col">Scan</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{hw.map((c) => {
             const hosts = p.hosts.filter((h) => componentMatches(c, h));
             const seol = hosts.flatMap((h) => seolBy.get(h.key) ?? []);
@@ -189,7 +189,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
       <div className="card tight">
         {head("Software", sw.length, edit && <Link className="btn sm" href={`${back}?kind=Software`}>Add software</Link>)}
         <div className="tw"><table>
-          <thead><tr><th>Vendor</th><th>Software</th><th>Version</th><th>Type</th><th>Approval</th><th>License</th><th>End of support</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Vendor</th><th scope="col">Software</th><th scope="col">Version</th><th scope="col">Type</th><th scope="col">Approval</th><th scope="col">License</th><th scope="col">End of support</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sw.map((c) => (
             <tr key={c.id} id={`c-${c.id}`}>
               <td className="small">{c.vendor}</td><td>{c.name}{c.critical_asset ? <div className="small mut">critical</div> : null}</td><td className="small mono">{c.version}</td><td className="small">{c.software_type}</td>
@@ -205,7 +205,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
         <div className="card tight">
           {head("Services, interconnections and data stores", other.length)}
           <div className="tw"><table>
-            <thead><tr><th>Name</th><th>Kind</th><th>Vendor</th><th>Location</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Vendor</th><th scope="col">Location</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{other.map((c) => <tr key={c.id}><td>{c.name}</td><td className="small">{c.kind}</td><td className="small">{c.vendor} {c.version}</td><td className="small">{c.location}</td><td className="small">{c.notes.slice(0, 200)}</td>{rowActions(c)}</tr>)}</tbody>
           </table></div>
         </div>

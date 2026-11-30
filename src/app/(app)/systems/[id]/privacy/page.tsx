@@ -78,7 +78,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
         <div className="card tight">
           <h2 style={{ padding: "14px 16px 0" }}>Obligations</h2>
           <div className="tw"><table>
-            <thead><tr><th>Requirement</th><th>Control</th><th>State</th></tr></thead>
+            <thead><tr><th scope="col">Requirement</th><th scope="col">Control</th><th scope="col">State</th></tr></thead>
             <tbody>{obs.map((o) => (
               <tr key={o.key}>
                 <td className="small"><b>{o.label}</b><div className="mut">{o.basis}</div>{o.detail && <div>{o.detail}</div>}</td>

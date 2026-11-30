@@ -96,7 +96,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
           {c.elig.warnings.length > 0 && <ul className="small" style={{ margin: "4px 0", paddingLeft: 18, color: "var(--warn)" }}>{c.elig.warnings.map((p, i) => <li key={i}>{p}</li>)}</ul>}
           {c.systems.length > 0 && (
             <table className="small">
-              <thead><tr><th>System</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th><span className="sr-only">Unlink</span></th></tr></thead>
+              <thead><tr><th scope="col">System</th><th scope="col">Standing</th><th scope="col">Valid until</th><th scope="col">Affirmation due</th><th scope="col"><span className="sr-only">Unlink</span></th></tr></thead>
               <tbody>{c.systems.map((s) => (
                 <tr key={s.system_id}>
                   <td><Link href={`/systems/${s.system_id}/frameworks`}>{s.system}</Link></td>
@@ -122,7 +122,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
           <h3 style={{ marginBottom: 4 }}>Subcontractors</h3>
           {c.subs.length > 0 ? (
             <div className="tx"><table className="small">
-              <thead><tr><th>Subcontractor</th><th>Needs</th><th>Its status</th><th>Standing</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col">Subcontractor</th><th scope="col">Needs</th><th scope="col">Its status</th><th scope="col">Standing</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{c.subs.map((x) => (
                 <tr key={x.id}>
                   <td><b>{x.name}</b>{x.cage && <div className="mono">CAGE {x.cage}</div>}<div className="mut">{x.handles || "handles not recorded"}{x.poc ? ` · ${x.poc}` : ""}</div></td>

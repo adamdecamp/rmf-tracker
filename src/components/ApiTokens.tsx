@@ -28,7 +28,7 @@ export async function ApiTokens({ u }: { u: User }) {
       )}
       {mine.length > 0 && (
         <table className="small">
-          <thead><tr><th>Name</th><th>Scope</th><th>Expires</th><th>Last used</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Scope</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{mine.map((t) => { const st = state(t); return (
             <tr key={t.id} className={st === "Active" ? undefined : "dim"}>
               <td>{t.name} <span className="mono mut">{t.prefix}…</span></td><td>{t.scope}</td><td className="nowrap">{t.expires_at.slice(0, 10)}</td>

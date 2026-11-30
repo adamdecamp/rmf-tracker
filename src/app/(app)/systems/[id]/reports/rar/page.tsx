@@ -61,7 +61,7 @@ export default async function Rar({ params }: { params: Promise<{ id: string }> 
       </div>
       {open.length ? (
         <div className="tx"><table className="small">
-          <thead><tr><th>Risk</th><th>Threat and vulnerability</th><th>Likelihood, impact, risk</th><th>Response</th><th>Residual</th><th>Acceptance and review</th></tr></thead>
+          <thead><tr><th scope="col">Risk</th><th scope="col">Threat and vulnerability</th><th scope="col">Likelihood, impact, risk</th><th scope="col">Response</th><th scope="col">Residual</th><th scope="col">Acceptance and review</th></tr></thead>
           <tbody>{open.map((r) => {
             const acc = acceptanceState(r, today);
             return (

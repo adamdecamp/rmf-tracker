@@ -95,7 +95,7 @@ export default async function Findings({ searchParams }: { searchParams: Promise
       )}
       <div className="card tight">
         <table>
-          <thead><tr>{canAct && <th><span className="sr-only">Select</span></th>}<th>Finding</th><th>Asset / system</th><th>Severity</th><th className="num">Risk</th><th>Status</th><th>Sources</th><th>Due</th><th>Last seen</th></tr></thead>
+          <thead><tr>{canAct && <th scope="col"><span className="sr-only">Select</span></th>}<th scope="col">Finding</th><th scope="col">Asset / system</th><th scope="col">Severity</th><th scope="col" className="num">Risk</th><th scope="col">Status</th><th scope="col">Sources</th><th scope="col">Due</th><th scope="col">Last seen</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
               {canAct && <td><input type="checkbox" form={formId} name="finding_id" value={r.id} aria-label={`Select ${r.title}`} /></td>}

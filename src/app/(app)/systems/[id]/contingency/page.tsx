@@ -57,7 +57,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           <h2>Business impact analysis</h2>
           <p className="small mut">For each mission or business function: maximum tolerable downtime (MTD), recovery time objective (RTO, no longer than the MTD) and recovery point objective (RPO, how much data can be lost), in hours (NIST SP 800-34).</p>
           <table className="small">
-            <thead><tr><th>#</th><th>Function</th><th className="num">MTD</th><th className="num">RTO</th><th className="num">RPO</th></tr></thead>
+            <thead><tr><th scope="col">#</th><th scope="col">Function</th><th scope="col" className="num">MTD</th><th scope="col" className="num">RTO</th><th scope="col" className="num">RPO</th></tr></thead>
             <tbody>{funcs.map((f) => <tr key={f.id}><td>{f.priority}</td><td><b>{f.name}</b>{f.dependencies && <div className="mut">Depends on: {f.dependencies}</div>}</td><td className="num">{h(f.mtd_hours)}</td><td className="num">{h(f.rto_hours)}</td><td className="num">{h(f.rpo_hours)}</td></tr>)}</tbody>
           </table>
           {!funcs.length && <p className="small mut">No functions yet.</p>}
@@ -81,7 +81,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
           <label className="f">Scenario<input name="scenario" required placeholder="For example: loss of the primary data center; restore at the alternate site" /></label>
           {funcs.length > 0 && (
             <table className="small" style={{ margin: "6px 0" }}>
-              <thead><tr><th>Function</th><th className="num">RTO</th><th>Actual recovery (h)</th><th className="num">RPO</th><th>Actual data loss (h)</th></tr></thead>
+              <thead><tr><th scope="col">Function</th><th scope="col" className="num">RTO</th><th scope="col">Actual recovery (h)</th><th scope="col" className="num">RPO</th><th scope="col">Actual data loss (h)</th></tr></thead>
               <tbody>{funcs.map((f) => <tr key={f.id}><td>{f.name}</td><td className="num">{h(f.rto_hours)}</td><td><input name={`rec_${f.id}`} aria-label={`Actual recovery hours for ${f.name}`} inputMode="decimal" style={{ width: 90 }} placeholder="not tested" /></td><td className="num">{h(f.rpo_hours)}</td><td><input name={`loss_${f.id}`} aria-label={`Actual data loss hours for ${f.name}`} inputMode="decimal" style={{ width: 90 }} /></td></tr>)}</tbody>
             </table>
           )}
@@ -96,7 +96,7 @@ export default async function Contingency({ params, searchParams }: { params: Pr
       <div className="card tight">
         <h2 style={{ padding: "10px 12px 0" }}>Test history</h2>
         <table>
-          <thead><tr><th>Date</th><th>Kind</th><th>Result</th><th>Objectives</th><th>Follow-up</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Kind</th><th scope="col">Result</th><th scope="col">Objectives</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>{list.map((t) => {
             const os = JSON.parse(t.outcomes) as (Outcome & { name: string })[];
             const poams = JSON.parse(t.poam_ids) as number[];

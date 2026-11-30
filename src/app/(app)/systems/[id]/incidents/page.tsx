@@ -25,7 +25,7 @@ export default async function Incidents({ params, searchParams }: { params: Prom
       </div>
       <div className="card tight">
         <table>
-          <thead><tr><th>#</th><th>Incident</th><th>Category</th><th>Stage</th><th>Detected (UTC)</th><th>External report</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Incident</th><th scope="col">Category</th><th scope="col">Stage</th><th scope="col">Detected (UTC)</th><th scope="col">External report</th></tr></thead>
           <tbody>{rows.map(({ i, r }) => (
             <tr key={i.id}>
               <td>{i.id}</td>

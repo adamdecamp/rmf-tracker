@@ -54,7 +54,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
               {[pv.revWarning, ...imp.data.warnings].filter(Boolean).map((w, i) => <p key={i} className="small" style={{ color: "var(--warn)" }}>{w}</p>)}
               <div className="actions"><span className="small">{cnt("Update")} to update, {cnt("Add")} not selected here, {cnt("Same")} the same, {cnt("Skipped")} skipped, {cnt("Unknown")} not in the catalog.</span>
                 <Link className="btn sm" href={`${back}?oscal=${imp.id}&omode=${omode === "fill" ? "overwrite" : "fill"}`}>{omode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
-              <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th>Control</th><th>Action</th><th>Changes</th></tr></thead>
+              <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Action</th><th scope="col">Changes</th></tr></thead>
                 <tbody>{pv.plan.filter((r) => r.action !== "Same").slice(0, 400).map((r) => (
                   <tr key={r.id}><td>{controlAcronym(r.id)}</td><td><Chip v={r.action} tone={r.action === "Update" ? "info" : r.action === "Add" ? "warn" : ""} /></td>
                     <td>{r.reason ? <span className="mut">{r.reason}</span> : r.changes.map((c) => <div key={c.field}><b>{FIELD[c.field]}</b>: {c.field === "param_values" ? `${Object.keys(JSON.parse(c.to)).length} value(s)` : <>{c.from ? <s className="mut">{c.from.slice(0, 50)}</s> : <span className="mut">empty</span>} → {c.to.slice(0, 110)}</>}</div>)}</td></tr>

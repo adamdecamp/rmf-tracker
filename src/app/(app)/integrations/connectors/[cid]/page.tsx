@@ -56,7 +56,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               {preview.map((p, i) => (
                 <div key={i} style={{ marginBottom: 10 }}>
                   <p className="small"><b>{p.label}</b> ({p.product}): {p.assets} asset(s), {Object.entries(p.byType).map(([k, v]) => `${v} ${k}`).join(", ") || "no findings"}.{p.warnings.length > 0 && <span style={{ color: "var(--warn)" }}> {p.warnings.join(" ")}</span>}</p>
-                  <table className="small"><thead><tr><th>Type</th><th>Title</th><th>Asset</th><th>Severity (source → normalized)</th><th>Open</th><th>IDs</th></tr></thead><tbody>{p.sample.map((s, j) => (
+                  <table className="small"><thead><tr><th scope="col">Type</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">Severity (source → normalized)</th><th scope="col">Open</th><th scope="col">IDs</th></tr></thead><tbody>{p.sample.map((s, j) => (
                     <tr key={j}><td>{s.type}</td><td>{s.title}</td><td>{s.asset ?? "—"}</td><td>{s.severityOrig ?? "unknown"} → {s.severity ? <Chip v={s.severity} tone={SEV_TONE[s.severity]} /> : "unknown"}</td><td>{s.open == null ? "unknown" : s.open ? "yes" : "no"}</td><td className="mono">{[...s.cves, s.stigRule].filter(Boolean).join(" ")}</td></tr>
                   ))}</tbody></table>
                 </div>
@@ -78,7 +78,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
           <section className="card tight" aria-labelledby="h-runs">
             <h2 id="h-runs" style={{ padding: "10px 12px 0" }}>Runs</h2>
             <table className="small">
-              <thead><tr><th>Started</th><th>Kind</th><th>Status</th><th>Counts</th><th>Messages</th></tr></thead>
+              <thead><tr><th scope="col">Started</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Counts</th><th scope="col">Messages</th></tr></thead>
               <tbody>{runs.map((r) => {
                 const counts = JSON.parse(r.counts) as Record<string, number>, msgs = JSON.parse(r.messages) as string[];
                 return (

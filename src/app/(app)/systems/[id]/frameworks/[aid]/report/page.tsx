@@ -34,7 +34,7 @@ export default async function FwReport({ params }: { params: Promise<{ id: strin
       <h1>{t.level ? "CMMC" : "NIST SP 800-171"} Assessment Report</h1>
       <p>{getSetting("org_name")} · generated {new Date().toISOString().slice(0, 10)}</p>
       <h2>1. Assessment</h2>
-      <table className="small"><tbody>{facts.map(([k, x]) => <tr key={k}><th style={{ width: 240 }}>{k}</th><td style={{ whiteSpace: "pre-wrap" }}>{x}</td></tr>)}</tbody></table>
+      <table className="small"><tbody>{facts.map(([k, x]) => <tr key={k}><th scope="row" style={{ width: 240 }}>{k}</th><td style={{ whiteSpace: "pre-wrap" }}>{x}</td></tr>)}</tbody></table>
       <h2>2. Result: {recorded}</h2>
       <p>{s.total} requirements: {s.met} MET, {s.notMet} NOT MET, {s.na} N/A{s.unassessed ? `, ${s.unassessed} not assessed` : ""}.{s.max != null && <> Score <b>{s.score} of {s.max}</b>{t.level ? `; Conditional status needs ${o.needed ?? Math.ceil(s.max * 0.8 - 1e-9)}` : " with the 32 CFR 170.24 values"}.</>}</p>
       {o.why.length > 0 && <ul>{o.why.map((w, i) => <li key={i}>{w}</li>)}</ul>}
@@ -43,7 +43,7 @@ export default async function FwReport({ params }: { params: Promise<{ id: strin
       {t.level && (
         <>
           <h2>3. Affirmations</h2>
-          {v.affirmations.length ? <table className="small"><thead><tr><th>Date</th><th>For</th><th>Affirming Official</th></tr></thead><tbody>{v.affirmations.map((x) => <tr key={x.id}><td>{x.affirmed_on}</td><td>{x.occasion}</td><td>{x.official}, {x.official_title} ({x.contact})</td></tr>)}</tbody></table> : <p>None recorded.</p>}
+          {v.affirmations.length ? <table className="small"><thead><tr><th scope="col">Date</th><th scope="col">For</th><th scope="col">Affirming Official</th></tr></thead><tbody>{v.affirmations.map((x) => <tr key={x.id}><td>{x.affirmed_on}</td><td>{x.occasion}</td><td>{x.official}, {x.official_title} ({x.contact})</td></tr>)}</tbody></table> : <p>None recorded.</p>}
         </>
       )}
       <h2>{t.level ? 4 : 3}. Requirements</h2>
@@ -51,7 +51,7 @@ export default async function FwReport({ params }: { params: Promise<{ id: strin
         <div key={f}>
           <h3>{title}</h3>
           <table className="small">
-            <thead><tr><th style={{ width: 130 }}>Requirement</th><th>Result</th>{s.max != null && <th>Deducted</th>}<th>Notes</th><th>POA&amp;M</th></tr></thead>
+            <thead><tr><th scope="col" style={{ width: 130 }}>Requirement</th><th scope="col">Result</th>{s.max != null && <th scope="col">Deducted</th>}<th scope="col">Notes</th><th scope="col">POA&amp;M</th></tr></thead>
             <tbody>{v.reqs.filter((r) => r.family === f).map((r) => {
               const res = v.res.get(r.id);
               const objs = Object.entries(JSON.parse(res?.objectives ?? "{}") as Record<string, string>);

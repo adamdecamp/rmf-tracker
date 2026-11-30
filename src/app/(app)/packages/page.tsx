@@ -62,7 +62,7 @@ export default async function Packages({ searchParams }: { searchParams: Promise
           </div>
           {r.hits.length > 0 ? (
             <div className="tw"><table>
-              <thead><tr><th>System</th><th>Where</th><th>Package</th><th>Version</th><th>Supplier or vendor</th><th>Identifier</th><th>In affected range</th></tr></thead>
+              <thead><tr><th scope="col">System</th><th scope="col">Where</th><th scope="col">Package</th><th scope="col">Version</th><th scope="col">Supplier or vendor</th><th scope="col">Identifier</th><th scope="col">In affected range</th></tr></thead>
               <tbody>{r.hits.map((h, i) => (
                 <tr key={i}>
                   <td className="small"><Link href={`/systems/${h.system_id}`}>{h.system}</Link></td>

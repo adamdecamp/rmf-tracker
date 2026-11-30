@@ -46,7 +46,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             <Back to={back} />
             <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
             <div className="tx"><table className="small">
-              <thead><tr><th>User</th><th>System roles</th><th>Last activity (UTC)</th><th>Decision</th><th>Reason / note</th></tr></thead>
+              <thead><tr><th scope="col">User</th><th scope="col">System roles</th><th scope="col">Last activity (UTC)</th><th scope="col">Decision</th><th scope="col">Reason / note</th></tr></thead>
               <tbody>{toReview.map((a) => {
                 const last = lastActivity(a); const d = daysSince(last, at);
                 return (
@@ -65,13 +65,13 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           </form>
         </details>
         {reviews.length > 0 && (
-          <table className="small" style={{ marginTop: 10 }}><thead><tr><th>Completed (UTC)</th><th>Reviewer</th><th className="num">Accounts</th><th className="num">Kept</th><th className="num">Disabled</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="small" style={{ marginTop: 10 }}><thead><tr><th scope="col">Completed (UTC)</th><th scope="col">Reviewer</th><th scope="col" className="num">Accounts</th><th scope="col" className="num">Kept</th><th scope="col" className="num">Disabled</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reviews.map((r) => <tr key={r.id}><td className="nowrap">{r.at.slice(0, 16)}</td><td>{r.reviewer}</td><td className="num">{r.accounts}</td><td className="num">{r.kept}</td><td className="num">{r.disabled}</td><td>{r.notes}</td><td><a href={`/api/admin/account-review?id=${r.id}`}>CSV</a></td></tr>)}</tbody></table>
         )}
       </div>
       <div className="card tight">
         <table>
-          <thead><tr><th>User</th><th>Status</th><th>System roles · CAC/PIV identity</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">User</th><th scope="col">Status</th><th scope="col">System roles · CAC/PIV identity</th><th scope="col">Last sign-in</th><th scope="col">Actions</th></tr></thead>
           <tbody>{users.map((u) => (
             <tr key={u.id}>
               <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div><Link className="small" href={`/admin/personnel?edit=${u.id}#person-form`}>Personnel security record</Link></td>

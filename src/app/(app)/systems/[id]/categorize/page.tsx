@@ -47,7 +47,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
           <div className="card tight">
             <h2>Information types (P-12, SP 800-60)</h2>
             <table>
-              <thead><tr><th>Information type</th><th>C</th><th>I</th><th>A</th><th>Adjustment rationale</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col">Information type</th><th scope="col">C</th><th scope="col">I</th><th scope="col">A</th><th scope="col">Adjustment rationale</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{mine.map((m) => (
                 <tr key={m.id}>
                   <td><span className="mono">{m.code}</span> {m.name}<div className="small mut">Provisional {m.pc}/{m.pi}/{m.pa}</div></td>

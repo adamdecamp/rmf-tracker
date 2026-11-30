@@ -105,7 +105,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
           <h2>Media sanitization log</h2>
           {san.list.length ? <>
             <p className="small">{san.summary.lastYear} record(s) in the last year; last {san.summary.last}. {san.summary.unverified ? `${san.summary.unverified} not verified. ` : ""}{san.summary.attention ? `${san.summary.attention} need attention.` : "Every record is complete."}</p>
-            <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Media</th><th>Method</th><th>Verified</th></tr></thead>
+            <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Media</th><th scope="col">Method</th><th scope="col">Verified</th></tr></thead>
               <tbody>{san.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.media_type}{x.serial ? ` ${x.serial}` : ""}</td><td>{x.method}{x.technique ? `, ${x.technique.toLowerCase()}` : ""}</td><td>{x.verified_by || "No"}</td></tr>)}</tbody></table></div>
           </> : <p className="small mut">Nothing recorded yet.</p>}
           <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
@@ -137,7 +137,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
           <h2>Maintenance log</h2>
           {maint.list.length ? <>
             <p className="small">{maint.summary.lastYear} record(s) in the last year; last {maint.summary.last}. {maint.summary.nonlocal} nonlocal, {maint.summary.noMfa} without multifactor authentication. {maint.summary.attention ? `${maint.summary.attention} need attention.` : "Every record is complete."}</p>
-            <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Work</th><th>Where</th><th>Escort or authorized</th></tr></thead>
+            <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Work</th><th scope="col">Where</th><th scope="col">Escort or authorized</th></tr></thead>
               <tbody>{maint.list.slice(0, 8).map((x) => <tr key={x.id}><td className="nowrap">{x.performed_on}</td><td>{x.kind}{x.component_name ? ` · ${x.component_name}` : ""}</td><td>{x.mode}{x.mode === "Nonlocal (remote)" ? (x.mfa ? ", multifactor" : ", no multifactor") : ""}</td><td>{x.authorized ? "Authorized" : x.escort || "No"}</td></tr>)}</tbody></table></div>
           </> : <p className="small mut">Nothing recorded yet.</p>}
           <Link className="small" href={`/systems/${sys.id}/inventory/maintenance`}>Maintenance log →</Link>
@@ -148,7 +148,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
           <h2>Cryptography protecting CUI</h2>
           {cuiCrypto.length ? (
             <table className="small">
-              <thead><tr><th>Where</th><th>Algorithms</th><th>Module and validation</th><th>Checks</th></tr></thead>
+              <thead><tr><th scope="col">Where</th><th scope="col">Algorithms</th><th scope="col">Module and validation</th><th scope="col">Checks</th></tr></thead>
               <tbody>{cuiCrypto.map((c) => { const k = crypto.check.get(c.id)!; return (
                 <tr key={c.id}><td>{c.name}<div className="mut">{c.use}{c.status === "Planned" ? " · planned" : ""}</div></td><td>{c.algorithms || "Not recorded"}</td>
                   <td>{c.module || "Module not recorded"} <Chip v={c.validation || "Unknown"} />{c.cmvp_cert && <div className="mono">CMVP {c.cmvp_cert}{c.cert_status ? ` (${c.cert_status})` : ""}</div>}</td>
@@ -167,7 +167,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
             <h3 style={{ marginTop: 0 }}>Assessment objectives</h3>
             <p className="small mut" style={{ marginTop: 0 }}>Determine if each objective is satisfied. Recording any objective decides the requirement: NOT MET if any objective is NOT MET, MET once every objective is MET or N/A (32 CFR 170.24(b)).</p>
             <table>
-              <thead><tr><th style={{ width: 150 }}>Objective</th><th>Determine if</th><th style={{ width: 150 }}>Result</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: 150 }}>Objective</th><th scope="col">Determine if</th><th scope="col" style={{ width: 150 }}>Result</th></tr></thead>
               <tbody>{r.objectives.map((o) => (
                 <tr key={o.id}>
                   <td className="mono small">{o.id}</td>
@@ -223,7 +223,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
           <p className="small mut" style={{ padding: "0 12px", marginTop: 0 }}>Rev 3 draws this requirement from these SP 800-53 Rev 5 controls. Their implementation and assessment on this system can serve as evidence; they do not decide the result.
             {src[0].approximate && " This system uses SP 800-53 Rev 4, so controls are matched by number and may differ."}</p>
           <table>
-            <thead><tr><th>Control</th><th>Implementation</th><th>Assessment</th><th>Implementation statement</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Implementation statement</th></tr></thead>
             <tbody>{src.map((c) => (
               <tr key={c.id}>
                 <td className="nowrap">{c.selected ? <Link className="mono" href={`/systems/${sys.id}/controls/${c.control_id}`}>{c.label}</Link> : <span className="mono">{c.label}</span>}</td>

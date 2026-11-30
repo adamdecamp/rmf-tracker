@@ -39,7 +39,7 @@ export default async function Categorization({ params }: { params: Promise<{ id:
 
       <h2>2. Information types (SP 800-60)</h2>
       {types.length ? <div className="tx"><table className="small">
-        <thead><tr><th>Information type</th><th>Provisional C / I / A</th><th>Selected C / I / A</th><th>Rationale for any adjustment</th></tr></thead>
+        <thead><tr><th scope="col">Information type</th><th scope="col">Provisional C / I / A</th><th scope="col">Selected C / I / A</th><th scope="col">Rationale for any adjustment</th></tr></thead>
         <tbody>{types.map((t) => (
           <tr key={t.id}>
             <td><span className="mono">{t.code}</span> {t.name}</td>
@@ -63,7 +63,7 @@ export default async function Categorization({ params }: { params: Promise<{ id:
       <h2>4. Review and approval (RMF tasks C-2 and C-3)</h2>
       {wf ? <>
         <p>Status: <b>{wf.status}</b>, submitted {wf.submitted_at.slice(0, 10)}.</p>
-        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Action</th><th>By</th><th>Comment</th></tr></thead>
+        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Comment</th></tr></thead>
           <tbody>{events.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 10)}</td><td>{e.action}{e.role && ` (${e.role})`}</td><td>{e.who ?? "—"}</td><td style={pre}>{e.comment}</td></tr>)}</tbody></table></div>}
       </> : <p>Not yet submitted for review and approval.</p>}
 

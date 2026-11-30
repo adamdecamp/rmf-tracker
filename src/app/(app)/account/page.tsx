@@ -55,7 +55,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <div className="card">
           <h2>Sign-in activity (AC-9)</h2>
           <p className="small">This sign-in: {last?.last_login_at ? <>{last.last_login_at.slice(0, 16)} UTC{last.last_login_ip ? ` from ${last.last_login_ip}` : ""}{last.last_login_method ? ` (${last.last_login_method})` : ""}</> : "—"}. Report anything you do not recognize to your ISSO.</p>
-          <table className="small"><thead><tr><th>When (UTC)</th><th>Event</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">When (UTC)</th><th scope="col">Event</th></tr></thead>
             <tbody>{signIns.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 16)}</td><td>{e.action === "Login failed" ? <b style={{ color: "var(--bad)" }}>Failed sign-in attempt</b> : e.action}</td></tr>)}</tbody></table>
           {!signIns.length && <p className="small mut">No sign-in events recorded yet.</p>}
         </div>

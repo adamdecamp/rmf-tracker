@@ -37,7 +37,7 @@ export default async function ContingencyPlan({ params }: { params: Promise<{ id
       <p className="small">Mission criticality: {reg.mission_criticality || "not recorded"}. High value asset: {reg.hva ? `yes${reg.hva_id ? ` (${reg.hva_id})` : ""}` : "no"}.</p>
 
       <h2>3. Business impact analysis</h2>
-      {fs.length ? <div className="tx"><table className="small"><thead><tr><th>Priority</th><th>Mission function</th><th>Maximum tolerable downtime</th><th>Recovery time objective</th><th>Recovery point objective</th><th>Dependencies</th></tr></thead>
+      {fs.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Priority</th><th scope="col">Mission function</th><th scope="col">Maximum tolerable downtime</th><th scope="col">Recovery time objective</th><th scope="col">Recovery point objective</th><th scope="col">Dependencies</th></tr></thead>
         <tbody>{fs.map((f) => <tr key={f.id}><td>{f.priority}</td><td>{f.name}</td><td>{hours(f.mtd_hours)}</td><td>{hours(f.rto_hours)}</td><td>{hours(f.rpo_hours)}</td><td style={pre}>{f.dependencies}</td></tr>)}</tbody></table></div>
         : <p className="mut">No mission functions recorded.</p>}
 
@@ -60,7 +60,7 @@ export default async function ContingencyPlan({ params }: { params: Promise<{ id
       {team.length ? <ul>{team.map((t, i) => <li key={i}>{roleName(t.role)}: {t.who}</li>)}</ul> : <p className="mut">No system roles assigned.</p>}
 
       <h2>7. Tests and exercises (CP-4)</h2>
-      {ts.length ? <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Kind</th><th>Scenario</th><th>Result</th><th>Findings</th></tr></thead>
+      {ts.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Kind</th><th scope="col">Scenario</th><th scope="col">Result</th><th scope="col">Findings</th></tr></thead>
         <tbody>{ts.map((t) => <tr key={t.id}><td className="nowrap">{t.test_date}</td><td>{t.kind}</td><td style={pre}>{t.scenario}</td><td>{t.result ?? "Not measured"}{recoveredText(t.outcomes) && <div className="mut">{recoveredText(t.outcomes)}</div>}</td><td style={pre}>{t.findings}</td></tr>)}</tbody></table></div>
         : <p className="mut">No tests or exercises recorded.</p>}
 

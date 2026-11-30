@@ -35,7 +35,7 @@ export default async function PiaReport({ params }: { params: Promise<{ id: stri
     ["Opportunity to object or consent", p.consent], ["PII minimization", p.minimization], ["Safeguards", p.safeguards], ["Privacy risks and mitigations", p.risks],
     ["Published at", p.published_url],
   ];
-  const Rows = ({ rows }: { rows: [string, string][] }) => <div className="tx"><table className="small"><tbody>{rows.map(([k, v]) => <tr key={k}><th style={{ width: 280, verticalAlign: "top" }}>{k}</th><td style={{ whiteSpace: "pre-wrap" }}>{v || "Not documented."}</td></tr>)}</tbody></table></div>;
+  const Rows = ({ rows }: { rows: [string, string][] }) => <div className="tx"><table className="small"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 280, verticalAlign: "top" }}>{k}</th><td style={{ whiteSpace: "pre-wrap" }}>{v || "Not documented."}</td></tr>)}</tbody></table></div>;
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
@@ -49,10 +49,10 @@ export default async function PiaReport({ params }: { params: Promise<{ id: stri
       <Rows rows={pta} />
       {p.collects_pii === "Yes" && <><h2>3. Privacy impact assessment</h2><Rows rows={pia} /></>}
       <h2>{p.collects_pii === "Yes" ? 4 : 3}. Requirements</h2>
-      <div className="tx"><table className="small"><thead><tr><th>Requirement</th><th>Basis</th><th>Control</th><th>State</th><th>Detail</th></tr></thead>
+      <div className="tx"><table className="small"><thead><tr><th scope="col">Requirement</th><th scope="col">Basis</th><th scope="col">Control</th><th scope="col">State</th><th scope="col">Detail</th></tr></thead>
         <tbody>{obs.map((o) => <tr key={o.key}><td>{o.label}</td><td>{o.basis}</td><td>{o.control?.toUpperCase() ?? ""}</td><td>{o.state}</td><td>{o.detail}</td></tr>)}</tbody></table></div>
       <h2>{p.collects_pii === "Yes" ? 5 : 4}. Points of contact</h2>
-      {people.length ? <div className="tx"><table className="small"><tbody>{people.map((r, i) => <tr key={i}><th style={{ width: 280 }}>{roleName(r.role)}</th><td>{r.display_name}{r.email ? ` (${r.email})` : ""}</td></tr>)}</tbody></table></div> : <p className="small">No system owner, ISSM, ISSO or privacy officer assigned.</p>}
+      {people.length ? <div className="tx"><table className="small"><tbody>{people.map((r, i) => <tr key={i}><th scope="row" style={{ width: 280 }}>{roleName(r.role)}</th><td>{r.display_name}{r.email ? ` (${r.email})` : ""}</td></tr>)}</tbody></table></div> : <p className="small">No system owner, ISSM, ISSO or privacy officer assigned.</p>}
       <p className="small mut" style={{ marginTop: 16 }}>Content covers the topics of the DoD PIA (DD Form 2930) and OMB M-03-22. Transfer it to your component&apos;s official form if one is required.</p>
     </div>
   );

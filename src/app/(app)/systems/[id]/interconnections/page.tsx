@@ -120,7 +120,7 @@ export default async function Interconnections({ params, searchParams }: { param
           {hidden > 0 && <Link className="btn sm" href={sp.all === "1" ? back : `${back}?all=1`}>{sp.all === "1" ? "Hide disconnected" : `Show disconnected (${hidden})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Interconnection</th><th>Partner</th><th>Connection</th><th>Agreement</th><th>Signed / expires</th><th>Agreement status</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Interconnection</th><th scope="col">Partner</th><th scope="col">Connection</th><th scope="col">Agreement</th><th scope="col">Signed / expires</th><th scope="col">Agreement status</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((c) => {
             const k = check.get(c.id)!;
             return (

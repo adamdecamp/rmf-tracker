@@ -102,11 +102,11 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
           <h2>Status and dates</h2>
           <table>
             <tbody>
-              <tr><th style={{ width: 220 }}>Assessed on</th><td>{fmtDate(a.assessed_on)}</td></tr>
-              <tr><th>CMMC Status Date</th><td>{fmtDate(a.status_date)}</td></tr>
-              {(a.outcome === "Conditional" || a.closeout_on) && <tr><th>POA&amp;M closeout</th><td>{a.closeout_on ? `Closed out ${a.closeout_on}` : `Due by ${fmtDate(life.closeoutDue)}`}</td></tr>}
-              {life.validUntil && <tr><th>Valid until</th><td>{life.validUntil}</td></tr>}
-              {(a.outcome === "Final" || a.outcome === "Conditional") && <tr><th>Next affirmation</th><td>{life.affirmDue ? <Chip v={life.affirmDue <= today ? `Due ${life.affirmDue}` : life.affirmDue} tone={life.affirmDue <= today ? "bad" : ""} /> : "Recorded"}</td></tr>}
+              <tr><th scope="row" style={{ width: 220 }}>Assessed on</th><td>{fmtDate(a.assessed_on)}</td></tr>
+              <tr><th scope="row">CMMC Status Date</th><td>{fmtDate(a.status_date)}</td></tr>
+              {(a.outcome === "Conditional" || a.closeout_on) && <tr><th scope="row">POA&amp;M closeout</th><td>{a.closeout_on ? `Closed out ${a.closeout_on}` : `Due by ${fmtDate(life.closeoutDue)}`}</td></tr>}
+              {life.validUntil && <tr><th scope="row">Valid until</th><td>{life.validUntil}</td></tr>}
+              {(a.outcome === "Final" || a.outcome === "Conditional") && <tr><th scope="row">Next affirmation</th><td>{life.affirmDue ? <Chip v={life.affirmDue <= today ? `Due ${life.affirmDue}` : life.affirmDue} tone={life.affirmDue <= today ? "bad" : ""} /> : "Recorded"}</td></tr>}
             </tbody>
           </table>
           {life.notes.map((n, i) => <p key={i} className="small" style={{ color: "var(--warn)", margin: "6px 0 0" }}>{n}</p>)}
@@ -131,7 +131,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
               <h3 style={{ marginTop: 14 }}>Affirmations (32 CFR 170.22)</h3>
               {v.affirmations.length ? (
                 <table>
-                  <thead><tr><th>Date</th><th>For</th><th>Affirming Official</th><th>Recorded</th></tr></thead>
+                  <thead><tr><th scope="col">Date</th><th scope="col">For</th><th scope="col">Affirming Official</th><th scope="col">Recorded</th></tr></thead>
                   <tbody>{v.affirmations.map((x) => <tr key={x.id}><td className="nowrap">{x.affirmed_on}</td><td>{x.occasion}</td><td>{x.official}, {x.official_title}<div className="small mut">{x.contact}</div></td><td className="small">{x.recorded_by ?? ""} {x.recorded_at.slice(0, 10)}</td></tr>)}</tbody>
                 </table>
               ) : <p className="small mut">None recorded. The Affirming Official enters each affirmation in SPRS; record it here to track the annual cycle.</p>}
@@ -199,7 +199,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
           <Back to={back} /><Hidden name="aid" value={a.id} />
           {quick && <div className="actions" style={{ padding: "0 12px 8px" }}><button className="pri" name="op" value="save">Save results</button>{rows.some((x) => x.res?.carried) && <button name="op" value="confirm">Save and confirm the {rows.filter((x) => x.res?.carried).length} carried-forward result(s) shown</button>}<span className="small mut">Requirement-level results. Open a requirement to record its objectives, notes and evidence.</span></div>}
           <table>
-            <thead><tr><th>Requirement</th><th>Text</th>{s.max != null && <th>Value</th>}<th>Result</th><th>POA&amp;M</th></tr></thead>
+            <thead><tr><th scope="col">Requirement</th><th scope="col">Text</th>{s.max != null && <th scope="col">Value</th>}<th scope="col">Result</th><th scope="col">POA&amp;M</th></tr></thead>
             <tbody>{rows.map(({ r, res, lock, byObj }) => (
               <tr key={r.id}>
                 <td className="nowrap"><Link className="mono" href={`${here}/${encodeURIComponent(r.id)}`}>{r.id}</Link>{r.excluded && t.level && t.level > 1 && <div><Chip v="No POA&M" tone="bad" /></div>}</td>

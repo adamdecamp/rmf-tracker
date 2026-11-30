@@ -56,7 +56,7 @@ export default async function Spillage({ searchParams }: { searchParams: Promise
         <section className="card tight" aria-labelledby="h-res">
           <h2 id="h-res" style={{ padding: "10px 12px 0" }}>Where it was found</h2>
           <table>
-            <thead><tr><th>Place</th><th className="num">Records</th><th>Action</th><th>Records (first 50)</th></tr></thead>
+            <thead><tr><th scope="col">Place</th><th scope="col" className="num">Records</th><th scope="col">Action</th><th scope="col">Records (first 50)</th></tr></thead>
             <tbody>{r.places.filter((p) => p.total || p.error).map((p) => (
               <tr key={p.key}>
                 <td>{p.label}{p.note && <div className="small mut">{p.note}</div>}{p.error && <div className="small" style={{ color: "var(--bad)" }}>Not searched: {p.error}</div>}</td>

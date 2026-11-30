@@ -51,7 +51,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
         <div className="card tight">
           <h2>Ongoing assessments due (M-2)</h2>
           <div className="tw" style={{ maxHeight: 380 }}><table>
-            <thead><tr><th>Control</th><th>Last assessed</th><th>Next due</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Last assessed</th><th scope="col">Next due</th></tr></thead>
             <tbody>{due.slice(0, 200).map(({ r, next }) => (
               <tr key={r.control_id}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><span className="mono">{r.label}</span> {r.title}</Link></td>
@@ -77,7 +77,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2>Change log (CM-3)</h2>
         <table>
-          <thead><tr><th>#</th><th>Change</th><th>Impact</th><th>Status</th><th>Next step</th><th>Requested</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Change</th><th scope="col">Impact</th><th scope="col">Status</th><th scope="col">Next step</th><th scope="col">Requested</th></tr></thead>
           <tbody>{changes.map((c) => (
             <tr key={c.id} className={["Verified", "Rejected"].includes(c.status) ? "dim" : undefined}>
               <td>{c.id}</td>

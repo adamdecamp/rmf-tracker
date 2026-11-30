@@ -34,14 +34,14 @@ export default async function Sar({ params, searchParams }: { params: Promise<{ 
       <h3>Methodology</h3><p style={{ whiteSpace: "pre-wrap" }}>{a.methodology || "—"}</p>
       <h2>Findings</h2>
       <div className="tx"><table className="small">
-        <thead><tr><th>Control</th><th>Objective</th><th>Severity</th><th>Finding</th><th>Evidence</th></tr></thead>
+        <thead><tr><th scope="col">Control</th><th scope="col">Objective</th><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">Evidence</th></tr></thead>
         <tbody>{res.filter((r) => r.result === "Other Than Satisfied").map((r, i) => (
           <tr key={i}><td className="nowrap">{r.label} {r.title}</td><td className="mono">{r.objective_id || "—"}</td><td>{r.severity}</td><td style={{ whiteSpace: "pre-wrap" }}>{r.finding}</td><td>{r.evidence}</td></tr>
         ))}</tbody>
       </table></div>
       <h2>All results</h2>
       <div className="tx"><table className="small">
-        <thead><tr><th>Control</th><th>Objective</th><th>Result</th><th>Methods</th></tr></thead>
+        <thead><tr><th scope="col">Control</th><th scope="col">Objective</th><th scope="col">Result</th><th scope="col">Methods</th></tr></thead>
         <tbody>{res.map((r, i) => <tr key={i}><td className="nowrap"><span className="mono">{bareId(r.control_id).toUpperCase()}</span> {r.title}</td><td className="mono">{r.objective_id || "—"}</td><td>{r.result}</td><td>{r.methods}</td></tr>)}</tbody>
       </table></div>
     </div>

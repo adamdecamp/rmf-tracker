@@ -64,7 +64,7 @@ export default async function Evidence({ searchParams }: { searchParams: Promise
       </div>
       <section className="card tight" aria-labelledby="h-refs">
         <h2 id="h-refs" style={{ padding: "10px 12px 0" }}>Artifact references ({refs.length})</h2>
-        <table className="small"><thead><tr><th>Artifact</th><th>Kind</th><th>Stored at</th><th>SHA-256</th><th>System</th><th>Recorded</th></tr></thead>
+        <table className="small"><thead><tr><th scope="col">Artifact</th><th scope="col">Kind</th><th scope="col">Stored at</th><th scope="col">SHA-256</th><th scope="col">System</th><th scope="col">Recorded</th></tr></thead>
           <tbody>{refs.map((r) => <tr key={r.id}><td><b>{r.name}</b>{r.marking && <div className="mut">{r.marking}</div>}{r.notes && <div className="mut">{r.notes.slice(0, 160)}</div>}</td><td>{r.kind}</td><td className="mono">{r.location}</td><td className="mono" title={r.sha256 ?? ""}>{r.sha256 ? `${r.sha256.slice(0, 12)}…` : "—"}</td><td>{r.system ?? "—"}</td><td className="nowrap">{fmtDate(r.created_at)} · {r.who}</td></tr>)}</tbody></table>
         {!refs.length && <div className="empty">None recorded.</div>}
       </section>

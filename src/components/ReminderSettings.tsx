@@ -65,7 +65,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
       {log.length > 0 && (
         <>
           <h3>Recent sends</h3>
-          <table className="small"><thead><tr><th>When (UTC)</th><th>Trigger</th><th>To</th><th className="num">Items</th><th>Result</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">When (UTC)</th><th scope="col">Trigger</th><th scope="col">To</th><th scope="col" className="num">Items</th><th scope="col">Result</th></tr></thead>
             <tbody>{log.map((l) => <tr key={l.id}><td className="nowrap">{l.run_at}</td><td>{l.trigger}</td><td>{l.email ?? "—"}</td><td className="num">{l.items}</td><td><Chip v={l.status} tone={LOG_TONE[l.status]} />{l.error && <div className="mut">{l.error}</div>}</td></tr>)}</tbody></table>
         </>
       )}

@@ -10,7 +10,7 @@ export default async function History({ params }: { params: Promise<{ id: string
     <div className="card tight">
       <h2>Change history (AU-2, AU-3)</h2>
       <div className="tw"><table>
-        <thead><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Object</th><th>Details</th></tr></thead>
+        <thead><tr><th scope="col">When (UTC)</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Details</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.id}><td className="small nowrap">{r.at}</td><td>{r.username}</td><td>{r.action}</td><td className="small mono">{r.entity}{r.entity_id ? ` ${r.entity_id}` : ""}</td><td className="small mono" style={{ maxWidth: 420, overflowWrap: "anywhere" }}>{r.details}</td></tr>)}</tbody>
       </table></div>
     </div>

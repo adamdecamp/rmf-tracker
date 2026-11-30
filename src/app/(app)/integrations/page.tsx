@@ -36,7 +36,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
       <section className="card tight" aria-labelledby="h-conn">
         <h2 id="h-conn" style={{ padding: "10px 12px 0" }}>Connectors</h2>
         <table>
-          <thead><tr><th>Connector</th><th>Type</th><th>System</th><th>Last success</th><th>Status</th><th className="num">Observations</th></tr></thead>
+          <thead><tr><th scope="col">Connector</th><th scope="col">Type</th><th scope="col">System</th><th scope="col">Last success</th><th scope="col">Status</th><th scope="col" className="num">Observations</th></tr></thead>
           <tbody>{hs.map(({ c, h }) => (
             <tr key={c.id}>
               <td><Link href={`/integrations/connectors/${c.id}`}><b>{c.name}</b></Link><div className="small mut">{CATALOG.find((p) => p.key === c.product)?.name ?? c.product} · {c.environment}{c.marking ? ` · ${c.marking}` : ""}</div></td>
@@ -55,7 +55,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
         <h2 id="h-cov" style={{ padding: "10px 12px 0" }}>Coverage by system</h2>
         <p className="small mut" style={{ padding: "0 12px", margin: 0 }}>Which kinds of data each system has received, and when. &ldquo;Missing&rdquo; means no connector has delivered that kind of data for the system: the gap is in coverage, not a clean result.</p>
         <table>
-          <thead><tr><th>System</th><th className="num">Assets</th>{COVERAGE_KINDS.map((k) => <th key={k.key}>{k.label}</th>)}</tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col" className="num">Assets</th>{COVERAGE_KINDS.map((k) => <th scope="col" key={k.key}>{k.label}</th>)}</tr></thead>
           <tbody>{cov.map((s) => (
             <tr key={s.id}><td><Link href={`/integrations/findings?system=${s.id}`}>{s.acronym || s.name}</Link></td><td className="num">{s.assets}</td>
               {s.kinds.map((k) => <td key={k.key} className="small nowrap">{k.last ? <><Chip v="Received" tone="ok" /> <span className="mut">{ageText(k.last)}</span></> : <Chip v="Missing" tone="warn" />}</td>)}</tr>

@@ -105,7 +105,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
           <p className="small mut" style={{ padding: "4px 16px 0" }}>TCP and UDP ports any plugin reported on in each host&apos;s current ACAS/Nessus scan. A registered Inbound or Bidirectional entry covers a port when the protocol and port match and the host is listed (or the entry lists no hosts). Either register the service with a justification or disable it.</p>
           {cmp.undeclared.length ? (
             <div className="tw" style={{ maxHeight: 380 }}><table>
-              <thead><tr><th>Protocol</th><th className="num">Port</th><th>Service (scanner)</th><th>Hosts</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th scope="col">Protocol</th><th scope="col" className="num">Port</th><th scope="col">Service (scanner)</th><th scope="col">Hosts</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{cmp.undeclared.map((o) => {
                 const ct = cleartext({ port_low: o.port, port_high: o.port, protocol: o.protocol });
                 return (
@@ -128,7 +128,7 @@ export default async function Ppsm({ params, searchParams }: { params: Promise<{
           {removed > 0 && <Link className="btn sm" href={sp.removed === "1" ? back : `${back}?removed=1`}>{sp.removed === "1" ? "Hide removed" : `Show removed (${removed})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Protocol</th><th className="num">Port(s)</th><th>Service</th><th>Direction</th><th>Boundary</th><th>CAL</th><th>Hosts</th><th>Purpose</th><th>Status</th><th>Seen listening</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Protocol</th><th scope="col" className="num">Port(s)</th><th scope="col">Service</th><th scope="col">Direction</th><th scope="col">Boundary</th><th scope="col">CAL</th><th scope="col">Hosts</th><th scope="col">Purpose</th><th scope="col">Status</th><th scope="col">Seen listening</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((e) => {
             const seen = cmp.seen.get(e.id) ?? [], ct = cleartext(e), probs = problems.get(e.id) ?? [];
             return (

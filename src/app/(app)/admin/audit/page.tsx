@@ -64,7 +64,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
         )}
         {ret.lastResult && <p className="small">Last run: <Chip v={ret.lastResult.startsWith("OK") ? "OK" : "Failed"} tone={ret.lastResult.startsWith("OK") ? "ok" : "bad"} /> {ret.lastResult.replace(/^(OK|FAILED) /, "")}</p>}
         {archives.length > 0 && (
-          <table className="small"><thead><tr><th>Archive</th><th>Entries</th><th>Covers (UTC)</th><th>Written</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Archive</th><th scope="col">Entries</th><th scope="col">Covers (UTC)</th><th scope="col">Written</th><th scope="col">SHA-256</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{archives.map((a) => (
               <tr key={a.id}><td className="mono">{path.basename(a.file)}</td><td className="num">{a.from_id}–{a.to_id} ({a.entries})</td><td className="nowrap">{a.first_at.slice(0, 10)} to {a.last_at.slice(0, 10)}</td><td className="nowrap">{a.created_at.slice(0, 16)} {a.trigger}</td><td className="mono" title={a.sha256}>{a.sha256.slice(0, 16)}…</td><td><a href={`/api/admin/audit/archive?id=${a.id}`}>Download</a></td></tr>
             ))}</tbody></table>
@@ -72,7 +72,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
       </div>
       <form className="card row" method="get"><label className="f">Filter<input name="q" defaultValue={q} placeholder="action, user or detail" /></label><button className="auto" style={{ marginBottom: 10 }}>Filter</button></form>
       <div className="card tight"><div className="tw"><table>
-        <thead><tr><th>When (UTC)</th><th>User</th><th>System</th><th>Action</th><th>Object</th><th>Details</th></tr></thead>
+        <thead><tr><th scope="col">When (UTC)</th><th scope="col">User</th><th scope="col">System</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Details</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.id}><td className="small nowrap">{r.at}</td><td>{r.username}</td><td className="small">{r.system_id ? <Link href={`/systems/${r.system_id}`}>{r.system}</Link> : "—"}</td><td>{r.action}</td><td className="small mono">{r.entity}{r.entity_id ? ` ${r.entity_id}` : ""}</td><td className="small mono" style={{ maxWidth: 420, overflowWrap: "anywhere" }}>{r.details}</td></tr>
         ))}</tbody>

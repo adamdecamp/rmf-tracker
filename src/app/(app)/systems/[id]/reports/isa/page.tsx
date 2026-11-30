@@ -39,7 +39,7 @@ export default async function Isa({ params, searchParams }: { params: Promise<{ 
 
       <h2>1. The systems</h2>
       <div className="tx"><table className="small">
-        <thead><tr><th>Attribute</th><th>{sys.acronym || sys.name}</th><th>{c.partner_system || "Partner system"}</th></tr></thead>
+        <thead><tr><th scope="col">Attribute</th><th scope="col">{sys.acronym || sys.name}</th><th scope="col">{c.partner_system || "Partner system"}</th></tr></thead>
         <tbody>
           <tr><th scope="row">Organization</th><td>{getSetting("org_name") || "Not recorded"}</td><td>{c.partner_org || "Not recorded"}</td></tr>
           <tr><th scope="row">Authorization</th><td>{sys.ato_status}{sys.ato_expiration ? `, until ${sys.ato_expiration}` : ""}</td><td>{c.partner_ato}{c.partner_ato_expiration ? `, until ${c.partner_ato_expiration}` : ""}</td></tr>
@@ -88,7 +88,7 @@ export default async function Isa({ params, searchParams }: { params: Promise<{ 
 
       <h2>7. Signatures</h2>
       <table className="small" style={{ maxWidth: 760 }}>
-        <thead><tr><th>For</th><th>Name and title</th><th>Signature</th><th>Date</th></tr></thead>
+        <thead><tr><th scope="col">For</th><th scope="col">Name and title</th><th scope="col">Signature</th><th scope="col">Date</th></tr></thead>
         <tbody>
           <tr><td>{sys.acronym || sys.name}</td><td>{c.local_signatory || ""}</td><td style={{ height: 36 }} /><td /></tr>
           <tr><td>{c.partner_system || "Partner system"}</td><td>{c.partner_signatory || ""}</td><td style={{ height: 36 }} /><td /></tr>

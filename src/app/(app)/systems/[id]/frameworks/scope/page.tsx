@@ -46,7 +46,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
       <div className="card tight">
         <h2>Level {level} asset categories</h2>
         <table>
-          <thead><tr><th>Category</th><th className="num">Assets</th><th>In scope</th><th>You must</th><th>The assessment</th></tr></thead>
+          <thead><tr><th scope="col">Category</th><th scope="col" className="num">Assets</th><th scope="col">In scope</th><th scope="col">You must</th><th scope="col">The assessment</th></tr></thead>
           <tbody>{CATEGORIES.filter((c) => level === 1 ? c !== "Security Protection Asset" && c !== "Contractor Risk Managed Asset" || p.summary.by.find((x) => x.category === c)!.count : c !== "FCI Asset" || p.summary.by.find((x) => x.category === c)!.count).map((c) => {
             const r = rule(level, c);
             return (
@@ -79,7 +79,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
           <form action={fwScopeAction} key={`assets|${show}|${dataKey}`}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="section" value="assets" />
             <table>
-              <thead><tr><th>Component</th><th>Category</th><th>Kind of Specialized Asset</th><th>In network diagram</th><th>Treatment in the SSP, or why it is out of scope</th></tr></thead>
+              <thead><tr><th scope="col">Component</th><th scope="col">Category</th><th scope="col">Kind of Specialized Asset</th><th scope="col">In network diagram</th><th scope="col">Treatment in the SSP, or why it is out of scope</th></tr></thead>
               <tbody>{rows.map((a) => (
                 <tr key={a.id} id={`a${a.id}`}>
                   <td className="small"><b>{a.name}</b><div className="mut">{a.kind}{a.ip_or_fqdn ? ` · ${a.ip_or_fqdn}` : ""}</div>{gapIds.has(a.id) && <Chip v="Gap" tone="warn" />}</td>
@@ -110,7 +110,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
           <form action={fwScopeAction} key={`esp|${dataKey}`}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="section" value="esp" />
             <table>
-              <thead><tr><th>Service</th><th>Cloud service provider</th><th>Handles</th><th>FedRAMP (CSPs handling CUI)</th><th>Service description and CRM</th><th>How it counts</th></tr></thead>
+              <thead><tr><th scope="col">Service</th><th scope="col">Cloud service provider</th><th scope="col">Handles</th><th scope="col">FedRAMP (CSPs handling CUI)</th><th scope="col">Service description and CRM</th><th scope="col">How it counts</th></tr></thead>
               <tbody>{p.services.map(({ a, t }) => (
                 <tr key={a.id}>
                   <td className="small"><b>{a.name}</b>{a.vendor && <div className="mut">{a.vendor}</div>}</td>

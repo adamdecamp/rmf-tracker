@@ -79,7 +79,7 @@ export default async function Frameworks({ searchParams }: { searchParams: Promi
         <h2>Sources</h2>
         <p className="small mut" style={{ marginTop: 0 }}>Built {b.built} with <span className="mono">scripts/build-frameworks.mjs</span>, which checks the counts each source states (requirements, objectives, the 32 CFR 170.24 point lists and the 170.21 POA&amp;M rules) before writing the bundle.</p>
         <table>
-          <thead><tr><th>Source</th><th>Retrieved</th><th>SHA-256</th></tr></thead>
+          <thead><tr><th scope="col">Source</th><th scope="col">Retrieved</th><th scope="col">SHA-256</th></tr></thead>
           <tbody>{b.sources.map((x) => (
             <tr key={x.key}>
               <td><b>{x.title}</b>{x.version && <span className="small mut"> · version {x.version}</span>}<div className="small mono" style={{ wordBreak: "break-all" }}>{x.url}</div>{x.note && <div className="small mut">{x.note}</div>}</td>

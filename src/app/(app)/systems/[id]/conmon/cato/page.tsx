@@ -40,7 +40,7 @@ export default async function Cato({ params }: { params: Promise<{ id: string }>
             <h2>{area}</h2>
             <div className="tx">
               <table className="small">
-                <thead><tr><th>Indicator</th><th>Basis</th><th>Status</th><th>Detail</th></tr></thead>
+                <thead><tr><th scope="col">Indicator</th><th scope="col">Basis</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
                 <tbody>{rows.map((c) => (
                   <tr key={c.id}>
                     <td><Link href={`/systems/${sys.id}/${c.path}`}>{c.title}</Link></td>

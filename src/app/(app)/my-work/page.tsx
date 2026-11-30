@@ -38,7 +38,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-dir">
           <h2 id="h-dir" style={{ padding: "10px 12px 0" }}>Security directives awaiting my systems&apos; response</h2>
           <table>
-            <thead><tr><th>System</th><th>Directive</th><th>Response</th><th>Where it stands</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Directive</th><th scope="col">Response</th><th scope="col">Where it stands</th></tr></thead>
             <tbody>{w.directives.map((x) => (
               <tr key={`${x.d.id}-${x.r.system_id}`}><td className="small">{x.system}</td>
                 <td><Link href={`/directives/${x.d.id}?respond=${x.r.system_id}#respond`}>{x.d.number}</Link><div className="small mut">{x.d.title}</div></td>
@@ -52,7 +52,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-appt">
           <h2 id="h-appt" style={{ padding: "10px 12px 0" }}>My appointments ending</h2>
           <table>
-            <thead><tr><th>System</th><th>Role</th><th>Appointment ends</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Role</th><th scope="col">Appointment ends</th></tr></thead>
             <tbody>{appts.map((a, i) => (
               <tr key={i}><td className="small"><Link href={`/systems/${a.system_id}/prepare#roles`}>{a.acronym || a.system}</Link></td><td className="small">{roleName(a.role)}</td>
                 <td><Chip v={a.expires_on < today ? `Ended ${a.expires_on}` : `Ends ${a.expires_on}`} tone={a.expires_on < today ? "bad" : "warn"} /></td></tr>
@@ -64,7 +64,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-cond">
           <h2 id="h-cond" style={{ padding: "10px 12px 0" }}>Conditions of authorization I own</h2>
           <table>
-            <thead><tr><th>System</th><th>Condition</th><th>Due</th><th>State</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Condition</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>
             <tbody>{conds.map((c) => { const st = conditionState(c, today); return (
               <tr key={c.id}><td className="small"><Link href={`/systems/${c.system_id}/authorize#conditions`}>{c.acronym || c.system}</Link></td><td><Link href={`/systems/${c.system_id}/authorize#conditions`}>{c.text.slice(0, 140)}</Link></td><td className="small nowrap">{c.due_date ?? "—"}</td>
                 <td><Chip v={st} tone={st === "Overdue" ? "bad" : st === "Due soon" || st === "No due date" ? "warn" : "info"} /></td></tr>
@@ -76,7 +76,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-fw">
           <h2 id="h-fw" style={{ padding: "10px 12px 0" }}>Frameworks (SP 800-171, CMMC)</h2>
           <table>
-            <thead><tr><th>System</th><th>What</th><th>State</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">What</th><th scope="col">State</th></tr></thead>
             <tbody>{fw.map((x, i) => (
               <tr key={i}><td className="small"><Link href={`/systems/${x.system_id}/frameworks`}>{x.acronym || x.system}</Link></td><td><Link href={x.path}>{x.title}</Link></td><td><Chip v={x.urgency} tone={x.urgency === "Overdue" ? "bad" : x.urgency === "Due soon" ? "warn" : "info"} /></td></tr>
             ))}</tbody>
@@ -86,7 +86,7 @@ export default async function MyWork() {
       <section className="card tight" aria-labelledby="h-poam">
         <h2 id="h-poam" style={{ padding: "10px 12px 0" }}>POA&amp;M items</h2>
         <table>
-          <thead><tr><th>System</th><th>Item</th><th>Severity</th><th>Scheduled</th><th>State</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Item</th><th scope="col">Severity</th><th scope="col">Scheduled</th><th scope="col">State</th></tr></thead>
           <tbody>{w.poams.map((p) => (
             <tr key={p.id}><td className="small"><Link href={`/systems/${p.system_id}/poam`}>{sys(p)}</Link></td><td><Link href={`/systems/${p.system_id}/poam/${p.id}`}>#{p.id} {p.weakness}</Link></td><td><Chip v={p.severity} /></td><td className="small nowrap">{p.scheduled_completion ?? "—"}</td><td><Chip v={p.state} tone={TONE[p.state]} /></td></tr>
           ))}</tbody>
@@ -96,7 +96,7 @@ export default async function MyWork() {
       <section className="card tight" aria-labelledby="h-tf">
         <h2 id="h-tf" style={{ padding: "10px 12px 0" }}>Security tool findings {w.findings.length > 0 && <Link className="small" style={{ fontWeight: 400 }} href="/integrations/findings?owner=me&status=all">All of them in Findings</Link>}</h2>
         <table>
-          <thead><tr><th>System</th><th>Finding</th><th>Severity</th><th className="num">Risk</th><th>Due</th><th>State</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col" className="num">Risk</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>
           <tbody>{w.findings.map((f) => (
             <tr key={f.id}>
               <td className="small"><Link href={`/integrations/findings?system=${f.system_id}&owner=me`}>{sys(f)}</Link></td>
@@ -113,7 +113,7 @@ export default async function MyWork() {
       <section className="card tight" aria-labelledby="h-ctl">
         <h2 id="h-ctl" style={{ padding: "10px 12px 0" }}>Controls needing attention</h2>
         <table>
-          <thead><tr><th>System</th><th>Control</th><th>Implementation</th><th>Assessment</th><th>Needs</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Control</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Needs</th></tr></thead>
           <tbody>{w.controls.map((c) => (
             <tr key={`${c.system_id}-${c.control_id}`}><td className="small"><Link href={`/systems/${c.system_id}/controls?mine=1`}>{sys(c)}</Link></td><td><Link href={`/systems/${c.system_id}/controls/${c.control_id}`}><b className="mono">{c.label}</b> {c.title}</Link></td><td><Chip v={c.impl} /></td><td><Chip v={c.assess} /></td><td><Chip v={c.need!} tone={TONE[c.need!]} /></td></tr>
           ))}</tbody>
@@ -124,7 +124,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-cert">
           <h2 id="h-cert" style={{ padding: "10px 12px 0" }}>PKI certificates I own</h2>
           <div className="tx"><table>
-            <thead><tr><th>System</th><th>Certificate</th><th>Expires</th><th>Status</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Certificate</th><th scope="col">Expires</th><th scope="col">Status</th></tr></thead>
             <tbody>{w.certs.map(({ c, k }) => (
               <tr key={c.id}><td className="small">{c.acronym || c.system}</td><td><Link href={`/systems/${c.system_id}/crypto/certificates?edit=${c.id}#cert-form`}>{c.name}</Link></td>
                 <td className="small nowrap">{c.not_after ?? "—"}{k.daysLeft !== null && <div className="mut">{k.daysLeft < 0 ? `${-k.daysLeft} days ago` : `in ${k.daysLeft} days`}</div>}</td>
@@ -137,7 +137,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-fac">
           <h2 id="h-fac" style={{ padding: "10px 12px 0" }}>Facilities I own</h2>
           <div className="tx"><table>
-            <thead><tr><th>System</th><th>Facility</th><th>Review due</th><th>Status</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Facility</th><th scope="col">Review due</th><th scope="col">Status</th></tr></thead>
             <tbody>{w.facs.map(({ f, k }) => (
               <tr key={f.id}><td className="small">{f.acronym || f.system}</td><td><Link href={`/systems/${f.system_id}/inventory/facilities?edit=${f.id}#facility-form`}>{f.name}</Link></td>
                 <td className="small nowrap">{f.review_due ?? "—"}</td>
@@ -150,7 +150,7 @@ export default async function MyWork() {
         <section className="card tight" aria-labelledby="h-ev">
           <h2 id="h-ev" style={{ padding: "10px 12px 0" }}>Evidence requests</h2>
           <table>
-            <thead><tr><th>System</th><th>Request</th><th>Due</th><th>Status</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Request</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
             <tbody>{w.evidence.map((e) => (
               <tr key={e.id}><td className="small">{e.system_name}</td><td><Link href={`/systems/${e.system_id}/evidence?r=${e.id}#request`}>#{e.id} {e.title}</Link></td><td className="small nowrap">{e.due_date ?? "—"}</td><td><Chip v={e.status} /></td></tr>
             ))}</tbody>

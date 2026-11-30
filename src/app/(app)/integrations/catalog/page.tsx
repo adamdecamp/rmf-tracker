@@ -33,7 +33,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
           <section key={cat} className="card tight" aria-labelledby={`c-${cat}`}>
             <h2 id={`c-${cat}`} style={{ padding: "10px 12px 0" }}>{cat}</h2>
             <table className="small">
-              <thead><tr><th style={{ width: 220 }}>Product</th><th style={{ width: 200 }}>Best available</th><th>Paths</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: 220 }}>Product</th><th scope="col" style={{ width: 200 }}>Best available</th><th scope="col">Paths</th></tr></thead>
               <tbody>{items.map((p) => (
                 <tr key={p.key}>
                   <td><b>{p.name}</b>{p.family && <div className="mut">Source family: {p.family}</div>}</td>

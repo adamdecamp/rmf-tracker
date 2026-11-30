@@ -43,7 +43,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
         </p>
         {required.length ? (
           <table>
-            <thead><tr><th>Framework</th><th>Why</th><th>Where it stands</th>{manage && <th><span className="sr-only">Remove</span></th>}</tr></thead>
+            <thead><tr><th scope="col">Framework</th><th scope="col">Why</th><th scope="col">Where it stands</th>{manage && <th scope="col"><span className="sr-only">Remove</span></th>}</tr></thead>
             <tbody>{required.map((r) => (
               <tr key={r.target}>
                 <td className="nowrap"><b>{r.t.label}</b><div className="small mut">{r.t.cite}</div></td>
@@ -110,7 +110,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
         <h2>CMMC status</h2>
         {current.length ? (
           <table>
-            <thead><tr><th>Level</th><th>Status</th><th>Score</th><th>CMMC Status Date</th><th>Closeout due</th><th>Valid until</th><th>Affirmation due</th></tr></thead>
+            <thead><tr><th scope="col">Level</th><th scope="col">Status</th><th scope="col">Score</th><th scope="col">CMMC Status Date</th><th scope="col">Closeout due</th><th scope="col">Valid until</th><th scope="col">Affirmation due</th></tr></thead>
             <tbody>{current.map(({ t, x }) => (
               <tr key={t.id}>
                 <td><Link href={`${back}/${x!.a.id}`}>{t.label}</Link></td>
@@ -130,7 +130,7 @@ export default async function SystemFrameworks({ params, searchParams }: { param
       <div className="card tight">
         <h2>Assessments</h2>
         <table>
-          <thead><tr><th>Assessment</th><th>Type</th><th>Progress</th><th>Score</th><th>Result</th><th>Assessed</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Assessment</th><th scope="col">Type</th><th scope="col">Progress</th><th scope="col">Score</th><th scope="col">Result</th><th scope="col">Assessed</th><th scope="col">Status</th></tr></thead>
           <tbody>{list.map(({ a, v }) => (
             <tr key={a.id}>
               <td><Link href={`${back}/${a.id}`}><b>{a.name}</b></Link>{a.assessor && <div className="small mut">{a.assessor.slice(0, 80)}</div>}</td>

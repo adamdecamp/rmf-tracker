@@ -32,7 +32,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
       <div className="card tight">
         <h2>Assessments</h2>
         <table>
-          <thead><tr><th>Assessment</th><th>Type</th><th>Assessor</th><th>Window</th><th>Progress</th><th>Findings</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Assessment</th><th scope="col">Type</th><th scope="col">Assessor</th><th scope="col">Window</th><th scope="col">Progress</th><th scope="col">Findings</th><th scope="col">Status</th></tr></thead>
           <tbody>{list.map((a) => (
             <tr key={a.id}>
               <td><Link href={`/systems/${sys.id}/assess/${a.id}`}><b>{a.name}</b></Link></td><td>{a.kind}</td><td>{a.assessor ?? <span className="mut">Unassigned</span>}</td>

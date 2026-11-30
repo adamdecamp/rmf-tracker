@@ -86,7 +86,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           )}
         </div>
         <table>
-          <thead><tr><th>#</th><th>Request</th><th>Control</th><th>Assigned to</th><th>Due</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Request</th><th scope="col">Control</th><th scope="col">Assigned to</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
           <tbody>{list.map((r) => (
             <tr key={r.id} className={r.status === "Cancelled" || r.status === "Accepted" ? "dim" : undefined}>
               <td>{r.id}</td>

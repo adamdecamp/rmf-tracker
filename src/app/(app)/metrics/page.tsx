@@ -37,7 +37,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           <section key={g.title} className="card tight" aria-labelledby={`m-${g.title}`}>
             <h2 id={`m-${g.title}`} style={{ padding: "10px 12px 0" }}>{g.title}</h2>
             <table className="small">
-              <thead><tr><th>Measure</th><th className="num">Count</th><th className="num">Percent</th>{prev && <th className="num">Change</th>}</tr></thead>
+              <thead><tr><th scope="col">Measure</th><th scope="col" className="num">Count</th><th scope="col" className="num">Percent</th>{prev && <th scope="col" className="num">Change</th>}</tr></thead>
               <tbody>{g.metrics.map((m) => {
                 const p = pct(m), d = prev ? delta(m, prev[m.key]) : null;
                 return (
@@ -58,7 +58,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
         <p className="small mut" style={{ marginTop: 0 }}>Save the figures at the end of each reporting period (for example each quarter) to see how they change. Snapshots are kept for this unit and system selection.{prev && <> Changes above are against {vs!.taken_at.slice(0, 10)}{vs!.label ? ` (${vs!.label})` : ""}; for percentages they are in percentage points.</>}</p>
         {snaps.length > 0 && (
           <table className="small">
-            <thead><tr><th>Taken</th><th>Label</th><th>By</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Taken</th><th scope="col">Label</th><th scope="col">By</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{snaps.map((x) => (
               <tr key={x.id}><td className="nowrap">{fmtDate(x.taken_at)}</td><td>{x.label || "—"}</td><td>{x.taken_by ?? "—"}</td>
                 <td className="nowrap"><Link className="btn sm" href={`/metrics?${new URLSearchParams({ ...(unit ? { unit: String(unit) } : {}), ...(fisma ? { fisma: "1" } : {}), vs: String(x.id) })}`} aria-label={`Compare with the snapshot of ${x.taken_at.slice(0, 10)}`}>Compare</Link>

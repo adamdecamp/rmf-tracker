@@ -33,7 +33,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
       <div className="card tight">
         <h2>Organization-level tasks</h2>
         <table>
-          <thead><tr><th>Task</th><th>Outcome</th><th>Responsibility</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Task</th><th scope="col">Outcome</th><th scope="col">Responsibility</th><th scope="col">Status</th></tr></thead>
           <tbody>{TASKS.filter((t) => t.level === "org").map((t) => {
             const cur = st.get(t.id);
             return (

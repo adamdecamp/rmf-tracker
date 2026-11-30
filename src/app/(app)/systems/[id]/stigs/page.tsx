@@ -80,7 +80,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           <Link className="btn sm" href={sp.history === "1" ? back : `${back}?history=1`}>{sp.history === "1" ? "Current only" : "Include superseded"}</Link>
         </div>
         <div className="tw" style={{ maxHeight: 420 }}><table>
-          <thead><tr><th>Host</th><th>STIG</th><th>Release</th><th className="num">CAT I</th><th className="num">CAT II</th><th className="num">CAT III</th><th style={{ minWidth: 130 }}>Status</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Host</th><th scope="col">STIG</th><th scope="col">Release</th><th scope="col" className="num">CAT I</th><th scope="col" className="num">CAT II</th><th scope="col" className="num">CAT III</th><th scope="col" style={{ minWidth: 130 }}>Status</th><th scope="col">Imported</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{cls.map((c) => {
             const reviewed = c.total - c.not_reviewed;
             return (
@@ -111,7 +111,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
           </form>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>CAT</th><th>Rule</th><th>Host</th><th>Controls</th><th>Details</th></tr></thead>
+          <thead><tr><th scope="col">CAT</th><th scope="col">Rule</th><th scope="col">Host</th><th scope="col">Controls</th><th scope="col">Details</th></tr></thead>
           <tbody>{findings.slice(0, 1000).map((f) => {
             const s = effSeverity(f);
             const controls: string[] = JSON.parse(f.controls);

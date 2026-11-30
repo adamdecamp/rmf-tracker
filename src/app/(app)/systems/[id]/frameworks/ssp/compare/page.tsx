@@ -30,7 +30,7 @@ export default async function SspCompare({ params, searchParams }: { params: Pro
       {changes.length > 0 && (
         <div className="card tight">
           <table className="small">
-            <thead><tr><th>Where</th><th>What</th><th>Before</th><th>After</th></tr></thead>
+            <thead><tr><th scope="col">Where</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
             <tbody>{changes.map((c, i) => (
               <tr key={i}><td className="mono nowrap">{c.where}</td><td className="nowrap">{c.field}</td><td style={{ whiteSpace: "pre-wrap" }}>{c.before || <span className="mut">(empty)</span>}</td><td style={{ whiteSpace: "pre-wrap" }}>{c.after || <span className="mut">(empty)</span>}</td></tr>
             ))}</tbody>

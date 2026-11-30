@@ -17,7 +17,7 @@ export default async function Approvals({ params, searchParams }: { params: Prom
       <div className="grid g2">{Object.keys(WORKFLOWS).map((k) => <WorkflowPanel key={k} u={u} systemId={sys.id} kind={k} back={back} />)}</div>
       <div className="card tight">
         <h2>All reviews</h2>
-        <table><thead><tr><th>#</th><th>Review</th><th>Submitted by</th><th>Submitted</th><th>Closed</th><th>Status</th></tr></thead>
+        <table><thead><tr><th scope="col">#</th><th scope="col">Review</th><th scope="col">Submitted by</th><th scope="col">Submitted</th><th scope="col">Closed</th><th scope="col">Status</th></tr></thead>
           <tbody>{hist.map((w) => <tr key={w.id}><td>{w.id}</td><td>{WORKFLOWS[w.kind]?.name}</td><td>{w.who}</td><td>{fmtDate(w.submitted_at)}</td><td>{fmtDate(w.closed_at)}</td><td><Chip v={w.status} /></td></tr>)}</tbody>
         </table>
       </div>

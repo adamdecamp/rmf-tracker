@@ -31,7 +31,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
       </form>
       <div className="card tight">
         <table>
-          <thead><tr><th>Asset</th><th>Addresses</th><th>OS</th><th>System / environment</th><th>Sources</th><th className="num">Open</th><th>Last seen</th></tr></thead>
+          <thead><tr><th scope="col">Asset</th><th scope="col">Addresses</th><th scope="col">OS</th><th scope="col">System / environment</th><th scope="col">Sources</th><th scope="col" className="num">Open</th><th scope="col">Last seen</th></tr></thead>
           <tbody>{rows.map((a) => (
             <tr key={a.id}>
               <td><Link href={`/integrations/assets/${a.id}`}><b>{a.name}</b></Link> <span className="small mut">{a.kind}</span>{a.review ? <div><Chip v="Check match" tone="warn" /></div> : null}</td>

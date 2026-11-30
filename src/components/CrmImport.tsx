@@ -19,7 +19,7 @@ export function CrmImport({ sysId, userId, back, edit, sp }: { sysId: number; us
       <p className="small">For systems hosted on a FedRAMP or DoD authorized cloud service. Import the provider&apos;s customer responsibility matrix (CRM), as .xlsx or .csv: the FedRAMP CRM worksheet (&ldquo;Can Be Inherited from CSP&rdquo;), the CIS worksheet (Inherited / Shared / Provided by Customer columns), or any matrix with a Control ID and a responsibility column. Inherited controls become Common, shared ones Hybrid, and customer ones System-Specific. The customer responsibility text is kept on each control. Only controls selected for this system change, and controls inherited from an internal common control provider are left alone.</p>
       {providers.length > 0 && (
         <table className="small">
-          <thead><tr><th>Provider</th><th>Authorization</th><th>Matrix</th><th className="num">Controls</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Provider</th><th scope="col">Authorization</th><th scope="col">Matrix</th><th scope="col" className="num">Controls</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{providers.map((p) => (
             <tr key={p.id}><td><b>{p.name}</b></td><td>{p.authorization || <span className="mut">—</span>}</td><td>{p.crm_filename || "—"}{p.imported_at && <div className="mut">{fmtDate(p.imported_at)}</div>}</td><td className="num">{p.controls}</td>
               <td>{edit && <details><summary className="small">Edit</summary><form action={saveProviderAction} style={{ marginTop: 6 }}><Back to={`${back}#crm`} /><Hidden name="system_id" value={sysId} /><Hidden name="provider_id" value={p.id} />
@@ -45,7 +45,7 @@ export function CrmImport({ sysId, userId, back, edit, sp }: { sysId: number; us
           {imp.data.skipped.length > 0 && <details><summary className="small">{imp.data.skipped.length} row(s) skipped</summary><ul className="small">{imp.data.skipped.map((s, i) => <li key={i}>{s}</li>)}</ul></details>}
           {updates.length > 0 && (
             <div className="tw" style={{ maxHeight: 360 }}><table className="small">
-              <thead><tr><th>Control</th><th>Matrix says</th><th>Designation</th><th>Customer responsibility</th></tr></thead>
+              <thead><tr><th scope="col">Control</th><th scope="col">Matrix says</th><th scope="col">Designation</th><th scope="col">Customer responsibility</th></tr></thead>
               <tbody>{updates.map((c) => (
                 <tr key={c.id}><td className="mono nowrap">{controlAcronym(c.id)}</td><td><Chip v={RESP[c.resp]} tone={tone(c.resp)} /></td>
                   <td className="nowrap">{c.fromType} → <b>{c.type}</b>{c.setImplemented && <div className="mut">Planned → Implemented (by the provider)</div>}</td>

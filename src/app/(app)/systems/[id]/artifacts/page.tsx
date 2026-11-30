@@ -80,7 +80,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
           {vers.length > 1 && (
             <>
               <h3 className="small">Versions</h3>
-              <table className="small"><thead><tr><th>Version</th><th>File</th><th>Uploaded</th><th>SHA-256</th></tr></thead><tbody>{vers.map((v, i) => (
+              <table className="small"><thead><tr><th scope="col">Version</th><th scope="col">File</th><th scope="col">Uploaded</th><th scope="col">SHA-256</th></tr></thead><tbody>{vers.map((v, i) => (
                 <tr key={v.id} className={v.superseded_at ? "dim" : undefined}><td>{vers.length - i}{!v.superseded_at && " (current)"}</td><td><a href={`/api/artifacts/${v.id}`}>{v.filename}</a></td><td>{fmtDate(v.uploaded_at)}{v.who && ` · ${v.who}`}</td><td className="mono" title={v.sha256}>{v.sha256.slice(0, 12)}…</td></tr>
               ))}</tbody></table>
             </>
@@ -109,7 +109,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
           <form method="get" className="actions"><KeyedSelect name="state" aria-label="Show" defaultValue={filter}>{FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</KeyedSelect><button className="sm">Show</button></form>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Title</th><th>Category</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Review</th><th>SHA-256</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Linked to</th><th scope="col">Size</th><th scope="col">Uploaded</th><th scope="col">Review</th><th scope="col">SHA-256</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{rows.map((a) => { const st = stateOf(a, today); const ctl = ctlFor; return (
             <tr key={a.id} className={a.superseded_at ? "dim" : undefined}>
               <td><a href={`/api/artifacts/${a.id}`}>{a.title}</a><div className="small mut">{a.filename}{a.supersedes_id && !a.superseded_at && " · new version"}</div></td>

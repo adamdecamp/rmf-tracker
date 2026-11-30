@@ -97,7 +97,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2 style={{ padding: "14px 16px 0" }}>Activities</h2>
         <div className="tw"><table>
-          <thead><tr><th>Activity</th><th>Control</th><th>Every</th><th>Owner</th><th>Last done</th><th>Next due</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Activity</th><th scope="col">Control</th><th scope="col">Every</th><th scope="col">Owner</th><th scope="col">Last done</th><th scope="col">Next due</th><th scope="col">State</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map((r) => (
             <tr key={r.id} className={r.active ? undefined : "dim"}>
               <td className="small"><b>{r.title}</b>{r.notes && <div className="mut" style={{ maxWidth: 320 }}>{r.notes.slice(0, 140)}</div>}</td>
@@ -121,7 +121,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
       {history.length > 0 && (
         <div className="card">
           <h2>History</h2>
-          <table className="small"><thead><tr><th>Date</th><th>Activity</th><th>Outcome</th><th>Summary</th><th>Evidence</th><th>Recorded by</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Outcome</th><th scope="col">Summary</th><th scope="col">Evidence</th><th scope="col">Recorded by</th></tr></thead>
             <tbody>{history.map((e) => {
               const r = list.find((x) => x.id === e.review_id);
               return <tr key={e.id}><td className="nowrap">{e.done_on}</td><td>{r?.title}</td><td><Chip v={e.outcome} tone={OUT_TONE[e.outcome]} />{e.poam_id && <div><Link href={`/systems/${sys.id}/poam/${e.poam_id}`}>POA&amp;M #{e.poam_id}</Link></div>}</td><td style={{ whiteSpace: "pre-wrap", maxWidth: 420 }}>{e.summary}</td><td>{e.artifact_id && e.artifact_title ? <a href={`/api/artifacts/${e.artifact_id}`}>{e.artifact_title}</a> : "—"}</td><td>{e.recorded_by_name ?? "—"}<div className="mut">{e.recorded_at.slice(0, 10)}</div></td></tr>;

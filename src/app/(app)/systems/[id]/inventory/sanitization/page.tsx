@@ -91,7 +91,7 @@ export default async function Sanitization({ params, searchParams }: { params: P
           <a className="btn sm" href={`/api/systems/${sys.id}/export/sanitization.csv`}>Export (CSV)</a>
         </div>
         <table>
-          <thead><tr><th>Date</th><th>Media</th><th>Method</th><th>Performed and verified</th><th>Destination</th><th>Attention</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Media</th><th scope="col">Method</th><th scope="col">Performed and verified</th><th scope="col">Destination</th><th scope="col">Attention</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map((r) => {
             const k = checkSanitization(r);
             return (

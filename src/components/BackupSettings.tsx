@@ -34,7 +34,7 @@ export function BackupSettings({ back }: { back: string }) {
       </form>
       <p className="small" style={{ marginTop: 10 }}>Last result: {c.lastResult ? <><Chip v={ok ? "OK" : "Failed"} tone={ok ? "ok" : "bad"} /> {c.lastResult.replace(/^(OK|FAILED) /, "")}</> : <span className="mut">no backup run yet</span>}</p>
       {list.length > 0 && (
-        <table className="small"><thead><tr><th>Backup</th><th>Created (UTC)</th><th className="num">Files</th><th className="num">Size</th><th>Schema</th></tr></thead>
+        <table className="small"><thead><tr><th scope="col">Backup</th><th scope="col">Created (UTC)</th><th scope="col" className="num">Files</th><th scope="col" className="num">Size</th><th scope="col">Schema</th></tr></thead>
           <tbody>{list.map((b) => <tr key={b.name}><td className="mono">{b.name}{b.encrypted && <> <Chip v="Encrypted" tone="ok" /></>}</td><td>{b.created?.slice(0, 16).replace("T", " ") ?? "?"}</td><td className="num">{b.files}</td><td className="num">{(b.bytes / 1048576).toFixed(1)} MB</td><td>{b.schema ?? "?"}</td></tr>)}</tbody></table>
       )}
     </div>

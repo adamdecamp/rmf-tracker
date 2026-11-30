@@ -42,7 +42,7 @@ export function PkiSettings({ back }: { back: string }) {
         <form action={pkiFiles} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="op" value="refresh-crls" /><button className="sm">Download CRLs from distribution points</button> <span className="small mut">Add the CRL host (for DoD, crl.disa.mil) to the allowed outbound hosts first.</span></form>
       )}
       <div className="tw" style={{ marginTop: 12, maxHeight: 360 }}><table className="small">
-        <thead><tr><th>CA</th><th>Type</th><th>Expires</th><th>CRL</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">CA</th><th scope="col">Type</th><th scope="col">Expires</th><th scope="col">CRL</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{store.cas.map((c) => {
           const next = c.crl?.nextUpdate?.getTime();
           return (

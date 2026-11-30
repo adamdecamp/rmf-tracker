@@ -35,7 +35,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>Scheduled</th><th>Milestones</th><th>Owner / POC</th><th>Source</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Weakness</th><th scope="col">Control</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Scheduled</th><th scope="col">Milestones</th><th scope="col">Owner / POC</th><th scope="col">Source</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
               <td>{p.id}</td>

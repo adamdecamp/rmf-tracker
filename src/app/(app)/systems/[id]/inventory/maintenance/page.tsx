@@ -115,7 +115,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
         </div>
         <div className="tx">
           <table>
-            <thead><tr><th>Date</th><th>Work</th><th>Where</th><th>People</th><th>Afterward</th><th>Attention</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Date</th><th scope="col">Work</th><th scope="col">Where</th><th scope="col">People</th><th scope="col">Afterward</th><th scope="col">Attention</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{list.map((r) => {
               const k = checkMaintenance(r, roster);
               const listed = roster.length ? rosterMatch(r, roster) : null;
@@ -150,7 +150,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
         </div>
         <div className="tx">
           <table>
-            <thead><tr><th>Name</th><th>Organization</th><th>Access held</th><th>Without an escort</th><th>Authorized until</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Access held</th><th scope="col">Without an escort</th><th scope="col">Authorized until</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{roster.map((e) => {
               const st = rosterState(e, today);
               return (

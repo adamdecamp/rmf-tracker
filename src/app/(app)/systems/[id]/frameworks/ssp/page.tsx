@@ -145,7 +145,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
         <h2>Published versions</h2>
         {versions.length ? (
           <table>
-            <thead><tr><th>Version</th><th>Title</th><th>Published</th><th>Approved by</th><th>SHA-256</th><th><span className="sr-only">Print</span></th></tr></thead>
+            <thead><tr><th scope="col">Version</th><th scope="col">Title</th><th scope="col">Published</th><th scope="col">Approved by</th><th scope="col">SHA-256</th><th scope="col"><span className="sr-only">Print</span></th></tr></thead>
             <tbody>{versions.map((v) => (
               <tr key={v.id}>
                 <td className="nowrap">{v.version}</td><td className="small">{v.title}<div className="mut">Cite as: {sspRef(v)}</div></td>

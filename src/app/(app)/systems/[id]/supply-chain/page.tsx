@@ -35,7 +35,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
       {x.prohibited.length > 0 && (
         <div className="card" style={{ borderColor: "var(--bad)" }}>
           <h2>Prohibited sources (SR-3, SR-5)</h2>
-          <table className="small"><thead><tr><th>Where</th><th>Item</th><th>Matches</th><th>Basis</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Where</th><th scope="col">Item</th><th scope="col">Matches</th><th scope="col">Basis</th></tr></thead>
             <tbody>{x.prohibited.map((p, i) => <tr key={i}><td>{p.where}</td><td><b>{p.what}</b></td><td>{p.match.name}</td><td>{p.match.basis}</td></tr>)}</tbody></table>
           <p className="small mut">Matches are by name, so confirm each one: remove or replace the item, or document a waiver. The list is set under Settings &amp; data.</p>
         </div>
@@ -53,7 +53,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         )}
         {x.docs.length > 0 && (
           <table className="small">
-            <thead><tr><th>SBOM</th><th>Component</th><th className="num">Packages</th><th>NTIA minimum elements</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">SBOM</th><th scope="col">Component</th><th scope="col" className="num">Packages</th><th scope="col">NTIA minimum elements</th><th scope="col">Imported</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{x.docs.map((d) => {
               const q = JSON.parse(d.quality) as { issues: string[]; meetsMinimum: boolean };
               return (
@@ -71,7 +71,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         )}
         {x.docs.map((d) => (
           <details key={d.id} id={`sbom-${d.id}`} open={sp.sbom === String(d.id)} style={{ marginTop: 6 }}><summary className="small">Packages in {d.subject || d.filename} ({d.packages})</summary>
-            <table className="small"><thead><tr><th>Package</th><th>Version</th><th>Supplier</th><th>Identifier</th><th>License</th></tr></thead>
+            <table className="small"><thead><tr><th scope="col">Package</th><th scope="col">Version</th><th scope="col">Supplier</th><th scope="col">Identifier</th><th scope="col">License</th></tr></thead>
               <tbody>{sbomPackages(d.id).map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.version || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.supplier || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td className="mono" style={{ overflowWrap: "anywhere" }}>{p.purl || p.cpe || p.hash || <span style={{ color: "var(--warn)" }}>missing</span>}</td><td>{p.licenses}</td></tr>)}</tbody></table>
           </details>
         ))}
@@ -81,7 +81,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Vulnerabilities reported in SBOMs</h2>
           <table>
-            <thead><tr><th>Vulnerability</th><th>Severity</th><th>VEX state</th><th>In</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Vulnerability</th><th scope="col">Severity</th><th scope="col">VEX state</th><th scope="col">In</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{x.vulns.map((v) => (
               <tr key={v.id}>
                 <td><b className="mono">{v.vuln_id}</b><div className="small mut">{v.source}{v.detail ? ` · ${v.detail}` : ""}</div></td>
@@ -99,7 +99,7 @@ export default async function SupplyChain({ params, searchParams }: { params: Pr
         <p className="small mut">Assess suppliers by criticality: High every 12 months, Moderate every 24, Low every 36. Keep each software supplier&apos;s secure software development attestation (the CISA common form, OMB M-22-18 and M-23-16) as an artifact and link it here.</p>
         {x.suppliers.length > 0 && (
           <table className="small">
-            <thead><tr><th>Supplier</th><th>Criticality</th><th>Assessment</th><th>Next due</th><th>Attestation</th></tr></thead>
+            <thead><tr><th scope="col">Supplier</th><th scope="col">Criticality</th><th scope="col">Assessment</th><th scope="col">Next due</th><th scope="col">Attestation</th></tr></thead>
             <tbody>{x.suppliers.map((s) => {
               const due = supplierDue(s);
               return (

@@ -74,7 +74,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
         </form>
         <p className="small mut">The package carries the system&apos;s data and evidence; mark and handle it at the system&apos;s sensitivity. Packages are limited to 500 MB; larger evidence sets are listed but left out. Each download is recorded below and in the history with the ZIP&apos;s SHA-256, so the receiver can confirm it with you through a separate channel.</p>
         {packages.length > 0 && (
-          <table className="small"><thead><tr><th>Generated (UTC)</th><th>By</th><th className="num">Files</th><th className="num">Evidence</th><th className="num">Size</th><th>ZIP SHA-256</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Generated (UTC)</th><th scope="col">By</th><th scope="col" className="num">Files</th><th scope="col" className="num">Evidence</th><th scope="col" className="num">Size</th><th scope="col">ZIP SHA-256</th></tr></thead>
             <tbody>{packages.map((p) => <tr key={p.id}><td className="nowrap">{p.at}</td><td>{p.display_name ?? "—"}</td><td className="num">{p.files}</td><td className="num">{p.artifacts}</td><td className="num nowrap">{(p.bytes / 1048576).toFixed(2)} MB</td><td className="mono" style={{ fontSize: 11, wordBreak: "break-all" }}>{p.sha256}</td></tr>)}</tbody></table>
         )}
       </div>

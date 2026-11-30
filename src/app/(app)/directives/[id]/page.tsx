@@ -117,7 +117,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
         </div>
         {rows.length ? (
           <div className="tw"><table>
-            <thead><tr><th>System</th><th>Response</th><th>Where it stands</th><th>Evidence and POA&amp;M</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Response</th><th scope="col">Where it stands</th><th scope="col">Evidence and POA&amp;M</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{rows.map((r) => {
               const k = responseState(d, r, today);
               return (

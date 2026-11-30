@@ -165,7 +165,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Assets &amp; components (P-10)</h2><Link className="btn sm" href={`/systems/${sys.id}/inventory`}>Full inventory</Link></div>
         <div className="tw"><table>
-          <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Vendor / version</th><th scope="col">Location</th><th scope="col">IP / FQDN</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{comps.map((c) => (
             <tr key={c.id}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td><td className="mono">{c.ip_or_fqdn}</td>
               <td>{edit && <form action={deleteComponent}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}</td></tr>
@@ -192,7 +192,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2>System risk assessment (P-14) <Link className="small" href={`/systems/${sys.id}/risks`}>Open the full risk register</Link></h2>
         <table>
-          <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Risk</th><th scope="col">Threat</th><th scope="col">Likelihood</th><th scope="col">Impact</th><th scope="col">Risk level</th><th scope="col">Response</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{risks.map((r) => (
             <tr key={r.id}><td>{r.title}</td><td className="small">{r.threat}</td><td>{r.likelihood}</td><td>{r.impact}</td><td><Chip v={r.risk} /></td><td>{r.response}</td>
               <td>{edit && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger" aria-label={`Delete risk ${r.title}`}>Delete</button></form>}</td></tr>
