@@ -151,3 +151,27 @@ test("Intune: client credentials, the documented list URL, nextLink followed on 
   await assert.rejects(testApi(loadConnector(gov)!, fake), /GCC High or DoD/);
   delete process.env.RMF_INTEG_TEST_INTUNE;
 });
+
+test("Graph security alerts: SecurityAlert scope, alerts_v2 with the changed-since filter, nextLink, products, cursor", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_GRAPHSEC = "TEST-SECRET";
+  const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222" };
+  const cid = connector({ impl: "graph_alerts_api", product: "defender_xdr", system_id: system("TEST graph alerts"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_GRAPHSEC", sources: "microsoftDefenderForOffice365, microsoftDefenderForEndpoint" } });
+  const seen: string[] = [];
+  const a = (id: string, src: string, upd: string) => ({ id, title: `TEST alert ${id}`, severity: "high", status: "new", serviceSource: src, createdDateTime: upd, lastUpdateDateTime: upd, evidence: [] });
+  const fake = async (url: string) => {
+    seen.push(url);
+    if (url.includes("/oauth2/v2.0/token")) return new Response(JSON.stringify({ access_token: "T" }), { status: 200 });
+    if (url.includes("skiptoken=2")) return new Response(JSON.stringify({ value: [a("g3", "microsoftDefenderForEndpoint", "2026-11-29T12:00:00Z")] }), { status: 200 });
+    return new Response(JSON.stringify({ value: [a("g1", "microsoftDefenderForOffice365", "2026-11-29T10:00:00Z"), a("g2", "microsoftDefenderForEndpoint", "2026-11-29T11:00:00Z")], "@odata.nextLink": "https://graph.microsoft.com/v1.0/security/alerts_v2?$skiptoken=2" }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  const q = new URL(seen[1]);
+  assert.equal(q.pathname, "/v1.0/security/alerts_v2");
+  assert.match(q.searchParams.get("$filter")!, /^lastUpdateDateTime ge \S+ and \(serviceSource eq 'microsoftDefenderForOffice365' or serviceSource eq 'microsoftDefenderForEndpoint'\)$/);
+  assert.equal(count("SELECT * FROM integ_obs WHERE product = 'defender_o365' AND connector_id = ?", cid), 1);
+  assert.equal(count("SELECT * FROM integ_obs WHERE product = 'defender_endpoint' AND connector_id = ?", cid), 2);
+  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: "2026-11-29T12:00:00Z" });
+  delete process.env.RMF_INTEG_TEST_GRAPHSEC;
+});

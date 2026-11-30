@@ -23,6 +23,10 @@ const API = (what: string) => P("Vendor REST API", `Needs the vendor's API docum
 const SIEM = "Usually reaches the layer through the SIEM; direct connector planned.";
 const DOCS = "Built from the vendor's API documentation; not yet run against a live instance.";
 /** SIEM products with a connector built from their documentation. */
+/** Microsoft Graph security alerts: one connector, filed under the Defender product each alert names. */
+const GRAPH_ALERTS: Path = { method: "Microsoft Graph security alerts", status: "awaiting", impl: "graph_alerts_api", note: "Built from Microsoft Learn: GET /security/alerts_v2 (v1.0) with SecurityAlert.Read.All, available in commercial, GCC High and DoD. One connector for Defender XDR; each alert is filed under the product its serviceSource names. The changed-since filter uses lastUpdateDateTime ge, standard OData (Microsoft lists the property as filterable; its examples show only eq). Not yet run against a live tenant." };
+const GRAPH_ALERTS_FILE: Path = { method: "Saved alerts_v2 response (JSON)", status: "file", impl: "graph_alerts_json", note: "The same response saved to a file." };
+
 const SIEM_PATHS: Record<string, Path[]> = {
   elastic: [{ method: "Detection alerts API", status: "awaiting", impl: "elastic_api", note: `POST /api/detection_engine/signals/search with a Kibana API key (Alerts read). Elastic documents no paging cursor for this call, so the connector reads time windows from the latest alert seen. ${DOCS}` },
     { method: "Saved alerts search response (JSON)", status: "file", impl: "elastic_json", note: "The same response saved to a file, for an enclave without a connection to Kibana." }],
@@ -70,6 +74,7 @@ export const CATALOG: Product[] = [
     .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: SIEM_PATHS[key] ?? [API("")] })),
   // Security monitoring and automation
   { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: SIEM_PATHS.splunk_es },
+  { key: "defender_xdr", name: "Microsoft Defender XDR (Defender for Identity, Cloud Apps and other services)", category: "Security monitoring and automation", paths: [GRAPH_ALERTS, GRAPH_ALERTS_FILE] },
   ...([["sentinel", "Microsoft Sentinel"], ["elastic", "Elastic Security"], ["qradar", "IBM QRadar"], ["splunk_soar", "Splunk SOAR"], ["xsoar", "Cortex XSOAR"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: SIEM_PATHS[key] ?? [API("read-only; response actions stay disabled")] })),
   // Network security
@@ -80,13 +85,14 @@ export const CATALOG: Product[] = [
       P("Vendor API", SIEM)] })),
   // Identity and privileged access
   ...([["active_directory", "Active Directory"], ["entra_id", "Microsoft Entra ID"], ["okta", "Okta"], ["ping", "Ping Identity"], ["cyberark", "CyberArk"], ["beyondtrust", "BeyondTrust"], ["delinea", "Delinea"], ["sailpoint", "SailPoint"], ["saviynt", "Saviynt"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Identity and privileged access", paths: [API("identity records exist in the model (from Defender alerts today)")] })),
+    .map(([key, name]) => ({ key, name, category: "Identity and privileged access", paths: key === "entra_id" ? [{ ...GRAPH_ALERTS, note: `Entra ID Protection alerts (serviceSource azureAdIdentityProtection). ${GRAPH_ALERTS.note}` }, API("identity records exist in the model")] : [API("identity records exist in the model (from Defender alerts today)")] })),
   // Email and data protection
   ...([["defender_o365", "Microsoft Defender for Office 365"], ["proofpoint", "Proofpoint"], ["mimecast", "Mimecast"], ["purview", "Microsoft Purview"], ["forcepoint_dlp", "Forcepoint DLP"], ["trellix_dlp", "Trellix DLP"], ["symantec_dlp", "Symantec DLP"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: [API("")] })),
+    .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: key === "defender_o365" || key === "purview" ? [GRAPH_ALERTS, GRAPH_ALERTS_FILE, API("")] : [API("")] })),
   // Cloud security
   ...([["defender_cloud", "Microsoft Defender for Cloud"], ["prisma_cloud", "Prisma Cloud"], ["wiz", "Wiz"], ["aws_guardduty", "AWS GuardDuty"], ["aws_security_hub", "AWS Security Hub"], ["aws_inspector", "Amazon Inspector"], ["aws_config", "AWS Config"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Cloud security", paths: [
+      ...(key === "defender_cloud" ? [GRAPH_ALERTS, GRAPH_ALERTS_FILE] : []),
       ...(["aws_security_hub", "aws_guardduty", "aws_inspector", "aws_config"].includes(key) ? [{ method: key === "aws_security_hub" ? "ASFF findings export" : "ASFF findings through Security Hub", status: "file" as const, impl: "asff",
         note: `Export with Security Hub GetFindings (for example aws securityhub get-findings > findings.json) and import. Findings are split by the product that raised them; SP 800-53 Rev. 5 controls named in the related requirements are kept. ${"Built from the format's public documentation and verified with a sanitized hand-written file, not with this product's own output."}` }] : []),
       API("cloud resource IDs are already a stable asset identifier in the model")] })),

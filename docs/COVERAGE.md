@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 16 implemented, awaiting credentials or representative data, 50 supported through file import, 38 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+117 products: 12 implemented and verified, 21 implemented, awaiting credentials or representative data, 50 supported through file import, 34 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -39,6 +39,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Product | Coverage |
 | --- | --- |
 | Splunk Enterprise Security | Implemented, awaiting credentials or representative data |
+| Microsoft Defender XDR (Defender for Identity, Cloud Apps and other services) | Implemented, awaiting credentials or representative data |
 | Microsoft Sentinel | Implemented, awaiting credentials or representative data |
 | Elastic Security | Implemented, awaiting credentials or representative data |
 | IBM QRadar | Implemented, awaiting credentials or representative data |
@@ -64,7 +65,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Product | Coverage |
 | --- | --- |
 | Active Directory | Planned or unsupported |
-| Microsoft Entra ID | Planned or unsupported |
+| Microsoft Entra ID | Implemented, awaiting credentials or representative data |
 | Okta | Planned or unsupported |
 | Ping Identity | Planned or unsupported |
 | CyberArk | Planned or unsupported |
@@ -77,10 +78,10 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Microsoft Defender for Office 365 | Planned or unsupported |
+| Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data |
 | Proofpoint | Planned or unsupported |
 | Mimecast | Planned or unsupported |
-| Microsoft Purview | Planned or unsupported |
+| Microsoft Purview | Implemented, awaiting credentials or representative data |
 | Forcepoint DLP | Planned or unsupported |
 | Trellix DLP | Planned or unsupported |
 | Symantec DLP | Planned or unsupported |
@@ -89,7 +90,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Microsoft Defender for Cloud | Planned or unsupported |
+| Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data |
 | Prisma Cloud | Planned or unsupported |
 | Wiz | Planned or unsupported |
 | AWS GuardDuty | Supported through file import |

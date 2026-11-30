@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 16 implemented, awaiting credentials or representative data, 50 supported through file import, 38 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 21 implemented, awaiting credentials or representative data, 50 supported through file import, 34 planned (117 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -525,6 +525,7 @@ Totals: 12 implemented and verified, 16 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Splunk Enterprise Security | Implemented, awaiting credentials | Search export API (your search, mapped columns): implemented, awaiting credentials (built from the Splunk REST API Reference; not run against a live Splunk); Exported search results (CSV or JSON): supported through file import |
+| Microsoft Defender XDR (Defender for Identity, Cloud Apps and other services) | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import |
 | Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
 | IBM QRadar | Implemented, awaiting credentials or representative data | Offenses API: implemented, awaiting credentials; saved offenses response (JSON): file import; offenses export (CSV, mapped columns): file import |
@@ -550,7 +551,7 @@ Totals: 12 implemented and verified, 16 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Active Directory | Planned | Vendor REST API: planned |
-| Microsoft Entra ID | Planned | Vendor REST API: planned |
+| Microsoft Entra ID | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials; Vendor REST API: planned |
 | Okta | Planned | Vendor REST API: planned |
 | Ping Identity | Planned | Vendor REST API: planned |
 | CyberArk | Planned | Vendor REST API: planned |
@@ -563,10 +564,10 @@ Totals: 12 implemented and verified, 16 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Microsoft Defender for Office 365 | Planned | Vendor REST API: planned |
+| Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import; Vendor REST API: planned |
 | Proofpoint | Planned | Vendor REST API: planned |
 | Mimecast | Planned | Vendor REST API: planned |
-| Microsoft Purview | Planned | Vendor REST API: planned |
+| Microsoft Purview | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import (data loss prevention alerts); Vendor REST API: planned |
 | Forcepoint DLP | Planned | Vendor REST API: planned |
 | Trellix DLP | Planned | Vendor REST API: planned |
 | Symantec DLP | Planned | Vendor REST API: planned |
@@ -575,7 +576,7 @@ Totals: 12 implemented and verified, 16 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Microsoft Defender for Cloud | Planned | Vendor REST API: planned |
+| Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import; Vendor REST API: planned |
 | Prisma Cloud | Planned | Vendor REST API: planned |
 | Wiz | Planned | Vendor REST API: planned |
 | AWS GuardDuty | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
@@ -735,3 +736,15 @@ Connector **Microsoft Intune managed devices (Microsoft Graph, read-only)**, bui
   - Its compliance state is a configuration finding. noncompliant is open (medium) and inGracePeriod is open (low). compliant is closed. conflict and error are kept for review. unknown and configManager record no finding.
   - Devices that haven't synced in 30 days are counted in the run's warnings.
 - **Without a connection:** a saved managedDevices response imports as a file.
+
+## Microsoft Graph security alerts (Defender XDR)
+
+Connector **Microsoft Graph security alerts (Defender XDR, read-only)**, built from Microsoft Learn. Not yet run against a live tenant. One connector covers the Microsoft services that report alerts through Graph. Each alert is filed under the catalog product its serviceSource names: Defender for Endpoint, Defender for Office 365, Defender for Cloud, Sentinel, Entra ID Protection (as Entra ID) and data loss prevention (as Purview). Defender for Identity, Defender for Cloud Apps and the rest go under Defender XDR.
+
+- **Sign-in:** a Microsoft Entra application using client credentials, with admin consent to the Graph application permission SecurityAlert.Read.All. That is the least privileged one Microsoft lists. Microsoft lists the API as available in commercial, GCC High and DoD; enter the token scope for the government clouds.
+- **Call:** `GET /v1.0/security/alerts_v2`, with `=lastUpdateDateTime ge <last sync>` (optionally limited to chosen serviceSource values), following `@odata.nextLink` on the same host. Microsoft lists lastUpdateDateTime as filterable; `ge` is standard OData, though Microsoft's examples show only `eq`. Nothing is written.
+- **Mapping:**
+  - A device in the evidence is the asset: its DNS name, Defender and Entra device IDs, OS, and first usable IP. Without a device, an IP in the evidence is the asset. A user in the evidence is the identity.
+  - new and inProgress are open. resolved is closed, with Microsoft's classification and determination kept. Severity unknown stays unknown.
+- **Paging:** the position moves only when every changed alert was read; a sync stopped at its page limit reads from the same point next time.
+- **Without a connection:** a saved alerts_v2 response imports as a file.
