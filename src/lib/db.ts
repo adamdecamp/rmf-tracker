@@ -388,7 +388,7 @@ CREATE TABLE IF NOT EXISTS integ_obs (
   connector_id INTEGER, run_id INTEGER, product TEXT NOT NULL, family TEXT NOT NULL, sources TEXT NOT NULL DEFAULT '[]', source_id TEXT NOT NULL, source_ref TEXT,
   asset_id INTEGER, scope TEXT NOT NULL DEFAULT '', type TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
   severity_orig TEXT, severity TEXT, cvss REAL, cvss_version TEXT, cves TEXT NOT NULL DEFAULT '[]', cwes TEXT NOT NULL DEFAULT '[]',
-  stig_rule TEXT, stig_vuln_id TEXT, ccis TEXT NOT NULL DEFAULT '[]', plugin_id TEXT, port INTEGER, protocol TEXT, exploit INTEGER,
+  stig_rule TEXT, stig_vuln_id TEXT, ccis TEXT NOT NULL DEFAULT '[]', controls TEXT NOT NULL DEFAULT '[]', plugin_id TEXT, port INTEGER, protocol TEXT, exploit INTEGER,
   detected_at TEXT, observed_at TEXT, ingested_at TEXT NOT NULL, first_seen TEXT, last_seen TEXT, status_orig TEXT, state TEXT NOT NULL,
   remediation TEXT, provenance TEXT NOT NULL, confidence TEXT NOT NULL, review INTEGER NOT NULL DEFAULT 0, marking TEXT NOT NULL DEFAULT '', raw TEXT NOT NULL DEFAULT '{}'
 );
@@ -1768,6 +1768,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("83", 83);
   // v84: TAXII 2.1 feeds (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("84", 84);
+  // v85: SP 800-53 controls a source names on an observation (such as Security Hub's related requirements)
+  add("integ_obs", { controls: "TEXT NOT NULL DEFAULT '[]'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("85", 85);
 }
 
 export function db(): DatabaseSync {

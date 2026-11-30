@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 45 supported through file import, 49 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 49 supported through file import, 45 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -92,10 +92,10 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Microsoft Defender for Cloud | Planned or unsupported |
 | Prisma Cloud | Planned or unsupported |
 | Wiz | Planned or unsupported |
-| AWS GuardDuty | Planned or unsupported |
-| AWS Security Hub | Planned or unsupported |
-| Amazon Inspector | Planned or unsupported |
-| AWS Config | Planned or unsupported |
+| AWS GuardDuty | Supported through file import |
+| AWS Security Hub | Supported through file import |
+| Amazon Inspector | Supported through file import |
+| AWS Config | Supported through file import |
 
 ### Additional vulnerability management
 

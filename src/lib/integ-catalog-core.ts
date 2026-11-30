@@ -69,7 +69,10 @@ export const CATALOG: Product[] = [
     .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: [API("")] })),
   // Cloud security
   ...([["defender_cloud", "Microsoft Defender for Cloud"], ["prisma_cloud", "Prisma Cloud"], ["wiz", "Wiz"], ["aws_guardduty", "AWS GuardDuty"], ["aws_security_hub", "AWS Security Hub"], ["aws_inspector", "Amazon Inspector"], ["aws_config", "AWS Config"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Cloud security", paths: [API("cloud resource IDs are already a stable asset identifier in the model")] })),
+    .map(([key, name]) => ({ key, name, category: "Cloud security", paths: [
+      ...(["aws_security_hub", "aws_guardduty", "aws_inspector", "aws_config"].includes(key) ? [{ method: key === "aws_security_hub" ? "ASFF findings export" : "ASFF findings through Security Hub", status: "file" as const, impl: "asff",
+        note: `Export with Security Hub GetFindings (for example aws securityhub get-findings > findings.json) and import. Findings are split by the product that raised them; SP 800-53 Rev. 5 controls named in the related requirements are kept. ${"Built from the format's public documentation and verified with a sanitized hand-written file, not with this product's own output."}` }] : []),
+      API("cloud resource IDs are already a stable asset identifier in the model")] })),
   // Additional vulnerability management
   { key: "qualys", name: "Qualys", category: "Additional vulnerability management", paths: [API("")] },
   { key: "rapid7", name: "Rapid7 InsightVM / Nexpose", category: "Additional vulnerability management", paths: [API("")] },
@@ -86,7 +89,7 @@ export const CATALOG: Product[] = [
   { key: "veracode", name: "Veracode", category: "Application and software security", paths: [SARIF("Pipeline scan results converted to SARIF.")] },
   { key: "anchore", name: "Anchore (Grype)", category: "Application and software security", paths: [SARIF("Grype: -o sarif.")] },
   { key: "jfrog_xray", name: "JFrog Xray", category: "Application and software security", paths: [SARIF()] },
-  { key: "owasp_zap", name: "OWASP ZAP", category: "Application and software security", paths: [SARIF("Use a SARIF report; its native XML/JSON report import is planned.")] },
+  { key: "owasp_zap", name: "OWASP ZAP", category: "Application and software security", paths: [{ method: "Traditional JSON report", status: "file", impl: "zap_json", note: "Alerts per site with affected URLs, risk 0 to 3 as informational to high, CWE IDs; alerts marked false positive are skipped. Built from the format's public documentation and verified with a sanitized hand-written file, not with this product's own output." }, SARIF("Or a SARIF report.")] },
   { key: "black_duck", name: "Black Duck", category: "Application and software security", paths: [SARIF()] },
   { key: "sonarqube", name: "SonarQube", category: "Application and software security", paths: [API("SonarQube is not known to export SARIF natively")] },
   { key: "burp", name: "Burp Suite", category: "Application and software security", paths: [P("Report import", "Planned: Burp's XML issue export; not yet verified.")] },
@@ -94,7 +97,7 @@ export const CATALOG: Product[] = [
   { key: "suricata", name: "Suricata", category: "Network analysis and investigation", paths: [{ method: "EVE JSON", status: "verified", impl: "suricata_eve", note: "Alerts are grouped per signature, source and destination within a file, with counts." }] },
   { key: "security_onion", name: "Security Onion", category: "Network analysis and investigation", paths: [{ method: "Suricata EVE JSON export", status: "file", impl: "suricata_eve" }, P("Direct API", "Planned.")] },
   { key: "malcolm", name: "Malcolm", category: "Network analysis and investigation", paths: [{ method: "Suricata EVE JSON export", status: "file", impl: "suricata_eve" }, P("Direct API", "Planned.")] },
-  { key: "zeek", name: "Zeek", category: "Network analysis and investigation", paths: [P("notice.log (JSON)", "Planned parser."), ANALYST] },
+  { key: "zeek", name: "Zeek", category: "Network analysis and investigation", paths: [{ method: "notice.log (JSON or tab-separated)", status: "file", impl: "zeek_notice", note: "Notices become alerts, grouped by notice type, source and destination. Zeek gives notices no severity, so it stays unknown. Built from the format's public documentation and verified with a sanitized hand-written file, not with this product's own output." }, ANALYST] },
   { key: "snort", name: "Snort", category: "Network analysis and investigation", paths: [P("Alert JSON output", "Planned parser; needs a sample of your Snort version's output."), ANALYST] },
   ...([["wireshark", "Wireshark"], ["tcpdump", "tcpdump"], ["networkminer", "NetworkMiner"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Network analysis and investigation", paths: [{ ...ANALYST, note: "Packet captures stay in controlled storage and are recorded as evidence references; findings drawn from them are analyst entries." }] })),

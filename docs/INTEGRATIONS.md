@@ -109,6 +109,9 @@ Who can do what:
 | Nmap XML | `nmap -oX` output (assets and open ports only) |
 | Suricata EVE | EVE JSON lines, also from Security Onion and Malcolm (alerts grouped by signature and flow) |
 | CEF or LEEF event log | CEF (any version) and LEEF 1.0 / 2.0 lines exported from a syslog server or SIEM; a syslog header before `CEF:` or `LEEF:` is ignored. Each vendor and product becomes its own source; repeats of a signature between the same addresses are one alert with a count and first and last times. Read with the standard keys (src, dst, dhost, shost, spt, dpt, proto, act, msg, rt, devTime, sev); a product's custom fields stay in the raw record. |
+| Zeek notice.log | Zeek's JSON log format (one object per line) or its tab-separated format with the `#fields` header. Each notice becomes an alert, grouped by notice type, source and destination with a count; the internal end is the asset. Zeek gives notices no severity, so it stays unknown. |
+| AWS Security Finding Format (ASFF) | The Security Hub GetFindings response (`{"Findings": [...]}`), a list of findings or one finding. One source per producing product (GuardDuty, Inspector, Config, otherwise Security Hub). The first resource is the asset (an EC2 instance as a host, otherwise a cloud resource by ARN). Severity from the label, otherwise the highest CVSS score. A finding is open while ACTIVE and not PASSED; ARCHIVED or PASSED is recorded as not open, as the source reported it. The workflow status (NEW, NOTIFIED, RESOLVED, SUPPRESSED) is kept but not used. SP 800-53 Rev. 5 controls in the related requirements are kept on the observation. |
+| OWASP ZAP JSON report | ZAP's traditional JSON report. One alert per alert type and site, with up to 20 affected URLs; risk 0 to 3 maps to informational, low, medium, high; CWE IDs kept; alerts marked false positive (confidence 0) skipped. A later report without an alert does not mark it not detected, because what ZAP checks depends on the scan policy. |
 | Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
 | Any tool's CSV or JSON export | CSV with a header row, a JSON array, a JSON object holding the record array, or JSON lines, read through the column mappings set on the connector (see below) |
 
@@ -436,7 +439,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 45 supported through file import, 49 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 49 supported through file import, 45 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -524,10 +527,10 @@ Totals: 12 implemented and verified, 10 implemented, awaiting credentials or rep
 | Microsoft Defender for Cloud | Planned | Vendor REST API: planned |
 | Prisma Cloud | Planned | Vendor REST API: planned |
 | Wiz | Planned | Vendor REST API: planned |
-| AWS GuardDuty | Planned | Vendor REST API: planned |
-| AWS Security Hub | Planned | Vendor REST API: planned |
-| Amazon Inspector | Planned | Vendor REST API: planned |
-| AWS Config | Planned | Vendor REST API: planned |
+| AWS GuardDuty | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
+| AWS Security Hub | Supported through file import | ASFF findings export: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
+| Amazon Inspector | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
+| AWS Config | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
 
 ### Additional vulnerability management
 
@@ -562,7 +565,7 @@ Totals: 12 implemented and verified, 10 implemented, awaiting credentials or rep
 | Veracode | Supported through file import | SARIF file: supported through file import |
 | Anchore (Grype) | Supported through file import | SARIF file: supported through file import |
 | JFrog Xray | Supported through file import | SARIF file: supported through file import |
-| OWASP ZAP | Supported through file import | SARIF file: supported through file import |
+| OWASP ZAP | Supported through file import | Traditional JSON report: supported through file import (built from the format's documentation; not verified with the product's own output); SARIF file: supported through file import |
 | Black Duck | Supported through file import | SARIF file: supported through file import |
 | SonarQube | Planned | Vendor REST API: planned |
 | Burp Suite | Planned | Report import: planned |
@@ -574,7 +577,7 @@ Totals: 12 implemented and verified, 10 implemented, awaiting credentials or rep
 | Suricata | Implemented and verified | EVE JSON: implemented and verified |
 | Security Onion | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
 | Malcolm | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
-| Zeek | Supported through file import | notice.log (JSON): planned; Analyst entry and evidence reference: supported through file import |
+| Zeek | Supported through file import | notice.log (JSON or tab-separated): supported through file import (built from the format's documentation; not verified with the product's own output); Analyst entry and evidence reference: supported through file import |
 | Snort | Supported through file import | Alert JSON output: planned; Analyst entry and evidence reference: supported through file import |
 | Wireshark | Supported through file import | Analyst entry and evidence reference: supported through file import |
 | tcpdump | Supported through file import | Analyst entry and evidence reference: supported through file import |

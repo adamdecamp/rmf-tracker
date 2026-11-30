@@ -133,16 +133,16 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
         }
       }
       const vals = [o.type, o.title.slice(0, 300), o.description.slice(0, 8000), o.severityOrig, o.severity, o.cvss, o.cvssVersion, j(o.cves), j(o.cwes), o.stigRule, o.stigVulnId, j(o.ccis), o.pluginId, o.port, o.protocol,
-        o.exploit == null ? null : o.exploit ? 1 : 0, o.detectedAt, o.observedAt, o.firstSeen, o.lastSeen, o.statusOrig, state, o.remediation?.slice(0, 4000) ?? null, o.provenance, o.confidence, o.reviewNeeded ? 1 : 0, o.sourceRef, j(o.raw).slice(0, 20000)];
+        o.exploit == null ? null : o.exploit ? 1 : 0, o.detectedAt, o.observedAt, o.firstSeen, o.lastSeen, o.statusOrig, state, o.remediation?.slice(0, 4000) ?? null, o.provenance, o.confidence, o.reviewNeeded ? 1 : 0, o.sourceRef, j(o.raw).slice(0, 20000), j(o.controls)];
       if (prev) {
         const sources = [...new Set([...(JSON.parse(prev.sources) as string[]), product])];
         run(`UPDATE integ_obs SET type = ?, title = ?, description = ?, severity_orig = ?, severity = ?, cvss = ?, cvss_version = ?, cves = ?, cwes = ?, stig_rule = ?, stig_vuln_id = ?, ccis = ?, plugin_id = ?, port = ?, protocol = ?,
-             exploit = ?, detected_at = COALESCE(detected_at, ?), observed_at = ?, first_seen = COALESCE(first_seen, ?), last_seen = COALESCE(?, last_seen), status_orig = ?, state = ?, remediation = ?, provenance = ?, confidence = ?, review = ?, source_ref = ?, raw = ?,
+             exploit = ?, detected_at = COALESCE(detected_at, ?), observed_at = ?, first_seen = COALESCE(first_seen, ?), last_seen = COALESCE(?, last_seen), status_orig = ?, state = ?, remediation = ?, provenance = ?, confidence = ?, review = ?, source_ref = ?, raw = ?, controls = ?,
              sources = ?, connector_id = ?, run_id = ?, ingested_at = ?, finding_id = ? WHERE id = ?`, ...vals, j(sources), c.id, runId, ts, fid, prev.id);
         touched.add(prev.id); counts.obs_updated++;
       } else {
         const id = Number(run(`INSERT INTO integ_obs(type, title, description, severity_orig, severity, cvss, cvss_version, cves, cwes, stig_rule, stig_vuln_id, ccis, plugin_id, port, protocol, exploit, detected_at, observed_at, first_seen, last_seen,
-             status_orig, state, remediation, provenance, confidence, review, source_ref, raw, okey, finding_id, connector_id, run_id, product, family, sources, source_id, asset_id, scope, marking, ingested_at) VALUES (${Array(40).fill("?").join(",")})`,
+             status_orig, state, remediation, provenance, confidence, review, source_ref, raw, controls, okey, finding_id, connector_id, run_id, product, family, sources, source_id, asset_id, scope, marking, ingested_at) VALUES (${Array(41).fill("?").join(",")})`,
           ...vals, okey, fid, c.id, runId, product, fam, j([product]), o.sourceId.slice(0, 500), assetId, scopeOf(o), c.marking, ts).lastInsertRowid);
         touched.add(id); counts.obs_new++;
       }

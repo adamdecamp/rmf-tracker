@@ -12,6 +12,7 @@ import { ingest, startRun, finishRun, alreadyImported, sha, configOf, dailyMaint
 import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
+import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 
 export type Parsed = { product: string; batch: Batch }[];
@@ -48,6 +49,12 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => ({ product: "suricata", batch: fromSuricata(text(f), f.name) })) },
   { key: "cef_leef", label: "CEF or LEEF event log (exported from a syslog server or SIEM; firewalls, NAC, proxies)", kind: "file", accept: ".log,.txt,.cef,.leef,.syslog",
     parse: (files) => files.flatMap((f) => fromCefLeef(text(f), f.name)) },
+  { key: "zeek_notice", label: "Zeek notice.log (JSON or tab-separated)", kind: "file", accept: ".log,.json,.jsonl,.txt",
+    parse: (files) => files.map((f) => ({ product: "zeek", batch: fromZeekNotice(text(f), f.name) })) },
+  { key: "asff", label: "AWS Security Finding Format (Security Hub findings, including GuardDuty, Inspector and Config)", kind: "file", accept: ".json",
+    parse: (files) => files.flatMap((f) => fromAsff(text(f), f.name)) },
+  { key: "zap_json", label: "OWASP ZAP JSON report", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => ({ product: "owasp_zap", batch: fromZapJson(text(f), f.name) })) },
   { key: "defender_json", label: "Microsoft Defender for Endpoint API responses (saved alerts or machine-vulnerability JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => {
       const v = JSON.parse(text(f)).value;
