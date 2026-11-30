@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 15 implemented, awaiting credentials or representative data, 50 supported through file import, 39 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 16 implemented, awaiting credentials or representative data, 50 supported through file import, 38 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -518,7 +518,7 @@ Totals: 12 implemented and verified, 15 implemented, awaiting credentials or rep
 | HCL BigFix | Planned | Vendor REST API: planned |
 | Forescout | Planned | Vendor REST API: planned |
 | Microsoft Configuration Manager | Planned | Vendor REST API: planned |
-| Microsoft Intune | Planned | Vendor REST API: planned |
+| Microsoft Intune | Implemented, awaiting credentials or representative data | Managed devices (Microsoft Graph): implemented, awaiting credentials; saved managedDevices response (JSON): file import |
 
 ### Security monitoring and automation
 
@@ -722,3 +722,16 @@ Connector **IBM QRadar offenses API (read-only)**, built from IBM's QRadar REST 
   - Severity is RAMP's reading of QRadar's 1 to 10: 8 to 10 high, 5 to 7 medium, 3 and 4 low, 1 and 2 informational. The number, magnitude, credibility and relevance are kept.
 - **Paging:** offenses come in no stated order, so the position moves only when every changed offense was read. A sync stopped at its page limit (50 pages) is partial and the next one reads from the same point.
 - **Without a connection:** a saved `GET /api/siem/offenses` response imports as a file ("IBM QRadar offenses (saved ... JSON)"). It carries addresses only as QRadar IDs, so those alerts aren't tied to an asset. A console CSV export goes through the mapped connector.
+
+## Microsoft Intune
+
+Connector **Microsoft Intune managed devices (Microsoft Graph, read-only)**, built from Microsoft Learn. Not yet run against a live tenant.
+
+- **Sign-in:** a Microsoft Entra application using client credentials, with admin consent to the Graph application permission DeviceManagementManagedDevices.Read.All. That is the least privileged one Microsoft lists for this call. The secret comes from an `RMF_INTEG_` environment variable. The tenant needs an active Intune license.
+- **Clouds:** commercial (graph.microsoft.com), GCC High (graph.microsoft.us) and DoD (dod-graph.microsoft.us); Microsoft lists this API as available in each. For GCC High and DoD, enter the token scope your tenant uses; Microsoft's pages don't state it.
+- **Call:** `GET /v1.0/deviceManagement/managedDevices`, reading the whole inventory each sync and following `@odata.nextLink` as given until there is none (only on the same host). No query options are sent, since Microsoft doesn't document which this call accepts. No device action (wipe, retire, sync) is called.
+- **Mapping:**
+  - Each device is an asset: name, Wi-Fi MAC (the list leaves the Ethernet MAC empty), Entra device ID and operating system.
+  - Its compliance state is a configuration finding. noncompliant is open (medium) and inGracePeriod is open (low). compliant is closed. conflict and error are kept for review. unknown and configManager record no finding.
+  - Devices that haven't synced in 30 days are counted in the run's warnings.
+- **Without a connection:** a saved managedDevices response imports as a file.

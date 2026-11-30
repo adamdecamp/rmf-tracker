@@ -16,6 +16,7 @@ import { fromZeekNotice, fromAsff, fromZapJson, fromSnortJson, fromScubaResults 
 import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, dedupeCsvHeader, splunkTime } from "./integ-edr-core";
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
+import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
 import { detectFormat } from "./format-detect-core";
 import fs from "node:fs";
@@ -161,6 +162,16 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest update time" },
   ], access: { permissions: "An API client with the Alerts: Read scope. No write scopes are needed or used, and no response actions (containment, real time response) are called.",
     calls: ["POST /oauth2/token (client_id and client_secret)", "GET /alerts/queries/alerts/v2 (sort updated_timestamp|desc, limit, offset)", "POST /alerts/entities/alerts/v2 with composite_ids (reads details; changes nothing)"] } },
+  { key: "intune_api", label: "Microsoft Intune managed devices (Microsoft Graph, read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: ["commercial", "usgov", "dod"], required: true },
+    { key: "tenantId", label: "Tenant ID", required: true },
+    { key: "clientId", label: "Application (client) ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "scope", label: "Token scope", help: "Commercial default: https://graph.microsoft.com/.default. Microsoft's pages don't state the GCC High or DoD value; enter the one your tenant issues Graph tokens for." },
+  ], access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission DeviceManagementManagedDevices.Read.All, the least privileged one Microsoft lists for this call. The tenant needs an active Intune license. No device actions (wipe, retire, sync) are called.",
+    calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/deviceManagement/managedDevices, following @odata.nextLink"] } },
+  { key: "intune_json", label: "Microsoft Intune managed devices (saved Graph managedDevices response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "intune", batch: fromIntuneDevices(intuneDevices(d), f.name) }; }) },
   { key: "qradar_api", label: "IBM QRadar offenses API (read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "QRadar console URL", help: "https://qradar.example.mil", required: true },
     { key: "tokenEnv", label: "Authorized service token: environment variable name", help: "RMF_INTEG_..., sent in the SEC header", secret: true, required: true },
@@ -495,6 +506,20 @@ function capGap(what: string, n: number, since: string, times: string[]) {
   return `Stopped at the page limit after ${n} ${what}: those changed between ${since} and ${oldest} were not read. Shorten the schedule so each sync has fewer to read, or export that period and import the file.`;
 }
 
+/* ---------- Microsoft Intune (Graph) ---------- */
+
+async function graphToken(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = GRAPH_CLOUDS[cfg.cloud ?? "commercial"];
+  if (!base) throw new Error("Choose the cloud.");
+  const scope = cfg.scope || base.scope;
+  if (!scope) throw new Error("Microsoft's pages don't state the Graph token scope for GCC High or DoD; enter the scope your tenant uses.");
+  if (!/^[0-9a-f-]{36}$/i.test(cfg.tenantId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.clientId ?? "")) throw new Error("Enter the tenant and client IDs (GUIDs).");
+  const r = await request(f, `${base.login}/${cfg.tenantId}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv"), scope }) }, "Graph sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Graph sign-in returned no access token.");
+  return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices` };
+}
+
 /* ---------- IBM QRadar ---------- */
 
 function qradarBase(c: Connector) {
@@ -571,6 +596,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "intune_api") { const t = await graphToken(f, c); const r = await request(f, t.url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Intune managed devices"); const j = await r.json() as { value?: unknown[] }; return `Connected: signed in and read ${Array.isArray(j.value) ? j.value.length : 0} device(s) on the first page.`; }
   if (c.impl === "qradar_api") { const { contentRange } = await qradarGet(f, c, "/siem/offenses", { fields: "id" }, "QRadar offenses", "items=0-0"); const total = contentRange?.match(/\/(\d+)$/)?.[1]; return `Connected: QRadar accepted the token${total ? ` (${total} offense(s) visible to it)` : ""}.`; }
   if (c.impl === "crowdstrike_api") { const t = await falconToken(f, c); await request(f, `${t.base}/alerts/queries/alerts/v2?limit=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "CrowdStrike alerts"); return "Connected: signed in and queried alerts."; }
   if (c.impl === "splunk_search_api") { const now = Date.now(); await splunkExport(f, c, "| makeresults count=1", splunkTime(now - 60_000), splunkTime(now)); return "Connected: Splunk ran a one-row test search (makeresults)."; }
@@ -678,6 +704,24 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "intune_api") {
+    const t = await graphToken(f, c);
+    const got: Record<string, any>[] = [];
+    // The whole inventory each sync (Graph paging: the nextLink as given, until there is none; only on the same host).
+    let url: string | null = t.url, pages = 0;
+    for (; url && pages < (opts.preview ? 1 : 200); pages++) {
+      const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Intune managed devices");
+      const j = await r.json() as { value?: unknown; "@odata.nextLink"?: string };
+      got.push(...intuneDevices(j));
+      url = sameHostLink(j["@odata.nextLink"], t.url);
+    }
+    screenRecords(u, c, `${label}: devices`, got);
+    const parsed: Parsed = [{ product: "intune", batch: fromIntuneDevices(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Microsoft Graph v1.0 deviceManagement/managedDevices");
+    const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} devices; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
   }
   if (c.impl === "qradar_api") {

@@ -128,3 +128,26 @@ test("QRadar: SEC token, Range paging, the changed-since filter, address and typ
   assert.ok(get("SELECT 1 x FROM integ_assets WHERE ip = '10.9.9.9'"), "the local destination became the asset");
   delete process.env.RMF_INTEG_TEST_QRADAR;
 });
+
+test("Intune: client credentials, the documented list URL, nextLink followed on the same host, devices and compliance stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_INTUNE = "TEST-SECRET";
+  const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222" };
+  const cid = connector({ impl: "intune_api", product: "intune", system_id: system("TEST intune"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_INTUNE" } });
+  const seen: string[] = [];
+  const d = (id: string, state: string) => ({ id, deviceName: `TEST-INT-${id}`, operatingSystem: "Windows", osVersion: "10", complianceState: state, lastSyncDateTime: new Date().toISOString() });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push(url);
+    if (url.includes("/oauth2/v2.0/token")) { assert.equal(new URLSearchParams(String(init.body)).get("scope"), "https://graph.microsoft.com/.default"); return new Response(JSON.stringify({ access_token: "T" }), { status: 200 }); }
+    if (url.includes("skiptoken=2")) return new Response(JSON.stringify({ value: [d("3", "compliant")], "@odata.nextLink": "https://evil.example/v1.0/x" }), { status: 200 });
+    return new Response(JSON.stringify({ value: [d("1", "noncompliant"), d("2", "inGracePeriod")], "@odata.nextLink": "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?$skiptoken=2" }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  assert.equal(seen[1], "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices");
+  assert.ok(!seen.some((u) => u.includes("evil.example")), "a nextLink to another host is not followed");
+  assert.equal(count("SELECT * FROM integ_obs WHERE product = 'intune' AND connector_id = ? AND type = 'configuration'", cid), 3);
+  const gov = connector({ impl: "intune_api", product: "intune", config: { cloud: "dod", ...ids, clientSecretEnv: "RMF_INTEG_TEST_INTUNE" } });
+  await assert.rejects(testApi(loadConnector(gov)!, fake), /GCC High or DoD/);
+  delete process.env.RMF_INTEG_TEST_INTUNE;
+});
