@@ -92,7 +92,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
                 return (
                   <tr key={r.id}>
                     <td className="nowrap">{r.started_at.slice(0, 16)}<div className="mut">{r.who ?? "scheduler"}</div></td>
-                    <td>{r.kind}{r.file_name && <div className="mut">{r.file_name}</div>}</td>
+                    <td>{r.kind}{r.file_name && <div className="mut">{r.file_name}</div>}{r.format && <div className="mut">Format: {r.format}</div>}</td>
                     <td><Chip v={r.status} tone={r.status === "ok" ? "ok" : r.status === "failed" ? "bad" : r.status === "partial" ? "warn" : ""} /></td>
                     <td>{Object.entries(counts).filter(([, v]) => v).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(" · ") || "—"}</td>
                     <td style={{ maxWidth: 360 }}>{r.kind === "preview" ? <Link href={`${back}?preview=${r.id}#preview`}>View preview</Link> : msgs.slice(0, 3).join(" ")}</td>

@@ -223,6 +223,14 @@ It requests at most 10,000 records per page with `$top` and `$skip`, and paces i
 
 The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings reach eMASS through the POA&M (next section); nothing is pushed straight from a finding.
 
+## Identities
+
+**Integrations → Identities** is the identity inventory: accounts that sources named (Defender alerts, and the `suser`, `duser` or `usrName` fields of CEF and LEEF events, read as `DOMAIN\user`, `user@domain` or a plain name), kept apart per environment, with how many findings name each account (open and in all), on which systems, from which sources, and when it was last seen. An account is not matched to a person or a directory entry. A CEF or LEEF event for one account is a separate alert from the same event for another. Identities aren't tied to a system, so a non-administrator sees an account only through findings on systems they can see, and only those findings are counted. **Findings** filters by identity from here.
+
+## Format and version on each run
+
+Each import or sync records the format and version it read on its run (the connector page's run list): read from the file's content, not its name. For example Nessus v2, XCCDF 1.2 results, SARIF 2.1.0, Nmap XML with the Nmap version, CEF:0 and LEEF:2.0, the AWS Security Finding Format schema version, the ZAP report version, the Zeek log type, a STIX bundle's spec version, or a ZIP archive. API syncs record the API they used. With the run's file name, SHA-256 and messages (parse errors and skipped lines), this keeps the source record's format version beside what was taken from it.
+
 ## Finding filters
 
 **Findings** filters by text, source, system, organization unit (with the units under it), environment (of the asset), framework profile (findings linked to library controls with an accepted mapping to that edition), library control, asset, severity, status, owner (anyone), and the date range a source last reported the finding (seen since, seen until). **Download CSV** applies exactly the same filters as the page, through one shared parser, and the export's audit entry records them. (Before this, the CSV ignored the asset filter and owners other than yourself.)

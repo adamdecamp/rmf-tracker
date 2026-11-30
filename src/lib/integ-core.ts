@@ -244,7 +244,7 @@ export function nextStatus(cur: FindingStatus | null, states: ObsState[], except
 /* ---------- list filters ---------- */
 
 export type FindingFilter = { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; until?: string;
-  env?: string; unit?: number; profile?: number; control?: number; limit?: number };
+  env?: string; unit?: number; profile?: number; control?: number; identity?: number; limit?: number };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /**
@@ -261,7 +261,7 @@ export function parseFindingFilter(q: (k: string) => string | null | undefined, 
     source: v("source").slice(0, 60) || undefined, system: num("system"), asset: num("asset"),
     owner: v("owner") === "me" ? userId : num("owner"), q: v("q").slice(0, 100) || undefined,
     since: DAY.test(v("since")) ? v("since") : undefined, until: DAY.test(v("until")) ? v("until") : undefined,
-    env: v("env").slice(0, 60) || undefined, unit: num("unit"), profile: num("profile"), control: num("control"),
+    env: v("env").slice(0, 60) || undefined, unit: num("unit"), profile: num("profile"), control: num("control"), identity: num("identity"),
   };
 }
 

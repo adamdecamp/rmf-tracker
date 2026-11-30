@@ -7,7 +7,18 @@
 // Anything before "CEF:" or "LEEF:" on a line (a syslog header) is ignored. Each vendor and product becomes its own
 // source, so copies of the same event forwarded through different paths stay attributed to the device that raised it.
 
-import { emptyObs, emptyAsset, normHost, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
+import { emptyObs, emptyAsset, normHost, type Batch, type Obs, type AssetObs, type IdentityObs, type Severity } from "./integ-core.ts";
+
+/** An account named in an event ("DOMAIN\user", "user@domain" or "user") as an identity, or null. */
+export function identityOf(v: string | undefined): IdentityObs | null {
+  const s = (v ?? "").trim();
+  if (!s || s === "-" || s.length > 200) return null;
+  const bs = s.indexOf("\\");
+  if (bs > 0) { const domain = s.slice(0, bs), account = s.slice(bs + 1); return account ? { ref: `u:${s.toLowerCase()}`, account, domain, upn: null } : null; }
+  const at = s.lastIndexOf("@");
+  if (at > 0) return { ref: `u:${s.toLowerCase()}`, account: s.slice(0, at), domain: s.slice(at + 1), upn: s };
+  return { ref: `u:${s.toLowerCase()}`, account: s, domain: null, upn: null };
+}
 
 export type CefEvent = { format: "CEF" | "LEEF"; version: string; vendor: string; product: string; deviceVersion: string; signature: string; name: string; severity: string; ext: Record<string, string> };
 
@@ -96,7 +107,7 @@ function eventTime(v: string | undefined): string | null {
  */
 export function fromCefLeef(text: string, label: string): { product: string; batch: Batch }[] {
   type G = { o: Obs; n: number };
-  const by = new Map<string, { vendor: string; product: string; groups: Map<string, G>; assets: Map<string, AssetObs> }>();
+  const by = new Map<string, { vendor: string; product: string; groups: Map<string, G>; assets: Map<string, AssetObs>; ids: Map<string, IdentityObs> }>();
   let lines = 0, events = 0, bad = 0;
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -105,7 +116,7 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
     if (!e) { if (/CEF:|LEEF:/.test(line)) bad++; continue; }
     events++;
     const key = `${slug(e.vendor)}_${slug(e.product)}`;
-    const src = by.get(key) ?? { vendor: e.vendor, product: e.product, groups: new Map(), assets: new Map() };
+    const src = by.get(key) ?? { vendor: e.vendor, product: e.product, groups: new Map(), assets: new Map(), ids: new Map() };
     by.set(key, src);
     const x = e.ext;
     const srcIp = x.src ?? x.sourceAddress ?? x.srcIP ?? "", dstIp = x.dst ?? x.destinationAddress ?? x.dstIP ?? "";
@@ -115,12 +126,15 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
     const ip = useDst ? dstIp : srcIp, host = useDst ? dhost : shost;
     const ref = host || ip || normHost(x.dvchost ?? null) || x.dvc || null;
     if (ref && !src.assets.has(ref)) src.assets.set(ref, emptyAsset({ ref, hostname: host && !IPV4.test(host) ? host : null, ip: ip && IPV4.test(ip) ? ip : null }));
+    const ident = identityOf(x.suser ?? x.duser ?? x.usrName);
+    if (ident && !src.ids.has(ident.ref)) src.ids.set(ident.ref, ident);
     const t = eventTime(x.rt ?? x.end ?? x.start ?? x.devTime ?? x.deviceReceiptTime);
-    const gk = `${e.signature}|${srcIp}|${dstIp}|${ref ?? ""}`;
+    // Events for different accounts stay apart (a failed sign-in for one user is not one for another).
+    const gk = `${e.signature}|${srcIp}|${dstIp}|${ref ?? ""}${ident ? `|${ident.ref}` : ""}`;
     const g = src.groups.get(gk);
     if (g) { g.n++; if (t && (!g.o.lastSeen || t > g.o.lastSeen)) g.o.lastSeen = t; if (t && (!g.o.firstSeen || t < g.o.firstSeen)) g.o.firstSeen = t; continue; }
     src.groups.set(gk, { n: 1, o: emptyObs({
-      type: "alert", assetRef: ref, sourceId: gk, title: (e.name || `${e.format} event ${e.signature}`).slice(0, 300),
+      type: "alert", assetRef: ref, identityRef: ident?.ref ?? null, sourceId: gk, title: (e.name || `${e.format} event ${e.signature}`).slice(0, 300),
       description: [x.msg, x.cat ? `Category: ${x.cat}` : "", srcIp || dstIp ? `${srcIp || "?"}${x.spt ? `:${x.spt}` : ""} → ${dstIp || "?"}${x.dpt ? `:${x.dpt}` : ""}` : ""].filter(Boolean).join(" ").slice(0, 2000),
       severityOrig: e.severity ? `${e.format} ${e.severity}` : null, severity: sevFromCef(e.severity),
       port: Number(x.dpt ?? x.dstPort) || null, protocol: (x.proto ?? "").toLowerCase() || null,
@@ -135,6 +149,6 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
   const warn = [lines - events - bad > 0 ? `${lines - events - bad} line(s) were not CEF or LEEF and were skipped.` : "", bad ? `${bad} CEF or LEEF line(s) could not be read.` : ""].filter(Boolean);
   return [...by.entries()].map(([product, s]) => ({
     product,
-    batch: { assets: [...s.assets.values()], identities: [], obs: [...s.groups.values()].map(({ o, n }) => ({ ...o, raw: { ...o.raw, occurrences: n } })), coverage: [], warnings: warn, sourceLabel: `${label} (${s.vendor} ${s.product})` },
+    batch: { assets: [...s.assets.values()], identities: [...s.ids.values()], obs: [...s.groups.values()].map(({ o, n }) => ({ ...o, raw: { ...o.raw, occurrences: n } })), coverage: [], warnings: warn, sourceLabel: `${label} (${s.vendor} ${s.product})` },
   }));
 }

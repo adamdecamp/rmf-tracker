@@ -63,7 +63,7 @@ export default async function Findings({ searchParams }: { searchParams: Promise
         {profs.length > 0 && <label className="f">Framework profile<KeyedSelect name="profile" defaultValue={sp.profile ?? ""}><option value="">Any</option>{profs.map((p) => <option key={p.id} value={p.id}>{p.title} {p.edition}</option>)}</KeyedSelect></label>}
         <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
         <label className="f">Seen until<input type="date" name="until" defaultValue={f.until} /></label>
-        {sp.asset && <input type="hidden" name="asset" value={sp.asset} />}{sp.control && <input type="hidden" name="control" value={sp.control} />}
+        {sp.asset && <input type="hidden" name="asset" value={sp.asset} />}{sp.identity && <input type="hidden" name="identity" value={sp.identity} />}{sp.control && <input type="hidden" name="control" value={sp.control} />}
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
       {(() => {

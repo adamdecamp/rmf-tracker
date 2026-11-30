@@ -359,7 +359,7 @@ CREATE TABLE IF NOT EXISTS integ_connectors (
 CREATE TABLE IF NOT EXISTS integ_runs (
   id INTEGER PRIMARY KEY, connector_id INTEGER NOT NULL REFERENCES integ_connectors(id) ON DELETE CASCADE, kind TEXT NOT NULL, status TEXT NOT NULL,
   started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT, label TEXT NOT NULL DEFAULT '', file_name TEXT, file_sha256 TEXT,
-  counts TEXT NOT NULL DEFAULT '{}', messages TEXT NOT NULL DEFAULT '[]', triggered_by INTEGER
+  counts TEXT NOT NULL DEFAULT '{}', messages TEXT NOT NULL DEFAULT '[]', triggered_by INTEGER, format TEXT
 );
 CREATE TABLE IF NOT EXISTS integ_assets (
   id INTEGER PRIMARY KEY, system_id INTEGER, environment TEXT NOT NULL DEFAULT 'default', kind TEXT NOT NULL DEFAULT 'host', name TEXT NOT NULL,
@@ -1798,6 +1798,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("86", 86);
   // v87: framework profile applicability per system and for the organization (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("87", 87);
+  // v88: the format and version an import or sync read, kept on its run
+  add("integ_runs", { format: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("88", 88);
 }
 
 export function db(): DatabaseSync {

@@ -23,7 +23,7 @@ export type Connector = {
   id: number; product: string; impl: string; name: string; config: string; enabled: number; schedule_minutes: number | null; system_id: number | null;
   environment: string; marking: string; created_at: string; last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; cursor: string | null;
 };
-export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; counts: string; messages: string; who: string | null };
+export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; format: string | null; counts: string; messages: string; who: string | null };
 
 export const connectors = () => all<Connector>("SELECT * FROM integ_connectors ORDER BY name");
 
@@ -43,9 +43,9 @@ export const connector = (id: number) => get<Connector>("SELECT * FROM integ_con
 export const runsFor = (id: number, limit = 25) => all<RunRow>("SELECT r.*, u.display_name AS who FROM integ_runs r LEFT JOIN users u ON u.id = r.triggered_by WHERE r.connector_id = ? ORDER BY r.id DESC LIMIT ?", id, limit);
 export const configOf = (c: Connector) => { try { return JSON.parse(c.config) as Record<string, string>; } catch { return {}; } };
 
-export function startRun(c: Connector, kind: "import" | "sync" | "test" | "preview", u: User | null, file?: { name: string; sha256: string }) {
+export function startRun(c: Connector, kind: "import" | "sync" | "test" | "preview", u: User | null, file?: { name: string; sha256: string }, format?: string) {
   run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id);
-  return Number(run("INSERT INTO integ_runs(connector_id, kind, status, label, file_name, file_sha256, triggered_by) VALUES (?,?,?,?,?,?,?)", c.id, kind, "running", "", file?.name ?? null, file?.sha256 ?? null, u?.id ?? null).lastInsertRowid);
+  return Number(run("INSERT INTO integ_runs(connector_id, kind, status, label, file_name, file_sha256, triggered_by, format) VALUES (?,?,?,?,?,?,?,?)", c.id, kind, "running", "", file?.name ?? null, file?.sha256 ?? null, u?.id ?? null, format?.slice(0, 300) ?? null).lastInsertRowid);
 }
 
 /** Close a run. A partial run keeps what it stored and says what failed; secrets never reach these messages. */
@@ -329,6 +329,7 @@ export function findings(u: User, f: FindingFilter) {
   if (f.env) { where.push("a.environment = ?"); args.push(f.env); }
   if (f.unit) { const ids = [...systemIdsUnder(f.unit)]; where.push(ids.length ? `f.system_id IN (${ids.map(() => "?").join(",")})` : "0 = 1"); args.push(...ids); }
   if (f.profile) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l JOIN lib_mappings m ON m.control_id = l.control_id AND m.review = 'Accepted' WHERE l.finding_id = f.id AND m.profile_id = ?)"); args.push(f.profile); }
+  if (f.identity) { where.push("f.identity_id = ?"); args.push(f.identity); }
   if (f.control) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = f.id AND l.control_id = ?)"); args.push(f.control); }
   if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
   return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, (SELECT status FROM poam_items p WHERE p.id = f.poam_id) AS poam_status,
@@ -345,6 +346,24 @@ export function finding(u: User, id: number) {
 }
 export const observations = (findingId: number) => all<Record<string, string | number | null> & { id: number; product: string; sources: string; raw: string; connector: string | null }>(
   "SELECT o.*, c.name AS connector FROM integ_obs o LEFT JOIN integ_connectors c ON c.id = o.connector_id WHERE o.finding_id = ? ORDER BY o.id", findingId);
+
+export type IdentityRow = { id: number; account: string; domain: string; upn: string | null; environment: string; first_seen: string; last_seen: string; findings: number; open: number; systems: string | null; sources: string | null };
+/**
+ * The identity inventory: accounts the sources named, with the findings about them. A non-administrator sees an
+ * identity only through findings on systems they can see, and only those findings are counted.
+ */
+export function identities(u: User, f: { q?: string; env?: string }) {
+  const v = visibleSql(u, "f.system_id"), v2 = visibleSql(u, "f2.system_id");
+  const where: string[] = [], args: (string | number)[] = [];
+  if (f.q) { const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; where.push("(i.account LIKE ? ESCAPE '\\' OR i.domain LIKE ? ESCAPE '\\' OR i.upn LIKE ? ESCAPE '\\')"); args.push(p, p, p); }
+  if (f.env) { where.push("i.environment = ?"); args.push(f.env); }
+  const rows = all<IdentityRow>(`SELECT i.*, COUNT(f.id) findings, SUM(CASE WHEN f.status IN ('Open','Fixed - pending verification') THEN 1 ELSE 0 END) open,
+      group_concat(DISTINCT s.name) systems, (SELECT group_concat(DISTINCT o.product) FROM integ_obs o JOIN integ_findings f2 ON f2.id = o.finding_id WHERE f2.identity_id = i.id AND (${v2.sql})) sources
+    FROM integ_identities i LEFT JOIN integ_findings f ON f.identity_id = i.id AND (${v.sql}) LEFT JOIN systems s ON s.id = f.system_id
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""} GROUP BY i.id ORDER BY open DESC, i.last_seen DESC LIMIT 1000`, ...v2.args, ...v.args, ...args);
+  // Identities aren't tied to a system: a non-administrator sees one only through a finding they may see.
+  return u.is_admin ? rows : rows.filter((r) => r.findings > 0);
+}
 
 export type AssetRow = { id: number; system_id: number | null; system: string | null; environment: string; kind: string; name: string; hostname: string | null; fqdn: string | null; ip: string | null; mac: string | null; os: string | null; app_id: string | null;
   ports: string | null; owner_id: number | null; first_seen: string; last_seen: string; review: number; match_note: string | null; merged_into: number | null; open: number; sources: string | null };

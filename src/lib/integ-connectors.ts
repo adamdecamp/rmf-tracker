@@ -14,6 +14,7 @@ import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-c
 import { fromCefLeef } from "./integ-cef-core";
 import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
 import { readSpool, parseCursor } from "./syslog-rx";
+import { detectFormat } from "./format-detect-core";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -120,15 +121,16 @@ export function importFiles(u: User, c: Connector, files: { name: string; data: 
   // Before anything is parsed, previewed or stored: checklist markings and spillage indicators (AC-4, IR-9).
   screenFiles(u, c, files);
   const hash = sha(Buffer.concat(files.map((f) => f.data)));
+  const format = [...new Set(files.map((f) => detectFormat(f.name, f.data)))].join("; ");
   if (!opts.preview && !opts.force && alreadyImported(c.id, hash)) return { message: "These files were already imported by this connector; nothing changed. Tick \"import again\" to re-run them.", preview: null };
   let parsed: Parsed;
   try { parsed = im.parse(files, c); }
   catch (e) {
-    if (!opts.preview) { const id = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash }); finishRun(c, id, "failed", {}, [e instanceof Error ? e.message : String(e)]); }
+    if (!opts.preview) { const id = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash }, format); finishRun(c, id, "failed", {}, [e instanceof Error ? e.message : String(e)]); }
     throw e;
   }
   if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
-  const runId = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash });
+  const runId = startRun(c, "import", u, { name: files.map((f) => f.name).join(", ").slice(0, 200), sha256: hash }, format);
   return { message: finish(c, runId, parsed, []), preview: null };
 }
 
@@ -163,7 +165,7 @@ export function summarizePreview(parsed: Parsed) {
 export function syncInternal(u: User | null, c: Connector) {
   if (!c.system_id) throw new Error("Set the system this connector reads from.");
   assertMarking(c.marking, `Connector "${c.name}"`);
-  const runId = startRun(c, "sync", u);
+  const runId = startRun(c, "sync", u, undefined, c.impl === "acas_app" ? "RAMP Scans tab" : "RAMP STIGs tab");
   try {
     let parsed: Parsed;
     if (c.impl === "acas_app") {
@@ -202,7 +204,7 @@ export function syncSpool(u: User | null, c: Connector) {
   const r = readSpool(parseCursor(c.cursor));
   if (!r.text.trim()) { run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id); return "Nothing new in the spool."; }
   screenRecords(u, c, `${c.name}: spooled events`, r.text.split("\n").slice(0, 5000));
-  const runId = startRun(c, "sync", u, { name: `spool to ${r.cursor?.file ?? "?"}:${r.cursor?.offset ?? 0}`, sha256: sha(Buffer.from(r.text)) });
+  const runId = startRun(c, "sync", u, { name: `spool to ${r.cursor?.file ?? "?"}:${r.cursor?.offset ?? 0}`, sha256: sha(Buffer.from(r.text)) }, `Syslog spool: ${detectFormat("spool.log", Buffer.from(r.text.slice(0, 262144)))}`);
   try {
     const msg = finish(c, runId, fromCefLeef(r.text, "Syslog receiver"), [], "Synced");
     run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify(r.cursor), c.id);
@@ -340,7 +342,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   if (c.impl === "tenable_sc_api") {
     const size = Math.min(10_000, Math.max(50, Number(configOf(c).pageSize) || 1000)), full = !(Number(configOf(c).lookbackDays) > 0);
     if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); screenRecords(u, c, `${label}: preview`, resp.results ?? []); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc(resp.results ?? [], label, false) }]) }; }
-    const runId = startRun(c, "sync", u);
+    const runId = startRun(c, "sync", u, undefined, "Tenable.sc REST API (analysis, vulndetails)");
     const totals: Record<string, number> = {}, errors: string[] = [];
     const seen: Record<string, any>[] = [];
     let start = 0, total = Infinity;
@@ -375,7 +377,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [{ product: "defender_endpoint", batch: fromDefenderAlerts(alerts, machines, `${label}: alerts`) }];
     if (vulns.length || cfg.pull === "alerts+vulnerabilities") parsed.push({ product: "defender_endpoint", batch: fromDefenderVulns(vulns, machines, `${label}: vulnerabilities`, !opts.preview) });
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
-    const runId = startRun(c, "sync", u);
+    const runId = startRun(c, "sync", u, undefined, `Defender for Endpoint REST API (alerts${cfg.pull === "alerts+vulnerabilities" ? ", machine vulnerabilities" : ""})`);
     const msg = finish(c, runId, parsed, [], "Synced");
     const latest = alerts.map((a) => String(a.lastUpdateTime ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ alertsSince: latest }), c.id);
