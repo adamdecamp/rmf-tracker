@@ -101,3 +101,16 @@ export function reopenAssessment(u: User, id: number, reason: string) {
   audit(u, "Reopened profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { reason: reason.trim().slice(0, 300) } });
 }
 
+
+/**
+ * Delete an assessment started by mistake: only while no result has been recorded (still Planned), so no
+ * assessment work is ever lost. Later assessments started from it keep their own results.
+ */
+export function deleteAssessment(u: User, id: number) {
+  const a = loadForEdit(u, id);
+  if (a.status !== "Planned" || get("SELECT 1 AS x FROM profile_results WHERE assessment_id = ? AND assessed_by IS NOT NULL", id)) throw new Error("Results are recorded in this assessment, so it stays. Complete it, or record why it was abandoned in its results.");
+  const d = get<{ name: string; profile_id: number }>("SELECT name, profile_id FROM profile_assessments WHERE id = ?", id)!;
+  run("DELETE FROM profile_assessments WHERE id = ?", id);
+  audit(u, "Deleted profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: d });
+  return d.profile_id;
+}

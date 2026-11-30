@@ -1461,6 +1461,17 @@ CREATE TABLE IF NOT EXISTS lib_evidence (
   added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   added_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Mapping suggestions someone dismissed, so they are not offered again (the suggestions themselves are computed).
+CREATE TABLE IF NOT EXISTS lib_suggest_dismissed (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  dismissed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  dismissed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, profile_id, req_ref)
+);
 -- Threat intelligence from STIX 2.1 bundles: context for findings, never a status or risk input.
 CREATE TABLE IF NOT EXISTS ti_objects (
   id INTEGER PRIMARY KEY,
@@ -1737,6 +1748,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("81", 81);
   // v82: threat intelligence objects from STIX 2.1 bundles (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("82", 82);
+  // v83: dismissed mapping suggestions (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("83", 83);
 }
 
 export function db(): DatabaseSync {

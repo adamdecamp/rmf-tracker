@@ -85,6 +85,12 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           <button className="pri">Complete the assessment</button><span className="small mut">A completed assessment is read-only, so its results stay as recorded.</span>
         </form>
       )}
+      {edit && a.status === "Planned" && (
+        <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
+          <Back to={back} /><Hidden name="op" value="delete" /><Hidden name="assessment_id" value={a.id} />
+          <button className="sm danger" aria-label={`Delete the assessment ${a.name}`}>Delete this assessment</button><span className="small mut">Only while no result has been recorded: for an assessment started by mistake.</span>
+        </form>
+      )}
       {a.status === "Completed" && u.is_admin && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={back} /><Hidden name="op" value="reopen" /><Hidden name="assessment_id" value={a.id} />

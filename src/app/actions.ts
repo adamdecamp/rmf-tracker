@@ -100,7 +100,8 @@ import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
 import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment } from "@/lib/profile-assess";
+import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4476,7 +4477,8 @@ export async function profileAction(fd: FormData) {
       if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
       const r = importProfile(u, { family: s(fd, "family"), title: s(fd, "title"), publisher: s(fd, "publisher"), edition: s(fd, "edition"), kind: s(fd, "kind"), content: s(fd, "content"),
         source: s(fd, "source"), license_note: s(fd, "license_note"), effective_from: s(fd, "effective_from"), effective_to: s(fd, "effective_to") }, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
-      return withParam(`/frameworks/profiles/${r.id}`, "ok", `Imported ${r.count} requirement(s). Nothing is mapped yet: map them to library controls, and have each mapping reviewed.`);
+      const carried = suggestionsFor(r.id).filter((x) => x.source === "Earlier edition").length;
+      return withParam(`/frameworks/profiles/${r.id}`, "ok", `Imported ${r.count} requirement(s). Nothing is mapped yet: map them to library controls, and have each mapping reviewed.${carried ? ` ${carried} accepted mapping(s) from an earlier edition can be carried over from Mapping suggestions, each reviewed again.` : ""}`);
     }
     if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
     if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
@@ -4501,6 +4503,9 @@ export async function libControlAction(fd: FormData) {
       const file = { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) }, check = fd.get("check_only") === "on";
       return op === "import-controls" ? importLibControls(u, file, check) : importLibMappings(u, file, check);
     }
+    if (op === "propose-suggested") return proposeSuggested(u, n(fd, "profile_id"), fd.getAll("pick").map(String), { relation: s(fd, "relation"), note: String(fd.get("note") ?? "") });
+    if (op === "dismiss-suggested") return dismissSuggested(u, n(fd, "profile_id"), fd.getAll("pick").map(String), String(fd.get("note") ?? ""));
+    if (op === "restore-suggested") { restoreDismissed(u, n(fd, "dismissed_id")); return "Suggestion offered again if it still qualifies."; }
     if (op === "bulk-review") return bulkReviewMappings(u, fd.getAll("ids").map(Number).filter(Boolean), s(fd, "review"), String(fd.get("note") ?? ""));
     throw new Error("Unknown action.");
   });
@@ -4517,6 +4522,7 @@ export async function profileAssessmentAction(fd: FormData) {
     }
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
     if (op === "complete") { completeProfileAssessment(u, id, s(fd, "formal_ref")); return "Assessment completed. It is now read-only."; }
+    if (op === "delete") { const pid = deleteProfileAssessment(u, id); return withParam(`/frameworks/profiles/${pid}`, "ok", "Assessment deleted. Nothing had been recorded in it."); }
     if (op === "reopen") { reopenProfileAssessment(u, id, String(fd.get("reason") ?? "")); return "Assessment reopened."; }
     throw new Error("Unknown action.");
   });

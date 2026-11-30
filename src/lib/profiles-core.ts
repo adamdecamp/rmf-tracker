@@ -204,3 +204,14 @@ export function parseMappingSheet(rows: string[][]): { rows: MappingSheetRow[]; 
 }
 
 export const MAPPING_CSV_HEAD = ["Control ID", "Control Title", "Profile", "Edition", "Requirement", "Relationship", "Rationale", "Limitations", "Confidence", "Origin", "Review", "Reviewed By", "Reviewed At"];
+
+/** What changed between two editions of a profile, by requirement identifier. Text is compared ignoring spacing and case. */
+export function editionDiff(from: { ref: string; title: string; text: string; kind: string }[], to: { ref: string; title: string; text: string; kind: string }[]) {
+  const n = (r: { title: string; text: string }) => `${r.title} ${r.text}`.toLowerCase().replace(/\s+/g, " ").trim();
+  const a = new Map(from.map((r) => [r.ref, r])), b = new Map(to.map((r) => [r.ref, r]));
+  const added = to.filter((r) => !a.has(r.ref)).map((r) => r.ref);
+  const removed = from.filter((r) => !b.has(r.ref)).map((r) => r.ref);
+  const changed = to.filter((r) => a.has(r.ref) && n(a.get(r.ref)!) !== n(r)).map((r) => r.ref);
+  const same = to.length - added.length - changed.length;
+  return { added, removed, changed, same };
+}

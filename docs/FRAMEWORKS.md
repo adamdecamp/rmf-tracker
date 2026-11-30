@@ -342,6 +342,7 @@ On an edition's page, **Start an assessment** for the organization (administrato
 - **Completing** makes the assessment read-only. An administrator can reopen it with a reason, which is kept and audited.
 - **New period or new edition:** start from an earlier completed assessment of the same family and scope. Earlier results show only as a "previously" reference; every requirement starts not assessed until someone records it. Requirements new in the edition, and earlier ones no longer in it, are listed when it starts. This is the migration path between editions: completed assessments are never updated in place.
 - **CSV** of the results, with the classification banner and the estimate's explanation.
+- **Started by mistake:** an assessment can be deleted while it is still Planned, that is before any result is recorded. Once a result is recorded it stays.
 
 ## Evidence on library controls
 
@@ -362,14 +363,28 @@ On **Control library → Import from a sheet** (administrators), with **Check on
 
 Any problem stops the whole file. Imported mappings have origin **Imported** and start **awaiting review**: none counts as coverage until someone other than the importer accepts it. The review queue accepts or rejects many at once; your own are shown but can't be selected.
 
+## Mapping suggestions
+
+**Control library → Mapping suggestions** lists possible mappings for one profile edition, worked out in the app (no model, no network, nothing from other installations):
+
+- **From an earlier edition:** each accepted mapping to an earlier edition of the same family whose requirement identifier is also in this one. The relationship and limitations come with it. Where the requirement text is unchanged it keeps its confidence; where the text changed it is offered at Low confidence and says so.
+- **From shared wording:** distinctive words the control's title and statement share with the requirement's title and text (TF-IDF similarity, ignoring common and boilerplate words), with extra weight when both cite the same identifier, such as AC-2 or 3.1.1. These are always offered as Supporting, at Low or Medium confidence, with the shared words and identifiers shown as the basis. At least two shared words or a shared identifier are needed.
+
+Pairs already mapped (in any review state, rejected included) and dismissed pairs are never offered. An administrator can **Propose selected**, optionally setting one relationship for all and adding a note: each becomes a mapping with origin **Suggested**, the basis as its rationale, awaiting review, and it counts toward coverage only once someone other than the proposer accepts it. **Dismiss selected** stops a pair being offered again (with an optional reason); it can be offered again from the dismissed list. Suggestions are a starting point for a person, not a crosswalk: similar wording says nothing about whether the control is actually implemented as the requirement asks.
+
+The review queue on the Control library page filters by origin and by profile edition.
+
+## Changes between editions
+
+A profile page shows how its edition differs from another edition of the same family: requirements added, removed and with changed text (compared by identifier, ignoring spacing and case). **See the changes** lists them side by side with the accepted mappings each had in the earlier edition: mappings to removed requirements are not carried; mappings to changed requirements are offered again at Low confidence.
+
 ## Cross-framework coverage matrix
 
 **Control library → Coverage matrix** shows each active library control against each active profile edition: accepted mappings by strongest relationship, with those awaiting review counted apart, and each edition's coverage at the foot. It shows control coverage, not assessment results.
 
 ## Not yet built
 
-- Automated mapping suggestions between profiles.
-- Deleting an assessment started by mistake; withdraw the edition instead for now.
+- Requirement-to-requirement crosswalks between different profile families (mappings go through library controls).
 
 ## Adding a profile the app doesn't list
 

@@ -10,16 +10,26 @@ export const metadata = { title: "Control library" };
 export default async function ControlLibrary({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const list = libControls(), waiting = awaitingReview();
+  const list = libControls(), allWaiting = awaitingReview();
+  const origins = [...new Set(allWaiting.map((m) => m.origin))].sort(), eds = [...new Map(allWaiting.map((m) => [m.profile_id, `${m.profile} ${m.edition}`])).entries()];
+  const fo = origins.includes(sp.origin) ? sp.origin : "", fp = eds.some(([id]) => id === Number(sp.rp)) ? Number(sp.rp) : 0;
+  const waiting = allWaiting.filter((m) => (!fo || m.origin === fo) && (!fp || m.profile_id === fp));
   const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name");
-  const back = "/control-library";
+  const back = `/control-library${fo || fp ? `?${new URLSearchParams({ ...(fo ? { origin: fo } : {}), ...(fp ? { rp: String(fp) } : {}) })}` : ""}`;
   return (
     <>
-      <div className="head"><div><h1>Control library</h1><div className="sub">Your organization's internal controls, written once and mapped to the requirements of each <Link href="/frameworks/profiles">framework profile</Link> they address. <Link href="/control-library/matrix">Coverage matrix</Link> · <Link href="/evidence-library">Evidence library</Link></div></div></div>
+      <div className="head"><div><h1>Control library</h1><div className="sub">Your organization's internal controls, written once and mapped to the requirements of each <Link href="/frameworks/profiles">framework profile</Link> they address. <Link href="/control-library/matrix">Coverage matrix</Link> · <Link href="/control-library/suggestions">Mapping suggestions</Link> · <Link href="/evidence-library">Evidence library</Link></div></div></div>
       <Flash sp={sp} />
-      {waiting.length > 0 && (
+      {allWaiting.length > 0 && (
         <div className="card">
-          <h2>Mappings awaiting review <span className="small mut" style={{ fontWeight: 400 }}>{waiting.length}</span></h2>
+          <h2>Mappings awaiting review <span className="small mut" style={{ fontWeight: 400 }}>{waiting.length}{waiting.length !== allWaiting.length ? ` of ${allWaiting.length}` : ""}</span></h2>
+          {(origins.length > 1 || eds.length > 1) && (
+            <form method="get" className="row" style={{ gap: 8 }}>
+              <label className="f">Origin<KeyedSelect name="origin" defaultValue={fo}><option value="">Any</option>{origins.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></label>
+              <label className="f">Profile edition<KeyedSelect name="rp" defaultValue={String(fp || "")}><option value="">Any</option>{eds.map(([id, t]) => <option key={id} value={id}>{t}</option>)}</KeyedSelect></label>
+              <button className="sm auto">Filter</button>
+            </form>
+          )}
           <p className="small mut" style={{ marginTop: 0 }}>A mapping counts toward coverage only after someone other than its author accepts it.</p>
           <form action={libControlAction}>
             <Back to={back} /><Hidden name="op" value="bulk-review" />

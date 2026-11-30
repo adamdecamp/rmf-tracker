@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { profile, profileReqs, profileMappings, profileCoverage } from "@/lib/profiles";
+import { profile, profiles, profileReqs, profileMappings, profileCoverage, editionDiff } from "@/lib/profiles";
 import { profileAction, profileAssessmentAction } from "@/app/actions";
 import { all } from "@/lib/db";
 import { assessmentsFor, scoreOf, carrySources, ASSESS_TYPES } from "@/lib/profile-assess";
@@ -24,6 +24,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   // Systems this user may assess: all for an administrator, otherwise those where they are ISSM or SCA.
   const systems = all<{ id: number; name: string }>(u.is_admin ? "SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name"
     : "SELECT DISTINCT s.id, s.name FROM systems s JOIN effective_roles e ON e.system_id = s.id WHERE e.user_id = ? AND e.role IN ('ISSM','SCA') AND s.disposed_at IS NULL ORDER BY s.name", ...(u.is_admin ? [] : [u.id]));
+  const others = profiles().filter((x) => x.family === p.family && x.id !== p.id);
+  const prev = others.find((x) => x.imported_at <= p.imported_at && x.id !== p.id) ?? others[0] ?? null;
+  const diff = prev ? editionDiff(profileReqs(prev.id), reqs) : null;
   const sources = [...carrySources(u, p.family, null), ...systems.flatMap((s) => carrySources(u, p.family, s.id))];
   return (
     <>
@@ -34,11 +37,14 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <p className="small" style={{ margin: 0 }}>{cov.explain}</p>
         <p className="small mut" style={{ margin: "6px 0 0" }}>Imported {p.imported_at.slice(0, 10)}{p.importer ? ` by ${p.importer}` : ""} from <span className="mono">{p.file_name || "—"}</span>{p.file_sha256 && <> (SHA-256 <span className="mono">{p.file_sha256.slice(0, 16)}…</span>)</>}.{p.source ? ` Source: ${p.source}.` : ""}{p.license_note ? ` License: ${p.license_note}` : ""}</p>
       </div>
+      {prev && diff && (
+        <div className="card"><p className="small" style={{ margin: 0 }}>Compared with edition <Link href={`/frameworks/profiles/${prev.id}`}>{prev.edition}</Link>: {diff.added.length} requirement(s) added, {diff.removed.length} removed, {diff.changed.length} with changed text, {diff.same} unchanged. <Link href={`/frameworks/profiles/${p.id}/changes?from=${prev.id}`}>See the changes</Link>.</p></div>
+      )}
       <div className="grid g4">
         <Kpi l="Full (accepted)" v={cov.full} h={`of ${cov.total} requirements`} />
         <Kpi l="Partial or supporting" v={cov.partial + cov.supporting} />
         <Kpi l="Awaiting review" v={cov.awaiting} h="Not counted until accepted" />
-        <Kpi l="Not mapped" v={cov.unmapped} />
+        <Kpi l="Not mapped" v={cov.unmapped} h={p.status === "Active" ? <Link href={`/control-library/suggestions?profile=${p.id}`}>Mapping suggestions</Link> : undefined} />
       </div>
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Assessments against this edition</h2>

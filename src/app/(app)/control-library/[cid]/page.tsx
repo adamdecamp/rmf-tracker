@@ -88,6 +88,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
       {u.is_admin && (
         <div className="card">
           <h2>Map to a requirement</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Or see <Link href={`/control-library/suggestions?control=${c.id}${pick ? `&profile=${pick.id}` : ""}`}>suggested requirements for this control</Link>, from earlier editions and shared wording.</p>
           <form method="get" className="row" style={{ gap: 8 }}>
             <label className="f">Profile edition<KeyedSelect name="p" defaultValue={pick?.id ?? ""}><option value="">Choose…</option>{profs.map((p) => <option key={p.id} value={p.id}>{p.title} {p.edition}</option>)}</KeyedSelect></label>
             <button className="sm auto">Choose</button>

@@ -1,0 +1,64 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { tokens, citedRefs, textSuggestions, carriedSuggestions, mergeSuggestions, pairKey } from "../src/lib/map-suggest-core.ts";
+import { editionDiff } from "../src/lib/profiles-core.ts";
+
+const controls = [
+  { id: 1, ref: "ORG-AC-01", title: "Account management", statement: "Accounts are requested, approved, reviewed quarterly and disabled when staff leave. Implements AC-2." },
+  { id: 2, ref: "ORG-IR-01", title: "Incident response plan", statement: "An incident response plan is tested every year and incidents are reported to the response team." },
+  { id: 3, ref: "ORG-PE-01", title: "Badge access to facilities", statement: "Physical entry uses badges and visitor logs." },
+];
+const reqs = [
+  { ref: "D1", title: "Identity", text: "", kind: "Domain" },
+  { ref: "R1", title: "User accounts", text: "Review user accounts periodically and disable accounts of departed staff (see AC-2).", kind: "Requirement" },
+  { ref: "R2", title: "Incident handling", text: "Maintain and test an incident response plan; report incidents.", kind: "Requirement" },
+  { ref: "R3", title: "Cryptography", text: "Protect keys with approved modules.", kind: "Requirement" },
+];
+
+test("tokens drop boilerplate and stem lightly; cited identifiers are found", () => {
+  assert.deepEqual(tokens("The organization shall review Accounts and policies"), ["review", "account"]);
+  assert.deepEqual(citedRefs("Implements AC-2, AC-02(4) and 3.1.1; see A.5.15 and version 4.0.1."), ["AC-2", "AC-2(4)", "3.1.1", "A.5.15", "4.0.1"]);
+});
+
+test("text suggestions: the matching control first, with its basis; domains, mapped and dismissed pairs and unrelated controls left out", () => {
+  const out = textSuggestions(controls, reqs, new Set());
+  const r1 = out.filter((s) => s.req_ref === "R1"), r2 = out.filter((s) => s.req_ref === "R2");
+  assert.equal(r1[0].control_id, 1); assert.deepEqual(r1[0].refs, ["AC-2"]); assert.match(r1[0].basis, /both cite AC-2/);
+  assert.equal(r2[0].control_id, 2); assert.equal(r2[0].confidence, "Low", "wording alone is low confidence");
+  assert.ok(out.every((s) => s.req_ref !== "D1"), "no suggestion for a heading");
+  assert.ok(out.every((s) => s.req_ref !== "R3"), "nothing shares enough wording with R3");
+  assert.ok(out.every((s) => s.relation === "Supporting" && s.limitations), "never suggested as Full");
+  const skipped = textSuggestions(controls, reqs, new Set([pairKey(1, "R1")]));
+  assert.ok(!skipped.some((s) => s.control_id === 1 && s.req_ref === "R1"));
+  assert.deepEqual(textSuggestions([], reqs, new Set()), []);
+});
+
+test("carried from an earlier edition: unchanged text keeps confidence, changed text is low, removed requirements are not carried", () => {
+  const old = [{ ref: "R1", title: "User accounts", text: "Review accounts.", kind: "Requirement" }, { ref: "R2", title: "Incidents", text: "Old text.", kind: "Requirement" }, { ref: "R9", title: "Gone", text: "", kind: "Requirement" }];
+  const neu = [{ ref: "R1", title: "User  accounts", text: "review accounts.", kind: "Requirement" }, { ref: "R2", title: "Incidents", text: "New text.", kind: "Requirement" }];
+  const acc = [
+    { control_id: 1, req_ref: "R1", relation: "Full" as const, limitations: "", confidence: "High" as const },
+    { control_id: 2, req_ref: "R2", relation: "Partial" as const, limitations: "No tabletop", confidence: "High" as const },
+    { control_id: 3, req_ref: "R9", relation: "Full" as const, limitations: "", confidence: "High" as const },
+  ];
+  const out = carriedSuggestions("2013", old, neu, acc, new Set());
+  assert.equal(out.length, 2);
+  assert.equal(out[0].confidence, "High"); assert.equal(out[0].relation, "Full"); assert.match(out[0].basis, /edition 2013.*unchanged/);
+  assert.equal(out[1].confidence, "Low"); assert.equal(out[1].limitations, "No tabletop"); assert.match(out[1].basis, /changed/);
+  assert.equal(carriedSuggestions("2013", old, neu, acc, new Set([pairKey(1, "R1"), pairKey(2, "R2")])).length, 0);
+});
+
+test("merge prefers a carried suggestion to a text one for the same pair, and lists carried first", () => {
+  const t = textSuggestions(controls, reqs, new Set());
+  const c = carriedSuggestions("1", reqs, reqs, [{ control_id: 1, req_ref: "R1", relation: "Full", limitations: "", confidence: "Medium" }], new Set());
+  const m = mergeSuggestions(c, t);
+  assert.equal(m[0].source, "Earlier edition");
+  assert.equal(m.filter((s) => s.control_id === 1 && s.req_ref === "R1").length, 1);
+});
+
+test("edition diff by identifier", () => {
+  const d = editionDiff(
+    [{ ref: "A", title: "x", text: "one", kind: "R" }, { ref: "B", title: "y", text: "two", kind: "R" }, { ref: "C", title: "z", text: "", kind: "R" }],
+    [{ ref: "A", title: "X", text: "one ", kind: "R" }, { ref: "B", title: "y", text: "2", kind: "R" }, { ref: "D", title: "new", text: "", kind: "R" }]);
+  assert.deepEqual(d, { added: ["D"], removed: ["C"], changed: ["B"], same: 1 });
+});
