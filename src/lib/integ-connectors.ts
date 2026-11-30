@@ -13,6 +13,7 @@ import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
 import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
+import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, dedupeCsvHeader, splunkTime } from "./integ-edr-core";
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { detectFormat } from "./format-detect-core";
@@ -39,6 +40,31 @@ export const FILE_ACCESS = { permissions: "None for RAMP: it never connects to t
 
 const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
 const text = (f: { data: Buffer }) => f.data.toString("utf8").replace(/^﻿/, "");
+
+/** Column mappings, shared by the mapped file connector and the Splunk search connector. */
+const MAPPED_FIELDS: NonNullable<Impl["fields"]> = [
+    { key: "type", label: "Record type", options: ["vulnerability", "configuration", "alert"], required: true },
+    { key: "title", label: "Title column", help: "Header of the column naming each finding or alert; for JSON, a dotted path such as rule.name", required: true },
+    { key: "severity", label: "Severity column" },
+    { key: "sevValues", label: "Severity values", help: "Only for values not recognized on their own (critical/high/medium/low/info, CAT I to III, CVSS decimals), e.g. 5=critical; 4=high; 3=medium" },
+    { key: "host", label: "Host name column", help: "A host name or an IP address" },
+    { key: "ip", label: "IP address column" },
+    { key: "fqdn", label: "FQDN column" },
+    { key: "cve", label: "CVE column", help: "Any text holding CVE IDs" },
+    { key: "port", label: "Port column" },
+    { key: "protocol", label: "Protocol column" },
+    { key: "id", label: "Record ID column", help: "Keeps repeated imports of the same record together; without it, title, host, port and CVEs are used" },
+    { key: "description", label: "Description column" },
+    { key: "remediation", label: "Remediation column" },
+    { key: "firstSeen", label: "First seen column" },
+    { key: "lastSeen", label: "Last seen column" },
+    { key: "status", label: "Status column" },
+    { key: "openValues", label: "Status values meaning open", help: "Comma-separated, e.g. Open, Active, Reopened" },
+    { key: "closedValues", label: "Status values meaning fixed or closed", help: "e.g. Fixed, Closed, Resolved" },
+    { key: "noStatus", label: "Records without a status column are", options: ["open", "unknown"], help: "Exports of current findings usually list only open ones; alerts are always unknown" },
+    { key: "stigRule", label: "STIG rule column (configuration)", help: "Values containing SV-numbers" },
+    { key: "cci", label: "CCI column (configuration)", help: "Values containing CCI-numbers; they map checks to controls" },
+];
 
 export const IMPLS: Impl[] = [
   { key: "nessus_file", label: "Nessus / ACAS scan files (.nessus, .zip)", kind: "file", accept: ".nessus,.zip",
@@ -72,27 +98,7 @@ export const IMPLS: Impl[] = [
       return { product: "defender_endpoint", batch: v[0]?.cveId !== undefined ? fromDefenderVulns(v, [], f.name, false) : fromDefenderAlerts(v, [], f.name) };
     }) },
   { key: "mapped_file", label: "Any tool's CSV or JSON export (mapped columns)", kind: "file", accept: ".csv,.json,.jsonl,.ndjson,.txt", fields: [
-    { key: "type", label: "Record type", options: ["vulnerability", "configuration", "alert"], required: true },
-    { key: "title", label: "Title column", help: "Header of the column naming each finding or alert; for JSON, a dotted path such as rule.name", required: true },
-    { key: "severity", label: "Severity column" },
-    { key: "sevValues", label: "Severity values", help: "Only for values not recognized on their own (critical/high/medium/low/info, CAT I to III, CVSS decimals), e.g. 5=critical; 4=high; 3=medium" },
-    { key: "host", label: "Host name column", help: "A host name or an IP address" },
-    { key: "ip", label: "IP address column" },
-    { key: "fqdn", label: "FQDN column" },
-    { key: "cve", label: "CVE column", help: "Any text holding CVE IDs" },
-    { key: "port", label: "Port column" },
-    { key: "protocol", label: "Protocol column" },
-    { key: "id", label: "Record ID column", help: "Keeps repeated imports of the same record together; without it, title, host, port and CVEs are used" },
-    { key: "description", label: "Description column" },
-    { key: "remediation", label: "Remediation column" },
-    { key: "firstSeen", label: "First seen column" },
-    { key: "lastSeen", label: "Last seen column" },
-    { key: "status", label: "Status column" },
-    { key: "openValues", label: "Status values meaning open", help: "Comma-separated, e.g. Open, Active, Reopened" },
-    { key: "closedValues", label: "Status values meaning fixed or closed", help: "e.g. Fixed, Closed, Resolved" },
-    { key: "noStatus", label: "Records without a status column are", options: ["open", "unknown"], help: "Exports of current findings usually list only open ones; alerts are always unknown" },
-    { key: "stigRule", label: "STIG rule column (configuration)", help: "Values containing SV-numbers" },
-    { key: "cci", label: "CCI column (configuration)", help: "Values containing CCI-numbers; they map checks to controls" },
+    ...MAPPED_FIELDS,
   ], validate: (cfg) => validateMapping(cfg as MappedConfig),
   parse: (files, c) => files.map((f) => ({ product: c.product || "mapped_file", batch: fromMapped(text(f), f.name, configOf(c) as MappedConfig, f.name) })) },
   { key: "tenable_sc_api", label: "Tenable Security Center REST API (read-only)", kind: "api", fields: [
@@ -143,6 +149,27 @@ export const IMPLS: Impl[] = [
     calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {resource manager}/subscriptions/{id}/resourceGroups/{rg}/providers/Microsoft.OperationalInsights/workspaces/{ws}/providers/Microsoft.SecurityInsights/incidents?api-version=2025-09-01 (with $orderby and $top, following nextLink)"] } },
   { key: "sentinel_json", label: "Microsoft Sentinel incidents (saved Incidents - List response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "sentinel", batch: fromSentinelIncidents(sentinelIncidents(d), f.name) }; }) },
+  { key: "crowdstrike_api", label: "CrowdStrike Falcon alerts API (read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: Object.keys(FALCON_CLOUDS), required: true },
+    { key: "clientId", label: "API client ID", required: true },
+    { key: "clientSecretEnv", label: "API client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest update time" },
+  ], access: { permissions: "An API client with the Alerts: Read scope. No write scopes are needed or used, and no response actions (containment, real time response) are called.",
+    calls: ["POST /oauth2/token (client_id and client_secret)", "GET /alerts/queries/alerts/v2 (sort updated_timestamp|desc, limit, offset)", "POST /alerts/entities/alerts/v2 with composite_ids (reads details; changes nothing)"] } },
+  { key: "crowdstrike_json", label: "CrowdStrike Falcon alerts (saved alerts entities response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "crowdstrike", batch: fromFalconAlerts(falconAlerts(d), f.name) }; }) },
+  { key: "splunk_search_api", label: "Splunk search export (read-only; your search, mapped columns)", kind: "api", fields: [
+    { key: "baseUrl", label: "Splunk management URL", help: "https://splunk.example.mil:8089 (the management port)", required: true },
+    { key: "auth", label: "Sign-in", options: ["token", "basic"], required: true },
+    { key: "tokenEnv", label: "Authentication token: environment variable name", help: "RMF_INTEG_... (token sign-in)", secret: true },
+    { key: "username", label: "User name (basic sign-in)" },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_... (basic sign-in)", secret: true },
+    { key: "search", label: "Search", help: "Starts with search or a generating command, e.g. search index=notable | table _time rule_name urgency dest status. Commands that write data are refused.", required: true },
+    { key: "lookbackDays", label: "Days of results on the first sync", help: "Default 7; later syncs continue from the last sync time" },
+    ...MAPPED_FIELDS,
+  ], validate: (cfg) => { const p = splunkSearchProblem(cfg.search ?? ""); if (p) throw new Error(p); validateMapping(cfg as MappedConfig); },
+    access: { permissions: "A Splunk user (or token for one) whose role can run searches over the indexes the search reads. Nothing is written: searches using commands that write or send data are refused.",
+      calls: ["POST /services/search/v2/jobs/export with search, earliest_time, latest_time and output_mode=csv"] } },
   { key: "acas_app", label: "This app's Scans tab (ACAS / Nessus already imported per system)", kind: "internal" },
   { key: "stig_app", label: "This app's STIGs tab (checklists already imported per system)", kind: "internal" },
   { key: "analyst", label: "Analyst entries (created automatically)", kind: "internal" },
@@ -439,6 +466,33 @@ async function sentinelToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url };
 }
 
+/* ---------- CrowdStrike Falcon ---------- */
+
+async function falconToken(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = FALCON_CLOUDS[cfg.cloud ?? ""];
+  if (!base) throw new Error("Choose the CrowdStrike cloud.");
+  if (!/^[0-9a-f]{32}$/i.test(cfg.clientId ?? "")) throw new Error("Enter the API client ID (32 hexadecimal characters).");
+  const r = await request(f, `${base}/oauth2/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv") }) }, "CrowdStrike sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("CrowdStrike sign-in returned no access token.");
+  return { base, token: j.access_token };
+}
+
+/* ---------- Splunk ---------- */
+
+function splunkAuth(c: Connector): string {
+  const cfg = configOf(c);
+  if (cfg.auth === "basic") { if (!cfg.username) throw new Error("Enter the user name."); return `Basic ${Buffer.from(`${cfg.username}:${secret(c, "passwordEnv")}`).toString("base64")}`; }
+  return `Bearer ${secret(c, "tokenEnv")}`;
+}
+async function splunkExport(f: Fetcher, c: Connector, search: string, earliest: string, latest: string) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\//.test(b)) throw new Error("Set the Splunk management URL (https://...:8089).");
+  const r = await request(f, `${b}/services/search/v2/jobs/export`, { method: "POST", headers: { Authorization: splunkAuth(c), "Content-Type": "application/x-www-form-urlencoded", Accept: "text/csv" },
+    body: new URLSearchParams({ search, earliest_time: earliest, latest_time: latest, output_mode: "csv" }) }, "Splunk search export");
+  return dedupeCsvHeader(await r.text());
+}
+
 /* ---------- running API connectors ---------- */
 
 export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
@@ -450,6 +504,8 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "crowdstrike_api") { const t = await falconToken(f, c); await request(f, `${t.base}/alerts/queries/alerts/v2?limit=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "CrowdStrike alerts"); return "Connected: signed in and queried alerts."; }
+  if (c.impl === "splunk_search_api") { const now = Date.now(); await splunkExport(f, c, "| makeresults count=1", splunkTime(now - 60_000), splunkTime(now)); return "Connected: Splunk ran a one-row test search (makeresults)."; }
   throw new Error("This connector has no connection test.");
 }
 
@@ -552,6 +608,46 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [], "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "crowdstrike_api") {
+    const cfg = configOf(c), t = await falconToken(f, c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
+    const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
+    const got: Record<string, any>[] = [], auth = { Authorization: `Bearer ${t.token}`, Accept: "application/json" };
+    // Newest first by the documented sort; details for each page of IDs; stop at the first alert not updated since the last sync.
+    let offset = 0, older = false;
+    for (let page = 0; page < 100 && !older; page++) {
+      const q = await (await request(f, `${t.base}/alerts/queries/alerts/v2?sort=updated_timestamp%7Cdesc&limit=100&offset=${offset}`, { headers: auth }, "CrowdStrike alerts")).json() as { resources?: string[]; meta?: { pagination?: { total?: number } } };
+      const ids = q.resources ?? [];
+      if (!ids.length) break;
+      const d = await (await request(f, `${t.base}/alerts/entities/alerts/v2`, { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ composite_ids: ids }) }, "CrowdStrike alert details")).json();
+      for (const a of falconAlerts(d)) { if (String(a?.updated_timestamp ?? "") < since) { older = true; continue; } got.push(a); }
+      offset += ids.length;
+      if (opts.preview || offset >= (q.meta?.pagination?.total ?? 0) || offset >= 10_000) break;
+    }
+    screenRecords(u, c, `${label}: alerts`, got);
+    const parsed: Parsed = [{ product: "crowdstrike", batch: fromFalconAlerts(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "CrowdStrike Falcon Alerts API (v2)");
+    const msg = finish(c, runId, parsed, [], "Synced");
+    const latest = got.map((a) => String(a?.updated_timestamp ?? "")).filter(Boolean).sort().pop();
+    if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "splunk_search_api") {
+    const cfg = configOf(c), problem = splunkSearchProblem(cfg.search ?? "");
+    if (problem) throw new Error(problem);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
+    const now = Date.now(), from = cur.since ?? now - (Number(cfg.lookbackDays) || 7) * 86400000;
+    const csvText = await splunkExport(f, c, cfg.search!, splunkTime(from), splunkTime(now));
+    const rows = csvText.split(/\r?\n/).filter((l) => l.trim()).length - 1;
+    screenRecords(u, c, `${label}: search results`, csvText.slice(0, 200_000));
+    const parsed: Parsed = rows > 0 ? [{ product: c.product || "splunk_es", batch: fromMapped(csvText, "splunk.csv", cfg as MappedConfig, label) }] : [];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Splunk REST search/v2/jobs/export (CSV)");
+    const msg = parsed.length ? finish(c, runId, parsed, [], "Synced") : (finishRun(c, runId, "ok", {}, ["The search returned no rows for this window."], label), "Synced: the search returned no rows for this window.");
+    run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: now }), c.id);
     return { message: msg, preview: null };
   }
   throw new Error("This connector does not sync from an API.");

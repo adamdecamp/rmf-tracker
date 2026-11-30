@@ -163,7 +163,7 @@ test("catalog: every product has a path and an honest status", async () => {
   const m = matrix();
   assert.equal(m.verified + m.awaiting + m.file + m.planned, m.total);
   assert.ok(CATALOG.length >= 110, `${CATALOG.length} products`);
-  assert.equal(bestStatus(CATALOG.find((p) => p.key === "splunk_es")!), "planned");
+  assert.equal(bestStatus(CATALOG.find((p) => p.key === "splunk_es")!), "awaiting", "built from the REST reference, not yet run against a live Splunk");
   assert.equal(bestStatus(CATALOG.find((p) => p.key === "tenable_sc")!), "verified");
 });
 

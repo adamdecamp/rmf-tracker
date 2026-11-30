@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 12 implemented, awaiting credentials or representative data, 49 supported through file import, 43 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 49 supported through file import, 41 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -26,7 +26,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | ESS / HBSS | Planned or unsupported |
 | Trellix / McAfee ePO | Planned or unsupported |
 | Microsoft Defender for Endpoint | Implemented and verified |
-| CrowdStrike Falcon | Planned or unsupported |
+| CrowdStrike Falcon | Implemented, awaiting credentials or representative data |
 | SentinelOne | Planned or unsupported |
 | Tanium | Planned or unsupported |
 | HCL BigFix | Planned or unsupported |
@@ -38,7 +38,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Splunk Enterprise Security | Planned or unsupported |
+| Splunk Enterprise Security | Implemented, awaiting credentials or representative data |
 | Microsoft Sentinel | Implemented, awaiting credentials or representative data |
 | Elastic Security | Implemented, awaiting credentials or representative data |
 | IBM QRadar | Planned or unsupported |

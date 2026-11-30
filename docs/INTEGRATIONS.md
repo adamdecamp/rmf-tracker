@@ -115,17 +115,20 @@ Who can do what:
 | Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
 | Elastic Security alerts JSON | A saved response of the detection alerts search API (`{"hits": {"hits": [...]}}`) or a list of hits |
 | Microsoft Sentinel incidents JSON | A saved Incidents - List response (`{"value": [...]}`) or a list of incidents |
+| CrowdStrike Falcon alerts JSON | A saved alerts entities response (`{"resources": [...]}`) or a list of alerts |
 | Any tool's CSV or JSON export | CSV with a header row, a JSON array, a JSON object holding the record array, or JSON lines, read through the column mappings set on the connector (see below) |
 
 The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
 
-### Elastic Security and Microsoft Sentinel
+### Elastic Security, Microsoft Sentinel, Splunk and CrowdStrike Falcon
 
-Both are built from the vendors' public API documentation and have not been run against a live instance, so they show as **awaiting credentials**; the first live sync should be watched.
+These four are built from the vendors' public documentation and have not been run against a live instance, so they show as **awaiting credentials**; the first live sync should be watched.
 
 - **Elastic Security** reads detection alerts with `POST {kibana}/s/{space}/api/detection_engine/signals/search` and a Kibana API key (the encoded value, in an `RMF_INTEG_` environment variable). The role needs read access to alerts in the space (in 9.4 and later, `Read` for the Alerts feature). Fields follow Elastic's alert schema: rule name, severity (low to critical), risk score, workflow status (closed is recorded as not open; open and acknowledged as open), original time, reason, and the ECS `host.*` and `user.*` fields Elastic copies from the source event when present. Elastic doesn't document a paging cursor for this call, so each request reads a time window from the latest alert seen, oldest first; an overlapping alert updates rather than duplicates. If more alerts than one request holds share one timestamp, the run says so. The `kbn-xsrf` header is sent: Kibana's general rule for non-GET calls, which the operation page doesn't list.
 - **Microsoft Sentinel** reads incidents with Azure Resource Manager `Incidents - List` (api-version 2025-09-01), signed in as an Entra application with the **Microsoft Sentinel Reader** role. Commercial uses `login.microsoftonline.com` and `management.azure.com` with the scope `https://management.azure.com/.default`; Azure Government uses `login.microsoftonline.us` and `management.usgovcloudapi.net`, and its token scope must be entered because Microsoft's pages don't state it. Incidents are read newest first until one is older than the last sync, following `nextLink` only on the same host. A Sentinel incident groups alerts and is not a confirmed incident, so it is recorded as an alert with its classification, owner, tactics and alert count kept, and a link back to it in the portal; the list names no hosts, so these alerts aren't tied to an asset.
-- Saved responses of both calls import through file connectors, for enclaves without a connection.
+- **Splunk** runs a search you write through `POST /services/search/v2/jobs/export` on the management port (Splunk REST API Reference), with CSV output and a time window from the last sync (Splunk accepts UTC seconds with fractions for `earliest_time` and `latest_time`). Sign-in is a token (`Authorization: Bearer`, per Splunk's REST user manual) or a user name and password. The results go through the same column mappings as the mapped CSV/JSON connector, because Splunk's pages for Enterprise Security notable-event and findings fields could not be read here: you name the columns (rule name, urgency, host, ID, status) your search returns, for classic notable events or Enterprise Security 8 findings alike. A search that uses a command able to write or send data (`collect`, `outputlookup`, `delete`, `sendemail` and others) is refused, so the connector stays read-only. The connection test runs `| makeresults count=1`.
+- **CrowdStrike Falcon** signs in with OAuth2 client credentials (an API client with the Alerts: Read scope), lists alert IDs newest first (`GET /alerts/queries/alerts/v2`, sorted by `updated_timestamp|desc`, paged by offset) and reads them with `POST /alerts/entities/alerts/v2` and their `composite_ids`, stopping at the first alert not updated since the last sync. Hosts cover US-1, US-2, US-3, EU-1 and both GovCloud regions. CrowdStrike's API reference needs a login, so this is built from its public SDK (FalconPy) source and samples; the alert fields read are those the SDK's sample reads, and device details only when an alert carries them.
+- Saved responses of these calls import through file connectors, for enclaves without a connection.
 
 ### Access each connector needs
 
@@ -487,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 12 implemented, awaiting credentials or representative data, 49 supported through file import, 43 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 49 supported through file import, 41 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -509,7 +512,7 @@ Totals: 12 implemented and verified, 12 implemented, awaiting credentials or rep
 | ESS / HBSS | Planned | Vendor REST API: planned |
 | Trellix / McAfee ePO | Planned | Vendor REST API: planned |
 | Microsoft Defender for Endpoint | Implemented and verified | REST API (alerts, machines, machine vulnerabilities): implemented, awaiting credentials; Saved API responses (JSON): implemented and verified |
-| CrowdStrike Falcon | Planned | Vendor REST API: planned |
+| CrowdStrike Falcon | Implemented, awaiting credentials | Alerts API: implemented, awaiting credentials (built from CrowdStrike's public SDK source and samples; not run against a live tenant); Saved alerts entities response (JSON): supported through file import |
 | SentinelOne | Planned | Vendor REST API: planned |
 | Tanium | Planned | Vendor REST API: planned |
 | HCL BigFix | Planned | Vendor REST API: planned |
@@ -521,7 +524,7 @@ Totals: 12 implemented and verified, 12 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Splunk Enterprise Security | Planned | REST API (search export of notable events): planned |
+| Splunk Enterprise Security | Implemented, awaiting credentials | Search export API (your search, mapped columns): implemented, awaiting credentials (built from the Splunk REST API Reference; not run against a live Splunk); Exported search results (CSV or JSON): supported through file import |
 | Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
 | IBM QRadar | Planned | Vendor REST API: planned |

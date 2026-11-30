@@ -26,6 +26,10 @@ const DOCS = "Built from the vendor's API documentation; not yet run against a l
 const SIEM_PATHS: Record<string, Path[]> = {
   elastic: [{ method: "Detection alerts API", status: "awaiting", impl: "elastic_api", note: `POST /api/detection_engine/signals/search with a Kibana API key (Alerts read). Elastic documents no paging cursor for this call, so the connector reads time windows from the latest alert seen. ${DOCS}` },
     { method: "Saved alerts search response (JSON)", status: "file", impl: "elastic_json", note: "The same response saved to a file, for an enclave without a connection to Kibana." }],
+  splunk_es: [{ method: "Search export API (your search, mapped columns)", status: "awaiting", impl: "splunk_search_api", note: `POST /services/search/v2/jobs/export (Splunk REST API Reference) with CSV output, a time window from the last sync, and token or basic sign-in. You write the search (for example over notable events, or Enterprise Security 8 findings) and map its columns, so no Enterprise Security field names are assumed: Splunk's pages for those could not be read here. Searches using commands that write or send data are refused. ${DOCS}` },
+    { method: "Exported search results (CSV or JSON)", status: "file", impl: "mapped_file", note: "Results exported from a search, read through the mapped CSV/JSON connector." }],
+  crowdstrike: [{ method: "Alerts API", status: "awaiting", impl: "crowdstrike_api", note: `OAuth2 client credentials, GET /alerts/queries/alerts/v2 and POST /alerts/entities/alerts/v2, with an API client scoped Alerts: Read; commercial and GovCloud hosts. Built from CrowdStrike's public SDK (FalconPy) source and samples, because the API reference needs a login; device details are read only when an alert carries them. ${DOCS}` },
+    { method: "Saved alerts entities response (JSON)", status: "file", impl: "crowdstrike_json", note: "The same response saved to a file." }],
   sentinel: [{ method: "Incidents API (Azure Resource Manager)", status: "awaiting", impl: "sentinel_api", note: `Incidents - List, api-version 2025-09-01, with an Entra application holding Microsoft Sentinel Reader. Commercial and Azure Government; the Government token scope is entered by you because Microsoft's pages don't state it. Incidents are recorded as alerts (a Sentinel incident groups alerts; it is not a confirmed incident). ${DOCS}` },
     { method: "Saved Incidents - List response (JSON)", status: "file", impl: "sentinel_json", note: "The same response saved to a file." }],
 };
@@ -58,9 +62,9 @@ export const CATALOG: Product[] = [
     { method: "Saved API responses (JSON)", status: "verified", impl: "defender_json" },
   ] },
   ...([["crowdstrike", "CrowdStrike Falcon"], ["sentinelone", "SentinelOne"], ["tanium", "Tanium"], ["bigfix", "HCL BigFix"], ["forescout", "Forescout"], ["mecm", "Microsoft Configuration Manager"], ["intune", "Microsoft Intune"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: [API("")] })),
+    .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: SIEM_PATHS[key] ?? [API("")] })),
   // Security monitoring and automation
-  { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: [P("REST API (search export of notable events)", "Blocked: the official Splunk REST documentation could not be read from this environment (docs.splunk.com refused automated access), so the connector was not built from memory. To unblock: the search/jobs/export reference for your Splunk version, or a sanitized sample export of notable events, plus a read-only token. Until then, notable events exported as CSV or JSON from a search can come in through the mapped CSV/JSON connector.")] },
+  { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: SIEM_PATHS.splunk_es },
   ...([["sentinel", "Microsoft Sentinel"], ["elastic", "Elastic Security"], ["qradar", "IBM QRadar"], ["splunk_soar", "Splunk SOAR"], ["xsoar", "Cortex XSOAR"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: SIEM_PATHS[key] ?? [API("read-only; response actions stay disabled")] })),
   // Network security

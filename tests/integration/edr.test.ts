@@ -1,0 +1,58 @@
+// CrowdStrike and Splunk connectors through their full sync path against simulated servers.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { get } from "../../src/lib/db.ts";
+import { connector as loadConnector } from "../../src/lib/integ.ts";
+import { testApi, syncApi, impl } from "../../src/lib/integ-connectors.ts";
+import { user, system, connector, count } from "./fixtures.ts";
+
+test("CrowdStrike: form-encoded token, IDs newest first, details by composite_ids, stop at the last sync", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_FALCON = "TEST-SECRET";
+  const cid = connector({ impl: "crowdstrike_api", product: "crowdstrike", system_id: system("TEST falcon"), config: { cloud: "us-gov-1", clientId: "0123456789abcdef0123456789abcdef", clientSecretEnv: "RMF_INTEG_TEST_FALCON", lookbackDays: "3650" } });
+  const alerts = [5, 4, 3].map((n) => ({ composite_id: `c-${n}`, name: `TEST alert ${n}`, severity_name: "Medium", status: n === 3 ? "closed" : "new", created_timestamp: `2026-11-30T0${n}:00:00Z`, updated_timestamp: `2026-11-30T0${n}:00:00Z` }));
+  const seen: { url: string; init: RequestInit }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, init });
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+    if (url.endsWith("/oauth2/token")) { const p = new URLSearchParams(String(init.body)); assert.equal(p.get("client_secret"), "TEST-SECRET"); return json({ access_token: "TEST-TOKEN", expires_in: 1799 }, 201); }
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer TEST-TOKEN");
+    if (url.includes("/alerts/queries/alerts/v2")) { const off = Number(new URL(url).searchParams.get("offset") ?? 0); return json({ meta: { pagination: { offset: off, limit: 100, total: alerts.length } }, resources: alerts.slice(off, off + 100).map((a) => a.composite_id) }); }
+    if (url.endsWith("/alerts/entities/alerts/v2")) { const ids = JSON.parse(String(init.body)).composite_ids as string[]; return json({ resources: alerts.filter((a) => ids.includes(a.composite_id)) }); }
+    return json({}, 404);
+  };
+  assert.match(await testApi(loadConnector(cid)!, fake), /Connected/);
+  assert.equal(seen[0].url, "https://api.laggar.gcw.crowdstrike.com/oauth2/token", "the GovCloud host");
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new and 0 updated observation\(s\)/);
+  assert.match(seen.find((x) => x.url.includes("/queries/") && x.url.includes("sort="))!.url, /sort=updated_timestamp%7Cdesc&limit=100&offset=0/);
+  assert.equal(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor).since, "2026-11-30T05:00:00Z");
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 2, "the closed alert is recorded as not open");
+  // A second sync reads only what changed since: the newest page's oldest alert is older, so it stops there.
+  alerts.unshift({ composite_id: "c-6", name: "TEST alert 6", severity_name: "High", status: "new", created_timestamp: "2026-11-30T06:00:00Z", updated_timestamp: "2026-11-30T06:00:00Z" });
+  assert.match((await syncApi(admin, loadConnector(cid)!, {}, fake)).message!, /1 new and 1 updated observation\(s\)|1 new and 0 updated observation\(s\)/);
+  delete process.env.RMF_INTEG_TEST_FALCON;
+});
+
+test("Splunk: your search through search/v2/jobs/export as CSV, mapped columns, a time window, writes refused", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SPLUNK = "TEST-SPLUNK-TOKEN";
+  const cfg = { baseUrl: "https://splunk.example.test:8089", auth: "token", tokenEnv: "RMF_INTEG_TEST_SPLUNK", search: "search index=notable | table _time event_id rule_name urgency dest status",
+    type: "alert", title: "rule_name", severity: "urgency", host: "dest", id: "event_id", firstSeen: "_time", status: "status", openValues: "new, in progress", closedValues: "closed, resolved" };
+  const cid = connector({ impl: "splunk_search_api", product: "splunk_es", system_id: system("TEST splunk"), config: cfg });
+  const seen: { url: string; body: URLSearchParams; auth: string | null }[] = [];
+  const csv = "_time,event_id,rule_name,urgency,dest,status\n2026-11-30T10:00:00Z,E1,TEST brute force,high,web01.example.test,new\n_time,event_id,rule_name,urgency,dest,status\n2026-11-30T11:00:00Z,E2,TEST malware,critical,10.70.0.1,closed\n";
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, body: new URLSearchParams(String(init.body)), auth: new Headers(init.headers).get("authorization") });
+    return new Response(seen[seen.length - 1].body.get("search")!.startsWith("| makeresults") ? "_time\n2026-11-30T00:00:00Z\n" : csv, { status: 200, headers: { "content-type": "text/csv" } });
+  };
+  assert.match(await testApi(loadConnector(cid)!, fake), /makeresults/);
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated observation\(s\)/, "the repeated header is not a record");
+  const call = seen[1];
+  assert.equal(call.url, "https://splunk.example.test:8089/services/search/v2/jobs/export");
+  assert.equal(call.auth, "Bearer TEST-SPLUNK-TOKEN"); assert.equal(call.body.get("output_mode"), "csv"); assert.match(call.body.get("earliest_time")!, /^\d+\.\d{3}$/);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 1);
+  assert.throws(() => impl("splunk_search_api")!.validate!({ ...cfg, search: "search index=x | collect index=y" }), /only reads/);
+  delete process.env.RMF_INTEG_TEST_SPLUNK;
+});
