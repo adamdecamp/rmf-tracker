@@ -246,6 +246,30 @@ test("PingOne accounts: regional token and API hosts, limit 200, _links.next on 
   delete process.env.RMF_INTEG_TEST_PING;
 });
 
+test("Proofpoint TAP: Basic auth, issues endpoint, hour intervals from the cursor, every threat status, alerts stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TAP_P = "TEST-PRINCIPAL"; process.env.RMF_INTEG_TEST_TAP_S = "TEST-SECRET";
+  const cid = connector({ impl: "proofpoint_tap_api", product: "proofpoint", system_id: system("TEST tap"), config: { principalEnv: "RMF_INTEG_TEST_TAP_P", secretEnv: "RMF_INTEG_TEST_TAP_S", events: "issues", lookbackHours: "3" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    const first = seen.length === 1;
+    return new Response(JSON.stringify({ queryEndTime: "2026-11-30T11:00:00Z", messagesDelivered: first ? [{ GUID: "g1", messageTime: new Date().toISOString(), subject: "TEST", recipient: ["a@example.test"], threatsInfoMap: [{ threatID: "t1", classification: "phish", threatStatus: "active" }] }] : [], messagesBlocked: [], clicksPermitted: [], clicksBlocked: [] }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen.length, 3, "three one-hour intervals");
+  assert.equal(seen[0].auth, `Basic ${Buffer.from("TEST-PRINCIPAL:TEST-SECRET").toString("base64")}`);
+  const u0 = new URL(seen[0].url);
+  assert.equal(u0.origin + u0.pathname, "https://tap-api-v2.proofpoint.com/v2/siem/issues");
+  assert.deepEqual(u0.searchParams.getAll("threatStatus"), ["active", "cleared", "falsePositive"]); assert.equal(u0.searchParams.get("format"), "json");
+  const [a0, b0] = u0.searchParams.get("interval")!.split("/"); assert.equal(Date.parse(b0) - Date.parse(a0), 3_600_000);
+  const cur = JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor);
+  assert.equal(cur.since, Date.parse(new URL(seen[2].url).searchParams.get("interval")!.split("/")[1]));
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_TAP_P; delete process.env.RMF_INTEG_TEST_TAP_S;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

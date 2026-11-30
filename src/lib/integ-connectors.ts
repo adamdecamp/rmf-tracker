@@ -26,6 +26,7 @@ import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
+import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -276,6 +277,16 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "proofpoint_tap_api", label: "Proofpoint TAP SIEM API (read-only)", kind: "api", fields: [
+    { key: "principalEnv", label: "Service principal: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "secretEnv", label: "Service secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "events", label: "Events", options: ["issues", "all"], help: "issues: delivered messages and permitted clicks (Proofpoint's /v2/siem/issues); all: blocked ones as well", required: true },
+    { key: "lookbackHours", label: "Hours to read on the first sync", help: "Default 24; Proofpoint keeps 7 days (168 hours)" },
+  ], validate: (cfg) => { if (cfg.lookbackHours?.trim() && !(Number(cfg.lookbackHours) >= 1 && Number(cfg.lookbackHours) <= 167)) throw new Error("Hours to read on the first sync: 1 to 167."); },
+    access: { permissions: "A TAP service principal and secret, created on the Settings page of the Threat Insight Dashboard and sent with HTTP Basic. Proofpoint allows 1,800 requests per rolling 24 hours (permitted clicks have their own pool); each sync uses one request per hour of events, at most 24. Nothing is written: no message is released or quarantined.",
+      calls: ["GET https://tap-api-v2.proofpoint.com/v2/siem/issues (or /v2/siem/all)?format=json&threatStatus=active&threatStatus=cleared&threatStatus=falsePositive&interval=<start>/<end>, one hour per request (Proofpoint's maximum), from the end of the last sync"] } },
+  { key: "proofpoint_tap_json", label: "Proofpoint TAP SIEM API response (saved JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "proofpoint", batch: fromTap(tapResponse(d), f.name) }; }) },
   { key: "ping_users_api", label: "PingOne accounts (Platform API, read-only)", kind: "api", fields: [
     { key: "region", label: "Region", options: Object.keys(PING_REGIONS), help: "Ping's region codes: NA (api.pingone.com), CA, EU, AU (com.au), SG, AP (asia)", required: true },
     { key: "envId", label: "Environment ID", required: true },
@@ -782,6 +793,17 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Proofpoint TAP ---------- */
+
+const TAP = "https://tap-api-v2.proofpoint.com";
+function tapGet(f: Fetcher, c: Connector, interval: string) {
+  const cfg = configOf(c);
+  const q = new URLSearchParams({ format: "json", interval });
+  // Without threatStatus Proofpoint returns active and cleared only; falsePositive is asked for so those close.
+  for (const st of ["active", "cleared", "falsePositive"]) q.append("threatStatus", st);
+  return request(f, `${TAP}/v2/siem/${cfg.events === "all" ? "all" : "issues"}?${q}`, { headers: { Authorization: `Basic ${Buffer.from(`${secret(c, "principalEnv")}:${secret(c, "secretEnv")}`).toString("base64")}`, Accept: "application/json" } }, "Proofpoint TAP SIEM API");
+}
+
 /* ---------- PingOne ---------- */
 
 async function pingSession(f: Fetcher, c: Connector) {
@@ -877,6 +899,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
@@ -1127,6 +1150,29 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [...(still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : []), ...(expired ? [`${expired} export(s) from an earlier sync were older than 20 hours and were requested again.`] : [])], "Synced");
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "proofpoint_tap_api") {
+    const cfg = configOf(c), now = Date.now(), until = now - 60_000, oldest = now - 7 * 86400000 + 3_600_000;
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
+    let since = typeof cur.since === "number" ? cur.since : until - (Number(cfg.lookbackHours) || 24) * 3_600_000;
+    const notes: string[] = [];
+    if (since < oldest) { notes.push(`The last sync ended ${new Date(since).toISOString().slice(0, 16)}Z, beyond Proofpoint's 7 days: events before ${new Date(oldest).toISOString().slice(0, 16)}Z could not be read.`); since = oldest; }
+    const parts = tapIntervals(since, until, opts.preview ? 1 : 24);
+    const all = { queryEndTime: null as string | null, messagesDelivered: [] as Record<string, any>[], messagesBlocked: [] as Record<string, any>[], clicksPermitted: [] as Record<string, any>[], clicksBlocked: [] as Record<string, any>[] };
+    let reached = since;
+    for (const p of parts) {
+      const r = tapResponse(await (await tapGet(f, c, p.interval)).json());
+      all.messagesDelivered.push(...r.messagesDelivered); all.messagesBlocked.push(...r.messagesBlocked); all.clicksPermitted.push(...r.clicksPermitted); all.clicksBlocked.push(...r.clicksBlocked);
+      reached = p.end;
+    }
+    screenRecords(u, c, `${label}: events`, [...all.messagesDelivered, ...all.messagesBlocked, ...all.clicksPermitted, ...all.clicksBlocked]);
+    const parsed: Parsed = [{ product: "proofpoint", batch: fromTap(all, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, `Proofpoint TAP SIEM API /v2/siem/${cfg.events === "all" ? "all" : "issues"}`);
+    if (reached < until - 60_000) notes.push(`Read up to ${new Date(reached).toISOString().slice(0, 16)}Z (24 hours per sync); the next sync continues from there.`);
+    const msg = finish(c, runId, parsed, notes, "Synced");
+    run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: reached }), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "ping_users_api") {

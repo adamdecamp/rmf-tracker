@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 28 implemented, awaiting credentials or representative data, 51 supported through file import, 28 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 29 implemented, awaiting credentials or representative data, 51 supported through file import, 27 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -566,7 +566,7 @@ Totals: 12 implemented and verified, 28 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import; Vendor REST API: planned |
-| Proofpoint | Planned | Vendor REST API: planned |
+| Proofpoint | Implemented, awaiting credentials or representative data | TAP SIEM API (service principal): implemented, awaiting credentials; saved SIEM API response (JSON): file import; Email security and Protection Server APIs: planned |
 | Mimecast | Planned | Vendor REST API: planned |
 | Microsoft Purview | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import (data loss prevention alerts); Vendor REST API: planned |
 | Forcepoint DLP | Planned | Vendor REST API: planned |
@@ -786,6 +786,28 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Proofpoint TAP
+
+Connector **Proofpoint TAP SIEM API (read-only)**, built from Proofpoint's SIEM API documentation. Not yet run against a live account.
+
+- **Sign-in:** a TAP service principal and secret, created on the Settings page of the Threat Insight Dashboard, both from `RMF_INTEG_` environment variables and sent with HTTP Basic.
+- **Events:** *issues* reads `/v2/siem/issues` (delivered messages and permitted clicks); *all* reads `/v2/siem/all`, which adds blocked messages and clicks.
+- **Calls:**
+  - Proofpoint returns at most one hour per request and keeps 7 days, with no paging.
+  - Each sync reads one-hour ISO 8601 intervals in JSON from where the last sync ended, at most 24 per sync. A longer gap is read over the following syncs.
+  - It asks for every threat status: without the parameter, Proofpoint leaves out false positives, and they would never close.
+  - Proofpoint allows 1,800 requests per rolling 24 hours (permitted clicks have their own pool).
+  - If the last sync is older than Proofpoint's 7 days, the gap is reported and reading starts at the oldest hour available.
+  - Proofpoint matches the window on when the event reached its SIEM feed, so events can refer to older messages and clicks.
+  - Nothing is written: no message is released or quarantined.
+- **Mapping:**
+  - Each threat on a message or click is an alert on its recipient.
+  - Proofpoint gives no severity. RAMP's reading: a delivered message or permitted click with a malware, phish, impostor or TOAD threat is high, spam low.
+  - Blocked messages and clicks are informational and closed, since nothing reached the user.
+  - Threats Proofpoint marks false positive are closed. Cleared ones are kept for review, because the documentation doesn't define cleared.
+  - Subject, sender, sender IP, threat, quarantine folder and rule, and the scores are kept on the record.
+- **Without a connection:** a saved `/v2/siem` JSON response imports as a file.
 
 ## PingOne accounts
 

@@ -99,7 +99,10 @@ export const CATALOG: Product[] = [
     : [API("identity records exist in the model (from Defender alerts today)")] })),
   // Email and data protection
   ...([["defender_o365", "Microsoft Defender for Office 365"], ["proofpoint", "Proofpoint"], ["mimecast", "Mimecast"], ["purview", "Microsoft Purview"], ["forcepoint_dlp", "Forcepoint DLP"], ["trellix_dlp", "Trellix DLP"], ["symantec_dlp", "Symantec DLP"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: key === "defender_o365" || key === "purview" ? [GRAPH_ALERTS, GRAPH_ALERTS_FILE, API("")] : [API("")] })),
+    .map(([key, name]) => ({ key, name, category: "Email and data protection", paths: key === "defender_o365" || key === "purview" ? [GRAPH_ALERTS, GRAPH_ALERTS_FILE, API("")]
+      : key === "proofpoint" ? [{ method: "TAP SIEM API (service principal)", status: "awaiting" as const, impl: "proofpoint_tap_api", note: "Built from Proofpoint's SIEM API documentation: HTTP Basic with a TAP service principal, /v2/siem/issues or /v2/siem/all in JSON, one-hour ISO 8601 intervals (Proofpoint's maximum) within its 7 days, every threat status, and the message and click event fields. Each threat on an event is an alert on its recipient; Proofpoint gives no severity, so RAMP reads it from the classification and whether the threat reached the user. Not yet run against a live account." },
+        { method: "Saved SIEM API response (JSON)", status: "file" as const, impl: "proofpoint_tap_json", note: "A saved /v2/siem response in JSON format." }, API("Email security and Protection Server APIs")]
+      : [API("")] })),
   // Cloud security
   ...([["defender_cloud", "Microsoft Defender for Cloud"], ["prisma_cloud", "Prisma Cloud"], ["wiz", "Wiz"], ["aws_guardduty", "AWS GuardDuty"], ["aws_security_hub", "AWS Security Hub"], ["aws_inspector", "Amazon Inspector"], ["aws_config", "AWS Config"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Cloud security", paths: [
