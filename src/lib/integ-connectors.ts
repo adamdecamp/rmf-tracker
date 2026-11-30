@@ -38,6 +38,7 @@ import { fromSoarContainers, soarPage } from "./integ-soar-core";
 import { fromXsoarIncidents, xsoarPage, xsoarSearch } from "./integ-xsoar-core";
 import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } from "./integ-mimecast-core";
 import { fromBeyondTrust, btSystemsPage, btAccounts } from "./integ-beyondtrust-core";
+import { fromTanium, taniumPage, taniumQuery } from "./integ-tanium-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -288,6 +289,15 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "tanium_api", label: "Tanium endpoints and Comply findings (Gateway GraphQL API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Gateway address", help: "Tanium Cloud: https://<customer>-api.cloud.tanium.com; on premises: https://<server>. Without /plugin/products/gateway/graphql", required: true },
+    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent in the session header", secret: true, required: true },
+    { key: "compliance", label: "Read Comply compliance findings", help: "Needs Tanium Comply installed", options: ["yes", "no"], required: true },
+    { key: "cves", label: "Read Comply vulnerability (CVE) findings", help: "Needs Tanium Comply installed", options: ["yes", "no"], required: true },
+  ], access: { permissions: "An API token created in Tanium Console (or through Gateway) for a user whose role can read endpoint data and, for findings, Comply findings only: Gateway applies that user's RBAC to every query. Restrict the token's trusted IP addresses to RAMP's. On premises with a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no question, action, package or mutation runs.",
+    calls: ["POST /plugin/products/gateway/graphql endpoints(first: 50, after: cursor) { id computerID name ipAddress serialNumber domainName os { name platform } compliance { complianceFindings { ... } cveFindings { ... } } }"] } },
+  { key: "tanium_json", label: "Tanium Gateway endpoints response (JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "tanium", batch: fromTanium(taniumPage(d).nodes, f.name) }; }) },
   { key: "beyondtrust_api", label: "BeyondTrust Password Safe managed account rotation (Public API v3, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "BeyondInsight URL", help: "The address before /api/public/v3, e.g. https://bi.example.mil/BeyondTrust", required: true },
     { key: "apiKeyEnv", label: "API registration key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
@@ -900,6 +910,15 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Tanium Gateway ---------- */
+
+async function taniumGql(f: Fetcher, c: Connector, query: string, variables: Record<string, unknown>) {
+  const base = (configOf(c).baseUrl ?? "").replace(/\/+$/, "").replace(/\/plugin\/products\/gateway\/graphql$/i, "");
+  if (!/^https:\/\/[^/?#]+$/.test(base)) throw new Error("Set the Gateway address (https://host, without a path).");
+  const r = await request(f, `${base}/plugin/products/gateway/graphql`, { method: "POST", headers: { session: secret(c, "tokenEnv"), "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query, variables }) }, "Tanium Gateway");
+  return await r.json();
+}
+
 /* ---------- BeyondTrust Password Safe ---------- */
 
 async function beyondTrustSession<T>(f: Fetcher, c: Connector, work: (api: string, headers: Record<string, string>) => Promise<T>): Promise<T> {
@@ -1136,6 +1155,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "tanium_api") { const p = taniumPage(await taniumGql(f, c, taniumQuery({ compliance: false, cves: false }), { first: 1 })); return `Connected: Tanium Gateway accepted the API token and listed ${p.nodes.length ? "endpoints" : "no endpoints (check the user's role)"}.`; }
   if (c.impl === "beyondtrust_api") { const n = await beyondTrustSession(f, c, async (api, h) => btSystemsPage(await (await request(f, `${api}/managedsystems?limit=1&offset=0`, { headers: h }, "Password Safe managed systems")).json()).total); return `Connected: Password Safe accepted the sign-in and listed managed systems${n != null ? ` (${n})` : ""}; the session was signed out.`; }
   if (c.impl === "mimecast_api") { const sx = await mimecastSession(f, c); mimecastPage(await (await request(f, `${sx.base}/siem/v1/events/cg?${new URLSearchParams({ types: "url protect", pageSize: "50", dateRangeStartsAt: new Date(Date.now() - 3600_000).toISOString() })}`, { headers: sx.headers }, "Mimecast SIEM events")).json()); return "Connected: Mimecast issued a token and returned SIEM events."; }
   if (c.impl === "xsoar_api") { const p = xsoarPage(await (await xsoarPost(f, c, 0, 1)).json()); return `Connected: Cortex XSOAR accepted the API key and searched incidents${p.total != null ? ` (${p.total} visible)` : ""}.`; }
@@ -1399,6 +1419,20 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "tanium_api") {
+    const cfg = configOf(c), q = taniumQuery({ compliance: cfg.compliance !== "no", cves: cfg.cves !== "no" }), size = opts.preview ? 5 : 50;
+    const nodes: Record<string, any>[] = [];
+    let after: string | null = null, more = true;
+    for (let pages = 0; more && pages < (opts.preview ? 1 : 400); pages++) {
+      const p = taniumPage(await taniumGql(f, c, q, { first: size, after }));
+      nodes.push(...p.nodes); after = p.endCursor; more = p.hasNext && !!after;
+    }
+    screenRecords(u, c, `${label}: endpoints`, nodes);
+    const parsed: Parsed = [{ product: "tanium", batch: fromTanium(nodes, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Tanium Gateway GraphQL API (endpoints, Comply findings)");
+    return { message: finish(c, runId, parsed, more ? [`Stopped at the page limit after ${nodes.length} endpoints.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "beyondtrust_api") {
     const cfg = configOf(c);

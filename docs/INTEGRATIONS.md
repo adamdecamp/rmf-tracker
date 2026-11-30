@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 41 implemented, awaiting credentials or representative data, 51 supported through file import, 15 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 42 implemented, awaiting credentials or representative data, 51 supported through file import, 14 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -515,7 +515,7 @@ Totals: 12 implemented and verified, 41 implemented, awaiting credentials or rep
 | Microsoft Defender for Endpoint | Implemented and verified | REST API (alerts, machines, machine vulnerabilities): implemented, awaiting credentials; Saved API responses (JSON): implemented and verified |
 | CrowdStrike Falcon | Implemented, awaiting credentials | Alerts API: implemented, awaiting credentials (built from CrowdStrike's public SDK source and samples; not run against a live tenant); Saved alerts entities response (JSON): supported through file import |
 | SentinelOne | Planned | Vendor REST API: planned |
-| Tanium | Planned | Vendor REST API: planned |
+| Tanium | Implemented, awaiting credentials or representative data | Endpoints and Comply findings (Gateway GraphQL API): implemented, awaiting credentials; saved Gateway response (JSON): file import; Asset, Patch and Threat Response data: planned |
 | HCL BigFix | Implemented, awaiting credentials or representative data | Computers and relevant patch Fixlets (REST API, session relevance): implemented, awaiting credentials; compliance (SCM) checklists and saved query output: planned |
 | Forescout | Planned | Vendor REST API: planned |
 | Microsoft Configuration Manager | Planned | Vendor REST API: planned |
@@ -836,6 +836,21 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Tanium endpoints and Comply findings
+
+Connector **Tanium endpoints and Comply findings (Gateway GraphQL API, read-only)**, built from Tanium's Gateway User Guide for Cloud and On Prem (help.tanium.com: Gateway overview and Reference: Gateway examples). Not yet run against a live instance.
+
+- **Address:** `https://<customer>-api.cloud.tanium.com/plugin/products/gateway/graphql` (Tanium Cloud) or `https://<server>/plugin/products/gateway/graphql` (on premises).
+- **Sign-in:** an API token in the `session` header, read from an `RMF_INTEG_` environment variable. Gateway applies the token user's RBAC to every query, so give that user a role that can read endpoint data and Comply findings only, and restrict the token's trusted IP addresses to RAMP's.
+- **Calls:** the `endpoints` query, 50 per page, following `pageInfo.endCursor` while `hasNextPage` is true (Relay pagination), with `compliance { complianceFindings { ... } cveFindings { ... } }` when you choose them. Gateway hides those fields unless Tanium Comply is installed, so turn them off otherwise. Nothing is written: no question, action, package or mutation runs.
+- **Mapping:**
+  - Endpoints are assets (name, domain, IP address, computer ID, operating system).
+  - Compliance findings are configuration records: Fail is open, Error (the rule couldn't be evaluated) is kept for review, and Health Check results are counted only. A DISA rule ID (SV-...) is kept as the STIG rule. Gateway gives no severity for a rule, so an open one is medium (RAMP's reading).
+  - CVE findings are vulnerabilities with the CVSS v3 score and severity; Unscored CVEs have no severity. CISA KEV membership, due date and required action are kept.
+  - Anything excepted in Tanium is kept for review, not treated as closed.
+- **No "not detected":** Tanium reports findings, not passing results, so a finding that stops appearing is not marked not detected from this source.
+- **File import:** a saved response to the same query (JSON).
 
 ## BeyondTrust Password Safe managed account rotation
 

@@ -511,6 +511,28 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   delete process.env.RMF_INTEG_TEST_MC;
 });
 
+test("Tanium Gateway: session header, Relay pages followed by endCursor, Comply fields requested", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TANIUM = "TEST-TOKEN";
+  const cid = connector({ impl: "tanium_api", product: "tanium", system_id: system("TEST tanium"), config: { baseUrl: "https://example-api.cloud.tanium.test/", tokenEnv: "RMF_INTEG_TEST_TANIUM", compliance: "yes", cves: "yes" } });
+  const seen: { url: string; session: string | null; body: any }[] = [];
+  const node = (id: string) => ({ id, computerID: id, name: `ws${id}`, ipAddress: "192.0.2.10", compliance: { complianceFindings: [{ category: "Fail", excepted: false, id: `R${id}`, ruleId: "r1", rule: "Rule", state: "fail" }], cveFindings: [] } });
+  const fake = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    seen.push({ url, session: new Headers(init.headers).get("session"), body });
+    const first = body.variables.after == null;
+    return new Response(JSON.stringify({ data: { endpoints: { edges: [{ node: node(first ? "1" : "2") }], pageInfo: { hasNextPage: first, endCursor: first ? "C1" : "C2" } } } }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].url, "https://example-api.cloud.tanium.test/plugin/products/gateway/graphql"); assert.equal(seen[0].session, "TEST-TOKEN");
+  assert.deepEqual(seen[0].body.variables, { first: 50, after: null }); assert.deepEqual(seen[1].body.variables, { first: 50, after: "C1" });
+  assert.match(seen[0].body.query, /complianceFindings \{/); assert.match(seen[0].body.query, /cveFindings \{/);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 2);
+  delete process.env.RMF_INTEG_TEST_TANIUM;
+});
+
 test("BeyondTrust Password Safe: PS-Auth sign-in, session cookie on every call, systems then accounts, sign-out", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_BT_KEY = "TEST-KEY"; process.env.RMF_INTEG_TEST_BT_PWD = "TEST-PWD";
