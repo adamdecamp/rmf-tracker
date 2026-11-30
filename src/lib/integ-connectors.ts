@@ -28,6 +28,7 @@ import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-cor
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
 import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
+import { fromEpoSystems, epoRows, EPO_SELECT } from "./integ-epo-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -278,6 +279,16 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "epo_api", label: "Trellix ePO - On-prem managed systems (Web API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "ePO server URL", help: "https://epo.example.mil:8443 (8443 is ePO's default), without a path", required: true },
+    { key: "username", label: "User name", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "staleDays", label: "Agent not communicating after (days)", help: "Default 7: a managed system whose agent last communicated longer ago is flagged (RAMP's check)" },
+  ], validate: (cfg) => { if (cfg.staleDays?.trim() && !(Number(cfg.staleDays) >= 1 && Number(cfg.staleDays) <= 365)) throw new Error("Agent not communicating after: 1 to 365 days."); },
+    access: { permissions: "An ePO user whose permission sets let it view the System Tree groups in scope and run queries; Trellix documents that Web API commands follow the same role-based permissions as the console. Give it no edit or deploy permissions. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no agent is woken, no task runs and no policy changes.",
+      calls: ["GET /remote/core.executeQuery?target=EPOLeafNode&select=(select EPOLeafNode.NodeName EPOLeafNode.LastUpdate EPOLeafNode.os EPOLeafNode.ManagedState EPOLeafNode.AgentVersion EPOLeafNode.AgentGUID EPOLeafNode.Tags EPOComputerProperties.ComputerName EPOComputerProperties.DomainName EPOComputerProperties.Description)&:output=json"] } },
+  { key: "epo_json", label: "Trellix ePO managed systems (saved core.executeQuery JSON output)", kind: "file", accept: ".json,.txt",
+    parse: (files, c) => files.map((f) => ({ product: c.product === "ess_hbss" ? "ess_hbss" : "trellix_epo", batch: fromEpoSystems(epoRows(text(f)), f.name, { days: Number(configOf(c).staleDays) || 7 }) })) },
   { key: "sailpoint_accounts_api", label: "SailPoint Identity Security Cloud accounts (v3 API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Tenant API URL", help: "https://{tenant}.api.identitynow.com (or your vanity domain), without a path", required: true },
     { key: "clientId", label: "Client ID (personal access token or API client)", required: true },
@@ -802,6 +813,16 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Trellix ePO ---------- */
+
+function epoQuery(f: Fetcher, c: Connector, where?: string) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the ePO server URL (https://host:8443, without a path).");
+  if (!cfg.username) throw new Error("Enter the user name.");
+  const q = new URLSearchParams({ target: "EPOLeafNode", select: `(select ${EPO_SELECT.join(" ")})`, ...(where ? { where } : {}), ":output": "json" });
+  return request(f, `${base}/remote/core.executeQuery?${q}`, { headers: { Authorization: `Basic ${Buffer.from(`${cfg.username}:${secret(c, "passwordEnv")}`).toString("base64")}`, Accept: "application/json, text/plain" } }, "ePO Web API");
+}
+
 /* ---------- SailPoint Identity Security Cloud ---------- */
 
 async function sailpointSession(f: Fetcher, c: Connector) {
@@ -920,6 +941,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "epo_api") { epoRows(await (await epoQuery(f, c, "(where (eq EPOLeafNode.NodeName \"RAMP-connection-test\"))")).text()); return "Connected: ePO accepted the credentials and ran the managed systems query."; }
   if (c.impl === "sailpoint_accounts_api") { const sx = await sailpointSession(f, c); sailpointAccounts(await (await request(f, `${sx.base}/v3/accounts?limit=1`, { headers: sx.headers }, "SailPoint accounts")).json()); return "Connected: SailPoint issued a token and listed accounts."; }
   if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
@@ -1173,6 +1195,15 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "epo_api") {
+    const rows = epoRows(await (await epoQuery(f, c)).text());
+    const product = c.product === "ess_hbss" ? "ess_hbss" : "trellix_epo";
+    screenRecords(u, c, `${label}: systems`, rows);
+    const parsed: Parsed = [{ product, batch: fromEpoSystems(opts.preview ? rows.slice(0, 20) : rows, label, { days: Number(configOf(c).staleDays) || 7 }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Trellix ePO Web API core.executeQuery EPOLeafNode");
+    return { message: finish(c, runId, parsed, [], "Synced"), preview: null };
   }
   if (c.impl === "sailpoint_accounts_api") {
     const sx = await sailpointSession(f, c), got: Record<string, any>[] = [];

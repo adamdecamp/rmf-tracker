@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 30 implemented, awaiting credentials or representative data, 51 supported through file import, 26 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 32 implemented, awaiting credentials or representative data, 51 supported through file import, 24 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -24,8 +24,8 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| ESS / HBSS | Planned or unsupported |
-| Trellix / McAfee ePO | Planned or unsupported |
+| ESS / HBSS | Implemented, awaiting credentials or representative data |
+| Trellix / McAfee ePO | Implemented, awaiting credentials or representative data |
 | Microsoft Defender for Endpoint | Implemented and verified |
 | CrowdStrike Falcon | Implemented, awaiting credentials or representative data |
 | SentinelOne | Planned or unsupported |

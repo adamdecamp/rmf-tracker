@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 30 implemented, awaiting credentials or representative data, 51 supported through file import, 26 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 32 implemented, awaiting credentials or representative data, 51 supported through file import, 24 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -510,8 +510,8 @@ Totals: 12 implemented and verified, 30 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| ESS / HBSS | Planned | Vendor REST API: planned |
-| Trellix / McAfee ePO | Planned | Vendor REST API: planned |
+| ESS / HBSS | Implemented, awaiting credentials or representative data | Managed systems (ePO - On-prem Web API): implemented, awaiting credentials; saved query output (JSON): file import; threat events and product properties (ENS, DLP, Application Control): planned |
+| Trellix / McAfee ePO | Implemented, awaiting credentials or representative data | Managed systems (ePO - On-prem Web API): implemented, awaiting credentials; saved query output (JSON): file import; threat events and product properties, ePO - SaaS: planned |
 | Microsoft Defender for Endpoint | Implemented and verified | REST API (alerts, machines, machine vulnerabilities): implemented, awaiting credentials; Saved API responses (JSON): implemented and verified |
 | CrowdStrike Falcon | Implemented, awaiting credentials | Alerts API: implemented, awaiting credentials (built from CrowdStrike's public SDK source and samples; not run against a live tenant); Saved alerts entities response (JSON): supported through file import |
 | SentinelOne | Planned | Vendor REST API: planned |
@@ -786,6 +786,19 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Trellix ePO (ESS / HBSS) managed systems
+
+Connector **Trellix ePO - On-prem managed systems (Web API, read-only)**, built from Trellix's ePO - On-prem Web API Scripting Reference Guide. It serves both the ESS / HBSS and the Trellix / McAfee ePO products: choose either when you add it. Not yet run against a live server.
+
+- **Sign-in:** an ePO user name, and a password from an `RMF_INTEG_` environment variable, sent with HTTP Basic to `https://<server>:<port>/remote/...` (Trellix's default port is 8443).
+- **Access:** Trellix documents that Web API commands follow the same role-based permissions as the console. Use a user whose permission sets can view the System Tree groups in scope and run queries, with nothing to edit or deploy.
+- **Certificates:** ePO servers often use a DoD or private CA. Start RAMP with `NODE_EXTRA_CA_CERTS` pointing at the bundle, as described above.
+- **Call:** one ad-hoc `core.executeQuery` on the Managed Systems target `EPOLeafNode`, with `:output=json`. It selects `NodeName`, `LastUpdate` (shown in the console as Last Communication), `os`, `ManagedState`, `AgentVersion`, `AgentGUID` and `Tags`, and `ComputerName`, `DomainName` and `Description` from the related `EPOComputerProperties`. Nothing is written: no agent is woken, no task runs and no policy changes.
+- **Output:** the guide shows output beginning `OK:` but no JSON example. RAMP reads each row by its column name, or by the label the console shows (System Name, Last Communication). An `Error` reply is reported as it came.
+- **Assets:** every system goes to the asset inventory, matched by agent GUID and system name.
+- **Agent check (RAMP's):** a managed system whose agent last communicated more than "Agent not communicating after" days ago (default 7), or never, is an open finding of medium severity. Systems ePO lists as unmanaged are inventoried without the check.
+- **Without a connection:** saved `core.executeQuery` output in JSON imports as a file.
 
 ## SailPoint Identity Security Cloud accounts
 

@@ -293,6 +293,29 @@ test("SailPoint accounts: token, limit 250 with offset and X-Total-Count, orphan
   delete process.env.RMF_INTEG_TEST_SP;
 });
 
+test("Trellix ePO: Basic auth, core.executeQuery on EPOLeafNode in JSON, stale agent stored under the ESS / HBSS product", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_EPO = "TEST-PASSWORD";
+  const cid = connector({ impl: "epo_api", product: "ess_hbss", system_id: system("TEST epo"), config: { baseUrl: "https://epo.example.test:8443", username: "TEST-READER", passwordEnv: "RMF_INTEG_TEST_EPO", staleDays: "7" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    return new Response("OK:\r\n" + JSON.stringify([
+      { "EPOLeafNode.NodeName": "TEST-A", "EPOLeafNode.LastUpdate": new Date().toISOString(), "EPOLeafNode.ManagedState": 1, "EPOLeafNode.AgentGUID": "G-A" },
+      { "EPOLeafNode.NodeName": "TEST-B", "EPOLeafNode.LastUpdate": new Date(Date.now() - 30 * 86400000).toISOString(), "EPOLeafNode.ManagedState": 1, "EPOLeafNode.AgentGUID": "G-B" }]), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  const u0 = new URL(seen[0].url);
+  assert.equal(u0.origin + u0.pathname, "https://epo.example.test:8443/remote/core.executeQuery");
+  assert.equal(u0.searchParams.get("target"), "EPOLeafNode"); assert.equal(u0.searchParams.get(":output"), "json");
+  assert.match(u0.searchParams.get("select")!, /^\(select EPOLeafNode\.NodeName EPOLeafNode\.LastUpdate .*EPOComputerProperties\.Description\)$/);
+  assert.equal(seen[0].auth, `Basic ${Buffer.from("TEST-READER:TEST-PASSWORD").toString("base64")}`);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND product = 'ess_hbss'", cid), 2);
+  delete process.env.RMF_INTEG_TEST_EPO;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
