@@ -1,6 +1,6 @@
 # RAMP
 
-<img src="src/assets/ramp-logo.webp" alt="RAMP: Risk Assessment Management Platform" width="420">
+<img src="src/assets/ramp-defense-logo.png" alt="RAMP Defense: Mission focused. Assessment ready." width="460">
 
 **Risk Assessment Management Platform.** Mission focused. Assessment ready.
 

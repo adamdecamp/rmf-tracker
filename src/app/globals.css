@@ -1,16 +1,16 @@
-/* Brand: the logo's navy (#001028) and teal (#007b7b). */
+/* Brand: the RAMP Defense logo's navy (#031d39) and red (#a90110). */
 :root {
-  --brand-navy: #001028; --brand-teal: #007b7b;
+  --brand-navy: #031d39; --brand-red: #a90110;
   --bg: #f5f6f8; --panel: #fff; --ink: #121c2c; --mut: #5d6878; --line: #dde1e7; --line2: #eef0f3;
-  --pri: #007b7b; --pri-ink: #fff; --pri-soft: #ebf6f5;
-  --ok: #1d7a46; --ok-soft: #e3f3ea; --warn: #9a6200; --warn-soft: #fcf1dc; --bad: #b42318; --bad-soft: #fbe7e5; --info-soft: #e8f1f3;
+  --pri: #1b4f8f; --pri-ink: #fff; --pri-soft: #e8eef7;
+  --ok: #1d7a46; --ok-soft: #e3f3ea; --warn: #9a6200; --warn-soft: #fcf1dc; --bad: #b42318; --bad-soft: #fbe7e5; --info-soft: #eaf0f7;
   --radius: 8px; --gap: 16px; font-size: 14px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #070f1d; --panel: #0f1a2c; --ink: #e5e9ef; --mut: #9aa8b8; --line: #23324a; --line2: #19263b;
-    --pri: #3fbfb4; --pri-ink: #001028; --pri-soft: #0c2c2e; --ok: #5fcf8f; --ok-soft: #173326; --warn: #e5b45a; --warn-soft: #3a2e15;
+    --pri: #8db6ec; --pri-ink: #031d39; --pri-soft: #13284a; --ok: #5fcf8f; --ok-soft: #173326; --warn: #e5b45a; --warn-soft: #3a2e15;
     --bad: #f08a80; --bad-soft: #3d1d1a; --info-soft: #11263a; color-scheme: dark;
   }
 }
@@ -36,8 +36,8 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 /* The logo is navy on a transparent background: give it a light plate on a dark card. */
 @media (prefers-color-scheme: dark) { .auth .brand-logo { background: #fff; border-radius: 6px; padding: 6px 10px; box-sizing: border-box; } }
 .side nav a { display: flex; justify-content: space-between; color: #cfd8e4; padding: 7px 10px; border-radius: 6px; font-size: 13.5px; }
-.side nav a:hover { background: #0b2242; text-decoration: none; }
-.side nav a.on { background: var(--brand-teal); color: #fff; }
+.side nav a:hover { background: #0c2a50; text-decoration: none; }
+.side nav a.on { background: var(--brand-red); color: #fff; }
 .side .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #7f91a8; margin: 16px 10px 4px; }
 .side .count { background: #c2410c; color: #fff; border-radius: 9px; padding: 0 7px; font-size: 11px; }
 .side .me { border-top: 1px solid #152c4c; margin-top: 18px; padding: 12px 10px 0; font-size: 12.5px; }
