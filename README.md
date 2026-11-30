@@ -958,6 +958,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/registration` | read | The registration profile with CSSP alignment, DISN connection approval and the consistency checks |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/evidence-requests` | read | Evidence requests: what was asked of whom, the response and review, the files with their SHA-256, and the control or framework requirement each is for. Filter: `status`. |
 | `GET /api/v1/systems/{id}/certificates` | read | PKI certificates with their subject, issuer, validity, key and fingerprint, where each stands on expiry, key strength and issuer, and the summary |
 | `GET /api/v1/certificates?show=…&unit=…` | read | Certificates in use on every system you can see, filtered like the PKI certificates page (`show` is `attention`, `expired`, `expiring`, `unowned` or `all`) |
 | `GET /api/v1/facilities?show=…&unit=…` | read | Facilities in use on every system you can see, filtered like the Facilities page (`show` is `attention`, `review`, `unowned` or `all`) |

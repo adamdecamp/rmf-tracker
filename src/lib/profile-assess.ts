@@ -380,3 +380,26 @@ export function importResults(u: User, id: number, rows: string[][], checkOnly: 
   audit(u, "Imported profile assessment results", { entity: "profile_assessment", id, details: { changed: changes.length, owners: own.changes.length, unchanged, skipped: unknown.length } });
   return `Applied ${changes.length} result change(s)${ownMsg}; ${tail}.`;
 }
+
+/* ---------- accepted evidence requests as a requirement's evidence ---------- */
+
+/**
+ * Record an accepted evidence request as the evidence of the requirement it was raised for: evidence Reviewed (an SCA
+ * accepted it), the reference "Evidence request #N", collected on the day it was answered, and its first file as the
+ * artifact. The result itself is left as it is: the assessor still decides it.
+ */
+export function useRequestEvidence(u: User, id: number, requestId: number) {
+  const a = loadForEdit(u, id);
+  const r = get<{ id: number; system_id: number; status: string; profile_assessment_id: number | null; profile_req_ref: string | null; responded_at: string | null }>(
+    "SELECT id, system_id, status, profile_assessment_id, profile_req_ref, responded_at FROM evidence_requests WHERE id = ?", requestId);
+  if (!r || r.profile_assessment_id !== id || !r.profile_req_ref || r.system_id !== a.system_id) throw new Error("That evidence request was not raised for this assessment.");
+  if (r.status !== "Accepted") throw new Error("Only accepted evidence is used: this request is " + r.status.toLowerCase() + ".");
+  const cur = resultsOf(id).find((x) => x.req_ref === r.profile_req_ref);
+  if (!cur) throw new Error("That requirement is not in this assessment.");
+  const file = get<{ id: number }>("SELECT id FROM artifacts WHERE evidence_request_id = ? AND superseded_at IS NULL ORDER BY id LIMIT 1", r.id);
+  const ref = `Evidence request #${r.id}`;
+  saveResult(u, id, r.profile_req_ref, { result: cur.result, implementation: cur.implementation, evidence: "Reviewed",
+    evidence_ref: cur.evidence_ref && !cur.evidence_ref.includes(ref) ? `${cur.evidence_ref}; ${ref}`.slice(0, 500) : ref,
+    evidence_on: (r.responded_at ?? "").slice(0, 10), artifact_id: file?.id ?? cur.artifact_id, remediation: cur.remediation, justification: cur.justification, note: cur.note });
+  return r.profile_req_ref;
+}

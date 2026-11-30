@@ -103,7 +103,7 @@ import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, del
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4539,6 +4539,7 @@ export async function profileAssessmentAction(fd: FormData) {
       return withParam(`/frameworks/profiles/assessments/${r.id}`, "ok", c ? `Assessment started from the earlier one: ${c.carried.length} requirement(s) show their earlier result as a reference only and start Not assessed; ${c.added.length} are new in this edition${c.dropped.length ? `; ${c.dropped.length} earlier requirement(s) are not in it (${c.dropped.slice(0, 5).join(", ")}${c.dropped.length > 5 ? ", …" : ""})` : ""}.` : "Assessment started. Every requirement starts Not assessed.");
     }
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
+    if (op === "use-request") { const ref = useProfileRequestEvidence(u, id, n(fd, "request_id")); return `Recorded the accepted evidence on ${ref}. The result is unchanged: set it if the evidence settles it.`; }
     if (op === "import-results") {
       const f = fd.get("file");
       if (!(f instanceof File) || !f.size) throw new Error("Choose the results file (.csv or .xlsx).");

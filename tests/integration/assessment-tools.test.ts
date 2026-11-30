@@ -114,3 +114,29 @@ test("owners from the sheet, and evidence requests raised for a requirement", as
   assert.throws(() => createRequest(issm, sys, { title: "TEST", detail: "", assessment_id: null, control_id: null, assignee_id: so.id, due_date: null, profile: { assessment_id: a.id, req_ref: "NOPE" } }), /not in a framework assessment of this system/);
   assert.throws(() => createRequest(issm, other, { title: "TEST", detail: "", assessment_id: null, control_id: null, assignee_id: outsider.id, due_date: null, profile: { assessment_id: a.id, req_ref: "R1" } }), /Only an SCA or the ISSM|not in a framework assessment/);
 });
+
+test("accepted evidence is recorded on the requirement on request; the result stays the assessor's; the API lists requests", async () => {
+  const { createRequest, respondRequest, reviewRequest } = await import("../../src/lib/evidence.ts");
+  const { useRequestEvidence } = await import("../../src/lib/profile-assess.ts");
+  const { setSetting } = await import("../../src/lib/db.ts");
+  const { createToken } = await import("../../src/lib/api.ts");
+  const route = await import("../../src/app/api/v1/systems/[id]/evidence-requests/route.ts");
+  const admin = user({ admin: true }), sca = user(), so = user();
+  const sys = system("TEST use evidence"); role(sca, sys, "SCA"); role(so, sys, "SO");
+  const p = importProfile(admin, meta("test-use-ev"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  const a = createAssessment(sca, { profile_id: p.id, system_id: sys, name: "TEST use evidence", ...blank });
+  const rid = createRequest(sca, sys, { title: "TEST review", detail: "", assessment_id: null, control_id: null, assignee_id: so.id, due_date: null, profile: { assessment_id: a.id, req_ref: "R1" } });
+  assert.throws(() => useRequestEvidence(sca, a.id, rid), /Only accepted evidence is used/);
+  respondRequest(so, sys, rid, "TEST here is the review", 0);
+  reviewRequest(sca, sys, rid, true, "");
+  assert.equal(useRequestEvidence(sca, a.id, rid), "R1");
+  const r1 = resultsOf(a.id)[0];
+  assert.deepEqual([r1.result, r1.evidence, r1.evidence_ref, r1.evidence_on?.length], ["Not assessed", "Reviewed", `Evidence request #${rid}`, 10]);
+  useRequestEvidence(sca, a.id, rid);
+  assert.equal(resultsOf(a.id)[0].evidence_ref, `Evidence request #${rid}`, "using it twice doesn't repeat the reference");
+  setSetting("api_enabled", "1");
+  const t = createToken(sca, "TEST ev", "read", 30);
+  const res = await route.GET(new Request(`https://ramp.example.test/api/v1/systems/${sys}/evidence-requests?status=accepted`, { headers: { authorization: `Bearer ${t}` } }), { params: Promise.resolve({ id: String(sys) }) });
+  const body = await res.json() as any;
+  assert.deepEqual(body.requests.map((x: any) => [x.id, x.status, x.framework_requirement?.requirement]), [[rid, "Accepted", "R1"]]);
+});
