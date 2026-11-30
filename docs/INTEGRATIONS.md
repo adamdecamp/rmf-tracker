@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 40 implemented, awaiting credentials or representative data, 51 supported through file import, 16 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 41 implemented, awaiting credentials or representative data, 51 supported through file import, 15 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -556,7 +556,7 @@ Totals: 12 implemented and verified, 40 implemented, awaiting credentials or rep
 | Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
-| BeyondTrust | Planned | Vendor REST API: planned |
+| BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
 | Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
 | SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts (v3 API): implemented, awaiting credentials; saved accounts response (JSON): file import; certification campaigns and access history: planned |
 | Saviynt | Planned | Vendor REST API: planned |
@@ -836,6 +836,22 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## BeyondTrust Password Safe managed account rotation
+
+Connector **BeyondTrust Password Safe managed account rotation (Public API v3, read-only)**, built from BeyondTrust's API reference (docs.beyondtrust.com/bips/reference). Not yet run against a live instance.
+
+- **Sign-in:** `POST /api/public/v3/Auth/SignAppin` with `Authorization: PS-Auth key=...; runas=...; pwd=[...];`. The API registration key, and the RunAs password when the registration requires it, come from `RMF_INTEG_` environment variables. The session cookie it returns is sent on every call, and the session is signed out (`Auth/Signout`) after each test and sync, even when a call fails.
+- **Lockout:** BeyondTrust documents that repeated password failures lock the RunAs user, so RAMP makes one sign-in attempt and stops at the first refusal.
+- **Access:** an API registration that allows RAMP's source address, and a RunAs user in a group granted that key, with Password Safe System Management (Read) and Password Safe Account Management (Read) only, not credential access. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** `GET /api/public/v3/managedsystems?limit=1000&offset=...`, then `GET /api/public/v3/managedsystems/{id}/managedaccounts` for each system. The account model carries no credential. Nothing is written: no password is changed, tested or released.
+- **Mapping:**
+  - Managed systems backed by an asset are assets (host name, DNS name, IP address).
+  - Every managed account is an identity (account at its domain or system).
+- **Rotation check (RAMP's):** one configuration finding per managed account, open and medium when:
+  - auto-management is on, but the next scheduled change is more than a day overdue and nothing is changing or queued (ChangeState 1 or 2);
+  - the password is older than "Password older than" days (default 90; 0 turns this off), or was never changed;
+  - auto-management is off, if you choose to flag that.
 
 ## Delinea Secret Server secret health
 

@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 40 implemented, awaiting credentials or representative data, 51 supported through file import, 16 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 41 implemented, awaiting credentials or representative data, 51 supported through file import, 15 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -70,7 +70,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Okta | Implemented, awaiting credentials or representative data |
 | Ping Identity | Implemented, awaiting credentials or representative data |
 | CyberArk | Implemented, awaiting credentials or representative data |
-| BeyondTrust | Planned or unsupported |
+| BeyondTrust | Implemented, awaiting credentials or representative data |
 | Delinea | Implemented, awaiting credentials or representative data |
 | SailPoint | Implemented, awaiting credentials or representative data |
 | Saviynt | Planned or unsupported |

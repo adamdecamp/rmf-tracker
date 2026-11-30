@@ -37,6 +37,7 @@ import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS } from 
 import { fromSoarContainers, soarPage } from "./integ-soar-core";
 import { fromXsoarIncidents, xsoarPage, xsoarSearch } from "./integ-xsoar-core";
 import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } from "./integ-mimecast-core";
+import { fromBeyondTrust, btSystemsPage, btAccounts } from "./integ-beyondtrust-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -287,6 +288,16 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "beyondtrust_api", label: "BeyondTrust Password Safe managed account rotation (Public API v3, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "BeyondInsight URL", help: "The address before /api/public/v3, e.g. https://bi.example.mil/BeyondTrust", required: true },
+    { key: "apiKeyEnv", label: "API registration key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "runAs", label: "RunAs user", help: "The BeyondInsight user to act as (e.g. DOMAIN\\user)", required: true },
+    { key: "passwordEnv", label: "RunAs password: environment variable name", help: "Only if the API registration requires the user password factor", secret: true },
+    { key: "maxAgeDays", label: "Password older than (days) is flagged", help: "Default 90; 0 turns the age check off" },
+    { key: "flagManual", label: "Flag accounts that aren't auto-managed", options: ["no", "yes"], required: true },
+  ], validate: (cfg) => { if (cfg.maxAgeDays?.trim() && !(Number(cfg.maxAgeDays) >= 0 && Number(cfg.maxAgeDays) <= 3650)) throw new Error("Password age: 0 to 3,650 days."); if (/;/.test(cfg.runAs ?? "")) throw new Error("The RunAs user can't contain a semicolon."); },
+    access: { permissions: "An API registration in BeyondInsight (allowing RAMP's source address) and a RunAs user in a group granted that key, with Password Safe System Management (Read) and Password Safe Account Management (Read) only: not Requestor or credential access. BeyondTrust documents that repeated password failures lock the RunAs user; RAMP stops at the first refusal. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no password is changed, tested or released.",
+    calls: ["POST /api/public/v3/Auth/SignAppin (Authorization: PS-Auth key=...; runas=...; pwd=[...];) for a session cookie", "GET /api/public/v3/managedsystems?limit=1000&offset=...", "GET /api/public/v3/managedsystems/{id}/managedaccounts", "POST /api/public/v3/Auth/Signout"] } },
   { key: "mimecast_api", label: "Mimecast threat events (API 2.0 SIEM stream, read-only)", kind: "api", fields: [
     { key: "gateway", label: "API gateway", options: Object.keys(MIMECAST_GATEWAYS), help: "global (api.services.mimecast.com), or the US, UK or DE instance to keep traffic in that region", required: true },
     { key: "clientId", label: "API 2.0 application client ID", required: true },
@@ -889,6 +900,22 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- BeyondTrust Password Safe ---------- */
+
+async function beyondTrustSession<T>(f: Fetcher, c: Connector, work: (api: string, headers: Record<string, string>) => Promise<T>): Promise<T> {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/api\/public\/v3$/i, "");
+  if (!/^https:\/\/[^?#]+$/.test(base)) throw new Error("Set the BeyondInsight URL (https://host/BeyondTrust).");
+  if (!cfg.runAs) throw new Error("Enter the RunAs user.");
+  const api = `${base}/api/public/v3`;
+  const auth = `PS-Auth key=${secret(c, "apiKeyEnv")}; runas=${cfg.runAs};${cfg.passwordEnv ? ` pwd=[${secret(c, "passwordEnv")}];` : ""}`;
+  const r = await request(f, `${api}/Auth/SignAppin`, { method: "POST", headers: { Authorization: auth, Accept: "application/json" } }, "Password Safe sign-in", 1);
+  const cookies = (typeof r.headers.getSetCookie === "function" ? r.headers.getSetCookie() : [r.headers.get("set-cookie") ?? ""]).map((x) => x.split(";")[0].trim()).filter(Boolean);
+  if (!cookies.length) throw new Error("Password Safe sign-in returned no session cookie.");
+  const headers = { Cookie: cookies.join("; "), Accept: "application/json" };
+  try { return await work(api, headers); }
+  finally { await f(`${api}/Auth/Signout`, { method: "POST", headers }).catch(() => undefined); }
+}
+
 /* ---------- Mimecast ---------- */
 
 async function mimecastSession(f: Fetcher, c: Connector) {
@@ -1109,6 +1136,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "beyondtrust_api") { const n = await beyondTrustSession(f, c, async (api, h) => btSystemsPage(await (await request(f, `${api}/managedsystems?limit=1&offset=0`, { headers: h }, "Password Safe managed systems")).json()).total); return `Connected: Password Safe accepted the sign-in and listed managed systems${n != null ? ` (${n})` : ""}; the session was signed out.`; }
   if (c.impl === "mimecast_api") { const sx = await mimecastSession(f, c); mimecastPage(await (await request(f, `${sx.base}/siem/v1/events/cg?${new URLSearchParams({ types: "url protect", pageSize: "50", dateRangeStartsAt: new Date(Date.now() - 3600_000).toISOString() })}`, { headers: sx.headers }, "Mimecast SIEM events")).json()); return "Connected: Mimecast issued a token and returned SIEM events."; }
   if (c.impl === "xsoar_api") { const p = xsoarPage(await (await xsoarPost(f, c, 0, 1)).json()); return `Connected: Cortex XSOAR accepted the API key and searched incidents${p.total != null ? ` (${p.total} visible)` : ""}.`; }
   if (c.impl === "soar_api") { const p = soarPage(await (await request(f, soarUrl(c, 0, 1), { headers: soarHeaders(c) }, "Splunk SOAR containers")).json()); return `Connected: Splunk SOAR accepted the token and listed containers${p.count != null ? ` (${p.count} in scope)` : ""}.`; }
@@ -1371,6 +1399,30 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "beyondtrust_api") {
+    const cfg = configOf(c);
+    const { systems, accounts, more } = await beyondTrustSession(f, c, async (api, h) => {
+      const systems: Record<string, any>[] = [], accounts = new Map<string, Record<string, any>[]>();
+      let more = true;
+      for (let pages = 0; more && pages < (opts.preview ? 1 : 20); pages++) {
+        const size = opts.preview ? 5 : 1000;
+        const p = btSystemsPage(await (await request(f, `${api}/managedsystems?limit=${size}&offset=${systems.length}`, { headers: h }, "Password Safe managed systems")).json());
+        systems.push(...p.data);
+        more = p.data.length === size && (p.total == null || systems.length < p.total);
+      }
+      for (const sys of systems) {
+        const id = String(sys.ManagedSystemID ?? ""); if (!/^\d+$/.test(id)) continue;
+        accounts.set(id, btAccounts(await (await request(f, `${api}/managedsystems/${id}/managedaccounts`, { headers: h }, "Password Safe managed accounts")).json()));
+        await sleep(50);
+      }
+      return { systems, accounts, more };
+    });
+    screenRecords(u, c, `${label}: managed accounts`, [...accounts.values()].flat());
+    const parsed: Parsed = [{ product: "beyondtrust", batch: fromBeyondTrust(systems, accounts, label, { maxAgeDays: cfg.maxAgeDays?.trim() ? Number(cfg.maxAgeDays) : 90, flagManual: cfg.flagManual === "yes" }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "BeyondTrust Password Safe Public API v3 (managed systems, managed accounts)");
+    return { message: finish(c, runId, parsed, more ? [`Stopped at the page limit after ${systems.length} managed systems.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "mimecast_api") {
     const sx = await mimecastSession(f, c);

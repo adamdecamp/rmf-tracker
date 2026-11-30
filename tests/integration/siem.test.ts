@@ -511,6 +511,30 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   delete process.env.RMF_INTEG_TEST_MC;
 });
 
+test("BeyondTrust Password Safe: PS-Auth sign-in, session cookie on every call, systems then accounts, sign-out", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_BT_KEY = "TEST-KEY"; process.env.RMF_INTEG_TEST_BT_PWD = "TEST-PWD";
+  const cid = connector({ impl: "beyondtrust_api", product: "beyondtrust", system_id: system("TEST beyondtrust"), config: { baseUrl: "https://bi.example.test/BeyondTrust", apiKeyEnv: "RMF_INTEG_TEST_BT_KEY", runAs: "TEST\\auditor", passwordEnv: "RMF_INTEG_TEST_BT_PWD", flagManual: "no" } });
+  const seen: { url: string; method: string; auth: string | null; cookie: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers);
+    seen.push({ url, method: init.method ?? "GET", auth: h.get("authorization"), cookie: h.get("cookie") });
+    if (url.endsWith("/Auth/SignAppin")) return new Response(JSON.stringify({ UserId: 1, Name: "TEST" }), { status: 200, headers: [["set-cookie", "ASP.NET_SessionId=TEST-SESSION; path=/; HttpOnly"], ["set-cookie", "XSRF=TEST-X; path=/"]] });
+    if (url.endsWith("/Auth/Signout")) return new Response("", { status: 200 });
+    if (url.includes("/managedsystems?")) return new Response(JSON.stringify({ TotalCount: 1, Data: [{ ManagedSystemID: 7, SystemName: "DB01", HostName: "db01", AssetID: 3 }] }), { status: 200 });
+    return new Response(JSON.stringify([{ ManagedAccountID: 70, AccountName: "sa", AutoManagementFlag: true, ChangeState: 0, LastChangeDate: new Date().toISOString(), NextChangeDate: new Date(Date.now() - 5 * 86400000).toISOString() }]), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen[0].url, "https://bi.example.test/BeyondTrust/api/public/v3/Auth/SignAppin"); assert.equal(seen[0].method, "POST");
+  assert.equal(seen[0].auth, "PS-Auth key=TEST-KEY; runas=TEST\\auditor; pwd=[TEST-PWD];");
+  assert.equal(seen[1].url, "https://bi.example.test/BeyondTrust/api/public/v3/managedsystems?limit=1000&offset=0"); assert.equal(seen[1].cookie, "ASP.NET_SessionId=TEST-SESSION; XSRF=TEST-X"); assert.equal(seen[1].auth, null);
+  assert.equal(seen[2].url, "https://bi.example.test/BeyondTrust/api/public/v3/managedsystems/7/managedaccounts");
+  assert.equal(seen[3].url, "https://bi.example.test/BeyondTrust/api/public/v3/Auth/Signout"); assert.equal(seen.length, 4);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1, "the overdue rotation");
+  delete process.env.RMF_INTEG_TEST_BT_KEY; delete process.env.RMF_INTEG_TEST_BT_PWD;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
