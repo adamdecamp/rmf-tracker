@@ -24,5 +24,21 @@ protection in the United States (17 U.S.C. 105).
     the NSA Zero Trust Implementation Guidelines. Sources are listed in the
     file's "sources" field.
 
-Inclusion of this data does not imply endorsement by NIST, DISA, NSA or the
-Department of Defense.
+  data/profiles/nist-csf-2.0.csv
+    The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
+    2024), converted to RAMP's profile import format from NIST's Cybersecurity
+    and Privacy Reference Tool export, https://csrc.nist.gov/projects/cprt
+
+This product also bundles a third-party work under its own license:
+
+  data/profiles/owasp-asvs-5.0.0.csv
+    OWASP Application Security Verification Standard 5.0.0, Copyright the
+    OWASP Foundation, https://github.com/OWASP/ASVS, licensed under the
+    Creative Commons Attribution-ShareAlike 4.0 International License
+    (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/.
+    Changes: rearranged into RAMP's profile import format (chapters and
+    sections as headings, each requirement titled with its level); the
+    requirement text is unchanged. This file remains under CC BY-SA 4.0.
+
+Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
+the OWASP Foundation or the Department of Defense.

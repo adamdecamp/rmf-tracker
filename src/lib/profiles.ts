@@ -1,6 +1,8 @@
 import "server-only";
 import crypto from "node:crypto";
-import { all, get, run, tx } from "./db";
+import fs from "node:fs";
+import path from "node:path";
+import { all, get, run, tx, APP_ROOT } from "./db";
 import { audit, type User } from "./auth";
 import { readTable } from "./table-core";
 import { benchmarkProblem, parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
@@ -229,4 +231,29 @@ export function mappingsCsvRows() {
     `SELECT c.ref, c.title, p.family, p.edition, m.req_ref, m.relation, m.rationale, m.limitations, m.confidence, m.origin, m.review, r.display_name reviewer, m.reviewed_at
      FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id JOIN profiles p ON p.id = m.profile_id LEFT JOIN users r ON r.id = m.reviewed_by ORDER BY c.ref, p.family, p.edition, m.req_ref`)
     .map((m) => [m.ref, m.title, m.family, m.edition, m.req_ref, m.relation, m.rationale, m.limitations, m.confidence, m.origin, m.review, m.reviewer ?? "", m.reviewed_at ?? ""]);
+}
+
+/* ---------- bundled profiles ---------- */
+
+const BUNDLE_DIR = path.join(APP_ROOT, "data", "profiles");
+export type BundledProfile = { file: string; sha256: string; family: string; title: string; publisher: string; edition: string; kind: string; content: string; effective_from: string; requirements: number; source: string; license_note: string; intact: boolean };
+
+/** The profiles shipped with the app (their licenses allow it), each checked against the hash recorded for it. */
+export function bundledProfiles(): BundledProfile[] {
+  let m: { profiles?: Omit<BundledProfile, "intact">[] };
+  try { m = JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, "manifest.json"), "utf8")); } catch { return []; }
+  return (m.profiles ?? []).map((p) => {
+    let intact = false;
+    try { intact = crypto.createHash("sha256").update(fs.readFileSync(path.join(BUNDLE_DIR, path.basename(p.file)))).digest("hex") === p.sha256; } catch { /* missing */ }
+    return { ...p, intact };
+  });
+}
+
+/** Load a bundled profile: an ordinary import (same checks, same audit entry), refused if the file isn't the one shipped. */
+export function loadBundled(u: User, family: string, edition: string) {
+  const b = bundledProfiles().find((x) => x.family === family && x.edition === edition);
+  if (!b) throw new Error("That profile isn't bundled with this version of RAMP.");
+  if (!b.intact) throw new Error(`The bundled file ${b.file} doesn't match the hash recorded for it, so it wasn't loaded. Reinstall RAMP, or import the publisher's file yourself.`);
+  return importProfile(u, { family: b.family, title: b.title, publisher: b.publisher, edition: b.edition, kind: b.kind, content: b.content, source: `Bundled with RAMP. ${b.source}`, license_note: b.license_note, effective_from: b.effective_from, effective_to: "" },
+    { name: b.file, data: fs.readFileSync(path.join(BUNDLE_DIR, path.basename(b.file))) });
 }

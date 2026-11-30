@@ -3,3 +3,5 @@
 *.bat text eol=crlf
 *.png binary
 *.ico binary
+# Bundled framework profiles: kept byte for byte, since data/profiles/manifest.json records their SHA-256.
+data/profiles/*.csv -text
