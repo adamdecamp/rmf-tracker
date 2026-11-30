@@ -1,4 +1,5 @@
 import "server-only";
+import { parseCsv } from "./table-core";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -249,22 +250,27 @@ export function bundledProfiles(): BundledProfile[] {
   });
 }
 
-export type BundledReference = { file: string; sha256: string; family: string; edition: string; target: string; label: string; source: string; license_note: string; caveat: string; pairs: { req_ref: string; ref: string }[]; intact: boolean };
+export type BundledReference = { file: string; sha256: string; family: string; edition: string; label: string; source: string; license_note: string; caveat: string; references: number; sources: number;
+  /** Every reference as listed: requirement, source document, identifier there. */
+  rows: { sub: string; source: string; ref: string }[];
+  /** The SP 800-53 Rev. 5.2.0 ones, for matching controls that cite 800-53. */
+  pairs: { req_ref: string; ref: string }[]; intact: boolean };
 
 /**
- * Reference mappings shipped with the app (requirement to SP 800-53 control, as the publisher lists them), each checked
- * against its recorded hash. Read from the file, never stored: they feed mapping suggestions only.
+ * Reference mappings shipped with the app (a profile's requirements to identifiers in other documents, as the publisher
+ * lists them), each checked against its recorded hash. Read from the file, never stored: they feed mapping suggestions
+ * and are shown beside requirements.
  */
 export function bundledReferences(): BundledReference[] {
-  let m: { references?: Omit<BundledReference, "intact" | "pairs">[] };
+  let m: { references?: Omit<BundledReference, "intact" | "pairs" | "rows">[] };
   try { m = JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, "manifest.json"), "utf8")); } catch { return []; }
   return (m.references ?? []).map((r) => {
     try {
       const data = fs.readFileSync(path.join(BUNDLE_DIR, path.basename(r.file)));
-      if (crypto.createHash("sha256").update(data).digest("hex") !== r.sha256) return { ...r, pairs: [], intact: false };
-      const pairs = data.toString("utf8").split(/\r?\n/).slice(1).filter(Boolean).map((l) => { const [req_ref, ref] = l.split(","); return { req_ref: req_ref.trim(), ref: (ref ?? "").trim() }; }).filter((x) => x.req_ref && x.ref);
-      return { ...r, pairs, intact: true };
-    } catch { return { ...r, pairs: [], intact: false }; }
+      if (crypto.createHash("sha256").update(data).digest("hex") !== r.sha256) return { ...r, rows: [], pairs: [], intact: false };
+      const rows = parseCsv(data.toString("utf8")).slice(1).filter((c) => c[0] && c[2]).map(([sub, source, ref]) => ({ sub: sub.trim(), source: (source ?? "").trim(), ref: (ref ?? "").trim() }));
+      return { ...r, rows, pairs: rows.filter((x) => x.source === "SP 800-53 Rev 5.2.0").map((x) => ({ req_ref: x.sub, ref: x.ref })), intact: true };
+    } catch { return { ...r, rows: [], pairs: [], intact: false }; }
   });
 }
 

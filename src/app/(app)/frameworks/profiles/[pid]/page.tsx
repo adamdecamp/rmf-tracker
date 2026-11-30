@@ -6,6 +6,7 @@ import { profileAction, profileAssessmentAction } from "@/app/actions";
 import { all } from "@/lib/db";
 import { assessmentsFor, scoreOf, carrySources, ASSESS_TYPES } from "@/lib/profile-assess";
 import { applicability } from "@/lib/applicability";
+import { profileReferences } from "@/lib/map-suggest";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Framework profile" };
@@ -17,7 +18,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const p = profile(Number((await params).pid));
   if (!p) notFound();
-  const reqs = profileReqs(p.id), maps = profileMappings(p.id), cov = profileCoverage(p.id);
+  const reqs = profileReqs(p.id), maps = profileMappings(p.id), cov = profileCoverage(p.id), xref = profileReferences(p);
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const back = `/frameworks/profiles/${p.id}`;
   const shown = reqs.filter((r) => show === "all" || cov.state.get(r.ref) === show);
@@ -79,12 +80,15 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
           </form>
         )}
       </div>
+      {xref && <p className="small mut" style={{ margin: 0 }}>{xref.kind === "listed" ? "Each Subcategory shows the informative references in " : "Requirements listed by CSF 2.0 Subcategories in "}{xref.label} (bundled; identifiers only). {xref.caveat} Mapping suggestions use them to carry accepted mappings across profiles; nothing is mapped automatically.</p>}
       <nav className="row small" aria-label="Filter requirements" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Mapping</th><th scope="col">Library controls</th></tr></thead>
         <tbody>{shown.map((r) => { const ms = maps.filter((m) => m.req_ref === r.ref), st = cov.state.get(r.ref); return (
           <tr key={r.id} className={r.kind === "Domain" ? "dim" : undefined}>
-            <td style={{ paddingLeft: r.parent_ref ? 24 : undefined }}><b className="mono">{r.ref}</b> {r.title}<div className="small mut">{r.kind}</div>{r.text && <div className="small">{r.text.length > 400 ? r.text.slice(0, 400) + "…" : r.text}</div>}</td>
+            <td style={{ paddingLeft: r.parent_ref ? 24 : undefined }}><b className="mono">{r.ref}</b> {r.title}<div className="small mut">{r.kind}</div>{r.text && <div className="small">{r.text.length > 400 ? r.text.slice(0, 400) + "…" : r.text}</div>}
+              {xref?.by.get(r.ref) && <details className="small"><summary className="mut">{xref.kind === "listed" ? `Informative references (${xref.by.get(r.ref)!.reduce((n, g) => n + g.refs.length, 0)})` : `Listed by ${xref.by.get(r.ref)![0].refs.length} CSF 2.0 Subcategor${xref.by.get(r.ref)![0].refs.length === 1 ? "y" : "ies"}`}</summary>
+                {xref.by.get(r.ref)!.map((g) => <div key={g.source}><b>{g.source}:</b> {g.refs.join("; ")}</div>)}</details>}</td>
             <td>{st ? <Chip v={st} tone={TONE[st]} /> : <span className="small mut">Not assessed (heading)</span>}</td>
             <td className="small">{ms.length ? ms.map((m) => <div key={m.id}><Link href={`/control-library/${m.control_id}`}>{m.control_ref}</Link> {m.relation} · {m.review}{m.limitations && <span className="mut"> · limits: {m.limitations.slice(0, 120)}</span>}</div>) : <span className="mut">—</span>}</td>
           </tr>); })}</tbody>

@@ -20,16 +20,18 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
   }
 });
 
-test("the bundled CSF 2.0 to SP 800-53 reference mapping matches its hash and NIST's 106 Subcategories", () => {
-  const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; pairs: number; caveat: string }[];
+test("the bundled CSF 2.0 informative references match their hash: every Subcategory, identifiers only, 800-53 included", () => {
+  const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; references: number; sources: number; caveat: string }[];
   assert.equal(refs.length, 1);
   const data = fs.readFileSync(new URL(refs[0].file, dir));
   assert.equal(crypto.createHash("sha256").update(data).digest("hex"), refs[0].sha256);
-  const rows = data.toString("utf8").split(/\r?\n/).filter(Boolean).slice(1).map((l) => l.split(","));
-  assert.equal(rows.length, refs[0].pairs);
+  const rows = parseCsv(data.toString("utf8")).slice(1).filter((r) => r[0]);
+  assert.equal(rows.length, refs[0].references); assert.equal(new Set(rows.map((r) => r[1])).size, refs[0].sources);
   const csf = new Set(parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-csf-2.0.csv", dir), "utf8"))).reqs.filter((r) => r.kind === "Requirement").map((r) => r.ref));
   assert.equal(new Set(rows.map((r) => r[0])).size, 106);
-  assert.ok(rows.every(([req, ref]) => csf.has(req) && /^[A-Z]{2}(-\d{2}(\(\d{2}\))?)?$/.test(ref)), "every row is a CSF 2.0 Subcategory and an 800-53 identifier");
+  assert.ok(rows.every((r) => csf.has(r[0]) && r[2].length > 0 && r[2].length < 200), "every row is a CSF 2.0 Subcategory and a short identifier");
+  assert.equal(rows.filter((r) => r[1] === "SP 800-53 Rev 5.2.0").length, 740);
+  assert.ok(rows.some((r) => r[1] === "ISO/IEC 27001:2022") && rows.some((r) => r[1] === "PCI DSS") && rows.some((r) => r[1] === "CIS Controls v8.1"));
   assert.match(refs[0].caveat, /not an official NIST publication/);
 });
 

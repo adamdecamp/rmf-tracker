@@ -81,3 +81,23 @@ test("reference mapping: SP 800-53 identifiers normalized; a control citing a li
   const merged = mergeSuggestions([{ ...s[0], source: "Text similarity", score: 0.9 }], s);
   assert.equal(merged.find((x) => x.control_id === 1)!.source, "Reference mapping", "a reference beats shared wording for the same pair");
 });
+
+import { resolve, crosswalkSuggestions, CROSSWALK } from "../src/lib/crosswalk-core.ts";
+test("crosswalk: ISO identifiers resolve without confusing Annex A and clauses; editions must match", () => {
+  const iso = CROSSWALK.find((s) => s.source === "ISO/IEC 27001:2022")!;
+  assert.deepEqual(resolve(iso.items("Annex A Controls: 5.1"), ["A.5.1", "5.1", "A.5.15"]), ["A.5.1"]);
+  assert.deepEqual(resolve(iso.items("Mandatory Clause: 7.1, 7.2"), ["A.5.1", "7.1", "7.2"]), ["7.1", "7.2"]);
+  assert.deepEqual(resolve(iso.items("Mandatory Clause: 5.1"), ["5.1", "5.2"]), [], "without an A. prefix a clause can't be told from Annex A, so it isn't matched");
+  assert.deepEqual(resolve(iso.items("Control 5.11"), ["5.11"]), ["5.11"]);
+  assert.deepEqual(iso.items("Annex A Controls: None"), []);
+  assert.deepEqual(resolve(iso.items("Mandatory Clause: 4.2(a)"), ["A.5.1", "4.2"]), ["4.2"]);
+  assert.equal(iso.edition!("2013"), false); assert.equal(CROSSWALK.find((s) => s.source === "CIS Controls v8.1")!.edition!("8.1"), true);
+  const csf = { family: "nist-csf", edition: "2.0", title: "CSF", reqs: [{ ref: "PR.AA-05", kind: "Requirement" }], accepted: new Map<string, number[]>() };
+  const pci = { family: "pci-dss", edition: "4.0.1", title: "PCI DSS", reqs: [{ ref: "7.2.1", kind: "Requirement" }], accepted: new Map([["7.2.1", [9]]]) };
+  const rows = [{ sub: "PR.AA-05", source: "PCI DSS", ref: "7.2.1" }];
+  const s = crosswalkSuggestions(csf, rows, null, [pci], new Set(), "TEST refs");
+  assert.deepEqual(s.map((x) => [x.control_id, x.req_ref, x.confidence]), [[9, "PR.AA-05", "Low"]], "PCI DSS names no version: Low");
+  assert.equal(crosswalkSuggestions(csf, rows, null, [pci], new Set(["9|PR.AA-05"]), "x").length, 0);
+  const back = crosswalkSuggestions({ ...pci, accepted: new Map() }, rows, { ...csf, accepted: new Map([["PR.AA-05", [4]]]) }, [], new Set(), "TEST refs");
+  assert.deepEqual(back.map((x) => [x.control_id, x.req_ref]), [[4, "7.2.1"]]);
+});

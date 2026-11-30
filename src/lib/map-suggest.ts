@@ -3,6 +3,7 @@ import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { textSuggestions, carriedSuggestions, mergeSuggestions, referenceSuggestions, pairKey, type Suggestion, type SugReq } from "./map-suggest-core";
 import { bundledReferences } from "./profiles";
+import { crosswalkSuggestions, resolve, CROSSWALK, type CwProfile } from "./crosswalk-core";
 import { RELATIONS } from "./profiles-core";
 export * from "./map-suggest-core";
 
@@ -30,9 +31,22 @@ export function suggestionsFor(pid: number, opts: { min?: number; perReq?: numbe
       all<{ control_id: number; req_ref: string; relation: "Full"; limitations: string; confidence: "High" }>(
         "SELECT m.control_id, m.req_ref, m.relation, m.limitations, m.confidence FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id WHERE m.profile_id = ? AND m.review = 'Accepted' AND c.status = 'Active'", e.id), skip));
   const controls = all<{ id: number; ref: string; title: string; statement: string }>("SELECT id, ref, title, statement FROM lib_controls WHERE status = 'Active'");
-  const refs = bundledReferences().filter((r) => r.intact && r.family === p.family && r.edition === p.edition)
-    .map((r) => referenceSuggestions(controls, to, r.pairs, skip, r.label));
-  return mergeSuggestions(...carried, ...refs, textSuggestions(controls, to, skip, opts));
+  const bundled = bundledReferences().filter((r) => r.intact);
+  const refs = bundled.filter((r) => r.family === p.family && r.edition === p.edition).map((r) => referenceSuggestions(controls, to, r.pairs, skip, r.label));
+  // Through NIST's CSF 2.0 informative references: accepted mappings on one side suggest the same control on the other.
+  const cw = bundled.filter((r) => r.family === "nist-csf" && r.edition === "2.0").flatMap((r) => {
+    const loaded = all<{ id: number; family: string; edition: string; title: string }>("SELECT id, family, edition, title FROM profiles WHERE status = 'Active'");
+    const asCw = (x: { id: number; family: string; edition: string; title: string }): CwProfile => {
+      const accepted = new Map<string, number[]>();
+      for (const m of all<{ req_ref: string; control_id: number }>("SELECT m.req_ref, m.control_id FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id WHERE m.profile_id = ? AND m.review = 'Accepted' AND c.status = 'Active'", x.id))
+        (accepted.get(m.req_ref) ?? accepted.set(m.req_ref, []).get(m.req_ref)!).push(m.control_id);
+      return { family: x.family, edition: x.edition, title: x.title, reqs: x.id === pid ? to : reqsOf(x.id), accepted };
+    };
+    const me = loaded.find((x) => x.id === pid); if (!me) return [];
+    const csf = loaded.find((x) => x.family === "nist-csf" && x.edition === "2.0" && x.id !== pid);
+    return [crosswalkSuggestions(asCw(me), r.rows, csf ? asCw(csf) : null, loaded.filter((x) => x.id !== pid).map(asCw), skip, r.label)];
+  });
+  return mergeSuggestions(...carried, ...refs, ...cw, textSuggestions(controls, to, skip, opts));
 }
 
 export const dismissedFor = (pid: number) => all<Dismissed>(`SELECT d.id, d.control_id, c.ref control_ref, d.req_ref, d.note, d.dismissed_at, u.display_name by
@@ -85,4 +99,34 @@ export function restoreDismissed(u: User, id: number) {
   run("DELETE FROM lib_suggest_dismissed WHERE id = ?", id);
   audit(u, "Restored a dismissed mapping suggestion", { entity: "profile", id: d.profile_id, details: d });
   return d.profile_id;
+}
+
+/**
+ * NIST's CSF 2.0 informative references beside a profile's requirements: for CSF 2.0, each Subcategory's references
+ * grouped by source; for a profile a reference source names (matching edition), the CSF 2.0 Subcategories that list
+ * each requirement. Null when the profile has none.
+ */
+export function profileReferences(p: { id: number; family: string; edition: string }) {
+  const r = bundledReferences().find((x) => x.intact && x.family === "nist-csf" && x.edition === "2.0");
+  if (!r) return null;
+  if (p.family === "nist-csf" && p.edition === "2.0") {
+    const by = new Map<string, Map<string, string[]>>();
+    for (const x of r.rows) { const m = by.get(x.sub) ?? by.set(x.sub, new Map()).get(x.sub)!; (m.get(x.source) ?? m.set(x.source, []).get(x.source)!).push(x.ref); }
+    return { kind: "listed" as const, label: r.label, caveat: r.caveat, by: new Map([...by].map(([k, m]) => [k, [...m].map(([source, refs]) => ({ source, refs }))])) };
+  }
+  const srcs = CROSSWALK.filter((s) => s.family === p.family && (!s.edition || s.edition(p.edition)));
+  if (!srcs.length) return null;
+  const refs = reqsOf(p.id).filter((x) => x.kind !== "Domain").map((x) => x.ref), by = new Map<string, { source: string; refs: string[] }[]>();
+  for (const s of srcs) {
+    const rows: { sub: string; source: string; ref: string }[] = r.rows.filter((y) => y.source === s.source);
+    for (const x of rows) {
+      const hits: string[] = resolve(s.items(x.ref), refs);
+      for (const req of hits) {
+        const l: { source: string; refs: string[] }[] = by.get(req) ?? [];
+        if (!l.length) { l.push({ source: "NIST CSF 2.0", refs: [] }); by.set(req, l); }
+        if (!l[0].refs.includes(x.sub)) l[0].refs.push(x.sub);
+      }
+    }
+  }
+  return by.size ? { kind: "listing" as const, label: r.label, caveat: r.caveat, by } : null;
 }

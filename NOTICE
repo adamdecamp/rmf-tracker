@@ -29,10 +29,11 @@ protection in the United States (17 U.S.C. 105).
     2024), converted to RAMP's profile import format from NIST's Cybersecurity
     and Privacy Reference Tool export, https://csrc.nist.gov/projects/cprt
 
-  data/profiles/nist-csf-2.0-to-sp800-53r5.csv
-    The SP 800-53 Rev. 5.2.0 informative references of each CSF 2.0
-    Subcategory, from NIST's CSF 2.0 Informative References download,
-    https://www.nist.gov/cyberframework/informative-references
+  data/profiles/nist-csf-2.0-informative-references.csv
+    The informative references of each CSF 2.0 Subcategory (source document
+    and identifier only), from NIST's CSF 2.0 Informative References download,
+    https://www.nist.gov/cyberframework/informative-references. The referenced
+    documents belong to their publishers; only their identifiers appear.
 
 This product also bundles a third-party work under its own license:
 
