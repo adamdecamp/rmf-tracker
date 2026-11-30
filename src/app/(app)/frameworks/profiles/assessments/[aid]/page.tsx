@@ -40,7 +40,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
     <>
       <div className="head"><div><h1>{a.name}</h1>
         <div className="sub"><Link href={`/frameworks/profiles/${a.profile_id}`}>{a.profile} {a.edition}</Link> · {a.system ? <Link href={`/systems/${a.system_id}`}>{a.system}</Link> : "Organization"} · {a.type}
-          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} />{a.status === "Completed" && a.review_rule ? ` (${a.review_rule === "single" ? "single-person" : "two-person"})` : ""} · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a> · <Link href={`/frameworks/profiles/assessments/${a.id}/compare`}>Compare</Link></div></div></div>
+          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} />{a.status === "Completed" && a.review_rule ? ` (${a.review_rule === "single" ? "single-person" : "two-person"})` : ""} · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a> · <Link href={`/frameworks/profiles/assessments/${a.id}/compare`}>Compare</Link> · OSCAL: <a href={`/api/profiles/assessments/${a.id}/oscal/ar`}>results</a>, <a href={`/api/profiles/assessments/${a.id}/oscal/catalog`}>catalog</a></div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}><b>Readiness estimate.</b> {sc.explain}</p>

@@ -71,6 +71,9 @@ test("profiles: two-person review, carried suggestions, dismissals, evidence pac
   const readme = files.get("README.txt")!.toString();
   assert.match(readme, /NOT FINAL/); assert.match(readme, /not an audit opinion, attestation, certification or authorization/);
   assert.ok(!files.get("requirements.csv")!.toString().includes("Review user access to systems"), "requirement text is not in the package");
+  const ar = JSON.parse(files.get("oscal/assessment-results.json")!.toString())["assessment-results"], cat = JSON.parse(files.get("oscal/profile-catalog.json")!.toString()).catalog;
+  assert.equal(ar.metadata["oscal-version"], "1.1.2"); assert.ok(ar.results[0].findings.length >= 1);
+  assert.ok(!JSON.stringify(cat).includes("Review user access to systems"), "nor in the OSCAL catalog of a licensed profile");
   assert.match(files.get("evidence.csv")!.toString(), /TEST Q3 access review/);
   assert.equal(get<{ n: number }>("SELECT COUNT(*) n FROM audit_log WHERE action = 'Exported profile assessment package'")!.n, 1);
 

@@ -5,7 +5,8 @@ import { all, get, getSetting, UPLOAD_DIR } from "./db";
 import { audit, canView, type User } from "./auth";
 import { csv, bannerCsv } from "./table-core";
 import { profile, profileReqs, assessable, profileMappings } from "./profiles";
-import { resultsOf, scoreOf, linkedPoams, packageStanding, coverageSplit, gapAnalysis, TOOL_EVIDENCE, type PAssessment, type ReqTech } from "./profile-assess";
+import { oscalProfileResults, oscalProfileCatalog } from "./profile-oscal";
+import { resultsOf, scoreOf, linkedPoams, packageStanding, reviewLog, coverageSplit, gapAnalysis, TOOL_EVIDENCE, type PAssessment, type ReqTech } from "./profile-assess";
 import { reusableFor } from "./lib-evidence";
 import { findingsForRequirement } from "./lib-findings";
 import { zip } from "./zip";
@@ -109,6 +110,11 @@ export function assessmentPackage(u: User, a: PAssessment) {
   const odd = artifacts.filter((x) => x.status !== "Included");
   if (artifacts.length) notes.push(`${artifacts.filter((x) => x.path).length} of ${artifacts.length} attached file(s) included.${odd.length ? ` Check: ${odd.map((x) => `#${x.id} ${x.status}`).join("; ")}.` : ""}`);
   if (evRows.some((r) => String(r[11]).startsWith("No"))) notes.push("Some reused evidence does not fit the assessment period; evidence.csv says why.");
+
+  files.push({ path: "oscal/assessment-results.json", title: "OSCAL 1.1.2 assessment results (validate with oscal-cli before submitting)", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalProfileResults(a), null, 2)) });
+  files.push({ path: "oscal/profile-catalog.json", title: "The profile edition as an OSCAL 1.1.2 catalog (identifiers and titles; text only for openly licensed content)", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalProfileCatalog(a.profile_id), null, 2)) });
+  const steps = reviewLog(a.id);
+  if (steps.length) files.push({ path: "review-history.csv", title: "Every review step: submitted, returned (with its note), approved, completed, reopened", group: "Exports", data: withBanner([["When", "Step", "Who", "Rule", "Note"], ...steps.map((x) => [x.at, x.action, x.who ?? "", x.rule ?? "", x.note])]) });
 
   const stand = packageStanding(a);
   const readme = [
