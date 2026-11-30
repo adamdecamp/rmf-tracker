@@ -26,7 +26,12 @@ export type Impl = {
   parse?: (files: { name: string; data: Buffer }[], c: Connector) => Parsed;
   /** Checks the settings when they are saved. */
   validate?: (cfg: Record<string, string>) => void;
+  /** The access the source must grant, and every call the connector makes. Read-only in every case. */
+  access?: { permissions: string; calls: string[] };
 };
+
+/** Access for file connectors: nothing from RAMP, only whatever the person exporting the file already has. */
+export const FILE_ACCESS = { permissions: "None for RAMP: it never connects to the product. Whoever exports the file needs read access in the product; the file is uploaded here or pushed with an API token that has the import scope.", calls: [] as string[] };
 
 const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
 const text = (f: { data: Buffer }) => f.data.toString("utf8").replace(/^﻿/, "");
@@ -93,7 +98,8 @@ export const IMPLS: Impl[] = [
     { key: "sourceType", label: "Source type", help: "The docs list individual, cumulative and patched; cumulative is the current state", options: ["cumulative", "patched"] },
     { key: "lookbackDays", label: "Days of lastSeen to pull on each sync", help: "Blank for a full pull (needed to mark absent findings as not detected)" },
     { key: "pageSize", label: "Records per page", help: "Default 1000" },
-  ] },
+  ], access: { permissions: "API keys (access and secret) of a Tenable.sc user whose role can view vulnerability analysis on the repositories in scope. No administrative or scan-launch rights are needed or used.",
+    calls: ["GET /rest/currentUser (connection test)", "POST /rest/analysis with type vuln and tool vulndetails (a search; changes nothing)"] } },
   { key: "defender_api", label: "Microsoft Defender for Endpoint API (read-only)", kind: "api", fields: [
     { key: "cloud", label: "Cloud", options: ["commercial", "gcc", "gcc-high", "dod"], required: true },
     { key: "tenantId", label: "Tenant ID", required: true },
@@ -104,8 +110,10 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the last alert update time" },
     { key: "loginBase", label: "Sign-in base URL (optional override)", help: "Only for sovereign or proxied endpoints; defaults to the documented host for the chosen cloud" },
     { key: "apiBase", label: "API base URL (optional override)", help: "Only for sovereign or proxied endpoints" },
-  ] },
-  { key: "syslog_spool", label: "Syslog receiver spool (CEF and LEEF events received by this server)", kind: "internal" },
+  ], access: { permissions: "A Microsoft Entra application with admin consent to the WindowsDefenderATP application permissions Machine.Read.All and Alert.Read.All, plus Vulnerability.Read.All when pulling vulnerabilities. No write permissions, and no response actions (isolation, scans, indicators) are called.",
+    calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET /api/machines", "GET /api/alerts (filtered by lastUpdateTime)", "GET /api/vulnerabilities/machinesVulnerabilities (only when pulling vulnerabilities)"] } },
+  { key: "syslog_spool", label: "Syslog receiver spool (CEF and LEEF events received by this server)", kind: "internal",
+    access: { permissions: "None from the senders: they send syslog to this server's receiver, which the server administrator turns on (RMF_SYSLOG_IN_* settings). RAMP never connects to them.", calls: [] } },
   { key: "acas_app", label: "This app's Scans tab (ACAS / Nessus already imported per system)", kind: "internal" },
   { key: "stig_app", label: "This app's STIGs tab (checklists already imported per system)", kind: "internal" },
   { key: "analyst", label: "Analyst entries (created automatically)", kind: "internal" },

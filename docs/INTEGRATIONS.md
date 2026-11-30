@@ -117,6 +117,14 @@ Who can do what:
 
 The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
 
+### Access each connector needs
+
+Each connector's page lists, under **Access it needs, and every call it makes**, the permissions the source must grant and the exact calls the connector sends. All of them only read: Tenable.sc needs API keys of a user who can view vulnerability analysis on the repositories in scope (calls: `GET /rest/currentUser`, `POST /rest/analysis` with `vulndetails`); Defender for Endpoint needs an Entra application with `Machine.Read.All` and `Alert.Read.All` (and `Vulnerability.Read.All` for vulnerabilities), and calls only `GET /api/machines`, `/api/alerts` and `/api/vulnerabilities/machinesVulnerabilities`. File connectors need nothing from the product beyond what the person exporting the file has. A test checks that every API connector documents this.
+
+### Fields an import doesn't normalize
+
+An import says which source fields it did not normalize: a mapped CSV/JSON import names the columns no mapping reads (each record's raw copy keeps up to 80 columns), and a CEF or LEEF import names the extension fields it doesn't read (such as `cs1` or vendor-specific keys) and keeps them in each alert's raw record. Nothing is dropped silently.
+
 ### Pushing results from a pipeline or script
 
 File connectors can also receive files over the REST API (README: **API for scripts and integrations**). For example, a CI/CD pipeline can send each build's SARIF or Trivy report, or a scan server its weekly `.nessus` export. That gives DevSecOps pipelines and continuous ATO a record of every run without anyone uploading by hand.
@@ -133,6 +141,8 @@ File connectors can also receive files over the REST API (README: **API for scri
 # The header comes from standard input, so the token never appears in the process list.
 printf 'Authorization: Bearer %s' "$RMF_TOKEN" | curl -sf -H @- --data-binary @results.sarif   "https://rmf.example.mil/api/v1/integrations/connectors/4/import?filename=results.sarif"
 ```
+
+**Webhooks.** A SIEM, SOAR or alerting tool that can send an HTTP POST with a bearer token can use the same URL as a webhook: point it at a file connector of the matching type (CEF or LEEF lines, Suricata EVE lines, ASFF findings, or JSON events through a mapped CSV/JSON connector) with `?filename=` naming the batch, for example `events-2026-11-30T10-00.json`. Each delivery is one import: a repeated delivery of the same body is skipped as already imported, and a malformed one is refused with the reason. There is no separate unauthenticated webhook endpoint.
 
 Read tokens can pull connectors with their health, correlated findings (with filters and paging), each finding's source observations and assets. A SIEM, SOAR or dashboard can then use the same correlated view.
 

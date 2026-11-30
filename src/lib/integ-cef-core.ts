@@ -88,6 +88,10 @@ export function sevFromCef(v: string): Severity | null {
   return n <= 3 ? "low" : n <= 6 ? "medium" : n <= 8 ? "high" : "critical";
 }
 
+/** Extension keys read into the normalized record; anything else is kept in the raw record and reported. */
+export const CEF_READ = new Set(["src", "sourceAddress", "srcIP", "dst", "destinationAddress", "dstIP", "dhost", "destinationHostName", "identHostName", "shost", "sourceHostName", "dvchost", "dvc",
+  "rt", "end", "start", "devTime", "deviceReceiptTime", "msg", "cat", "spt", "dpt", "dstPort", "proto", "act", "suser", "duser", "usrName", "name", "sev"]);
+
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 const privateIp = (ip: string) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.)/.test(ip) || /^(fc|fd|fe80)/i.test(ip);
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "unknown";
@@ -107,7 +111,7 @@ function eventTime(v: string | undefined): string | null {
  */
 export function fromCefLeef(text: string, label: string): { product: string; batch: Batch }[] {
   type G = { o: Obs; n: number };
-  const by = new Map<string, { vendor: string; product: string; groups: Map<string, G>; assets: Map<string, AssetObs>; ids: Map<string, IdentityObs> }>();
+  const by = new Map<string, { vendor: string; product: string; groups: Map<string, G>; assets: Map<string, AssetObs>; ids: Map<string, IdentityObs>; unread: Set<string> }>();
   let lines = 0, events = 0, bad = 0;
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -116,9 +120,11 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
     if (!e) { if (/CEF:|LEEF:/.test(line)) bad++; continue; }
     events++;
     const key = `${slug(e.vendor)}_${slug(e.product)}`;
-    const src = by.get(key) ?? { vendor: e.vendor, product: e.product, groups: new Map(), assets: new Map(), ids: new Map() };
+    const src = by.get(key) ?? { vendor: e.vendor, product: e.product, groups: new Map(), assets: new Map(), ids: new Map(), unread: new Set<string>() };
     by.set(key, src);
     const x = e.ext;
+    const extra = Object.entries(x).filter(([k]) => !CEF_READ.has(k));
+    for (const [k] of extra) src.unread.add(k);
     const srcIp = x.src ?? x.sourceAddress ?? x.srcIP ?? "", dstIp = x.dst ?? x.destinationAddress ?? x.dstIP ?? "";
     const dhost = normHost(x.dhost ?? x.destinationHostName ?? x.identHostName ?? null), shost = normHost(x.shost ?? x.sourceHostName ?? null);
     // The affected asset: the internal end when only one end is internal; otherwise the destination.
@@ -141,7 +147,8 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
       detectedAt: t, firstSeen: t, lastSeen: t, observedAt: t, statusOrig: x.act ?? null, open: null,
       // A syslog line names its device but not always the affected host for certain.
       confidence: ref ? (host ? "high" : "medium") : "low", reviewNeeded: !ref,
-      raw: { format: `${e.format}:${e.version}`, vendor: e.vendor, product: e.product, deviceVersion: e.deviceVersion, signature: e.signature, src: srcIp || null, dst: dstIp || null, device: x.dvchost ?? x.dvc ?? null, action: x.act ?? null, user: x.suser ?? x.duser ?? x.usrName ?? null },
+      raw: { format: `${e.format}:${e.version}`, vendor: e.vendor, product: e.product, deviceVersion: e.deviceVersion, signature: e.signature, src: srcIp || null, dst: dstIp || null, device: x.dvchost ?? x.dvc ?? null, action: x.act ?? null, user: x.suser ?? x.duser ?? x.usrName ?? null,
+        ...(extra.length ? { extra: Object.fromEntries(extra.slice(0, 40).map(([k, v]) => [k, v.slice(0, 500)])) } : {}) },
     }) });
   }
   if (!lines) throw new Error("The file is empty.");
@@ -149,6 +156,7 @@ export function fromCefLeef(text: string, label: string): { product: string; bat
   const warn = [lines - events - bad > 0 ? `${lines - events - bad} line(s) were not CEF or LEEF and were skipped.` : "", bad ? `${bad} CEF or LEEF line(s) could not be read.` : ""].filter(Boolean);
   return [...by.entries()].map(([product, s]) => ({
     product,
-    batch: { assets: [...s.assets.values()], identities: [...s.ids.values()], obs: [...s.groups.values()].map(({ o, n }) => ({ ...o, raw: { ...o.raw, occurrences: n } })), coverage: [], warnings: warn, sourceLabel: `${label} (${s.vendor} ${s.product})` },
+    batch: { assets: [...s.assets.values()], identities: [...s.ids.values()], obs: [...s.groups.values()].map(({ o, n }) => ({ ...o, raw: { ...o.raw, occurrences: n } })), coverage: [],
+      warnings: [...warn, ...(s.unread.size ? [`Fields not normalized (kept in each alert's raw record, from its first event): ${[...s.unread].slice(0, 15).join(", ")}${s.unread.size > 15 ? ", …" : ""}.`] : [])], sourceLabel: `${label} (${s.vendor} ${s.product})` },
   }));
 }

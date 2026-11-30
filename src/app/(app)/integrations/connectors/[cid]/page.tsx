@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { connector, runsFor, configOf } from "@/lib/integ";
-import { impl, IMPLS, summarizePreview } from "@/lib/integ-connectors";
+import { impl, IMPLS, summarizePreview, FILE_ACCESS } from "@/lib/integ-connectors";
 import { syslogStatus } from "@/lib/syslog-rx";
 import { parseCursor } from "@/lib/syslog-rx-core";
 import { CATALOG, STATUS_LABEL } from "@/lib/integ-catalog-core";
@@ -55,6 +55,11 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
                 {s.stats.error && <div style={{ color: "var(--bad)" }}>{s.stats.error}</div>}
                 <div className="mut">Spool: {s.spool.length ? s.spool.map((f) => `${f.file} (${Math.round(f.bytes / 1024)} KB)`).join(", ") : "empty"}. Imported up to {cur ? `${cur.file} byte ${cur.offset}` : "nothing yet"}. Plain syslog is neither authenticated nor encrypted: on a network, receive with a TLS relay and forward to this receiver on loopback.</div>
               </div>); })()}
+            {(() => { const acc = im?.access ?? (im?.kind === "file" ? FILE_ACCESS : null); return acc && (
+              <details className="small" style={{ marginTop: 8 }}><summary>Access it needs, and every call it makes</summary>
+                <p style={{ margin: "4px 0" }}>{acc.permissions}</p>
+                {acc.calls.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{acc.calls.map((x) => <li key={x} className="mono">{x}</li>)}</ul>}
+              </details>); })()}
             {im?.kind === "api" && <p className="small mut">This connector only reads. It sends GET requests (and POST where the vendor&apos;s search API requires it) and never calls response actions or changes the source system.</p>}
           </div>
 

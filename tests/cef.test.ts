@@ -42,3 +42,13 @@ test("a log file: one source per vendor and product, repeats grouped, the intern
   assert.ok(fw.warnings.some((w) => /1 CEF or LEEF line\(s\) could not be read/.test(w)));
   assert.throws(() => fromCefLeef("hello\nworld", "x"), /No line in the file is a CEF or LEEF event/);
 });
+
+test("fields the import does not normalize are named, and kept in the raw record", () => {
+  const out = fromCefLeef("CEF:0|V|P|1|S1|Name|5|src=10.0.0.1 dst=10.0.0.2 cs1Label=Rule cs1=Allow-web flexString1=abc", "x.log");
+  const b = out[0].batch;
+  assert.ok(b.warnings.some((w) => /Fields not normalized.*cs1Label, cs1, flexString1/.test(w)));
+  assert.deepEqual(b.obs[0].raw.extra, { cs1Label: "Rule", cs1: "Allow-web", flexString1: "abc" });
+  const plain = fromCefLeef("CEF:0|V|P|1|S1|Name|5|src=10.0.0.1 dst=10.0.0.2", "y.log")[0].batch;
+  assert.ok(!plain.warnings.some((w) => /Fields not normalized/.test(w)));
+  assert.equal(plain.obs[0].raw.extra, undefined);
+});
