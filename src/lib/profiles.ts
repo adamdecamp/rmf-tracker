@@ -93,6 +93,8 @@ export function deleteProfile(u: User, id: number) {
   if (!p) throw new Error("Profile not found.");
   const n = get<{ n: number }>("SELECT COUNT(*) n FROM lib_mappings WHERE profile_id = ?", id)!.n;
   if (n) throw new Error(`${n} mapping(s) point at this edition. Mark it superseded or withdrawn instead, so the history stays.`);
+  const as = get<{ n: number }>("SELECT COUNT(*) n FROM profile_assessments WHERE profile_id = ?", id)!.n;
+  if (as) throw new Error(`${as} assessment(s) were made against this edition. Mark it superseded or withdrawn instead, so they stay.`);
   run("DELETE FROM profiles WHERE id = ?", id);
   audit(u, "Deleted framework profile", { entity: "profile", id, details: p });
 }

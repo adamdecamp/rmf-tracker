@@ -100,6 +100,7 @@ import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
 import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping } from "@/lib/profiles";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment } from "@/lib/profile-assess";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -4491,6 +4492,22 @@ export async function libControlAction(fd: FormData) {
     if (op === "map") { addMapping(u, { control_id: cid!, profile_id: n(fd, "profile_id"), req_ref: s(fd, "req_ref"), relation: s(fd, "relation"), rationale: String(fd.get("rationale") ?? ""), limitations: String(fd.get("limitations") ?? ""), confidence: s(fd, "confidence") }); return "Mapping proposed. It counts once someone else accepts it."; }
     if (op === "review") { reviewMapping(u, n(fd, "mapping_id"), s(fd, "review"), String(fd.get("note") ?? "")); return "Review recorded."; }
     if (op === "unmap") { deleteMapping(u, n(fd, "mapping_id")); return "Mapping deleted."; }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function profileAssessmentAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "assessment_id");
+    if (op === "create") {
+      const r = createProfileAssessment(u, { profile_id: n(fd, "profile_id"), system_id: n(fd, "system_id") || null, name: s(fd, "name"), type: s(fd, "type"), as_of: s(fd, "as_of"),
+        period_start: s(fd, "period_start"), period_end: s(fd, "period_end"), assessor: s(fd, "assessor"), formal_ref: s(fd, "formal_ref"), carry_from: n(fd, "carry_from") || null });
+      const c = r.carried;
+      return withParam(`/frameworks/profiles/assessments/${r.id}`, "ok", c ? `Assessment started from the earlier one: ${c.carried.length} requirement(s) show their earlier result as a reference only and start Not assessed; ${c.added.length} are new in this edition${c.dropped.length ? `; ${c.dropped.length} earlier requirement(s) are not in it (${c.dropped.slice(0, 5).join(", ")}${c.dropped.length > 5 ? ", …" : ""})` : ""}.` : "Assessment started. Every requirement starts Not assessed.");
+    }
+    if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
+    if (op === "complete") { completeProfileAssessment(u, id, s(fd, "formal_ref")); return "Assessment completed. It is now read-only."; }
+    if (op === "reopen") { reopenProfileAssessment(u, id, String(fd.get("reason") ?? "")); return "Assessment reopened."; }
     throw new Error("Unknown action.");
   });
 }

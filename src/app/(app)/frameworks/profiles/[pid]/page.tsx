@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { profile, profileReqs, profileMappings, profileCoverage } from "@/lib/profiles";
-import { profileAction } from "@/app/actions";
-import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+import { profileAction, profileAssessmentAction } from "@/app/actions";
+import { all } from "@/lib/db";
+import { assessmentsFor, scoreOf, carrySources, ASSESS_TYPES } from "@/lib/profile-assess";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Framework profile" };
 const TONE: Record<string, string> = { Full: "ok", Partial: "warn", Supporting: "", "Awaiting review": "warn", "Not mapped": "bad" };
@@ -18,6 +20,11 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const back = `/frameworks/profiles/${p.id}`;
   const shown = reqs.filter((r) => show === "all" || cov.state.get(r.ref) === show);
+  const assessments = assessmentsFor(u, p.id);
+  // Systems this user may assess: all for an administrator, otherwise those where they are ISSM or SCA.
+  const systems = all<{ id: number; name: string }>(u.is_admin ? "SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name"
+    : "SELECT DISTINCT s.id, s.name FROM systems s JOIN effective_roles e ON e.system_id = s.id WHERE e.user_id = ? AND e.role IN ('ISSM','SCA') AND s.disposed_at IS NULL ORDER BY s.name", ...(u.is_admin ? [] : [u.id]));
+  const sources = [...carrySources(u, p.family, null), ...systems.flatMap((s) => carrySources(u, p.family, s.id))];
   return (
     <>
       <div className="head"><div><h1>{p.title} <span className="mut" style={{ fontWeight: 400 }}>{p.edition}</span></h1>
@@ -32,6 +39,36 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <Kpi l="Partial or supporting" v={cov.partial + cov.supporting} />
         <Kpi l="Awaiting review" v={cov.awaiting} h="Not counted until accepted" />
         <Kpi l="Not mapped" v={cov.unmapped} />
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "12px 16px 0" }}>Assessments against this edition</h2>
+        {assessments.length === 0 ? <p className="small mut" style={{ padding: "0 16px 12px" }}>None yet.</p> : (
+          <div className="tw"><table>
+            <thead><tr><th scope="col">Assessment</th><th scope="col">Scope</th><th scope="col">Type and dates</th><th scope="col">Readiness estimate</th><th scope="col">Status</th></tr></thead>
+            <tbody>{assessments.map((a) => { const sc = scoreOf(a); return (
+              <tr key={a.id}><td><Link href={`/frameworks/profiles/assessments/${a.id}`}>{a.name}</Link></td><td className="small">{a.system ?? "Organization"}</td>
+                <td className="small">{a.type}<div className="mut">{a.as_of ? `as of ${a.as_of}` : a.period_start ? `${a.period_start} to ${a.period_end ?? "…"}` : "no dates"}</div></td>
+                <td className="small">{sc.satisfied} of {sc.inScope} satisfied{sc.notAssessed ? `, ${sc.notAssessed} not assessed` : ""}</td>
+                <td><Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} /></td></tr>); })}</tbody>
+          </table></div>
+        )}
+        {p.status === "Active" && (u.is_admin || systems.length > 0) && (
+          <form action={profileAssessmentAction} style={{ padding: "0 16px 16px" }}>
+            <Back to={back} /><Hidden name="op" value="create" /><Hidden name="profile_id" value={p.id} />
+            <h3>Start an assessment</h3>
+            <div className="grid g3" style={{ gap: 10 }}>
+              <Field label="Name"><input name="name" required maxLength={200} placeholder={`${p.title} ${p.edition} readiness`} /></Field>
+              <Field label="Scope"><KeyedSelect name="system_id" defaultValue={u.is_admin ? "" : String(systems[0]?.id ?? "")}>{u.is_admin && <option value="">Organization</option>}{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></Field>
+              <Field label="Type" hint="SOC 2 Type 1 is as of a date; Type 2 covers a period"><KeyedSelect name="type" defaultValue="Internal readiness">{ASSESS_TYPES.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></Field>
+              <Field label="As of"><input type="date" name="as_of" /></Field>
+              <Field label="Period start"><input type="date" name="period_start" /></Field>
+              <Field label="Period end"><input type="date" name="period_end" /></Field>
+              <Field label="Assessor or audit firm"><input name="assessor" maxLength={200} /></Field>
+              <Field label="Start from an earlier assessment" hint="Earlier results show as a reference only; every requirement starts Not assessed"><KeyedSelect name="carry_from" defaultValue=""><option value="">No, start empty</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.edition}, {s.system ?? "Organization"})</option>)}</KeyedSelect></Field>
+            </div>
+            <button className="pri">Start assessment</button>
+          </form>
+        )}
       </div>
       <nav className="row small" aria-label="Filter requirements" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>

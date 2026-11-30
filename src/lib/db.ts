@@ -1413,6 +1413,37 @@ CREATE TABLE IF NOT EXISTS lib_mappings (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(control_id, profile_id, req_ref)
 );
+-- Assessments against one profile edition, for the organization (system_id NULL) or one system.
+CREATE TABLE IF NOT EXISTS profile_assessments (
+  id INTEGER PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,                          -- ASSESS_TYPES (SOC 2 Type 1 / Type 2 kept apart)
+  as_of TEXT, period_start TEXT, period_end TEXT,
+  status TEXT NOT NULL DEFAULT 'Planned',      -- Planned | In progress | Completed (completed is read-only)
+  assessor TEXT NOT NULL DEFAULT '',
+  formal_ref TEXT NOT NULL DEFAULT '',         -- a report or certificate reference: recorded, never computed
+  carried_from INTEGER REFERENCES profile_assessments(id) ON DELETE SET NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, completed_at TEXT,
+  reopen_note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS profile_results (
+  assessment_id INTEGER NOT NULL REFERENCES profile_assessments(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  result TEXT NOT NULL DEFAULT 'Not assessed',
+  implementation TEXT NOT NULL DEFAULT 'Not recorded',
+  evidence TEXT NOT NULL DEFAULT 'Not collected',
+  evidence_ref TEXT NOT NULL DEFAULT '', evidence_on TEXT,
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  remediation TEXT NOT NULL DEFAULT 'None',
+  justification TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+  previously TEXT NOT NULL DEFAULT '',          -- the earlier assessment's result, shown as a reference only
+  assessed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, assessed_at TEXT,
+  PRIMARY KEY(assessment_id, req_ref)
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -1667,6 +1698,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("78", 78);
   // v79: framework profiles, the shared control library and its mappings (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("79", 79);
+  // v80: assessments against a profile edition and their results (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("80", 80);
 }
 
 export function db(): DatabaseSync {

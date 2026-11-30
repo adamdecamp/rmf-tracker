@@ -331,10 +331,22 @@ A mapping counts toward coverage only after **someone other than its author** ac
 
 Each edition's page shows how many requirements have an accepted full mapping, out of how many, with partial, supporting-only, awaiting-review and unmapped counts, and the domain headings left out of the denominator. This is **mapping coverage**: which internal controls address a requirement. It is not an assessment result, an audit opinion, a SOC 2 report or a certification.
 
+## Assessments against a profile
+
+On an edition's page, **Start an assessment** for the organization (administrators) or a system (its ISSM or SCA, or an administrator). Each assessment is tied to one edition, so changing editions never alters it.
+
+- **Type and dates:** internal readiness, internal audit, SOC 2 Type 1 (as of one date), SOC 2 Type 2 (a period with a start and end), certification audit, surveillance audit, or another external assessment. Formal types can carry the report or certificate reference; the app records it and never issues or verifies it.
+- **Five things kept apart for each requirement:** the result (satisfied, partially satisfied, not satisfied, not applicable, not assessed), implementation status, evidence status (not collected, collected, reviewed, stale) with a reference, an artifact of the system and the date collected, and remediation status. Not applicable needs a justification; a partial or not-satisfied result needs a note on what is missing. Evidence collected before the assessment period is flagged.
+- **No automatic results:** a connected tool or a scan never sets a result; a person records each one.
+- **Readiness estimate:** satisfied out of in-scope requirements, where requirements judged not applicable leave the denominator and those not yet assessed stay in it and count as not passing. Missing and stale evidence behind satisfied or partial results is counted. It is labelled as an estimate, not an audit opinion, attestation, certification or authorization.
+- **Completing** makes the assessment read-only. An administrator can reopen it with a reason, which is kept and audited.
+- **New period or new edition:** start from an earlier completed assessment of the same family and scope. Earlier results show only as a "previously" reference; every requirement starts not assessed until someone records it. Requirements new in the edition, and earlier ones no longer in it, are listed when it starts. This is the migration path between editions: completed assessments are never updated in place.
+- **CSV** of the results, with the classification banner and the estimate's explanation.
+
 ## Not yet built
 
-- Assessments against a profile (results of satisfied, partially satisfied, not satisfied, not applicable with justification and not assessed, kept apart from implementation, evidence, remediation and authorization status), evidence linked to library controls, SOC 2 Type 1 and Type 2 periods, and an explicit migration workflow between editions. These are the next stage.
-- Automated mapping suggestions between profiles.
+- Evidence linked to library controls themselves (today evidence is recorded per assessment result), and automated mapping suggestions between profiles.
+- Deleting an assessment started by mistake; withdraw the edition instead for now.
 
 ## Adding a profile the app doesn't list
 

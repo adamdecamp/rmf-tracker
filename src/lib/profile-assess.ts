@@ -1,0 +1,103 @@
+import "server-only";
+import { all, get, run, tx } from "./db";
+import { audit, canView, hasRole, type User } from "./auth";
+import { profile, profileReqs, assessable } from "./profiles";
+import { periodProblem, resultProblem, assessmentScore, carryForward, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+export * from "./profile-assess-core";
+
+export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
+  status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string };
+export type PResultRow = { req_ref: string; result: PResult; implementation: string; evidence: string; evidence_ref: string; evidence_on: string | null; artifact_id: number | null; artifact: string | null;
+  remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null };
+
+const SELECT = `SELECT a.*, s.name system, p.title profile, p.edition, p.family, cu.display_name creator, co.display_name completer
+  FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id
+  LEFT JOIN users cu ON cu.id = a.created_by LEFT JOIN users co ON co.id = a.completed_by`;
+
+/** Organization assessments are open to every signed-in user; a system's, to those who can see the system. */
+const visible = (u: User, a: { system_id: number | null }) => !a.system_id || canView(u, a.system_id);
+/** Who records results: administrators, or the ISSM or SCA of the system assessed. */
+export const mayAssess = (u: User, systemId: number | null) => u.is_admin || (!!systemId && hasRole(u, systemId, ["ISSM", "SCA"]));
+
+export const assessmentsFor = (u: User, profileId: number) => all<PAssessment>(`${SELECT} WHERE a.profile_id = ? ORDER BY a.id DESC`, profileId).filter((a) => visible(u, a));
+export function assessmentById(u: User, id: number) { const a = get<PAssessment>(`${SELECT} WHERE a.id = ?`, id); return a && visible(u, a) ? a : null; }
+export const resultsOf = (id: number) => all<PResultRow>(`SELECT r.*, ar.title artifact, u.display_name assessor_name FROM profile_results r
+  LEFT JOIN artifacts ar ON ar.id = r.artifact_id LEFT JOIN users u ON u.id = r.assessed_by WHERE r.assessment_id = ? ORDER BY r.rowid`, id);
+
+export function scoreOf(a: PAssessment) {
+  const refs = profileReqs(a.profile_id).filter(assessable).map((r) => r.ref);
+  return assessmentScore(refs, resultsOf(a.id).map((r) => ({ ref: r.req_ref, result: r.result, evidence: r.evidence })));
+}
+/** Earlier completed assessments of the same family a new one can start from (same scope). */
+export const carrySources = (u: User, family: string, systemId: number | null) =>
+  all<PAssessment>(`${SELECT} WHERE p.family = ? AND a.status = 'Completed' AND a.system_id IS ? ORDER BY a.id DESC`, family, systemId).filter((a) => visible(u, a));
+
+const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+const one = <T extends readonly string[]>(list: T, v: string, label: string): T[number] => { const x = list.find((k) => k === v); if (!x) throw new Error(`${label}: choose one of the listed values.`); return x; };
+
+export function createAssessment(u: User, x: { profile_id: number; system_id: number | null; name: string; type: string; as_of: string; period_start: string; period_end: string; assessor: string; formal_ref: string; carry_from: number | null }) {
+  const p = profile(x.profile_id);
+  if (!p) throw new Error("Profile not found.");
+  if (p.status !== "Active") throw new Error(`This edition is ${p.status.toLowerCase()}; assess against an active edition.`);
+  if (x.system_id && !get("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NULL", x.system_id)) throw new Error("System not found.");
+  if (!mayAssess(u, x.system_id)) throw new Error(x.system_id ? "Only an administrator, or the system's ISSM or SCA, starts an assessment of it." : "Only an administrator starts an organization assessment.");
+  const d = { type: x.type, as_of: date(x.as_of, "As of"), period_start: date(x.period_start, "Period start"), period_end: date(x.period_end, "Period end") };
+  const pp = periodProblem(d); if (pp) throw new Error(pp);
+  if (!x.name.trim()) throw new Error("Name the assessment.");
+  const refs = profileReqs(p.id).filter(assessable).map((r) => r.ref);
+  let carried: ReturnType<typeof carryForward> | null = null;
+  if (x.carry_from) {
+    const src = get<{ id: number; system_id: number | null; family: string; status: string }>("SELECT a.id, a.system_id, p.family, a.status FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id WHERE a.id = ?", x.carry_from);
+    if (!src || src.family !== p.family || src.status !== "Completed" || src.system_id !== x.system_id) throw new Error("Start only from a completed assessment of the same profile family and scope.");
+    carried = carryForward(all<{ ref: string; result: string }>("SELECT req_ref ref, result FROM profile_results WHERE assessment_id = ?", src.id), refs);
+  }
+  const id = tx(() => {
+    const aid = Number(run(`INSERT INTO profile_assessments(profile_id, system_id, name, type, as_of, period_start, period_end, assessor, formal_ref, carried_from, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      p.id, x.system_id, x.name.trim().slice(0, 200), d.type, d.as_of, d.period_start, d.period_end, x.assessor.trim().slice(0, 200), x.formal_ref.trim().slice(0, 300), x.carry_from, u.id).lastInsertRowid);
+    const prev = new Map((carried?.carried ?? []).map((c) => [c.ref, c.previously]));
+    for (const ref of refs) run("INSERT INTO profile_results(assessment_id, req_ref, previously) VALUES (?,?,?)", aid, ref, prev.get(ref) ?? "");
+    return aid;
+  });
+  audit(u, "Started profile assessment", { system: x.system_id ?? undefined, entity: "profile_assessment", id, details: { profile: `${p.family} ${p.edition}`, type: d.type, requirements: refs.length, carried_from: x.carry_from ?? undefined, dropped: carried?.dropped.length || undefined } });
+  return { id, carried };
+}
+
+function loadForEdit(u: User, id: number) {
+  const a = get<{ id: number; system_id: number | null; status: string; period_start: string | null }>("SELECT id, system_id, status, period_start FROM profile_assessments WHERE id = ?", id);
+  if (!a) throw new Error("Assessment not found.");
+  if (!mayAssess(u, a.system_id)) throw new Error("Only an administrator, or the system's ISSM or SCA, records results for this assessment.");
+  if (a.status === "Completed") throw new Error("This assessment is completed and read-only. Reopen it, with a reason, to change it.");
+  return a;
+}
+
+/** Record one requirement's statuses. A tool or scan never sets these; a person does. */
+export function saveResult(u: User, id: number, ref: string, x: { result: string; implementation: string; evidence: string; evidence_ref: string; evidence_on: string; artifact_id: number | null; remediation: string; justification: string; note: string }) {
+  const a = loadForEdit(u, id);
+  if (!get("SELECT 1 AS x FROM profile_results WHERE assessment_id = ? AND req_ref = ?", id, ref)) throw new Error("That requirement is not in this assessment.");
+  const p = resultProblem(x); if (p) throw new Error(p);
+  const r = { result: one(RESULTS, x.result, "Result"), implementation: one(IMPLEMENTATION, x.implementation, "Implementation"), evidence: one(EVIDENCE, x.evidence, "Evidence"), remediation: one(REMEDIATION, x.remediation, "Remediation") };
+  if (x.artifact_id && (!a.system_id || !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", x.artifact_id, a.system_id))) throw new Error("Choose an artifact of the system being assessed.");
+  const on = date(x.evidence_on, "Evidence date");
+  if (on && on > new Date().toISOString().slice(0, 10)) throw new Error("The evidence date is in the future.");
+  run(`UPDATE profile_results SET result = ?, implementation = ?, evidence = ?, evidence_ref = ?, evidence_on = ?, artifact_id = ?, remediation = ?, justification = ?, note = ?, assessed_by = ?, assessed_at = datetime('now')
+    WHERE assessment_id = ? AND req_ref = ?`, r.result, r.implementation, r.evidence, x.evidence_ref.trim().slice(0, 500), on, x.artifact_id, r.remediation, x.justification.trim().slice(0, 2000), x.note.trim().slice(0, 4000), u.id, id, ref);
+  if (a.status === "Planned") run("UPDATE profile_assessments SET status = 'In progress' WHERE id = ?", id);
+  audit(u, "Recorded profile assessment result", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirement: ref, ...r } });
+}
+
+export function completeAssessment(u: User, id: number, formalRef: string) {
+  const a = loadForEdit(u, id);
+  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
+  audit(u, "Completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
+}
+
+export function reopenAssessment(u: User, id: number, reason: string) {
+  if (!u.is_admin) throw new Error("Only an administrator reopens a completed assessment.");
+  const a = get<{ system_id: number | null; status: string }>("SELECT system_id, status FROM profile_assessments WHERE id = ?", id);
+  if (!a) throw new Error("Assessment not found.");
+  if (a.status !== "Completed") throw new Error("This assessment is not completed.");
+  if (!reason.trim()) throw new Error("Say why the completed assessment is reopened.");
+  run("UPDATE profile_assessments SET status = 'In progress', reopen_note = ? WHERE id = ?", reason.trim().slice(0, 1000), id);
+  audit(u, "Reopened profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { reason: reason.trim().slice(0, 300) } });
+}
+

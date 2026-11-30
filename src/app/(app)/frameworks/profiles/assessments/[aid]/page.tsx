@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { all } from "@/lib/db";
+import { profileReqs, assessable } from "@/lib/profiles";
+import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
+import { profileAssessmentAction } from "@/app/actions";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+
+export const metadata = { title: "Profile assessment" };
+const TONE: Record<string, string> = { Satisfied: "ok", "Partially satisfied": "warn", "Not satisfied": "bad", "Not applicable": "", "Not assessed": "warn" };
+const SHOW = ["all", ...RESULTS] as const;
+
+export default async function ProfileAssessment({ params, searchParams }: { params: Promise<{ aid: string }>; searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const a = assessmentById(u, Number((await params).aid));
+  if (!a) notFound();
+  const reqs = profileReqs(a.profile_id).filter(assessable), titles = new Map(reqs.map((r) => [r.ref, r]));
+  const rows = resultsOf(a.id), sc = scoreOf(a);
+  const edit = a.status !== "Completed" && mayAssess(u, a.system_id);
+  const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
+  const shown = rows.filter((r) => show === "all" || r.result === show);
+  const arts = a.system_id ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", a.system_id) : [];
+  const back = `/frameworks/profiles/assessments/${a.id}`;
+  const old = (on: string | null) => !!on && !!a.period_start && on < a.period_start;
+  return (
+    <>
+      <div className="head"><div><h1>{a.name}</h1>
+        <div className="sub"><Link href={`/frameworks/profiles/${a.profile_id}`}>{a.profile} {a.edition}</Link> · {a.system ? <Link href={`/systems/${a.system_id}`}>{a.system}</Link> : "Organization"} · {a.type}
+          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} /> · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a></div></div></div>
+      <Flash sp={sp} />
+      <div className="card">
+        <p className="small" style={{ margin: 0 }}><b>Readiness estimate.</b> {sc.explain}</p>
+        <p className="small mut" style={{ margin: "6px 0 0" }}>{isFormal(a.type)
+          ? (a.formal_ref ? `Formal report or certificate recorded: ${a.formal_ref}. The app records it; it does not issue or verify it.` : "A formal assessment type with no report or certificate reference recorded yet.")
+          : "An internal assessment: no audit opinion, attestation, certification or authorization."}{a.assessor ? ` Assessor: ${a.assessor}.` : ""}{a.carried_from ? " Started from an earlier assessment; earlier results show as \"previously\" and were not copied." : ""}{a.reopen_note ? ` Reopened: ${a.reopen_note}` : ""}</p>
+      </div>
+      <div className="grid g4">
+        <Kpi l="Satisfied" v={sc.satisfied} h={`of ${sc.inScope} in scope`} />
+        <Kpi l="Partially or not satisfied" v={sc.partial + sc.notSatisfied} />
+        <Kpi l="Not assessed" v={sc.notAssessed} h="Counted as not passing" />
+        <Kpi l="Evidence gaps" v={sc.evidenceMissing + sc.evidenceStale} h={`${sc.evidenceMissing} missing, ${sc.evidenceStale} stale`} />
+      </div>
+      <nav className="row small" aria-label="Filter results" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
+      <div className="card tight"><div className="tw"><table>
+        <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
+        <tbody>{shown.map((r) => { const q = titles.get(r.req_ref); return (
+          <tr key={r.req_ref}>
+            <td style={{ maxWidth: 420 }}><b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}</td>
+            <td className="small"><Chip v={r.result} tone={TONE[r.result]} />
+              <div>Implementation: {r.implementation} · Evidence: {r.evidence}{old(r.evidence_on) && <span style={{ color: "var(--warn)" }}> (collected before the period)</span>} · Remediation: {r.remediation}</div>
+              {(r.evidence_ref || r.artifact) && <div className="mut">Evidence: {r.artifact ? <a href={`/api/artifacts/${r.artifact_id}`}>{r.artifact}</a> : null}{r.artifact && r.evidence_ref ? " · " : ""}{r.evidence_ref}{r.evidence_on ? ` (${r.evidence_on})` : ""}</div>}
+              {r.justification && <div className="mut">Not applicable because: {r.justification}</div>}{r.note && <div className="mut">{r.note}</div>}
+              {r.assessed_at && <div className="mut">{r.assessor_name ?? "?"} {r.assessed_at.slice(0, 16)}</div>}</td>
+            {edit && <td style={{ minWidth: 340 }}>
+              <form action={profileAssessmentAction}>
+                <Back to={`${back}${show === "all" ? "" : `?show=${encodeURIComponent(show)}`}`} /><Hidden name="op" value="result" /><Hidden name="assessment_id" value={a.id} /><Hidden name="req_ref" value={r.req_ref} />
+                <div className="row" style={{ gap: 6 }}>
+                  <label className="f">Result<KeyedSelect name="result" defaultValue={r.result}>{RESULTS.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                  <label className="f">Implementation<KeyedSelect name="implementation" defaultValue={r.implementation}>{IMPLEMENTATION.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                </div>
+                <div className="row" style={{ gap: 6 }}>
+                  <label className="f">Evidence<KeyedSelect name="evidence" defaultValue={r.evidence}>{EVIDENCE.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                  <label className="f">Remediation<KeyedSelect name="remediation" defaultValue={r.remediation}>{REMEDIATION.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
+                  <label className="f">Collected<input type="date" name="evidence_on" defaultValue={r.evidence_on ?? ""} /></label>
+                </div>
+                {a.system_id ? <label className="f">Artifact<KeyedSelect name="artifact_id" defaultValue={r.artifact_id ?? ""}><option value="">None</option>{arts.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</KeyedSelect></label> : null}
+                <label className="f">Evidence reference<input name="evidence_ref" maxLength={500} defaultValue={r.evidence_ref} placeholder="Document, ticket or report" /></label>
+                <label className="f">Not applicable because<input name="justification" maxLength={2000} defaultValue={r.justification} /></label>
+                <label className="f">Note<input name="note" maxLength={4000} defaultValue={r.note} placeholder="Needed for a partial or not-satisfied result" /></label>
+                <button className="sm" aria-label={`Save ${r.req_ref}`}>Save</button>
+              </form>
+            </td>}
+          </tr>); })}</tbody>
+      </table></div></div>
+      {edit && (
+        <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
+          <Back to={back} /><Hidden name="op" value="complete" /><Hidden name="assessment_id" value={a.id} />
+          {isFormal(a.type) && <label className="f">Report or certificate reference<input name="formal_ref" maxLength={300} defaultValue={a.formal_ref} /></label>}
+          <button className="pri">Complete the assessment</button><span className="small mut">A completed assessment is read-only, so its results stay as recorded.</span>
+        </form>
+      )}
+      {a.status === "Completed" && u.is_admin && (
+        <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
+          <Back to={back} /><Hidden name="op" value="reopen" /><Hidden name="assessment_id" value={a.id} />
+          <label className="f">Reason for reopening<input name="reason" required maxLength={1000} /></label><button className="sm">Reopen</button>
+        </form>
+      )}
+    </>
+  );
+}
