@@ -76,3 +76,14 @@ export function carryForward(prev: { ref: string; result: string }[], newRefs: s
     dropped: prev.map((p) => p.ref).filter((r) => !set.has(r)),
   };
 }
+
+/** What the package says about itself: never more than the assessment is. */
+export function packageStanding(a: { status: string; type: string; formal_ref: string; completed_at: string | null; completer: string | null }) {
+  const formal = isFormal(a.type);
+  return [
+    a.status === "Completed" ? `Completed ${a.completed_at?.slice(0, 10) ?? ""}${a.completer ? ` by ${a.completer}` : ""}; the results are read-only.` : `Status ${a.status}: NOT FINAL. Results may still change.`,
+    formal ? `Type ${a.type}${a.formal_ref ? `, report or certificate reference ${a.formal_ref}` : ", with no report or certificate reference recorded"}. The opinion, attestation or certification itself is the issuing body's document, not this package.`
+      : `Type ${a.type}: an internal assessment. It is not an audit opinion, attestation, certification or authorization.`,
+    "Tool findings and reused evidence are context offered to the assessor; the recorded result is the assessor's decision.",
+  ];
+}

@@ -325,7 +325,7 @@ A library control is written once (ID, title, statement, owner) and mapped to th
 - the confidence (low, medium, high), whether it was entered by hand or suggested, and the profile edition it belongs to;
 - its review: **Awaiting review**, **Accepted** or **Rejected**, with the reviewer, date and note.
 
-A mapping counts toward coverage only after **someone other than its author** accepts it; anyone may reject one, with a reason. Suggested mappings and generated text are never coverage until accepted.
+A mapping counts toward coverage only after **someone other than its author** accepts it; anyone may reject one, with a reason. Suggested mappings and generated text are never coverage until accepted. Mappings and library evidence waiting on an administrator other than their author are listed under **Approvals → Control library reviews** and counted in the Approvals badge.
 
 ## Coverage
 
@@ -342,6 +342,7 @@ On an edition's page, **Start an assessment** for the organization (administrato
 - **Completing** makes the assessment read-only. An administrator can reopen it with a reason, which is kept and audited.
 - **New period or new edition:** start from an earlier completed assessment of the same family and scope. Earlier results show only as a "previously" reference; every requirement starts not assessed until someone records it. Requirements new in the edition, and earlier ones no longer in it, are listed when it starts. This is the migration path between editions: completed assessments are never updated in place.
 - **CSV** of the results, with the classification banner and the estimate's explanation.
+- **Evidence package (ZIP):** for anyone who can see the assessment. It holds `results.csv`, `mappings.csv` (the accepted mappings to in-scope requirements, with rationale, limitations and reviewer), `evidence.csv` (accepted evidence on those controls, with whether it fits the assessment period), `tool-findings.csv` (findings on those controls, as context), `requirements.csv` (identifiers and titles only: requirement text is left out because profile content may be licensed), the files attached to results and evidence (only from systems the exporter can see, each checked against its recorded SHA-256), `README.txt`, `manifest.json` and `SHA256SUMS.txt`. The README and manifest state the assessment's standing plainly: not final while open; an internal assessment is not an audit opinion, attestation, certification or authorization; for a formal type, the issuing body's document is the opinion, not the package. Every CSV carries the classification banner, and the export is audited with the ZIP's hash.
 - **Started by mistake:** an assessment can be deleted while it is still Planned, that is before any result is recorded. Once a result is recorded it stays.
 
 ## Evidence on library controls

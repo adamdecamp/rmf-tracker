@@ -62,3 +62,17 @@ export function reusableFor(u: User, profileId: number, reqRef: string, window: 
     WHERE m.profile_id = ? AND m.req_ref = ? AND m.review = 'Accepted' AND e.review = 'Accepted' AND (e.system_id IS NULL OR e.system_id IS ?) ORDER BY e.collected_on DESC`, profileId, reqRef, systemId)
     .filter((e) => visible(u, e)).map((e) => ({ ...e, fit: fitsPeriod(e, window), state: evidenceState(e, today()) }));
 }
+
+/**
+ * Library reviews waiting on this user: mappings and evidence someone else proposed, which an administrator other
+ * than the author accepts or rejects (two-person review). Evidence on systems the user can't see is left out.
+ */
+export function libraryWaitingOn(u: User) {
+  if (!u.is_admin) return { mappings: [], evidence: [] };
+  const mappings = all<{ id: number; control_id: number; control_ref: string; profile: string; edition: string; req_ref: string; relation: string; origin: string; creator: string | null; created_at: string }>(
+    `SELECT m.id, m.control_id, c.ref control_ref, p.title profile, p.edition, m.req_ref, m.relation, m.origin, cu.display_name creator, m.created_at
+     FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id JOIN profiles p ON p.id = m.profile_id LEFT JOIN users cu ON cu.id = m.created_by
+     WHERE m.review = 'Awaiting review' AND (m.created_by IS NULL OR m.created_by <> ?) ORDER BY m.created_at LIMIT 500`, u.id);
+  const evidence = all<LibEvidence>(`${SELECT} WHERE e.review = 'Awaiting review' AND (e.added_by IS NULL OR e.added_by <> ?) ORDER BY e.added_at LIMIT 500`, u.id).filter((e) => visible(u, e));
+  return { mappings, evidence };
+}

@@ -13,6 +13,7 @@ import { commentAction } from "@/app/actions";
 import { accessWaitingOn, roleConflicts } from "@/lib/access";
 import { systemRoles } from "@/lib/auth";
 import { accessAction } from "@/app/actions";
+import { libraryWaitingOn } from "@/lib/lib-evidence";
 
 export const metadata = { title: "Approvals" };
 
@@ -30,6 +31,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const mentions = mentionsFor(u).filter(inUnit);
   const aw = accessWaitingOn(u);
   const access = [...aw.asSupervisor.map((r) => ({ r, as: "Supervisor" })), ...aw.asApprover.map((r) => ({ r, as: "System approver" }))].filter((x) => inUnit(x.r));
+  const lib = libraryWaitingOn(u);
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
@@ -143,6 +145,26 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
         </table>
         {!ev.length && <div className="empty">No evidence requests are waiting on you.</div>}
       </div>
+      {u.is_admin && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Control library reviews (two-person)</h2>
+          <p className="small mut" style={{ padding: "0 12px" }}>Mappings and evidence someone else proposed. Neither counts until an administrator other than its author accepts it. Your own are waiting on someone else and aren&apos;t listed.</p>
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">Proposed</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {lib.mappings.map((m) => (
+                <tr key={`m${m.id}`}><td>Mapping: <b className="mono">{m.control_ref}</b> → {m.profile} {m.edition} <b className="mono">{m.req_ref}</b> <span className="small mut">({m.relation}, {m.origin.toLowerCase()})</span></td>
+                  <td className="small">{m.creator ?? "?"} {m.created_at.slice(0, 10)}</td>
+                  <td><Link className="btn sm pri" href={`/control-library/${m.control_id}`} aria-label={`Review mapping of ${m.control_ref} to ${m.req_ref}`}>Review</Link></td></tr>))}
+              {lib.evidence.map((e) => (
+                <tr key={`e${e.id}`}><td>Evidence: {e.title} <span className="small mut">on <b className="mono">{e.control_ref}</b> · {e.kind}{e.system ? ` · ${e.system}` : ""}</span></td>
+                  <td className="small">{e.adder ?? "?"} {e.added_at.slice(0, 10)}</td>
+                  <td><Link className="btn sm pri" href={`/control-library/${e.control_id}`} aria-label={`Review evidence ${e.title}`}>Review</Link></td></tr>))}
+            </tbody>
+          </table>
+          {!lib.mappings.length && !lib.evidence.length && <div className="empty">No library reviews are waiting on you.</div>}
+        </div>
+      )}
     </>
   );
 }
