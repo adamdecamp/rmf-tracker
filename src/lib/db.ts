@@ -1821,6 +1821,19 @@ function migrate(db: DatabaseSync) {
   add("systems", { profile_review_rule: "TEXT" });
   add("profile_assessments", { review_rule: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("93", 93);
+  // v94: review rules for business units (systems inherit them), and every review step of an assessment kept
+  add("org_units", { profile_review_rule: "TEXT" });
+  db.exec(`CREATE TABLE IF NOT EXISTS profile_review_log (
+    id INTEGER PRIMARY KEY,
+    assessment_id INTEGER NOT NULL REFERENCES profile_assessments(id) ON DELETE CASCADE,
+    at TEXT NOT NULL DEFAULT (datetime('now')),
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    rule TEXT,
+    note TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS profile_review_log_assessment ON profile_review_log(assessment_id, id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("94", 94);
 }
 
 export function db(): DatabaseSync {

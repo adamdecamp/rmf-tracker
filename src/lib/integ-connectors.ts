@@ -166,6 +166,7 @@ export const IMPLS: Impl[] = [
     { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_... (basic sign-in)", secret: true },
     { key: "search", label: "Search", help: "Starts with search or a generating command, e.g. search index=notable | table _time rule_name urgency dest status. Commands that write data are refused.", required: true },
     { key: "lookbackDays", label: "Days of results on the first sync", help: "Default 7; later syncs continue from the last sync time" },
+    { key: "overlapMinutes", label: "Minutes of overlap with the previous window", help: "Default 15. Each sync also re-reads this much before the last sync, so events indexed late (forwarder delay, notables written by scheduled searches) are still read; a Record ID column keeps the repeats together" },
     ...MAPPED_FIELDS,
   ], validate: (cfg) => { const p = splunkSearchProblem(cfg.search ?? ""); if (p) throw new Error(p); validateMapping(cfg as MappedConfig); },
     access: { permissions: "A Splunk user (or token for one) whose role can run searches over the indexes the search reads. Nothing is written: searches using commands that write or send data are refused.",
@@ -259,6 +260,8 @@ export function syncInternal(u: User | null, c: Connector) {
 
 /* ---------- watched folders (scheduled exports) ---------- */
 
+/** Files already imported from watched folders, by connector, name, size and time, so they aren't read again to hash them. */
+const seenFiles = () => { const g = globalThis as typeof globalThis & { __rmfWatchSeen?: Set<string> }; if (!g.__rmfWatchSeen || g.__rmfWatchSeen.size > 50_000) g.__rmfWatchSeen = new Set(); return g.__rmfWatchSeen; };
 const realOrNull = (p: string) => { try { return fs.statSync(p).isDirectory() ? fs.realpathSync(p) : null; } catch { return null; } };
 
 /** Check a watched folder setting; empty means none. */
@@ -294,9 +297,11 @@ export function syncWatched(u: User | null, c: Connector) {
   let imported = 0, already = 0;
   const failed: string[] = [];
   for (const f of files) {
+    const key = `${c.id}|${f.name}|${f.size}|${f.mtimeMs}`;
+    if (seenFiles().has(key)) { already++; continue; }
     const data = fs.readFileSync(nodePath.join(real!, f.name));
-    if (alreadyImported(c.id, sha(data))) { already++; continue; }
-    try { importFiles(u, c, [{ name: f.name, data }], { preview: false, force: false }); imported++; }
+    if (alreadyImported(c.id, sha(data))) { seenFiles().add(key); already++; continue; }
+    try { importFiles(u, c, [{ name: f.name, data }], { preview: false, force: false }); imported++; seenFiles().add(key); }
     catch (e) { failed.push(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
   }
   if (!failed.length && imported === 0) run("UPDATE integ_connectors SET last_error = NULL WHERE id = ?", c.id);
@@ -466,6 +471,15 @@ async function sentinelToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url };
 }
 
+/**
+ * A newest-first read stopped by its page limit before reaching the last sync's point: what was read is kept and the
+ * cursor moves to the newest item (the next sync can't page back to the gap), so the run is partial and names the gap.
+ */
+function capGap(what: string, n: number, since: string, times: string[]) {
+  const oldest = times.filter(Boolean).sort()[0] ?? "?";
+  return `Stopped at the page limit after ${n} ${what}: those changed between ${since} and ${oldest} were not read. Shorten the schedule so each sync has fewer to read, or export that period and import the file.`;
+}
+
 /* ---------- CrowdStrike Falcon ---------- */
 
 async function falconToken(f: Fetcher, c: Connector) {
@@ -605,7 +619,9 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [{ product: "sentinel", batch: fromSentinelIncidents(got, label) }];
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "Microsoft Sentinel REST API (Incidents - List, 2025-09-01)");
-    const msg = finish(c, runId, parsed, [], "Synced");
+    // Read newest first, so stopping at the page limit leaves a gap between the last sync and the oldest page read.
+    const gap = !older && url ? [capGap("incidents", got.length, since, got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")))] : [];
+    const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
@@ -616,7 +632,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
     const got: Record<string, any>[] = [], auth = { Authorization: `Bearer ${t.token}`, Accept: "application/json" };
     // Newest first by the documented sort; details for each page of IDs; stop at the first alert not updated since the last sync.
-    let offset = 0, older = false;
+    let offset = 0, older = false, capped = false;
     for (let page = 0; page < 100 && !older; page++) {
       const q = await (await request(f, `${t.base}/alerts/queries/alerts/v2?sort=updated_timestamp%7Cdesc&limit=100&offset=${offset}`, { headers: auth }, "CrowdStrike alerts")).json() as { resources?: string[]; meta?: { pagination?: { total?: number } } };
       const ids = q.resources ?? [];
@@ -624,13 +640,15 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
       const d = await (await request(f, `${t.base}/alerts/entities/alerts/v2`, { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ composite_ids: ids }) }, "CrowdStrike alert details")).json();
       for (const a of falconAlerts(d)) { if (String(a?.updated_timestamp ?? "") < since) { older = true; continue; } got.push(a); }
       offset += ids.length;
-      if (opts.preview || offset >= (q.meta?.pagination?.total ?? 0) || offset >= 10_000) break;
+      if (opts.preview || offset >= (q.meta?.pagination?.total ?? 0)) break;
+      if (offset >= 10_000 || page === 99) { capped = true; break; }
     }
     screenRecords(u, c, `${label}: alerts`, got);
     const parsed: Parsed = [{ product: "crowdstrike", batch: fromFalconAlerts(got, label) }];
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "CrowdStrike Falcon Alerts API (v2)");
-    const msg = finish(c, runId, parsed, [], "Synced");
+    const gap = capped && !older ? [capGap("alerts", got.length, since, got.map((a) => String(a?.updated_timestamp ?? "")))] : [];
+    const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((a) => String(a?.updated_timestamp ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
@@ -639,7 +657,8 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), problem = splunkSearchProblem(cfg.search ?? "");
     if (problem) throw new Error(problem);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
-    const now = Date.now(), from = cur.since ?? now - (Number(cfg.lookbackDays) || 7) * 86400000;
+    const lag = Math.min(24 * 60, Math.max(0, cfg.overlapMinutes?.trim() ? Number(cfg.overlapMinutes) || 0 : 15)) * 60_000;
+    const now = Date.now(), from = cur.since != null ? cur.since - lag : now - (Number(cfg.lookbackDays) || 7) * 86400000;
     const csvText = await splunkExport(f, c, cfg.search!, splunkTime(from), splunkTime(now));
     const rows = csvText.split(/\r?\n/).filter((l) => l.trim()).length - 1;
     screenRecords(u, c, `${label}: search results`, csvText.slice(0, 200_000));

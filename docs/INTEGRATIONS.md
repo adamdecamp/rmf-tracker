@@ -688,3 +688,10 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | CSET | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CISA Cyber Hygiene reports | Supported through file import | Analyst entry and evidence reference: supported through file import |
 
+
+## Sync limits and gaps
+
+- **Sentinel and CrowdStrike** read newest first and stop at the last sync's point. A sync stops at its page limit (Sentinel 50 pages of 200; CrowdStrike 10,000 alerts). If it stops before reaching the last sync's point, the run is **partial** and says which period was not read: the cursor moves to the newest item, so a later sync can't page back to that gap. Shorten the schedule, or export that period from the product and import the file.
+- **Splunk** searches by event time. Each sync also re-reads a window before the last sync (default 15 minutes, "Minutes of overlap"), so events indexed late are still read. Map a Record ID column so the repeats update one record.
+- **Watched folders** remember each file already imported (by name, size and modification time), so a scheduled check doesn't re-read large exports to hash them. After a server restart each file is hashed once again.
+- **Syslog over TCP** with octet-counting framing counts bytes, as RFC 6587 specifies, so events with non-ASCII text (user names, for example) frame correctly.

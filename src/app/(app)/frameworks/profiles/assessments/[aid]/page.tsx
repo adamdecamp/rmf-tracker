@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { profileReqs, assessable } from "@/lib/profiles";
-import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, reviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
+import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, reviewRule, reviewLog, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
@@ -22,8 +22,8 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const reqs = profileReqs(a.profile_id).filter(assessable), titles = new Map(reqs.map((r) => [r.ref, r]));
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
-  const rule = reviewRule(a.system_id);
-  const canReview = a.status === "In review" && mayAssess(u, a.system_id) && (a.submitted_by !== u.id || rule === "single");
+  const rule = reviewRule(a.system_id), steps = reviewLog(a.id);
+  const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
   const submitter = a.submitter ?? null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const cg = coverageAndGaps(u, a), gapBy = new Map(cg.gaps.map((g) => [g.ref, g]));
@@ -139,6 +139,15 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         </div>
       )}
       {a.status === "In progress" && a.review_note && <div className="flash err" role="status">Returned by the reviewer: {a.review_note}</div>}
+      {steps.length > 0 && (
+        <details className="card">
+          <summary className="small"><b>Review history</b> ({steps.length} step{steps.length === 1 ? "" : "s"})</summary>
+          <table className="small" style={{ marginTop: 8 }}>
+            <thead><tr><th scope="col">When</th><th scope="col">Step</th><th scope="col">Who</th><th scope="col">Note</th></tr></thead>
+            <tbody>{steps.map((x) => <tr key={x.id}><td>{x.at.slice(0, 16)}</td><td>{x.action}{x.rule ? <span className="mut"> ({x.rule})</span> : null}</td><td>{x.who ?? "?"}</td><td>{x.note}</td></tr>)}</tbody>
+          </table>
+        </details>
+      )}
       {edit && a.status === "Planned" && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={back} /><Hidden name="op" value="delete" /><Hidden name="assessment_id" value={a.id} />

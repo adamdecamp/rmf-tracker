@@ -60,7 +60,7 @@ test("syslog receiver: sender allow list with CIDR and IPv4-mapped IPv6", () => 
 test("syslog receiver: TCP framing, kept lines, spool expiry and cursors", () => {
   const cef = "<134>Nov 30 10:00:00 fw CEF:0|V|P|1|S|N|5|src=192.0.2.1";
   const a = tcpFrames(`${cef}\n${cef.length} ${cef}partial`);
-  assert.deepEqual(a.messages, [cef, cef]); assert.equal(a.rest, "partial"); assert.equal(a.overflow, false);
+  assert.deepEqual(a.messages, [cef, cef]); assert.equal(a.rest.toString(), "partial"); assert.equal(a.overflow, false);
   assert.deepEqual(tcpFrames("12 short").messages, [], "an octet count waits for the whole message");
   assert.equal(tcpFrames("x".repeat(MAX_LINE + 1)).overflow, true);
   assert.equal(tcpFrames(`99999 x`).overflow, true, "a count over the limit closes the connection");
@@ -71,4 +71,15 @@ test("syslog receiver: TCP framing, kept lines, spool expiry and cursors", () =>
   assert.deepEqual(parseCursor('{"file":"2026-11-30.log","offset":12}'), { file: "2026-11-30.log", offset: 12 });
   assert.equal(parseCursor('{"file":"../etc/passwd","offset":0}'), null);
   assert.equal(parseCursor("junk"), null);
+});
+
+test("syslog TCP: octet counts are bytes, so multi-byte characters don't shift the next frame", () => {
+  const m1 = "<134>CEF:0|V|P|1|1|User José logged in|3|suser=José", m2 = "<134>CEF:0|V|P|1|2|Second|3|";
+  const wire = `${Buffer.byteLength(m1)} ${m1}${Buffer.byteLength(m2)} ${m2}`;
+  assert.deepEqual(tcpFrames(wire).messages, [m1, m2]);
+  // Split mid-character across two TCP chunks: nothing is decoded until the frame is whole.
+  const b = Buffer.from(wire), cut = b.indexOf(Buffer.from("é")) + 1;
+  const first = tcpFrames(b.subarray(0, cut));
+  assert.deepEqual(first.messages, []);
+  assert.deepEqual(tcpFrames(Buffer.concat([first.rest, b.subarray(cut)])).messages, [m1, m2]);
 });

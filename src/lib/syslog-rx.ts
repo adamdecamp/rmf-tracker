@@ -52,8 +52,9 @@ export function ensureSyslogReceiver() {
       try { st.dayBytes = fs.statSync(path.join(SPOOL_DIR, spoolName(new Date()))).size; } catch { st.dayBytes = 0; }
       prune(cfg);
     }
-    if (st.dayBytes + line.length + 1 > cfg.maxBytes) { st.stats.dropped_cap++; return; }
-    st.dayBytes += Buffer.byteLength(line) + 1;
+    const bytes = Buffer.byteLength(line) + 1;
+    if (st.dayBytes + bytes > cfg.maxBytes) { st.stats.dropped_cap++; return; }
+    st.dayBytes += bytes;
     st.buf.push(line); st.stats.kept++; st.stats.last_at = new Date().toISOString();
     if (st.buf.length >= 500) flush(st);
   };
@@ -72,10 +73,10 @@ export function ensureSyslogReceiver() {
       const from = s.remoteAddress ?? "";
       if (open >= 50 || !senderAllowed(from, cfg.allow)) { if (open < 50) { st.stats.refused_senders++; st.stats.last_refused = from; } s.destroy(); return; }
       open++;
-      let rest = "";
-      s.setEncoding("utf8"); s.setTimeout(10 * 60_000, () => s.destroy());
-      s.on("data", (chunk: string) => {
-        const r = tcpFrames(rest + chunk);
+      let rest: Buffer = Buffer.alloc(0);
+      s.setTimeout(10 * 60_000, () => s.destroy());
+      s.on("data", (chunk: Buffer) => {
+        const r = tcpFrames(rest.length ? Buffer.concat([rest, chunk]) : chunk);
         for (const m of r.messages) accept(from, m);
         if (r.overflow) { st.stats.dropped_other++; s.destroy(); return; }
         rest = r.rest;

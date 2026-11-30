@@ -137,9 +137,15 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...assignmentReminderRows().map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.state === "Late" ? "Overdue" as const : "Due soon" as const,
     due: r.due_date, roles: [] as string[], users: [r.owner_id], path: `/frameworks/profiles/assessments/${r.assessment_id}?show=Assigned+to+me`,
     title: `${r.assessment}: requirement ${r.req_ref} ${r.state === "Late" ? "was due" : "is due"} ${r.due_date} and isn't assessed yet.` })));
-  out.push(...reviewReminderRows(day).map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.urgency,
-    due: r.submitted_at?.slice(0, 10) ?? null, roles: [] as string[], users: r.users, path: `/frameworks/profiles/assessments/${r.id}`,
-    title: `${r.name} has waited ${r.days} days for a second person to approve or return it.` })));
+  for (const r of reviewReminderRows(day)) {
+    const item = (system_id: number, users: number[]) => ({ system_id, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.urgency,
+      due: r.submitted_at?.slice(0, 10) ?? null, roles: [] as string[], users, path: `/frameworks/profiles/assessments/${r.id}`,
+      title: `${r.name} has waited ${r.days} days for a second person to approve or return it.` });
+    const onSystem = r.system_id ? r.users.filter((id) => !r.admins.includes(id)) : [];
+    if (onSystem.length) out.push(item(r.system_id!, onSystem));
+    const atOrg = r.system_id ? r.admins : r.users;
+    if (atOrg.length) out.push(item(0, atOrg));
+  }
   { const ps = allPersonnel();
     out.push(...personnelReminders({
       notCleared: ps.filter((p) => p.highest && p.check.tone === "bad").length,
@@ -159,7 +165,8 @@ export function gatherReminders(day = today()): Reminder[] {
 export const reminderRoster = () => all<RosterEntry>(
   `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r ON r.user_id = u.id
    WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''
-   UNION ALL SELECT id, email, display_name, 0, 'ADMIN' FROM users WHERE is_admin = 1 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''`);
+   UNION ALL SELECT id, email, display_name, 0, 'ADMIN' FROM users WHERE is_admin = 1 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''
+   UNION ALL SELECT id, email, display_name, 0, 'NAMED' FROM users WHERE is_admin = 0 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''`);
 
 export function previewDigests() {
   return buildDigests(gatherReminders(), reminderRoster());

@@ -23,6 +23,9 @@ test("applicability state and reminders", () => {
     { family: "iso-27001", title: "ISO 27001", system_id: null, system: null, unit_id: null, unit: null, decision: "Applies", review_by: "2027-01-01", assessments: 0 },
   ], t);
   assert.equal(r.length, 1); assert.deepEqual(r[0].roles, ["ISSM", "SO"]); assert.equal(r[0].urgency, "Overdue"); assert.match(r[0].title, /PCI DSS \(applies\) was due for review 2026-11-01/);
+  // A business unit's decision goes to the people who may decide it, at the organization level.
+  const unit = applicabilityReminders([{ family: "pci-dss", title: "PCI DSS", system_id: null, system: null, unit_id: 7, unit: "Ops", decision: "Applies", review_by: "2026-11-01", assessments: 0 }], t, new Map([[7, [3, 4]]]));
+  assert.equal(unit[0].system_id, 0); assert.deepEqual(unit[0].users, [3, 4]); assert.equal(unit[0].system, "Ops");
 });
 
 test("library evidence reminders: expired and expiring, to the owner; replaced evidence and unaccepted evidence left out", () => {

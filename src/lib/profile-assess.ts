@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
-import { decisionFor } from "./applicability";
+import { decisionFor, unitChain } from "./applicability";
 import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
@@ -90,16 +90,24 @@ export function saveResult(u: User, id: number, ref: string, x: { result: string
   audit(u, "Recorded profile assessment result", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirement: ref, ...r } });
 }
 
+/** Keep a review step (submitted, returned, approved, completed, reopened) with its note: the full history stays, not only the latest note. */
+const logStep = (id: number, u: User, action: string, rule: string | null, note = "") =>
+  run("INSERT INTO profile_review_log(assessment_id, user_id, action, rule, note) VALUES (?,?,?,?,?)", id, u.id, action, rule, note.trim().slice(0, 1000));
+export const reviewLog = (id: number) => all<{ id: number; at: string; who: string | null; action: string; rule: string | null; note: string }>(
+  "SELECT l.id, l.at, u.display_name who, l.action, l.rule, l.note FROM profile_review_log l LEFT JOIN users u ON u.id = l.user_id WHERE l.assessment_id = ? ORDER BY l.id", id);
+
 /** Submit an assessment for review: it becomes read-only until someone else approves it (then Completed) or returns it. */
 export function submitAssessment(u: User, id: number, formalRef: string) {
   const a = loadForEdit(u, id);
   const rule = reviewRule(a.system_id);
   if (rule === "single") {
     run("UPDATE profile_assessments SET status = 'Completed', submitted_by = ?, submitted_at = datetime('now'), completed_by = ?, completed_at = datetime('now'), review_rule = 'single', review_note = '', formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
+    logStep(id, u, "Completed", "single");
     audit(u, "Completed profile assessment (single-person rule)", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
     return "Completed";
   }
   run("UPDATE profile_assessments SET status = 'In review', submitted_by = ?, submitted_at = datetime('now'), review_note = '', formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
+  logStep(id, u, "Submitted", "two-person");
   audit(u, "Submitted profile assessment for review", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
   return "In review";
 }
@@ -107,7 +115,7 @@ export function submitAssessment(u: User, id: number, formalRef: string) {
 function forReview(u: User, id: number) {
   const a = get<{ system_id: number | null; status: string; submitted_by: number | null }>("SELECT system_id, status, submitted_by FROM profile_assessments WHERE id = ?", id);
   if (!a) throw new Error("Assessment not found.");
-  const p = approvalProblem({ status: a.status, submittedBy: a.submitted_by, approver: u.id, selfAllowed: reviewRule(a.system_id) === "single", mayAssess: !!mayAssess(u, a.system_id) });
+  const p = approvalProblem({ status: a.status, submittedBy: a.submitted_by, approver: u.id, mayAssess: !!mayAssess(u, a.system_id) });
   if (p) throw new Error(p);
   return a;
 }
@@ -115,10 +123,10 @@ function forReview(u: User, id: number) {
 /** Approve a submitted assessment (someone other than the submitter): it becomes Completed and read-only. */
 export function completeAssessment(u: User, id: number, note = "") {
   const a = forReview(u, id);
-  // The submitter finishing it themself is only possible once the rule became single-person, and is recorded as such.
-  const self = a.submitted_by === u.id;
-  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ?, review_rule = ? WHERE id = ?", u.id, note.trim().slice(0, 1000), self ? "single" : "two-person", id);
-  audit(u, self ? "Completed profile assessment (single-person rule)" : "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
+  // An assessment submitted under the two-person rule keeps it, even if the system's rule changes while it waits.
+  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ?, review_rule = 'two-person' WHERE id = ?", u.id, note.trim().slice(0, 1000), id);
+  logStep(id, u, "Approved", "two-person", note);
+  audit(u, "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
 }
 
 /** Return a submitted assessment to the assessors, with what to change. */
@@ -126,6 +134,7 @@ export function returnAssessment(u: User, id: number, note: string) {
   const a = forReview(u, id);
   if (!note.trim()) throw new Error("Say what needs changing before it is approved.");
   run("UPDATE profile_assessments SET status = 'In progress', review_note = ? WHERE id = ?", note.trim().slice(0, 1000), id);
+  logStep(id, u, "Returned", "two-person", note);
   audit(u, "Returned profile assessment for changes", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { note: note.trim().slice(0, 300) } });
 }
 
@@ -133,7 +142,7 @@ export function returnAssessment(u: User, id: number, note: string) {
 export function assessmentsToReview(u: User) {
   return all<PAssessment & { submitted_by: number | null; submitted_at: string | null; submitter: string | null }>(`SELECT a.*, s.name system, p.title profile, p.edition, p.family, su.display_name submitter, NULL creator, NULL completer
     FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' ORDER BY a.submitted_at`)
-    .filter((a) => mayAssess(u, a.system_id) && (a.submitted_by !== u.id || reviewRule(a.system_id) === "single"));
+    .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
 }
 
 /** Who may approve a submitted assessment: administrators and, for a system, its ISSMs and SCAs; never the submitter. */
@@ -143,13 +152,14 @@ function reviewersOf(a: { system_id: number | null; submitted_by: number | null 
   if (a.submitted_by) ids.delete(a.submitted_by);
   return [...ids];
 }
+const activeAdmins = () => all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id);
 
 /** For the reminder digest: assessments waiting for review for a week or more, to the people who may approve them. */
 export function reviewReminderRows(today = new Date().toISOString().slice(0, 10)) {
   return all<{ id: number; name: string; system_id: number | null; system: string | null; submitted_by: number | null; submitted_at: string | null }>(
     `SELECT a.id, a.name, a.system_id, s.name system, a.submitted_by, a.submitted_at FROM profile_assessments a LEFT JOIN systems s ON s.id = a.system_id
      WHERE a.status = 'In review' AND (a.system_id IS NULL OR s.disposed_at IS NULL)`)
-    .flatMap((a) => { const w = reviewWait(a.submitted_at, today); return w ? [{ ...a, ...w, users: reviewersOf(a) }] : []; })
+    .flatMap((a) => { const w = reviewWait(a.submitted_at, today); return w ? [{ ...a, ...w, users: reviewersOf(a), admins: activeAdmins() }] : []; })
     .filter((a) => a.users.length > 0);
 }
 
@@ -160,6 +170,7 @@ export function reopenAssessment(u: User, id: number, reason: string) {
   if (a.status !== "Completed") throw new Error("This assessment is not completed.");
   if (!reason.trim()) throw new Error("Say why the completed assessment is reopened.");
   run("UPDATE profile_assessments SET status = 'In progress', review_rule = NULL, reopen_note = ? WHERE id = ?", reason.trim().slice(0, 1000), id);
+  logStep(id, u, "Reopened", null, reason);
   audit(u, "Reopened profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { reason: reason.trim().slice(0, 300) } });
 }
 
@@ -264,27 +275,55 @@ export function openAssessmentsFor(u: User) {
 
 /* ---------- the review rule, per system ---------- */
 
-/** The completion rule for a system's assessments, or for organization-wide ones (no system). */
-export function reviewRule(systemId: number | null): ReviewRule {
-  return ruleOf(systemId ? get<{ profile_review_rule: string | null }>("SELECT profile_review_rule FROM systems WHERE id = ?", systemId)?.profile_review_rule : getSetting("profile_review_rule"));
+const unitRules = () => all<{ id: number; parent_id: number | null; name: string; profile_review_rule: string | null }>("SELECT id, parent_id, name, profile_review_rule FROM org_units");
+
+/**
+ * The completion rule that holds, and where it is set: a system's own choice, else its nearest business unit's (up the
+ * tree), else the organization's. Organization-wide assessments follow the organization's. Unset everywhere: two-person.
+ */
+export function reviewRuleInfo(systemId: number | null, unitId?: number | null): { rule: ReviewRule; from: string; own: boolean } {
+  const org = { rule: ruleOf(getSetting("profile_review_rule")), from: "the organization", own: !systemId && !unitId };
+  let start = unitId ?? null;
+  if (systemId) {
+    const s = get<{ profile_review_rule: string | null; org_unit_id: number | null }>("SELECT profile_review_rule, org_unit_id FROM systems WHERE id = ?", systemId);
+    if (s?.profile_review_rule) return { rule: ruleOf(s.profile_review_rule), from: "this system", own: true };
+    start = s?.org_unit_id ?? null;
+  }
+  const us = unitRules(), by = new Map(us.map((x) => [x.id, x]));
+  for (const c of unitChain(start, us)) { const r = by.get(c.id)?.profile_review_rule; if (r) return { rule: ruleOf(r), from: c.id === unitId ? "this business unit" : c.name, own: c.id === unitId }; }
+  return { ...org, own: org.own };
+}
+export const reviewRule = (systemId: number | null): ReviewRule => reviewRuleInfo(systemId).rule;
+
+/** Who sets it: an administrator anywhere; for a system, also its ISSM; for a business unit, an ISSM named on it or a unit above it. */
+export function maySetRule(u: User, systemId: number | null, unitId: number | null = null) {
+  if (u.is_admin) return true;
+  if (systemId) return hasRole(u, systemId, ["ISSM"]);
+  if (unitId) { const chain = new Set(unitChain(unitId, unitRules()).map((x) => x.id)); return all<{ org_unit_id: number }>("SELECT org_unit_id FROM org_roles WHERE user_id = ? AND role = 'ISSM'", u.id).some((r) => chain.has(r.org_unit_id)); }
+  return false;
 }
 
-/** Who sets it: an administrator anywhere; for a system, also its ISSM. */
-export const maySetRule = (u: User, systemId: number | null) => !!u.is_admin || (!!systemId && hasRole(u, systemId, ["ISSM"]));
-
-export function setReviewRule(u: User, systemId: number | null, rule: string) {
-  if (!maySetRule(u, systemId)) throw new Error(systemId ? "Only an administrator, or the system's ISSM, sets its review rule." : "Only an administrator sets the rule for organization-wide assessments.");
-  const r = REVIEW_RULES.find((x) => x === rule);
-  if (!r) throw new Error("Choose two-person or single-person.");
-  const before = reviewRule(systemId);
+/** Set the rule for a system, a business unit or the organization. "inherit" clears a system's or unit's own choice. */
+export function setReviewRule(u: User, systemId: number | null, rule: string, unitId: number | null = null) {
+  if (systemId && unitId) throw new Error("Choose one scope: a system or a business unit.");
+  if (!maySetRule(u, systemId, unitId)) throw new Error(systemId ? "Only an administrator, or the system's ISSM, sets its review rule." : unitId ? "Only an administrator, or an ISSM of this business unit or one above it, sets its review rule." : "Only an administrator sets the rule for organization-wide assessments.");
+  const inherit = rule === "inherit" && (!!systemId || !!unitId);
+  const r = inherit ? null : REVIEW_RULES.find((x) => x === rule) ?? null;
+  if (!inherit && !r) throw new Error(systemId || unitId ? "Choose two-person, single-person, or follow the rule above." : "Choose two-person or single-person.");
+  const before = reviewRuleInfo(systemId, unitId);
   if (systemId) { if (!run("UPDATE systems SET profile_review_rule = ? WHERE id = ?", r, systemId).changes) throw new Error("System not found."); }
-  else setSetting("profile_review_rule", r);
-  audit(u, "Set the framework assessment review rule", { system: systemId ?? undefined, details: { rule: r, previously: before } });
+  else if (unitId) { if (!run("UPDATE org_units SET profile_review_rule = ? WHERE id = ?", r, unitId).changes) throw new Error("Business unit not found."); }
+  else setSetting("profile_review_rule", r!);
+  audit(u, "Set the framework assessment review rule", { system: systemId ?? undefined, details: { rule: r ?? "inherit", unit_id: unitId ?? undefined, previously: before.own ? before.rule : `inherited (${before.rule})` } });
 }
 
-/** Systems (and the organization) whose rule the user may see, with the rule and whether they may change it. */
-export function reviewRules(u: User) {
-  const systems = all<{ id: number; name: string; profile_review_rule: string | null }>("SELECT id, name, profile_review_rule FROM systems WHERE disposed_at IS NULL ORDER BY name")
-    .filter((s) => canView(u, s.id)).map((s) => ({ system_id: s.id as number | null, scope: s.name, rule: ruleOf(s.profile_review_rule), editable: maySetRule(u, s.id) }));
-  return [{ system_id: null, scope: "Organization-wide assessments", rule: reviewRule(null), editable: maySetRule(u, null) }, ...systems];
+export type RuleRow = { system_id: number | null; unit_id: number | null; scope: string; kind: "Organization" | "Business unit" | "System"; rule: ReviewRule; from: string; own: boolean; editable: boolean };
+
+/** The organization, every business unit, and the systems the user may see: the rule in force, where it comes from, and whether the user may change it. */
+export function reviewRules(u: User): RuleRow[] {
+  const org = reviewRuleInfo(null);
+  const unitRows = unitRules().sort((a, b) => a.name.localeCompare(b.name)).map((x) => { const i = reviewRuleInfo(null, x.id); return { system_id: null, unit_id: x.id, scope: x.name, kind: "Business unit" as const, ...i, editable: maySetRule(u, null, x.id) }; });
+  const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => canView(u, s.id))
+    .map((s) => { const i = reviewRuleInfo(s.id); return { system_id: s.id as number | null, unit_id: null, scope: s.name, kind: "System" as const, ...i, editable: maySetRule(u, s.id) }; });
+  return [{ system_id: null, unit_id: null, scope: "Organization-wide assessments", kind: "Organization", ...org, own: true, editable: maySetRule(u, null) }, ...unitRows, ...systems];
 }

@@ -29,10 +29,12 @@ export function applicabilityState(r: Pick<ApplicabilityRow, "decision" | "revie
 }
 
 /** Reminders: decisions past their review date go to the system's ISSM and SO (administrators for the organization). */
-export function applicabilityReminders(rows: ApplicabilityRow[], today: string): Reminder[] {
+export function applicabilityReminders(rows: ApplicabilityRow[], today: string, unitDeciders?: Map<number, number[]>): Reminder[] {
   return rows.filter((r) => r.review_by && r.review_by < today).map((r) => ({
     system_id: r.system_id ?? 0, system: r.system ?? r.unit ?? "Organization", kind: "Review" as const, urgency: "Overdue" as const, due: r.review_by,
     roles: r.system_id ? ["ISSM", "SO"] : ["ADMIN"], path: `/frameworks/profiles/applicability`,
+    // A business unit's decision goes to whoever may decide it (named people; the roster reaches them at the organization level).
+    ...(!r.system_id && r.unit_id && unitDeciders?.get(r.unit_id)?.length ? { users: unitDeciders.get(r.unit_id) } : {}),
     title: `Applicability of ${r.title} (${r.decision.toLowerCase()}) was due for review ${r.review_by}.`,
   }));
 }

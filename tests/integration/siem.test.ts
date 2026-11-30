@@ -75,3 +75,21 @@ test("Sentinel: client credentials, the documented list URL, newest first until 
   await assert.rejects(testApi(loadConnector(gov)!, fake), /Azure Government token scope/);
   delete process.env.RMF_INTEG_TEST_SENTINEL;
 });
+
+test("Sentinel: a sync stopped by the page limit before the last sync's point is partial and names the gap", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SENTINEL2 = "TEST-SECRET";
+  const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222", subscriptionId: "33333333-3333-3333-3333-333333333333" };
+  const cid = connector({ impl: "sentinel_api", product: "sentinel", system_id: system("TEST sentinel cap"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_SENTINEL2", resourceGroup: "rg-soc", workspace: "ws-soc", lookbackDays: "3650" } });
+  let n = 0;
+  const fake = async (url: string) => {
+    if (url.includes("/oauth2/v2.0/token")) return new Response(JSON.stringify({ access_token: "T" }), { status: 200 });
+    n++; // always another page, every incident newer than the look-back
+    return new Response(JSON.stringify({ value: [inc(10_000 - n, `2026-11-29T${String(23 - (n % 24)).padStart(2, "0")}:00:00Z`)], nextLink: `https://management.azure.com/next?$skipToken=${n}` }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(n, 50);
+  assert.match(r.message!, /Stopped at the page limit after 50 incidents/);
+  assert.equal(get<{ status: string }>("SELECT status FROM integ_runs WHERE connector_id = ? ORDER BY id DESC", cid)!.status, "partial");
+  delete process.env.RMF_INTEG_TEST_SENTINEL2;
+});

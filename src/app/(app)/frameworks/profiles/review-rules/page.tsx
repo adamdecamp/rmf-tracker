@@ -12,20 +12,24 @@ export default async function ReviewRulesPage({ searchParams }: { searchParams: 
   const rows = reviewRules(u), back = "/frameworks/profiles/review-rules";
   return (
     <>
-      <div className="head"><div><h1>Assessment review rules</h1><div className="sub">How <Link href="/frameworks/profiles">framework profile</Link> assessments are completed, chosen for each system and once for organization-wide assessments. <b>Two-person</b> (the default): the assessment is submitted, then someone else who may assess it approves or returns it. <b>Single-person</b>: completing it finalizes it at once. An administrator, or the system&apos;s ISSM, chooses; every change is audited. A change applies to assessments completed from then on, and each completed assessment records the rule it was completed under.</div></div></div>
+      <div className="head"><div><h1>Assessment review rules</h1><div className="sub">How <Link href="/frameworks/profiles">framework profile</Link> assessments are completed. <b>Two-person</b> (the default): the assessment is submitted, then someone else who may assess it approves or returns it. <b>Single-person</b>: completing it finalizes it at once. A system follows its own choice, else its nearest business unit&apos;s, else the organization&apos;s; organization-wide assessments follow the organization&apos;s. An administrator sets any of them; a system&apos;s ISSM sets the system&apos;s, and an ISSM named on a business unit (or one above it) sets the unit&apos;s. Every change is audited and applies to assessments submitted from then on: one already waiting for review keeps the two-person rule it was submitted under.</div></div></div>
       <Flash sp={sp} />
       <div className="card tight"><div className="tw"><table>
-        <thead><tr><th scope="col">Scope</th><th scope="col">Rule in force</th><th scope="col"><span className="sr-only">Change</span></th></tr></thead>
+        <thead><tr><th scope="col">Scope</th><th scope="col">Rule in force</th><th scope="col">Set at</th><th scope="col"><span className="sr-only">Change</span></th></tr></thead>
         <tbody>{rows.map((r) => (
-          <tr key={r.system_id ?? 0}>
-            <td>{r.system_id ? <Link href={`/systems/${r.system_id}`}>{r.scope}</Link> : <b>{r.scope}</b>}</td>
+          <tr key={`${r.kind}-${r.system_id ?? r.unit_id ?? 0}`}>
+            <td>{r.system_id ? <Link href={`/systems/${r.system_id}`}>{r.scope}</Link> : <b>{r.scope}</b>}<div className="small mut">{r.kind}</div></td>
             <td><Chip v={r.rule === "two-person" ? "Two-person" : "Single-person"} tone={r.rule === "two-person" ? "ok" : "warn"} /></td>
+            <td className="small">{r.own ? (r.kind === "Organization" ? "Organization setting" : "Its own choice") : `Inherited from ${r.from}`}</td>
             <td>{r.editable ? (
               <form action={profileAction} className="row" style={{ gap: 6 }}>
-                <Back to={back} /><Hidden name="op" value="review-rule" /><Hidden name="system_id" value={r.system_id ?? 0} />
-                <label className="f"><span className="sr-only">Rule for {r.scope}</span><KeyedSelect name="rule" defaultValue={r.rule}>{REVIEW_RULES.map((x) => <option key={x} value={x}>{REVIEW_RULE_LABEL[x]}</option>)}</KeyedSelect></label>
+                <Back to={back} /><Hidden name="op" value="review-rule" /><Hidden name="system_id" value={r.system_id ?? 0} /><Hidden name="unit_id" value={r.unit_id ?? 0} />
+                <label className="f"><span className="sr-only">Rule for {r.scope}</span><KeyedSelect name="rule" defaultValue={r.kind !== "Organization" && !r.own ? "inherit" : r.rule}>
+                  {r.kind !== "Organization" && <option value="inherit">Follow the rule above ({r.own ? "clear this choice" : "as now"})</option>}
+                  {REVIEW_RULES.map((x) => <option key={x} value={x}>{REVIEW_RULE_LABEL[x]}</option>)}
+                </KeyedSelect></label>
                 <button className="sm">Save</button>
-              </form>) : <span className="small mut">Set by an administrator{r.system_id ? " or the system's ISSM" : ""}</span>}</td>
+              </form>) : <span className="small mut">{r.kind === "System" ? "Set by an administrator or the system's ISSM" : r.kind === "Business unit" ? "Set by an administrator or the unit's ISSM" : "Set by an administrator"}</span>}</td>
           </tr>))}</tbody>
       </table></div></div>
     </>

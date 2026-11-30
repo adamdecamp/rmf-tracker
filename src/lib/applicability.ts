@@ -21,7 +21,8 @@ export function families() {
 export function applicability(u: User): Applicability[] {
   const titles = new Map(families().map((f) => [f.family, f.title]));
   return all<Omit<Applicability, "title">>(`SELECT a.id, a.family, a.system_id, s.name system, a.unit_id, ou.name unit, a.decision, a.rationale, a.source, a.review_by, a.decided_at, d.display_name decided_by,
-      (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id WHERE p.family = a.family AND pa.system_id IS a.system_id) assessments
+      CASE WHEN a.unit_id IS NOT NULL THEN (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id JOIN systems su ON su.id = pa.system_id WHERE p.family = a.family AND su.org_unit_id = a.unit_id)
+        ELSE (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id WHERE p.family = a.family AND pa.system_id IS a.system_id) END assessments
     FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN org_units ou ON ou.id = a.unit_id LEFT JOIN users d ON d.id = a.decided_by
     ORDER BY a.family, a.unit_id IS NOT NULL, a.system_id IS NOT NULL, ou.name, s.name`)
     .filter((r) => !r.system_id || canView(u, r.system_id)).map((r) => ({ ...r, title: titles.get(r.family) ?? r.family }));
@@ -77,5 +78,11 @@ export function applicabilityReminderRows(): ApplicabilityRow[] {
     FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN org_units ou ON ou.id = a.unit_id
     WHERE a.review_by IS NOT NULL AND (a.system_id IS NULL OR s.disposed_at IS NULL)`).map((r) => ({ ...r, title: titles.get(r.family) ?? r.family }));
 }
-export const applicabilityRemindersNow = (day: string) => applicabilityReminders(applicabilityReminderRows(), day);
+/** For each business unit, the ISSMs and SOs named on it or a unit above it (who may decide for it), with administrators. */
+function unitDeciders() {
+  const us = units(), roles = all<{ user_id: number; org_unit_id: number }>("SELECT r.user_id, r.org_unit_id FROM org_roles r JOIN users u ON u.id = r.user_id WHERE r.role IN ('ISSM','SO') AND u.active = 1");
+  const admins = all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id);
+  return new Map(us.map((x) => { const chain = new Set(unitChain(x.id, us).map((c) => c.id)); return [x.id, [...new Set([...admins, ...roles.filter((r) => chain.has(r.org_unit_id)).map((r) => r.user_id)])]]; }));
+}
+export const applicabilityRemindersNow = (day: string) => applicabilityReminders(applicabilityReminderRows(), day, unitDeciders());
 export const stateOf = (r: Applicability) => applicabilityState(r, today());

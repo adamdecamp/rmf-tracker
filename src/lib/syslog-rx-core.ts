@@ -59,26 +59,28 @@ export function senderAllowed(addr: string, allow: string[]) {
 export const MAX_LINE = 16 * 1024;
 
 /**
- * Split a TCP stream into messages: octet-counted ("<length> <message>", RFC 6587 section 3.4.1) or ending in a line
- * feed (non-transparent framing). Returns the messages and the unread rest. `overflow` means the rest has grown past
- * the largest message allowed with no frame end, and the connection should be closed.
+ * Split a TCP stream into messages: octet-counted ("<length> <message>", RFC 6587 section 3.4.1, the length in bytes)
+ * or ending in a line feed (non-transparent framing). Works on bytes, so a multi-byte UTF-8 character never shifts a
+ * frame; each message is decoded after it is cut. Returns the messages and the unread rest. `overflow` means the rest
+ * has grown past the largest message allowed with no frame end, and the connection should be closed.
  */
-export function tcpFrames(buf: string): { messages: string[]; rest: string; overflow: boolean } {
+export function tcpFrames(input: Buffer | string): { messages: string[]; rest: Buffer; overflow: boolean } {
+  const buf = typeof input === "string" ? Buffer.from(input, "utf8") : input;
   const messages: string[] = [];
   let i = 0;
   while (i < buf.length) {
-    const m = /^(\d{1,6}) /.exec(buf.slice(i, i + 8));
+    const m = /^(\d{1,6}) /.exec(buf.subarray(i, i + 8).toString("latin1"));
     if (m) {
       const len = Number(m[1]), start = i + m[0].length;
-      if (len > MAX_LINE) return { messages, rest: "", overflow: true };
+      if (len > MAX_LINE) return { messages, rest: Buffer.alloc(0), overflow: true };
       if (buf.length - start < len) break;
-      messages.push(buf.slice(start, start + len)); i = start + len; continue;
+      messages.push(buf.subarray(start, start + len).toString("utf8")); i = start + len; continue;
     }
-    const nl = buf.indexOf("\n", i);
+    const nl = buf.indexOf(0x0a, i);
     if (nl < 0) break;
-    messages.push(buf.slice(i, nl).replace(/\r$/, "")); i = nl + 1;
+    messages.push(buf.subarray(i, nl).toString("utf8").replace(/\r$/, "")); i = nl + 1;
   }
-  const rest = buf.slice(i);
+  const rest = Buffer.from(buf.subarray(i));
   return { messages, rest, overflow: rest.length > MAX_LINE };
 }
 

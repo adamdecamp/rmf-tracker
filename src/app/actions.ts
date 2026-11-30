@@ -4491,7 +4491,7 @@ export async function profileAction(fd: FormData) {
       return withParam(`/frameworks/profiles/${r.id}`, "ok", `Imported ${r.count} requirement(s). Nothing is mapped yet: map them to library controls, and have each mapping reviewed.${carried ? ` ${carried} accepted mapping(s) from an earlier edition can be carried over from Mapping suggestions, each reviewed again.` : ""}`);
     }
     if (op === "load-bundled") { const r = loadBundledProfile(u, s(fd, "family"), s(fd, "edition")); return withParam(`/frameworks/profiles/${r.id}`, "ok", `Loaded the bundled copy: ${r.count} rows. Nothing is mapped yet: map them to library controls, and have each mapping reviewed.`); }
-    if (op === "review-rule") { setProfileReviewRule(u, n(fd, "system_id") || null, s(fd, "rule")); return "Review rule saved. It applies to assessments completed from now on."; }
+    if (op === "review-rule") { setProfileReviewRule(u, n(fd, "system_id") || null, s(fd, "rule"), n(fd, "unit_id") || null); return "Review rule saved. It applies to assessments completed from now on."; }
     if (op === "applicability") { const scope = s(fd, "scope"); setApplicability(u, { family: s(fd, "family"), system_id: /^\d+$/.test(scope) ? Number(scope) : null, unit_id: /^u:\d+$/.test(scope) ? Number(scope.slice(2)) : null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by") }); return "Decision recorded."; }
     if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
     if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
