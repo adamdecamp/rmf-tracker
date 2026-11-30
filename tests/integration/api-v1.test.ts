@@ -52,3 +52,22 @@ test("read API: profiles, assessments, library and identities, with scopes and t
   const f = await call(findingsRoute, "/api/v1/integrations/findings?identity=999999&status=all", tAdmin);
   assert.equal(f.status, 200); assert.deepEqual(f.body.findings, []);
 });
+
+import * as rulesRoute from "../../src/app/api/v1/profiles/review-rules/route.ts";
+test("read API: review rules for visible systems, and the review trail on assessments", async () => {
+  setSetting("api_enabled", "1");
+  const admin = user({ admin: true }), isso = user();
+  const mine = system("TEST API rule mine"), other = system("TEST API rule other");
+  role(isso, mine, "ISSO");
+  const t = createToken(isso, "TEST rules", "read", 30);
+  const r = await call(rulesRoute, "/api/v1/profiles/review-rules", t);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.rules[0].system_id, null);
+  assert.equal(r.body.rules.find((x: any) => x.system_id === mine).rule, "two-person");
+  assert.equal(r.body.rules.some((x: any) => x.system_id === other), false);
+  const p = importProfile(admin, { family: "test-api-rule", title: "TEST API rule", publisher: "TEST", edition: "1", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  const a = createAssessment(admin, { profile_id: p.id, system_id: mine, name: "TEST API trail", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
+  const det = await call(assessmentRoute, `/api/v1/profiles/assessments/${a.id}`, t, { aid: String(a.id) });
+  assert.deepEqual([det.body.review.rule_in_force, det.body.review.completed_under, det.body.review.submitted_by], ["two-person", null, null]);
+});

@@ -974,7 +974,8 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/integrations/identities` | read | The identity inventory: accounts sources named, with findings counted from systems the token owner can see. Filters: `q`, `env`. |
 | `GET /api/v1/profiles` | read | Framework profile editions with their mapping coverage (accepted mappings only; not assessment results). Filter: `family`. |
 | `GET /api/v1/profiles/{id}` | read | One edition's requirements, and its mappings to library controls with their review state |
-| `GET /api/v1/profiles/assessments` | read | Profile assessments the token owner can see, with readiness and their standing (internal, formal, not final). Filter: `profile`. |
+| `GET /api/v1/profiles/assessments` | read | Profile assessments the token owner can see, with readiness, their standing (internal, formal, not final) and review trail (the rule in force, the rule it was completed under, who submitted and who completed it). Filter: `profile`. |
+| `GET /api/v1/profiles/review-rules` | read | The assessment completion rule (two-person or single-person) for organization-wide assessments and each system the token owner can see |
 | `GET /api/v1/profiles/assessments/{id}` | read | One assessment: each requirement's result and statuses, owner, due date and POA&M item, the three coverages and the gaps. Audited. |
 | `GET /api/v1/control-library` | read | Library controls with their mappings, evidence (visible systems only) and linked tool findings counted from visible systems. `status=all` includes retired controls. |
 | `GET /api/v1/integrations/assets` | read | Correlated assets with their sources. Filters: `system`, `q`, `review=1`. Paging as above. |

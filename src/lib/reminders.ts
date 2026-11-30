@@ -35,7 +35,7 @@ import { iaProducts, iaReminders } from "./niap";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow } from "./applicability";
-import { assignmentReminderRows } from "./profile-assess";
+import { assignmentReminderRows, reviewReminderRows } from "./profile-assess";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -137,6 +137,9 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...assignmentReminderRows().map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.state === "Late" ? "Overdue" as const : "Due soon" as const,
     due: r.due_date, roles: [] as string[], users: [r.owner_id], path: `/frameworks/profiles/assessments/${r.assessment_id}?show=Assigned+to+me`,
     title: `${r.assessment}: requirement ${r.req_ref} ${r.state === "Late" ? "was due" : "is due"} ${r.due_date} and isn't assessed yet.` })));
+  out.push(...reviewReminderRows(day).map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.urgency,
+    due: r.submitted_at?.slice(0, 10) ?? null, roles: [] as string[], users: r.users, path: `/frameworks/profiles/assessments/${r.id}`,
+    title: `${r.name} has waited ${r.days} days for a second person to approve or return it.` })));
   { const ps = allPersonnel();
     out.push(...personnelReminders({
       notCleared: ps.filter((p) => p.highest && p.check.tone === "bad").length,

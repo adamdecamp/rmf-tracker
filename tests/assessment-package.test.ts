@@ -80,3 +80,15 @@ test("review rule: two-person unless single is chosen; anything unknown is the s
   assert.equal(ruleOf("single"), "single");
   for (const v of [null, undefined, "", "two-person", "SINGLE", "x"]) assert.equal(ruleOf(v as string), "two-person");
 });
+
+import { reviewWait, REVIEW_WAIT_DAYS } from "../src/lib/profile-assess-core.ts";
+test("the standing names the review trail; waiting reviews become reminders after a week", () => {
+  const base = { type: ASSESS_TYPES.find((t) => !isFormal(t))!, formal_ref: "", completed_at: "2026-11-30", completer: "Pat" };
+  assert.match(packageStanding({ ...base, status: "Completed", review_rule: "two-person", submitter: "Sam" })[0], /two-person review rule, submitted by Sam and approved by someone else/);
+  assert.match(packageStanding({ ...base, status: "Completed", review_rule: "single" })[0], /single-person review rule, with no second-person approval/);
+  assert.match(packageStanding({ ...base, status: "In review", submitter: "Sam", submitted_at: "2026-11-01 10:00:00" })[0], /NOT FINAL\. Submitted by Sam on 2026-11-01 and awaiting/);
+  assert.equal(reviewWait("2026-11-25 09:00:00", "2026-11-30"), null);
+  assert.deepEqual(reviewWait("2026-11-23", "2026-11-30"), { days: REVIEW_WAIT_DAYS, urgency: "Due soon" });
+  assert.equal(reviewWait("2026-11-01", "2026-11-30")!.urgency, "Overdue");
+  assert.equal(reviewWait(null, "2026-11-30"), null); assert.equal(reviewWait("garbage", "2026-11-30"), null);
+});

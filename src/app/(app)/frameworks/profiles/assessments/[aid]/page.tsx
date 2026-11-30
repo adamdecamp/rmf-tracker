@@ -23,8 +23,8 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
   const rule = reviewRule(a.system_id);
-  const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
-  const submitter = a.submitted_by ? all<{ display_name: string }>("SELECT display_name FROM users WHERE id = ?", a.submitted_by)[0]?.display_name ?? null : null;
+  const canReview = a.status === "In review" && mayAssess(u, a.system_id) && (a.submitted_by !== u.id || rule === "single");
+  const submitter = a.submitter ?? null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const cg = coverageAndGaps(u, a), gapBy = new Map(cg.gaps.map((g) => [g.ref, g]));
   const shown = show === "Gaps" ? rows.filter((r) => gapBy.has(r.req_ref)).sort((x, y) => gapBy.get(x.req_ref)!.rank - gapBy.get(y.req_ref)!.rank) : rows.filter((r) => show === "all" || r.result === show || (show === "Assigned to me" && r.owner_id === u.id));

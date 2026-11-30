@@ -1,7 +1,7 @@
 import { authenticate, json } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { profileReqs } from "@/lib/profiles";
-import { assessmentById, resultsOf, scoreOf, linkedPoams, packageStanding } from "@/lib/profile-assess";
+import { assessmentById, resultsOf, scoreOf, linkedPoams, packageStanding, reviewRule } from "@/lib/profile-assess";
 import { coverageAndGaps } from "@/lib/profile-package";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ aid: str
   audit(c.user, "Read profile assessment through the API", { system: a.system_id ?? undefined, entity: "profile_assessment", id: a.id, details: { via: c.via } });
   return json({
     id: a.id, name: a.name, profile: a.profile, edition: a.edition, system_id: a.system_id, system: a.system ?? "Organization", type: a.type, status: a.status, standing: packageStanding(a),
+    review: { rule_in_force: reviewRule(a.system_id), completed_under: a.review_rule ?? null, submitted_by: a.submitter ?? null, submitted_at: a.submitted_at ?? null, completed_by: a.completer, completed_at: a.completed_at, note: a.review_note || null },
     readiness: { satisfied: sc.satisfied, in_scope: sc.inScope, percent: sc.pct, explanation: sc.explain },
     coverage: { assessed: cg.coverage.assessed, mapped: cg.coverage.mapped, technical: cg.coverage.technical, total: cg.coverage.total, explanation: cg.coverage.explain },
     results: resultsOf(a.id).map((r) => ({

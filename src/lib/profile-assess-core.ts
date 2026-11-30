@@ -18,10 +18,10 @@ export const isFormal = (t: string) => !["Internal readiness", "Internal audit"]
 export const ASSESS_STATUSES = ["Planned", "In progress", "In review", "Completed"] as const;
 
 /** Who may approve a submitted assessment: someone who may assess it, other than whoever submitted it (two-person review). */
-export function approvalProblem(x: { status: string; submittedBy: number | null; approver: number; mayAssess: boolean }): string | null {
+export function approvalProblem(x: { status: string; submittedBy: number | null; approver: number; mayAssess: boolean; selfAllowed?: boolean }): string | null {
   if (x.status !== "In review") return "Only an assessment submitted for review can be approved or returned.";
   if (!x.mayAssess) return "Only an administrator, or the system's ISSM or SCA, reviews this assessment.";
-  if (x.submittedBy === x.approver) return "Someone other than the person who submitted it reviews the assessment.";
+  if (x.submittedBy === x.approver && !x.selfAllowed) return "Someone other than the person who submitted it reviews the assessment.";
   return null;
 }
 
@@ -86,10 +86,14 @@ export function carryForward(prev: { ref: string; result: string }[], newRefs: s
 }
 
 /** What the package says about itself: never more than the assessment is. */
-export function packageStanding(a: { status: string; type: string; formal_ref: string; completed_at: string | null; completer: string | null }) {
+export function packageStanding(a: { status: string; type: string; formal_ref: string; completed_at: string | null; completer: string | null; submitter?: string | null; submitted_at?: string | null; review_rule?: string | null }) {
   const formal = isFormal(a.type);
+  const trail = a.review_rule === "single" ? " under the single-person review rule, with no second-person approval"
+    : a.review_rule === "two-person" ? ` under the two-person review rule${a.submitter ? `, submitted by ${a.submitter}` : ""} and approved by someone else` : "";
   return [
-    a.status === "Completed" ? `Completed ${a.completed_at?.slice(0, 10) ?? ""}${a.completer ? ` by ${a.completer}` : ""}; the results are read-only.` : `Status ${a.status}: NOT FINAL. Results may still change.`,
+    a.status === "Completed" ? `Completed ${a.completed_at?.slice(0, 10) ?? ""}${a.completer ? ` by ${a.completer}` : ""}${trail}; the results are read-only.`
+      : a.status === "In review" ? `Status In review: NOT FINAL. Submitted${a.submitter ? ` by ${a.submitter}` : ""}${a.submitted_at ? ` on ${a.submitted_at.slice(0, 10)}` : ""} and awaiting a second person's approval.`
+      : `Status ${a.status}: NOT FINAL. Results may still change.`,
     formal ? `Type ${a.type}${a.formal_ref ? `, report or certificate reference ${a.formal_ref}` : ", with no report or certificate reference recorded"}. The opinion, attestation or certification itself is the issuing body's document, not this package.`
       : `Type ${a.type}: an internal assessment. It is not an audit opinion, attestation, certification or authorization.`,
     "Tool findings and reused evidence are context offered to the assessor; the recorded result is the assessor's decision.",
@@ -189,3 +193,12 @@ export const REVIEW_RULE_LABEL: Record<ReviewRule, string> = {
 };
 /** The rule in force: two-person unless single was chosen (an unknown value falls back to the stricter rule). */
 export const ruleOf = (v: string | null | undefined): ReviewRule => (v === "single" ? "single" : "two-person");
+
+/** A submitted assessment waiting this many days is a reminder to its reviewers; twice as long, it is overdue. */
+export const REVIEW_WAIT_DAYS = 7;
+export function reviewWait(submittedAt: string | null, today: string): { days: number; urgency: "Due soon" | "Overdue" } | null {
+  if (!submittedAt || !/^\d{4}-\d{2}-\d{2}/.test(submittedAt)) return null;
+  const days = Math.floor((Date.parse(today.slice(0, 10)) - Date.parse(submittedAt.slice(0, 10))) / 86400000);
+  if (!(days >= REVIEW_WAIT_DAYS)) return null;
+  return { days, urgency: days >= 2 * REVIEW_WAIT_DAYS ? "Overdue" : "Due soon" };
+}

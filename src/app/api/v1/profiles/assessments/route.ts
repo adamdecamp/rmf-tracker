@@ -1,6 +1,6 @@
 import { authenticate, json } from "@/lib/api";
 import { profiles } from "@/lib/profiles";
-import { assessmentsFor, scoreOf, packageStanding } from "@/lib/profile-assess";
+import { assessmentsFor, scoreOf, packageStanding, reviewRule } from "@/lib/profile-assess";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,7 @@ export async function GET(req: Request) {
         as_of: a.as_of, period_start: a.period_start, period_end: a.period_end, assessor: a.assessor || null, formal_ref: a.formal_ref || null, completed_at: a.completed_at,
         readiness: { satisfied: sc.satisfied, partially: sc.partial, not_satisfied: sc.notSatisfied, not_assessed: sc.notAssessed, not_applicable: sc.na, in_scope: sc.inScope, percent: sc.pct, explanation: sc.explain },
         standing: packageStanding(a),
+        review: { rule_in_force: reviewRule(a.system_id), completed_under: a.review_rule ?? null, submitted_by: a.submitter ?? null, submitted_at: a.submitted_at ?? null, completed_by: a.completer, completed_at: a.completed_at, note: a.review_note || null },
       };
     }),
   });

@@ -70,3 +70,24 @@ test("the review rule is chosen per system: single-person completes on submit; o
   assert.equal(submitAssessment(admin, org.id, ""), "Completed");
   setReviewRule(admin, null, "two-person");
 });
+
+test("switching to single-person lets the submitter finish a waiting review; waiting reviews remind the reviewers, not the submitter", async () => {
+  const { setReviewRule, reviewReminderRows, assessmentsToReview: toReview } = await import("../../src/lib/profile-assess.ts");
+  const { run } = await import("../../src/lib/db.ts");
+  const admin = user({ admin: true }), issm = user(), sca = user();
+  const sys = system("TEST rule switch");
+  role(issm, sys, "ISSM"); role(sca, sys, "SCA");
+  const p = importProfile(admin, { family: "test-switch", title: "TEST switch", publisher: "TEST", edition: "1", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name: "TEST switch", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
+  assert.equal(submitAssessment(issm, a.id, ""), "In review");
+  run("UPDATE profile_assessments SET submitted_at = datetime('now', '-9 days') WHERE id = ?", a.id);
+  const rem = reviewReminderRows().find((r) => r.id === a.id)!;
+  assert.equal(rem.urgency, "Due soon"); assert.ok(rem.users.includes(sca.id) && rem.users.includes(admin.id)); assert.ok(!rem.users.includes(issm.id), "never the submitter");
+  assert.throws(() => completeAssessment(issm, a.id), /Someone other than the person who submitted it/);
+  setReviewRule(issm, sys, "single");
+  assert.ok(toReview(issm).some((x) => x.id === a.id), "now listed for the submitter too");
+  completeAssessment(issm, a.id);
+  assert.equal(get<{ review_rule: string }>("SELECT review_rule FROM profile_assessments WHERE id = ?", a.id)!.review_rule, "single");
+  assert.equal(reviewReminderRows().some((r) => r.id === a.id), false);
+});

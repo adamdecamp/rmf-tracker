@@ -3,18 +3,18 @@ import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor } from "./applicability";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
   status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string;
-  submitted_by?: number | null; submitted_at?: string | null; review_note?: string; review_rule?: string | null };
+  submitted_by?: number | null; submitted_at?: string | null; review_note?: string; review_rule?: string | null; submitter?: string | null };
 export type PResultRow = { req_ref: string; result: PResult; implementation: string; evidence: string; evidence_ref: string; evidence_on: string | null; artifact_id: number | null; artifact: string | null;
   remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null; owner_id: number | null; owner_name: string | null; due_date: string | null };
 
-const SELECT = `SELECT a.*, s.name system, p.title profile, p.edition, p.family, cu.display_name creator, co.display_name completer
+const SELECT = `SELECT a.*, s.name system, p.title profile, p.edition, p.family, cu.display_name creator, co.display_name completer, su.display_name submitter
   FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id
-  LEFT JOIN users cu ON cu.id = a.created_by LEFT JOIN users co ON co.id = a.completed_by`;
+  LEFT JOIN users cu ON cu.id = a.created_by LEFT JOIN users co ON co.id = a.completed_by LEFT JOIN users su ON su.id = a.submitted_by`;
 
 /** Organization assessments are open to every signed-in user; a system's, to those who can see the system. */
 const visible = (u: User, a: { system_id: number | null }) => !a.system_id || canView(u, a.system_id);
@@ -107,7 +107,7 @@ export function submitAssessment(u: User, id: number, formalRef: string) {
 function forReview(u: User, id: number) {
   const a = get<{ system_id: number | null; status: string; submitted_by: number | null }>("SELECT system_id, status, submitted_by FROM profile_assessments WHERE id = ?", id);
   if (!a) throw new Error("Assessment not found.");
-  const p = approvalProblem({ status: a.status, submittedBy: a.submitted_by, approver: u.id, mayAssess: !!mayAssess(u, a.system_id) });
+  const p = approvalProblem({ status: a.status, submittedBy: a.submitted_by, approver: u.id, selfAllowed: reviewRule(a.system_id) === "single", mayAssess: !!mayAssess(u, a.system_id) });
   if (p) throw new Error(p);
   return a;
 }
@@ -115,8 +115,10 @@ function forReview(u: User, id: number) {
 /** Approve a submitted assessment (someone other than the submitter): it becomes Completed and read-only. */
 export function completeAssessment(u: User, id: number, note = "") {
   const a = forReview(u, id);
-  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ?, review_rule = 'two-person' WHERE id = ?", u.id, note.trim().slice(0, 1000), id);
-  audit(u, "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
+  // The submitter finishing it themself is only possible once the rule became single-person, and is recorded as such.
+  const self = a.submitted_by === u.id;
+  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ?, review_rule = ? WHERE id = ?", u.id, note.trim().slice(0, 1000), self ? "single" : "two-person", id);
+  audit(u, self ? "Completed profile assessment (single-person rule)" : "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
 }
 
 /** Return a submitted assessment to the assessors, with what to change. */
@@ -131,7 +133,24 @@ export function returnAssessment(u: User, id: number, note: string) {
 export function assessmentsToReview(u: User) {
   return all<PAssessment & { submitted_by: number | null; submitted_at: string | null; submitter: string | null }>(`SELECT a.*, s.name system, p.title profile, p.edition, p.family, su.display_name submitter, NULL creator, NULL completer
     FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' ORDER BY a.submitted_at`)
-    .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
+    .filter((a) => mayAssess(u, a.system_id) && (a.submitted_by !== u.id || reviewRule(a.system_id) === "single"));
+}
+
+/** Who may approve a submitted assessment: administrators and, for a system, its ISSMs and SCAs; never the submitter. */
+function reviewersOf(a: { system_id: number | null; submitted_by: number | null }) {
+  const ids = new Set(all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id));
+  if (a.system_id) for (const r of all<{ user_id: number }>("SELECT DISTINCT r.user_id FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('ISSM','SCA') AND u.active = 1", a.system_id)) ids.add(r.user_id);
+  if (a.submitted_by) ids.delete(a.submitted_by);
+  return [...ids];
+}
+
+/** For the reminder digest: assessments waiting for review for a week or more, to the people who may approve them. */
+export function reviewReminderRows(today = new Date().toISOString().slice(0, 10)) {
+  return all<{ id: number; name: string; system_id: number | null; system: string | null; submitted_by: number | null; submitted_at: string | null }>(
+    `SELECT a.id, a.name, a.system_id, s.name system, a.submitted_by, a.submitted_at FROM profile_assessments a LEFT JOIN systems s ON s.id = a.system_id
+     WHERE a.status = 'In review' AND (a.system_id IS NULL OR s.disposed_at IS NULL)`)
+    .flatMap((a) => { const w = reviewWait(a.submitted_at, today); return w ? [{ ...a, ...w, users: reviewersOf(a) }] : []; })
+    .filter((a) => a.users.length > 0);
 }
 
 export function reopenAssessment(u: User, id: number, reason: string) {
