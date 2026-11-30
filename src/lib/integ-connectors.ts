@@ -21,6 +21,7 @@ import { fromMdcAssessments, armValues } from "./integ-mdc-core";
 import { fromGithubAlerts, ghAlerts, type GhKind } from "./integ-github-core";
 import { fromRapid7, r7Page, type R7Input } from "./integ-rapid7-core";
 import { fromPrismaAlerts, prismaPage } from "./integ-prisma-core";
+import { fromAdUsers } from "./integ-ad-core";
 import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from "./integ-qualys-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
@@ -208,6 +209,10 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of detections on the first sync", help: "Default 30; later syncs read detections whose status changed since the last one" },
   ], access: { permissions: "A Qualys user with API access. Qualys documents that Managers see every VM-scanned host, Unit Managers those of their business unit, Scanners and Readers those in their account (by asset group), and Auditors none: a Reader scoped to the asset groups in scope is enough. Nothing is written: no scan is launched and no detection is ignored.",
     calls: ["GET /api/2.0/fo/asset/host/vm/detection/?action=list&status=New,Active,Re-Opened,Fixed&detection_updated_since=...&show_results=1&truncation_limit=1000 (with X-Requested-With), following the WARNING URL", "GET /api/2.0/fo/knowledge_base/vuln/?action=list&details=All&ids=... (titles, CVEs, CVSS, solutions)"] } },
+  { key: "ad_users_csv", label: "Active Directory accounts (CSV export, LDAP attribute columns)", kind: "file", accept: ".csv", fields: [
+    { key: "inactiveDays", label: "Inactive after (days)", help: "Default 90: an enabled account with no logon in this many days is flagged (RAMP's check, for account reviews)" },
+  ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
+    parse: (files, c) => files.map((f) => ({ product: "active_directory", batch: fromAdUsers(text(f), f.name, { days: Number(configOf(c).inactiveDays) || 90 }) })) },
   { key: "qualys_xml", label: "Qualys Host List Detection output (XML)", kind: "file", accept: ".xml",
     parse: (files) => files.map((f) => ({ product: "qualys", batch: fromQualys(qualysDetections(text(f)).hosts, new Map(), f.name) })) },
   { key: "prisma_api", label: "Prisma Cloud alerts (CSPM API, read-only)", kind: "api", fields: [

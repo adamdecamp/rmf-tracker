@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 27 implemented, awaiting credentials or representative data, 50 supported through file import, 30 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 27 implemented, awaiting credentials or representative data, 51 supported through file import, 29 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -551,7 +551,7 @@ Totals: 12 implemented and verified, 27 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Active Directory | Planned | Vendor REST API: planned |
+| Active Directory | Supported through file import | Accounts (CSV export with LDAP attribute columns): file import; LDAP or Microsoft Graph access to on-premises directories: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
 | Ping Identity | Planned | Vendor REST API: planned |
@@ -772,6 +772,20 @@ Connector **Okta accounts (Management API, read-only)**, built from Okta's devel
 - **Identities:** every listed account goes to the identity inventory (its login).
 - **Inactivity check (RAMP's):** accounts that can be used (ACTIVE, PASSWORD_EXPIRED, LOCKED_OUT, RECOVERY) are checked for inactivity. One whose last login is older than "Inactive after" (default 90 days) is an open finding. Without a recorded login, the activation or creation date is used. Staged, provisioned (not yet activated) and suspended accounts are inventoried without the check.
 - **Without a connection:** a saved users response imports as a file.
+
+## Active Directory accounts
+
+Connector **Active Directory accounts (CSV export, LDAP attribute columns)**, for account reviews on networks with no connection out. AD has no REST API, so the accounts come from a CSV export made with the ActiveDirectory PowerShell module. Microsoft documents that properties beyond the defaults are requested by their LDAP display names:
+
+```powershell
+Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreated,userPrincipalName | Select-Object sAMAccountName,userPrincipalName,userAccountControl,lastLogonTimestamp,whenCreated,distinguishedName | Export-Csv users.csv -NoTypeInformation
+```
+
+- **Columns read** (any order, any case): sAMAccountName (required), userPrincipalName, userAccountControl, lastLogonTimestamp, whenCreated, distinguishedName. Without userAccountControl, an Enabled column (True or False) is used.
+- **Flags:** userAccountControl flags are cumulative. ACCOUNTDISABLE (0x2) marks a disabled account; DONT_EXPIRE_PASSWD (0x10000) is noted on the finding.
+- **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
+- **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
+- **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
 
 ## Tenable Vulnerability Management (cloud)
 
