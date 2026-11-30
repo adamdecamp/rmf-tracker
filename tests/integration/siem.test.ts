@@ -219,3 +219,26 @@ test("Okta accounts: SSWS token, limit 200, Link rel=next on the same host, iden
   assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
   delete process.env.RMF_INTEG_TEST_OKTA;
 });
+
+test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
+  const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222", subscriptionId: "33333333-3333-3333-3333-333333333333" };
+  const cid = connector({ impl: "mdc_api", product: "defender_cloud", system_id: system("TEST mdc"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_MDC" } });
+  const seen: string[] = [];
+  const vm = (n: number) => `/subscriptions/${ids.subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/TEST-MDC-${n}`;
+  const as = (n: number, code: string) => ({ id: `${vm(n)}/providers/Microsoft.Security/assessments/k1`, name: "k1", properties: { status: { code }, resourceDetails: { source: "Azure", id: vm(n) } } });
+  const fake = async (url: string) => {
+    seen.push(url);
+    if (url.includes("/oauth2/v2.0/token")) { return new Response(JSON.stringify({ access_token: "T" }), { status: 200 }); }
+    if (url.includes("/assessmentMetadata")) return new Response(JSON.stringify({ value: [{ name: "k1", properties: { displayName: "TEST encrypt disks", severity: "Medium" } }] }), { status: 200 });
+    if (url.includes("skiptoken=2")) return new Response(JSON.stringify({ value: [as(3, "Healthy")] }), { status: 200 });
+    return new Response(JSON.stringify({ value: [as(1, "Unhealthy"), as(2, "Unhealthy")], nextLink: `https://management.azure.com/subscriptions/${ids.subscriptionId}/providers/Microsoft.Security/assessments?api-version=2020-01-01&$skiptoken=2` }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  assert.ok(seen.includes(`https://management.azure.com/subscriptions/${ids.subscriptionId}/providers/Microsoft.Security/assessments?api-version=2020-01-01`));
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 2);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND title LIKE 'TEST encrypt disks (TEST-MDC-%'", cid), 3);
+  delete process.env.RMF_INTEG_TEST_MDC;
+});

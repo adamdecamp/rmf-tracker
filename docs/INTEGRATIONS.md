@@ -577,7 +577,7 @@ Totals: 12 implemented and verified, 23 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import; Vendor REST API: planned |
+| Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data | Recommendations (security assessments, Resource Manager): implemented, awaiting credentials; saved Assessments - List response (JSON): file import; Microsoft Graph security alerts: implemented, awaiting credentials; Vendor REST API: planned |
 | Prisma Cloud | Planned | Vendor REST API: planned |
 | Wiz | Planned | Vendor REST API: planned |
 | AWS GuardDuty | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
@@ -786,3 +786,15 @@ Connector **Tenable Vulnerability Management export API (read-only)**, built fro
   - No scan is launched and nothing is changed.
 - **Mapping:** each vulnerability is a finding on its asset, matched by Tenable's asset UUID, host names, IPv4, MAC and agent UUID. It carries the plugin, port, CVEs and CVSS. Severity is Tenable's (info to critical), else from CVSS. OPEN and REOPENED are open, FIXED closed. Tenable plugins are the same as Tenable.sc's and Nessus's, so the same plugin on the same host from any of them is one observation.
 - **Without a connection:** export chunks saved to files import as JSON.
+
+## Microsoft Defender for Cloud recommendations
+
+Connector **Microsoft Defender for Cloud recommendations (Azure Resource Manager, read-only)**, built from Microsoft Learn (api-version 2020-01-01, the version those pages document). Not yet run against a live subscription.
+
+- **Sign-in:** a Microsoft Entra application using client credentials, with read access to Defender for Cloud assessments on the subscription. Microsoft's REST pages for this call name no role, so grant the narrowest read role that lets it list them. For Azure Government, enter the Resource Manager token scope; those pages don't state it.
+- **Calls:** `GET .../subscriptions/{id}/providers/Microsoft.Security/assessmentMetadata` (the recommendation definitions), then `.../assessments`, following `nextLink`. Every assessment is read each sync: Microsoft documents no changed-since filter for this call. Nothing is written.
+- **Mapping:**
+  - Each assessment is a configuration finding on its resource. An Azure resource is matched by its resource ID; a virtual machine is also a host. An on-premises machine is matched by name.
+  - Unhealthy is open and Healthy is closed. NotApplicable (not assessed for that resource) records nothing.
+  - The recommendation's name, severity (Low, Medium, High), description and remediation come from its definition.
+- **Without a connection:** a saved Assessments - List response imports as a file. Without the definitions, those findings carry no severity.

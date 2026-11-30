@@ -17,6 +17,7 @@ import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, ded
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
+import { fromMdcAssessments, armValues } from "./integ-mdc-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -196,6 +197,17 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "mdc_api", label: "Microsoft Defender for Cloud recommendations (Azure Resource Manager, read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: ["commercial", "usgov"], required: true },
+    { key: "tenantId", label: "Tenant ID", required: true },
+    { key: "clientId", label: "Application (client) ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "subscriptionId", label: "Subscription ID", required: true },
+    { key: "scope", label: "Token scope", help: "Commercial default: https://management.azure.com/.default. Microsoft's pages don't state the Azure Government value; enter the one your tenant issues Resource Manager tokens for." },
+  ], access: { permissions: "A Microsoft Entra application (client credentials) with read access to Defender for Cloud assessments on the subscription. Microsoft's REST pages for this call name no role; grant the narrowest read role that lets the application list them. Nothing is written: no recommendation is exempted or remediated.",
+    calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {resource manager}/subscriptions/{id}/providers/Microsoft.Security/assessments?api-version=2020-01-01, following nextLink", "GET {resource manager}/subscriptions/{id}/providers/Microsoft.Security/assessmentMetadata?api-version=2020-01-01"] } },
+  { key: "mdc_json", label: "Microsoft Defender for Cloud assessments (saved Assessments - List response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "defender_cloud", batch: fromMdcAssessments(armValues(d), [], f.name) }; }) },
   { key: "tenable_vm_api", label: "Tenable Vulnerability Management export API (read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Tenable URL", help: "Default https://cloud.tenable.com; Tenable's documentation names no other host, so enter yours if it differs" },
     { key: "accessKeyEnv", label: "Access key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
@@ -570,6 +582,31 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Microsoft Defender for Cloud (Resource Manager) ---------- */
+
+async function armToken(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = SENTINEL[cfg.cloud ?? "commercial"];
+  if (!base) throw new Error("Choose the cloud.");
+  const scope = cfg.scope || base.scope;
+  if (!scope) throw new Error("Microsoft's pages don't state the Azure Government token scope for Resource Manager; enter the scope your tenant uses.");
+  if (!/^[0-9a-f-]{36}$/i.test(cfg.tenantId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.clientId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.subscriptionId ?? "")) throw new Error("Enter the tenant, client and subscription IDs (GUIDs).");
+  const r = await request(f, `${base.login}/${cfg.tenantId}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv"), scope }) }, "Resource Manager sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Resource Manager sign-in returned no access token.");
+  return { token: j.access_token, sub: `${base.arm}/subscriptions/${cfg.subscriptionId}/providers/Microsoft.Security` };
+}
+async function armList(f: Fetcher, token: string, first: string, what: string, maxPages: number) {
+  const out: Record<string, any>[] = [];
+  let url: string | null = first, pages = 0;
+  for (; url && pages < maxPages; pages++) {
+    const r = await request(f, url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }, what);
+    const j = await r.json() as { value?: unknown; nextLink?: string };
+    out.push(...armValues(j));
+    url = sameHostLink(j.nextLink, first);
+  }
+  return { items: out, more: !!url };
+}
+
 /* ---------- Tenable Vulnerability Management ---------- */
 
 function tenableBase(c: Connector) {
@@ -683,6 +720,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
@@ -797,13 +835,27 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
   }
+  if (c.impl === "mdc_api") {
+    const t = await armToken(f, c);
+    // Every assessment each sync (Microsoft documents no changed-since filter for this call), with the recommendation definitions.
+    const meta = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 50);
+    const list = await armList(f, t.token, `${t.sub}/assessments?api-version=2020-01-01`, "Defender for Cloud assessments", opts.preview ? 1 : 500);
+    screenRecords(u, c, `${label}: assessments`, list.items);
+    const parsed: Parsed = [{ product: "defender_cloud", batch: fromMdcAssessments(list.items, meta.items, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Azure Resource Manager Microsoft.Security/assessments (2020-01-01)");
+    const msg = finish(c, runId, parsed, list.more ? [`Stopped at the page limit after ${list.items.length} assessments; the rest were not read this time.`] : [], "Synced");
+    return { message: msg, preview: null };
+  }
   if (c.impl === "tenable_vm_api") {
     const cfg = configOf(c), base = tenableBase(c);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number; pending?: { uuid: string; kind: string; startedAt: number }[] }; } catch { return {}; } })();
     const since = cur.since ?? Math.floor(Date.now() / 1000) - (Number(cfg.lookbackDays) || 30) * 86400;
     const startedAt = Math.floor(Date.now() / 1000);
     // Exports already running from an earlier sync are continued; otherwise two are started: found since, and fixed since.
-    let pending = cur.pending?.length ? cur.pending : [];
+    // Tenable keeps export chunks for 24 hours (its pages also say three days): older pending exports are dropped and requested again.
+    let pending = (cur.pending ?? []).filter((p) => startedAt - p.startedAt < 20 * 3600);
+    const expired = (cur.pending?.length ?? 0) - pending.length;
     if (!pending.length) for (const x of tenableExportBodies(since, Number(cfg.numAssets) || 500)) {
       const j = await (await request(f, `${base}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify(x.body) }, "Tenable export")).json() as { export_uuid?: string };
       if (!j.export_uuid) throw new Error("Tenable returned no export ID.");
@@ -819,7 +871,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [{ product: "tenable_vm", batch: fromTenableVulns(got, label) }];
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "Tenable Vulnerability Management export API (vulns)");
-    const msg = finish(c, runId, parsed, still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : [], "Synced");
+    const msg = finish(c, runId, parsed, [...(still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : []), ...(expired ? [`${expired} export(s) from an earlier sync were older than 20 hours and were requested again.`] : [])], "Synced");
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };

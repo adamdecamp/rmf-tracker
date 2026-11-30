@@ -89,3 +89,25 @@ test("Tenable VM: X-ApiKeys, two exports, status then chunks, resumed when still
   assert.ok(cur.since > 1_700_000_000 && !cur.pending);
   delete process.env.RMF_INTEG_TEST_TVM_A; delete process.env.RMF_INTEG_TEST_TVM_S;
 });
+
+test("Tenable VM: a pending export older than 20 hours is dropped and requested again, not retried forever", async () => {
+  const { syncApi } = await import("../../src/lib/integ-connectors.ts");
+  const { connector: loadC } = await import("../../src/lib/integ.ts");
+  const { run: r } = await import("../../src/lib/db.ts");
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TVM_A = "AK"; process.env.RMF_INTEG_TEST_TVM_S = "SK";
+  const cid = connector({ impl: "tenable_vm_api", product: "tenable_vm", system_id: system("TEST tenable vm stale"), config: { accessKeyEnv: "RMF_INTEG_TEST_TVM_A", secretKeyEnv: "RMF_INTEG_TEST_TVM_S" } });
+  r("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: 1700000000, pending: [{ uuid: "old-1", kind: "found", startedAt: Math.floor(Date.now() / 1000) - 30 * 3600 }] }), cid);
+  const asked: string[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    const u = new URL(url); asked.push(`${init.method ?? "GET"} ${u.pathname}`);
+    if (u.pathname === "/vulns/export") return new Response(JSON.stringify({ export_uuid: `new-${asked.length}` }), { status: 200 });
+    if (/\/status$/.test(u.pathname)) return new Response(JSON.stringify({ status: "FINISHED", chunks_available: [] }), { status: 200 });
+    return new Response("{}", { status: 404 });
+  };
+  const res = await syncApi(admin, loadC(cid)!, {}, fake);
+  assert.ok(!asked.some((x) => x.includes("old-1")), "the expired export is not polled");
+  assert.equal(asked.filter((x) => x === "POST /vulns/export").length, 2);
+  assert.match(res.message!, /older than 20 hours and were requested again/);
+  delete process.env.RMF_INTEG_TEST_TVM_A; delete process.env.RMF_INTEG_TEST_TVM_S;
+});
