@@ -11,9 +11,10 @@
 //
 // Checked against NIST's OSCAL 1.1.2 reference: import-ap and its href are required; a result needs uuid, title,
 // description and start (end optional); a control needs id and title; props take name, value and an absolute-URI ns;
-// back-matter rlinks need href. Not confirmed from NIST's pages (the reference was too long to read in full): the
-// finding target type "statement-id", the status states "satisfied" / "not-satisfied", and the observation method
-// "UNKNOWN". Validate the files with NIST's oscal-cli before submitting them anywhere.
+// back-matter rlinks need href. And against NIST's metaschema source (oscal_assessment-common, v1.1.2): finding
+// target type is "statement-id" or "objective-id" (no others); state is "satisfied" or "not-satisfied" (no others);
+// observation method allows EXAMINE, INTERVIEW, TEST and UNKNOWN, the last "for converting historic content" whose
+// method can't be identified, as here.
 
 export const OSCAL_VERSION = "1.1.2";
 export const RAMP_NS = "https://ramp.invalid/ns/oscal";

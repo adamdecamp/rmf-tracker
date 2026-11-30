@@ -16,6 +16,7 @@ import { fromZeekNotice, fromAsff, fromZapJson, fromSnortJson, fromScubaResults 
 import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, dedupeCsvHeader, splunkTime } from "./integ-edr-core";
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
+import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
 import { detectFormat } from "./format-detect-core";
 import fs from "node:fs";
 import nodePath from "node:path";
@@ -160,6 +161,16 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest update time" },
   ], access: { permissions: "An API client with the Alerts: Read scope. No write scopes are needed or used, and no response actions (containment, real time response) are called.",
     calls: ["POST /oauth2/token (client_id and client_secret)", "GET /alerts/queries/alerts/v2 (sort updated_timestamp|desc, limit, offset)", "POST /alerts/entities/alerts/v2 with composite_ids (reads details; changes nothing)"] } },
+  { key: "qradar_api", label: "IBM QRadar offenses API (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "QRadar console URL", help: "https://qradar.example.mil", required: true },
+    { key: "tokenEnv", label: "Authorized service token: environment variable name", help: "RMF_INTEG_..., sent in the SEC header", secret: true, required: true },
+    { key: "lookbackDays", label: "Days of offenses on the first sync", help: "Default 7; later syncs continue from the latest update time" },
+    { key: "includeClosed", label: "Closed offenses", options: ["skip", "include"] },
+    { key: "pageSize", label: "Offenses per request", help: "Default 100 (the Range header)" },
+  ], access: { permissions: "An authorized service (token) whose role and security profile let it read offenses on the networks and domains in scope. IBM's API reference doesn't name the capability for this endpoint; read access to offenses is what is used. Nothing is written: no offense is assigned, closed or noted.",
+    calls: ["GET /api/siem/offenses with filter (last_updated_time, status) and the Range header", "GET /api/siem/source_addresses and /api/siem/local_destination_addresses with filter id in (...) and fields", "GET /api/siem/offense_types and /api/siem/offense_closing_reasons (names for the IDs)"] } },
+  { key: "qradar_json", label: "IBM QRadar offenses (saved GET /api/siem/offenses response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "qradar", batch: fromQRadarOffenses(qradarOffenses(d), f.name) }; }) },
   { key: "crowdstrike_json", label: "CrowdStrike Falcon alerts (saved alerts entities response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "crowdstrike", batch: fromFalconAlerts(falconAlerts(d), f.name) }; }) },
   { key: "splunk_search_api", label: "Splunk search export (read-only; your search, mapped columns)", kind: "api", fields: [
@@ -484,6 +495,44 @@ function capGap(what: string, n: number, since: string, times: string[]) {
   return `Stopped at the page limit after ${n} ${what}: those changed between ${since} and ${oldest} were not read. Shorten the schedule so each sync has fewer to read, or export that period and import the file.`;
 }
 
+/* ---------- IBM QRadar ---------- */
+
+function qradarBase(c: Connector) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\//.test(b)) throw new Error("Set the QRadar console URL (https://...).");
+  return b;
+}
+/** Headers for every QRadar call: the authorized service token in SEC. No Version header is sent, so QRadar answers with its latest API version (IBM: without one, the latest is used). */
+const qradarHeaders = (c: Connector, range?: string) => ({ SEC: secret(c, "tokenEnv"), Accept: "application/json", ...(range ? { Range: range } : {}) });
+async function qradarGet(f: Fetcher, c: Connector, path: string, params: Record<string, string>, what: string, range?: string) {
+  const q = new URLSearchParams(params).toString();
+  const r = await request(f, `${qradarBase(c)}/api${path}${q ? `?${q}` : ""}`, { headers: qradarHeaders(c, range) }, what);
+  return { body: await r.json() as unknown, contentRange: r.headers.get("content-range") };
+}
+/** IPs, offense type names and closing reasons for the IDs the offenses carry. */
+async function qradarLookups(f: Fetcher, c: Connector, offenses: Record<string, any>[]): Promise<QRadarLookups> {
+  const lk = noLookups();
+  const ids = (k: string) => [...new Set(offenses.flatMap((o) => (Array.isArray(o[k]) ? o[k] : [])).map(Number).filter(Number.isFinite))];
+  for (const part of chunks(ids("source_address_ids"), 100)) {
+    const { body } = await qradarGet(f, c, "/siem/source_addresses", { filter: `id in (${part.join(",")})`, fields: "id,source_ip" }, "QRadar source addresses");
+    for (const a of Array.isArray(body) ? body : []) if (a?.id != null && a?.source_ip) lk.sources.set(Number(a.id), String(a.source_ip));
+  }
+  for (const part of chunks(ids("local_destination_address_ids"), 100)) {
+    const { body } = await qradarGet(f, c, "/siem/local_destination_addresses", { filter: `id in (${part.join(",")})`, fields: "id,local_destination_ip" }, "QRadar local destination addresses");
+    for (const a of Array.isArray(body) ? body : []) if (a?.id != null && a?.local_destination_ip) lk.destinations.set(Number(a.id), String(a.local_destination_ip));
+  }
+  const types = [...new Set(offenses.map((o) => Number(o.offense_type)).filter(Number.isFinite))];
+  for (const part of chunks(types, 100)) {
+    const { body } = await qradarGet(f, c, "/siem/offense_types", { filter: `id in (${part.join(",")})`, fields: "id,name" }, "QRadar offense types");
+    for (const t of Array.isArray(body) ? body : []) if (t?.id != null && t?.name) lk.types.set(Number(t.id), String(t.name));
+  }
+  if (offenses.some((o) => o.closing_reason_id != null)) {
+    const { body } = await qradarGet(f, c, "/siem/offense_closing_reasons", { fields: "id,text" }, "QRadar closing reasons");
+    for (const t of Array.isArray(body) ? body : []) if (t?.id != null && t?.text) lk.closing.set(Number(t.id), String(t.text));
+  }
+  return lk;
+}
+
 /* ---------- CrowdStrike Falcon ---------- */
 
 async function falconToken(f: Fetcher, c: Connector) {
@@ -522,6 +571,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "qradar_api") { const { contentRange } = await qradarGet(f, c, "/siem/offenses", { fields: "id" }, "QRadar offenses", "items=0-0"); const total = contentRange?.match(/\/(\d+)$/)?.[1]; return `Connected: QRadar accepted the token${total ? ` (${total} offense(s) visible to it)` : ""}.`; }
   if (c.impl === "crowdstrike_api") { const t = await falconToken(f, c); await request(f, `${t.base}/alerts/queries/alerts/v2?limit=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "CrowdStrike alerts"); return "Connected: signed in and queried alerts."; }
   if (c.impl === "splunk_search_api") { const now = Date.now(); await splunkExport(f, c, "| makeresults count=1", splunkTime(now - 60_000), splunkTime(now)); return "Connected: Splunk ran a one-row test search (makeresults)."; }
   throw new Error("This connector has no connection test.");
@@ -628,6 +678,32 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "qradar_api") {
+    const cfg = configOf(c), size = Math.min(500, Math.max(10, Number(cfg.pageSize) || 100)), closed = cfg.includeClosed === "include";
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
+    const since = cur.since ?? Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000;
+    const got: Record<string, any>[] = [];
+    let total = Infinity, capped = false;
+    for (let page = 0; got.length < total; page++) {
+      if (page >= (opts.preview ? 1 : 50)) { capped = !opts.preview; break; }
+      const from = page * size, { body, contentRange } = await qradarGet(f, c, "/siem/offenses", { filter: qradarSince(since, closed) }, "QRadar offenses", `items=${from}-${from + (opts.preview ? Math.min(size, 20) : size) - 1}`);
+      const list = qradarOffenses(body);
+      got.push(...list);
+      const t = contentRange?.match(/\/(\d+)$/)?.[1]; if (t) total = Number(t);
+      if (list.length < size || opts.preview) break;
+    }
+    screenRecords(u, c, `${label}: offenses`, got);
+    const lk = got.length ? await qradarLookups(f, c, got) : noLookups();
+    const parsed: Parsed = [{ product: "qradar", batch: fromQRadarOffenses(got, label, lk) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "IBM QRadar REST API (siem/offenses)");
+    // Offenses come in no stated order, so the cursor moves only when every changed offense was read.
+    const gap = capped ? [`Stopped at the page limit after ${got.length} of ${total} offenses changed since ${new Date(since).toISOString()}; the next sync reads from the same point. Raise "Offenses per request" or sync more often.`] : [];
+    const msg = finish(c, runId, parsed, gap, "Synced");
+    const latest = Math.max(...got.map((o) => Number(o.last_updated_time)).filter(Number.isFinite));
+    if (!capped && Number.isFinite(latest)) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "crowdstrike_api") {

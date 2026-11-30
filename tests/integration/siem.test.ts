@@ -93,3 +93,38 @@ test("Sentinel: a sync stopped by the page limit before the last sync's point is
   assert.equal(get<{ status: string }>("SELECT status FROM integ_runs WHERE connector_id = ? ORDER BY id DESC", cid)!.status, "partial");
   delete process.env.RMF_INTEG_TEST_SENTINEL2;
 });
+
+test("QRadar: SEC token, Range paging, the changed-since filter, address and type lookups, cursor at the latest update", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_QRADAR = "TEST-TOKEN";
+  const cid = connector({ impl: "qradar_api", product: "qradar", system_id: system("TEST qradar"), config: { baseUrl: "https://qradar.example.test/", tokenEnv: "RMF_INTEG_TEST_QRADAR", pageSize: "10" } });
+  const offenses = Array.from({ length: 13 }, (_, i) => ({ id: 500 + i, description: `TEST offense ${i}`, offense_type: 3, status: "OPEN", severity: 6, start_time: 1764460800000, last_updated_time: 1764460800000 + i * 1000, source_address_ids: [1], local_destination_address_ids: [2] }));
+  const seen: { url: string; h: Headers }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers); seen.push({ url, h });
+    if (h.get("sec") !== "TEST-TOKEN") return new Response("{}", { status: 401 });
+    const u = new URL(url);
+    const json = (b: unknown, extra: Record<string, string> = {}) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", ...extra } });
+    if (u.pathname === "/api/siem/offenses") {
+      const m = /items=(\d+)-(\d+)/.exec(h.get("range") ?? "")!; const a = Number(m[1]), z = Number(m[2]);
+      return json(offenses.slice(a, z + 1), { "content-range": `items ${a}-${Math.min(z, offenses.length - 1)}/${offenses.length}` });
+    }
+    if (u.pathname === "/api/siem/source_addresses") return json([{ id: 1, source_ip: "198.51.100.9" }]);
+    if (u.pathname === "/api/siem/local_destination_addresses") return json([{ id: 2, local_destination_ip: "10.9.9.9" }]);
+    if (u.pathname === "/api/siem/offense_types") return json([{ id: 3, name: "Destination IP" }]);
+    return json([]);
+  };
+  assert.match(await testApi(loadConnector(cid)!, fake), /Connected: QRadar accepted the token \(13 offense\(s\)/);
+  assert.equal(seen[0].h.get("range"), "items=0-0"); assert.equal(seen[0].h.get("accept"), "application/json"); assert.equal(seen[0].h.get("version"), null);
+  seen.length = 0;
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /13 new/);
+  const offenseCalls = seen.filter((x) => new URL(x.url).pathname === "/api/siem/offenses");
+  assert.deepEqual(offenseCalls.map((x) => x.h.get("range")), ["items=0-9", "items=10-19"]);
+  assert.match(new URL(offenseCalls[0].url).searchParams.get("filter")!, /^last_updated_time > \d+ and status != CLOSED$/);
+  assert.equal(new URL(seen.find((x) => x.url.includes("source_addresses"))!.url).searchParams.get("filter"), "id in (1)");
+  assert.equal(count("SELECT * FROM integ_obs WHERE product = 'qradar' AND connector_id = ? AND title LIKE 'Offense 5%'", cid), 13);
+  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: 1764460800000 + 12000 });
+  assert.ok(get("SELECT 1 x FROM integ_assets WHERE ip = '10.9.9.9'"), "the local destination became the asset");
+  delete process.env.RMF_INTEG_TEST_QRADAR;
+});

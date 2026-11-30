@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 51 supported through file import, 39 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 15 implemented, awaiting credentials or representative data, 50 supported through file import, 39 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -41,7 +41,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Splunk Enterprise Security | Implemented, awaiting credentials or representative data |
 | Microsoft Sentinel | Implemented, awaiting credentials or representative data |
 | Elastic Security | Implemented, awaiting credentials or representative data |
-| IBM QRadar | Supported through file import |
+| IBM QRadar | Implemented, awaiting credentials or representative data |
 | Splunk SOAR | Planned or unsupported |
 | Cortex XSOAR | Planned or unsupported |
 

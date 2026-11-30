@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 51 supported through file import, 39 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 15 implemented, awaiting credentials or representative data, 50 supported through file import, 39 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -527,7 +527,7 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | Splunk Enterprise Security | Implemented, awaiting credentials | Search export API (your search, mapped columns): implemented, awaiting credentials (built from the Splunk REST API Reference; not run against a live Splunk); Exported search results (CSV or JSON): supported through file import |
 | Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
-| IBM QRadar | Supported through file import | Offenses export (JSON or CSV, mapped columns): file import; Offenses API: planned |
+| IBM QRadar | Implemented, awaiting credentials or representative data | Offenses API: implemented, awaiting credentials; saved offenses response (JSON): file import; offenses export (CSV, mapped columns): file import |
 | Splunk SOAR | Planned | Vendor REST API: planned |
 | Cortex XSOAR | Planned | Vendor REST API: planned |
 
@@ -702,3 +702,23 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 - **CISA ScubaGear** (connector "CISA ScubaGear results"): the ScubaResults JSON file. Shaped from the sample CISA publishes in the ScubaGear repository (ScubaGear 2.0.0); a file from another version imports with a warning. Each control is a configuration finding on the Microsoft 365 tenant: Fail and Warning are open, Pass is closed, N/A is skipped, and anything else is marked for review. ScubaGear gives no severity: Shall reads as high and Should as medium.
 - **Burp Suite** stays planned: PortSwigger documents only part of the XML issue export, so it needs a sanitized export from your Burp version to build from.
 - Neither importer has been run against the tool's own output yet.
+
+## IBM QRadar
+
+Connector **IBM QRadar offenses API (read-only)**, built from IBM's QRadar REST API 29.0 reference (ibmsecuritydocs.github.io) and IBM's REST API overview on ibm.com. Not yet run against a live QRadar.
+
+- **Sign-in:** an authorized service token, from an `RMF_INTEG_` environment variable, sent in the SEC header. Give the authorized service a role and security profile that can read offenses on the networks and domains in scope. IBM's reference doesn't name a capability for this endpoint.
+- **Calls:**
+  - `GET /api/siem/offenses`, filtered to offenses updated since the last sync (and not closed, unless "Closed offenses" is set to include), paged with the Range header.
+  - `GET /api/siem/source_addresses` and `/api/siem/local_destination_addresses`, to turn the offense's address IDs into IPs.
+  - `GET /api/siem/offense_types` and `/api/siem/offense_closing_reasons`, for names.
+
+  Nothing is written.
+- **Version:** no Version header is sent, so QRadar answers with its latest API version. IBM says unversioned integrations aren't supported, but the reference doesn't name the header; the fields read are those of API 29.0.
+- **Mapping:**
+  - Each offense is an alert. The asset is its first local destination address, else its first source address.
+  - OPEN is open, CLOSED is closed (with the closing reason kept) and HIDDEN is unknown.
+  - Times are QRadar's milliseconds since the epoch.
+  - Severity is RAMP's reading of QRadar's 1 to 10: 8 to 10 high, 5 to 7 medium, 3 and 4 low, 1 and 2 informational. The number, magnitude, credibility and relevance are kept.
+- **Paging:** offenses come in no stated order, so the position moves only when every changed offense was read. A sync stopped at its page limit (50 pages) is partial and the next one reads from the same point.
+- **Without a connection:** a saved `GET /api/siem/offenses` response imports as a file ("IBM QRadar offenses (saved ... JSON)"). It carries addresses only as QRadar IDs, so those alerts aren't tied to an asset. A console CSV export goes through the mapped connector.
