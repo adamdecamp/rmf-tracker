@@ -13,6 +13,7 @@ import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
 import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
+import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { detectFormat } from "./format-detect-core";
 import fs from "node:fs";
@@ -117,6 +118,31 @@ export const IMPLS: Impl[] = [
     calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET /api/machines", "GET /api/alerts (filtered by lastUpdateTime)", "GET /api/vulnerabilities/machinesVulnerabilities (only when pulling vulnerabilities)"] } },
   { key: "syslog_spool", label: "Syslog receiver spool (CEF and LEEF events received by this server)", kind: "internal",
     access: { permissions: "None from the senders: they send syslog to this server's receiver, which the server administrator turns on (RMF_SYSLOG_IN_* settings). RAMP never connects to them.", calls: [] } },
+  { key: "elastic_api", label: "Elastic Security detection alerts API (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Kibana URL", help: "https://kibana.example.mil (Elastic Cloud or self-managed)", required: true },
+    { key: "space", label: "Kibana space", help: "Blank for the default space" },
+    { key: "apiKeyEnv", label: "API key (encoded): environment variable name", help: "RMF_INTEG_..., the encoded value Kibana shows when the key is created", secret: true, required: true },
+    { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest alert time" },
+    { key: "includeClosed", label: "Closed alerts", options: ["skip", "include"] },
+    { key: "pageSize", label: "Alerts per request", help: "Default 500" },
+  ], access: { permissions: "A Kibana API key for a user or role with read access to alerts in the space: in Elastic 9.4 and later the Read privilege for the Alerts feature; earlier versions name the feature differently (Rules, Alerts, and Exceptions in 9.3; Security in 9.0 to 9.2). Index read on .alerts-security.alerts-<space> comes with it. No write access is used.",
+    calls: ["POST {kibana}/s/{space}/api/detection_engine/signals/search (a search; size 0 for the connection test)"] } },
+  { key: "elastic_json", label: "Elastic Security detection alerts (saved search response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "elastic", batch: fromElasticAlerts(elasticHits(d), f.name) }; }) },
+  { key: "sentinel_api", label: "Microsoft Sentinel incidents API (read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: ["commercial", "usgov"], required: true },
+    { key: "tenantId", label: "Tenant ID", required: true },
+    { key: "clientId", label: "Application (client) ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "subscriptionId", label: "Subscription ID", required: true },
+    { key: "resourceGroup", label: "Resource group", required: true },
+    { key: "workspace", label: "Log Analytics workspace name", required: true },
+    { key: "scope", label: "Token scope", help: "Commercial default: https://management.azure.com/.default. Microsoft's pages don't state the Azure Government value; enter the one your tenant issues Resource Manager tokens for." },
+    { key: "lookbackDays", label: "Days of incidents on the first sync", help: "Default 7; later syncs continue from the latest modification time" },
+  ], access: { permissions: "A Microsoft Entra application (client credentials) with the Microsoft Sentinel Reader role on the workspace's resource group. Reader is Microsoft's read-level Sentinel role (view incidents and data); no Responder or Contributor rights are needed or used.",
+    calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {resource manager}/subscriptions/{id}/resourceGroups/{rg}/providers/Microsoft.OperationalInsights/workspaces/{ws}/providers/Microsoft.SecurityInsights/incidents?api-version=2025-09-01 (with $orderby and $top, following nextLink)"] } },
+  { key: "sentinel_json", label: "Microsoft Sentinel incidents (saved Incidents - List response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "sentinel", batch: fromSentinelIncidents(sentinelIncidents(d), f.name) }; }) },
   { key: "acas_app", label: "This app's Scans tab (ACAS / Nessus already imported per system)", kind: "internal" },
   { key: "stig_app", label: "This app's STIGs tab (checklists already imported per system)", kind: "internal" },
   { key: "analyst", label: "Analyst entries (created automatically)", kind: "internal" },
@@ -377,6 +403,42 @@ async function mdeList(f: Fetcher, t: { token: string; api: string }, path: stri
   return out;
 }
 
+/* ---------- Elastic Security ---------- */
+
+function elasticUrl(c: Connector) {
+  const cfg = configOf(c), b = (cfg.baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\//.test(b)) throw new Error("Set the Kibana URL (https://...).");
+  const space = (cfg.space ?? "").trim();
+  if (space && !/^[a-z0-9_-]{1,100}$/.test(space)) throw new Error("A Kibana space ID has lower-case letters, digits, hyphens and underscores.");
+  return `${b}${space ? `/s/${space}` : ""}/api/detection_engine/signals/search`;
+}
+async function elasticSearch(f: Fetcher, c: Connector, body: unknown) {
+  // kbn-xsrf: Kibana's general rule for non-GET API calls; the operation page doesn't list it, and Kibana accepts it either way.
+  const r = await request(f, elasticUrl(c), { method: "POST", headers: { Authorization: `ApiKey ${secret(c, "apiKeyEnv")}`, "Content-Type": "application/json", "kbn-xsrf": "true", Accept: "application/json" }, body: JSON.stringify(body) }, "Elastic alerts search");
+  return await r.json() as Record<string, any>;
+}
+
+/* ---------- Microsoft Sentinel ---------- */
+
+const SENTINEL: Record<string, { login: string; arm: string; scope: string | null }> = {
+  commercial: { login: "https://login.microsoftonline.com", arm: "https://management.azure.com", scope: "https://management.azure.com/.default" },
+  usgov: { login: "https://login.microsoftonline.us", arm: "https://management.usgovcloudapi.net", scope: null },
+};
+async function sentinelToken(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = SENTINEL[cfg.cloud ?? "commercial"];
+  if (!base) throw new Error("Choose the cloud.");
+  const scope = cfg.scope || base.scope;
+  if (!scope) throw new Error("Microsoft's pages don't state the Azure Government token scope for Resource Manager; enter the scope your tenant uses.");
+  if (!/^[0-9a-f-]{36}$/i.test(cfg.tenantId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.clientId ?? "") || !/^[0-9a-f-]{36}$/i.test(cfg.subscriptionId ?? "")) throw new Error("Enter the tenant, client and subscription IDs (GUIDs).");
+  if (!/^[-\w._()]{1,90}$/.test(cfg.resourceGroup ?? "") || !/^[A-Za-z0-9][A-Za-z0-9-]+[A-Za-z0-9]$/.test(cfg.workspace ?? "")) throw new Error("Enter the resource group and workspace names.");
+  const body = new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv"), scope });
+  const r = await request(f, `${base.login}/${cfg.tenantId}/oauth2/v2.0/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }, "Sentinel sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Sentinel sign-in returned no access token.");
+  const url = `${base.arm}/subscriptions/${cfg.subscriptionId}/resourceGroups/${encodeURIComponent(cfg.resourceGroup)}/providers/Microsoft.OperationalInsights/workspaces/${encodeURIComponent(cfg.workspace)}/providers/Microsoft.SecurityInsights/incidents?api-version=2025-09-01`;
+  return { token: j.access_token, url };
+}
+
 /* ---------- running API connectors ---------- */
 
 export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
@@ -386,6 +448,8 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
     const r = await request(f, `${t.api}/api/machines?$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Defender /api/machines").catch((e) => { if (/HTTP 404/.test(String(e))) return null; throw e; });
     return `Connected: signed in and read the machine list${r ? "" : " (no recent machines)"}.`;
   }
+  if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
+  if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
   throw new Error("This connector has no connection test.");
 }
 
@@ -439,6 +503,55 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [], "Synced");
     const latest = alerts.map((a) => String(a.lastUpdateTime ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ alertsSince: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "elastic_api") {
+    const cfg = configOf(c), size = Math.min(10_000, Math.max(10, Number(cfg.pageSize) || 500)), closed = cfg.includeClosed === "include";
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
+    let since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
+    if (opts.preview) { const j = await elasticSearch(f, c, elasticQuery(since, Math.min(size, 50), closed)); const hits = elasticHits(j); screenRecords(u, c, `${label}: preview`, hits); return { message: null, preview: summarizePreview([{ product: "elastic", batch: fromElasticAlerts(hits, label) }]) }; }
+    const runId = startRun(c, "sync", u, undefined, "Elastic Security detection alerts API");
+    const totals: Record<string, number> = {}, errors: string[] = [];
+    try {
+      // Elastic doesn't document a paging cursor for this API, so each request is a time window from the latest alert seen.
+      for (let page = 0; page < 50; page++) {
+        const hits = elasticHits(await elasticSearch(f, c, elasticQuery(since, size, closed)));
+        screenRecords(u, c, `${label}: alerts from ${since}`, hits);
+        const counts = ingest(c, runId, "elastic", fromElasticAlerts(hits, label));
+        for (const [k, v] of Object.entries(counts)) totals[k] = (totals[k] ?? 0) + v;
+        const latest = latestElasticTime(hits);
+        if (hits.length < size || !latest) { if (latest) since = latest; break; }
+        if (latest === since) { errors.push(`More than ${size} alerts share the time ${since}; raise "Alerts per request" to read them all.`); break; }
+        since = latest;
+        run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since }), c.id);
+      }
+      run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since }), c.id);
+    } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+    const status = errors.length ? (Object.keys(totals).length ? "partial" : "failed") : "ok";
+    finishRun(c, runId, status, totals, errors, label);
+    if (status === "failed") throw new Error(errors[0]);
+    return { message: resultText("Synced", status, totals, errors), preview: null };
+  }
+  if (c.impl === "sentinel_api") {
+    const cfg = configOf(c), t = await sentinelToken(f, c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
+    const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
+    const got: Record<string, any>[] = [];
+    // Newest first ($orderby is documented); stop at the first incident not modified since the last sync.
+    let url: string | null = `${t.url}&$orderby=properties/lastModifiedTimeUtc desc&$top=${opts.preview ? 20 : 200}`, older = false;
+    for (let page = 0; url && page < 50 && !older; page++) {
+      const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents");
+      const j = await r.json() as { value?: Record<string, any>[]; nextLink?: string };
+      for (const i of j.value ?? []) { if ((i?.properties?.lastModifiedTimeUtc ?? "") < since) { older = true; break; } got.push(i); }
+      url = opts.preview ? null : sameHostLink(j.nextLink, t.url);
+    }
+    screenRecords(u, c, `${label}: incidents`, got);
+    const parsed: Parsed = [{ product: "sentinel", batch: fromSentinelIncidents(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Microsoft Sentinel REST API (Incidents - List, 2025-09-01)");
+    const msg = finish(c, runId, parsed, [], "Synced");
+    const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
+    if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
   }
   throw new Error("This connector does not sync from an API.");

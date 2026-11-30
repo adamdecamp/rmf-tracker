@@ -21,6 +21,14 @@ const ANALYST: Path = { method: "Analyst entry and evidence reference", status: 
 const SARIF = (note = "Import the tool's SARIF 2.1.0 output; confirm your version and license can produce it."): Path => ({ method: "SARIF file", status: "file", impl: "sarif", note });
 const API = (what: string) => P("Vendor REST API", `Needs the vendor's API documentation for your version (to be verified before building), a read-only account, and sanitized sample responses${what ? `; ${what}` : ""}.`);
 const SIEM = "Usually reaches the layer through the SIEM; direct connector planned.";
+const DOCS = "Built from the vendor's API documentation; not yet run against a live instance.";
+/** SIEM products with a connector built from their documentation. */
+const SIEM_PATHS: Record<string, Path[]> = {
+  elastic: [{ method: "Detection alerts API", status: "awaiting", impl: "elastic_api", note: `POST /api/detection_engine/signals/search with a Kibana API key (Alerts read). Elastic documents no paging cursor for this call, so the connector reads time windows from the latest alert seen. ${DOCS}` },
+    { method: "Saved alerts search response (JSON)", status: "file", impl: "elastic_json", note: "The same response saved to a file, for an enclave without a connection to Kibana." }],
+  sentinel: [{ method: "Incidents API (Azure Resource Manager)", status: "awaiting", impl: "sentinel_api", note: `Incidents - List, api-version 2025-09-01, with an Entra application holding Microsoft Sentinel Reader. Commercial and Azure Government; the Government token scope is entered by you because Microsoft's pages don't state it. Incidents are recorded as alerts (a Sentinel incident groups alerts; it is not a confirmed incident). ${DOCS}` },
+    { method: "Saved Incidents - List response (JSON)", status: "file", impl: "sentinel_json", note: "The same response saved to a file." }],
+};
 
 export const CATALOG: Product[] = [
   // DoD vulnerability and compliance
@@ -54,7 +62,7 @@ export const CATALOG: Product[] = [
   // Security monitoring and automation
   { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: [P("REST API (search export of notable events)", "Blocked: the official Splunk REST documentation could not be read from this environment (docs.splunk.com refused automated access), so the connector was not built from memory. To unblock: the search/jobs/export reference for your Splunk version, or a sanitized sample export of notable events, plus a read-only token. Until then, notable events exported as CSV or JSON from a search can come in through the mapped CSV/JSON connector.")] },
   ...([["sentinel", "Microsoft Sentinel"], ["elastic", "Elastic Security"], ["qradar", "IBM QRadar"], ["splunk_soar", "Splunk SOAR"], ["xsoar", "Cortex XSOAR"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: [API("read-only; response actions stay disabled")] })),
+    .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: SIEM_PATHS[key] ?? [API("read-only; response actions stay disabled")] })),
   // Network security
   ...([["palo_alto", "Palo Alto Networks"], ["cisco_firepower", "Cisco Secure Firewall / Firepower"], ["fortinet", "Fortinet"], ["checkpoint", "Check Point"], ["cisco_ise", "Cisco ISE"], ["clearpass", "Aruba ClearPass"], ["zscaler", "Zscaler"], ["netskope", "Netskope"], ["prisma_access", "Prisma Access"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Network security", paths: [

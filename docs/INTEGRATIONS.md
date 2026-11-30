@@ -113,9 +113,19 @@ Who can do what:
 | AWS Security Finding Format (ASFF) | The Security Hub GetFindings response (`{"Findings": [...]}`), a list of findings or one finding. One source per producing product (GuardDuty, Inspector, Config, otherwise Security Hub). The first resource is the asset (an EC2 instance as a host, otherwise a cloud resource by ARN). Severity from the label, otherwise the highest CVSS score. A finding is open while ACTIVE and not PASSED; ARCHIVED or PASSED is recorded as not open, as the source reported it. The workflow status (NEW, NOTIFIED, RESOLVED, SUPPRESSED) is kept but not used. SP 800-53 Rev. 5 controls in the related requirements are kept on the observation. |
 | OWASP ZAP JSON report | ZAP's traditional JSON report. One alert per alert type and site, with up to 20 affected URLs; risk 0 to 3 maps to informational, low, medium, high; CWE IDs kept; alerts marked false positive (confidence 0) skipped. A later report without an alert does not mark it not detected, because what ZAP checks depends on the scan policy. |
 | Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
+| Elastic Security alerts JSON | A saved response of the detection alerts search API (`{"hits": {"hits": [...]}}`) or a list of hits |
+| Microsoft Sentinel incidents JSON | A saved Incidents - List response (`{"value": [...]}`) or a list of incidents |
 | Any tool's CSV or JSON export | CSV with a header row, a JSON array, a JSON object holding the record array, or JSON lines, read through the column mappings set on the connector (see below) |
 
 The upload limit is 300 MB per import. A file of the wrong kind is rejected with a message, not imported as empty. Findings taken from the narrative of a report (a pen test or assessment write-up) are entered under **Analyst entries and evidence** with "from a narrative report" ticked. They are then marked for review.
+
+### Elastic Security and Microsoft Sentinel
+
+Both are built from the vendors' public API documentation and have not been run against a live instance, so they show as **awaiting credentials**; the first live sync should be watched.
+
+- **Elastic Security** reads detection alerts with `POST {kibana}/s/{space}/api/detection_engine/signals/search` and a Kibana API key (the encoded value, in an `RMF_INTEG_` environment variable). The role needs read access to alerts in the space (in 9.4 and later, `Read` for the Alerts feature). Fields follow Elastic's alert schema: rule name, severity (low to critical), risk score, workflow status (closed is recorded as not open; open and acknowledged as open), original time, reason, and the ECS `host.*` and `user.*` fields Elastic copies from the source event when present. Elastic doesn't document a paging cursor for this call, so each request reads a time window from the latest alert seen, oldest first; an overlapping alert updates rather than duplicates. If more alerts than one request holds share one timestamp, the run says so. The `kbn-xsrf` header is sent: Kibana's general rule for non-GET calls, which the operation page doesn't list.
+- **Microsoft Sentinel** reads incidents with Azure Resource Manager `Incidents - List` (api-version 2025-09-01), signed in as an Entra application with the **Microsoft Sentinel Reader** role. Commercial uses `login.microsoftonline.com` and `management.azure.com` with the scope `https://management.azure.com/.default`; Azure Government uses `login.microsoftonline.us` and `management.usgovcloudapi.net`, and its token scope must be entered because Microsoft's pages don't state it. Incidents are read newest first until one is older than the last sync, following `nextLink` only on the same host. A Sentinel incident groups alerts and is not a confirmed incident, so it is recorded as an alert with its classification, owner, tactics and alert count kept, and a link back to it in the portal; the list names no hosts, so these alerts aren't tied to an asset.
+- Saved responses of both calls import through file connectors, for enclaves without a connection.
 
 ### Access each connector needs
 
@@ -477,7 +487,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 49 supported through file import, 45 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 12 implemented, awaiting credentials or representative data, 49 supported through file import, 43 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -512,8 +522,8 @@ Totals: 12 implemented and verified, 10 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Splunk Enterprise Security | Planned | REST API (search export of notable events): planned |
-| Microsoft Sentinel | Planned | Vendor REST API: planned |
-| Elastic Security | Planned | Vendor REST API: planned |
+| Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
+| Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
 | IBM QRadar | Planned | Vendor REST API: planned |
 | Splunk SOAR | Planned | Vendor REST API: planned |
 | Cortex XSOAR | Planned | Vendor REST API: planned |
