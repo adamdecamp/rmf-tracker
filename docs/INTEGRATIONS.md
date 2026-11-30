@@ -429,6 +429,8 @@ Searches and redactions are audited with counts and places only. A test checks t
 
 ## Testing
 
+`pnpm test:integration` runs the server code against a throwaway database (a fresh temporary data directory per run; `data/runtime` is never touched): watched-folder imports (settling, repeats, failures, the root boundary), identity and library-count isolation between systems, business-unit applicability with the assessment guard, history retention, TAXII paging and resumption against a simulated server, and the syslog spool's cursor. CI runs it after the unit tests. `tests/harness/hooks.mjs` stubs the Next.js-only imports (there is no request in a test) and resolves the project's import paths.
+
 `pnpm test` runs the parser, correlation, re-key and lifecycle tests against the synthetic fixtures in `tests/fixtures/integ/`. Those files are invented: the hosts, CVE numbers such as CVE-2026-1111, and plugin IDs do not describe real systems.
 
 ## Threat intelligence (STIX 2.1)

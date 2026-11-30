@@ -140,6 +140,7 @@ Requires Node.js 22.13 or later (uses the built-in `node:sqlite`) and pnpm.
 pnpm install
 pnpm dev          # http://localhost:3100, first visit opens first-time setup
 pnpm test         # unit tests (RAPTOR cross-checks run when ../usertracking is present)
+pnpm test:integration  # database-backed tests against a throwaway database (see tests/harness)
 pnpm typecheck
 ```
 
