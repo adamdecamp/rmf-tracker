@@ -39,18 +39,19 @@ export function applicabilityReminders(rows: ApplicabilityRow[], today: string, 
   }));
 }
 
-export type ScopedDecision = { system_id: number | null; unit_id: number | null; decision: Decision; rationale: string };
+export type ScopedDecision = { system_id: number | null; unit_id: number | null; decision: Decision; rationale: string; reassess_months?: number | null };
 
 /**
  * The decision that holds for a system: its own; otherwise the nearest business unit's above it (`unitChain` runs from
  * the system's unit up to the top); otherwise the organization's. Null when nothing has been decided.
  */
 export function effectiveDecision(systemId: number | null, unitChain: { id: number; name: string }[], ds: ScopedDecision[]):
-  { decision: Decision; rationale: string; from: string } | null {
-  if (systemId) { const own = ds.find((d) => d.system_id === systemId); if (own) return { decision: own.decision, rationale: own.rationale, from: "this system" }; }
-  for (const u of unitChain) { const d = ds.find((x) => !x.system_id && x.unit_id === u.id); if (d) return { decision: d.decision, rationale: d.rationale, from: u.name }; }
+  { decision: Decision; rationale: string; from: string; reassess_months: number | null } | null {
+  const pick = (d: ScopedDecision, from: string) => ({ decision: d.decision, rationale: d.rationale, from, reassess_months: d.reassess_months ?? null });
+  if (systemId) { const own = ds.find((d) => d.system_id === systemId); if (own) return pick(own, "this system"); }
+  for (const u of unitChain) { const d = ds.find((x) => !x.system_id && x.unit_id === u.id); if (d) return pick(d, u.name); }
   const org = ds.find((d) => !d.system_id && !d.unit_id);
-  return org ? { decision: org.decision, rationale: org.rationale, from: "the organization" } : null;
+  return org ? pick(org, "the organization") : null;
 }
 
 /** A unit's chain upward, from the unit itself to the top. Stops on a loop. */
@@ -58,4 +59,16 @@ export function unitChain(unitId: number | null, units: { id: number; parent_id:
   const by = new Map(units.map((u) => [u.id, u])), out: { id: number; name: string }[] = [], seen = new Set<number>();
   for (let id = unitId; id && !seen.has(id); id = by.get(id)?.parent_id ?? null) { seen.add(id); const u = by.get(id); if (!u) break; out.push({ id: u.id, name: u.name }); }
   return out;
+}
+
+/**
+ * Whether a profile that applies is due for reassessment: none completed yet, or the latest completed more than
+ * `months` ago. "Due soon" within 30 days of that. Null when no cadence is set or it doesn't apply.
+ */
+export function reassessState(x: { decision: Decision | null; months: number | null; lastCompleted: string | null }, today: string): { state: "Never assessed" | "Overdue" | "Due soon"; due: string | null } | null {
+  if (x.decision !== "Applies" || !x.months) return null;
+  if (!x.lastCompleted) return { state: "Never assessed", due: null };
+  const d = new Date(`${x.lastCompleted.slice(0, 10)}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + x.months);
+  const due = d.toISOString().slice(0, 10), soon = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
+  return due < today ? { state: "Overdue", due } : due <= soon ? { state: "Due soon", due } : null;
 }

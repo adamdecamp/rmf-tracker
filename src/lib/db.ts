@@ -1834,6 +1834,9 @@ function migrate(db: DatabaseSync) {
   );
   CREATE INDEX IF NOT EXISTS profile_review_log_assessment ON profile_review_log(assessment_id, id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("94", 94);
+  // v95: how often a profile that applies is to be reassessed (months), on the applicability decision
+  add("profile_applicability", { reassess_months: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("95", 95);
 }
 
 export function db(): DatabaseSync {

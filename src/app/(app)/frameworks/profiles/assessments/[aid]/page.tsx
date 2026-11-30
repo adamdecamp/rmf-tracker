@@ -39,7 +39,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
     <>
       <div className="head"><div><h1>{a.name}</h1>
         <div className="sub"><Link href={`/frameworks/profiles/${a.profile_id}`}>{a.profile} {a.edition}</Link> · {a.system ? <Link href={`/systems/${a.system_id}`}>{a.system}</Link> : "Organization"} · {a.type}
-          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} />{a.status === "Completed" && a.review_rule ? ` (${a.review_rule === "single" ? "single-person" : "two-person"})` : ""} · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a></div></div></div>
+          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} />{a.status === "Completed" && a.review_rule ? ` (${a.review_rule === "single" ? "single-person" : "two-person"})` : ""} · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a> · <Link href={`/frameworks/profiles/assessments/${a.id}/compare`}>Compare</Link></div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}><b>Readiness estimate.</b> {sc.explain}</p>
@@ -119,6 +119,15 @@ export default async function ProfileAssessment({ params, searchParams }: { para
             </td>}
           </tr>); })}</tbody>
       </table></div></div>
+      {edit && (
+        <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }} encType="multipart/form-data">
+          <Back to={back} /><Hidden name="op" value="import-results" /><Hidden name="assessment_id" value={a.id} />
+          <label className="f">Results edited offline<input type="file" name="file" accept=".csv,.xlsx" required /></label>
+          <label className="row small" style={{ gap: 4 }}><input type="checkbox" name="check_only" defaultChecked /> Check only</label>
+          <button className="sm">Import results</button>
+          <span className="small mut">Download the <a href={`/api/profiles/assessments/${a.id}/csv`}>results CSV</a>, edit it (in Excel if you like), and import it here. The same rules apply as recording one by one, every row is checked first, nothing is applied if a row has a problem, and a column you remove keeps what is recorded.</span>
+        </form>
+      )}
       {edit && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={back} /><Hidden name="op" value="submit" /><Hidden name="assessment_id" value={a.id} />

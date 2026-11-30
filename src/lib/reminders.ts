@@ -34,7 +34,7 @@ import { directiveReminders, directiveReportReminder, type Directive, type DirRe
 import { iaProducts, iaReminders } from "./niap";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
-import { applicabilityRemindersNow } from "./applicability";
+import { applicabilityRemindersNow, reassessRows } from "./applicability";
 import { assignmentReminderRows, reviewReminderRows } from "./profile-assess";
 export * from "./reminder-core";
 
@@ -134,6 +134,9 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...libEvidenceReminders(all<Parameters<typeof libEvidenceReminders>[0][number]>(`SELECT e.id, e.control_id, c.ref control_ref, c.owner_id, e.kind, e.title, e.system_id, s.name system, e.valid_until, e.review
     FROM lib_evidence e JOIN lib_controls c ON c.id = e.control_id LEFT JOIN systems s ON s.id = e.system_id WHERE c.status = 'Active' AND (e.system_id IS NULL OR s.disposed_at IS NULL)`), day));
   out.push(...applicabilityRemindersNow(day));
+  out.push(...reassessRows(day).map((r) => ({ system_id: r.system_id ?? 0, system: r.system, kind: "Assessment" as const, urgency: r.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+    due: r.due, roles: r.system_id ? ["ISSM", "SCA"] : ["ADMIN"], path: `/frameworks/profiles/posture?family=${encodeURIComponent(r.family)}`,
+    title: r.state === "Never assessed" ? `${r.title} applies (reassess every ${r.months} months, decided for ${r.from}) and has no completed assessment.` : `${r.title} reassessment ${r.state === "Overdue" ? "was due" : "is due"} ${r.due} (every ${r.months} months, decided for ${r.from}).` })));
   out.push(...assignmentReminderRows().map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.state === "Late" ? "Overdue" as const : "Due soon" as const,
     due: r.due_date, roles: [] as string[], users: [r.owner_id], path: `/frameworks/profiles/assessments/${r.assessment_id}?show=Assigned+to+me`,
     title: `${r.assessment}: requirement ${r.req_ref} ${r.state === "Late" ? "was due" : "is due"} ${r.due_date} and isn't assessed yet.` })));

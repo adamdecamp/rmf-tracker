@@ -1,0 +1,58 @@
+// Results imported from a sheet, the posture matrix, and reassessment reminders, against the database.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { get, run } from "../../src/lib/db.ts";
+import { importProfile } from "../../src/lib/profiles.ts";
+import { createAssessment, saveResult, submitAssessment, completeAssessment, importResults, resultsOf } from "../../src/lib/profile-assess.ts";
+import { setApplicability, reassessRows } from "../../src/lib/applicability.ts";
+import { postureMatrix } from "../../src/lib/posture.ts";
+import { resultsCsv } from "../../src/lib/profile-package.ts";
+import { assessmentById } from "../../src/lib/profile-assess.ts";
+import { parseCsv } from "../../src/lib/table-core.ts";
+import { user, system, role } from "./fixtures.ts";
+
+const meta = (family: string) => ({ family, title: `TEST ${family}`, publisher: "TEST", edition: "1", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" });
+const blank = { type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null };
+
+test("results round-trip: export the CSV, edit it, import it; all-or-nothing; check only applies nothing", () => {
+  const admin = user({ admin: true }), issm = user(), viewer = user();
+  const sys = system("TEST import results"); role(issm, sys, "ISSM"); role(viewer, sys, "VIEW");
+  const p = importProfile(admin, meta("test-import"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST one,TEST\nR2,TEST two,TEST\nR3,TEST three,TEST\n") });
+  const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name: "TEST import", ...blank });
+  saveResult(issm, a.id, "R3", { result: "Satisfied", implementation: "Implemented", evidence: "Reviewed", evidence_ref: "TEST-KEEP", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "" });
+  const sheet = parseCsv(resultsCsv(issm, assessmentById(issm, a.id)!).text);
+  const h = sheet.findIndex((r) => r[0] === "Requirement"), col = (n: string) => sheet[h].indexOf(n);
+  const row = (ref: string) => sheet.find((r) => r[0] === ref)!;
+  row("R1")[col("Result")] = "Partially satisfied"; row("R1")[col("Note")] = "TEST gap";
+  row("R2")[col("Result")] = "Not applicable"; // no justification: the whole sheet is refused
+  assert.throws(() => importResults(issm, a.id, sheet, false), /Nothing was applied\. 1 problem/);
+  assert.equal(resultsOf(a.id).find((r) => r.req_ref === "R1")!.result, "Not assessed");
+  row("R2")[col("Not Applicable Because")] = "TEST out of scope";
+  assert.match(importResults(issm, a.id, sheet, true), /Check only: 2 requirement\(s\) would change, 1 unchanged/);
+  assert.equal(resultsOf(a.id).find((r) => r.req_ref === "R1")!.result, "Not assessed");
+  assert.throws(() => importResults(viewer, a.id, sheet, false), /Only an administrator, or the system's ISSM or SCA/);
+  assert.match(importResults(issm, a.id, sheet, false), /Applied 2 change\(s\); 1 unchanged/);
+  const after = new Map(resultsOf(a.id).map((r) => [r.req_ref, r]));
+  assert.deepEqual([after.get("R1")!.result, after.get("R1")!.note, after.get("R2")!.result, after.get("R3")!.evidence_ref], ["Partially satisfied", "TEST gap", "Not applicable", "TEST-KEEP"]);
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Imported profile assessment results'"));
+});
+
+test("posture and reassessment: the decision in force, the latest assessment, and reminders when the interval passes", () => {
+  const admin = user({ admin: true }), issm = user(), sca = user(), other = user();
+  const sys = system("TEST posture sys"), hidden = system("TEST posture hidden");
+  role(issm, sys, "ISSM"); role(sca, sys, "SCA"); role(other, hidden, "ISSO");
+  const p = importProfile(admin, meta("test-posture"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  assert.throws(() => setApplicability(admin, { family: "test-posture", system_id: sys, unit_id: null, decision: "Does not apply", rationale: "TEST", source: "", review_by: "", reassess_months: "12" }), /for a profile that applies/);
+  setApplicability(admin, { family: "test-posture", system_id: sys, unit_id: null, decision: "Applies", rationale: "TEST contract", source: "", review_by: "", reassess_months: "12" });
+  assert.ok(reassessRows().some((r) => r.system_id === sys && r.state === "Never assessed"));
+  const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name: "TEST posture", ...blank });
+  saveResult(issm, a.id, "R1", { result: "Satisfied", implementation: "Implemented", evidence: "Reviewed", evidence_ref: "", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "" });
+  submitAssessment(issm, a.id, ""); completeAssessment(sca, a.id);
+  assert.equal(reassessRows().some((r) => r.system_id === sys && r.family === "test-posture"), false, "just completed");
+  run("UPDATE profile_assessments SET completed_at = datetime('now', '-13 months') WHERE id = ?", a.id);
+  assert.equal(reassessRows().find((r) => r.system_id === sys && r.family === "test-posture")!.state, "Overdue");
+  const m = postureMatrix(issm, { family: "test-posture" });
+  const cell = m.rows.find((r) => r.scope.id === sys)!.cells.get("test-posture")!;
+  assert.deepEqual([cell.state, cell.decision, cell.latest?.pct, cell.reassess?.state], ["Assessed", "Applies", 100, "Overdue"]);
+  assert.equal(m.rows.some((r) => r.scope.id === hidden), false, "only systems the user can see");
+});

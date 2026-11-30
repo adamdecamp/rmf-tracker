@@ -92,8 +92,8 @@ test("applicability: business units pass decisions down, systems override, the a
   assert.throws(() => setApplicability(stranger, { ...base, system_id: null, unit_id: division, decision: "Applies", rationale: "x" }), /Only an administrator/);
   assert.equal(mayDecide(unitIssm, { system_id: null, unit_id: division }), true, "a role on a unit above counts");
   setApplicability(admin, { ...base, system_id: sys, unit_id: null, decision: "Applies", rationale: "TEST this system takes cards" });
-  assert.deepEqual(decisionFor("pci-dss", sys), { decision: "Applies", rationale: "TEST this system takes cards", from: "this system" });
-  assert.deepEqual(decisionFor("pci-dss", plain), { decision: "Does not apply", rationale: "TEST no card data in the division", from: "TEST Division" });
+  assert.deepEqual(decisionFor("pci-dss", sys), { decision: "Applies", rationale: "TEST this system takes cards", from: "this system", reassess_months: null });
+  assert.deepEqual(decisionFor("pci-dss", plain), { decision: "Does not apply", rationale: "TEST no card data in the division", from: "TEST Division", reassess_months: null });
   assert.equal(decisionFor("pci-dss", null)!.from, "the organization");
   // The same family, scope and decision again replaces rather than duplicates.
   setApplicability(admin, { ...base, system_id: null, unit_id: division, decision: "Does not apply", rationale: "TEST restated" });

@@ -70,9 +70,9 @@ test("business units: a system follows its own decision, else the nearest unit a
     { system_id: 7, unit_id: null, decision: "Applies" as const, rationale: "this system takes cards" },
   ];
   const chain = unitChain(3, units);
-  assert.deepEqual(effectiveDecision(7, chain, ds), { decision: "Applies", rationale: "this system takes cards", from: "this system" });
-  assert.deepEqual(effectiveDecision(8, chain, ds), { decision: "Does not apply", rationale: "no card data in the division", from: "Division" });
-  assert.deepEqual(effectiveDecision(9, [], ds), { decision: "Applies", rationale: "org policy", from: "the organization" });
+  assert.deepEqual(effectiveDecision(7, chain, ds), { decision: "Applies", rationale: "this system takes cards", from: "this system", reassess_months: null });
+  assert.deepEqual(effectiveDecision(8, chain, ds), { decision: "Does not apply", rationale: "no card data in the division", from: "Division", reassess_months: null });
+  assert.deepEqual(effectiveDecision(9, [], ds), { decision: "Applies", rationale: "org policy", from: "the organization", reassess_months: null });
   assert.equal(effectiveDecision(9, [], []), null);
   assert.equal(effectiveDecision(null, [], ds)!.from, "the organization");
 });

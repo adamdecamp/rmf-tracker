@@ -103,7 +103,7 @@ import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, del
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4492,7 +4492,7 @@ export async function profileAction(fd: FormData) {
     }
     if (op === "load-bundled") { const r = loadBundledProfile(u, s(fd, "family"), s(fd, "edition")); return withParam(`/frameworks/profiles/${r.id}`, "ok", `Loaded the bundled copy: ${r.count} rows. Nothing is mapped yet: map them to library controls, and have each mapping reviewed.`); }
     if (op === "review-rule") { setProfileReviewRule(u, n(fd, "system_id") || null, s(fd, "rule"), n(fd, "unit_id") || null); return "Review rule saved. It applies to assessments completed from now on."; }
-    if (op === "applicability") { const scope = s(fd, "scope"); setApplicability(u, { family: s(fd, "family"), system_id: /^\d+$/.test(scope) ? Number(scope) : null, unit_id: /^u:\d+$/.test(scope) ? Number(scope.slice(2)) : null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by") }); return "Decision recorded."; }
+    if (op === "applicability") { const scope = s(fd, "scope"); setApplicability(u, { family: s(fd, "family"), system_id: /^\d+$/.test(scope) ? Number(scope) : null, unit_id: /^u:\d+$/.test(scope) ? Number(scope.slice(2)) : null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by"), reassess_months: s(fd, "reassess_months") }); return "Decision recorded."; }
     if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
     if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
     throw new Error("Unknown action.");
@@ -4536,6 +4536,13 @@ export async function profileAssessmentAction(fd: FormData) {
       return withParam(`/frameworks/profiles/assessments/${r.id}`, "ok", c ? `Assessment started from the earlier one: ${c.carried.length} requirement(s) show their earlier result as a reference only and start Not assessed; ${c.added.length} are new in this edition${c.dropped.length ? `; ${c.dropped.length} earlier requirement(s) are not in it (${c.dropped.slice(0, 5).join(", ")}${c.dropped.length > 5 ? ", …" : ""})` : ""}.` : "Assessment started. Every requirement starts Not assessed.");
     }
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
+    if (op === "import-results") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose the results file (.csv or .xlsx).");
+      if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+      const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^requirement$/i.test((c ?? "").trim())));
+      return importProfileResults(u, id, rows, !!fd.get("check_only"));
+    }
     if (op === "submit") { return submitProfileAssessment(u, id, s(fd, "formal_ref")) === "Completed" ? "Completed under this system's single-person rule. It is now read-only." : "Submitted for review. It is read-only until someone else who may assess it approves or returns it."; }
     if (op === "return") { returnProfileAssessment(u, id, String(fd.get("note") ?? "")); return "Returned to the assessors with your note."; }
     if (op === "complete") { completeProfileAssessment(u, id, String(fd.get("note") ?? "")); return "Approved: the assessment is completed and read-only."; }

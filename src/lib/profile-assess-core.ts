@@ -202,3 +202,68 @@ export function reviewWait(submittedAt: string | null, today: string): { days: n
   if (!(days >= REVIEW_WAIT_DAYS)) return null;
   return { days, urgency: days >= 2 * REVIEW_WAIT_DAYS ? "Overdue" : "Due soon" };
 }
+
+/* ---------- results from a sheet (the exported results CSV, edited offline) ---------- */
+
+export type ResultValues = { result: string; implementation: string; evidence: string; evidence_ref: string; evidence_on: string; remediation: string; justification: string; note: string };
+const SHEET_COLS: [keyof ResultValues | "ref", RegExp][] = [
+  ["ref", /^requirement$/i], ["result", /^result$/i], ["implementation", /^implementation$/i], ["evidence", /^evidence$/i],
+  ["evidence_ref", /^evidence reference$/i], ["evidence_on", /^evidence collected$/i], ["remediation", /^remediation$/i],
+  ["justification", /^not applicable because$/i], ["note", /^note$/i],
+];
+const pickOf = (list: readonly string[], v: string) => list.find((x) => x.toLowerCase() === v.trim().toLowerCase());
+
+/**
+ * Changes to apply from a results sheet: the columns of the exported results CSV (Requirement and Result required;
+ * the others optional, and a column left out keeps what is recorded). Only rows that change something are returned.
+ * Every problem is reported, with its row, so nothing is applied until the sheet is clean.
+ */
+export function resultSheetChanges(rows: string[][], current: Map<string, ResultValues>, toDate: (v: string) => string | null, today: string) {
+  const h = rows.findIndex((r) => r.some((c) => /^requirement$/i.test((c ?? "").trim())) && r.some((c) => /^result$/i.test((c ?? "").trim())));
+  if (h < 0) throw new Error("No header row with Requirement and Result columns. Start from the assessment's results CSV.");
+  const col = new Map(SHEET_COLS.map(([k, re]) => [k, rows[h].findIndex((c) => re.test((c ?? "").trim()))]).filter(([, i]) => (i as number) >= 0) as [string, number][]);
+  const changes: { ref: string; values: ResultValues }[] = [], errors: string[] = [], unknown: string[] = [];
+  let unchanged = 0;
+  for (const [i, r] of rows.slice(h + 1).entries()) {
+    const ref = (r[col.get("ref")!] ?? "").trim(); if (!ref) continue;
+    const cur = current.get(ref); if (!cur) { unknown.push(ref); continue; }
+    const cell = (k: keyof ResultValues) => (col.has(k) ? String(r[col.get(k)!] ?? "").trim() : null);
+    const line = `Row ${h + i + 2} (${ref})`;
+    const v: ResultValues = { ...cur };
+    for (const [k, list] of [["result", RESULTS], ["implementation", IMPLEMENTATION], ["evidence", EVIDENCE], ["remediation", REMEDIATION]] as const) {
+      const c = cell(k); if (c === null || c === "") continue;
+      const m = pickOf(list, c); if (!m) { errors.push(`${line}: ${k} "${c.slice(0, 40)}" is not one of ${list.join(", ")}.`); continue; }
+      v[k] = m;
+    }
+    for (const k of ["evidence_ref", "justification", "note"] as const) { const c = cell(k); if (c !== null) v[k] = c; }
+    const on = cell("evidence_on");
+    if (on !== null) { if (!on) v.evidence_on = ""; else { const d = toDate(on); if (!d) errors.push(`${line}: evidence collected "${on.slice(0, 20)}" is not a date.`); else if (d > today) errors.push(`${line}: the evidence date is in the future.`); else v.evidence_on = d; } }
+    const p = resultProblem(v); if (p) errors.push(`${line}: ${p}`);
+    if ((Object.keys(v) as (keyof ResultValues)[]).every((k) => (v[k] ?? "") === (cur[k] ?? ""))) { unchanged++; continue; }
+    changes.push({ ref, values: v });
+  }
+  return { changes, errors, unchanged, unknown };
+}
+
+/* ---------- comparing two assessments ---------- */
+
+const RANK: Record<string, number> = { Satisfied: 3, "Partially satisfied": 2, "Not satisfied": 1 };
+export type Change = "Improved" | "Worsened" | "Changed" | "Same" | "New" | "Removed";
+
+/**
+ * Requirement by requirement, an earlier assessment against a later one (matched by identifier). Improved and
+ * worsened compare satisfied, partially and not satisfied; any other difference (to or from not applicable or not
+ * assessed) is just changed.
+ */
+export function compareResults(before: { ref: string; result: string }[], after: { ref: string; result: string }[]) {
+  const b = new Map(before.map((x) => [x.ref, x.result])), a = new Map(after.map((x) => [x.ref, x.result]));
+  const rows: { ref: string; before: string | null; after: string | null; change: Change }[] = [];
+  for (const [ref, now] of a) {
+    const was = b.get(ref);
+    const change: Change = was === undefined ? "New" : was === now ? "Same" : RANK[was] && RANK[now] ? (RANK[now] > RANK[was] ? "Improved" : "Worsened") : "Changed";
+    rows.push({ ref, before: was ?? null, after: now, change });
+  }
+  for (const [ref, was] of b) if (!a.has(ref)) rows.push({ ref, before: was, after: null, change: "Removed" });
+  const count = (c: Change) => rows.filter((r) => r.change === c).length;
+  return { rows, summary: { improved: count("Improved"), worsened: count("Worsened"), changed: count("Changed"), same: count("Same"), added: count("New"), removed: count("Removed") } };
+}

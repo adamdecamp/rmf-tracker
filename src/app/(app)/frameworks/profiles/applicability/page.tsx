@@ -35,7 +35,7 @@ export default async function ApplicabilityPage({ searchParams }: { searchParams
             <td>{r.system_id ? <Link href={`/systems/${r.system_id}`}>{r.system}</Link> : r.unit_id ? <>{r.unit}<div className="small mut">Business unit, and the systems under it</div></> : "Organization"}</td>
             <td><Chip v={r.decision} tone={TONE[r.decision]} /> {r.system_id ? <Chip v={st.label} tone={st.tone} /> : st.label === "Review overdue" ? <Chip v={st.label} tone={st.tone} /> : null}{r.system_id && r.assessments > 0 && <div className="small mut">{r.assessments} assessment(s)</div>}</td>
             <td className="small">{r.rationale || <span className="mut">Not given</span>}{r.source && <div className="mut">Source: {r.source}</div>}</td>
-            <td className="small nowrap">{r.decided_by ?? "?"}<div className="mut">{r.decided_at.slice(0, 10)}{r.review_by ? ` · review by ${r.review_by}` : ""}</div></td>
+            <td className="small nowrap">{r.decided_by ?? "?"}<div className="mut">{r.decided_at.slice(0, 10)}{r.review_by ? ` · review by ${r.review_by}` : ""}{r.reassess_months ? ` · reassess every ${r.reassess_months} months` : ""}</div></td>
           </tr>); })}</tbody>
       </table></div></div>
       {fam && (
@@ -65,6 +65,7 @@ export default async function ApplicabilityPage({ searchParams }: { searchParams
             <Field label="Decision"><KeyedSelect name="decision" defaultValue="Under review">{DECISIONS.map((d) => <option key={d}>{d}</option>)}</KeyedSelect></Field>
             <Field label="Source" hint="Contract, regulation, customer or policy"><input name="source" maxLength={300} /></Field>
             <Field label="Review by"><input type="date" name="review_by" /></Field>
+            <Field label="Reassess every (months)" hint="Only for a profile that applies: reminds the ISSM and SCA when no assessment was completed within the interval."><input type="number" name="reassess_months" min={1} max={120} /></Field>
           </div>
           <Field label="Rationale" hint="Needed unless under review"><textarea name="rationale" rows={2} maxLength={2000} /></Field>
           <button className="pri">Record decision</button>

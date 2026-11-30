@@ -4,7 +4,8 @@ import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor, unitChain } from "./applicability";
 import { csf11Previously } from "./related-results";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { cellDate } from "./xlsx-read-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, resultSheetChanges, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
@@ -331,4 +332,32 @@ export function reviewRules(u: User): RuleRow[] {
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => canView(u, s.id))
     .map((s) => { const i = reviewRuleInfo(s.id); return { system_id: s.id as number | null, unit_id: null, scope: s.name, kind: "System" as const, ...i, editable: maySetRule(u, s.id) }; });
   return [{ system_id: null, unit_id: null, scope: "Organization-wide assessments", kind: "Organization", ...org, own: true, editable: maySetRule(u, null) }, ...unitRows, ...systems];
+}
+
+/* ---------- results from a sheet ---------- */
+
+/**
+ * Apply results edited offline in the assessment's results CSV (or an Excel copy). Same rules as recording one by
+ * one; every row is checked first and nothing is applied if any row has a problem. `checkOnly` reports without
+ * applying. An evidence reference shown with its artifact ("artifact · reference") keeps the artifact.
+ */
+export function importResults(u: User, id: number, rows: string[][], checkOnly: boolean): string {
+  loadForEdit(u, id);
+  const cur = resultsOf(id);
+  const shown = (r: PResultRow) => [r.artifact, r.evidence_ref].filter(Boolean).join(" · ");
+  const current = new Map(cur.map((r) => [r.req_ref, { result: r.result, implementation: r.implementation, evidence: r.evidence, evidence_ref: shown(r), evidence_on: r.evidence_on ?? "", remediation: r.remediation, justification: r.justification, note: r.note }]));
+  const { changes, errors, unchanged, unknown } = resultSheetChanges(rows, current, cellDate, new Date().toISOString().slice(0, 10));
+  const tail = `${unchanged} unchanged${unknown.length ? `; ${unknown.length} requirement(s) not in this assessment skipped (${unknown.slice(0, 5).join(", ")})` : ""}`;
+  if (errors.length) throw new Error(`Nothing was applied. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
+  if (checkOnly) return `Check only: ${changes.length} requirement(s) would change, ${tail}.`;
+  if (!changes.length) return `No changes: ${tail}.`;
+  const byRef = new Map(cur.map((r) => [r.req_ref, r]));
+  tx(() => { for (const c of changes) {
+    const was = byRef.get(c.ref)!, art = was.artifact;
+    let ref = c.values.evidence_ref;
+    if (art && ref === art) ref = ""; else if (art && ref.startsWith(`${art} · `)) ref = ref.slice(art.length + 3);
+    saveResult(u, id, c.ref, { ...c.values, evidence_ref: ref, artifact_id: was.artifact_id });
+  } });
+  audit(u, "Imported profile assessment results", { entity: "profile_assessment", id, details: { changed: changes.length, unchanged, skipped: unknown.length } });
+  return `Applied ${changes.length} change(s); ${tail}.`;
 }

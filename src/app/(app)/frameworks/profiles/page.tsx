@@ -18,7 +18,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
   const back = "/frameworks/profiles";
   return (
     <>
-      <div className="head"><div><h1>Framework profiles</h1><div className="sub">Commercial and other frameworks beyond the bundled NIST SP 800-53, 800-171 and CMMC content: one entry per edition, mapped to the <Link href="/control-library">shared control library</Link>. <Link href="/frameworks/profiles/applicability">Applicability</Link>: which apply to each system. <Link href="/frameworks/profiles/review-rules">Review rules</Link>: whether completing an assessment needs a second person, per system.</div></div></div>
+      <div className="head"><div><h1>Framework profiles</h1><div className="sub">Commercial and other frameworks beyond the bundled NIST SP 800-53, 800-171 and CMMC content: one entry per edition, mapped to the <Link href="/control-library">shared control library</Link>. <Link href="/frameworks/profiles/applicability">Applicability</Link>: which apply to each system. <Link href="/frameworks/profiles/posture">Posture</Link>: what applies and how each system stands. <Link href="/frameworks/profiles/review-rules">Review rules</Link>: whether completing an assessment needs a second person, per system.</div></div></div>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Profile editions" v={list.length} h={`${fams.size} famil${fams.size === 1 ? "y" : "ies"}`} />
