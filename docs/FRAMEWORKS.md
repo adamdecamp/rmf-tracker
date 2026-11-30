@@ -316,6 +316,15 @@ Each edition is separate: importing a new edition never changes an earlier one o
 
 **Kinds** keep different things apart: a control framework, a management system standard, attestation criteria (SOC 2), a configuration benchmark (CIS Benchmarks), a verification standard (OWASP ASVS), an industry security standard (PCI DSS, ISA/IEC 62443), and a law or regulation are never presented as the same thing.
 
+## Applicability
+
+**Framework profiles → Applicability** records whether each profile applies to each system, or to the organization, as people decide it: **Applies**, **Does not apply** or **Under review**, with the rationale (required for the first two), its source (a contract, regulation, customer or policy), who decided and when, and an optional review date. It is decided per family, so it carries across editions.
+
+- **Who decides:** an administrator for the organization; for a system, an administrator or the system's ISSM or SO. A new decision for the same profile and scope replaces the old one, and the audit log keeps both.
+- **What it changes:** an assessment can't start where the profile is recorded as not applying. Change the decision first if that has changed. A profile that applies with no assessment yet is shown as a gap, on this page and on the profile's page.
+- **Reminders:** a decision past its review date goes in the reminder digest to the system's ISSM and SO (administrators for the organization).
+- Nothing infers applicability: until a decision is recorded, the app says none has been.
+
 ## The control library and mappings
 
 A library control is written once (ID, title, statement, owner) and mapped to the requirements of any number of profile editions. Each mapping records:
@@ -356,6 +365,7 @@ Each library control holds its evidence: policies, procedures, training records,
 - **Isolation:** evidence about a system is shown only to those who can see that system.
 - **Reuse in assessments:** on an assessment, each requirement lists the accepted evidence of controls with an accepted mapping to it, with a warning where it falls outside the assessment's date or period. These are suggestions: the assessor still records the result and the evidence for that requirement.
 - **Evidence library** (Reference → Evidence library) lists all of it with counts of current, stale, unreviewed and undated evidence, filterable by kind and state.
+- **Expiry reminders:** accepted evidence that has expired, or expires within 30 days, goes in the reminder digest to the control's owner (or, without one, to the system's ISSM and ISSO, or administrators for organization-wide evidence). Evidence replaced by newer accepted evidence of the same kind on the same control isn't reminded.
 
 ## Tool findings on library controls
 

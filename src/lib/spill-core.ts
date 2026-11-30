@@ -115,6 +115,8 @@ export const PLACES: Place[] = [
     search: ["evidence_ref", "justification", "note"], redact: { evidence_ref: REMOVED, justification: "", note: "" }, link: (r) => `/frameworks/profiles/assessments/${r.assessment_id}` },
   { key: "lib_evidence", label: "Control library evidence", table: "lib_evidence", select: "SELECT id, system_id, control_id, title, reference, source_product, review_note FROM lib_evidence",
     search: ["title", "reference", "source_product", "review_note"], redact: { title: REMOVED, reference: "", source_product: "", review_note: "" }, link: (r) => `/control-library/${r.control_id}` },
+  { key: "profile_applicability", label: "Framework applicability decisions", table: "profile_applicability", select: "SELECT id, system_id, rationale, source FROM profile_applicability",
+    search: ["rationale", "source"], redact: { rationale: REMOVED, source: "" }, link: () => "/frameworks/profiles/applicability" },
   { key: "lib_finding_links", label: "Findings linked to library controls", table: "lib_finding_links", select: "SELECT id, control_id, note FROM lib_finding_links",
     search: ["note"], redact: { note: "" }, link: (r) => `/control-library/${r.control_id}` },
   { key: "lib_suggest_dismissed", label: "Dismissed mapping suggestions", table: "lib_suggest_dismissed", select: "SELECT id, control_id, req_ref, note FROM lib_suggest_dismissed",

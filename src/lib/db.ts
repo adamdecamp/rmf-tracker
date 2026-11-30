@@ -1461,6 +1461,18 @@ CREATE TABLE IF NOT EXISTS lib_evidence (
   added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   added_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Whether a framework profile family applies to a system (or, with no system, to the organization), as decided.
+CREATE TABLE IF NOT EXISTS profile_applicability (
+  id INTEGER PRIMARY KEY,
+  family TEXT NOT NULL,
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE,
+  decision TEXT NOT NULL,                      -- Applies | Does not apply | Under review
+  rationale TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '',
+  review_by TEXT,
+  decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS profile_applicability_one ON profile_applicability(family, COALESCE(system_id, 0));
 -- Integration findings linked to library controls: live context for assessors, never an assessment result.
 CREATE TABLE IF NOT EXISTS lib_finding_links (
   id INTEGER PRIMARY KEY,
@@ -1784,6 +1796,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("85", 85);
   // v86: integration findings linked to library controls (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("86", 86);
+  // v87: framework profile applicability per system and for the organization (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("87", 87);
 }
 
 export function db(): DatabaseSync {

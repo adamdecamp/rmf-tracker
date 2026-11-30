@@ -2,6 +2,7 @@ import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
+import { decisionFor } from "./applicability";
 import { periodProblem, resultProblem, assessmentScore, carryForward, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
@@ -41,6 +42,8 @@ export function createAssessment(u: User, x: { profile_id: number; system_id: nu
   if (p.status !== "Active") throw new Error(`This edition is ${p.status.toLowerCase()}; assess against an active edition.`);
   if (x.system_id && !get("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NULL", x.system_id)) throw new Error("System not found.");
   if (!mayAssess(u, x.system_id)) throw new Error(x.system_id ? "Only an administrator, or the system's ISSM or SCA, starts an assessment of it." : "Only an administrator starts an organization assessment.");
+  const dec = decisionFor(p.family, x.system_id);
+  if (dec?.decision === "Does not apply") throw new Error(`${p.title} is recorded as not applying to ${x.system_id ? "this system" : "the organization"} (${dec.rationale.slice(0, 200)}). Change the applicability decision first if that has changed.`);
   const d = { type: x.type, as_of: date(x.as_of, "As of"), period_start: date(x.period_start, "Period start"), period_end: date(x.period_end, "Period end") };
   const pp = periodProblem(d); if (pp) throw new Error(pp);
   if (!x.name.trim()) throw new Error("Name the assessment.");

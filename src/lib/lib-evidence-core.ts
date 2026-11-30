@@ -62,3 +62,22 @@ export function matrix(maps: MatrixMap[]) {
   }
   return (controlId: number, profileId: number) => cell.get(`${controlId}:${profileId}`) ?? null;
 }
+
+/** Days before valid-until that evidence is flagged as expiring. */
+export const EXPIRY_LEAD_DAYS = 30;
+
+/**
+ * Reminders for accepted library evidence that has expired or expires within 30 days, unless the same control has
+ * newer accepted evidence of the same kind valid for longer (it was replaced). They go to the control's owner, or
+ * else to the system's ISSM and ISSO (administrators for organization-wide evidence).
+ */
+export function libEvidenceReminders(rows: { id: number; control_id: number; control_ref: string; owner_id: number | null; kind: string; title: string; system_id: number | null; system: string | null; valid_until: string | null; review: string }[], today: string): import("./reminder-core.ts").Reminder[] {
+  const lead = new Date(Date.parse(`${today}T00:00:00Z`) + EXPIRY_LEAD_DAYS * 86400000).toISOString().slice(0, 10);
+  const accepted = rows.filter((r) => r.review === "Accepted" && r.valid_until);
+  return accepted.filter((r) => r.valid_until! <= lead && !accepted.some((o) => o.id !== r.id && o.control_id === r.control_id && o.kind === r.kind && (o.system_id ?? 0) === (r.system_id ?? 0) && o.valid_until! > r.valid_until! && o.valid_until! > lead))
+    .map((r) => ({
+      system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Evidence" as const, urgency: r.valid_until! < today ? "Overdue" as const : "Due soon" as const, due: r.valid_until,
+      roles: r.system_id ? ["ISSM", "ISSO"] : ["ADMIN"], ...(r.owner_id ? { users: [r.owner_id] } : {}), path: `/control-library/${r.control_id}`,
+      title: `${r.control_ref}: ${r.kind} "${r.title.slice(0, 100)}" ${r.valid_until! < today ? "expired" : "expires"} ${r.valid_until}.`,
+    }));
+}

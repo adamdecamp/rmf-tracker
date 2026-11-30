@@ -33,6 +33,8 @@ import { subReminders } from "./contracts-core";
 import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
 import { iaProducts, iaReminders } from "./niap";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
+import { libEvidenceReminders } from "./lib-evidence-core";
+import { applicabilityRemindersNow } from "./applicability";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -128,6 +130,9 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));
   out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));
   out.push(...subReminders(allSubs(day)));
+  out.push(...libEvidenceReminders(all<Parameters<typeof libEvidenceReminders>[0][number]>(`SELECT e.id, e.control_id, c.ref control_ref, c.owner_id, e.kind, e.title, e.system_id, s.name system, e.valid_until, e.review
+    FROM lib_evidence e JOIN lib_controls c ON c.id = e.control_id LEFT JOIN systems s ON s.id = e.system_id WHERE c.status = 'Active' AND (e.system_id IS NULL OR s.disposed_at IS NULL)`), day));
+  out.push(...applicabilityRemindersNow(day));
   { const ps = allPersonnel();
     out.push(...personnelReminders({
       notCleared: ps.filter((p) => p.highest && p.check.tone === "bad").length,

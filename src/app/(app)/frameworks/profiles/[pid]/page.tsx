@@ -5,6 +5,7 @@ import { profile, profiles, profileReqs, profileMappings, profileCoverage, editi
 import { profileAction, profileAssessmentAction } from "@/app/actions";
 import { all } from "@/lib/db";
 import { assessmentsFor, scoreOf, carrySources, ASSESS_TYPES } from "@/lib/profile-assess";
+import { applicability } from "@/lib/applicability";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Framework profile" };
@@ -37,6 +38,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <p className="small" style={{ margin: 0 }}>{cov.explain}</p>
         <p className="small mut" style={{ margin: "6px 0 0" }}>Imported {p.imported_at.slice(0, 10)}{p.importer ? ` by ${p.importer}` : ""} from <span className="mono">{p.file_name || "—"}</span>{p.file_sha256 && <> (SHA-256 <span className="mono">{p.file_sha256.slice(0, 16)}…</span>)</>}.{p.source ? ` Source: ${p.source}.` : ""}{p.license_note ? ` License: ${p.license_note}` : ""}</p>
       </div>
+      {(() => { const ds = applicability(u).filter((d) => d.family === p.family); const n = (k: string) => ds.filter((d) => d.decision === k).length; return (
+        <div className="card"><p className="small" style={{ margin: 0 }}><b>Applicability:</b> {ds.length ? `applies to ${n("Applies")}, does not apply to ${n("Does not apply")}, under review for ${n("Under review")} scope(s) you can see${ds.some((d) => d.decision === "Applies" && !d.assessments) ? `; ${ds.filter((d) => d.decision === "Applies" && !d.assessments).length} applicable with no assessment yet` : ""}.` : "no decision recorded."} <Link href={`/frameworks/profiles/applicability?family=${encodeURIComponent(p.family)}`}>Decisions</Link></p></div>); })()}
       {prev && diff && (
         <div className="card"><p className="small" style={{ margin: 0 }}>Compared with edition <Link href={`/frameworks/profiles/${prev.id}`}>{prev.edition}</Link>: {diff.added.length} requirement(s) added, {diff.removed.length} removed, {diff.changed.length} with changed text, {diff.same} unchanged. <Link href={`/frameworks/profiles/${p.id}/changes?from=${prev.id}`}>See the changes</Link>.</p></div>
       )}
