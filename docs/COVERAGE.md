@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 1 implemented, awaiting credentials or representative data, 45 supported through file import, 58 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 1 implemented, awaiting credentials or representative data, 54 supported through file import, 49 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -49,15 +49,15 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Palo Alto Networks | Planned or unsupported |
-| Cisco Secure Firewall / Firepower | Planned or unsupported |
-| Fortinet | Planned or unsupported |
-| Check Point | Planned or unsupported |
-| Cisco ISE | Planned or unsupported |
-| Aruba ClearPass | Planned or unsupported |
-| Zscaler | Planned or unsupported |
-| Netskope | Planned or unsupported |
-| Prisma Access | Planned or unsupported |
+| Palo Alto Networks | Supported through file import |
+| Cisco Secure Firewall / Firepower | Supported through file import |
+| Fortinet | Supported through file import |
+| Check Point | Supported through file import |
+| Cisco ISE | Supported through file import |
+| Aruba ClearPass | Supported through file import |
+| Zscaler | Supported through file import |
+| Netskope | Supported through file import |
+| Prisma Access | Supported through file import |
 
 ### Identity and privileged access
 
@@ -261,6 +261,7 @@ Formats carry data; they are not frameworks.
 | OSCAL (catalogs, SSP, POA&M, assessment results) | Implemented and verified | Exports; SSP and catalog import. |
 | STIX 2.1 bundles | Supported through file import | Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed. |
 | TAXII 2.1 | Planned or unsupported | Live collection is not implemented; import exported STIX bundles. |
-| Syslog / CEF / LEEF input | Planned or unsupported | A receiver is planned. (The app already sends its own audit log as syslog and CEF.) |
+| CEF and LEEF event logs | Supported through file import | Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs. |
+| Live syslog input | Planned or unsupported | A receiver is planned. (The app already sends its own audit log as syslog and CEF.) |
 
 Product path labels in the catalog: Implemented and verified, Implemented, awaiting credentials, Supported through file import, Planned.

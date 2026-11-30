@@ -43,7 +43,8 @@ export const FORMATS: { name: string; coverage: Coverage; note: string }[] = [
   { name: "OSCAL (catalogs, SSP, POA&M, assessment results)", coverage: COVERAGE[0], note: "Exports; SSP and catalog import." },
   { name: "STIX 2.1 bundles", coverage: COVERAGE[2], note: "Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed." },
   { name: "TAXII 2.1", coverage: COVERAGE[5], note: "Live collection is not implemented; import exported STIX bundles." },
-  { name: "Syslog / CEF / LEEF input", coverage: COVERAGE[5], note: "A receiver is planned. (The app already sends its own audit log as syslog and CEF.)" },
+  { name: "CEF and LEEF event logs", coverage: COVERAGE[2], note: "Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs." },
+  { name: "Live syslog input", coverage: COVERAGE[5], note: "A receiver is planned. (The app already sends its own audit log as syslog and CEF.)" },
 ];
 
 export function renderCoverage(): string {

@@ -11,6 +11,7 @@ import { emptyAsset, emptyObs, sevFromTenable, sevFromStig, stigBase, isoTime, n
 import { ingest, startRun, finishRun, alreadyImported, sha, configOf, dailyMaintenance, type Connector } from "./integ";
 import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
+import { fromCefLeef } from "./integ-cef-core";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -44,6 +45,8 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => ({ product: "nmap", batch: fromNmap(text(f), f.name) })) },
   { key: "suricata_eve", label: "Suricata EVE JSON (also Security Onion and Malcolm EVE exports)", kind: "file", accept: ".json,.jsonl,.log",
     parse: (files) => files.map((f) => ({ product: "suricata", batch: fromSuricata(text(f), f.name) })) },
+  { key: "cef_leef", label: "CEF or LEEF event log (exported from a syslog server or SIEM; firewalls, NAC, proxies)", kind: "file", accept: ".log,.txt,.cef,.leef,.syslog",
+    parse: (files) => files.flatMap((f) => fromCefLeef(text(f), f.name)) },
   { key: "defender_json", label: "Microsoft Defender for Endpoint API responses (saved alerts or machine-vulnerability JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => {
       const v = JSON.parse(text(f)).value;

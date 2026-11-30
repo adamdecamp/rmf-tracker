@@ -57,7 +57,9 @@ export const CATALOG: Product[] = [
     .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: [API("read-only; response actions stay disabled")] })),
   // Network security
   ...([["palo_alto", "Palo Alto Networks"], ["cisco_firepower", "Cisco Secure Firewall / Firepower"], ["fortinet", "Fortinet"], ["checkpoint", "Check Point"], ["cisco_ise", "Cisco ISE"], ["clearpass", "Aruba ClearPass"], ["zscaler", "Zscaler"], ["netskope", "Netskope"], ["prisma_access", "Prisma Access"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Network security", paths: [P("Syslog / CEF / LEEF or vendor API", `${SIEM} A syslog receiver for CEF and LEEF is planned.`)] })),
+    .map(([key, name]) => ({ key, name, category: "Network security", paths: [
+      { method: "CEF / LEEF log file", status: "file" as const, impl: "cef_leef", note: "Where the product is configured to send CEF or LEEF (check its documentation for your version): export the log from your syslog server or SIEM and import it. Read with the standard CEF and LEEF keys; not verified with this product's own logs." },
+      P("Live syslog receiver or vendor API", `${SIEM} A live syslog receiver is planned.`)] })),
   // Identity and privileged access
   ...([["active_directory", "Active Directory"], ["entra_id", "Microsoft Entra ID"], ["okta", "Okta"], ["ping", "Ping Identity"], ["cyberark", "CyberArk"], ["beyondtrust", "BeyondTrust"], ["delinea", "Delinea"], ["sailpoint", "SailPoint"], ["saviynt", "Saviynt"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Identity and privileged access", paths: [API("identity records exist in the model (from Defender alerts today)")] })),

@@ -108,6 +108,7 @@ Who can do what:
 | SARIF 2.1.0 | Fortify, Checkmarx, Veracode, SonarQube, Snyk, CodeQL, Trivy, Semgrep and others that emit SARIF |
 | Nmap XML | `nmap -oX` output (assets and open ports only) |
 | Suricata EVE | EVE JSON lines, also from Security Onion and Malcolm (alerts grouped by signature and flow) |
+| CEF or LEEF event log | CEF (any version) and LEEF 1.0 / 2.0 lines exported from a syslog server or SIEM; a syslog header before `CEF:` or `LEEF:` is ignored. Each vendor and product becomes its own source; repeats of a signature between the same addresses are one alert with a count and first and last times. Read with the standard keys (src, dst, dhost, shost, spt, dpt, proto, act, msg, rt, devTime, sev); a product's custom fields stay in the raw record. |
 | Defender for Endpoint JSON | Saved `/api/alerts` or `/api/vulnerabilities/machinesVulnerabilities` responses |
 | Any tool's CSV or JSON export | CSV with a header row, a JSON array, a JSON object holding the record array, or JSON lines, read through the column mappings set on the connector (see below) |
 
@@ -407,7 +408,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 45 supported through file import, 58 planned (116 products).
+Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 54 supported through file import, 49 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -452,15 +453,15 @@ Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 45 sup
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Palo Alto Networks | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Cisco Secure Firewall / Firepower | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Fortinet | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Check Point | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Cisco ISE | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Aruba ClearPass | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Zscaler | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Netskope | Planned | Syslog / CEF / LEEF or vendor API: planned |
-| Prisma Access | Planned | Syslog / CEF / LEEF or vendor API: planned |
+| Palo Alto Networks | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Cisco Secure Firewall / Firepower | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Fortinet | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Check Point | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Cisco ISE | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Aruba ClearPass | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Zscaler | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Netskope | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Prisma Access | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
 
 ### Identity and privileged access
 
