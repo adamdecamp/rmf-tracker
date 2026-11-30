@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 29 implemented, awaiting credentials or representative data, 51 supported through file import, 27 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 30 implemented, awaiting credentials or representative data, 51 supported through file import, 26 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -72,7 +72,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | CyberArk | Planned or unsupported |
 | BeyondTrust | Planned or unsupported |
 | Delinea | Planned or unsupported |
-| SailPoint | Planned or unsupported |
+| SailPoint | Implemented, awaiting credentials or representative data |
 | Saviynt | Planned or unsupported |
 
 ### Email and data protection

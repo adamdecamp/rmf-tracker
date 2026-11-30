@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 29 implemented, awaiting credentials or representative data, 51 supported through file import, 27 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 30 implemented, awaiting credentials or representative data, 51 supported through file import, 26 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -558,7 +558,7 @@ Totals: 12 implemented and verified, 29 implemented, awaiting credentials or rep
 | CyberArk | Planned | Vendor REST API: planned |
 | BeyondTrust | Planned | Vendor REST API: planned |
 | Delinea | Planned | Vendor REST API: planned |
-| SailPoint | Planned | Vendor REST API: planned |
+| SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts (v3 API): implemented, awaiting credentials; saved accounts response (JSON): file import; certification campaigns and access history: planned |
 | Saviynt | Planned | Vendor REST API: planned |
 
 ### Email and data protection
@@ -786,6 +786,21 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## SailPoint Identity Security Cloud accounts
+
+Connector **SailPoint Identity Security Cloud accounts (v3 API, read-only)**, built from SailPoint's published OpenAPI specification (sailpoint-oss/api-specs, v3) and developer documentation, for account reviews across the sources SailPoint governs. Not yet run against a live tenant.
+
+- **Sign-in:** a personal access token (or API client) at `https://{tenant}.api.identitynow.com/oauth/token` with the client credentials grant. The secret comes from an `RMF_INTEG_` environment variable. Vanity domains work too.
+- **Access:** the token needs the `idn:accounts:read` scope. SailPoint's specification lists Org Admin, Source Admin, Source Sub-Admin and Helpdesk as the user levels that may list accounts. SailPoint notes that admin APIs called with an API client's own grant often return 403, so a personal access token of the least of those levels is the usual choice. The pages read list no government domain.
+- **Call:** `GET /v3/accounts?limit=250&offset=...`. The first page asks for `count=true`, and RAMP warns if fewer accounts were read than SailPoint's `X-Total-Count`. Requests are paced under SailPoint's default of 100 per 10 seconds. Nothing is written.
+- **Identities:** every source account goes to the identity inventory as source\\account. SailPoint's own system accounts are left out.
+- **Account review (RAMP's):** one configuration finding per account, open and medium when an enabled account is:
+  - uncorrelated: no identity owns it (orphaned). Machine accounts are flagged for review as well;
+  - correlated to an identity SailPoint marks inactive (INACTIVE_SHORT_TERM or INACTIVE_LONG_TERM): a leaver whose access remains.
+
+  Disabled accounts and accounts of active identities are recorded as closed, so a fixed account closes on the next sync. Locked accounts and accounts with entitlements are noted on the finding.
+- **Without a connection:** a saved `GET /v3/accounts` response imports as a file.
 
 ## Proofpoint TAP
 

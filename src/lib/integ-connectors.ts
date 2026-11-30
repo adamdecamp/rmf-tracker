@@ -27,6 +27,7 @@ import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-ten
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
+import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -277,6 +278,14 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "sailpoint_accounts_api", label: "SailPoint Identity Security Cloud accounts (v3 API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Tenant API URL", help: "https://{tenant}.api.identitynow.com (or your vanity domain), without a path", required: true },
+    { key: "clientId", label: "Client ID (personal access token or API client)", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+  ], access: { permissions: "A personal access token (or API client) with the idn:accounts:read scope. SailPoint's specification lists the user levels that may list accounts as Org Admin, Source Admin, Source Sub-Admin and Helpdesk; SailPoint notes that admin APIs called with an API client's own grant often return 403, so a personal access token of the least of those levels is the usual choice. Nothing is written: no account is disabled, enabled, unlocked or correlated.",
+    calls: ["POST /oauth/token (client_credentials)", "GET /v3/accounts?limit=250&offset=...&count=true, paced under SailPoint's 100 requests per 10 seconds"] } },
+  { key: "sailpoint_accounts_json", label: "SailPoint accounts (saved GET /v3/accounts response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "sailpoint", batch: fromSailpointAccounts(sailpointAccounts(d), f.name) }; }) },
   { key: "proofpoint_tap_api", label: "Proofpoint TAP SIEM API (read-only)", kind: "api", fields: [
     { key: "principalEnv", label: "Service principal: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
     { key: "secretEnv", label: "Service secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
@@ -793,6 +802,18 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- SailPoint Identity Security Cloud ---------- */
+
+async function sailpointSession(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the tenant API URL (https://{tenant}.api.identitynow.com, without a path).");
+  if (!cfg.clientId) throw new Error("Enter the client ID.");
+  const r = await request(f, `${base}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv") }) }, "SailPoint sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("SailPoint sign-in returned no access token.");
+  return { base, headers: { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" } };
+}
+
 /* ---------- Proofpoint TAP ---------- */
 
 const TAP = "https://tap-api-v2.proofpoint.com";
@@ -899,6 +920,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "sailpoint_accounts_api") { const sx = await sailpointSession(f, c); sailpointAccounts(await (await request(f, `${sx.base}/v3/accounts?limit=1`, { headers: sx.headers }, "SailPoint accounts")).json()); return "Connected: SailPoint issued a token and listed accounts."; }
   if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
@@ -1150,6 +1172,25 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [...(still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : []), ...(expired ? [`${expired} export(s) from an earlier sync were older than 20 hours and were requested again.`] : [])], "Synced");
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "sailpoint_accounts_api") {
+    const sx = await sailpointSession(f, c), got: Record<string, any>[] = [];
+    let total: number | null = null, offset = 0, more = true, pages = 0;
+    for (; more && pages < (opts.preview ? 1 : 2000); pages++) {
+      const size = opts.preview ? 20 : 250;
+      const r = await request(f, `${sx.base}/v3/accounts?${new URLSearchParams({ limit: String(size), offset: String(offset), count: String(pages === 0) })}`, { headers: sx.headers }, "SailPoint accounts");
+      if (pages === 0) { const t = Number(r.headers.get("x-total-count")); total = Number.isFinite(t) && r.headers.get("x-total-count") !== null ? t : null; }
+      const page = sailpointAccounts(await r.json());
+      got.push(...page); offset += page.length;
+      more = page.length === size && (total == null || offset < total);
+      if (more) await sleep(120); // SailPoint's default limit is 100 requests per 10 seconds.
+    }
+    screenRecords(u, c, `${label}: accounts`, got);
+    const parsed: Parsed = [{ product: "sailpoint", batch: fromSailpointAccounts(got, label, { reportedCount: opts.preview ? null : total }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "SailPoint Identity Security Cloud API v3 /v3/accounts");
+    const msg = finish(c, runId, parsed, more ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
   }
   if (c.impl === "proofpoint_tap_api") {

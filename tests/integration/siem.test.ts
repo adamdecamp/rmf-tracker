@@ -270,6 +270,29 @@ test("Proofpoint TAP: Basic auth, issues endpoint, hour intervals from the curso
   delete process.env.RMF_INTEG_TEST_TAP_P; delete process.env.RMF_INTEG_TEST_TAP_S;
 });
 
+test("SailPoint accounts: token, limit 250 with offset and X-Total-Count, orphaned account stored as an open finding", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SP = "TEST-SECRET";
+  const cid = connector({ impl: "sailpoint_accounts_api", product: "sailpoint", system_id: system("TEST sailpoint"), config: { baseUrl: "https://test.api.identitynow.test", clientId: "TEST-CLIENT", clientSecretEnv: "RMF_INTEG_TEST_SP" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const acct = (i: number, o: Record<string, unknown> = {}) => ({ id: `sp${i}`, name: `sp.user${i}`, sourceId: "s1", sourceName: "TEST LDAP", nativeIdentity: `uid=sp${i}`, disabled: false, locked: false, systemAccount: false, uncorrelated: false, identityState: "ACTIVE", attributes: {}, authoritative: false, ...o });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    if (url.endsWith("/oauth/token")) return new Response(JSON.stringify({ access_token: "TEST-TOKEN" }), { status: 200 });
+    const off = Number(new URL(url).searchParams.get("offset"));
+    const page = off === 0 ? Array.from({ length: 250 }, (_, i) => acct(i)) : [acct(250, { uncorrelated: true })];
+    return new Response(JSON.stringify(page), { status: 200, headers: off === 0 ? { "x-total-count": "251" } : {} });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /251 new and 0 updated/);
+  assert.equal(seen[0].url, "https://test.api.identitynow.test/oauth/token");
+  assert.equal(seen[1].url, "https://test.api.identitynow.test/v3/accounts?limit=250&offset=0&count=true"); assert.equal(seen[1].auth, "Bearer TEST-TOKEN");
+  assert.equal(seen[2].url, "https://test.api.identitynow.test/v3/accounts?limit=250&offset=250&count=false");
+  assert.equal(seen.length, 3, "stops when the total is reached");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_SP;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
