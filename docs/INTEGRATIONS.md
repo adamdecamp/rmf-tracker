@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 36 implemented, awaiting credentials or representative data, 51 supported through file import, 20 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 37 implemented, awaiting credentials or representative data, 51 supported through file import, 19 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -678,7 +678,7 @@ Totals: 12 implemented and verified, 36 implemented, awaiting credentials or rep
 | Dragos | Planned | Vendor REST API: planned |
 | Nozomi Networks | Planned | Vendor REST API: planned |
 | Claroty | Planned | Vendor REST API: planned |
-| Tenable OT Security | Planned | Vendor REST API: planned |
+| Tenable OT Security | Implemented, awaiting credentials or representative data | Assets and vulnerabilities (GraphQL API, API key): implemented, awaiting credentials; events (policy alerts): planned |
 
 ### Government services and assessment tools
 
@@ -786,6 +786,22 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Tenable OT Security assets and vulnerabilities
+
+Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-only)**, for operational technology networks. Built from the Tenable Developer Portal (the OT Exposure GraphQL pages) and from the queries and recorded responses in Tenable's own pyTenable library, because the portal documents only the request form and a few example queries. Not yet run against a live appliance.
+
+- **Sign-in:** an API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days), from an `RMF_INTEG_` environment variable, sent as `X-APIKeys: key=...` to `POST https://<appliance>/graphql`. Tenable documents that a key has the permissions of the user who created it, so create it as a read-only user.
+- **Certificates:** for a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:**
+  - `assets` (200 per page, following `pageInfo.endCursor`), with the documented filter that leaves hidden assets out and the risk-then-id sort. Each asset comes with its IPs, MACs, OS, vendor, model, firmware, Purdue level, first and last seen, and the plugins Tenable OT reports on it.
+  - `plugins` for the description, CVEs, CVSS and solution of the plugins found on those assets.
+  - Nothing is written: no scan, active query or policy is run.
+- **Mapping:**
+  - Assets are matched by Tenable OT asset UUID, IP and MAC. The name, vendor, model, firmware and Purdue level are kept on each finding.
+  - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
+  - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
+- **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
 
 ## Delinea Secret Server secret health
 

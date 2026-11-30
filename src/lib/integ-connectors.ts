@@ -33,6 +33,7 @@ import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
 import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
 import { fromCyberarkAccounts, cyberarkAccountsPage } from "./integ-cyberark-core";
 import { fromDelineaSecrets, delineaSecretsPage } from "./integ-delinea-core";
+import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS } from "./integ-tenableot-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -283,6 +284,11 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "tenable_ot_api", label: "Tenable OT Security assets and vulnerabilities (GraphQL API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Tenable OT Security URL", help: "https://ot.example.mil (the appliance), without a path", required: true },
+    { key: "apiKeyEnv", label: "API key: environment variable name", help: "RMF_INTEG_..., sent as X-APIKeys: key=...", secret: true, required: true },
+  ], access: { permissions: "An API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days). Tenable documents that a key has the same permissions as the user who created it, so create it as a read-only user. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no scan, query or policy runs.",
+    calls: ["POST /graphql assets(filter: hidden = false, sort: risk, id; first: 200, after: cursor) with each asset's plugins", "POST /graphql plugins(first: 200, after: cursor) for descriptions, CVEs, CVSS and solutions"] } },
   { key: "delinea_secrets_api", label: "Delinea Secret Server secret health (REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Secret Server URL", help: "The address before /api and /oauth2, e.g. https://ss.example.mil/SecretServer", required: true },
     { key: "username", label: "User name", help: "A local or domain user (DOMAIN\\user)", required: true },
@@ -851,6 +857,15 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Tenable OT Security ---------- */
+
+async function totQuery(f: Fetcher, c: Connector, query: string, variables: Record<string, unknown>, model: "assets" | "plugins") {
+  const base = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the Tenable OT Security URL (https://host, without a path).");
+  const r = await request(f, `${base}/graphql`, { method: "POST", headers: { "X-APIKeys": `key=${secret(c, "apiKeyEnv")}`, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query, variables }) }, "Tenable OT GraphQL");
+  return totPage(await r.json(), model);
+}
+
 /* ---------- Delinea Secret Server ---------- */
 
 async function delineaSession(f: Fetcher, c: Connector) {
@@ -1027,6 +1042,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "tenable_ot_api") { const p = await totQuery(f, c, TOT_ASSETS, { ...TOT_ASSET_VARS, limit: 1 }, "assets"); return `Connected: Tenable OT Security accepted the API key and listed assets${p.count != null ? ` (${p.count} not hidden)` : ""}.`; }
   if (c.impl === "delinea_secrets_api") { const sx = await delineaSession(f, c); const p = delineaSecretsPage(await (await request(f, `${sx.base}/api/v2/secrets?take=1`, { headers: sx.headers }, "Secret Server secrets")).json()); return `Connected: Secret Server issued a token and searched secrets${p.total != null ? ` (${p.total} visible to this user)` : ""}.`; }
   if (c.impl === "cyberark_accounts_api") { const n = await cyberarkSession(f, c, async (base, h) => cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?limit=1`, { headers: h }, "CyberArk accounts")).json()).count); return `Connected: CyberArk accepted the logon and listed accounts${n != null ? ` (${n} visible to this user)` : ""}; the session was logged off.`; }
   if (c.impl === "sonar_api") { sonarIssuesPage(await (await sonarGet(f, c, "/api/issues/search", { impactSoftwareQualities: "SECURITY", ps: "1" }, "SonarQube issues")).json()); return "Connected: SonarQube accepted the token and searched issues."; }
@@ -1285,6 +1301,27 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "tenable_ot_api") {
+    const assets: Record<string, any>[] = [], plugins: Record<string, any>[] = [];
+    let cursor: string | null = null, complete = false, count: number | null = null;
+    for (let pages = 0; pages < (opts.preview ? 1 : 500); pages++) {
+      const p = await totQuery(f, c, TOT_ASSETS, { ...TOT_ASSET_VARS, limit: opts.preview ? 20 : 200, startAt: cursor }, "assets");
+      assets.push(...p.nodes); count ??= p.count; cursor = p.endCursor;
+      if (p.nodes.length < (opts.preview ? 20 : 200) || !cursor || (count != null && assets.length >= count)) { complete = !opts.preview; break; }
+    }
+    const wanted = new Set(assets.flatMap((a) => (Array.isArray(a.plugins?.nodes) ? a.plugins.nodes : []).filter((p: any) => p?.severity !== "Info").map((p: any) => String(p.id))));
+    let pc: string | null = null;
+    for (let pages = 0; wanted.size && pages < (opts.preview ? 1 : 200); pages++) {
+      const p = await totQuery(f, c, TOT_PLUGINS, { sort: [], limit: 200, startAt: pc }, "plugins");
+      plugins.push(...p.nodes.filter((n) => wanted.has(String(n.id)))); pc = p.endCursor;
+      if (p.nodes.length < 200 || !pc) break;
+    }
+    screenRecords(u, c, `${label}: assets`, assets);
+    const parsed: Parsed = [{ product: "tenable_ot", batch: fromTenableOt(assets, plugins, label, { complete }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Tenable OT Security GraphQL API (assets, plugins)");
+    return { message: finish(c, runId, parsed, [], "Synced"), preview: null };
   }
   if (c.impl === "delinea_secrets_api") {
     const cfg = configOf(c), sx = await delineaSession(f, c), got: Record<string, any>[] = [];

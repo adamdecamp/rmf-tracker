@@ -418,6 +418,29 @@ test("Delinea Secret Server: password grant token, Search Secrets paged by nextS
   delete process.env.RMF_INTEG_TEST_SS;
 });
 
+test("Tenable OT Security: X-APIKeys, GraphQL assets with the hidden filter and cursor, plugin details, vulnerabilities stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TOT = "TEST-KEY";
+  const cid = connector({ impl: "tenable_ot_api", product: "tenable_ot", system_id: system("TEST tenable ot"), config: { baseUrl: "https://ot.example.test", apiKeyEnv: "RMF_INTEG_TEST_TOT" } });
+  const seen: { url: string; key: string | null; body: any }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    seen.push({ url, key: new Headers(init.headers).get("x-apikeys"), body });
+    if (body.query.startsWith("query plugins")) return new Response(JSON.stringify({ data: { plugins: { pageInfo: { endCursor: null }, nodes: [{ id: 1, name: "TEST", severity: "Critical", details: { refs: [{ name: "CVE", value: "CVE-2026-2222" }], cvssV3BaseScore: "9.8" } }] } } }), { status: 200 });
+    return new Response(JSON.stringify({ data: { assets: { pageInfo: { endCursor: "c1" }, count: 2, nodes: [
+      { id: "u-1", name: "TEST HMI", ips: { nodes: ["10.30.0.1"] }, macs: { nodes: [] }, plugins: { nodes: [{ id: 1, name: "TEST crit", severity: "Critical" }] } },
+      { id: "u-2", name: "TEST PLC", ips: { nodes: ["10.30.0.2"] }, macs: { nodes: [] }, plugins: { nodes: [] } }] } } }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen[0].url, "https://ot.example.test/graphql"); assert.equal(seen[0].key, "key=TEST-KEY");
+  assert.deepEqual(seen[0].body.variables.filter, { op: "Equal", field: "hidden", values: "false" }); assert.equal(seen[0].body.variables.limit, 200);
+  assert.equal(seen.length, 2, "assets complete by count, then one plugins page");
+  assert.equal(get<{ cves: string }>("SELECT f.cves FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ?", cid)!.cves, '["CVE-2026-2222"]');
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open' AND f.severity = 'critical'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_TOT;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
