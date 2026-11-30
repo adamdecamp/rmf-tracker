@@ -101,3 +101,15 @@ test("XLSX package: parts present, text escaped, control characters dropped, no 
   assert.match(parts["sheet1.xml"], /badchar/);
   assert.match(parts["sheet1.xml"], /<autoFilter ref="A1:B3"\/>/);
 });
+
+test("XLSX marking: in every sheet's printed header and footer, cells unchanged", () => {
+  const plain = xlsx([{ name: "A", rows: [["h"], ["v"]] }, { name: "B", rows: [["n"]] }]);
+  const marked = xlsx([{ name: "A", rows: [["h"], ["v"]] }, { name: "B", rows: [["n"]] }], new Date(), "CUI & PROPIN");
+  const parts = (b: Buffer) => Object.fromEntries(unzipEntries(b, /sheet\d\.xml$/).map((e) => [e.name, e.data.toString("utf8")]));
+  const p = parts(plain), m = parts(marked);
+  for (const s of ["sheet1.xml", "sheet2.xml"]) {
+    assert.ok(!p[s].includes("headerFooter"), "no marking when none is set");
+    assert.match(m[s], /<oddHeader>&amp;CCUI &amp;&amp; PROPIN<\/oddHeader><oddFooter>&amp;CCUI &amp;&amp; PROPIN<\/oddFooter>/);
+    assert.equal(m[s].replace(/<headerFooter>.*<\/headerFooter>/, ""), p[s], "cells are the same");
+  }
+});

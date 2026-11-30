@@ -12,7 +12,10 @@ const esc = (s: string) => s
 
 export const colName = (i: number) => { let s = ""; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 
-function sheetXml(sh: Sheet) {
+/** A printed page header or footer with the marking centred. "&" starts a header code, so a literal one is doubled. */
+const markingHf = (m: string) => `<headerFooter><oddHeader>${esc("&C" + m.replace(/&/g, "&&"))}</oddHeader><oddFooter>${esc("&C" + m.replace(/&/g, "&&"))}</oddFooter></headerFooter>`;
+
+function sheetXml(sh: Sheet, marking = "") {
   const headerRow = sh.header ?? 1; // 1-based row holding column titles; rows above are a title block
   const width = Math.max(1, ...sh.rows.map((r) => r.length));
   const rows = sh.rows.map((r, ri) => {
@@ -31,7 +34,7 @@ function sheetXml(sh: Sheet) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" topLeftCell="A${headerRow + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-${cols}<sheetData>${rows}</sheetData>${sh.rows.length > headerRow ? `<autoFilter ref="A${headerRow}:${last}"/>` : ""}
+${cols}<sheetData>${rows}</sheetData>${sh.rows.length > headerRow ? `<autoFilter ref="A${headerRow}:${last}"/>` : ""}${marking.trim() ? markingHf(marking.trim().slice(0, 200)) : ""}
 </worksheet>`;
 }
 
@@ -50,7 +53,8 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
-export function xlsx(sheets: Sheet[], when = new Date()) {
+/** `marking` (the classification banner) goes in every sheet's printed header and footer. */
+export function xlsx(sheets: Sheet[], when = new Date(), marking = "") {
   const safe = sheets.map((s, i) => ({ ...s, name: (s.name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || `Sheet${i + 1}`) }));
   const files = [
     { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -67,7 +71,7 @@ ${safe.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" Cont
     { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${safe.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${safe.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
     { name: "xl/styles.xml", data: STYLES },
-    ...safe.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s) })),
+    ...safe.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s, marking) })),
   ];
   return zip(files, when);
 }

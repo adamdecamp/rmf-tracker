@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     return new Response(bannerCsv(getSetting("classification_banner") || "", csv([head, ...body])), { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="audit_log_${stamp}.csv"` } });
   }
   const doc = {
-    format: "rmf-tracker-audit-log", version: 1, kind: "export", exported_at: new Date().toISOString(), exported_by: u.username,
+    format: "rmf-tracker-audit-log", version: 1, ...(getSetting("classification_banner") ? { marking: getSetting("classification_banner") } : {}), kind: "export", exported_at: new Date().toISOString(), exported_by: u.username,
     hash: { algorithm: "SHA-256", input: 'previous hash + "\\n" + JSON array [id, at, user_id, username, system_id, action, entity, entity_id, details]', genesis: "0".repeat(64) },
     chain_start: chainStart(), anchor, verification: result, entries: rows,
   };

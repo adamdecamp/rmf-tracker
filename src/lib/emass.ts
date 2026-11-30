@@ -33,7 +33,7 @@ export function emassPoamWorkbook(s: System, branch: Branch) {
       "eMASS templates differ by DoD Component and eMASS release. If your instance's template has a header block or different columns, paste these columns into it. Fix the Errors on the Checks sheet first; eMASS rejects those rows.",
     ]),
   ];
-  return xlsx(sheets);
+  return xlsx(sheets, new Date(), getSetting("classification_banner") || "");
 }
 
 export function emassTestResults(s: System, assessmentId?: number): TestIn[] {
@@ -70,5 +70,5 @@ export function emassTestWorkbook(s: System, assessmentId?: number) {
       "AP Acronym is left blank: assessment procedure numbering is specific to your eMASS instance. Fill it from the instance's control export if the import requires it.",
       "Tested By is written Last, First as eMASS expects. Dates are MM/DD/YYYY.",
     ]),
-  ]);
+  ], new Date(), getSetting("classification_banner") || "");
 }

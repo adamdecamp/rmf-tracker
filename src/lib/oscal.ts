@@ -26,8 +26,10 @@ function metadata(s: System, title: string) {
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
   const parties = [...new Map(roles.map((r) => [r.user_id, r])).values()].map((r) => ({ uuid: uuidFor("party", r.user_id), type: "person", name: r.display_name, ...(r.email ? { "email-addresses": [r.email] } : {}) }));
   const roleIds = [...new Set(roles.map((r) => r.role))];
+  const marking = (getSetting("classification_banner") || "").trim();
   return {
     title, "last-modified": now(), version: now().slice(0, 10), "oscal-version": OSCAL_VERSION,
+    ...(marking ? { props: [{ name: "marking", value: marking }] } : {}),
     roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })),
     parties: [{ uuid: uuidFor("org"), type: "organization", name: getSetting("org_name") ?? "Organization" }, ...parties],
     "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })),

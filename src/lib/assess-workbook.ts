@@ -1,5 +1,5 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
+import { all, get, run, tx, getSetting } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { renderProse, type Objective, type Param } from "./catalog";
 import { xlsx } from "./xlsx";
@@ -43,7 +43,7 @@ export function workbook(u: User, aid: number) {
       ["Findings:", "An Other Than Satisfied result needs a finding."],
       ["Don't edit:", "the Key column, or the columns after Severity; they tie each row to the app and detect results changed by someone else since export."],
     ] },
-  ]);
+  ], new Date(), getSetting("classification_banner") || "");
   return { body, name: `${(sys.acronym || sys.name).replace(/[^A-Za-z0-9._-]+/g, "_")}_assessment_${a.id}.xlsx` };
 }
 
