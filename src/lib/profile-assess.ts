@@ -192,3 +192,13 @@ export function raiseProfilePoams(u: User, id: number) {
 /** The linked POA&M item of each requirement, with its current status. */
 export const linkedPoams = (id: number) => new Map(all<{ req_ref: string; poam_id: number; status: string }>(
   "SELECT r.req_ref, p.id poam_id, p.status FROM profile_results r JOIN poam_items p ON p.id = r.poam_id WHERE r.assessment_id = ?", id).map((x) => [x.req_ref, x]));
+
+/** Open assessments the user can see, newest first, with readiness and shortfalls lacking an open POA&M item. */
+export function openAssessmentsFor(u: User) {
+  return all<PAssessment>(`${SELECT} WHERE a.status <> 'Completed' ORDER BY a.id DESC`).filter((a) => visible(u, a)).map((a) => {
+    const sc = scoreOf(a);
+    const unraised = a.system_id ? get<{ n: number }>(`SELECT COUNT(*) n FROM profile_results r LEFT JOIN poam_items p ON p.id = r.poam_id
+      WHERE r.assessment_id = ? AND r.result IN ('Not satisfied','Partially satisfied') AND (p.id IS NULL OR p.status NOT IN ('Open','Ongoing','Risk Accepted'))`, a.id)!.n : 0;
+    return { a, sc, unraised };
+  });
+}

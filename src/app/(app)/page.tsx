@@ -9,6 +9,9 @@ import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
 import { certsAcross, EXPIRY_URGENT_DAYS } from "@/lib/certs";
 import { facilitiesAcross } from "@/lib/facility";
 import { allPersonnel, disabledPersonnel } from "@/lib/personnel";
+import { openAssessmentsFor, myRequirements } from "@/lib/profile-assess";
+import { libraryWaitingOn } from "@/lib/lib-evidence";
+import { applicability, stateOf as applicabilityStateOf } from "@/lib/applicability";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
@@ -30,6 +33,9 @@ export default async function Dashboard() {
   const ps = u.is_admin ? allPersonnel() : [];
   const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin ? disabledPersonnel().length : 0;
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
+  const fwOpen = openAssessmentsFor(u), myLate = myRequirements(u).filter((r) => r.state === "Late" || r.state === "Due soon"), libWait = libraryWaitingOn(u);
+  const unassessed = applicability(u).filter((d) => applicabilityStateOf(d).label === "No assessment yet" || applicabilityStateOf(d).label === "Review overdue");
+  const showFw = fwOpen.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0;
   return (
     <>
       <div className="head">
@@ -61,6 +67,28 @@ export default async function Dashboard() {
             {facsDue.length > 0 && <li><Link href="/facilities">{facsDue.length} facilit{facsDue.length === 1 ? "y" : "ies"}</Link> needing attention: {facsDue.slice(0, 3).map((x) => `${x.f.name} (${x.s.acronym || x.s.name})`).join(", ")}{facsDue.length > 3 ? ", …" : ""}</li>}
             {psShort > 0 && <li><Link href="/admin/personnel?show=attention">{psShort} account{psShort === 1 ? "" : "s"}</Link> on classified systems not cleared for them</li>}
             {psLeavers > 0 && <li><Link href="/admin/personnel#disabled">{psLeavers} disabled account{psLeavers === 1 ? "" : "s"}</Link> with roles, owned work or a debriefing left</li>}
+          </ul>
+        </div>
+      )}
+      {showFw && (
+        <div className="card">
+          <h2>Framework profiles</h2>
+          {fwOpen.length > 0 && (
+            <table className="small">
+              <thead><tr><th scope="col">Open assessment</th><th scope="col">Scope</th><th scope="col">Readiness</th><th scope="col">Attention</th></tr></thead>
+              <tbody>{fwOpen.slice(0, 6).map(({ a, sc, unraised }) => (
+                <tr key={a.id}><td><Link href={`/frameworks/profiles/assessments/${a.id}`}>{a.name}</Link><div className="mut">{a.profile} {a.edition} · {a.type}</div></td>
+                  <td>{a.system ?? "Organization"}</td>
+                  <td>{sc.satisfied} of {sc.inScope} satisfied{sc.notAssessed ? `, ${sc.notAssessed} not assessed` : ""}<Bar parts={[{ v: sc.satisfied, cls: "ok" }, { v: sc.partial, cls: "warn" }, { v: sc.notSatisfied, cls: "bad" }, { v: sc.notAssessed }]} /></td>
+                  <td>{unraised > 0 && <Chip v={`${unraised} shortfall(s) without a POA&M item`} tone="warn" />}{sc.evidenceMissing + sc.evidenceStale > 0 && <> <Chip v={`${sc.evidenceMissing + sc.evidenceStale} evidence gap(s)`} tone="warn" /></>}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+          {fwOpen.length > 6 && <p className="small" style={{ margin: "4px 0 0" }}><Link href="/frameworks/profiles">All {fwOpen.length} open assessments</Link></p>}
+          <ul className="small" style={{ paddingLeft: 18, margin: "8px 0 0" }}>
+            {myLate.length > 0 && <li><Link href="/my-work">{myLate.length} assessment requirement(s) assigned to you</Link> late or due within 14 days ({myLate.filter((r) => r.state === "Late").length} late)</li>}
+            {libWait.mappings.length + libWait.evidence.length > 0 && <li><Link href="/approvals">{libWait.mappings.length} mapping(s) and {libWait.evidence.length} evidence item(s)</Link> waiting for your review</li>}
+            {unassessed.length > 0 && <li><Link href="/frameworks/profiles/applicability">{unassessed.length} applicability decision(s)</Link> need attention: {unassessed.slice(0, 3).map((d) => `${d.title} for ${d.system ?? d.unit ?? "the organization"} (${applicabilityStateOf(d).label.toLowerCase()})`).join("; ")}</li>}
           </ul>
         </div>
       )}

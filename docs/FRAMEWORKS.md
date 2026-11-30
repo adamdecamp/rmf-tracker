@@ -318,6 +318,10 @@ Each edition is separate: importing a new edition never changes an earlier one o
 
 **Kinds** keep different things apart: a control framework, a management system standard, attestation criteria (SOC 2), a configuration benchmark (CIS Benchmarks), a verification standard (OWASP ASVS), an industry security standard (PCI DSS, ISA/IEC 62443), and a law or regulation are never presented as the same thing.
 
+## On the dashboard
+
+When there is something to show, the dashboard has a **Framework profiles** card: open assessments the user can see (newest first), each with its readiness, requirements not assessed, shortfalls on a system that have no open POA&M item, and evidence gaps; requirements assigned to the user that are late or due within 14 days; mappings and library evidence waiting for the user's review; and applicability decisions needing attention (applicable with no assessment yet, or past their review date). Completed assessments leave it.
+
 ## Applicability
 
 **Framework profiles → Applicability** records whether each profile applies to the organization, to each business unit (organization unit) and to each system, as people decide it: **Applies**, **Does not apply** or **Under review**, with the rationale (required for the first two), its source (a contract, regulation, customer or policy), who decided and when, and an optional review date. It is decided per family, so it carries across editions.
