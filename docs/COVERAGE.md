@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-117 products: 12 implemented and verified, 22 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+118 products: 12 implemented and verified, 23 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -13,6 +13,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | ACAS (Tenable Security Center and Nessus) | Implemented and verified |
 | Tenable Security Center (Tenable.sc) | Implemented and verified |
 | Nessus scanners and agents | Implemented and verified |
+| Tenable Vulnerability Management (cloud) | Implemented, awaiting credentials or representative data |
 | Tenable Network Monitor (Nessus Network Monitor) | Implemented, awaiting credentials or representative data |
 | eMASS | Implemented and verified |
 | DISA STIG Viewer | Implemented and verified |

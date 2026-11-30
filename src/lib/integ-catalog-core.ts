@@ -55,6 +55,10 @@ export const CATALOG: Product[] = [
     { method: "Saved analysis API response (JSON)", status: "verified", impl: "tenable_sc_json" },
   ] },
   { key: "nessus", name: "Nessus scanners and agents", category: "DoD vulnerability and compliance", family: "acas", paths: [{ method: "Nessus files (.nessus, .zip)", status: "verified", impl: "nessus_file", note: "Agent results come through the same .nessus export." }] },
+  { key: "tenable_vm", name: "Tenable Vulnerability Management (cloud)", category: "DoD vulnerability and compliance", family: "acas", paths: [
+    { method: "Vulnerability export API", status: "awaiting", impl: "tenable_vm_api", note: "Built from Tenable's developer documentation: X-ApiKeys, POST /vulns/export with last_found / last_fixed filters, status polling and chunk download; the Basic [16] role (or the export privilege) with Can View on the assets. Plugins match Tenable.sc and Nessus findings on the same host. Tenable documents only cloud.tenable.com; enter another host if yours differs. Not yet run against a live container." },
+    { method: "Export chunks (JSON)", status: "file", impl: "tenable_vm_json", note: "Chunks downloaded from the export API, saved to files." },
+  ] },
   { key: "tenable_nnm", name: "Tenable Network Monitor (Nessus Network Monitor)", category: "DoD vulnerability and compliance", family: "acas", paths: [{ method: "Through Tenable.sc repositories", status: "awaiting", impl: "tenable_sc_api", note: "Its results are pulled with the Tenable.sc connector when stored in Tenable.sc." }, P("Direct API", "Planned.")] },
   { key: "emass", name: "eMASS", category: "DoD vulnerability and compliance", paths: [{ method: "Existing eMASS integration", status: "verified", note: "Uses the app's eMASS REST API push and eMASS import workbooks (the system's eMASS tab and Reports & export)." }] },
   { key: "stig_viewer", name: "DISA STIG Viewer", category: "DoD vulnerability and compliance", paths: [

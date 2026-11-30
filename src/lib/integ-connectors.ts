@@ -17,6 +17,7 @@ import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, ded
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
+import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
@@ -195,6 +196,16 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "tenable_vm_api", label: "Tenable Vulnerability Management export API (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Tenable URL", help: "Default https://cloud.tenable.com; Tenable's documentation names no other host, so enter yours if it differs" },
+    { key: "accessKeyEnv", label: "Access key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "secretKeyEnv", label: "Secret key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "lookbackDays", label: "Days of findings on the first sync", help: "Default 30; later syncs continue from the last one" },
+    { key: "numAssets", label: "Assets per chunk", help: "Default 500 (Tenable allows 50 to 5,000)" },
+  ], access: { permissions: "API keys of a Tenable user with the Basic [16] role (or the VM.VM_EXPLORE.VM_EXPLORE.EXPORT custom privilege) and Can View access on the assets to export (for example the All Assets object). No scans are launched and nothing is changed.",
+    calls: ["POST /vulns/export (filters: last_found or last_fixed since the last sync, state)", "GET /vulns/export/{uuid}/status", "GET /vulns/export/{uuid}/chunks/{id}"] } },
+  { key: "tenable_vm_json", label: "Tenable Vulnerability Management export chunks (JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "tenable_vm", batch: fromTenableVulns(tenableChunk(d), f.name) }; }) },
   { key: "okta_users_api", label: "Okta accounts (Management API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Okta org URL", help: "https://example.okta.com (or your Okta for Government org URL)", required: true },
     { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS", secret: true, required: true },
@@ -559,6 +570,34 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Tenable Vulnerability Management ---------- */
+
+function tenableBase(c: Connector) {
+  const b = (configOf(c).baseUrl || "https://cloud.tenable.com").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set the Tenable URL (https://host, without a path).");
+  return b;
+}
+const tenableHeaders = (c: Connector) => ({ "X-ApiKeys": `accessKey=${secret(c, "accessKeyEnv")};secretKey=${secret(c, "secretKeyEnv")};`, Accept: "application/json" });
+
+/**
+ * Wait for an export, at most `waitMs`, then download its finished chunks. Returns the vulnerabilities and whether the
+ * export finished; one still running is picked up again by the next sync.
+ */
+async function tenableCollect(f: Fetcher, c: Connector, uuid: string, waitMs: number) {
+  const base = tenableBase(c), until = Date.now() + waitMs;
+  for (;;) {
+    const st = await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/status`, { headers: tenableHeaders(c) }, "Tenable export status")).json() as { status?: string; chunks_available?: number[] };
+    if (st.status === "CANCELLED" || st.status === "ERROR") throw new Error(`Tenable export ${uuid} ended ${st.status}${st.status === "ERROR" ? " (Tenable advises retrying)" : " (cancelled by an administrator)"}.`);
+    if (st.status === "FINISHED") {
+      const out: Record<string, any>[] = [];
+      for (const id of (st.chunks_available ?? []).filter((x) => Number.isInteger(x))) out.push(...tenableChunk(await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/chunks/${id}`, { headers: tenableHeaders(c) }, "Tenable export chunk")).json()));
+      return { done: true, vulns: out };
+    }
+    if (Date.now() >= until) return { done: false, vulns: [] as Record<string, any>[] };
+    await sleep(5000);
+  }
+}
+
 /* ---------- Okta ---------- */
 
 function oktaBase(c: Connector) {
@@ -644,6 +683,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
@@ -755,6 +795,33 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "tenable_vm_api") {
+    const cfg = configOf(c), base = tenableBase(c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number; pending?: { uuid: string; kind: string; startedAt: number }[] }; } catch { return {}; } })();
+    const since = cur.since ?? Math.floor(Date.now() / 1000) - (Number(cfg.lookbackDays) || 30) * 86400;
+    const startedAt = Math.floor(Date.now() / 1000);
+    // Exports already running from an earlier sync are continued; otherwise two are started: found since, and fixed since.
+    let pending = cur.pending?.length ? cur.pending : [];
+    if (!pending.length) for (const x of tenableExportBodies(since, Number(cfg.numAssets) || 500)) {
+      const j = await (await request(f, `${base}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify(x.body) }, "Tenable export")).json() as { export_uuid?: string };
+      if (!j.export_uuid) throw new Error("Tenable returned no export ID.");
+      pending.push({ uuid: j.export_uuid, kind: x.kind, startedAt });
+    }
+    const got: Record<string, any>[] = [], still: typeof pending = [];
+    for (const p of pending) { const r = await tenableCollect(f, c, p.uuid, opts.preview ? 60_000 : 240_000); if (r.done) got.push(...r.vulns); else still.push(p); }
+    if (still.length) {
+      run("UPDATE integ_connectors SET cursor = ?, last_attempt_at = datetime('now') WHERE id = ?", JSON.stringify({ since, pending: still }), c.id);
+      if (!got.length) return { message: `Tenable is still preparing ${still.length} export(s); the next sync collects them.`, preview: null };
+    }
+    screenRecords(u, c, `${label}: vulnerabilities`, got);
+    const parsed: Parsed = [{ product: "tenable_vm", batch: fromTenableVulns(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Tenable Vulnerability Management export API (vulns)");
+    const msg = finish(c, runId, parsed, still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : [], "Synced");
+    // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
+    if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "okta_users_api") {

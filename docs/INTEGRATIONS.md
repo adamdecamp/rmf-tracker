@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 22 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (117 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 23 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (118 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -499,6 +499,7 @@ Totals: 12 implemented and verified, 22 implemented, awaiting credentials or rep
 | ACAS (Tenable Security Center and Nessus) | Implemented and verified | Nessus files (.nessus, .zip): implemented and verified; This app's Scans tab: implemented and verified |
 | Tenable Security Center (Tenable.sc) | Implemented and verified | REST API (analysis, vulndetails): implemented, awaiting credentials; Vulnerability CSV export: implemented and verified; Saved analysis API response (JSON): implemented and verified |
 | Nessus scanners and agents | Implemented and verified | Nessus files (.nessus, .zip): implemented and verified |
+| Tenable Vulnerability Management (cloud) | Implemented, awaiting credentials or representative data | Vulnerability export API: implemented, awaiting credentials; export chunks (JSON): file import |
 | Tenable Network Monitor (Nessus Network Monitor) | Implemented, awaiting credentials | Through Tenable.sc repositories: implemented, awaiting credentials; Direct API: planned |
 | eMASS | Implemented and verified | Existing eMASS integration: implemented and verified |
 | DISA STIG Viewer | Implemented and verified | Checklists (.ckl, .cklb, .zip): implemented and verified; This app's STIGs tab: implemented and verified |
@@ -769,3 +770,19 @@ Connector **Okta accounts (Management API, read-only)**, built from Okta's devel
 - **Identities:** every listed account goes to the identity inventory (its login).
 - **Inactivity check (RAMP's):** accounts that can be used (ACTIVE, PASSWORD_EXPIRED, LOCKED_OUT, RECOVERY) are checked for inactivity. One whose last login is older than "Inactive after" (default 90 days) is an open finding. Without a recorded login, the activation or creation date is used. Staged, provisioned (not yet activated) and suspended accounts are inventoried without the check.
 - **Without a connection:** a saved users response imports as a file.
+
+## Tenable Vulnerability Management (cloud)
+
+Connector **Tenable Vulnerability Management export API (read-only)**, built from Tenable's developer documentation. Not yet run against a live container.
+
+- **Sign-in:** API keys of a user with the Basic [16] role (or the VM.VM_EXPLORE.VM_EXPLORE.EXPORT custom privilege) and Can View on the assets to export, for example the All Assets object. Both keys come from `RMF_INTEG_` environment variables and are sent as `X-ApiKeys`.
+- **Host:** Tenable documents only cloud.tenable.com; enter another host if yours differs.
+- **Calls:**
+  - Each sync requests two exports: findings last found since the previous sync (open, reopened or fixed), and findings fixed since then.
+  - It polls each export's status and downloads its finished chunks.
+  - An export Tenable is still preparing after four minutes is kept and collected by the next sync instead of being requested again.
+  - The next window starts when the exports were requested.
+  - The connection test starts a small export of critical findings found from now on, which is normally empty.
+  - No scan is launched and nothing is changed.
+- **Mapping:** each vulnerability is a finding on its asset, matched by Tenable's asset UUID, host names, IPv4, MAC and agent UUID. It carries the plugin, port, CVEs and CVSS. Severity is Tenable's (info to critical), else from CVSS. OPEN and REOPENED are open, FIXED closed. Tenable plugins are the same as Tenable.sc's and Nessus's, so the same plugin on the same host from any of them is one observation.
+- **Without a connection:** export chunks saved to files import as JSON.

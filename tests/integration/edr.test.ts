@@ -56,3 +56,36 @@ test("Splunk: your search through search/v2/jobs/export as CSV, mapped columns, 
   assert.throws(() => impl("splunk_search_api")!.validate!({ ...cfg, search: "search index=x | collect index=y" }), /only reads/);
   delete process.env.RMF_INTEG_TEST_SPLUNK;
 });
+
+test("Tenable VM: X-ApiKeys, two exports, status then chunks, resumed when still processing, cursor from the request time", async () => {
+  const { syncApi } = await import("../../src/lib/integ-connectors.ts");
+  const { connector: loadC } = await import("../../src/lib/integ.ts");
+  const { get: g } = await import("../../src/lib/db.ts");
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TVM_A = "AK"; process.env.RMF_INTEG_TEST_TVM_S = "SK";
+  const cid = connector({ impl: "tenable_vm_api", product: "tenable_vm", system_id: system("TEST tenable vm"), config: { accessKeyEnv: "RMF_INTEG_TEST_TVM_A", secretKeyEnv: "RMF_INTEG_TEST_TVM_S" } });
+  let ready = false; const posts: any[] = []; const keys: (string | null)[] = [];
+  const vuln = (pid: number, state: string) => ({ asset: { uuid: "tvm-a1", hostname: "tvm01", ipv4: ["10.7.7.7"] }, plugin: { id: pid, name: `TEST plugin ${pid}` }, port: { port: 22, protocol: "tcp" }, severity: "high", state, last_found: "2026-11-29T00:00:00Z" });
+  const fake = async (url: string, init: RequestInit) => {
+    keys.push(new Headers(init.headers).get("x-apikeys"));
+    const u = new URL(url);
+    if (u.pathname === "/vulns/export") { posts.push(JSON.parse(String(init.body))); return new Response(JSON.stringify({ export_uuid: `exp-${posts.length}` }), { status: 200 }); }
+    if (/\/status$/.test(u.pathname)) return new Response(JSON.stringify(ready ? { status: "FINISHED", chunks_available: [1] } : { status: "PROCESSING", chunks_available: [] }), { status: 200 });
+    if (u.pathname === "/vulns/export/exp-1/chunks/1") return new Response(JSON.stringify([vuln(1001, "OPEN")]), { status: 200 });
+    if (u.pathname === "/vulns/export/exp-2/chunks/1") return new Response(JSON.stringify([vuln(1002, "FIXED")]), { status: 200 });
+    return new Response("[]", { status: 404 });
+  };
+  // First sync: Tenable still processing; the exports are kept and nothing is re-requested next time.
+  const realNow = Date.now; let t = realNow(); Date.now = () => (t += 300_000);
+  try { const r1 = await syncApi(admin, loadC(cid)!, {}, fake); assert.match(r1.message!, /still preparing 2 export/); } finally { Date.now = realNow; }
+  assert.equal(posts.length, 2); assert.deepEqual(posts.map((p) => Object.keys(p.filters).sort().join(",")), ["last_found,state", "last_fixed,state"]);
+  assert.equal(keys[0], "accessKey=AK;secretKey=SK;");
+  assert.equal(JSON.parse(g<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor).pending.length, 2);
+  ready = true;
+  const r2 = await syncApi(admin, loadC(cid)!, {}, fake);
+  assert.match(r2.message!, /2 new/);
+  assert.equal(posts.length, 2, "the pending exports were collected, not requested again");
+  const cur = JSON.parse(g<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor);
+  assert.ok(cur.since > 1_700_000_000 && !cur.pending);
+  delete process.env.RMF_INTEG_TEST_TVM_A; delete process.env.RMF_INTEG_TEST_TVM_S;
+});
