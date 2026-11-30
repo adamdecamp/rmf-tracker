@@ -177,3 +177,115 @@ export function fromZapJson(json: string, label: string): Batch {
   // No coverage: what a ZAP scan checks depends on its policy, so an alert missing from a later report is not taken as gone.
   return { assets, identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
 }
+
+/* ---------- Snort 3 alert_json ---------- */
+
+/** JSON objects one after another (JSON lines, or objects not separated by new lines), or a JSON array of them. */
+export function jsonObjects(text: string): { objects: Record<string, unknown>[]; bad: number } {
+  const t = text.replace(/^﻿/, "").trim();
+  if (t.startsWith("[")) { try { const j = JSON.parse(t); if (Array.isArray(j)) return { objects: j.filter((o) => o && typeof o === "object" && !Array.isArray(o)), bad: 0 }; } catch { /* scanned below */ } }
+  const objects: Record<string, unknown>[] = []; let bad = 0, depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === "\"") inStr = false; continue; }
+    if (c === "\"") { inStr = true; continue; }
+    if (c === "{") { if (depth === 0) start = i; depth++; }
+    else if (c === "}" && depth > 0 && --depth === 0) { try { objects.push(JSON.parse(t.slice(start, i + 1))); } catch { bad++; } }
+  }
+  return { objects, bad };
+}
+
+/** Snort's documented timestamp, "MM/DD-HH:MM:SS.######", which has no year: the year is the import's, or the one before when that would be in the future. */
+export function snortTime(v: unknown, now: Date): string | null {
+  const m = /^(\d{2})\/(\d{2})-(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?$/.exec(String(v ?? "").trim());
+  if (!m) return null;
+  const at = (y: number) => Date.UTC(y, Number(m[1]) - 1, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]), Math.floor(Number((m[6] ?? "0").padEnd(6, "0")) / 1000));
+  let t = at(now.getUTCFullYear());
+  if (Number.isNaN(t)) return null;
+  if (t > now.getTime() + 86400000) t = at(now.getUTCFullYear() - 1);
+  return new Date(t).toISOString();
+}
+
+const hostPort = (ap: unknown) => { const v = s(ap); if (!v) return { ip: null, port: null }; const m = /^(.*):(\d+)$/.exec(v); return m ? { ip: m[1].replace(/^\[|\]$/g, ""), port: Number(m[2]) } : { ip: v, port: null }; };
+/** Snort classification priority: 1 is the highest. Mapped as 1 high, 2 medium, 3 low, 4 and above informational. */
+const SNORT_PRI: Severity[] = ["high", "medium", "low", "info"];
+
+/**
+ * Snort 3 alert_json events (logger alert_json, written to alert_json.txt with file = true) as alerts, one per rule,
+ * source and destination with occurrence counts. Reads the documented field names only where present: the default
+ * fields (timestamp, pkt_num, proto, pkt_gen, pkt_len, dir, src_ap, dst_ap, rule, action) carry no message, so add
+ * msg, class and priority to the logger's fields for readable titles and a severity.
+ */
+export function fromSnortJson(text: string, label: string, now = new Date()): Batch {
+  const { objects, bad } = jsonObjects(text);
+  const events = objects.filter((o) => o.rule || o.sid || o.msg);
+  if (!events.length) throw new Error(objects.length ? "No object has rule, sid or msg, so this is not Snort alert_json output." : `No JSON object could be read${bad ? ` (${bad} malformed)` : ""}. Expecting Snort 3 alert_json output.`);
+  const groups = new Map<string, G>(), assets = new Map<string, AssetObs>();
+  let noYear = 0, noPri = 0;
+  for (const e of events) {
+    const src = hostPort(e.src_ap), dst = hostPort(e.dst_ap);
+    const sip = s(e.src_addr) ?? src.ip, dip = s(e.dst_addr) ?? dst.ip, dport = Number(e.dst_port ?? dst.port) || null;
+    const rule = s(e.rule) ?? (e.sid ? `${e.gid ?? 1}:${e.sid}:${e.rev ?? 0}` : null);
+    const ip = dip && (privateIp(dip) || !privateIp(sip)) ? dip : sip;
+    if (ip && !assets.has(ip)) assets.set(ip, emptyAsset({ ref: ip, ip: isIp(ip) ? ip : null }));
+    const t = snortTime(e.timestamp, now); if (e.timestamp && t) noYear++;
+    const pri = Number(e.priority); const sev = Number.isInteger(pri) && pri >= 1 ? SNORT_PRI[Math.min(pri, 4) - 1] : null; if (!sev) noPri++;
+    const key = `${rule ?? s(e.msg)}|${sip ?? ""}|${dip ?? ""}`;
+    group(groups, key, t, () => emptyObs({
+      type: "alert", assetRef: ip, sourceId: key, title: cap(s(e.msg) ?? `Snort rule ${rule ?? "?"}`, 300),
+      description: cap([s(e.class), rule ? `rule ${rule}` : "", sip || dip ? `${sip ?? "?"} → ${dip ?? "?"}${dport ? `:${dport}` : ""}` : "", s(e.action) ? `action ${e.action}` : "", s(e.service) ? `service ${e.service}` : ""].filter(Boolean).join(" · "), 2000),
+      severityOrig: Number.isInteger(pri) ? `priority ${pri}` : null, severity: sev, port: dport, protocol: s(e.proto)?.toLowerCase() ?? null,
+      detectedAt: t, firstSeen: t, lastSeen: t, observedAt: t, statusOrig: s(e.action), open: null, confidence: ip ? "medium" : "low", reviewNeeded: !ip,
+      raw: { rule, gid: e.gid ?? null, sid: e.sid ?? null, rev: e.rev ?? null, class: e.class ?? null, action: e.action ?? null, dir: e.dir ?? null, pkt_gen: e.pkt_gen ?? null, src: sip, dst: dip, timestamp: e.timestamp ?? null },
+    }));
+  }
+  const warn = [bad ? `${bad} object(s) could not be read and were skipped.` : "", objects.length > events.length ? `${objects.length - events.length} object(s) without rule, sid or msg were skipped.` : "",
+    noYear ? `Snort's timestamp has no year: ${now.getUTCFullYear()} (or the year before, for dates after today) was assumed.` : "",
+    noPri ? `${noPri} event(s) had no priority, so no severity (add priority to alert_json's fields).` : "Severity is from the rule's priority: 1 high, 2 medium, 3 low, 4 or more informational."].filter(Boolean);
+  return { assets: [...assets.values()], identities: [], obs: counted(groups), coverage: [], warnings: warn, sourceLabel: label };
+}
+
+/* ---------- CISA ScubaGear results ---------- */
+
+const SCUBA_OPEN: Record<string, boolean | null> = { fail: true, warning: true, pass: false };
+
+/**
+ * ScubaGear's ScubaResults JSON: MetaData (tenant, tool version, time), and Results keyed by product, each a list of
+ * groups whose Controls carry "Control ID", "Requirement", "Result" and "Criticality". Shaped from the sample results
+ * file CISA publishes in the ScubaGear repository (ToolVersion 2.0.0). One configuration finding per control on the
+ * tenant: Fail and Warning open, Pass closed; N/A is skipped; anything else is kept for review. ScubaGear gives no
+ * severity: Shall reads as high and Should as medium.
+ */
+export function fromScubaResults(text: string, label: string): Batch {
+  let j: Record<string, any>;
+  try { j = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error("The file is not valid JSON."); }
+  if (!j || typeof j !== "object" || !j.Results || typeof j.Results !== "object") throw new Error("No Results section, so this is not a ScubaGear ScubaResults file.");
+  const md = j.MetaData ?? {}, tenant = s(md.DomainName) ?? s(md.TenantId) ?? s(md.DisplayName) ?? "Microsoft 365 tenant";
+  const t = iso(md.TimestampZulu);
+  const asset = emptyAsset({ ref: `m365:${tenant}`, kind: "cloud", cloudId: s(md.TenantId), fqdn: s(md.DomainName) ? normHost(md.DomainName) : null, hostname: s(md.DisplayName) });
+  const obs: Obs[] = []; let na = 0, odd = 0;
+  for (const [product, groups] of Object.entries(j.Results as Record<string, unknown>)) {
+    for (const g of Array.isArray(groups) ? groups as Record<string, any>[] : []) {
+      for (const c of Array.isArray(g?.Controls) ? g.Controls as Record<string, any>[] : []) {
+        const id = s(c["Control ID"]); if (!id) continue;
+        const result = s(c.Result) ?? "", r = result.toLowerCase();
+        if (r === "n/a") { na++; continue; }
+        const open = r in SCUBA_OPEN ? SCUBA_OPEN[r] : null; if (open === null) odd++;
+        const crit = s(c.Criticality) ?? "";
+        const sev: Severity | null = open === false ? "info" : /^shall/i.test(crit) ? "high" : /^should/i.test(crit) ? "medium" : null;
+        obs.push(emptyObs({
+          type: "configuration", assetRef: asset.ref, sourceId: id, title: cap(`${id}: ${stripHtml(c.Requirement)}`, 300),
+          description: cap([stripHtml(c.Details), g?.GroupName ? `${product} · ${g.GroupName}` : product, crit ? `criticality ${crit}` : ""].filter(Boolean).join(" · "), 2000),
+          severityOrig: crit || null, severity: sev, sourceRef: s(g?.GroupReferenceURL), detectedAt: t, firstSeen: t, lastSeen: t, observedAt: t,
+          statusOrig: result || null, open, confidence: "high", reviewNeeded: open === null,
+          raw: { product, group: g?.GroupName ?? null, control: id, result, criticality: crit || null, omitted: c.OmittedEvaluationResult ?? null, incorrect: c.IncorrectResult ?? null, tool: md.Tool ?? null, toolVersion: md.ToolVersion ?? null, report: md.ReportUUID ?? null },
+        }));
+      }
+    }
+  }
+  if (!obs.length) throw new Error(na ? `Every control is N/A (${na}); nothing to import.` : "No controls with a Control ID were found under Results.");
+  const warn = [na ? `${na} control(s) marked N/A were skipped.` : "", odd ? `${odd} control(s) had a result other than Pass, Fail, Warning or N/A and are marked for review.` : "",
+    "ScubaGear gives no severity: Shall controls read as high and Should controls as medium; passing ones as informational.",
+    md.ToolVersion && md.ToolVersion !== "2.0.0" ? `Read with the layout of ScubaGear 2.0.0's sample; this file is from ${md.ToolVersion}.` : ""].filter(Boolean);
+  return { assets: [asset], identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
+}

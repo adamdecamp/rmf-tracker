@@ -12,7 +12,7 @@ import { ingest, startRun, finishRun, alreadyImported, sha, configOf, dailyMaint
 import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
-import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
+import { fromZeekNotice, fromAsff, fromZapJson, fromSnortJson, fromScubaResults } from "./integ-formats-core";
 import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, dedupeCsvHeader, splunkTime } from "./integ-edr-core";
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
@@ -91,6 +91,10 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.flatMap((f) => fromAsff(text(f), f.name)) },
   { key: "zap_json", label: "OWASP ZAP JSON report", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => ({ product: "owasp_zap", batch: fromZapJson(text(f), f.name) })) },
+  { key: "snort_json", label: "Snort 3 alert_json output (alert_json.txt)", kind: "file", accept: ".txt,.json,.jsonl,.log",
+    parse: (files) => files.map((f) => ({ product: "snort", batch: fromSnortJson(text(f), f.name) })) },
+  { key: "scuba_results", label: "CISA ScubaGear results (ScubaResults JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => ({ product: "scubagear", batch: fromScubaResults(text(f), f.name) })) },
   { key: "defender_json", label: "Microsoft Defender for Endpoint API responses (saved alerts or machine-vulnerability JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => {
       const v = JSON.parse(text(f)).value;

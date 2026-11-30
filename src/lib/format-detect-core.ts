@@ -36,13 +36,15 @@ export function detectFormat(name: string, data: Buffer): string {
       if (j.SchemaVersion && j.ProductArn) return `AWS Security Finding Format ${j.SchemaVersion}`;
       if (j["@programName"] === "ZAP" || (Array.isArray(j.site) && j["@version"])) return `OWASP ZAP JSON report ${j["@version"] ?? ""}`.trim();
       if (j.target_data && Array.isArray(j.stigs)) return "STIG Viewer checklist (CKLB)";
+      if (j.MetaData?.Tool === "ScubaGear" || (j.Results && j.MetaData?.ReportUUID)) return `ScubaGear results ${j.MetaData?.ToolVersion ?? ""}`.trim();
+      if (j.pkt_gen || (j.rule && /^\d+:\d+:\d+$/.test(String(j.rule)))) return "Snort alert_json";
       if (Array.isArray(j.value)) return "JSON API response (value list)";
       if (j.response?.results) return "Tenable.sc analysis response";
       return "JSON (unrecognized)";
     }
     if (Array.isArray(j)) return j[0]?.SchemaVersion ? `AWS Security Finding Format ${j[0].SchemaVersion}` : "JSON array";
     const first = s.split(/\r?\n/, 1)[0];
-    try { const o = JSON.parse(first); if (o?.event_type) return "Suricata EVE JSON lines"; if (o?.note || o?.["id.orig_h"]) return "Zeek JSON log"; return "JSON lines"; } catch { /* fall through */ }
+    try { const o = JSON.parse(first); if (o?.event_type) return "Suricata EVE JSON lines"; if (o?.pkt_gen || (o?.rule && /^\d+:\d+:\d+$/.test(String(o.rule)))) return "Snort alert_json"; if (o?.note || o?.["id.orig_h"]) return "Zeek JSON log"; return "JSON lines"; } catch { /* fall through */ }
   }
   if (/\.(csv|tsv)$/i.test(name) || /^[^\n]*,[^\n]*\n/.test(t)) return "CSV";
   return "Unrecognized";

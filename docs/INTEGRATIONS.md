@@ -695,3 +695,10 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 - **Splunk** searches by event time. Each sync also re-reads a window before the last sync (default 15 minutes, "Minutes of overlap"), so events indexed late are still read. Map a Record ID column so the repeats update one record.
 - **Watched folders** remember each file already imported (by name, size and modification time), so a scheduled check doesn't re-read large exports to hash them. After a server restart each file is hashed once again.
 - **Syslog over TCP** with octet-counting framing counts bytes, as RFC 6587 specifies, so events with non-ASCII text (user names, for example) frame correctly.
+
+## Snort 3 and ScubaGear files
+
+- **Snort 3 alert_json** (connector "Snort 3 alert_json output"): the file Snort writes with alert_json = { file = true } (alert_json.txt). Built from the field names in Snort 3's alert logging documentation, read only where present. Alerts are grouped per rule, source and destination with occurrence counts. Snort's default fields have no rule message or priority, so add msg, class and priority to alert_json's fields for readable titles and a severity (priority 1 high, 2 medium, 3 low, 4 or more informational). Snort's timestamp has no year: the import's year is assumed, or the year before for dates after today.
+- **CISA ScubaGear** (connector "CISA ScubaGear results"): the ScubaResults JSON file. Shaped from the sample CISA publishes in the ScubaGear repository (ScubaGear 2.0.0); a file from another version imports with a warning. Each control is a configuration finding on the Microsoft 365 tenant: Fail and Warning are open, Pass is closed, N/A is skipped, and anything else is marked for review. ScubaGear gives no severity: Shall reads as high and Should as medium.
+- **Burp Suite** stays planned: PortSwigger documents only part of the XML issue export, so it needs a sanitized export from your Burp version to build from.
+- Neither importer has been run against the tool's own output yet.

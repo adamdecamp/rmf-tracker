@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 49 supported through file import, 41 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 50 supported through file import, 40 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -133,7 +133,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | OWASP ZAP | Supported through file import |
 | Black Duck | Supported through file import |
 | SonarQube | Planned or unsupported |
-| Burp Suite | Planned or unsupported |
+| Burp Suite | Supported through file import |
 
 ### Network analysis and investigation
 
@@ -195,9 +195,9 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
+| ScubaGear | Supported through file import |
 | CDM dashboards | Supported through file import |
 | CISA Protective DNS | Supported through file import |
-| ScubaGear | Supported through file import |
 | ScubaGoggles | Supported through file import |
 | CSET | Supported through file import |
 | CISA Cyber Hygiene reports | Supported through file import |
