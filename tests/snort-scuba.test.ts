@@ -45,6 +45,19 @@ test("ScubaGear results: a configuration finding per control on the tenant; Fail
   assert.equal(b.obs[3].reviewNeeded, true);
   assert.ok(b.warnings.some((w) => /1 control\(s\) marked N\/A/.test(w)) && b.warnings.some((w) => /gives no severity/.test(w)));
   assert.ok(fromScubaResults(scuba([ctl("X", "Fail")], { ToolVersion: "1.5.0" }), "x").warnings.some((w) => /this file is from 1\.5\.0/.test(w)));
-  assert.throws(() => fromScubaResults(`{"MetaData":{}}`, "x"), /not a ScubaGear ScubaResults file/);
+  assert.throws(() => fromScubaResults(`{"MetaData":{}}`, "x"), /not a ScubaGear or ScubaGoggles ScubaResults file/);
   assert.equal(detectFormat("ScubaResults.json", Buffer.from(scuba([]))), "ScubaGear results 2.0.0");
+});
+
+test("ScubaGoggles results: the same layout, filed for the Google Workspace domain; its extra result values kept for review", () => {
+  const goggles = JSON.stringify({ MetaData: { Tool: "ScubaGoggles", ProductSuite: "Google Workspace", DomainName: "example.test", ToolVersion: "0.5.0", TimestampZulu: "2026-11-20T10:00:00.000Z" },
+    Summary: {}, Results: { gmail: [{ GroupName: "TEST DKIM", GroupNumber: "1", GroupReferenceURL: "https://github.test/gmail.md#1-dkim", Controls: [
+      { "Control ID": "GWS.GMAIL.1.1v0.5", Requirement: "DKIM SHOULD be enabled", Result: "Warning", Criticality: "Should", Details: "TEST" },
+      { "Control ID": "GWS.GMAIL.2.1v0.5", Requirement: "TEST", Result: "No events found", Criticality: "Shall", Details: "TEST" },
+      { "Control ID": "GWS.GMAIL.3.1v0.5", Requirement: "TEST", Result: "Pass", Criticality: "Shall", Details: "TEST" }] }] } });
+  const b = fromScubaResults(goggles, "ScubaResults_x.json");
+  assert.equal(b.assets[0].ref, "gws:example.test");
+  assert.deepEqual(b.obs.map((o) => [o.sourceId, o.open, o.severity, o.reviewNeeded]), [["GWS.GMAIL.1.1v0.5", true, "medium", false], ["GWS.GMAIL.2.1v0.5", null, "high", true], ["GWS.GMAIL.3.1v0.5", false, "info", false]]);
+  assert.ok(!b.warnings.some((w) => /ScubaGear 2\.0\.0/.test(w)), "the ScubaGear version note doesn't apply");
+  assert.equal(detectFormat("ScubaResults_x.json", Buffer.from(goggles)), "ScubaGoggles results 0.5.0");
 });

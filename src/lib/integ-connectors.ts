@@ -103,8 +103,8 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => ({ product: "owasp_zap", batch: fromZapJson(text(f), f.name) })) },
   { key: "snort_json", label: "Snort 3 alert_json output (alert_json.txt)", kind: "file", accept: ".txt,.json,.jsonl,.log",
     parse: (files) => files.map((f) => ({ product: "snort", batch: fromSnortJson(text(f), f.name) })) },
-  { key: "scuba_results", label: "CISA ScubaGear results (ScubaResults JSON)", kind: "file", accept: ".json",
-    parse: (files) => files.map((f) => ({ product: "scubagear", batch: fromScubaResults(text(f), f.name) })) },
+  { key: "scuba_results", label: "CISA ScubaGear or ScubaGoggles results (ScubaResults JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { const batch = fromScubaResults(text(f), f.name); return { product: batch.assets[0]?.ref.startsWith("gws:") ? "scubagoggles" : "scubagear", batch }; }) },
   { key: "defender_json", label: "Microsoft Defender for Endpoint API responses (saved alerts or machine-vulnerability JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => {
       const v = JSON.parse(text(f)).value;

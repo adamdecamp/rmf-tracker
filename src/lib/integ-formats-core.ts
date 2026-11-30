@@ -250,7 +250,9 @@ export function fromSnortJson(text: string, label: string, now = new Date()): Ba
 const SCUBA_OPEN: Record<string, boolean | null> = { fail: true, warning: true, pass: false };
 
 /**
- * ScubaGear's ScubaResults JSON: MetaData (tenant, tool version, time), and Results keyed by product, each a list of
+ * ScubaGear's and ScubaGoggles' ScubaResults JSON (the same layout; ScubaGoggles, for Google Workspace, says so in
+ * MetaData.Tool and adds result values such as "No events found", "Error" and "Omitted", kept for review): MetaData
+ * (tenant, tool version, time), and Results keyed by product, each a list of
  * groups whose Controls carry "Control ID", "Requirement", "Result" and "Criticality". Shaped from the sample results
  * file CISA publishes in the ScubaGear repository (ToolVersion 2.0.0). One configuration finding per control on the
  * tenant: Fail and Warning open, Pass closed; N/A is skipped; anything else is kept for review. ScubaGear gives no
@@ -259,10 +261,11 @@ const SCUBA_OPEN: Record<string, boolean | null> = { fail: true, warning: true, 
 export function fromScubaResults(text: string, label: string): Batch {
   let j: Record<string, any>;
   try { j = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error("The file is not valid JSON."); }
-  if (!j || typeof j !== "object" || !j.Results || typeof j.Results !== "object") throw new Error("No Results section, so this is not a ScubaGear ScubaResults file.");
-  const md = j.MetaData ?? {}, tenant = s(md.DomainName) ?? s(md.TenantId) ?? s(md.DisplayName) ?? "Microsoft 365 tenant";
+  if (!j || typeof j !== "object" || !j.Results || typeof j.Results !== "object") throw new Error("No Results section, so this is not a ScubaGear or ScubaGoggles ScubaResults file.");
+  const md = j.MetaData ?? {}, goggles = md.Tool === "ScubaGoggles" || /google workspace/i.test(String(md.ProductSuite ?? ""));
+  const tenant = s(md.DomainName) ?? s(md.TenantId) ?? s(md.DisplayName) ?? (goggles ? "Google Workspace" : "Microsoft 365 tenant");
   const t = iso(md.TimestampZulu);
-  const asset = emptyAsset({ ref: `m365:${tenant}`, kind: "cloud", cloudId: s(md.TenantId), fqdn: s(md.DomainName) ? normHost(md.DomainName) : null, hostname: s(md.DisplayName) });
+  const asset = emptyAsset({ ref: `${goggles ? "gws" : "m365"}:${tenant}`, kind: "cloud", cloudId: s(md.TenantId), fqdn: s(md.DomainName) ? normHost(md.DomainName) : null, hostname: s(md.DisplayName) });
   const obs: Obs[] = []; let na = 0, odd = 0;
   for (const [product, groups] of Object.entries(j.Results as Record<string, unknown>)) {
     for (const g of Array.isArray(groups) ? groups as Record<string, any>[] : []) {
@@ -286,6 +289,6 @@ export function fromScubaResults(text: string, label: string): Batch {
   if (!obs.length) throw new Error(na ? `Every control is N/A (${na}); nothing to import.` : "No controls with a Control ID were found under Results.");
   const warn = [na ? `${na} control(s) marked N/A were skipped.` : "", odd ? `${odd} control(s) had a result other than Pass, Fail, Warning or N/A and are marked for review.` : "",
     "ScubaGear gives no severity: Shall controls read as high and Should controls as medium; passing ones as informational.",
-    md.ToolVersion && md.ToolVersion !== "2.0.0" ? `Read with the layout of ScubaGear 2.0.0's sample; this file is from ${md.ToolVersion}.` : ""].filter(Boolean);
+    !goggles && md.ToolVersion && md.ToolVersion !== "2.0.0" ? `Read with the layout of ScubaGear 2.0.0's sample; this file is from ${md.ToolVersion}.` : ""].filter(Boolean);
   return { assets: [asset], identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
 }

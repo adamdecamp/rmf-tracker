@@ -199,9 +199,9 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Product | Coverage |
 | --- | --- |
 | ScubaGear | Supported through file import |
+| ScubaGoggles | Supported through file import |
 | CDM dashboards | Supported through file import |
 | CISA Protective DNS | Supported through file import |
-| ScubaGoggles | Supported through file import |
 | CSET | Supported through file import |
 | CISA Cyber Hygiene reports | Supported through file import |
 

@@ -687,7 +687,7 @@ Totals: 12 implemented and verified, 26 implemented, awaiting credentials or rep
 | CDM dashboards | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CISA Protective DNS | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | ScubaGear | Supported through file import | ScubaResults JSON: file import; Analyst entry and evidence reference: supported through file import |
-| ScubaGoggles | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| ScubaGoggles | Supported through file import | ScubaResults JSON: file import; Analyst entry and evidence reference: supported through file import |
 | CSET | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CISA Cyber Hygiene reports | Supported through file import | Analyst entry and evidence reference: supported through file import |
 
@@ -703,6 +703,7 @@ Totals: 12 implemented and verified, 26 implemented, awaiting credentials or rep
 
 - **Snort 3 alert_json** (connector "Snort 3 alert_json output"): the file Snort writes with alert_json = { file = true } (alert_json.txt). Built from the field names in Snort 3's alert logging documentation, read only where present. Alerts are grouped per rule, source and destination with occurrence counts. Snort's default fields have no rule message or priority, so add msg, class and priority to alert_json's fields for readable titles and a severity (priority 1 high, 2 medium, 3 low, 4 or more informational). Snort's timestamp has no year: the import's year is assumed, or the year before for dates after today.
 - **CISA ScubaGear** (connector "CISA ScubaGear results"): the ScubaResults JSON file. Shaped from the sample CISA publishes in the ScubaGear repository (ScubaGear 2.0.0); a file from another version imports with a warning. Each control is a configuration finding on the Microsoft 365 tenant: Fail and Warning are open, Pass is closed, N/A is skipped, and anything else is marked for review. ScubaGear gives no severity: Shall reads as high and Should as medium.
+- **CISA ScubaGoggles** (the same connector): its results file has ScubaGear's layout, as CISA's ScubaGoggles code shows. Findings are filed for the Google Workspace domain. Its other result values (No events found, Error, Omitted, Incorrect result) are kept for review.
 - **Burp Suite** stays planned: PortSwigger documents only part of the XML issue export, so it needs a sanitized export from your Burp version to build from.
 - Neither importer has been run against the tool's own output yet.
 

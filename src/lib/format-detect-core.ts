@@ -36,6 +36,7 @@ export function detectFormat(name: string, data: Buffer): string {
       if (j.SchemaVersion && j.ProductArn) return `AWS Security Finding Format ${j.SchemaVersion}`;
       if (j["@programName"] === "ZAP" || (Array.isArray(j.site) && j["@version"])) return `OWASP ZAP JSON report ${j["@version"] ?? ""}`.trim();
       if (j.target_data && Array.isArray(j.stigs)) return "STIG Viewer checklist (CKLB)";
+      if (j.MetaData?.Tool === "ScubaGoggles") return `ScubaGoggles results ${j.MetaData?.ToolVersion ?? ""}`.trim();
       if (j.MetaData?.Tool === "ScubaGear" || (j.Results && j.MetaData?.ReportUUID)) return `ScubaGear results ${j.MetaData?.ToolVersion ?? ""}`.trim();
       if (j.pkt_gen || (j.rule && /^\d+:\d+:\d+$/.test(String(j.rule)))) return "Snort alert_json";
       if (Array.isArray(j.value)) return "JSON API response (value list)";
