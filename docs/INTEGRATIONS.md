@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 38 implemented, awaiting credentials or representative data, 51 supported through file import, 18 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 39 implemented, awaiting credentials or representative data, 51 supported through file import, 17 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -531,7 +531,7 @@ Totals: 12 implemented and verified, 38 implemented, awaiting credentials or rep
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
 | IBM QRadar | Implemented, awaiting credentials or representative data | Offenses API: implemented, awaiting credentials; saved offenses response (JSON): file import; offenses export (CSV, mapped columns): file import |
 | Splunk SOAR | Implemented, awaiting credentials or representative data | Events and cases (REST API, Automation user token): implemented, awaiting credentials; saved containers response (JSON): file import |
-| Cortex XSOAR | Planned | Vendor REST API: planned |
+| Cortex XSOAR | Implemented, awaiting credentials or representative data | Incidents (REST API, API key): implemented, awaiting credentials; saved incidents search response (JSON): file import |
 
 ### Network security
 
@@ -786,6 +786,22 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Cortex XSOAR incidents
+
+Connector **Cortex XSOAR incidents (REST API, read-only)**. Palo Alto's API reference portal needs a sign-in, so this is built from the server API specification Palo Alto publishes with its demisto-py client (`server_api_swagger.json`). Severity and status are plain numbers in that specification, so their meanings come from Palo Alto's content repository (CommonServerPython). Not yet run against a live server.
+
+- **Sign-in:** an API key (Settings, Integrations, API keys) from an `RMF_INTEG_` environment variable, sent in the `Authorization` header. For keys that need it (XSOAR 8), the key ID goes in `x-xdr-auth-id`. A key acts with its user's permissions, so create it for a user whose role can only read incidents.
+- **Call:** `POST /incidents/search` with `{"filter": {"query": "-category:job", "page": n, "size": 500, "sort": [{"field": "modified", "asc": false}]}}`. That leaves out scheduled job incidents, as the specification's own example does.
+  - Each sync re-reads the most recently changed incidents (5,000 by default, up to 50,000), so status changes come through. Older ones keep their last recorded state.
+  - Nothing is written: no incident is changed, closed or run through a playbook.
+- **Mapping:**
+  - Each incident is an alert, which RAMP files as an incident record.
+  - Status 0 (pending) and 1 (active) are open; 2 (done) and 3 (archive) are closed. Any other value is kept for review.
+  - Severity 0.5 is informational, 1 low, 2 medium, 3 high and 4 critical. 0 (unknown) stays unknown.
+  - The type, category, source integration, owner, phase, playbook, due date and close reason are kept on the record.
+  - Incidents carry no asset or account here: link them in the incident record.
+- **Without a connection:** a saved `/incidents/search` response imports as a file.
 
 ## Splunk SOAR events and cases
 

@@ -465,6 +465,27 @@ test("Splunk SOAR: ph-auth-token, newest containers by id with type and label fi
   delete process.env.RMF_INTEG_TEST_SOAR;
 });
 
+test("Cortex XSOAR: API key and key ID headers, incidents search paged by page and size, stored as alerts", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_XSOAR = "TEST-KEY";
+  const cid = connector({ impl: "xsoar_api", product: "xsoar", system_id: system("TEST xsoar"), config: { baseUrl: "https://api-test.xdr.example.test/xsoar", apiKeyEnv: "RMF_INTEG_TEST_XSOAR", keyId: "7", maxIncidents: "600" } });
+  const seen: { url: string; auth: string | null; id: string | null; body: any }[] = [];
+  const inc = (n: number) => ({ id: String(n), name: `TEST ${n}`, status: n === 0 ? 1 : 2, severity: 3 });
+  const fake = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)); const h = new Headers(init.headers);
+    seen.push({ url, auth: h.get("authorization"), id: h.get("x-xdr-auth-id"), body });
+    const start = body.filter.page * body.filter.size;
+    return new Response(JSON.stringify({ total: 700, data: Array.from({ length: Math.max(0, Math.min(body.filter.size, 700 - start)) }, (_, i) => inc(start + i)) }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /600 new and 0 updated/);
+  assert.equal(seen[0].url, "https://api-test.xdr.example.test/xsoar/incidents/search"); assert.equal(seen[0].auth, "TEST-KEY"); assert.equal(seen[0].id, "7");
+  assert.deepEqual(seen[0].body, { filter: { query: "-category:job", page: 0, size: 500, sort: [{ field: "modified", asc: false }] } });
+  assert.equal(seen[1].body.filter.page, 1); assert.equal(seen.length, 2, "stops at the configured 600");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_XSOAR;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
