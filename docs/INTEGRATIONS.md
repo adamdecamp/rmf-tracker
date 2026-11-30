@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 49 supported through file import, 41 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 14 implemented, awaiting credentials or representative data, 51 supported through file import, 39 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -527,7 +527,7 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | Splunk Enterprise Security | Implemented, awaiting credentials | Search export API (your search, mapped columns): implemented, awaiting credentials (built from the Splunk REST API Reference; not run against a live Splunk); Exported search results (CSV or JSON): supported through file import |
 | Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
-| IBM QRadar | Planned | Vendor REST API: planned |
+| IBM QRadar | Supported through file import | Offenses export (JSON or CSV, mapped columns): file import; Offenses API: planned |
 | Splunk SOAR | Planned | Vendor REST API: planned |
 | Cortex XSOAR | Planned | Vendor REST API: planned |
 
@@ -619,7 +619,7 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | OWASP ZAP | Supported through file import | Traditional JSON report: supported through file import (built from the format's documentation; not verified with the product's own output); SARIF file: supported through file import |
 | Black Duck | Supported through file import | SARIF file: supported through file import |
 | SonarQube | Planned | Vendor REST API: planned |
-| Burp Suite | Planned | Report import: planned |
+| Burp Suite | Supported through file import | Report import: planned; Analyst entry and evidence reference: supported through file import |
 
 ### Network analysis and investigation
 
@@ -629,7 +629,7 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | Security Onion | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
 | Malcolm | Supported through file import | Suricata EVE JSON export: supported through file import; Direct API: planned |
 | Zeek | Supported through file import | notice.log (JSON or tab-separated): supported through file import (built from the format's documentation; not verified with the product's own output); Analyst entry and evidence reference: supported through file import |
-| Snort | Supported through file import | Alert JSON output: planned; Analyst entry and evidence reference: supported through file import |
+| Snort | Supported through file import | alert_json output (Snort 3): file import; Analyst entry and evidence reference: supported through file import |
 | Wireshark | Supported through file import | Analyst entry and evidence reference: supported through file import |
 | tcpdump | Supported through file import | Analyst entry and evidence reference: supported through file import |
 | NetworkMiner | Supported through file import | Analyst entry and evidence reference: supported through file import |
@@ -683,7 +683,7 @@ Totals: 12 implemented and verified, 14 implemented, awaiting credentials or rep
 | --- | --- | --- |
 | CDM dashboards | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CISA Protective DNS | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
-| ScubaGear | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
+| ScubaGear | Supported through file import | ScubaResults JSON: file import; Analyst entry and evidence reference: supported through file import |
 | ScubaGoggles | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CSET | Supported through file import | Report or export import: planned; Analyst entry and evidence reference: supported through file import |
 | CISA Cyber Hygiene reports | Supported through file import | Analyst entry and evidence reference: supported through file import |

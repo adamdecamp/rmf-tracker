@@ -32,6 +32,8 @@ const SIEM_PATHS: Record<string, Path[]> = {
     { method: "Saved alerts entities response (JSON)", status: "file", impl: "crowdstrike_json", note: "The same response saved to a file." }],
   sentinel: [{ method: "Incidents API (Azure Resource Manager)", status: "awaiting", impl: "sentinel_api", note: `Incidents - List, api-version 2025-09-01, with an Entra application holding Microsoft Sentinel Reader. Commercial and Azure Government; the Government token scope is entered by you because Microsoft's pages don't state it. Incidents are recorded as alerts (a Sentinel incident groups alerts; it is not a confirmed incident). ${DOCS}` },
     { method: "Saved Incidents - List response (JSON)", status: "file", impl: "sentinel_json", note: "The same response saved to a file." }],
+  qradar: [{ method: "Offenses export (JSON or CSV, mapped columns)", status: "file", impl: "mapped_file", note: "Offenses saved from the QRadar API (GET /api/siem/offenses) or exported from the console, read through the mapped CSV/JSON connector: you map the fields (for JSON, dotted paths such as description or status), so no QRadar field names are assumed." },
+    P("Offenses API", "Planned. Confirmed from IBM's documentation on ibm.com: an authorized service token in the SEC header (basic authentication also works), Range: items=x-y paging with Content-Range, and the filter and sort syntax. Not yet confirmed: the offense fields, their time units, and the capability needed, which are in IBM's API reference (ibmsecuritydocs.github.io); it couldn't be read when this was built, so nothing is built on assumed fields.")],
 };
 
 export const CATALOG: Product[] = [
