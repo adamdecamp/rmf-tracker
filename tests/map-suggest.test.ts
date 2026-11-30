@@ -62,3 +62,22 @@ test("edition diff by identifier", () => {
     [{ ref: "A", title: "X", text: "one ", kind: "R" }, { ref: "B", title: "y", text: "2", kind: "R" }, { ref: "D", title: "new", text: "", kind: "R" }]);
   assert.deepEqual(d, { added: ["D"], removed: ["C"], changed: ["B"], same: 1 });
 });
+
+import { norm80053, referenceSuggestions } from "../src/lib/map-suggest-core.ts";
+test("reference mapping: SP 800-53 identifiers normalized; a control citing a listed control (or its base, or family) is suggested", () => {
+  assert.equal(norm80053("AC-02"), "AC-2"); assert.equal(norm80053("CP-02(08)"), "CP-2(8)"); assert.equal(norm80053("PT"), "PT"); assert.equal(norm80053("SP 800-53"), null);
+  const controls = [
+    { id: 1, ref: "ORG-1", title: "Account management", statement: "Accounts are managed per AC-2 and AC-2(3)." },
+    { id: 2, ref: "ORG-2", title: "Privacy notices", statement: "Meets PT-5." },
+    { id: 3, ref: "ORG-3", title: "Backups", statement: "No 800-53 citation here." },
+  ];
+  const reqs = [{ ref: "PR.AA-01", title: "", text: "Identities and credentials are managed", kind: "Requirement" }, { ref: "GV.OC-03", title: "", text: "Legal requirements", kind: "Requirement" }, { ref: "PR", title: "Protect", text: "", kind: "Domain" }];
+  const pairs = [{ req_ref: "PR.AA-01", ref: "AC-02" }, { req_ref: "GV.OC-03", ref: "PT" }, { req_ref: "PR", ref: "AC-02" }];
+  const s = referenceSuggestions(controls, reqs, pairs, new Set(), "TEST source");
+  assert.deepEqual(s.map((x) => [x.control_id, x.req_ref, x.confidence]), [[1, "PR.AA-01", "Medium"], [2, "GV.OC-03", "Low"]]);
+  assert.match(s[0].basis, /TEST source lists SP 800-53 AC-2, AC-2\(3\) for PR\.AA-01; this control cites AC-2, AC-2\(3\)/);
+  assert.match(s[1].basis, /the PT family/);
+  assert.equal(referenceSuggestions(controls, reqs, pairs, new Set(["1|PR.AA-01"]), "x").length, 1, "already mapped or dismissed pairs are skipped");
+  const merged = mergeSuggestions([{ ...s[0], source: "Text similarity", score: 0.9 }], s);
+  assert.equal(merged.find((x) => x.control_id === 1)!.source, "Reference mapping", "a reference beats shared wording for the same pair");
+});

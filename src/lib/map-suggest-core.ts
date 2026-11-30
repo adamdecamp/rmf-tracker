@@ -2,12 +2,15 @@
 // network, nothing learned from other installations. A suggestion is never a mapping: a person proposes it (origin
 // Suggested, awaiting review) and someone else accepts it before it counts toward coverage.
 //
-// Two sources:
+// Three sources:
 //  - Carried from an earlier edition of the same profile family: an accepted mapping to a requirement whose
 //    identifier is also in the new edition. Strong when the requirement text is unchanged, weaker when it changed.
 //  - Text similarity: shared distinctive words (TF-IDF cosine) between a control's title and statement and a
 //    requirement's title and text, plus shared cited identifiers such as AC-2 or 3.1.1. Always low or medium
 //    confidence, and the basis (the words and identifiers in common) is shown so a reviewer can judge it.
+//  - A published reference mapping (NIST's CSF 2.0 informative references to SP 800-53 Rev. 5.2.0): a control that
+//    cites an SP 800-53 control the publisher lists for a requirement. Medium confidence (Low when the reference is a
+//    whole control family): the reference relates the two, it doesn't say the control meets the requirement.
 
 const STOP = new Set(("the and for are but not you all any can had her was one our out has have from this that with which their there they " +
   "will shall must should may such each other into than then them these those within where when what who whom whose been being also only " +
@@ -45,7 +48,7 @@ export function citedRefs(s: string): string[] {
 export type SugControl = { id: number; ref: string; title: string; statement: string };
 export type SugReq = { ref: string; title: string; text: string; kind: string };
 export type Suggestion = {
-  control_id: number; req_ref: string; source: "Earlier edition" | "Text similarity";
+  control_id: number; req_ref: string; source: "Earlier edition" | "Reference mapping" | "Text similarity";
   score: number;                 // 0 to 1, for ordering only
   confidence: "Low" | "Medium" | "High";
   relation: "Full" | "Partial" | "Supporting";
@@ -130,11 +133,52 @@ export function carriedSuggestions(fromEdition: string, fromReqs: SugReq[], toRe
   return out;
 }
 
-/** Merge, preferring a carried suggestion over a text one for the same pair. */
+/** An SP 800-53 identifier as the library writes it: "AC-02" is AC-2, "CP-02(08)" is CP-2(8), a bare "PT" a family. */
+export function norm80053(v: string): string | null {
+  const m = /^([A-Z]{2})(?:-0*(\d{1,2})(?:\(0*(\d{1,2})\))?)?$/.exec(v.trim().toUpperCase());
+  if (!m) return null;
+  return m[2] ? `${m[1]}-${Number(m[2])}${m[3] ? `(${Number(m[3])})` : ""}` : m[1];
+}
+
+export type RefPair = { req_ref: string; ref: string };
+
+/**
+ * Suggestions from a published reference mapping (requirement to SP 800-53 control): a library control citing a
+ * listed control, or its base control for a listed enhancement, or any control of a listed family.
+ */
+export function referenceSuggestions(controls: SugControl[], reqs: SugReq[], pairs: RefPair[], skip: Set<string>, source: string): Suggestion[] {
+  const live = new Set(reqs.filter((r) => r.kind !== "Domain").map((r) => r.ref));
+  const byReq = new Map<string, Set<string>>();
+  for (const p of pairs) { const n = norm80053(p.ref); if (!n || !live.has(p.req_ref)) continue; (byReq.get(p.req_ref) ?? byReq.set(p.req_ref, new Set()).get(p.req_ref)!).add(n); }
+  const out: Suggestion[] = [];
+  for (const c of controls) {
+    const cited = citedRefs(`${c.title} ${c.statement}`).filter((x) => /^[A-Z]{2}-\d/.test(x));
+    if (!cited.length) continue;
+    for (const [req, listed] of byReq) {
+      if (skip.has(key(c.id, req))) continue;
+      const exact = cited.filter((x) => listed.has(x) || listed.has(x.replace(/\(\d+\)$/, "")));
+      const fam = exact.length ? [] : cited.filter((x) => listed.has(x.slice(0, 2)));
+      if (!exact.length && !fam.length) continue;
+      const via = exact.length ? exact : fam;
+      out.push({
+        control_id: c.id, req_ref: req, source: "Reference mapping", score: exact.length ? 0.8 : 0.4,
+        confidence: exact.length ? "Medium" : "Low", relation: "Supporting",
+        basis: `${source} lists SP 800-53 ${exact.length ? via.join(", ") : `the ${[...new Set(via.map((x) => x.slice(0, 2)))].join(", ")} family`} for ${req}; this control cites ${via.join(", ")}.`,
+        limitations: "A reference mapping relates the two documents; it doesn't say this control meets the requirement. The reviewer confirms how much it covers.",
+        terms: [], refs: via,
+      });
+    }
+  }
+  return out;
+}
+
+const RANK_SRC: Record<Suggestion["source"], number> = { "Earlier edition": 0, "Reference mapping": 1, "Text similarity": 2 };
+
+/** Merge, preferring a carried suggestion over a reference one over a text one for the same pair. */
 export function mergeSuggestions(...lists: Suggestion[][]): Suggestion[] {
   const by = new Map<string, Suggestion>();
-  for (const s of lists.flat()) { const k = key(s.control_id, s.req_ref), prev = by.get(k); if (!prev || (prev.source === "Text similarity" && s.source === "Earlier edition")) by.set(k, s); }
-  return [...by.values()].sort((x, y) => (x.source === y.source ? 0 : x.source === "Earlier edition" ? -1 : 1) || y.score - x.score || x.req_ref.localeCompare(y.req_ref));
+  for (const s of lists.flat()) { const k = key(s.control_id, s.req_ref), prev = by.get(k); if (!prev || RANK_SRC[s.source] < RANK_SRC[prev.source]) by.set(k, s); }
+  return [...by.values()].sort((x, y) => RANK_SRC[x.source] - RANK_SRC[y.source] || y.score - x.score || x.req_ref.localeCompare(y.req_ref));
 }
 
 export const pairKey = key;

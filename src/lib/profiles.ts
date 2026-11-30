@@ -249,6 +249,25 @@ export function bundledProfiles(): BundledProfile[] {
   });
 }
 
+export type BundledReference = { file: string; sha256: string; family: string; edition: string; target: string; label: string; source: string; license_note: string; caveat: string; pairs: { req_ref: string; ref: string }[]; intact: boolean };
+
+/**
+ * Reference mappings shipped with the app (requirement to SP 800-53 control, as the publisher lists them), each checked
+ * against its recorded hash. Read from the file, never stored: they feed mapping suggestions only.
+ */
+export function bundledReferences(): BundledReference[] {
+  let m: { references?: Omit<BundledReference, "intact" | "pairs">[] };
+  try { m = JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, "manifest.json"), "utf8")); } catch { return []; }
+  return (m.references ?? []).map((r) => {
+    try {
+      const data = fs.readFileSync(path.join(BUNDLE_DIR, path.basename(r.file)));
+      if (crypto.createHash("sha256").update(data).digest("hex") !== r.sha256) return { ...r, pairs: [], intact: false };
+      const pairs = data.toString("utf8").split(/\r?\n/).slice(1).filter(Boolean).map((l) => { const [req_ref, ref] = l.split(","); return { req_ref: req_ref.trim(), ref: (ref ?? "").trim() }; }).filter((x) => x.req_ref && x.ref);
+      return { ...r, pairs, intact: true };
+    } catch { return { ...r, pairs: [], intact: false }; }
+  });
+}
+
 /** Load a bundled profile: an ordinary import (same checks, same audit entry), refused if the file isn't the one shipped. */
 export function loadBundled(u: User, family: string, edition: string) {
   const b = bundledProfiles().find((x) => x.family === family && x.edition === edition);

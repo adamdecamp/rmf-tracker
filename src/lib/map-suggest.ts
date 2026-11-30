@@ -1,7 +1,8 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
-import { textSuggestions, carriedSuggestions, mergeSuggestions, pairKey, type Suggestion, type SugReq } from "./map-suggest-core";
+import { textSuggestions, carriedSuggestions, mergeSuggestions, referenceSuggestions, pairKey, type Suggestion, type SugReq } from "./map-suggest-core";
+import { bundledReferences } from "./profiles";
 import { RELATIONS } from "./profiles-core";
 export * from "./map-suggest-core";
 
@@ -21,7 +22,7 @@ const reqsOf = (pid: number) => all<SugReq>("SELECT ref, title, text, kind FROM 
 
 /** Suggestions for one profile edition, computed on request: carried from earlier editions, then text similarity. */
 export function suggestionsFor(pid: number, opts: { min?: number; perReq?: number } = {}): Suggestion[] {
-  const p = get<{ family: string }>("SELECT family FROM profiles WHERE id = ?", pid);
+  const p = get<{ family: string; edition: string }>("SELECT family, edition FROM profiles WHERE id = ?", pid);
   if (!p) return [];
   const skip = skipSet(pid), to = reqsOf(pid);
   const carried = all<{ id: number; edition: string }>("SELECT id, edition FROM profiles WHERE family = ? AND id <> ? ORDER BY imported_at DESC, id DESC", p.family, pid)
@@ -29,7 +30,9 @@ export function suggestionsFor(pid: number, opts: { min?: number; perReq?: numbe
       all<{ control_id: number; req_ref: string; relation: "Full"; limitations: string; confidence: "High" }>(
         "SELECT m.control_id, m.req_ref, m.relation, m.limitations, m.confidence FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id WHERE m.profile_id = ? AND m.review = 'Accepted' AND c.status = 'Active'", e.id), skip));
   const controls = all<{ id: number; ref: string; title: string; statement: string }>("SELECT id, ref, title, statement FROM lib_controls WHERE status = 'Active'");
-  return mergeSuggestions(...carried, textSuggestions(controls, to, skip, opts));
+  const refs = bundledReferences().filter((r) => r.intact && r.family === p.family && r.edition === p.edition)
+    .map((r) => referenceSuggestions(controls, to, r.pairs, skip, r.label));
+  return mergeSuggestions(...carried, ...refs, textSuggestions(controls, to, skip, opts));
 }
 
 export const dismissedFor = (pid: number) => all<Dismissed>(`SELECT d.id, d.control_id, c.ref control_ref, d.req_ref, d.note, d.dismissed_at, u.display_name by

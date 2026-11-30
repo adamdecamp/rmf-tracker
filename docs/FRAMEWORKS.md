@@ -427,3 +427,11 @@ A profile page shows how its edition differs from another edition of the same fa
 ## Adding a profile the app doesn't list
 
 Import it the same way with its own family key and kind. To add it to the list of known profiles (so the page shows it as awaiting content), add an entry to `KNOWN_FAMILIES` in `src/lib/profiles-core.ts` with its publisher, kind and license note, and a line to the test in `tests/profiles.test.ts`.
+
+## CSF 2.0 to SP 800-53 reference mapping
+
+RAMP bundles NIST's informative references from CSF 2.0 Subcategories to SP 800-53 Rev. 5.2.0 controls (740 pairs across all 106 Subcategories) in `data/profiles/nist-csf-2.0-to-sp800-53r5.csv`. It comes from the "Download English (xlsx)" file on NIST's CSF 2.0 Informative References page, downloaded 2026-11-30, and `scripts/convert-csf-refs.mjs` rebuilds it. Its hash is recorded in the manifest and checked before use.
+
+- **What it does:** on **Control library → Mapping suggestions** for CSF 2.0, a library control that cites an SP 800-53 control NIST lists for a Subcategory is suggested for that Subcategory, as **Reference mapping**. Citing the listed control, or its base control for a listed enhancement, gives Medium confidence. Matching only a family NIST lists as a whole (for example PT) gives Low.
+- **What it doesn't do:** nothing is mapped automatically. A suggestion becomes a mapping only when someone proposes it, and it counts only after someone else accepts it. Informative references relate the two documents; they don't say a control meets a Subcategory.
+- **Caveat:** NIST's download describes itself as a user-generated export from the CSF 2.0 Reference Tool, not an official NIST publication.

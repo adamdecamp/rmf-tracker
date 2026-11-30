@@ -20,6 +20,19 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
   }
 });
 
+test("the bundled CSF 2.0 to SP 800-53 reference mapping matches its hash and NIST's 106 Subcategories", () => {
+  const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; pairs: number; caveat: string }[];
+  assert.equal(refs.length, 1);
+  const data = fs.readFileSync(new URL(refs[0].file, dir));
+  assert.equal(crypto.createHash("sha256").update(data).digest("hex"), refs[0].sha256);
+  const rows = data.toString("utf8").split(/\r?\n/).filter(Boolean).slice(1).map((l) => l.split(","));
+  assert.equal(rows.length, refs[0].pairs);
+  const csf = new Set(parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-csf-2.0.csv", dir), "utf8"))).reqs.filter((r) => r.kind === "Requirement").map((r) => r.ref));
+  assert.equal(new Set(rows.map((r) => r[0])).size, 106);
+  assert.ok(rows.every(([req, ref]) => csf.has(req) && /^[A-Z]{2}(-\d{2}(\(\d{2}\))?)?$/.test(ref)), "every row is a CSF 2.0 Subcategory and an 800-53 identifier");
+  assert.match(refs[0].caveat, /not an official NIST publication/);
+});
+
 test("known profiles say which edition is bundled, and only those that are", () => {
   const bundled = KNOWN_FAMILIES.filter((k) => k.bundled).map((k) => `${k.family} ${k.bundled}`).sort();
   assert.deepEqual(bundled, manifest.profiles.map((p) => `${p.family} ${p.edition}`).sort());

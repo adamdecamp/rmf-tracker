@@ -6,7 +6,7 @@ import { libControlAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Mapping suggestions" };
-const SOURCES = ["all", "Earlier edition", "Text similarity"] as const;
+const SOURCES = ["all", "Earlier edition", "Reference mapping", "Text similarity"] as const;
 const MINS = ["0.12", "0.2", "0.3", "0.4"] as const;
 const SHOW_MAX = 300;
 
@@ -28,7 +28,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
   const back = qs({});
   return (
     <>
-      <div className="head"><div><h1>Mapping suggestions</h1><div className="sub">Possible mappings between <Link href="/control-library">library controls</Link> and a profile edition&apos;s requirements, worked out in the app from accepted mappings to earlier editions and from shared wording. A suggestion is not a mapping: proposing one creates a mapping awaiting review, and it counts toward coverage only once someone else accepts it.</div></div></div>
+      <div className="head"><div><h1>Mapping suggestions</h1><div className="sub">Possible mappings between <Link href="/control-library">library controls</Link> and a profile edition&apos;s requirements, worked out in the app from accepted mappings to earlier editions, from a publisher's reference mapping (bundled for NIST CSF 2.0: its informative references to SP 800-53 Rev. 5.2.0, matched to the 800-53 controls a library control cites), and from shared wording. A suggestion is not a mapping: proposing one creates a mapping awaiting review, and it counts toward coverage only once someone else accepts it.</div></div></div>
       <Flash sp={sp} />
       {!p ? <div className="card"><p className="small mut" style={{ margin: 0 }}>No active profile edition with requirements is loaded. Import one on <Link href="/frameworks/profiles">Framework profiles</Link>.</p></div> : <>
         <form className="card row" style={{ gap: 10 }} method="get" action="/control-library/suggestions">
@@ -42,6 +42,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
         <div className="grid g4">
           <Kpi l="Suggestions" v={list.length} h={list.length !== all.length ? `of ${all.length} before filters` : undefined} />
           <Kpi l="From an earlier edition" v={list.filter((s) => s.source === "Earlier edition").length} h="Accepted there, same requirement ID" />
+          <Kpi l="From a reference mapping" v={list.filter((s) => s.source === "Reference mapping").length} h="Publisher's informative references" />
           <Kpi l="From shared wording" v={list.filter((s) => s.source === "Text similarity").length} h="Low or medium confidence" />
           <Kpi l="Dismissed" v={dismissed.length} />
         </div>
@@ -56,7 +57,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
                   <td>{u.is_admin && <input type="checkbox" name="pick" value={k} aria-label={`Choose ${c?.ref ?? s.control_id} for ${s.req_ref}`} />}</td>
                   <td><b className="mono">{s.req_ref}</b> {r?.title}{r?.text && <div className="small mut">{r.text.length > 220 ? `${r.text.slice(0, 220)}…` : r.text}</div>}</td>
                   <td><Link href={`/control-library/${s.control_id}`}><b className="mono">{c?.ref}</b> {c?.title}</Link></td>
-                  <td className="small"><Chip v={s.source} tone={s.source === "Earlier edition" ? "ok" : "info"} /> {s.basis}</td>
+                  <td className="small"><Chip v={s.source} tone={s.source === "Earlier edition" ? "ok" : s.source === "Reference mapping" ? "ok" : "info"} /> {s.basis}</td>
                   <td className="small">{s.relation}<div className="mut">{s.confidence} confidence</div></td>
                 </tr>); })}</tbody>
           </table></div>
