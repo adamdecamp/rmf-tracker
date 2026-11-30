@@ -12,6 +12,7 @@ import { ingest, startRun, finishRun, alreadyImported, sha, configOf, dailyMaint
 import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
+import { readSpool, parseCursor } from "./syslog-rx";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -96,6 +97,7 @@ export const IMPLS: Impl[] = [
     { key: "loginBase", label: "Sign-in base URL (optional override)", help: "Only for sovereign or proxied endpoints; defaults to the documented host for the chosen cloud" },
     { key: "apiBase", label: "API base URL (optional override)", help: "Only for sovereign or proxied endpoints" },
   ] },
+  { key: "syslog_spool", label: "Syslog receiver spool (CEF and LEEF events received by this server)", kind: "internal" },
   { key: "acas_app", label: "This app's Scans tab (ACAS / Nessus already imported per system)", kind: "internal" },
   { key: "stig_app", label: "This app's STIGs tab (checklists already imported per system)", kind: "internal" },
   { key: "analyst", label: "Analyst entries (created automatically)", kind: "internal" },
@@ -179,6 +181,25 @@ export function syncInternal(u: User | null, c: Connector) {
       });
     }
     return finish(c, runId, parsed, [], "Synced");
+  } catch (e) { finishRun(c, runId, "failed", {}, [e instanceof Error ? e.message : String(e)]); throw e; }
+}
+
+/* ---------- the syslog receiver's spool ---------- */
+
+/**
+ * Import CEF and LEEF lines the receiver spooled since the last sync, at most 20 MB a run (the next run continues).
+ * The cursor moves only after the lines are stored, so a failed run reads them again.
+ */
+export function syncSpool(u: User | null, c: Connector) {
+  assertMarking(c.marking, `Connector "${c.name}"`);
+  const r = readSpool(parseCursor(c.cursor));
+  if (!r.text.trim()) { run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id); return "Nothing new in the spool."; }
+  screenRecords(u, c, `${c.name}: spooled events`, r.text.split("\n").slice(0, 5000));
+  const runId = startRun(c, "sync", u, { name: `spool to ${r.cursor?.file ?? "?"}:${r.cursor?.offset ?? 0}`, sha256: sha(Buffer.from(r.text)) });
+  try {
+    const msg = finish(c, runId, fromCefLeef(r.text, "Syslog receiver"), [], "Synced");
+    run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify(r.cursor), c.id);
+    return msg;
   } catch (e) { finishRun(c, runId, "failed", {}, [e instanceof Error ? e.message : String(e)]); throw e; }
 }
 
@@ -369,10 +390,15 @@ export function ensureIntegScheduler() {
     try {
       // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
       try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
-      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND impl IN ('tenable_sc_api','defender_api','acas_app','stig_app') AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
+      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND impl IN ('tenable_sc_api','defender_api','acas_app','stig_app','syslog_spool') AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
       for (const c of due) {
-        try { if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else await syncApi(null, c); }
+        try { if (c.impl === "syslog_spool") syncSpool(null, c); else if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else await syncApi(null, c); }
         catch (e) { console.error("[integrations]", c.name, e instanceof Error ? e.message : e); }
+      }
+      // TAXII feeds due for a pull (loaded here to keep the modules free of an import cycle).
+      const ti = await import("./ti");
+      for (const f of ti.dueFeeds()) {
+        try { await ti.pullFeed(null, f.id); } catch (e) { console.error("[taxii]", f.name, e instanceof Error ? e.message : e); }
       }
     } finally { g.__rmfIntegBusy = false; }
   }, 60_000);

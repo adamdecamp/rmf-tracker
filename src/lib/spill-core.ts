@@ -117,6 +117,8 @@ export const PLACES: Place[] = [
     search: ["title", "reference", "source_product", "review_note"], redact: { title: REMOVED, reference: "", source_product: "", review_note: "" }, link: (r) => `/control-library/${r.control_id}` },
   { key: "lib_suggest_dismissed", label: "Dismissed mapping suggestions", table: "lib_suggest_dismissed", select: "SELECT id, control_id, req_ref, note FROM lib_suggest_dismissed",
     search: ["note"], redact: { note: "" }, link: () => "/control-library/suggestions" },
+  { key: "ti_feeds", label: "TAXII feeds", table: "ti_feeds", select: "SELECT id, name, last_error, last_result FROM ti_feeds",
+    search: ["name", "last_error", "last_result"], redact: { name: REMOVED, last_error: "", last_result: "" }, link: () => "/integrations/threat-intel" },
   { key: "ti_objects", label: "Threat intelligence (STIX)", table: "ti_objects", select: "SELECT id, name, description, pattern FROM ti_objects",
     search: ["name", "description", "pattern"], redact: { name: REMOVED, description: "", pattern: "" }, note: "Imported from STIX bundles; a later bundle with a newer version of the object can bring the text back.", link: () => "/integrations/threat-intel" },
   { key: "policy_docs", label: "Policy and procedure library", table: "policy_docs", select: "SELECT id, title, owner, location, notes FROM policy_docs",

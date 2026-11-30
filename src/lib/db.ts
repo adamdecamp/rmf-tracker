@@ -1472,6 +1472,22 @@ CREATE TABLE IF NOT EXISTS lib_suggest_dismissed (
   dismissed_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE(control_id, profile_id, req_ref)
 );
+-- TAXII 2.1 collections pulled for threat intelligence (read-only). Secrets are environment variable names.
+CREATE TABLE IF NOT EXISTS ti_feeds (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  api_root TEXT NOT NULL, collection_id TEXT NOT NULL,
+  auth TEXT NOT NULL DEFAULT 'none',           -- none | basic | bearer
+  username TEXT NOT NULL DEFAULT '',
+  secret_env TEXT NOT NULL DEFAULT '',         -- RMF_INTEG_... holding the password or token
+  added_after TEXT,                            -- the server's X-TAXII-Date-Added-Last from the last stored page
+  schedule_hours INTEGER,                      -- NULL: manual only
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_attempt_at TEXT, last_success_at TEXT, last_error TEXT, last_result TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(api_root, collection_id)
+);
 -- Threat intelligence from STIX 2.1 bundles: context for findings, never a status or risk input.
 CREATE TABLE IF NOT EXISTS ti_objects (
   id INTEGER PRIMARY KEY,
@@ -1750,6 +1766,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("82", 82);
   // v83: dismissed mapping suggestions (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("83", 83);
+  // v84: TAXII 2.1 feeds (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("84", 84);
 }
 
 export function db(): DatabaseSync {

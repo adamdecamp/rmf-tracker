@@ -45,7 +45,7 @@ import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, apply
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
-import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, testApi as integTestApi } from "@/lib/integ-connectors";
+import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
 import { startSweep, redactSweep } from "@/lib/spill";
@@ -103,7 +103,7 @@ import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapp
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
-import { importBundle as importStixBundle } from "@/lib/ti";
+import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -3443,6 +3443,7 @@ export async function integConnectorAction(fd: FormData) {
     }
     if (op === "sync") {
       if (!c.enabled) throw new Error("The connector is disabled.");
+      if (c.impl === "syslog_spool") return integSyncSpool(u, c);
       if (c.impl === "acas_app" || c.impl === "stig_app") return integSyncInternal(u, c);
       return (await integSyncApi(u, c)).message ?? "Synced.";
     }
@@ -4540,6 +4541,13 @@ export async function libEvidenceAction(fd: FormData) {
 
 export async function threatIntelAction(fd: FormData) {
   await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "feed_id");
+    if (op === "feed-add") { saveTiFeed(u, { name: s(fd, "name"), api_root: s(fd, "api_root"), collection_id: s(fd, "collection_id"), auth: s(fd, "auth"), username: s(fd, "username"), secret_env: s(fd, "secret_env"), schedule_hours: s(fd, "schedule_hours") }); return "Feed added. Check it, then pull."; }
+    if (op === "feed-check") return checkTiFeed(u, id);
+    if (op === "feed-pull") return pullTiFeed(u, id);
+    if (op === "feed-enable" || op === "feed-disable") { setTiFeedEnabled(u, id, op === "feed-enable"); return op === "feed-enable" ? "Feed enabled." : "Feed disabled."; }
+    if (op === "feed-reset") { resetTiFeedCursor(u, id); return "The next pull starts from the beginning of the collection."; }
+    if (op === "feed-delete") { deleteTiFeed(u, id); return "Feed deleted. The objects it brought stay."; }
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Choose a STIX 2.1 bundle (.json).");
     if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");

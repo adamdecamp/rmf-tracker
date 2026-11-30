@@ -1189,6 +1189,7 @@ Under **Settings & data → Audit forwarding**, the audit log can be sent to a c
 - **Transports:** TLS (RFC 5425, port 6514, recommended), TCP (RFC 6587 octet counting) or UDP (RFC 5426). UDP cannot confirm delivery.
 - **TLS checks:** the server certificate is always verified, with TLS 1.2 or later. Paste the collector's CA (for example the DoD root) if it is not in the operating system's store.
 - **Mutual TLS:** set `RMF_SYSLOG_CERT` and `RMF_SYSLOG_KEY` (file paths), plus `RMF_SYSLOG_KEY_PASSPHRASE` if the key is encrypted.
+- **Receiving** syslog from network devices is separate and off by default: see the syslog receiver in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) (`RMF_SYSLOG_IN_*` settings).
 - **Formats:**
   - RFC 5424, with the entry's fields in structured data `[rmf@32473 …]`.
   - CEF, with `suser`, `act` and `externalId`, plus the system, object and hashes in `cs1`–`cs4`.

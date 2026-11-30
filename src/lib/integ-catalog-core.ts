@@ -1,7 +1,7 @@
 // Integration catalog: every product the layer is meant to cover, how it connects, and the honest status of each path.
 // Status meanings:
 //   verified  - implemented and verified with sanitized representative data (tests and the browser)
-//   awaiting  - implemented against the vendor's documented API, not yet verified against a live product; needs credentials
+//   awaiting  - implemented against the vendor's documented API or a standard, not yet verified against a live product; needs credentials or real output
 //   file      - supported through a generic file import, an analyst entry or an evidence reference (no product-specific connector)
 //   planned   - not implemented; the note says the intended method and what is needed
 // Pure data.
@@ -59,7 +59,8 @@ export const CATALOG: Product[] = [
   ...([["palo_alto", "Palo Alto Networks"], ["cisco_firepower", "Cisco Secure Firewall / Firepower"], ["fortinet", "Fortinet"], ["checkpoint", "Check Point"], ["cisco_ise", "Cisco ISE"], ["clearpass", "Aruba ClearPass"], ["zscaler", "Zscaler"], ["netskope", "Netskope"], ["prisma_access", "Prisma Access"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Network security", paths: [
       { method: "CEF / LEEF log file", status: "file" as const, impl: "cef_leef", note: "Where the product is configured to send CEF or LEEF (check its documentation for your version): export the log from your syslog server or SIEM and import it. Read with the standard CEF and LEEF keys; not verified with this product's own logs." },
-      P("Live syslog receiver or vendor API", `${SIEM} A live syslog receiver is planned.`)] })),
+      { method: "Syslog receiver (CEF / LEEF)", status: "awaiting" as const, impl: "syslog_spool", note: "The product sends CEF or LEEF over syslog to this server's receiver (off until the server administrator sets RMF_SYSLOG_IN_UDP_PORT or RMF_SYSLOG_IN_TCP_PORT), and a Syslog receiver spool connector imports what arrived. Verified with test lines sent on the local machine, not with this product's own output. Plain syslog: put a TLS relay in front on a network." },
+      P("Vendor API", SIEM)] })),
   // Identity and privileged access
   ...([["active_directory", "Active Directory"], ["entra_id", "Microsoft Entra ID"], ["okta", "Okta"], ["ping", "Ping Identity"], ["cyberark", "CyberArk"], ["beyondtrust", "BeyondTrust"], ["delinea", "Delinea"], ["sailpoint", "SailPoint"], ["saviynt", "Saviynt"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Identity and privileged access", paths: [API("identity records exist in the model (from Defender alerts today)")] })),

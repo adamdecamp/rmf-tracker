@@ -401,14 +401,42 @@ Searches and redactions are audited with counts and places only. A test checks t
 - **Versions:** an object already held is replaced only by a newer version (by its modified time).
 - **Untrusted data:** indicator patterns are stored as text and never evaluated. Nothing in a bundle changes a finding's status, severity or risk score.
 - **Enrichment:** a finding whose CVE an object names shows that object as context, with its marking, source file and modified date.
-- **Not implemented:** live TAXII 2.1 collection. Export bundles from the platform and import them, which also works on an air-gapped network.
 - **Verified with** a sanitized, hand-written bundle in the tests; not yet with a vendor feed.
+
+### TAXII 2.1 feeds
+
+The same page pulls objects from TAXII 2.1 collections (administrators add feeds). The client only reads: it lists the API root's collections (`GET {api-root}/collections/`) and gets objects (`GET {api-root}/collections/{id}/objects/` with `added_after`, `limit` and `next`), with `Accept: application/taxii+json;version=2.1`.
+
+- **Outbound rules:** the same as API connectors: connected mode only, HTTPS, the host on the outbound allow list (Settings & data), no redirects, retries with back-off and `Retry-After` on HTTP 429.
+- **Authentication:** none, HTTP Basic, or a bearer token. The password or token is an environment variable named `RMF_INTEG_…`; only its name is stored.
+- **Position:** TAXII returns objects in the order they were added, so each page is stored as it arrives and the server's `X-TAXII-Date-Added-Last` saved as the next `added_after`. An interrupted pull keeps what was stored; the next continues. A pull stops after 100 pages of 500 objects and the next carries on. **Start over** clears the position (objects already held stay, and are replaced only by newer versions).
+- **Schedule:** optional, every 1 to 168 hours, on the same scheduler as API connectors.
+- **What is stored:** as for bundle imports; the source shows as `TAXII: <feed name>`. Deleting a feed leaves its objects.
+- **Verified with** a local test server written from the TAXII 2.1 specification (paging, `added_after`, Basic and bearer authentication, a wrong password); not yet with a vendor's TAXII server.
+
+## Syslog receiver (CEF and LEEF)
+
+Network devices that send CEF or LEEF over syslog can send to the app directly. The receiver is **off** until the server administrator sets it in the environment and restarts:
+
+| Variable | Meaning |
+| --- | --- |
+| `RMF_SYSLOG_IN_UDP_PORT`, `RMF_SYSLOG_IN_TCP_PORT` | Ports to listen on, either or both. |
+| `RMF_SYSLOG_IN_BIND` | Address to bind; default `127.0.0.1`. |
+| `RMF_SYSLOG_IN_ALLOW` | Senders allowed: addresses or IPv4 CIDR ranges, comma separated. Required when binding anything but loopback. |
+| `RMF_SYSLOG_IN_MAX_MB` | Most spooled per day (default 200); beyond it, lines are counted and dropped. |
+| `RMF_SYSLOG_IN_KEEP_DAYS` | Days of spool files kept (default 14). |
+
+- **What it keeps:** lines containing a CEF or LEEF event, control characters removed, at most 16 KB each. Other syslog lines are counted and dropped. TCP takes newline-framed and octet-counted (RFC 6587) messages; at most 50 connections.
+- **Spool, then import:** kept lines go to a daily file under the data directory (`syslog/YYYY-MM-DD.log`); nothing reaches the database until a **Syslog receiver spool** connector syncs (by hand or on its schedule). The connector reads up to 20 MB a run from where it stopped, parses the lines as the CEF / LEEF file import does (one source per vendor and product, repeats grouped), and passes them through the same spillage screening.
+- **Security:** plain syslog has no authentication or encryption, and the receiver does not implement TLS (RFC 5425). On a network, receive with a relay that does TLS (rsyslog or syslog-ng) and forward to this receiver on loopback, or restrict senders with `RMF_SYSLOG_IN_ALLOW` on a protected management network. A setting that can't be used safely (a non-loopback bind with no allow list) stops the receiver and is shown on the connector page.
+- **Status:** the connector page shows the listening addresses, counts of received, kept and dropped lines and refused senders, the spool files and how far the connector has imported.
+- **Verified with** test lines sent over UDP and TCP on the local machine; not with any product's own output.
 
 For the coverage of every product, framework and format in one place, see [COVERAGE.md](COVERAGE.md).
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 54 supported through file import, 49 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 45 supported through file import, 49 planned (116 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -453,15 +481,15 @@ Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 54 sup
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Palo Alto Networks | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Cisco Secure Firewall / Firepower | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Fortinet | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Check Point | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Cisco ISE | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Aruba ClearPass | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Zscaler | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Netskope | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
-| Prisma Access | Supported through file import | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Live syslog receiver or vendor API: planned |
+| Palo Alto Networks | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Cisco Secure Firewall / Firepower | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Fortinet | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Check Point | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Cisco ISE | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Aruba ClearPass | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Zscaler | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Netskope | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
+| Prisma Access | Implemented, awaiting credentials | CEF / LEEF log file: supported through file import (if the product sends CEF or LEEF; not verified with its own logs); Syslog receiver (CEF / LEEF): implemented, awaiting representative data (verified with local test lines only); Vendor API: planned |
 
 ### Identity and privileged access
 

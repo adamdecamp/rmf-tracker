@@ -4,6 +4,8 @@ import { requireUser, hasRole } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { connector, runsFor, configOf } from "@/lib/integ";
 import { impl, IMPLS, summarizePreview } from "@/lib/integ-connectors";
+import { syslogStatus } from "@/lib/syslog-rx";
+import { parseCursor } from "@/lib/syslog-rx-core";
 import { CATALOG, STATUS_LABEL } from "@/lib/integ-catalog-core";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { integConnectorAction, integImportAction } from "@/app/actions";
@@ -43,10 +45,16 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
             {canRun && (
               <div className="actions" style={{ marginTop: 10 }}>
                 {im?.kind === "api" && <><F op="test" label="Test connection" /><F op="preview" label="Preview sample (stores nothing)" /><F op="sync" label="Sync now" pri /></>}
-                {(c.impl === "acas_app" || c.impl === "stig_app") && <F op="sync" label="Sync now" pri />}
+                {(c.impl === "acas_app" || c.impl === "stig_app" || c.impl === "syslog_spool") && <F op="sync" label="Sync now" pri />}
                 {u.is_admin && <F op={c.enabled ? "disable" : "enable"} label={c.enabled ? "Disable" : "Enable"} />}
               </div>
             )}
+            {c.impl === "syslog_spool" && (() => { const s = syslogStatus(), cur = parseCursor(c.cursor); return (
+              <div className="small" style={{ marginTop: 10 }}>
+                <b>Syslog receiver:</b> {s.on ? <>listening on {s.stats.listening.join(", ") || "(starting)"}{s.cfg?.allow.length ? `, senders ${s.cfg.allow.join(", ")}` : ", loopback only"}. Since {s.stats.started_at?.slice(0, 16)}: {s.stats.received} received, {s.stats.kept} CEF or LEEF kept, {s.stats.dropped_other} other dropped{s.stats.dropped_cap ? `, ${s.stats.dropped_cap} over the daily cap` : ""}{s.stats.refused_senders ? `, ${s.stats.refused_senders} from refused senders (last ${s.stats.last_refused})` : ""}.</> : <>off. Set RMF_SYSLOG_IN_UDP_PORT or RMF_SYSLOG_IN_TCP_PORT on the server and restart (see docs/INTEGRATIONS.md).</>}
+                {s.stats.error && <div style={{ color: "var(--bad)" }}>{s.stats.error}</div>}
+                <div className="mut">Spool: {s.spool.length ? s.spool.map((f) => `${f.file} (${Math.round(f.bytes / 1024)} KB)`).join(", ") : "empty"}. Imported up to {cur ? `${cur.file} byte ${cur.offset}` : "nothing yet"}. Plain syslog is neither authenticated nor encrypted: on a network, receive with a TLS relay and forward to this receiver on loopback.</div>
+              </div>); })()}
             {im?.kind === "api" && <p className="small mut">This connector only reads. It sends GET requests (and POST where the vendor&apos;s search API requires it) and never calls response actions or changes the source system.</p>}
           </div>
 

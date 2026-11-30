@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-116 products: 12 implemented and verified, 1 implemented, awaiting credentials or representative data, 54 supported through file import, 49 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+116 products: 12 implemented and verified, 10 implemented, awaiting credentials or representative data, 45 supported through file import, 49 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -49,15 +49,15 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Palo Alto Networks | Supported through file import |
-| Cisco Secure Firewall / Firepower | Supported through file import |
-| Fortinet | Supported through file import |
-| Check Point | Supported through file import |
-| Cisco ISE | Supported through file import |
-| Aruba ClearPass | Supported through file import |
-| Zscaler | Supported through file import |
-| Netskope | Supported through file import |
-| Prisma Access | Supported through file import |
+| Palo Alto Networks | Implemented, awaiting credentials or representative data |
+| Cisco Secure Firewall / Firepower | Implemented, awaiting credentials or representative data |
+| Fortinet | Implemented, awaiting credentials or representative data |
+| Check Point | Implemented, awaiting credentials or representative data |
+| Cisco ISE | Implemented, awaiting credentials or representative data |
+| Aruba ClearPass | Implemented, awaiting credentials or representative data |
+| Zscaler | Implemented, awaiting credentials or representative data |
+| Netskope | Implemented, awaiting credentials or representative data |
+| Prisma Access | Implemented, awaiting credentials or representative data |
 
 ### Identity and privileged access
 
@@ -260,8 +260,8 @@ Formats carry data; they are not frameworks.
 | CycloneDX and SPDX 2.x | Implemented and verified | SBOMs on a system's Supply chain tab, checked against the NTIA minimum elements. |
 | OSCAL (catalogs, SSP, POA&M, assessment results) | Implemented and verified | Exports; SSP and catalog import. |
 | STIX 2.1 bundles | Supported through file import | Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed. |
-| TAXII 2.1 | Planned or unsupported | Live collection is not implemented; import exported STIX bundles. |
+| TAXII 2.1 | Implemented, awaiting credentials or representative data | Read-only client for collections (list collections, get objects with added_after and next paging), in connected mode. Verified against a local test server written from the specification, not a vendor's server. |
 | CEF and LEEF event logs | Supported through file import | Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs. |
-| Live syslog input | Planned or unsupported | A receiver is planned. (The app already sends its own audit log as syslog and CEF.) |
+| Live syslog input (CEF and LEEF) | Implemented, awaiting credentials or representative data | UDP and TCP receiver, off by default, spooling CEF and LEEF lines for a connector to import. No TLS: receive through a TLS relay on a network. Verified with test lines sent locally. (The app also sends its own audit log as syslog and CEF.) |
 
 Product path labels in the catalog: Implemented and verified, Implemented, awaiting credentials, Supported through file import, Planned.

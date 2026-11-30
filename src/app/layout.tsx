@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ensureReminderScheduler } from "@/lib/reminders";
 import { ensureIntegScheduler } from "@/lib/integ-connectors";
+import { ensureSyslogReceiver } from "@/lib/syslog-rx";
 import { ensureBackupScheduler } from "@/lib/backup";
 import { ensureSyslogForwarder } from "@/lib/syslog";
 import { ensureAuditArchiver } from "@/lib/audit-archive";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: { template: "%s · RAMP", default: "R
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   ensureReminderScheduler();
   ensureIntegScheduler();
+  ensureSyslogReceiver();
   ensureBackupScheduler();
   ensureSyslogForwarder();
   ensureAuditArchiver();
