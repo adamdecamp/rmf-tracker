@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/auth";
+import { requireAdminPage, isPrefetch, audit } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, verificationStale, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
 import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction, reassignOwnedAction } from "@/app/actions";
@@ -15,7 +15,7 @@ const monthsAgo = (d: string, today: string) => {
 };
 
 export default async function Personnel({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
   const sp = await searchParams;
   const back = "/admin/personnel";
   const people = allPersonnel();
@@ -24,6 +24,8 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) ?? leavers.find((p) => p.id === Number(sp.edit)) : undefined;
   const editingHighest = editing && "highest" in editing ? editing.highest : "";
   const rec = editing ? personRecord(editing.id) : undefined;
+  // Opening one person's record is PII access, so it is audited (not prefetches, and not the page shown again after a save, which is audited itself).
+  if (editing && !sp.ok && !sp.err && !(await isPrefetch())) audit(admin, "Viewed personnel security record", { entity: "user", id: editing.username });
   const heldRoles = editing ? all<{ role: string; name: string; unit: string | null }>(
     "SELECT DISTINCT e.role, s.name, o.name AS unit FROM effective_roles e JOIN systems s ON s.id = e.system_id LEFT JOIN org_units o ON o.id = e.via_unit WHERE e.user_id = ? ORDER BY s.name, e.role", editing.id) : [];
   const updatedBy = rec?.updated_by ? get<{ username: string }>("SELECT username FROM users WHERE id = ?", rec.updated_by)?.username : undefined;

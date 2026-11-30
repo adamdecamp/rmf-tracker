@@ -1156,7 +1156,7 @@ Certificates must chain to an imported root, be within their validity period, an
 - CSV exports neutralize spreadsheet formulas.
 - Personnel security records (PS-3, PS-4) are personal data:
   - **Access:** only administrators can see, edit, import or export them, in the app and through `/api/admin/personnel`. A system's AO, SO, ISSM and ISSO see the status of each person holding a role there (no dates) on the Prepare page; everyone else sees counts only.
-  - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only.
+  - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only. Opening one person's record logs who looked at whose record (router prefetches and the page shown again after a save are not counted).
 - Certificate uploads refuse any file that holds a private key, so keys never reach the server's storage or logs. Only the certificate fields are kept; the uploaded file is not stored.
 
 ## Tamper-evident audit log (AU-9)

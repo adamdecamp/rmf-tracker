@@ -121,11 +121,15 @@ export async function sessionStatus(touch: boolean): Promise<{ user: User | null
   return { user, state, policy };
 }
 
-export async function currentUser(): Promise<User | null> {
+/** Whether this request is a router prefetch rather than the user opening the page. */
+export async function isPrefetch() {
   const h = await headers();
+  return h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch" || !!h.get("sec-purpose")?.includes("prefetch");
+}
+
+export async function currentUser(): Promise<User | null> {
   // A page or action request is user activity; a router prefetch is not.
-  const prefetch = h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch" || h.get("sec-purpose")?.includes("prefetch");
-  return (await sessionStatus(!prefetch)).user;
+  return (await sessionStatus(!(await isPrefetch()))).user;
 }
 
 export async function requireUser(): Promise<User> {

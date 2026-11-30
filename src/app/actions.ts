@@ -2305,8 +2305,10 @@ export async function saveSsoSettings(fd: FormData) {
 
 export async function testSso(fd: FormData) {
   await handle(fd, async () => {
-    await requireAdmin();
-    const r = await testOidcIdp();
+    const a = await requireAdmin();
+    let r: Awaited<ReturnType<typeof testOidcIdp>>;
+    try { r = await testOidcIdp(); } catch (e) { audit(a, "Tested single sign-on connection", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
+    audit(a, "Tested single sign-on connection", { details: { ok: true, issuer: r.issuer, keys: r.keys } });
     return `The IdP answered: issuer ${r.issuer}, ${r.keys} signing key(s)${r.algs.length ? `, algorithms ${r.algs.join(", ")}` : ""}.`;
   });
 }
@@ -2332,8 +2334,10 @@ export async function saveEmassSettings(fd: FormData) {
 
 export async function testEmass(fd: FormData) {
   await handle(fd, async () => {
-    await requireAdmin();
-    const r = await testEmassConnection();
+    const a = await requireAdmin();
+    let r: Awaited<ReturnType<typeof testEmassConnection>>;
+    try { r = await testEmassConnection(); } catch (e) { audit(a, "Tested eMASS connection", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
+    audit(a, "Tested eMASS connection", { details: { ok: true, systems: r.systems } });
     return `eMASS answered. ${r.systems} RMF system(s) are visible to this API key.`;
   });
 }
@@ -3442,6 +3446,8 @@ export async function integImportAction(fd: FormData) {
     if (files.reduce((a, f) => a + f.size, 0) > 300 * 1024 * 1024) throw new Error("Files are larger than 300 MB in total; large artifacts belong in controlled storage, recorded as evidence references.");
     const up = await Promise.all(files.map(async (f) => ({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) })));
     const r = integImportFiles(u, c, up, { preview: s(fd, "mode") === "preview", force: !!fd.get("force") });
+    audit(u, r.preview ? "Previewed integration import" : "Imported into integration connector", { system: c.system_id ?? undefined, entity: "integ_connector", id: c.id,
+      details: { files: up.map((f) => f.name).slice(0, 20), force: !!fd.get("force") || undefined, result: r.preview ? undefined : (r.message ?? "").slice(0, 300) } });
     if (r.preview) {
       const rid = integStartRun(c, "preview", u, { name: up.map((f) => f.name).join(", ").slice(0, 200), sha256: "" });
       integFinishRun(c, rid, "ok", {}, [JSON.stringify(r.preview)], "Preview (nothing stored)");

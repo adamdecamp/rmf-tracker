@@ -105,3 +105,37 @@ test("every /api/v1 route is in the README's API table", () => {
   assert.ok(routes.length > 20, `only ${routes.length} routes found`);
   assert.deepEqual(routes.filter((r) => !documented.has(r)), []);
 });
+
+test("every server action writes an audit entry, directly or in a function it calls (AU-2, AU-12)", () => {
+  // Actions that change nothing worth auditing: hiding the previous sign-in notice for this session.
+  const exempt = new Set(["dismissLoginNotice"]);
+  const t = fs.readFileSync(path.join(SRC, "app", "actions.ts"), "utf8");
+  const alias: Record<string, { name: string; file: string }> = {};
+  for (const m of t.matchAll(/import \{([^}]*)\} from "@\/lib\/([^"]+)"/g))
+    for (const part of m[1].split(",")) { const bits = part.trim().split(/\s+as\s+/); if (!bits[0] || bits[0].startsWith("type ")) continue; alias[(bits[1] ?? bits[0]).trim()] = { name: bits[0].trim(), file: m[2] }; }
+  const lib = (f: string) => { const p = path.join(SRC, "lib", `${f}.ts`); return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : ""; };
+  const bodyOf = (code: string, name: string) => {
+    const i = code.search(new RegExp(`export (async )?function ${name}\\b`)); if (i < 0) return null;
+    const j = code.slice(i + 10).search(/\n(export |function )/);
+    return code.slice(i, j < 0 ? undefined : i + 10 + j);
+  };
+  const localCode = t.replace(/\n(async )?function /g, "\nexport $1function ");
+  // Follow calls a few levels deep: an action may call a helper that calls the function that audits.
+  const audits = (code: string, depth: number, seen: Set<string>): boolean => {
+    if (/\baudit\(/.test(code)) return true;
+    if (!depth) return false;
+    for (const c of new Set([...code.matchAll(/\b([a-zA-Z]+)\(/g)].map((m) => m[1]))) {
+      if (seen.has(c)) continue; seen.add(c);
+      const b = alias[c] ? bodyOf(lib(alias[c].file), alias[c].name) : bodyOf(localCode, c);
+      if (b && audits(b, depth - 1, seen)) return true;
+      // A library function may call others in its own file.
+      if (alias[c] && b) { const file = lib(alias[c].file); for (const d of new Set([...b.matchAll(/\b([a-zA-Z]+)\(/g)].map((m) => m[1]))) { const db = bodyOf(file, d); if (db && /\baudit\(/.test(db)) return true; } }
+    }
+    return false;
+  };
+  const missing = t.split(/\nexport async function /).slice(1)
+    .map((p) => ({ name: p.match(/^(\w+)/)![1], body: p.split(/\n(?:export |\/\* -{5})/)[0] }))
+    .filter((a) => !exempt.has(a.name) && !audits(a.body, 2, new Set()))
+    .map((a) => a.name);
+  assert.deepEqual(missing, [], "these actions change data without an audit entry");
+});
