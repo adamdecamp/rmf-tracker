@@ -115,6 +115,8 @@ export const PLACES: Place[] = [
     search: ["evidence_ref", "justification", "note"], redact: { evidence_ref: REMOVED, justification: "", note: "" }, link: (r) => `/frameworks/profiles/assessments/${r.assessment_id}` },
   { key: "lib_evidence", label: "Control library evidence", table: "lib_evidence", select: "SELECT id, system_id, control_id, title, reference, source_product, review_note FROM lib_evidence",
     search: ["title", "reference", "source_product", "review_note"], redact: { title: REMOVED, reference: "", source_product: "", review_note: "" }, link: (r) => `/control-library/${r.control_id}` },
+  { key: "ti_objects", label: "Threat intelligence (STIX)", table: "ti_objects", select: "SELECT id, name, description, pattern FROM ti_objects",
+    search: ["name", "description", "pattern"], redact: { name: REMOVED, description: "", pattern: "" }, note: "Imported from STIX bundles; a later bundle with a newer version of the object can bring the text back.", link: () => "/integrations/threat-intel" },
   { key: "policy_docs", label: "Policy and procedure library", table: "policy_docs", select: "SELECT id, title, owner, location, notes FROM policy_docs",
     search: ["title", "owner", "location", "notes"], redact: { title: REMOVED, owner: "", location: "", notes: "" }, note: "Uploaded policy files are not searched; replace a spilled file with a corrected version.", link: (r) => `/organization/policies?d=${r.id}#doc` },
   { key: "settings_text", label: "Organization strategy and rules of behavior text", table: "settings", idCol: "rowid",

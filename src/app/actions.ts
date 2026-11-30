@@ -102,6 +102,7 @@ import { staleProblem } from "@/lib/stale-core";
 import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
+import { importBundle as importStixBundle } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -4528,5 +4529,14 @@ export async function libEvidenceAction(fd: FormData) {
     if (op === "review") { reviewLibEvidence(u, n(fd, "evidence_id"), s(fd, "review"), String(fd.get("note") ?? "")); return "Review recorded."; }
     if (op === "delete") { deleteLibEvidence(u, n(fd, "evidence_id")); return "Evidence removed."; }
     throw new Error("Unknown action.");
+  });
+}
+
+export async function threatIntelAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a STIX 2.1 bundle (.json).");
+    if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
+    return importStixBundle(u, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
   });
 }

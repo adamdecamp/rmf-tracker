@@ -14,6 +14,7 @@ import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
+import { tiForCves } from "@/lib/ti";
 export const metadata = { title: "Integration finding" };
 
 export default async function FindingPage({ params, searchParams }: { params: Promise<{ fid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -40,6 +41,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
               <tr><th scope="row" style={{ width: 190 }}>Type</th><td>{f.type} <span className="mut">(vulnerabilities, configuration failures, alerts and incidents are kept separate)</span></td></tr>
               <tr><th scope="row">Asset</th><td>{f.asset_id ? <Link href={`/integrations/assets/${f.asset_id}`}>{f.asset}</Link> : "—"} · {f.system ? <Link href={`/systems/${f.system_id}`}>{f.system}</Link> : "No system"}</td></tr>
               <tr><th scope="row">Normalized severity</th><td>{f.severity ? <Chip v={f.severity} tone={SEV_TONE[f.severity]} /> : "unknown"} <span className="mut">(highest across sources; each source&apos;s own rating is below)</span></td></tr>
+              {(() => { const ti = tiForCves(JSON.parse(f.cves) as string[]); return ti.length > 0 && <tr><th scope="row">Threat intelligence</th><td className="small">{ti.map((t) => <div key={t.id}>{t.type}: {t.name || "(no name)"}{t.marking ? ` [${t.marking}]` : ""} <span className="mut">from {t.source_file}, modified {t.modified?.slice(0, 10) ?? "?"}</span></div>)}<div className="mut">Context only: it does not change this finding's status, severity or risk.</div></td></tr>; })()}
               <tr><th scope="row">Identifiers</th><td className="mono">{[...(JSON.parse(f.cves) as string[]), ...(JSON.parse(f.cwes) as string[]), f.stig_rule].filter(Boolean).join(" ") || "—"}{f.kev ? <> <Chip v="CISA KEV" tone="bad" /></> : null}</td></tr>
               <tr><th scope="row">First / last seen</th><td>{f.first_seen.slice(0, 16)} / {(f.last_seen ?? "—").slice(0, 16)}</td></tr>
               <tr><th scope="row">Due</th><td>{f.due_date ?? "—"} {f.owner && <>· owner <b>{f.owner}</b></>}</td></tr>

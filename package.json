@@ -20,7 +20,8 @@
     "dev:tls": "node scripts/tls-front.mjs --dev",
     "pki:test": "node tests/pki/make-test-pki.mjs data/runtime/test-pki",
     "restore": "node --experimental-strip-types --no-warnings scripts/restore-backup.mjs",
-    "verify-audit": "node --experimental-strip-types --no-warnings scripts/verify-audit.mjs"
+    "verify-audit": "node --experimental-strip-types --no-warnings scripts/verify-audit.mjs",
+    "docs:coverage": "node --experimental-strip-types scripts/coverage-doc.ts"
   },
   "dependencies": {
     "next": "16.4.6",

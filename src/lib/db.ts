@@ -1461,6 +1461,22 @@ CREATE TABLE IF NOT EXISTS lib_evidence (
   added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   added_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Threat intelligence from STIX 2.1 bundles: context for findings, never a status or risk input.
+CREATE TABLE IF NOT EXISTS ti_objects (
+  id INTEGER PRIMARY KEY,
+  stix_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL, spec_version TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+  created TEXT, modified TEXT, valid_from TEXT, valid_until TEXT,
+  cves TEXT NOT NULL DEFAULT '[]', attack_ids TEXT NOT NULL DEFAULT '[]',
+  pattern TEXT NOT NULL DEFAULT '',            -- stored as text, never evaluated
+  pattern_type TEXT NOT NULL DEFAULT '',
+  confidence INTEGER, labels TEXT NOT NULL DEFAULT '[]',
+  marking TEXT NOT NULL DEFAULT '',            -- TLP or other marking from the bundle
+  source_file TEXT NOT NULL DEFAULT '', bundle_id TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+  imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -1719,6 +1735,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("80", 80);
   // v81: evidence on library controls (table in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("81", 81);
+  // v82: threat intelligence objects from STIX 2.1 bundles (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("82", 82);
 }
 
 export function db(): DatabaseSync {

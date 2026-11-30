@@ -392,6 +392,19 @@ Searches and redactions are audited with counts and places only. A test checks t
 
 `pnpm test` runs the parser, correlation, re-key and lifecycle tests against the synthetic fixtures in `tests/fixtures/integ/`. Those files are invented: the hosts, CVE numbers such as CVE-2026-1111, and plugin IDs do not describe real systems.
 
+## Threat intelligence (STIX 2.1)
+
+**Integrations → Threat intelligence** imports STIX 2.1 bundles (JSON) exported from a threat-intelligence platform or feed; administrators only.
+
+- **Read:** indicators, vulnerabilities, malware, threat actors, intrusion sets, campaigns, attack patterns, tools and reports, with their names, descriptions, dates, confidence, labels, CVE and MITRE ATT&CK references, and markings (the four TLP 1.0 definitions fixed by STIX 2.1, and markings defined in the bundle). Other object types (relationships, identities, sightings) are counted and skipped. Objects that aren't spec_version 2.1 are skipped with a note.
+- **Versions:** an object already held is replaced only by a newer version (by its modified time).
+- **Untrusted data:** indicator patterns are stored as text and never evaluated. Nothing in a bundle changes a finding's status, severity or risk score.
+- **Enrichment:** a finding whose CVE an object names shows that object as context, with its marking, source file and modified date.
+- **Not implemented:** live TAXII 2.1 collection. Export bundles from the platform and import them, which also works on an air-gapped network.
+- **Verified with** a sanitized, hand-written bundle in the tests; not yet with a vendor feed.
+
+For the coverage of every product, framework and format in one place, see [COVERAGE.md](COVERAGE.md).
+
 ## Status matrix
 
 Totals: 12 implemented and verified, 1 implemented, awaiting credentials, 45 supported through file import, 58 planned (116 products).
