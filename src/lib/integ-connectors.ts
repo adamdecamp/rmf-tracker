@@ -31,6 +31,7 @@ import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core
 import { fromEpoSystems, epoRows, EPO_SELECT } from "./integ-epo-core";
 import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
 import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
+import { fromCyberarkAccounts, cyberarkAccountsPage } from "./integ-cyberark-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -281,6 +282,13 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "cyberark_accounts_api", label: "CyberArk PAM - Self-Hosted privileged accounts (PVWA REST API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "PVWA URL", help: "https://pvwa.example.mil (RAMP adds /PasswordVault/API/...), without a path", required: true },
+    { key: "method", label: "Authentication method", options: ["Cyberark", "LDAP", "RADIUS", "Windows"], required: true },
+    { key: "username", label: "User name", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+  ], access: { permissions: "A Vault user with the List Accounts permission (CyberArk's requirement for Get accounts) on the Safes in scope and nothing more: not Retrieve or Use accounts. The Get accounts response includes each account's secret field; RAMP drops it on receipt and never stores or shows it, but a user that cannot retrieve passwords is still the right choice. The number of accounts returned is capped by MaxDisplayedRecords in the PVWA configuration. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no password is changed, verified or reconciled.",
+    calls: ["POST /PasswordVault/API/auth/{method}/Logon/ (session token, 20 minutes by default)", "GET /PasswordVault/API/Accounts?offset=...&limit=1000", "POST /PasswordVault/API/Auth/Logoff/"] } },
   { key: "sonar_api", label: "SonarQube security issues (Web API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "SonarQube URL", help: "https://sonarcloud.io for SonarQube Cloud, or your SonarQube Server URL, without a trailing path", required: true },
     { key: "organization", label: "Organization key", help: "Required for SonarQube Cloud; leave blank for SonarQube Server" },
@@ -833,6 +841,22 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- CyberArk PAM - Self-Hosted ---------- */
+
+const CYBERARK_METHODS = new Set(["Cyberark", "LDAP", "RADIUS", "Windows"]);
+async function cyberarkSession<T>(f: Fetcher, c: Connector, work: (base: string, headers: Record<string, string>) => Promise<T>): Promise<T> {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/PasswordVault$/i, "");
+  if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the PVWA URL (https://host, without a path).");
+  if (!CYBERARK_METHODS.has(cfg.method ?? "")) throw new Error("Choose the authentication method.");
+  if (!cfg.username) throw new Error("Enter the user name.");
+  const r = await request(f, `${base}/PasswordVault/API/auth/${cfg.method}/Logon/`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ username: cfg.username, password: secret(c, "passwordEnv") }) }, "CyberArk logon");
+  const token = await r.json() as unknown;
+  if (typeof token !== "string" || !token) throw new Error("CyberArk logon returned no session token.");
+  const headers = { Authorization: token, Accept: "application/json" };
+  try { return await work(base, headers); }
+  finally { await f(`${base}/PasswordVault/API/Auth/Logoff/`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" } }).catch(() => undefined); }
+}
+
 /* ---------- SonarQube ---------- */
 
 function sonarGet(f: Fetcher, c: Connector, path: string, params: Record<string, string>, what: string) {
@@ -981,6 +1005,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "cyberark_accounts_api") { const n = await cyberarkSession(f, c, async (base, h) => cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?limit=1`, { headers: h }, "CyberArk accounts")).json()).count); return `Connected: CyberArk accepted the logon and listed accounts${n != null ? ` (${n} visible to this user)` : ""}; the session was logged off.`; }
   if (c.impl === "sonar_api") { sonarIssuesPage(await (await sonarGet(f, c, "/api/issues/search", { impactSoftwareQualities: "SECURITY", ps: "1" }, "SonarQube issues")).json()); return "Connected: SonarQube accepted the token and searched issues."; }
   if (c.impl === "bigfix_api") { const n = await bigfixQuery(f, c, "number of bes computers"); return `Connected: BigFix answered a relevance query (${n[0] ?? "?"} computers visible to this operator).`; }
   if (c.impl === "epo_api") { epoRows(await (await epoQuery(f, c, "(where (eq EPOLeafNode.NodeName \"RAMP-connection-test\"))")).text()); return "Connected: ePO accepted the credentials and ran the managed systems query."; }
@@ -1237,6 +1262,23 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "cyberark_accounts_api") {
+    const { got, count, more } = await cyberarkSession(f, c, async (base, h) => {
+      const got: Record<string, any>[] = []; let count: number | null = null, more = true;
+      for (let pages = 0; more && pages < (opts.preview ? 1 : 200); pages++) {
+        const size = opts.preview ? 20 : 1000;
+        const p = cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?offset=${got.length}&limit=${size}`, { headers: h }, "CyberArk accounts")).json());
+        got.push(...p.accounts); count ??= p.count;
+        more = p.accounts.length === size && (count == null || got.length < count);
+      }
+      return { got, count, more };
+    });
+    screenRecords(u, c, `${label}: accounts`, got);
+    const parsed: Parsed = [{ product: "cyberark", batch: fromCyberarkAccounts(got, label, { reportedCount: opts.preview ? null : count }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "CyberArk PVWA REST API /PasswordVault/API/Accounts");
+    return { message: finish(c, runId, parsed, more ? [`Stopped at the page limit after ${got.length} accounts.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "sonar_api") {
     const cfg = configOf(c), notes: string[] = [];

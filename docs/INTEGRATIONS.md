@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 34 implemented, awaiting credentials or representative data, 51 supported through file import, 22 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 35 implemented, awaiting credentials or representative data, 51 supported through file import, 21 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -555,7 +555,7 @@ Totals: 12 implemented and verified, 34 implemented, awaiting credentials or rep
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
-| CyberArk | Planned | Vendor REST API: planned |
+| CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Planned | Vendor REST API: planned |
 | Delinea | Planned | Vendor REST API: planned |
 | SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts (v3 API): implemented, awaiting credentials; saved accounts response (JSON): file import; certification campaigns and access history: planned |
@@ -786,6 +786,17 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## CyberArk privileged accounts
+
+Connector **CyberArk PAM - Self-Hosted privileged accounts (PVWA REST API, read-only)**, built from CyberArk's PAM - Self-Hosted REST API documentation. Not yet run against a live Vault.
+
+- **Sign-in:** the 2nd gen Logon (`POST /PasswordVault/API/auth/{Cyberark|LDAP|RADIUS|Windows}/Logon/`), with the password from an `RMF_INTEG_` environment variable. The session token it returns (20 minutes by default) is sent in the Authorization header. The session is logged off at the end of every test and sync (`POST /PasswordVault/API/Auth/Logoff/`), even when a call fails.
+- **Access:** CyberArk requires the List Accounts permission on the Safe for Get accounts. Give the user that on the Safes in scope and nothing more: not Retrieve or Use accounts.
+- **Secrets:** CyberArk's documented Get accounts response includes each account's `secret`. RAMP drops it as soon as the response is parsed, and never stores, logs or shows it. A user who can't retrieve passwords is still the right choice. For the same reason there is no file import: a saved response could hold secrets.
+- **Call:** `GET /PasswordVault/API/Accounts?offset=...&limit=1000` (CyberArk's maximum). CyberArk caps the number returned with MaxDisplayedRecords in the PVWA configuration, so RAMP warns if it read fewer accounts than the count CyberArk reported. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`. Nothing is written: no password is changed, verified or reconciled.
+- **Identities:** every account goes to the identity inventory as address\\user name. Deleted accounts awaiting purge are left out.
+- **Secret management check (RAMP's):** one configuration finding per account, open and medium when the CPM doesn't manage the account's secret (automatic management disabled, with CyberArk's recorded reason) or its last management action failed. The safe, platform, and last verified and reconciled dates are kept on the record.
 
 ## SonarQube security issues
 

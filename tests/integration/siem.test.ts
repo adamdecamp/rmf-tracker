@@ -365,6 +365,36 @@ test("SonarQube: Bearer token, projects of the organization, security issues pag
   delete process.env.RMF_INTEG_TEST_SONAR;
 });
 
+test("CyberArk: logon, accounts paged by offset with limit 1000, logoff even after an error, secrets never stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_CA = "TEST-PASSWORD";
+  const cid = connector({ impl: "cyberark_accounts_api", product: "cyberark", system_id: system("TEST cyberark"), config: { baseUrl: "https://pvwa.example.test", method: "LDAP", username: "TEST-AUDITOR", passwordEnv: "RMF_INTEG_TEST_CA" } });
+  const seen: { url: string; method: string; auth: string | null; body: string }[] = [];
+  const acct = (i: number, sm: Record<string, unknown> = {}) => ({ id: `${i}_1`, userName: `adm${i}`, address: "db.example.test", safeName: "TEST", secret: "TEST-NOT-A-SECRET", secretManagement: { automaticManagementEnabled: true, status: "Success", ...sm } });
+  let fail = false;
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, method: init.method ?? "GET", auth: new Headers(init.headers).get("authorization"), body: String(init.body ?? "") });
+    if (url.endsWith("/Logon/")) return new Response(JSON.stringify("TEST-SESSION"), { status: 200 });
+    if (url.endsWith("/Logoff/")) return new Response("{}", { status: 200 });
+    if (fail) return new Response("TEST bad request", { status: 400 });
+    const off = Number(new URL(url).searchParams.get("offset"));
+    return new Response(JSON.stringify({ value: off === 0 ? Array.from({ length: 1000 }, (_, i) => acct(i)) : [acct(1000, { status: "Failure" })], count: 1001 }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1001 new and 0 updated/);
+  assert.equal(seen[0].url, "https://pvwa.example.test/PasswordVault/API/auth/LDAP/Logon/"); assert.equal(seen[0].method, "POST");
+  assert.deepEqual(JSON.parse(seen[0].body), { username: "TEST-AUDITOR", password: "TEST-PASSWORD" });
+  assert.equal(seen[1].url, "https://pvwa.example.test/PasswordVault/API/Accounts?offset=0&limit=1000"); assert.equal(seen[1].auth, "TEST-SESSION");
+  assert.equal(seen[2].url, "https://pvwa.example.test/PasswordVault/API/Accounts?offset=1000&limit=1000");
+  assert.equal(seen[3].url, "https://pvwa.example.test/PasswordVault/API/Auth/Logoff/"); assert.equal(seen.length, 4);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND raw LIKE '%TEST-NOT-A-SECRET%'", cid), 0, "the secret is never stored");
+  fail = true; seen.length = 0;
+  await assert.rejects(syncApi(admin, loadConnector(cid)!, {}, fake), /HTTP 400/);
+  assert.ok(seen.some((x) => x.url.endsWith("/Logoff/")), "the session is logged off even when a call fails");
+  delete process.env.RMF_INTEG_TEST_CA;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
