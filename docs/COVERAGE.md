@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 32 implemented, awaiting credentials or representative data, 51 supported through file import, 24 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 33 implemented, awaiting credentials or representative data, 51 supported through file import, 23 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -30,7 +30,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | CrowdStrike Falcon | Implemented, awaiting credentials or representative data |
 | SentinelOne | Planned or unsupported |
 | Tanium | Planned or unsupported |
-| HCL BigFix | Planned or unsupported |
+| HCL BigFix | Implemented, awaiting credentials or representative data |
 | Forescout | Planned or unsupported |
 | Microsoft Configuration Manager | Planned or unsupported |
 | Microsoft Intune | Implemented, awaiting credentials or representative data |

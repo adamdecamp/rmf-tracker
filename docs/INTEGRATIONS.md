@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 32 implemented, awaiting credentials or representative data, 51 supported through file import, 24 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 33 implemented, awaiting credentials or representative data, 51 supported through file import, 23 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -516,7 +516,7 @@ Totals: 12 implemented and verified, 32 implemented, awaiting credentials or rep
 | CrowdStrike Falcon | Implemented, awaiting credentials | Alerts API: implemented, awaiting credentials (built from CrowdStrike's public SDK source and samples; not run against a live tenant); Saved alerts entities response (JSON): supported through file import |
 | SentinelOne | Planned | Vendor REST API: planned |
 | Tanium | Planned | Vendor REST API: planned |
-| HCL BigFix | Planned | Vendor REST API: planned |
+| HCL BigFix | Implemented, awaiting credentials or representative data | Computers and relevant patch Fixlets (REST API, session relevance): implemented, awaiting credentials; compliance (SCM) checklists and saved query output: planned |
 | Forescout | Planned | Vendor REST API: planned |
 | Microsoft Configuration Manager | Planned | Vendor REST API: planned |
 | Microsoft Intune | Implemented, awaiting credentials or representative data | Managed devices (Microsoft Graph): implemented, awaiting credentials; saved managedDevices response (JSON): file import |
@@ -786,6 +786,25 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## HCL BigFix computers and patches
+
+Connector **HCL BigFix computers and relevant patches (REST API, read-only)**, built from the BigFix developer documentation (developer.bigfix.com). Not yet run against a live server.
+
+- **Sign-in:** a BigFix Console operator, with the password from an `RMF_INTEG_` environment variable, sent with HTTP Basic to the BigFix server (port 52311 by default).
+- **Permissions:** HCL's prerequisites for the REST API are the operator permissions *Can use REST API* and *Custom Content* set to Yes, and the Web Reports service running. RAMP only reads, but HCL requires Custom Content. Limit the operator's computer assignments to the computers in scope.
+- **Certificates:** for a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** three `GET /api/query?relevance=...&output=json` session relevance queries, using only inspectors in HCL's reference:
+  - the computers (id, last report time, operating system, client version, IP addresses, hostname, name);
+  - the patch Fixlets (`fixlet flag`, with a default action) relevant to at least one computer: site, id, source severity, CVE list, source release date and name. With **Patch Fixlets** set to *cve* (the default) only Fixlets that list CVEs are read;
+  - which of those are relevant on each computer.
+
+  HCL's documentation doesn't show how JSON results lay out tuples, so each query builds one delimited string per row. HCL documents that a `+` in a relevance query isn't read correctly, so the queries contain none and are percent-encoded. Nothing is written: no action is taken and no content is created.
+- **Mapping:**
+  - Computers are assets, matched by BigFix computer id, hostname and IP address.
+  - **Client check (RAMP's):** a computer whose client last reported more than "Client not reporting after" days ago (default 7), or never, is an open finding of medium severity. Its patch results are left as they were until it reports.
+  - Each patch Fixlet relevant to a reporting computer is an open vulnerability, with the Fixlet's CVEs. A Fixlet no longer relevant on a computer that reported is marked not detected, pending verification, never closed.
+  - Severity is the Fixlet's source severity: Critical, Important (high), Moderate (medium) and Low. Others, such as Unspecified, are left unknown.
 
 ## Trellix ePO (ESS / HBSS) managed systems
 

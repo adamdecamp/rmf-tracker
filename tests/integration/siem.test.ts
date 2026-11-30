@@ -316,6 +316,32 @@ test("Trellix ePO: Basic auth, core.executeQuery on EPOLeafNode in JSON, stale a
   delete process.env.RMF_INTEG_TEST_EPO;
 });
 
+test("HCL BigFix: Basic auth, three relevance queries in JSON, assets, patch vulnerabilities and not-detected on the next sync", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_BF = "TEST-PASSWORD";
+  const cid = connector({ impl: "bigfix_api", product: "bigfix", system_id: system("TEST bigfix"), config: { baseUrl: "https://bigfix.example.test:52311", username: "TEST-OP", passwordEnv: "RMF_INTEG_TEST_BF", scope: "cve" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  let relevant = "201||Patches/1;;Patches/2";
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    const rel = decodeURIComponent(new URL(url).search.match(/relevance=([^&]*)/)![1]);
+    const result = rel.endsWith("of bes computers") && rel.includes("last report times") ? [`201||${new Date().toUTCString()}||Win||11||10.9.9.9||h201.example.test||H201`]
+      : rel.includes("of bes fixlets whose") ? ["Patches||1||Critical||CVE-2026-1000||||TEST patch one", "Patches||2||Moderate||CVE-2026-2000||||TEST patch two"] : [relevant];
+    return new Response(JSON.stringify({ result, plural: true, type: "string", evaltime_ms: 1 }), { status: 200 });
+  };
+  let r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new and 0 updated/);
+  assert.equal(seen.length, 3);
+  assert.ok(seen.every((x) => x.url.startsWith("https://bigfix.example.test:52311/api/query?relevance=") && x.url.endsWith("&output=json") && !x.url.includes("+")));
+  assert.equal(seen[0].auth, `Basic ${Buffer.from("TEST-OP:TEST-PASSWORD").toString("base64")}`);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.type = 'vulnerability' AND f.status = 'Open'", cid), 2);
+  relevant = "201||Patches/1";
+  r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.type = 'vulnerability' AND f.status = 'Open'", cid), 1, "patch two no longer relevant");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Closed'", cid), 0, "never closed by absence");
+  delete process.env.RMF_INTEG_TEST_BF;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";
