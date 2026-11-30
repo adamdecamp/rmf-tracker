@@ -21,6 +21,7 @@ import { fromMdcAssessments, armValues } from "./integ-mdc-core";
 import { fromGithubAlerts, ghAlerts, type GhKind } from "./integ-github-core";
 import { fromRapid7, r7Page, type R7Input } from "./integ-rapid7-core";
 import { fromPrismaAlerts, prismaPage } from "./integ-prisma-core";
+import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from "./integ-qualys-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -200,6 +201,15 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "qualys_api", label: "Qualys VM / VMDR host detections API (read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "API server URL", help: "Your platform's API server, e.g. https://qualysapi.qualys.com, or https://qualysapi.gov1.qualys.us for the US government platform", required: true },
+    { key: "username", label: "User name", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "lookbackDays", label: "Days of detections on the first sync", help: "Default 30; later syncs read detections whose status changed since the last one" },
+  ], access: { permissions: "A Qualys user with API access. Qualys documents that Managers see every VM-scanned host, Unit Managers those of their business unit, Scanners and Readers those in their account (by asset group), and Auditors none: a Reader scoped to the asset groups in scope is enough. Nothing is written: no scan is launched and no detection is ignored.",
+    calls: ["GET /api/2.0/fo/asset/host/vm/detection/?action=list&status=New,Active,Re-Opened,Fixed&detection_updated_since=...&show_results=1&truncation_limit=1000 (with X-Requested-With), following the WARNING URL", "GET /api/2.0/fo/knowledge_base/vuln/?action=list&details=All&ids=... (titles, CVEs, CVSS, solutions)"] } },
+  { key: "qualys_xml", label: "Qualys Host List Detection output (XML)", kind: "file", accept: ".xml",
+    parse: (files) => files.map((f) => ({ product: "qualys", batch: fromQualys(qualysDetections(text(f)).hosts, new Map(), f.name) })) },
   { key: "prisma_api", label: "Prisma Cloud alerts (CSPM API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "API URL", help: "Your stack's API URL, e.g. https://api.prismacloud.io, or https://api.gov.prismacloud.io for the government stack", required: true },
     { key: "accessKeyEnv", label: "Access key ID: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
@@ -617,6 +627,20 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Qualys ---------- */
+
+function qualysBase(c: Connector) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set your platform's API server URL (https://qualysapi..., without a path).");
+  return b;
+}
+function qualysHeaders(c: Connector) {
+  const cfg = configOf(c);
+  if (!cfg.username) throw new Error("Enter the user name.");
+  // Qualys requires X-Requested-With on every call.
+  return { Authorization: `Basic ${Buffer.from(`${cfg.username}:${secret(c, "passwordEnv")}`).toString("base64")}`, "X-Requested-With": "RAMP integration (read-only)", Accept: "application/xml" };
+}
+
 /* ---------- Prisma Cloud ---------- */
 
 function prismaBase(c: Connector) {
@@ -817,6 +841,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "qualys_api") { const r = await request(f, `${qualysBase(c)}/api/2.0/fo/asset/host/vm/detection/?${new URLSearchParams({ action: "list", truncation_limit: "1" })}`, { headers: qualysHeaders(c) }, "Qualys host detections"); qualysDetections(await r.text()); return "Connected: Qualys accepted the credentials and listed host detections."; }
   if (c.impl === "prisma_api") { const sx = await prismaSession(f, c); const r = await request(f, `${sx.base}/v2/alert?${new URLSearchParams({ timeType: "relative", timeAmount: "1", timeUnit: "day", detailed: "false", limit: "1" })}`, { headers: await sx.headers() }, "Prisma Cloud alerts"); prismaPage(await r.json()); return "Connected: Prisma Cloud accepted the access key and listed alerts."; }
   if (c.impl === "rapid7_api") { const r = await request(f, `${rapid7Base(c)}/api/3/assets?page=0&size=1`, { headers: rapid7Headers(c) }, "Rapid7 assets"); const p = r7Page(await r.json()); return `Connected: the console accepted the credentials${p.totalPages ? ` and lists assets` : ""}.`; }
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
@@ -933,6 +958,30 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "qualys_api") {
+    const cfg = configOf(c), base = qualysBase(c);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
+    const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 30) * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    const startedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    // Every status is asked for: without it Qualys leaves Fixed detections out, and nothing would ever close.
+    const first = `${base}/api/2.0/fo/asset/host/vm/detection/?${new URLSearchParams({ action: "list", status: "New,Active,Re-Opened,Fixed", detection_updated_since: since, show_results: "1", truncation_limit: opts.preview ? "20" : "1000" })}`;
+    const hosts: ReturnType<typeof qualysDetections>["hosts"] = [];
+    let url: string | null = first, pages = 0;
+    for (; url && pages < (opts.preview ? 1 : 200); pages++) {
+      const p = qualysDetections(await (await request(f, url, { headers: qualysHeaders(c) }, "Qualys host detections")).text());
+      hosts.push(...p.hosts); url = p.next ? sameHostLink(p.next, first) : null;
+    }
+    const qids = [...new Set(hosts.flatMap((h) => h.children.filter((x) => x.name === "DETECTION_LIST").flatMap((l) => l.children).map((d) => d.children.find((x) => x.name === "QID")?.text.trim() ?? "").filter(Boolean)))];
+    const kb = new Map<string, QualysKb>();
+    for (const part of chunks(qids, 200)) for (const [k, v] of qualysKnowledgeBase(await (await request(f, `${base}/api/2.0/fo/knowledge_base/vuln/?${new URLSearchParams({ action: "list", details: "All", ids: part.join(",") })}`, { headers: qualysHeaders(c) }, "Qualys KnowledgeBase")).text())) kb.set(k, v);
+    screenRecords(u, c, `${label}: hosts`, hosts.map((h) => h.children.find((x) => x.name === "IP")?.text ?? ""));
+    const parsed: Parsed = [{ product: "qualys", batch: fromQualys(hosts, kb, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Qualys API v2 Host List Detection");
+    const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${hosts.length} hosts; the next sync reads from the same point.`] : [], "Synced");
+    if (!url) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: startedAt }), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "prisma_api") {

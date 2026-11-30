@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 26 implemented, awaiting credentials or representative data, 50 supported through file import, 31 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 27 implemented, awaiting credentials or representative data, 50 supported through file import, 30 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -589,7 +589,7 @@ Totals: 12 implemented and verified, 26 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Qualys | Planned | Vendor REST API: planned |
+| Qualys | Implemented, awaiting credentials or representative data | Host List Detection API (VM / VMDR): implemented, awaiting credentials; Host List Detection output (XML): file import |
 | Rapid7 InsightVM / Nexpose | Implemented, awaiting credentials or representative data | Security Console API v3: implemented, awaiting credentials |
 
 ### Governance and authorization
@@ -843,3 +843,20 @@ Connector **Prisma Cloud alerts (CSPM API, read-only)**, built from pan.dev. Not
   - open and pending_resolution are open. resolved and dismissed are closed, with the dismissal note kept. snoozed is kept for review.
   - Severity is the policy's (critical to informational), with its recommendation as the remediation.
   - SP 800-53 controls named in the policy's compliance mappings are kept on the finding; the other standards are listed in its description.
+
+## Qualys VM / VMDR
+
+Connector **Qualys VM / VMDR host detections API (read-only)**, built from the Qualys API (VM and PA) User Guide, version 10.41.1. Not yet run against a live subscription.
+
+- **Sign-in:** a Qualys user, using HTTP Basic, with the password from an `RMF_INTEG_` environment variable. Every call carries the X-Requested-With header Qualys requires. Qualys documents that Managers see every VM-scanned host, Unit Managers their business unit's, Scanners and Readers those in their account (by asset group), and Auditors none: a Reader scoped to the asset groups in scope is enough.
+- **Platform:** enter your platform's API server, for example qualysapi.gov1.qualys.us for the US government platform.
+- **Calls:**
+  - Host List Detection (`/api/2.0/fo/asset/host/vm/detection/?action=list`), asking for every status: by default Qualys leaves Fixed detections out, and nothing would ever close.
+  - Detections whose status changed since the last sync (`detection_updated_since`), 1,000 hosts a request, following the WARNING element's next-batch URL on the same host.
+  - The KnowledgeBase (`/api/2.0/fo/knowledge_base/vuln/?action=list&details=All`), for titles, CVEs, CVSS and solutions of the QIDs found.
+  - Nothing is written.
+- **Mapping:**
+  - Each detection (host, QID, port) is a vulnerability. Information-gathered detections are left out.
+  - New, Active and Re-Opened are open, Fixed closed. A detection Qualys marks ignored or disabled is kept for review. Potential detections carry medium confidence.
+  - Severity is from CVSS (v3, else v2), else Qualys' level 1 to 5 read as informational to critical.
+- **Without a connection:** saved Host List Detection XML imports as a file; without the KnowledgeBase, detections are titled by QID.

@@ -139,3 +139,29 @@ test("Rapid7: Basic auth, zero-based pages of 500, findings per asset, details o
   assert.deepEqual(states.map((x) => [x.title, x.state]), [["TEST v1", "open"], ["TEST v2", "not detected"]]);
   delete process.env.RMF_INTEG_TEST_R7;
 });
+
+test("Qualys: Basic auth with X-Requested-With, every status, the WARNING next batch, KnowledgeBase lookup, cursor from the request time", async () => {
+  const { syncApi } = await import("../../src/lib/integ-connectors.ts");
+  const { connector: loadC } = await import("../../src/lib/integ.ts");
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_QUALYS = "TEST-PASS";
+  const cid = connector({ impl: "qualys_api", product: "qualys", system_id: system("TEST qualys"), config: { baseUrl: "https://qualysapi.gov1.example.test", username: "ramp_ro", passwordEnv: "RMF_INTEG_TEST_QUALYS" } });
+  const seen: { url: string; h: Headers }[] = [];
+  const h = (id: string, qid: string) => `<HOST><ID>${id}</ID><IP>10.0.5.${id}</IP><DETECTION_LIST><DETECTION><QID>${qid}</QID><TYPE>Confirmed</TYPE><SEVERITY>5</SEVERITY><STATUS>New</STATUS></DETECTION></DETECTION_LIST></HOST>`;
+  const wrap = (x: string, w = "") => `<HOST_LIST_VM_DETECTION_OUTPUT><RESPONSE><HOST_LIST>${x}</HOST_LIST>${w}</RESPONSE></HOST_LIST_VM_DETECTION_OUTPUT>`;
+  const fake = async (url: string, init: RequestInit) => {
+    const hd = new Headers(init.headers); seen.push({ url, h: hd });
+    const u = new URL(url);
+    if (u.pathname.includes("knowledge_base")) return new Response(`<KNOWLEDGE_BASE_VULN_LIST_OUTPUT><RESPONSE><VULN_LIST><VULN><QID>100</QID><TITLE>TEST qualys vuln</TITLE><CVSS_V3><BASE>9.8</BASE></CVSS_V3></VULN></VULN_LIST></RESPONSE></KNOWLEDGE_BASE_VULN_LIST_OUTPUT>`, { status: 200 });
+    if (u.searchParams.get("id_min") === "2") return new Response(wrap(h("2", "100")), { status: 200 });
+    return new Response(wrap(h("1", "100"), "<WARNING><URL><![CDATA[https://qualysapi.gov1.example.test/api/2.0/fo/asset/host/vm/detection/?action=list&id_min=2]]></URL></WARNING>"), { status: 200 });
+  };
+  const r = await syncApi(admin, loadC(cid)!, {}, fake);
+  assert.match(r.message!, /2 new/);
+  assert.equal(seen[0].h.get("x-requested-with"), "RAMP integration (read-only)"); assert.equal(seen[0].h.get("authorization"), `Basic ${Buffer.from("ramp_ro:TEST-PASS").toString("base64")}`);
+  const q = new URL(seen[0].url).searchParams;
+  assert.deepEqual([q.get("status"), q.get("show_results"), q.get("truncation_limit")], ["New,Active,Re-Opened,Fixed", "1", "1000"]);
+  assert.ok(seen.some((x) => x.url.includes("id_min=2")) && seen.some((x) => x.url.includes("knowledge_base") && x.url.includes("ids=100")));
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND title = 'TEST qualys vuln' AND severity = 'critical'", cid), 2);
+  delete process.env.RMF_INTEG_TEST_QUALYS;
+});
