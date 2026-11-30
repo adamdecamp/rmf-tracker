@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 35 implemented, awaiting credentials or representative data, 51 supported through file import, 21 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 36 implemented, awaiting credentials or representative data, 51 supported through file import, 20 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -557,7 +557,7 @@ Totals: 12 implemented and verified, 35 implemented, awaiting credentials or rep
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Planned | Vendor REST API: planned |
-| Delinea | Planned | Vendor REST API: planned |
+| Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
 | SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts (v3 API): implemented, awaiting credentials; saved accounts response (JSON): file import; certification campaigns and access history: planned |
 | Saviynt | Planned | Vendor REST API: planned |
 
@@ -786,6 +786,21 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Delinea Secret Server secret health
+
+Connector **Delinea Secret Server secret health (REST API, read-only)**, built from the OpenAPI document Delinea publishes for Secret Server (version 11.4.0, at updates.thycotic.net/secretserver/restapiguide). Not yet run against a live server.
+
+- **Sign-in:** `POST /oauth2/token` with the password grant (local or DOMAIN\\user), the password from an `RMF_INTEG_` environment variable, and the returned token sent as `Authorization: Bearer`. Enter the address that comes before `/api` and `/oauth2`, for example `https://ss.example.mil/SecretServer`.
+- **Access:** List permission on the folders in scope is enough. Search Secrets filters on List by default, and a secret summary carries no secret values.
+- **Call:** Search Secrets, `GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List`, following `hasNext` and `nextSkip`. RAMP warns if it read fewer secrets than the `total` Secret Server reported. Nothing is written: no heartbeat or password change is started, and no secret is checked out.
+- **Secret health check (RAMP's):** one configuration finding per active secret, open and medium when Secret Server:
+  - marks it out of sync (its heartbeat or last automatic password change failed), with Secret Server's reason;
+  - reports a failed last heartbeat (Failed, UnableToConnect, AccountLockedOut, AccessDenied and the other failure values in Delinea's enum);
+  - shows its password has expired.
+
+  Secrets with automatic password changing off are counted, and flagged only if you choose to. The folder, template and last change attempt are kept on the record.
+- **Without a connection:** a saved Search Secrets response imports as a file.
 
 ## CyberArk privileged accounts
 

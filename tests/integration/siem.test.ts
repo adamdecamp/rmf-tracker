@@ -395,6 +395,29 @@ test("CyberArk: logon, accounts paged by offset with limit 1000, logoff even aft
   delete process.env.RMF_INTEG_TEST_CA;
 });
 
+test("Delinea Secret Server: password grant token, Search Secrets paged by nextSkip, out-of-sync secret stored open", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SS = "TEST-PASSWORD";
+  const cid = connector({ impl: "delinea_secrets_api", product: "delinea", system_id: system("TEST delinea"), config: { baseUrl: "https://ss.example.test/SecretServer", username: "TEST\\auditor", passwordEnv: "RMF_INTEG_TEST_SS", flagManual: "no" } });
+  const seen: { url: string; auth: string | null; body: string }[] = [];
+  const sec = (i: number, o: Record<string, unknown> = {}) => ({ id: i, name: `TEST ${i}`, active: true, isOutOfSync: false, lastHeartBeatStatus: "Success", ...o });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization"), body: String(init.body ?? "") });
+    if (url.endsWith("/oauth2/token")) return new Response(JSON.stringify({ access_token: "TEST-TOKEN", token_type: "bearer", expires_in: 1200 }), { status: 200 });
+    const skip = Number(new URL(url).searchParams.get("skip"));
+    return new Response(JSON.stringify(skip === 0 ? { records: [sec(1), sec(2, { isOutOfSync: true })], hasNext: true, nextSkip: 2, total: 3 } : { records: [sec(3)], hasNext: false, nextSkip: 3, total: 3 }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new and 0 updated/);
+  assert.equal(seen[0].url, "https://ss.example.test/SecretServer/oauth2/token");
+  const form = new URLSearchParams(seen[0].body); assert.equal(form.get("grant_type"), "password"); assert.equal(form.get("username"), "TEST\\auditor");
+  const q = new URL(seen[1].url);
+  assert.equal(q.pathname, "/SecretServer/api/v2/secrets"); assert.equal(q.searchParams.get("take"), "500"); assert.equal(q.searchParams.get("filter.includeInactive"), "false"); assert.equal(seen[1].auth, "Bearer TEST-TOKEN");
+  assert.equal(new URL(seen[2].url).searchParams.get("skip"), "2"); assert.equal(seen.length, 3);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_SS;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

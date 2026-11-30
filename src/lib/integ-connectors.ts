@@ -32,6 +32,7 @@ import { fromEpoSystems, epoRows, EPO_SELECT } from "./integ-epo-core";
 import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
 import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
 import { fromCyberarkAccounts, cyberarkAccountsPage } from "./integ-cyberark-core";
+import { fromDelineaSecrets, delineaSecretsPage } from "./integ-delinea-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -282,6 +283,15 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "delinea_secrets_api", label: "Delinea Secret Server secret health (REST API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Secret Server URL", help: "The address before /api and /oauth2, e.g. https://ss.example.mil/SecretServer", required: true },
+    { key: "username", label: "User name", help: "A local or domain user (DOMAIN\\user)", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "flagManual", label: "Flag secrets with automatic password changing off", options: ["no", "yes"], required: true },
+  ], access: { permissions: "A Secret Server user with List permission on the folders in scope (Search Secrets filters on List by default); it doesn't need View, Edit or Owner, and a secret summary carries no secret values. Nothing is written: no heartbeat or password change is started and no secret is checked out.",
+    calls: ["POST /oauth2/token (grant_type=password)", "GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List"] } },
+  { key: "delinea_secrets_json", label: "Delinea Secret Server secrets (saved Search Secrets response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "delinea", batch: fromDelineaSecrets(delineaSecretsPage(d).records, f.name) }; }) },
   { key: "cyberark_accounts_api", label: "CyberArk PAM - Self-Hosted privileged accounts (PVWA REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "PVWA URL", help: "https://pvwa.example.mil (RAMP adds /PasswordVault/API/...), without a path", required: true },
     { key: "method", label: "Authentication method", options: ["Cyberark", "LDAP", "RADIUS", "Windows"], required: true },
@@ -841,6 +851,18 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Delinea Secret Server ---------- */
+
+async function delineaSession(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/api$/i, "");
+  if (!/^https:\/\/[^?#]+$/.test(base)) throw new Error("Set the Secret Server URL (https://host/SecretServer).");
+  if (!cfg.username) throw new Error("Enter the user name.");
+  const r = await request(f, `${base}/oauth2/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ grant_type: "password", username: cfg.username, password: secret(c, "passwordEnv") }) }, "Secret Server sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("Secret Server returned no access token.");
+  return { base, headers: { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" } };
+}
+
 /* ---------- CyberArk PAM - Self-Hosted ---------- */
 
 const CYBERARK_METHODS = new Set(["Cyberark", "LDAP", "RADIUS", "Windows"]);
@@ -1005,6 +1027,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "delinea_secrets_api") { const sx = await delineaSession(f, c); const p = delineaSecretsPage(await (await request(f, `${sx.base}/api/v2/secrets?take=1`, { headers: sx.headers }, "Secret Server secrets")).json()); return `Connected: Secret Server issued a token and searched secrets${p.total != null ? ` (${p.total} visible to this user)` : ""}.`; }
   if (c.impl === "cyberark_accounts_api") { const n = await cyberarkSession(f, c, async (base, h) => cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?limit=1`, { headers: h }, "CyberArk accounts")).json()).count); return `Connected: CyberArk accepted the logon and listed accounts${n != null ? ` (${n} visible to this user)` : ""}; the session was logged off.`; }
   if (c.impl === "sonar_api") { sonarIssuesPage(await (await sonarGet(f, c, "/api/issues/search", { impactSoftwareQualities: "SECURITY", ps: "1" }, "SonarQube issues")).json()); return "Connected: SonarQube accepted the token and searched issues."; }
   if (c.impl === "bigfix_api") { const n = await bigfixQuery(f, c, "number of bes computers"); return `Connected: BigFix answered a relevance query (${n[0] ?? "?"} computers visible to this operator).`; }
@@ -1262,6 +1285,22 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "delinea_secrets_api") {
+    const cfg = configOf(c), sx = await delineaSession(f, c), got: Record<string, any>[] = [];
+    let skip = 0, more = true, total: number | null = null;
+    for (let pages = 0; more && pages < (opts.preview ? 1 : 400); pages++) {
+      const take = opts.preview ? 20 : 500;
+      const p = delineaSecretsPage(await (await request(f, `${sx.base}/api/v2/secrets?${new URLSearchParams({ take: String(take), skip: String(skip), "filter.includeInactive": "false", "filter.permissionRequired": "List" })}`, { headers: sx.headers }, "Secret Server secrets")).json());
+      got.push(...p.records); total ??= p.total;
+      skip = p.nextSkip ?? skip + p.records.length;
+      more = p.hasNext && p.records.length > 0;
+    }
+    screenRecords(u, c, `${label}: secrets`, got);
+    const parsed: Parsed = [{ product: "delinea", batch: fromDelineaSecrets(got, label, { flagManual: cfg.flagManual === "yes", reportedTotal: opts.preview ? null : total }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Delinea Secret Server REST API /api/v2/secrets");
+    return { message: finish(c, runId, parsed, more ? [`Stopped at the page limit after ${got.length} secrets.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "cyberark_accounts_api") {
     const { got, count, more } = await cyberarkSession(f, c, async (base, h) => {
