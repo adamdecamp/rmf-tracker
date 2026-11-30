@@ -55,3 +55,13 @@ test("assigned requirements: done once a result is recorded; otherwise late, due
   assert.match(assignmentProblem({ refs: ["A.1"], due: "2026-11-01", today: t, periodEnd: null })!, /past/);
   assert.equal(assignmentProblem({ refs: ["A.1"], due: "", today: t, periodEnd: null }), null);
 });
+
+import { profilePoamFields } from "../src/lib/profile-assess-core.ts";
+
+test("POA&M fields for a shortfall: named by profile and requirement, severity a starting point, no invented date", () => {
+  const p = profilePoamFields({ profile: "ISO 27001", edition: "2022", ref: "A.5.15", title: "Access control", result: "Partially satisfied", note: "No review of contractor access", due_date: null, assessment: "FY27 readiness" });
+  assert.equal(p.weakness, "ISO 27001 2022 A.5.15: Access control");
+  assert.match(p.description, /Partially satisfied in the assessment "FY27 readiness"\. What is missing: No review of contractor access/);
+  assert.equal(p.severity, "Low"); assert.equal(p.scheduled_completion, null); assert.equal(p.source, "Framework profile assessment");
+  assert.equal(profilePoamFields({ profile: "X", edition: "1", ref: "R", title: "", result: "Not satisfied", note: "", due_date: "2027-01-01", assessment: "A" }).severity, "Moderate");
+});

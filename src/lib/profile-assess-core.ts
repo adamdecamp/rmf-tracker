@@ -154,3 +154,20 @@ export function assignmentProblem(x: { refs: string[]; due: string | null; today
   if (x.due && x.due < x.today) return "The due date is in the past.";
   return null;
 }
+
+/** POA&M source label for items raised from framework profile assessments. */
+export const PROFILE_POAM_SOURCE = "Framework profile assessment";
+
+/**
+ * The POA&M fields for a shortfall. Severity is a starting point the ISSM adjusts: Moderate for not satisfied, Low for
+ * partially satisfied. No scheduled completion is invented: the requirement's due date is used when it has one.
+ */
+export function profilePoamFields(x: { profile: string; edition: string; ref: string; title: string; result: string; note: string; due_date: string | null; assessment: string }) {
+  return {
+    weakness: `${x.profile} ${x.edition} ${x.ref}${x.title ? `: ${x.title}` : ""}`.slice(0, 500),
+    description: `${x.result} in the assessment "${x.assessment}".${x.note ? ` What is missing: ${x.note}` : ""}`.slice(0, 8000),
+    severity: x.result === "Not satisfied" ? "Moderate" : "Low",
+    scheduled_completion: x.due_date,
+    source: PROFILE_POAM_SOURCE,
+  };
+}

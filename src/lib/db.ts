@@ -1811,6 +1811,9 @@ function migrate(db: DatabaseSync) {
   // v90: an owner and due date for each requirement in a profile assessment
   add("profile_results", { owner_id: "INTEGER REFERENCES users(id) ON DELETE SET NULL", due_date: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("90", 90);
+  // v91: the POA&M item raised for a profile assessment shortfall
+  add("profile_results", { poam_id: "INTEGER REFERENCES poam_items(id) ON DELETE SET NULL" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("91", 91);
 }
 
 export function db(): DatabaseSync {

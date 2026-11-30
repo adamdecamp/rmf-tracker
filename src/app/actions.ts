@@ -103,7 +103,7 @@ import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, del
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
-import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements } from "@/lib/profile-assess";
+import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -4047,6 +4047,7 @@ export async function directiveAction(fd: FormData) {
       if (fd.get("confirm") !== "on") throw new Error("Tick the box to confirm.");
       return `/directives?ok=${encodeURIComponent(`${deleteDirective(u, id)} deleted. POA&M items opened from it stay on their systems.`)}`;
     }
+    if (op === "raise-poams") { const r = raiseProfilePoams(u, id); return `Raised ${r.made} POA&M item(s)${r.live ? `; ${r.live} shortfall(s) already have an open item` : ""}.`; }
     if (op === "assign") {
       const added = assignSystems(u, id, fd.get("all") === "1" ? assignableSystems(u, id) : fd.getAll("sys").map(Number));
       return added ? `${added} system(s) added.` : "Those systems were already on the directive.";

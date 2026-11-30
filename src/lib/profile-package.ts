@@ -5,7 +5,7 @@ import { all, get, getSetting, UPLOAD_DIR } from "./db";
 import { audit, canView, type User } from "./auth";
 import { csv, bannerCsv } from "./table-core";
 import { profile, profileReqs, assessable, profileMappings } from "./profiles";
-import { resultsOf, scoreOf, packageStanding, coverageSplit, gapAnalysis, TOOL_EVIDENCE, type PAssessment, type ReqTech } from "./profile-assess";
+import { resultsOf, scoreOf, linkedPoams, packageStanding, coverageSplit, gapAnalysis, TOOL_EVIDENCE, type PAssessment, type ReqTech } from "./profile-assess";
 import { reusableFor } from "./lib-evidence";
 import { findingsForRequirement } from "./lib-findings";
 import { zip } from "./zip";
@@ -45,9 +45,9 @@ export function gapsCsv(u: User, a: PAssessment) {
 /** The results CSV (without the banner, which each download adds), as exported on its own and inside the package. */
 export function resultsCsv(u: User, a: PAssessment) {
   const titles = new Map(profileReqs(a.profile_id).filter(assessable).map((r) => [r.ref, r.title]));
-  const sc = scoreOf(a);
-  const head = ["Requirement", "Title", "Result", "Implementation", "Evidence", "Evidence Reference", "Evidence Collected", "Remediation", "Not Applicable Because", "Note", "Previously (reference only)", "Assessed By", "Assessed At", "Owner", "Due", "Tool Findings on Mapped Controls (context)"];
-  const rows = resultsOf(a.id).map((r) => [r.req_ref, titles.get(r.req_ref) ?? "", r.result, r.implementation, r.evidence, [r.artifact, r.evidence_ref].filter(Boolean).join(" · "), r.evidence_on ?? "", r.remediation, r.justification, r.note, r.previously, r.assessor_name ?? "", r.assessed_at ?? "", r.owner_name ?? "", r.due_date ?? "", findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id).summary.text]);
+  const sc = scoreOf(a), poams = linkedPoams(a.id);
+  const head = ["Requirement", "Title", "Result", "Implementation", "Evidence", "Evidence Reference", "Evidence Collected", "Remediation", "Not Applicable Because", "Note", "Previously (reference only)", "Assessed By", "Assessed At", "Owner", "Due", "POA&M Item", "Tool Findings on Mapped Controls (context)"];
+  const rows = resultsOf(a.id).map((r) => [r.req_ref, titles.get(r.req_ref) ?? "", r.result, r.implementation, r.evidence, [r.artifact, r.evidence_ref].filter(Boolean).join(" · "), r.evidence_on ?? "", r.remediation, r.justification, r.note, r.previously, r.assessor_name ?? "", r.assessed_at ?? "", r.owner_name ?? "", r.due_date ?? "", poams.get(r.req_ref) ? `#${poams.get(r.req_ref)!.poam_id} ${poams.get(r.req_ref)!.status}` : "", findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id).summary.text]);
   const about = [[`${a.name}: ${a.profile} ${a.edition}, ${a.system ?? "Organization"}, ${a.type}, ${a.status}`], [sc.explain]];
   return { text: csv([...about, [], head, ...rows].map((r) => r.map((c) => (c == null ? "" : String(c))))), rows: rows.length };
 }

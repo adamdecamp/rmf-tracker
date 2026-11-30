@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { profileReqs, assessable } from "@/lib/profiles";
-import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
+import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
@@ -27,6 +27,9 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const shown = show === "Gaps" ? rows.filter((r) => gapBy.has(r.req_ref)).sort((x, y) => gapBy.get(x.req_ref)!.rank - gapBy.get(y.req_ref)!.rank) : rows.filter((r) => show === "all" || r.result === show || (show === "Assigned to me" && r.owner_id === u.id));
   const arts = a.system_id ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", a.system_id) : [];
   const back = `/frameworks/profiles/assessments/${a.id}`;
+  const poams = linkedPoams(a.id);
+  const canRaise = !!a.system_id && (u.is_admin || hasRole(u, a.system_id, ["ISSM", "ISSO", "SCA"]));
+  const unraised = rows.filter((r) => (r.result === "Not satisfied" || r.result === "Partially satisfied") && !(poams.get(r.req_ref) && ["Open", "Ongoing", "Risk Accepted"].includes(poams.get(r.req_ref)!.status))).length;
   const old = (on: string | null) => !!on && !!a.period_start && on < a.period_start;
   return (
     <>
@@ -65,6 +68,13 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           <label className="f">Due<input type="date" name="due_date" /></label>
           <button className="sm auto">Assign</button>
         </form>); })()}
+      {canRaise && unraised > 0 && (
+        <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
+          <Back to={back} /><Hidden name="op" value="raise-poams" /><Hidden name="assessment_id" value={a.id} />
+          <span className="small" style={{ flex: 1 }}><b>{unraised} shortfall(s) with no open POA&amp;M item.</b> Raise one POA&amp;M item for each not satisfied or partially satisfied requirement, linked to it, with its owner and due date. Severity starts at Moderate (not satisfied) or Low (partial) for the ISSM to adjust; nothing closes either side automatically.</span>
+          <button className="sm auto">Raise POA&amp;M items</button>
+        </form>
+      )}
       <nav className="row small" aria-label="Filter results" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
@@ -77,7 +87,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
               {(() => { const tf = findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id); return tf.rows.length > 0 && (
                 <div className="small" style={{ marginTop: 4 }}><span className="mut">Tool findings on mapped controls{a.system ? ` (${a.system})` : ""}: </span><span style={tf.summary.open ? { color: "var(--warn)" } : undefined}>{tf.summary.text}</span>
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{tf.rows.filter((x) => x.status === "Open" || x.status === "Fixed - pending verification").slice(0, 5).map((x) => <li key={x.id}><Link href={`/integrations/findings/${x.finding_id}`}>{x.title}</Link> <span className="mut">({x.control_ref}, {x.status}{x.severity ? `, ${x.severity}` : ""})</span></li>)}</ul></div>); })()}</td>
-            <td className="small"><Chip v={r.result} tone={TONE[r.result]} />{r.owner_name && (() => { const st = assignmentState(r, new Date().toISOString().slice(0, 10)); return <div>Owner: <b>{r.owner_name}</b>{r.due_date ? `, due ${r.due_date}` : ""}{st === "Late" || st === "Due soon" ? <> <Chip v={st} tone={st === "Late" ? "bad" : "warn"} /></> : null}</div>; })()}
+            <td className="small"><Chip v={r.result} tone={TONE[r.result]} />{poams.get(r.req_ref) && a.system_id && <> <Link href={`/systems/${a.system_id}/poam/${poams.get(r.req_ref)!.poam_id}`}>POA&amp;M #{poams.get(r.req_ref)!.poam_id}</Link> <Chip v={poams.get(r.req_ref)!.status} /></>}{r.owner_name && (() => { const st = assignmentState(r, new Date().toISOString().slice(0, 10)); return <div>Owner: <b>{r.owner_name}</b>{r.due_date ? `, due ${r.due_date}` : ""}{st === "Late" || st === "Due soon" ? <> <Chip v={st} tone={st === "Late" ? "bad" : "warn"} /></> : null}</div>; })()}
               <div>Implementation: {r.implementation} · Evidence: {r.evidence}{old(r.evidence_on) && <span style={{ color: "var(--warn)" }}> (collected before the period)</span>} · Remediation: {r.remediation}</div>
               {(r.evidence_ref || r.artifact) && <div className="mut">Evidence: {r.artifact ? <a href={`/api/artifacts/${r.artifact_id}`}>{r.artifact}</a> : null}{r.artifact && r.evidence_ref ? " · " : ""}{r.evidence_ref}{r.evidence_on ? ` (${r.evidence_on})` : ""}</div>}
               {r.justification && <div className="mut">Not applicable because: {r.justification}</div>}{r.note && <div className="mut">{r.note}</div>}

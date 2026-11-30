@@ -3,7 +3,7 @@ import { all, get, run, tx } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor } from "./applicability";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
@@ -159,3 +159,36 @@ export function assignmentReminderRows() {
      LEFT JOIN systems s ON s.id = a.system_id WHERE r.owner_id IS NOT NULL AND r.due_date IS NOT NULL AND r.result = 'Not assessed' AND a.status <> 'Completed' AND (a.system_id IS NULL OR s.disposed_at IS NULL)`)
     .map((r) => ({ ...r, state: assignmentState(r, today) })).filter((r) => r.state === "Late" || r.state === "Due soon");
 }
+
+/* ---------- POA&M items for shortfalls ---------- */
+
+/** Who raises POA&M items from a system's assessment: an administrator, or the system's ISSM, ISSO or SCA. */
+const mayRaise = (u: User, systemId: number) => u.is_admin || hasRole(u, systemId, ["ISSM", "ISSO", "SCA"]);
+
+/**
+ * Raise a POA&M item for each not-satisfied or partially satisfied requirement with no live item, linked both ways.
+ * Only for an assessment of a system. A completed assessment can still raise items: the shortfall stands.
+ */
+export function raiseProfilePoams(u: User, id: number) {
+  const a = assessmentById(u, id);
+  if (!a) throw new Error("Assessment not found.");
+  if (!a.system_id) throw new Error("POA&M items belong to a system; this is an organization assessment.");
+  if (!mayRaise(u, a.system_id)) throw new Error("Only an administrator, or the system's ISSM, ISSO or SCA, raises POA&M items.");
+  const titles = new Map(profileReqs(a.profile_id).map((r) => [r.ref, r.title]));
+  const rows = all<{ req_ref: string; result: string; note: string; due_date: string | null; owner_id: number | null; poam_id: number | null }>("SELECT req_ref, result, note, due_date, owner_id, poam_id FROM profile_results WHERE assessment_id = ? AND result IN ('Not satisfied','Partially satisfied')", id);
+  let made = 0, live = 0;
+  tx(() => { for (const r of rows) {
+    if (r.poam_id && get("SELECT 1 AS x FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id)) { live++; continue; }
+    const p = profilePoamFields({ profile: a.profile, edition: a.edition, ref: r.req_ref, title: titles.get(r.req_ref) ?? "", result: r.result, note: r.note, due_date: r.due_date, assessment: a.name });
+    const pid = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion, owner_id) VALUES (?,?,?,?,?,?,?,?,?)",
+      a.system_id, null, p.weakness, p.description, p.source, p.severity, "Open", p.scheduled_completion, r.owner_id).lastInsertRowid);
+    run("UPDATE profile_results SET poam_id = ? WHERE assessment_id = ? AND req_ref = ?", pid, id, r.req_ref);
+    made++;
+  } });
+  audit(u, "Raised POA&M items from a profile assessment", { system: a.system_id, entity: "profile_assessment", id, details: { created: made, already_open: live } });
+  return { made, live };
+}
+
+/** The linked POA&M item of each requirement, with its current status. */
+export const linkedPoams = (id: number) => new Map(all<{ req_ref: string; poam_id: number; status: string }>(
+  "SELECT r.req_ref, p.id poam_id, p.status FROM profile_results r JOIN poam_items p ON p.id = r.poam_id WHERE r.assessment_id = ?", id).map((x) => [x.req_ref, x]));
