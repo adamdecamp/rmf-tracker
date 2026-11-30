@@ -1,5 +1,6 @@
 import "server-only";
-import { all } from "./db";
+import { all, get } from "./db";
+import { pairsFor } from "./crosswalks";
 import { canView, type User } from "./auth";
 import { bundledReferences } from "./profiles";
 import { CROSSWALK, resolve, type RefRow } from "./crosswalk-core";
@@ -15,8 +16,7 @@ export type Related = { profile: string; edition: string; req_ref: string; resul
 export function relatedResults(u: User, a: { id: number; profile_id: number; system_id: number | null; family: string; edition: string }): Map<string, Related[]> {
   const out = new Map<string, Related[]>();
   if (a.system_id && !canView(u, a.system_id)) return out;
-  const ref = bundledReferences().find((x) => x.intact && x.family === "nist-csf" && x.edition === "2.0");
-  if (!ref) return out;
+  const ref = bundledReferences().find((x) => x.intact && x.family === "nist-csf" && x.edition === "2.0") ?? { rows: [] as RefRow[] };
   const profiles = all<{ id: number; family: string; edition: string; title: string }>("SELECT id, family, edition, title FROM profiles WHERE id <> ?", a.profile_id);
   const reqsOf = (pid: number) => all<{ ref: string }>("SELECT ref FROM profile_reqs WHERE profile_id = ? AND kind <> 'Domain'", pid).map((r) => r.ref);
   // The latest assessment of a profile for the same scope, with its results.
@@ -26,6 +26,12 @@ export function relatedResults(u: User, a: { id: number; profile_id: number; sys
     return { ...x, results: new Map(all<{ req_ref: string; result: string }>("SELECT req_ref, result FROM profile_results WHERE assessment_id = ? AND result <> 'Not assessed'", x.id).map((r) => [r.req_ref, r.result])) };
   };
   const push = (req: string, r: Related) => { const l = out.get(req) ?? out.set(req, []).get(req)!; if (!l.some((y) => y.assessment_id === r.assessment_id && y.req_ref === r.req_ref)) l.push(r); };
+  // Crosswalks the customer imported: the latest assessment of the other profile, same scope.
+  for (const x of pairsFor(a.profile_id)) {
+    const o = get<{ title: string; edition: string }>("SELECT title, edition FROM profiles WHERE id = ?", x.other)!;
+    const l = latest(x.other); if (!l || !l.results.size) continue;
+    for (const p of x.pairs) { const res = l.results.get(p.theirs); if (res) push(p.mine, { profile: o.title, edition: o.edition, req_ref: p.theirs, result: res, assessment_id: l.id, assessment: l.name, status: l.status, via: `crosswalk "${x.title}"` }); }
+  }
   const rows: RefRow[] = ref.rows;
   if (a.family === "nist-csf" && a.edition === "2.0") {
     for (const src of CROSSWALK) {

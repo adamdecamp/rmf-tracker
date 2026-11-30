@@ -4,6 +4,7 @@ import { audit, type User } from "./auth";
 import { textSuggestions, carriedSuggestions, mergeSuggestions, referenceSuggestions, pairKey, citedRefs, norm80053, type Suggestion, type SugReq } from "./map-suggest-core";
 import { bundledReferences } from "./profiles";
 import { crosswalkSuggestions, resolve, CROSSWALK, type CwProfile } from "./crosswalk-core";
+import { pairsFor, pairSuggestions } from "./crosswalks";
 import { RELATIONS } from "./profiles-core";
 export * from "./map-suggest-core";
 
@@ -46,7 +47,13 @@ export function suggestionsFor(pid: number, opts: { min?: number; perReq?: numbe
     const csf = loaded.find((x) => x.family === "nist-csf" && x.edition === "2.0" && x.id !== pid);
     return [crosswalkSuggestions(asCw(me), r.rows, csf ? asCw(csf) : null, loaded.filter((x) => x.id !== pid).map(asCw), skip, r.label)];
   });
-  return mergeSuggestions(...carried, ...refs, ...cw, textSuggestions(controls, to, skip, opts));
+  // Through crosswalks the customer imported: accepted mappings on the other profile suggest the same control here.
+  const accepted = (other: number) => { const m = new Map<string, number[]>();
+    for (const x of all<{ req_ref: string; control_id: number }>("SELECT m.req_ref, m.control_id FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id WHERE m.profile_id = ? AND m.review = 'Accepted' AND c.status = 'Active'", other))
+      (m.get(x.req_ref) ?? m.set(x.req_ref, []).get(x.req_ref)!).push(x.control_id); return m; };
+  const user = pairsFor(pid).map((x) => { const o = get<{ title: string; edition: string }>("SELECT title, edition FROM profiles WHERE id = ?", x.other)!;
+    return pairSuggestions(to, x.pairs, accepted(x.other), skip, x.title, `${o.title} ${o.edition}`); });
+  return mergeSuggestions(...carried, ...refs, ...cw, ...user, textSuggestions(controls, to, skip, opts));
 }
 
 export const dismissedFor = (pid: number) => all<Dismissed>(`SELECT d.id, d.control_id, c.ref control_ref, d.req_ref, d.note, d.dismissed_at, u.display_name by

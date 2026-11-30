@@ -7,6 +7,7 @@ import { all } from "@/lib/db";
 import { assessmentsFor, scoreOf, carrySources, ASSESS_TYPES } from "@/lib/profile-assess";
 import { applicability } from "@/lib/applicability";
 import { profileReferences } from "@/lib/map-suggest";
+import { pairsFor } from "@/lib/crosswalks";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Framework profile" };
@@ -19,6 +20,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const p = profile(Number((await params).pid));
   if (!p) notFound();
   const reqs = profileReqs(p.id), maps = profileMappings(p.id), cov = profileCoverage(p.id), xref = profileReferences(p);
+  const xw = new Map<string, string[]>();
+  for (const x of pairsFor(p.id)) { const o = profile(x.other); for (const q of x.pairs) xw.set(q.mine, [...(xw.get(q.mine) ?? []), `${o?.title ?? "?"} ${o?.edition ?? ""} ${q.theirs}${q.relation !== "Related" ? ` (${q.relation.toLowerCase()})` : ""}`]); }
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
   const back = `/frameworks/profiles/${p.id}`;
   const shown = reqs.filter((r) => show === "all" || cov.state.get(r.ref) === show);
@@ -109,6 +112,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <tbody>{shown.map((r) => { const ms = maps.filter((m) => m.req_ref === r.ref), st = cov.state.get(r.ref); return (
           <tr key={r.id} className={r.kind === "Domain" ? "dim" : undefined}>
             <td style={{ paddingLeft: r.parent_ref ? 24 : undefined }}><b className="mono">{r.ref}</b> {r.title}<div className="small mut">{r.kind}</div>{r.text && <div className="small">{r.text.length > 400 ? r.text.slice(0, 400) + "…" : r.text}</div>}
+              {xw.get(r.ref) && <div className="small mut">Crosswalked to {xw.get(r.ref)!.slice(0, 6).join("; ")}{xw.get(r.ref)!.length > 6 ? ` and ${xw.get(r.ref)!.length - 6} more` : ""}</div>}
               {xref?.by.get(r.ref) && <details className="small"><summary className="mut">{xref.kind === "listed" ? `Informative references (${xref.by.get(r.ref)!.reduce((n, g) => n + g.refs.length, 0)})` : `Listed by ${xref.by.get(r.ref)![0].refs.length} CSF 2.0 Subcategor${xref.by.get(r.ref)![0].refs.length === 1 ? "y" : "ies"}`}</summary>
                 {xref.by.get(r.ref)!.map((g) => <div key={g.source}><b>{g.source}:</b> {g.refs.join("; ")}</div>)}</details>}</td>
             <td>{st ? <Chip v={st} tone={TONE[st]} /> : <span className="small mut">Not assessed (heading)</span>}</td>

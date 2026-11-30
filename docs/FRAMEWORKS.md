@@ -420,9 +420,18 @@ A profile page shows how its edition differs from another edition of the same fa
 
 **Exports.** The evidence library (with its kind and state filters; evidence on systems you can't see is left out) and the applicability decisions (with the profile filter) download as CSV too. Every export carries the classification banner and is audited.
 
-## Not yet built
+## Crosswalks between profiles
 
-- Requirement-to-requirement crosswalks between different profile families (mappings go through library controls).
+Requirement-to-requirement mappings between two loaded profile editions come from you: one you wrote, or one you are licensed to use (for example ISO/IEC 27001 to SOC 2). RAMP doesn't make them up. An administrator imports one on **Framework profiles → Crosswalks**, from a CSV or Excel sheet:
+
+- **The sheet:** the first two columns are the two profiles' identifiers, one pair per row, with an optional Relationship column: Related (the default), Equal, Subset of, Superset of or Intersects with. A header row is optional.
+- **Checks:** every identifier must exist in its profile, and a source is required. Nothing is imported if a row has a problem, and "Check only" reports first. The file's SHA-256 is kept.
+- **Mapping suggestions:** a control whose mapping to one side was accepted is suggested for the paired requirements on the other side. Equal pairs give Medium confidence and others Low. A person still proposes each suggestion and someone else accepts it.
+- **Related results:** an assessment shows the results recorded for the same system (or the organization) under the paired requirements, from the latest assessment of the other profile.
+- **On profile pages:** each requirement lists what it is crosswalked to.
+- **Removing:** removing a crosswalk changes no mapping or result.
+
+NIST's CSF 2.0 informative references (below) are bundled and work the same way for CSF 2.0.
 
 ## Adding a profile the app doesn't list
 

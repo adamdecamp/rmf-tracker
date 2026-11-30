@@ -1840,6 +1840,24 @@ function migrate(db: DatabaseSync) {
   // v96: an evidence request can be raised for a framework profile assessment's requirement
   add("evidence_requests", { profile_assessment_id: "INTEGER REFERENCES profile_assessments(id) ON DELETE SET NULL", profile_req_ref: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("96", 96);
+  // v97: crosswalks between two profile editions, supplied by the customer
+  db.exec(`CREATE TABLE IF NOT EXISTS crosswalk_sets (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    from_profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    to_profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    source TEXT NOT NULL DEFAULT '', license_note TEXT NOT NULL DEFAULT '',
+    file_name TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+    imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS crosswalk_pairs (
+    set_id INTEGER NOT NULL REFERENCES crosswalk_sets(id) ON DELETE CASCADE,
+    from_ref TEXT NOT NULL, to_ref TEXT NOT NULL,
+    relation TEXT NOT NULL DEFAULT 'Related',
+    PRIMARY KEY (set_id, from_ref, to_ref)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("97", 97);
 }
 
 export function db(): DatabaseSync {

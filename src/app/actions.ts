@@ -92,6 +92,7 @@ import { syslogConfig, forwardPending, sendTest as sendSyslogTest, hostProblem a
 import { presentedCert, pkiConfig, transport, trustStore, importTrust, removeTrust, importCrl, refreshCrls } from "@/lib/pki";
 import { ELIGIBILITY, INVESTIGATIONS, oneOf } from "@/lib/personnel-core";
 import { notifyUsers } from "@/lib/notify";
+import { importCrosswalk, deleteCrosswalk } from "@/lib/crosswalks";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
 import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
@@ -4526,6 +4527,18 @@ export async function libControlAction(fd: FormData) {
     if (op === "restore-suggested") { restoreDismissed(u, n(fd, "dismissed_id")); return "Suggestion offered again if it still qualifies."; }
     if (op === "bulk-review") return bulkReviewMappings(u, fd.getAll("ids").map(Number).filter(Boolean), s(fd, "review"), String(fd.get("note") ?? ""));
     throw new Error("Unknown action.");
+  });
+}
+
+export async function crosswalkAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op");
+    if (op === "delete") { deleteCrosswalk(u, n(fd, "crosswalk_id")); return "Crosswalk removed. Mappings and results are unchanged."; }
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the crosswalk file (.csv or .xlsx).");
+    if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    return importCrosswalk(u, { title: s(fd, "title"), from_profile_id: n(fd, "from_profile_id"), to_profile_id: n(fd, "to_profile_id"), source: s(fd, "source"), license_note: s(fd, "license_note") },
+      { name: f.name, data: Buffer.from(await f.arrayBuffer()) }, !!fd.get("check_only"));
   });
 }
 
