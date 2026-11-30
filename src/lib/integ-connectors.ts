@@ -18,6 +18,7 @@ import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSe
 import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
 import { fromMdcAssessments, armValues } from "./integ-mdc-core";
+import { fromGithubAlerts, ghAlerts, type GhKind } from "./integ-github-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -197,6 +198,20 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "github_api", label: "GitHub Advanced Security alerts (organization, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "API URL", help: "Default https://api.github.com; for GitHub Enterprise Server enter your API URL (GitHub's pages read here don't state its form)" },
+    { key: "org", label: "Organization", required: true },
+    { key: "tokenEnv", label: "Token: environment variable name", help: "RMF_INTEG_..., a token of an organization owner or security manager", secret: true, required: true },
+    { key: "kinds", label: "Alerts", options: ["code,dependabot,secret", "code,dependabot", "code", "dependabot", "secret"] },
+    { key: "apiVersion", label: "API version", help: "Sent as X-GitHub-Api-Version; default 2026-03-10, the version GitHub's REST pages show" },
+    { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 30; later syncs continue from the latest update" },
+  ], validate: (cfg) => { if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(cfg.org ?? "")) throw new Error("Enter the organization's login name."); },
+    access: { permissions: "A token of an organization owner or security manager (secret scanning: an administrator or security manager). Classic tokens need the security_events scope (code scanning also accepts repo; secret scanning repo or security_events). GitHub's pages read here don't name fine-grained permissions. Nothing is written: no alert is dismissed or reopened. Secret scanning is always read with hide_secret=true, and any secret value is dropped before storage.",
+      calls: ["GET /orgs/{org}/code-scanning/alerts?sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/dependabot/alerts?sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/secret-scanning/alerts?sort=updated&direction=desc&per_page=100&hide_secret=true", "following the Link header's rel=\"next\""] } },
+  { key: "github_json", label: "GitHub Advanced Security alerts (saved code scanning, Dependabot or secret scanning list JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); }
+      const list = ghAlerts(d), kind: GhKind = list.some((a) => a.security_advisory) ? "dependabot" : list.some((a) => a.secret_type) ? "secret" : "code";
+      return { product: "github_ghas", batch: fromGithubAlerts(kind, list, f.name) }; }) },
   { key: "mdc_api", label: "Microsoft Defender for Cloud recommendations (Azure Resource Manager, read-only)", kind: "api", fields: [
     { key: "cloud", label: "Cloud", options: ["commercial", "usgov"], required: true },
     { key: "tenantId", label: "Tenant ID", required: true },
@@ -582,6 +597,16 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- GitHub Advanced Security ---------- */
+
+function githubBase(c: Connector) {
+  const b = (configOf(c).baseUrl || "https://api.github.com").replace(/\/+$/, "");
+  if (!/^https:\/\//.test(b)) throw new Error("Set the API URL (https://...).");
+  return b;
+}
+const githubHeaders = (c: Connector) => ({ Authorization: `Bearer ${secret(c, "tokenEnv")}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": configOf(c).apiVersion || "2026-03-10" });
+const GH_PATHS: Record<GhKind, string> = { code: "code-scanning/alerts", dependabot: "dependabot/alerts", secret: "secret-scanning/alerts" };
+
 /* ---------- Microsoft Defender for Cloud (Resource Manager) ---------- */
 
 async function armToken(f: Fetcher, c: Connector) {
@@ -720,6 +745,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
@@ -833,6 +859,34 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "github_api") {
+    const cfg = configOf(c), org = encodeURIComponent(cfg.org);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as Record<string, string>; } catch { return {}; } })();
+    const kinds = (cfg.kinds || "code,dependabot,secret").split(",").filter((k): k is GhKind => k in GH_PATHS);
+    const parsed: Parsed = [], gaps: string[] = [], next: Record<string, string> = { ...cur };
+    for (const kind of kinds) {
+      const since = cur[kind] ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 30) * 86400000).toISOString();
+      const first = `${githubBase(c)}/orgs/${org}/${GH_PATHS[kind]}?${new URLSearchParams({ sort: "updated", direction: "desc", per_page: opts.preview ? "20" : "100", ...(kind === "secret" ? { hide_secret: "true" } : {}) })}`;
+      const got: Record<string, any>[] = [];
+      // Newest update first: stop at the first alert not updated since the last sync.
+      let url: string | null = first, pages = 0, older = false;
+      for (; url && !older && pages < (opts.preview ? 1 : 100); pages++) {
+        const r = await request(f, url, { headers: githubHeaders(c) }, `GitHub ${kind} alerts`);
+        for (const a of ghAlerts(await r.json())) { if (String(a.updated_at ?? a.created_at ?? "") < since) { older = true; break; } got.push(a); }
+        url = sameHostLink(oktaNext(r.headers.get("link")), first);
+      }
+      screenRecords(u, c, `${label}: ${kind} alerts`, got);
+      parsed.push({ product: "github_ghas", batch: fromGithubAlerts(kind, got, `${label} (${kind})`) });
+      if (!older && url) gaps.push(`${kind}: stopped at the page limit after ${got.length} alerts updated since ${since}; those older than the oldest read were not.`);
+      const latest = got.map((a) => String(a.updated_at ?? "")).filter(Boolean).sort().pop();
+      if (latest) next[kind] = latest;
+    }
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "GitHub REST API (organization security alerts)");
+    const msg = finish(c, runId, parsed, gaps, "Synced");
+    run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify(next), c.id);
     return { message: msg, preview: null };
   }
   if (c.impl === "mdc_api") {

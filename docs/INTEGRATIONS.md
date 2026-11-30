@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 23 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (118 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 24 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -611,6 +611,7 @@ Totals: 12 implemented and verified, 23 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Any SARIF 2.1.0 producer | Implemented and verified | SARIF file: implemented and verified |
+| GitHub Advanced Security (code scanning, Dependabot, secret scanning) | Implemented, awaiting credentials or representative data | Organization alerts API: implemented, awaiting credentials; saved alert list (JSON): file import |
 | Trivy | Supported through file import | SARIF file: supported through file import |
 | Snyk | Supported through file import | SARIF file: supported through file import |
 | Checkmarx | Supported through file import | SARIF file: supported through file import |
@@ -798,3 +799,18 @@ Connector **Microsoft Defender for Cloud recommendations (Azure Resource Manager
   - Unhealthy is open and Healthy is closed. NotApplicable (not assessed for that resource) records nothing.
   - The recommendation's name, severity (Low, Medium, High), description and remediation come from its definition.
 - **Without a connection:** a saved Assessments - List response imports as a file. Without the definitions, those findings carry no severity.
+
+## GitHub Advanced Security
+
+Connector **GitHub Advanced Security alerts (organization, read-only)**, built from GitHub's REST documentation. Not yet run against a live organization.
+
+- **Sign-in:** a token of an organization owner or security manager (for secret scanning, an administrator or security manager), from an `RMF_INTEG_` environment variable. Classic tokens need security_events: code scanning also accepts repo, and secret scanning repo or security_events. GitHub's pages read here don't name fine-grained permissions.
+- **Version and host:** `X-GitHub-Api-Version` defaults to 2026-03-10, the version those pages show. For GitHub Enterprise Server, enter your API URL.
+- **Calls:** the organization's code scanning, Dependabot and secret scanning alert lists (choose which). Each is sorted by latest update and read until an alert is older than the last sync, 100 a page, following the Link header. Nothing is written.
+- **Secrets:** GitHub's secret scanning list returns the literal secret unless asked not to. RAMP always sends `hide_secret=true` and also drops any secret value before storing, so a leaked credential never reaches RAMP's database.
+- **Mapping:** each alert is a finding on its repository (an application asset).
+  - **Code scanning:** the rule, location, tool and CWE. Severity is the security severity (low to critical), else read from the rule severity: error medium, warning low, note informational.
+  - **Dependabot:** the package, manifest, CVE, GHSA, CVSS and the first patched version as the remediation.
+  - **Secret scanning:** the secret type and validity. Rated high, or medium when GitHub reports it inactive (RAMP's rating).
+  - **Status:** open is open; fixed, dismissed, auto-dismissed and resolved are closed, with the reason kept.
+- **Without a connection:** a saved list imports as a file; its kind is recognized from its fields.

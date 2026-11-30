@@ -114,6 +114,10 @@ export const CATALOG: Product[] = [
   // Application and software security
   { key: "mapped_any", name: "Any tool's CSV or JSON export", category: "Generic formats", paths: [{ method: "Mapped CSV/JSON file", status: "verified", impl: "mapped_file", note: "No vendor format is assumed: an administrator maps the export's columns on the connector. Verified with synthetic CSV, JSON and JSON-lines exports. Mapped imports never mark findings not detected, since an export says nothing about what was re-checked." }] },
   { key: "sarif_any", name: "Any SARIF 2.1.0 producer", category: "Application and software security", paths: [{ method: "SARIF file", status: "verified", impl: "sarif", note: "Verified with synthetic SARIF shaped like a container scanner (security-severity) and a code scanner (CWE tags). Severity uses security-severity when present; otherwise the result level, marked medium confidence." }] },
+  { key: "github_ghas", name: "GitHub Advanced Security (code scanning, Dependabot, secret scanning)", category: "Application and software security", paths: [
+    { method: "Organization alerts API", status: "awaiting", impl: "github_api", note: "Built from GitHub's REST documentation: the organization code scanning, Dependabot and secret scanning alert lists, sorted by update, with Link-header paging. Each alert is a finding on its repository. Secret scanning is read with hide_secret=true and secret values are never stored. GitHub Enterprise Server: enter your API URL. Not yet run against a live organization." },
+    { method: "Saved alert list (JSON)", status: "file", impl: "github_json", note: "A saved response of one of the three lists; the kind is recognized from its fields." },
+  ] },
   { key: "trivy", name: "Trivy", category: "Application and software security", paths: [SARIF("Run with --format sarif.")] },
   { key: "snyk", name: "Snyk", category: "Application and software security", paths: [SARIF("Run the CLI with --sarif.")] },
   { key: "checkmarx", name: "Checkmarx", category: "Application and software security", paths: [SARIF()] },
