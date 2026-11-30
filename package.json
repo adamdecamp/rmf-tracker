@@ -22,6 +22,7 @@
     "restore": "node --experimental-strip-types --no-warnings scripts/restore-backup.mjs",
     "verify-audit": "node --experimental-strip-types --no-warnings scripts/verify-audit.mjs",
     "docs:coverage": "node --experimental-strip-types scripts/coverage-doc.ts",
+    "perf": "node --experimental-strip-types --no-warnings --import ./tests/harness/register.mjs tests/perf/frameworks.perf.ts",
     "test:integration": "node --experimental-strip-types --no-warnings --import ./tests/harness/register.mjs --test tests/integration/*.test.ts"
   },
   "dependencies": {

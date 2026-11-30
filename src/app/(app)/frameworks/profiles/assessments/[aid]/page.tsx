@@ -144,7 +144,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           <label className="f">Results edited offline<input type="file" name="file" accept=".csv,.xlsx" required /></label>
           <label className="row small" style={{ gap: 4 }}><input type="checkbox" name="check_only" defaultChecked /> Check only</label>
           <button className="sm">Import results</button>
-          <span className="small mut">Download the <a href={`/api/profiles/assessments/${a.id}/csv`}>results CSV</a>, edit it (in Excel if you like), and import it here. The same rules apply as recording one by one, every row is checked first, nothing is applied if a row has a problem, and a column you remove keeps what is recorded.</span>
+          <span className="small mut">Download the results as <a href={`/api/profiles/assessments/${a.id}/xlsx`}>Excel</a> (best for editing in Excel: identifiers and dates keep their form) or <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a>, edit them, and import the file here. The same rules apply as recording one by one, every row is checked first, nothing is applied if a row has a problem, and a column you remove keeps what is recorded.</span>
         </form>
       )}
       {edit && (

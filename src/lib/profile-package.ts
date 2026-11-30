@@ -10,6 +10,7 @@ import { resultsOf, scoreOf, linkedPoams, packageStanding, reviewLog, coverageSp
 import { reusableFor } from "./lib-evidence";
 import { findingsForRequirement } from "./lib-findings";
 import { zip } from "./zip";
+import { xlsx } from "./xlsx";
 import { manifest, sha256, sha256sums, safeName, MAX_PACKAGE_BYTES, type PkgFile } from "./package-core";
 
 const banner = () => getSetting("classification_banner") || "";
@@ -43,14 +44,34 @@ export function gapsCsv(u: User, a: PAssessment) {
   return { text: csv([[`Gap analysis: ${a.name}, ${a.profile} ${a.edition}, ${a.system ?? "Organization"}`], [coverage.explain], [], ["Requirement", "Title", "Result", "Why It Is Listed", "Remediation"], ...gaps.map((g) => [g.ref, titles.get(g.ref) ?? "", g.result, g.reasons.join("; "), g.remediation])]), rows: gaps.length };
 }
 
-/** The results CSV (without the banner, which each download adds), as exported on its own and inside the package. */
-export function resultsCsv(u: User, a: PAssessment) {
+/** The results table: a few lines about the assessment, the header and one row per requirement. */
+export function resultsTable(u: User, a: PAssessment) {
   const titles = new Map(profileReqs(a.profile_id).filter(assessable).map((r) => [r.ref, r.title]));
   const sc = scoreOf(a), poams = linkedPoams(a.id);
   const head = ["Requirement", "Title", "Result", "Implementation", "Evidence", "Evidence Reference", "Evidence Collected", "Remediation", "Not Applicable Because", "Note", "Previously (reference only)", "Assessed By", "Assessed At", "Owner", "Due", "POA&M Item", "Tool Findings on Mapped Controls (context)"];
   const rows = resultsOf(a.id).map((r) => [r.req_ref, titles.get(r.req_ref) ?? "", r.result, r.implementation, r.evidence, [r.artifact, r.evidence_ref].filter(Boolean).join(" · "), r.evidence_on ?? "", r.remediation, r.justification, r.note, r.previously, r.assessor_name ?? "", r.assessed_at ?? "", r.owner_name ?? "", r.due_date ?? "", poams.get(r.req_ref) ? `#${poams.get(r.req_ref)!.poam_id} ${poams.get(r.req_ref)!.status}` : "", findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id).summary.text]);
   const about = [[`${a.name}: ${a.profile} ${a.edition}, ${a.system ?? "Organization"}, ${a.type}, ${a.status}`], [packageStanding(a)[0]], [sc.explain]];
-  return { text: csv([...about, [], head, ...rows].map((r) => r.map((c) => (c == null ? "" : String(c))))), rows: rows.length };
+  return { about, head, rows };
+}
+
+/** The results CSV (without the banner, which each download adds), as exported on its own and inside the package. */
+export function resultsCsv(u: User, a: PAssessment) {
+  const t = resultsTable(u, a);
+  return { text: csv([...t.about, [], t.head, ...t.rows].map((r) => r.map((c) => (c == null ? "" : String(c))))), rows: t.rows.length };
+}
+
+/**
+ * The results as an Excel workbook for editing offline: every cell is text, so identifiers such as 1.10 and dates
+ * keep their exact form (opening the CSV in Excel can turn 1.10 into 1.1). The first sheet imports back as is.
+ */
+export function resultsXlsx(u: User, a: PAssessment) {
+  const t = resultsTable(u, a);
+  const str = (r: unknown[]) => r.map((c) => (c == null ? "" : String(c)));
+  const body = xlsx([
+    { name: "Results", rows: [t.head, ...t.rows.map(str)], header: 0, widths: [14, 40, 20, 20, 16, 30, 14, 14, 30, 40, 20, 18, 18, 18, 12, 16, 30] },
+    { name: "About", rows: [...t.about.map(str), [], ["Edit Result, Implementation, Evidence, Evidence Reference, Evidence Collected, Remediation, Not Applicable Because, Note, Owner and Due on the Results sheet, then import the workbook on the assessment page. Remove a column to keep what is recorded."]] },
+  ], new Date(), banner());
+  return { body, rows: t.rows.length };
 }
 
 /**

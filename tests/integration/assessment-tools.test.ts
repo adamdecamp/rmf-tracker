@@ -214,3 +214,20 @@ test("one assessment across several systems; one result for many requirements; o
   run("UPDATE profile_assessments SET period_end = date('now', '-3 days') WHERE id = ?", a);
   assert.equal(pastPeriodRows().some((x) => x.id === a), false, "two weeks' grace");
 });
+
+test("the results workbook keeps identifiers like 1.10 exact and imports back", async () => {
+  const { resultsXlsx } = await import("../../src/lib/profile-package.ts");
+  const { readTable } = await import("../../src/lib/table-core.ts");
+  const admin = user({ admin: true }), sca = user();
+  const sys = system("TEST xlsx"); role(sca, sys, "SCA");
+  const p = importProfile(admin, meta("test-xlsx"), { name: "p.csv", data: Buffer.from("ID,Title,Text\n1.1,TEST one,TEST\n1.10,TEST ten,TEST\n") });
+  const a = createAssessment(sca, { profile_id: p.id, system_id: sys, name: "TEST xlsx", ...blank });
+  const book = resultsXlsx(sca, assessmentById(sca, a.id)!).body;
+  const { rows } = readTable("r.xlsx", book, (row) => row.some((c) => /^requirement$/i.test((c ?? "").trim())));
+  assert.deepEqual(rows.filter((r) => /^1\.1/.test(r[0] ?? "")).map((r) => r[0]), ["1.1", "1.10"]);
+  const h = rows.findIndex((r) => r[0] === "Requirement"), ten = rows.find((r) => r[0] === "1.10")!;
+  ten[rows[h].indexOf("Result")] = "Satisfied";
+  assert.match(importResults(sca, a.id, rows, false), /Applied 1 result change/);
+  assert.equal(resultsOf(a.id).find((r) => r.req_ref === "1.10")!.result, "Satisfied");
+  assert.equal(resultsOf(a.id).find((r) => r.req_ref === "1.1")!.result, "Not assessed");
+});

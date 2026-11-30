@@ -141,6 +141,8 @@ pnpm install
 pnpm dev          # http://localhost:3100, first visit opens first-time setup
 pnpm test         # unit tests (RAPTOR cross-checks run when ../usertracking is present)
 pnpm test:integration  # database-backed tests against a throwaway database (see tests/harness)
+
+Timing of the heavy framework computations at a realistic size (345 ASVS requirements, 300 library controls, 60 systems): `pnpm perf`. Not part of CI.
 pnpm typecheck
 ```
 
