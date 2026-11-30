@@ -12,7 +12,7 @@ export default async function Matrix() {
   const cell = matrix(all<{ control_id: number; profile_id: number; relation: string; review: string }>("SELECT control_id, profile_id, relation, review FROM lib_mappings"));
   return (
     <>
-      <div className="head"><div><h1>Cross-framework coverage matrix</h1><div className="sub">How each active <Link href="/control-library">library control</Link> maps into each active <Link href="/frameworks/profiles">profile edition</Link>. Accepted mappings by strongest relationship; those awaiting review are counted apart and are not coverage.</div></div></div>
+      <div className="head"><div><h1>Cross-framework coverage matrix</h1><div className="sub">How each active <Link href="/control-library">library control</Link> maps into each active <Link href="/frameworks/profiles">profile edition</Link>. Accepted mappings by strongest relationship; those awaiting review are counted apart and are not coverage. <a href="/api/control-library/matrix/csv">Download CSV</a></div></div></div>
       {controls.length === 0 || profs.length === 0 ? <div className="card"><p className="small mut" style={{ margin: 0 }}>The matrix needs at least one active library control and one active profile edition.</p></div> : (
         <div className="card tight"><div className="tw"><table className="small">
           <thead><tr><th scope="col">Control</th>{profs.map((p) => <th scope="col" key={p.id}><Link href={`/frameworks/profiles/${p.id}`}>{p.title}</Link><div className="mut" style={{ fontWeight: 400 }}>{p.edition}</div></th>)}</tr></thead>

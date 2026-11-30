@@ -81,3 +81,14 @@ export function libEvidenceReminders(rows: { id: number; control_id: number; con
       title: `${r.control_ref}: ${r.kind} "${r.title.slice(0, 100)}" ${r.valid_until! < today ? "expired" : "expires"} ${r.valid_until}.`,
     }));
 }
+
+/** The coverage matrix as CSV rows: one row per control, one column per edition, and the editions' coverage last. */
+export function matrixCsvRows(controls: { id: number; ref: string; title: string }[], profiles: { id: number; title: string; edition: string }[],
+  cell: (c: number, p: number) => { full: number; partial: number; supporting: number; awaiting: number } | null, coverage: (p: number) => { full: number; partial: number; total: number }) {
+  const text = (x: ReturnType<typeof cell>) => !x ? "" : [[x.full && `${x.full} full`, x.partial && `${x.partial} partial`, x.supporting && `${x.supporting} supporting`].filter(Boolean).join(", ") || "none accepted", x.awaiting ? `${x.awaiting} awaiting review (not coverage)` : ""].filter(Boolean).join("; ");
+  return [
+    ["Control ID", "Control Title", ...profiles.map((p) => `${p.title} ${p.edition}`)],
+    ...controls.map((c) => [c.ref, c.title, ...profiles.map((p) => text(cell(c.id, p.id)))]),
+    ["Edition coverage", "", ...profiles.map((p) => { const v = coverage(p.id); return `${v.full} full and ${v.partial} partial of ${v.total} requirements`; })],
+  ];
+}

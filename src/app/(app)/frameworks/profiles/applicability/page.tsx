@@ -22,6 +22,7 @@ export default async function ApplicabilityPage({ searchParams }: { searchParams
       <form method="get" className="row small" style={{ gap: 8 }}>
         <label className="f">Profile<KeyedSelect name="family" defaultValue={fam}><option value="">All</option>{fams.map((f) => <option key={f.family} value={f.family}>{f.title}{f.loaded ? "" : " (not loaded)"}</option>)}</KeyedSelect></label>
         <button className="sm auto">Show</button>
+        <a className="btn sm" href={`/api/profiles/applicability/csv${fam ? `?family=${encodeURIComponent(fam)}` : ""}`}>Download CSV</a>
       </form>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Profile</th><th scope="col">Scope</th><th scope="col">Decision</th><th scope="col">Why</th><th scope="col">Decided</th></tr></thead>

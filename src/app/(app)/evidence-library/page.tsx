@@ -28,6 +28,7 @@ export default async function EvidenceLibrary({ searchParams }: { searchParams: 
         <label className="f">Kind<KeyedSelect name="kind" defaultValue={kind}><option value="">All</option>{EVIDENCE_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
         <label className="f">State<KeyedSelect name="state" defaultValue={state}><option value="">All</option>{STATES.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></label>
         <button className="sm auto">Filter</button>
+        <a className="btn sm" href={`/api/evidence-library/csv?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(state ? { state } : {}) })}`}>Download CSV</a>
       </form>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Evidence</th><th scope="col">Control</th><th scope="col">Collected and valid</th><th scope="col">State</th></tr></thead>

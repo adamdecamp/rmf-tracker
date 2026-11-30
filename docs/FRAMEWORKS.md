@@ -402,7 +402,9 @@ A profile page shows how its edition differs from another edition of the same fa
 
 ## Cross-framework coverage matrix
 
-**Control library → Coverage matrix** shows each active library control against each active profile edition: accepted mappings by strongest relationship, with those awaiting review counted apart, and each edition's coverage at the foot. It shows control coverage, not assessment results.
+**Control library → Coverage matrix** shows each active library control against each active profile edition: accepted mappings by strongest relationship, with those awaiting review counted apart, and each edition's coverage at the foot. It shows control coverage, not assessment results. **Download CSV** exports it, with awaiting-review mappings marked as not coverage and each edition's coverage in the last row.
+
+**Exports.** The evidence library (with its kind and state filters; evidence on systems you can't see is left out) and the applicability decisions (with the profile filter) download as CSV too. Every export carries the classification banner and is audited.
 
 ## Not yet built
 

@@ -27,6 +27,7 @@ export default async function Identities({ searchParams }: { searchParams: Promi
         <label className="f">Account, domain or UPN<input name="q" defaultValue={q} /></label>
         {envs.length > 1 && <label className="f">Environment<KeyedSelect name="env" defaultValue={env}><option value="">Any</option>{envs.map((e) => <option key={e}>{e}</option>)}</KeyedSelect></label>}
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
+        <a className="btn sm" style={{ marginBottom: 10 }} href={`/api/integrations/identities/csv?${new URLSearchParams({ ...(q ? { q } : {}), ...(env ? { env } : {}) })}`}>Download CSV</a>
       </form>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Account</th><th scope="col">Environment</th><th scope="col">Findings</th><th scope="col">Systems</th><th scope="col">Sources</th><th scope="col">Last seen</th></tr></thead>

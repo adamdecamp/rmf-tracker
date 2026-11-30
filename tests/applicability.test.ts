@@ -39,3 +39,16 @@ test("library evidence reminders: expired and expiring, to the owner; replaced e
   assert.deepEqual(r[0].users, [9]); assert.deepEqual(r[0].roles, ["ADMIN"]); assert.equal(r[0].system_id, 0);
   assert.equal(r[1].users, undefined); assert.deepEqual(r[1].roles, ["ISSM", "ISSO"]); assert.match(r[1].title, /expired 2026-11-01/);
 });
+
+import { matrixCsvRows } from "../src/lib/lib-evidence-core.ts";
+
+test("coverage matrix CSV: one row per control, awaiting review marked as not coverage, editions' coverage last", () => {
+  const rows = matrixCsvRows([{ id: 1, ref: "ORG-1", title: "One" }, { id: 2, ref: "ORG-2", title: "Two" }], [{ id: 9, title: "ISO 27001", edition: "2022" }],
+    (c) => (c === 1 ? { full: 1, partial: 0, supporting: 0, awaiting: 2 } : null), () => ({ full: 1, partial: 0, total: 93 }));
+  assert.deepEqual(rows, [
+    ["Control ID", "Control Title", "ISO 27001 2022"],
+    ["ORG-1", "One", "1 full; 2 awaiting review (not coverage)"],
+    ["ORG-2", "Two", ""],
+    ["Edition coverage", "", "1 full and 0 partial of 93 requirements"],
+  ]);
+});

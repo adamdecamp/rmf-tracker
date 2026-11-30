@@ -225,7 +225,7 @@ The authorized path is the existing eMASS integration (README: **eMASS REST API 
 
 ## Identities
 
-**Integrations → Identities** is the identity inventory: accounts that sources named (Defender alerts, and the `suser`, `duser` or `usrName` fields of CEF and LEEF events, read as `DOMAIN\user`, `user@domain` or a plain name), kept apart per environment, with how many findings name each account (open and in all), on which systems, from which sources, and when it was last seen. An account is not matched to a person or a directory entry. A CEF or LEEF event for one account is a separate alert from the same event for another. Identities aren't tied to a system, so a non-administrator sees an account only through findings on systems they can see, and only those findings are counted. **Findings** filters by identity from here.
+**Integrations → Identities** is the identity inventory: accounts that sources named (Defender alerts, and the `suser`, `duser` or `usrName` fields of CEF and LEEF events, read as `DOMAIN\user`, `user@domain` or a plain name), kept apart per environment, with how many findings name each account (open and in all), on which systems, from which sources, and when it was last seen. An account is not matched to a person or a directory entry. A CEF or LEEF event for one account is a separate alert from the same event for another. Identities aren't tied to a system, so a non-administrator sees an account only through findings on systems they can see, and only those findings are counted. **Findings** filters by identity from here. **Download CSV** exports the list with its filters, as the **Assets** page does for the asset inventory; both carry the classification banner and are audited.
 
 ## Format and version on each run
 

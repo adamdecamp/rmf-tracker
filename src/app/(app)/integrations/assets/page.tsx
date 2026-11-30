@@ -28,6 +28,7 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
         <label className="f">Reported by<KeyedSelect name="source" defaultValue={sp.source ?? ""}><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="review" value="1" defaultChecked={sp.review === "1"} /> Uncertain matches only</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
+        <a className="btn sm" style={{ marginBottom: 10 }} href={`/api/integrations/assets/csv?${new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && ["system", "q", "review", "source"].includes(k)))}`}>Download CSV</a>
       </form>
       <div className="card tight">
         <table>
