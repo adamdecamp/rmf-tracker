@@ -7,6 +7,7 @@ import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentStat
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
+import { relatedResults } from "@/lib/related-results";
 import { coverageAndGaps } from "@/lib/profile-package";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -22,7 +23,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const reqs = profileReqs(a.profile_id).filter(assessable), titles = new Map(reqs.map((r) => [r.ref, r]));
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
-  const rule = reviewRule(a.system_id), steps = reviewLog(a.id);
+  const rule = reviewRule(a.system_id), steps = reviewLog(a.id), related = relatedResults(u, a);
   const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
   const submitter = a.submitter ?? null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
@@ -87,6 +88,8 @@ export default async function ProfileAssessment({ params, searchParams }: { para
               {(() => { const reuse = reusableFor(u, a.profile_id, r.req_ref, a, a.system_id); return reuse.length > 0 && (
                 <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence from mapped controls (suggestions; check scope and period):</span>
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{reuse.slice(0, 5).map((e) => <li key={e.id}><Link href={`/control-library/${e.control_id}`}>{e.control_ref}</Link> ({e.relation}): {e.title}{e.collected_on ? `, ${e.collected_on}` : ""}{e.state === "Stale" ? <span style={{ color: "var(--warn)" }}> stale</span> : null}{!e.fit.fits && <span style={{ color: "var(--warn)" }}> ({e.fit.why})</span>}</li>)}</ul></div>); })()}
+              {related.get(r.req_ref) && <div className="small" style={{ marginTop: 4 }}><span className="mut">Related results{a.system ? ` for ${a.system}` : ""} (through NIST&apos;s CSF 2.0 informative references; context only):</span>
+                <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{related.get(r.req_ref)!.slice(0, 6).map((x) => <li key={`${x.assessment_id}-${x.req_ref}`}>{x.profile} {x.edition} <b className="mono">{x.req_ref}</b>: <Chip v={x.result} tone={TONE[x.result]} /> <Link href={`/frameworks/profiles/assessments/${x.assessment_id}`}>{x.assessment}</Link><span className="mut"> ({x.status.toLowerCase()})</span></li>)}</ul></div>}
               {(() => { const tf = findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id); return tf.rows.length > 0 && (
                 <div className="small" style={{ marginTop: 4 }}><span className="mut">Tool findings on mapped controls{a.system ? ` (${a.system})` : ""}: </span><span style={tf.summary.open ? { color: "var(--warn)" } : undefined}>{tf.summary.text}</span>
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{tf.rows.filter((x) => x.status === "Open" || x.status === "Fixed - pending verification").slice(0, 5).map((x) => <li key={x.id}><Link href={`/integrations/findings/${x.finding_id}`}>{x.title}</Link> <span className="mut">({x.control_ref}, {x.status}{x.severity ? `, ${x.severity}` : ""})</span></li>)}</ul></div>); })()}</td>

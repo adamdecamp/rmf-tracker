@@ -973,7 +973,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/integrations/findings/{id}[?raw=1]` | read | One finding with every source observation, and each source's original record with `raw=1` |
 | `GET /api/v1/integrations/identities` | read | The identity inventory: accounts sources named, with findings counted from systems the token owner can see. Filters: `q`, `env`. |
 | `GET /api/v1/profiles` | read | Framework profile editions with their mapping coverage (accepted mappings only; not assessment results). Filter: `family`. |
-| `GET /api/v1/profiles/{id}` | read | One edition's requirements, and its mappings to library controls with their review state |
+| `GET /api/v1/profiles/{id}` | read | One edition's requirements (with NIST's CSF 2.0 informative references where bundled), and its mappings to library controls with their review state |
 | `GET /api/v1/profiles/assessments` | read | Profile assessments the token owner can see, with readiness, their standing (internal, formal, not final) and review trail (the rule in force, the rule it was completed under, who submitted and who completed it). Filter: `profile`. |
 | `GET /api/v1/profiles/review-rules` | read | The assessment completion rule (two-person or single-person) for the organization, each business unit and each system the token owner can see, with where each rule is set |
 | `GET /api/v1/profiles/assessments/{id}` | read | One assessment: each requirement's result and statuses, owner, due date and POA&M item, the three coverages and the gaps. Audited. |

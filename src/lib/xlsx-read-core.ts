@@ -4,7 +4,12 @@ import { unzipEntries, xmlDecode } from "./stig-core.ts";
 export type SheetRows = { name: string; rows: string[][] };
 
 const colIndex = (ref: string) => { let n = 0; for (const ch of ref.replace(/\d+$/, "").toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
-const text = (xml: string) => [...xml.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>|<t\b[^>]*\/>/g)].map((m) => xmlDecode(m[1] ?? "")).join("");
+/**
+ * A cell's text: every <t> run, in order. An empty run is written <t/>, which must not be read as an opening tag (it
+ * would swallow the formatting markup up to the next </t>). Phonetic guides (<rPh>, East Asian ruby text) are not
+ * part of the value.
+ */
+const text = (xml: string) => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").matchAll(/<t\b[^>]*\/>|<t\b(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => xmlDecode(m[1] ?? "")).join("");
 
 export function readXlsx(buf: Buffer, maxBytes = 60 * 1024 * 1024): SheetRows[] {
   const files = new Map(unzipEntries(buf, /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/, maxBytes).map((e) => [e.name, e.data.toString("utf8")]));

@@ -10,6 +10,7 @@ import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { MappingReview } from "@/components/MappingReview";
 import { linksForControl, suggestedFindings, STALE_DAYS } from "@/lib/lib-findings";
 import { SEV_TONE } from "@/components/IntegNav";
+import { csfForCited } from "@/lib/map-suggest";
 
 export const metadata = { title: "Library control" };
 const REVIEW_TONE: Record<string, string> = { Accepted: "ok", "Awaiting review": "warn", Rejected: "bad" };
@@ -35,6 +36,11 @@ export default async function LibControlPage({ params, searchParams }: { params:
       <div className="head"><div><h1><span className="mono">{c.ref}</span> {c.title}</h1><div className="sub"><Link href="/control-library">Control library</Link> · owner {c.owner ?? "none"} · <Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></div></div></div>
       <Flash sp={sp} />
       {c.statement && <div className="card"><p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{c.statement}</p></div>}
+      {(() => { const csf = csfForCited(`${c.title} ${c.statement}`); return csf.length > 0 && (
+        <details className="card small"><summary><b>NIST CSF 2.0 Subcategories</b> whose informative references include the SP 800-53 controls this control cites ({csf.length})</summary>
+          <p className="mut" style={{ margin: "6px 0" }}>From NIST&apos;s CSF 2.0 informative references (bundled). A reference relates the documents; it is not a mapping. Mapping suggestions offer these for review.</p>
+          <div>{csf.map((x) => <span key={x.sub} style={{ marginRight: 12, display: "inline-block" }}><b className="mono">{x.sub}</b> <span className="mut">via {x.via.join(", ")}</span></span>)}</div>
+        </details>); })()}
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Mapped requirements</h2>
         <div className="tw"><table>

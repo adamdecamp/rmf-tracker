@@ -3,6 +3,7 @@ import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor, unitChain } from "./applicability";
+import { csf11Previously } from "./related-results";
 import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
@@ -51,9 +52,13 @@ export function createAssessment(u: User, x: { profile_id: number; system_id: nu
   const refs = profileReqs(p.id).filter(assessable).map((r) => r.ref);
   let carried: ReturnType<typeof carryForward> | null = null;
   if (x.carry_from) {
-    const src = get<{ id: number; system_id: number | null; family: string; status: string }>("SELECT a.id, a.system_id, p.family, a.status FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id WHERE a.id = ?", x.carry_from);
+    const src = get<{ id: number; system_id: number | null; family: string; edition: string; status: string }>("SELECT a.id, a.system_id, p.family, p.edition, a.status FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id WHERE a.id = ?", x.carry_from);
     if (!src || src.family !== p.family || src.status !== "Completed" || src.system_id !== x.system_id) throw new Error("Start only from a completed assessment of the same profile family and scope.");
-    carried = carryForward(all<{ ref: string; result: string }>("SELECT req_ref ref, result FROM profile_results WHERE assessment_id = ?", src.id), refs);
+    if (p.family === "nist-csf" && p.edition === "2.0" && src.edition === "1.1") {
+      // CSF 1.1 and 2.0 identifiers differ: each 2.0 Subcategory notes the 1.1 results NIST's references list for it.
+      const prev = csf11Previously(src.id);
+      carried = { carried: refs.filter((r) => prev.has(r)).map((ref) => ({ ref, previously: prev.get(ref)! })), added: refs.filter((r) => !prev.has(r)), dropped: [] };
+    } else carried = carryForward(all<{ ref: string; result: string }>("SELECT req_ref ref, result FROM profile_results WHERE assessment_id = ?", src.id), refs);
   }
   const id = tx(() => {
     const aid = Number(run(`INSERT INTO profile_assessments(profile_id, system_id, name, type, as_of, period_start, period_end, assessor, formal_ref, carried_from, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,

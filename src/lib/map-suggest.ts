@@ -1,7 +1,7 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
-import { textSuggestions, carriedSuggestions, mergeSuggestions, referenceSuggestions, pairKey, type Suggestion, type SugReq } from "./map-suggest-core";
+import { textSuggestions, carriedSuggestions, mergeSuggestions, referenceSuggestions, pairKey, citedRefs, norm80053, type Suggestion, type SugReq } from "./map-suggest-core";
 import { bundledReferences } from "./profiles";
 import { crosswalkSuggestions, resolve, CROSSWALK, type CwProfile } from "./crosswalk-core";
 import { RELATIONS } from "./profiles-core";
@@ -129,4 +129,18 @@ export function profileReferences(p: { id: number; family: string; edition: stri
     }
   }
   return by.size ? { kind: "listing" as const, label: r.label, caveat: r.caveat, by } : null;
+}
+
+/** CSF 2.0 Subcategories whose SP 800-53 Rev. 5.2.0 references include a control the text cites (or its base control, or its family when NIST lists a whole family). */
+export function csfForCited(text: string): { sub: string; via: string[] }[] {
+  const r = bundledReferences().find((x) => x.intact && x.family === "nist-csf" && x.edition === "2.0");
+  if (!r) return [];
+  const cited = citedRefs(text).filter((x) => /^[A-Z]{2}-\d/.test(x));
+  if (!cited.length) return [];
+  const by = new Map<string, string[]>();
+  for (const p of r.pairs) {
+    const n = norm80053(p.ref); if (!n) continue;
+    for (const c of cited) if (n === c || n === c.replace(/\(\d+\)$/, "") || n === c.slice(0, 2)) { const l = by.get(p.req_ref) ?? by.set(p.req_ref, []).get(p.req_ref)!; if (!l.includes(c)) l.push(c); }
+  }
+  return [...by].map(([sub, via]) => ({ sub, via })).sort((a, b) => a.sub.localeCompare(b.sub));
 }
