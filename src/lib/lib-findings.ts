@@ -18,22 +18,25 @@ const SELECT = `SELECT l.id, l.control_id, c.ref control_ref, l.finding_id, l.no
   FROM lib_finding_links l JOIN lib_controls c ON c.id = l.control_id JOIN integ_findings f ON f.id = l.finding_id
   LEFT JOIN systems s ON s.id = f.system_id LEFT JOIN integ_assets a ON a.id = f.asset_id LEFT JOIN users lu ON lu.id = l.linked_by`;
 
-/** Links on a control, limited to findings the user may see; `hidden` counts the rest so nothing looks emptier than it is. */
+/**
+ * Links on a control, limited to findings the user may see. Findings on other systems are neither shown nor counted
+ * (even a count would tell across an organization boundary); `partial` says only whether the list could be partial.
+ */
 export function linksForControl(u: User, cid: number) {
   const v = visibleSql(u, "f.system_id");
   const rows = all<FindingLink>(`${SELECT} WHERE l.control_id = ? AND (${v.sql} OR f.system_id IS NULL AND ?) ORDER BY CASE WHEN f.status IN ('Open','Fixed - pending verification') THEN 0 ELSE 1 END, COALESCE(f.risk, 0) DESC, l.id DESC`, cid, ...v.args, u.is_admin ? 1 : 0);
-  const total = get<{ n: number }>("SELECT COUNT(*) n FROM lib_finding_links WHERE control_id = ?", cid)!.n;
-  return { rows: rows.map((r) => ({ ...r, fresh: freshness(r, today()) })), hidden: total - rows.length, summary: summarize(rows, today()) };
+  return { rows: rows.map((r) => ({ ...r, fresh: freshness(r, today()) })), partial: !u.is_admin, summary: summarize(rows, today()) };
 }
 
 export function linksForFinding(fid: number) {
   return all<{ id: number; control_id: number; ref: string; title: string; note: string }>("SELECT l.id, l.control_id, c.ref, c.title, l.note FROM lib_finding_links l JOIN lib_controls c ON c.id = l.control_id WHERE l.finding_id = ? ORDER BY c.ref", fid);
 }
 
-/** Open-finding counts per control, for the library list. */
-export function openCounts() {
+/** Open-finding counts per control, for the library list: only findings on systems the user may see. */
+export function openCounts(u: User) {
+  const v = visibleSql(u, "f.system_id");
   return new Map(all<{ control_id: number; n: number }>(`SELECT l.control_id, COUNT(*) n FROM lib_finding_links l JOIN integ_findings f ON f.id = l.finding_id
-    WHERE f.status IN ('Open','Fixed - pending verification') GROUP BY l.control_id`).map((r) => [r.control_id, r.n]));
+    WHERE f.status IN ('Open','Fixed - pending verification') AND (${v.sql} OR f.system_id IS NULL AND ?) GROUP BY l.control_id`, ...v.args, u.is_admin ? 1 : 0).map((r) => [r.control_id, r.n]));
 }
 
 /**

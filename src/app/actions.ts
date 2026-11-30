@@ -44,7 +44,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
-import { dailyMaintenance as integDailyMaintenance, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
+import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
@@ -3690,7 +3690,7 @@ export async function integMaintenanceAction(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     const r = integDailyMaintenance(a, true)!;
-    return `Maintenance run: ${r.lapsed} expired exception(s) lapsed, ${r.refreshed} overdue finding(s) re-scored.`;
+    return `Maintenance run: ${r.lapsed} expired exception(s) lapsed, ${r.refreshed} overdue finding(s) re-scored${r.pruned ? `, ${r.pruned.findings} settled finding(s) and ${r.pruned.runs} run log(s) past retention removed` : ""}.`;
   });
 }
 
@@ -3699,9 +3699,13 @@ export async function integSettingsAction(fd: FormData) {
     const a = await requireAdmin();
     const d = n(fd, "raw_days");
     if (!Number.isInteger(d) || d < 30 || d > 3650) throw new Error("Keep raw source records for 30 to 3,650 days.");
-    setSetting("integ_raw_days", String(d));
-    audit(a, "Changed integration retention", { details: { raw_days: d } });
-    return "Retention saved.";
+    const hs = s(fd, "history_days"), h = hs ? Number(hs) : null;
+    if (h !== null && (!Number.isInteger(h) || h < 90 || h > 3650)) throw new Error("Keep integration history for 90 to 3,650 days, or leave it blank to keep everything.");
+    if (h !== null && h < d) throw new Error("Keep history at least as long as raw source records.");
+    if (fd.get("check_only") === "on" && h !== null) { const p = integPruneHistory(a, h, false); return `Check only, nothing changed: at ${h} days, ${p.findings} settled finding(s) with ${p.observations} observation(s), and ${p.runs} run log(s), would be removed.`; }
+    setSetting("integ_raw_days", String(d)); setSetting("integ_history_days", h === null ? "" : String(h));
+    audit(a, "Changed integration retention", { details: { raw_days: d, history_days: h } });
+    return h === null ? "Retention saved. Integration history is kept indefinitely." : "Retention saved. Settled history past the period is removed at the next daily maintenance.";
   });
 }
 

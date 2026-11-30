@@ -11,7 +11,7 @@ export const metadata = { title: "Control library" };
 export default async function ControlLibrary({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const list = libControls(), allWaiting = awaitingReview(), openF = openCounts();
+  const list = libControls(), allWaiting = awaitingReview(), openF = openCounts(u);
   const origins = [...new Set(allWaiting.map((m) => m.origin))].sort(), eds = [...new Map(allWaiting.map((m) => [m.profile_id, `${m.profile} ${m.edition}`])).entries()];
   const fo = origins.includes(sp.origin) ? sp.origin : "", fp = eds.some(([id]) => id === Number(sp.rp)) ? Number(sp.rp) : 0;
   const waiting = allWaiting.filter((m) => (!fo || m.origin === fo) && (!fp || m.profile_id === fp));

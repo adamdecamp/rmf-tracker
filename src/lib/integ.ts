@@ -215,7 +215,9 @@ export function dailyMaintenance(u: User | null, force = false) {
         "Remediate them, or record a new exception with a fresh justification and expiry."].filter(Boolean).join("\n"),
       sid ? `/integrations/findings?system=${sid}` : "/integrations/findings");
   }
-  return { lapsed: expired.length, refreshed: overdue.length };
+  const keep = historyDays();
+  const pruned = keep ? pruneHistory(u, keep, true) : null;
+  return { lapsed: expired.length, refreshed: overdue.length, pruned };
 }
 
 /** Recompute every finding on a system, e.g. after inventory flags change what its risk scores rest on. */
@@ -254,6 +256,40 @@ export function recompute(fid: number) {
   run(`UPDATE integ_findings SET severity = ?, cves = ?, cwes = ?, kev = ?, exploit = ?, status = ?, due_date = ?, risk = ?, risk_why = ?, title = COALESCE(?, title), last_seen = COALESCE(?, last_seen),
        stig_rule = COALESCE(stig_rule, ?), review = ?, updated_at = datetime('now') WHERE id = ?`,
     sev, j(cves), j(cwes), kevHit ? 1 : 0, exploit == null ? null : exploit ? 1 : 0, status, due, r.score, j(r.why), top?.title ?? null, lastSeen, obs.find((o) => o.stig_rule)?.stig_rule ?? null, obs.some((o) => o.review) ? 1 : 0, fid);
+}
+
+/* ---------- history retention ---------- */
+
+/** Finding statuses that are settled, so the finding may age out once nothing else depends on it. */
+const SETTLED = "'Closed - verified','False positive','Not a finding'";
+const AGED = `status IN (${SETTLED}) AND updated_at < datetime('now', ?) AND poam_id IS NULL AND incident_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = integ_findings.id)`;
+/** Connector runs past the period, always keeping each connector's latest run. */
+const OLD_RUNS = "started_at < datetime('now', ?) AND id NOT IN (SELECT MAX(id) FROM integ_runs GROUP BY connector_id)";
+
+/** The history retention period in days, or null to keep everything (the default). */
+export function historyDays(): number | null {
+  const d = Number(getSetting("integ_history_days"));
+  return Number.isInteger(d) && d >= 90 && d <= 3650 ? d : null;
+}
+
+/**
+ * Remove integration history older than the period: settled findings (closed and verified, false positive, not a
+ * finding) not changed since, with their observations, unless a POA&M item, an incident or a library control
+ * refers to them; and connector run logs, keeping each connector's latest. Open, pending, excepted and referenced
+ * findings are never removed. With `apply` false, only counts. A finding a source reports again later starts anew.
+ */
+export function pruneHistory(u: User | null, days: number, apply: boolean) {
+  if (!Number.isInteger(days) || days < 90 || days > 3650) throw new Error("Keep integration history for 90 to 3,650 days.");
+  const arg = `-${days} days`;
+  const findings = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_findings WHERE ${AGED}`, arg)!.n;
+  const observations = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_obs WHERE finding_id IN (SELECT id FROM integ_findings WHERE ${AGED})`, arg)!.n;
+  const runs = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_runs WHERE ${OLD_RUNS}`, arg)!.n;
+  if (apply && (findings || runs)) {
+    tx(() => { run(`DELETE FROM integ_findings WHERE ${AGED}`, arg); run(`DELETE FROM integ_runs WHERE ${OLD_RUNS}`, arg); });
+    audit(u, "Removed integration history past retention", { details: { days, findings, observations, runs } });
+  }
+  return { findings, observations, runs };
 }
 
 function pruneRaw() {

@@ -96,7 +96,8 @@ export function assessmentPackage(u: User, a: PAssessment) {
   for (const id of [...artIds].sort((x, y) => x - y)) {
     const ar = get<{ id: number; system_id: number; title: string; filename: string; stored_name: string; sha256: string }>("SELECT id, system_id, title, filename, stored_name, sha256 FROM artifacts WHERE id = ?", id);
     if (!ar) { artifacts.push({ id, path: null, title: "", recorded_sha256: "", status: "No longer exists" }); continue; }
-    if (!canView(u, ar.system_id)) { artifacts.push({ id, path: null, title: "(on a system you can't see)", recorded_sha256: "", status: "Left out: not visible to the exporter" }); continue; }
+    // Not listed at all: even a placeholder would tell that a file on another system exists.
+    if (!canView(u, ar.system_id)) continue;
     let status = "Included", pth: string | null = `files/${ar.id}-${safeName(ar.filename)}`;
     try {
       const data = fs.readFileSync(path.join(UPLOAD_DIR, path.basename(ar.stored_name)));
@@ -106,7 +107,7 @@ export function assessmentPackage(u: User, a: PAssessment) {
     artifacts.push({ id: ar.id, path: pth, title: ar.title, recorded_sha256: ar.sha256, status });
   }
   const odd = artifacts.filter((x) => x.status !== "Included");
-  if (artIds.size) notes.push(`${artifacts.filter((x) => x.path).length} of ${artIds.size} attached file(s) included.${odd.length ? ` Check: ${odd.map((x) => `#${x.id} ${x.status}`).join("; ")}.` : ""}`);
+  if (artifacts.length) notes.push(`${artifacts.filter((x) => x.path).length} of ${artifacts.length} attached file(s) included.${odd.length ? ` Check: ${odd.map((x) => `#${x.id} ${x.status}`).join("; ")}.` : ""}`);
   if (evRows.some((r) => String(r[11]).startsWith("No"))) notes.push("Some reused evidence does not fit the assessment period; evidence.csv says why.");
 
   const stand = packageStanding(a);

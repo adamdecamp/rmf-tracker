@@ -56,7 +56,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
         <p className="small mut" style={{ padding: "0 16px" }}>Findings from connected tools that bear on this control, with their live status. Assessors of mapped requirements see them as context. An open finding is a reason to look; no findings is not evidence that a requirement is met. &quot;Not reported&quot; means no source has seen it for over {STALE_DAYS} days.</p>
         <div className="tw"><table>
           <thead><tr><th scope="col">Finding</th><th scope="col">Status</th><th scope="col">Last reported</th>{u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
-          <tbody>{links.rows.length === 0 ? <tr><td colSpan={u.is_admin ? 4 : 3} className="small mut">None linked{links.hidden ? `; ${links.hidden} on systems you can't see` : ""}.</td></tr> : links.rows.map((l) => (
+          <tbody>{links.rows.length === 0 ? <tr><td colSpan={u.is_admin ? 4 : 3} className="small mut">None linked{links.partial ? " on systems you can see" : ""}.</td></tr> : links.rows.map((l) => (
             <tr key={l.id}>
               <td><Link href={`/integrations/findings/${l.finding_id}`}>{l.title}</Link><div className="small mut">#{l.finding_id} · {l.type}{l.system ? ` · ${l.system}` : ""}{l.asset ? ` · ${l.asset}` : ""}{l.note ? ` · ${l.note}` : ""}</div></td>
               <td className="small"><Chip v={l.status} />{l.severity && <> <Chip v={l.severity} tone={SEV_TONE[l.severity as keyof typeof SEV_TONE]} /></>}</td>
@@ -64,7 +64,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
               {u.is_admin && <td><form action={libControlAction}><Back to={back} /><Hidden name="op" value="unlink-finding" /><Hidden name="control_id" value={c.id} /><Hidden name="link_id" value={l.id} /><button className="sm" aria-label={`Unlink finding ${l.finding_id}`}>Unlink</button></form></td>}
             </tr>))}</tbody>
         </table></div>
-        {links.rows.length > 0 && links.hidden > 0 && <p className="small mut" style={{ padding: "0 16px" }}>{links.hidden} more on systems you can&apos;t see.</p>}
+        {links.partial && links.rows.length > 0 && <p className="small mut" style={{ padding: "0 16px" }}>Only findings on systems you can see are listed.</p>}
         {u.is_admin && (
           <div style={{ padding: "0 16px 16px" }}>
             {sugg.length > 0 && <>

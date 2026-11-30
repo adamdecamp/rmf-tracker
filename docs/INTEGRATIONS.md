@@ -392,8 +392,10 @@ Searches and redactions are audited with counts and places only. A test checks t
 
 ## Retention and handling
 
-- Normalized observations and findings are kept.
+- Normalized observations and findings are kept unless a history period is set.
 - The raw source record stored with each observation is cleared after the retention period (Overview → Retention; default 365 days, range 30–3650).
+- **Integration history** (Overview → Retention; blank by default, which keeps everything; 90–3650 days, and at least the raw-record period): at the daily maintenance, settled findings (closed and verified, false positive, not a finding) unchanged for longer than the period are removed with their observations, and connector run logs older than it, keeping each connector's latest run. A finding is never removed while it is open, pending verification or excepted, or while a POA&M item, an incident or a library control refers to it. **Check only** counts what would go without changing anything. Each removal is audited with its counts. If a source reports a removed finding's issue again, it starts a new finding.
+- The syslog receiver's spool files are kept for `RMF_SYSLOG_IN_KEEP_DAYS` (default 14).
 - Every connector, observation and finding carries the connector's handling marking.
 - Assets never match across environments, so separate enclaves stay separate.
 - Every connector change, import, sync, merge and finding decision is written to the audit log.

@@ -131,6 +131,9 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
             <h2>Retention</h2>
             <p className="small mut" style={{ marginTop: 0 }}>Normalized observations and findings are kept. The raw source record stored with each observation is cleared after this many days; packet captures, memory and disk images are never stored here, only referenced.</p>
             <label className="f">Keep raw source records (days)<input type="number" name="raw_days" min={30} max={3650} defaultValue={Number(getSetting("integ_raw_days")) || 365} /></label>
+            <p className="small mut">Settled findings (closed and verified, false positive, not a finding) unchanged for longer than the history period are removed with their observations, unless a POA&amp;M item, an incident or a library control refers to them; connector run logs too, keeping each connector&apos;s latest. Open, pending and excepted findings are never removed. Blank keeps everything. The audit log records each removal.</p>
+            <label className="f">Keep integration history (days)<input type="number" name="history_days" min={90} max={3650} defaultValue={getSetting("integ_history_days") ?? ""} placeholder="Keep everything" /></label>
+            <label className="chk"><input type="checkbox" name="check_only" /> <span>Check only: count what would be removed</span></label>
             <button className="sm">Save</button>
           </form>
           <form action={integMaintenanceAction} className="card">
