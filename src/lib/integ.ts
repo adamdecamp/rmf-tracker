@@ -8,6 +8,8 @@ import { exposureOf } from "./inventory-coverage-core";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { notifyUsers } from "./notify";
+import { systemIdsUnder } from "./orgs";
+import { parseFindingFilter, type FindingFilter } from "./integ-core";
 
 // The KEV catalog is read once a minute at most, not once per finding (an import can recompute thousands).
 let kevCache: { at: number; map: ReturnType<typeof kevMap> } | null = null;
@@ -271,7 +273,11 @@ export function visibleSql(u: User, col = "system_id") {
 export type FindingRow = { id: number; type: RecordType; title: string; asset_id: number | null; asset: string | null; system_id: number | null; system: string | null; severity: Severity | null; cves: string; kev: number; exploit: number | null;
   status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string; poam_id: number | null; poam_status: string | null; incident_id: number | null };
 
-export function findings(u: User, f: { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; limit?: number }) {
+export { type FindingFilter } from "./integ-core";
+/** The findings filters from a query string, for the page and its CSV alike. */
+export const findingFilter = (u: User, q: (k: string) => string | null | undefined) => parseFindingFilter(q, u.id);
+
+export function findings(u: User, f: FindingFilter) {
   const v = visibleSql(u, "f.system_id");
   const where = [v.sql], args: (string | number)[] = [...v.args];
   if (f.type) { where.push("f.type = ?"); args.push(f.type); }
@@ -283,6 +289,11 @@ export function findings(u: User, f: { type?: string; severity?: string; status?
   if (f.asset) { where.push("f.asset_id = ?"); args.push(f.asset); }
   if (f.owner) { where.push("f.owner_id = ?"); args.push(f.owner); }
   if (f.since) { where.push("COALESCE(f.last_seen, f.first_seen) >= ?"); args.push(f.since); }
+  if (f.until) { where.push("substr(COALESCE(f.last_seen, f.first_seen), 1, 10) <= ?"); args.push(f.until); }
+  if (f.env) { where.push("a.environment = ?"); args.push(f.env); }
+  if (f.unit) { const ids = [...systemIdsUnder(f.unit)]; where.push(ids.length ? `f.system_id IN (${ids.map(() => "?").join(",")})` : "0 = 1"); args.push(...ids); }
+  if (f.profile) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l JOIN lib_mappings m ON m.control_id = l.control_id AND m.review = 'Accepted' WHERE l.finding_id = f.id AND m.profile_id = ?)"); args.push(f.profile); }
+  if (f.control) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = f.id AND l.control_id = ?)"); args.push(f.control); }
   if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
   return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, (SELECT status FROM poam_items p WHERE p.id = f.poam_id) AS poam_status,
       (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.finding_id = f.id) AS sources, (SELECT COUNT(*) FROM integ_obs o WHERE o.finding_id = f.id) AS obs

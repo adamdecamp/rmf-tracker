@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { findings, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
+import { findings, findingFilter, FINDING_STATUSES, SEVERITIES } from "@/lib/integ";
+import { unitTree } from "@/lib/orgs";
+import { profiles } from "@/lib/profiles";
 import { Back, Chip, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { integPoamAction, integBulkAction } from "@/app/actions";
 import { raisable } from "@/lib/integ-poam";
@@ -19,9 +21,12 @@ const TYPES: [string, string][] = [["", "All"], ["vulnerability", "Vulnerabiliti
 export default async function Findings({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const f = { type: TYPES.some(([k]) => k === sp.type) ? sp.type : "", severity: (SEVERITIES as readonly string[]).includes(sp.severity) ? sp.severity : "", status: sp.status === "active" || (FINDING_STATUSES as readonly string[]).includes(sp.status) ? sp.status : sp.status === "all" ? "" : "active",
-    source: (sp.source ?? "").slice(0, 60), system: Number(sp.system) || undefined, asset: Number(sp.asset) || undefined, owner: sp.owner === "me" ? u.id : Number(sp.owner) || undefined, q: (sp.q ?? "").slice(0, 100), since: /^\d{4}-\d{2}-\d{2}$/.test(sp.since ?? "") ? sp.since : "" };
-  const rows = findings(u, { ...f, type: f.type || undefined, severity: f.severity || undefined, status: f.status || undefined, source: f.source || undefined, q: f.q || undefined, since: f.since || undefined });
+  const ff = findingFilter(u, (k) => sp[k]);
+  const f = { ...ff, type: ff.type ?? "", severity: ff.severity ?? "", status: ff.status ?? "", source: ff.source ?? "", q: ff.q ?? "", since: ff.since ?? "", until: ff.until ?? "", env: ff.env ?? "" };
+  const rows = findings(u, ff);
+  const envs = all<{ environment: string }>("SELECT DISTINCT environment FROM integ_assets ORDER BY environment").map((r) => r.environment);
+  const owners = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name");
+  const tree = unitTree(), profs = profiles().filter((p) => p.status === "Active");
   const sources = all<{ product: string }>("SELECT DISTINCT product FROM integ_obs ORDER BY product").map((r) => r.product);
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["ok", "err"].includes(k))).toString();
@@ -52,8 +57,13 @@ export default async function Findings({ searchParams }: { searchParams: Promise
         <label className="f">System<KeyedSelect name="system" defaultValue={f.system ?? ""}><option value="">Any</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
         <label className="f">Severity<KeyedSelect name="severity" defaultValue={f.severity}><option value="">Any</option>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="f">Status<KeyedSelect name="status" defaultValue={sp.status === "all" ? "all" : f.status}><option value="active">Open or fixed, pending verification</option><option value="all">All</option>{FINDING_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
-        <label className="f">Owner<KeyedSelect name="owner" defaultValue={sp.owner ?? ""}><option value="">Anyone</option><option value="me">Me</option></KeyedSelect></label>
+        <label className="f">Owner<KeyedSelect name="owner" defaultValue={sp.owner ?? ""}><option value="">Anyone</option><option value="me">Me</option>{owners.filter((o) => o.id !== u.id).map((o) => <option key={o.id} value={o.id}>{o.display_name}</option>)}</KeyedSelect></label>
+        {tree.length > 0 && <label className="f">Organization unit<KeyedSelect name="unit" defaultValue={sp.unit ?? ""}><option value="">All units</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
+        {envs.length > 1 && <label className="f">Environment<KeyedSelect name="env" defaultValue={f.env}><option value="">Any</option>{envs.map((e) => <option key={e}>{e}</option>)}</KeyedSelect></label>}
+        {profs.length > 0 && <label className="f">Framework profile<KeyedSelect name="profile" defaultValue={sp.profile ?? ""}><option value="">Any</option>{profs.map((p) => <option key={p.id} value={p.id}>{p.title} {p.edition}</option>)}</KeyedSelect></label>}
         <label className="f">Seen since<input type="date" name="since" defaultValue={f.since} /></label>
+        <label className="f">Seen until<input type="date" name="until" defaultValue={f.until} /></label>
+        {sp.asset && <input type="hidden" name="asset" value={sp.asset} />}{sp.control && <input type="hidden" name="control" value={sp.control} />}
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
       {(() => {

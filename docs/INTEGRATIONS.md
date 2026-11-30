@@ -223,6 +223,12 @@ It requests at most 10,000 records per page with `$top` and `$skip`, and paces i
 
 The authorized path is the existing eMASS integration (README: **eMASS REST API push**), which needs an eMASS-issued API key and client certificate. Integration findings reach eMASS through the POA&M (next section); nothing is pushed straight from a finding.
 
+## Finding filters
+
+**Findings** filters by text, source, system, organization unit (with the units under it), environment (of the asset), framework profile (findings linked to library controls with an accepted mapping to that edition), library control, asset, severity, status, owner (anyone), and the date range a source last reported the finding (seen since, seen until). **Download CSV** applies exactly the same filters as the page, through one shared parser, and the export's audit entry records them. (Before this, the CSV ignored the asset filter and owners other than yourself.)
+
+The **Integrations** overview shows TAXII feeds and the syslog receiver beside the connectors, with the same health labels (never run, failing, partial, stale at three missed intervals, healthy) and the last error.
+
 ## Acting on many findings at once
 
 On **Findings** filtered to one system, people who can change that system's findings can tick rows and act on all of them:

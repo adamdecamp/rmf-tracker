@@ -45,7 +45,7 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Control</th><th scope="col">Owner</th><th scope="col" className="num">Mappings</th><th scope="col" className="num">Open findings</th><th scope="col">Status</th></tr></thead>
         <tbody>{list.length === 0 ? <tr><td colSpan={5} className="small mut">No library controls yet.</td></tr> : list.map((c) => (
-          <tr key={c.id} className={c.status === "Retired" ? "dim" : undefined}><td><Link href={`/control-library/${c.id}`}><b className="mono">{c.ref}</b> {c.title}</Link></td><td className="small">{c.owner ?? <span className="mut">None</span>}</td><td className="num">{c.mappings}</td><td className="num">{openF.get(c.id) ?? 0}</td><td><Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></td></tr>
+          <tr key={c.id} className={c.status === "Retired" ? "dim" : undefined}><td><Link href={`/control-library/${c.id}`}><b className="mono">{c.ref}</b> {c.title}</Link></td><td className="small">{c.owner ?? <span className="mut">None</span>}</td><td className="num">{c.mappings}</td><td className="num">{openF.get(c.id) ? <Link href={`/integrations/findings?control=${c.id}`}>{openF.get(c.id)}</Link> : 0}</td><td><Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></td></tr>
         ))}</tbody>
       </table></div></div>
       {u.is_admin && (

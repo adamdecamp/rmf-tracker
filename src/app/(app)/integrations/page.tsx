@@ -10,6 +10,8 @@ import { handlingSettings, markingProblem } from "@/lib/handling";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 import { IntegNav, ageText } from "@/components/IntegNav";
 import { connectorHealth as health } from "@/lib/integ-reminder-core";
+import { tiFeeds } from "@/lib/ti";
+import { syslogStatus } from "@/lib/syslog-rx";
 
 export const metadata = { title: "Integrations" };
 
@@ -22,6 +24,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const counts = all<{ connector_id: number; n: number }>("SELECT connector_id, COUNT(*) AS n FROM integ_obs GROUP BY connector_id");
   const hb = handlingSettings();
+  const feeds = tiFeeds().map((f) => ({ f, h: health({ ...f, schedule_minutes: f.schedule_hours ? f.schedule_hours * 60 : null }) })), rx = syslogStatus();
   return (
     <>
       <IntegNav on="" />
@@ -50,6 +53,27 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
         </table>
         {!list.length && <div className="empty">No connectors yet.{u.is_admin ? " Add one below." : " An administrator adds them."}</div>}
       </section>
+
+      {(feeds.length > 0 || rx.on || rx.stats.error) && (
+        <section className="card tight" aria-labelledby="h-feeds">
+          <h2 id="h-feeds" style={{ padding: "10px 12px 0" }}>Threat intelligence feeds and the syslog receiver</h2>
+          <table>
+            <thead><tr><th scope="col">Source</th><th scope="col">Last success</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
+            <tbody>
+              {feeds.map(({ f, h }) => (
+                <tr key={`f${f.id}`}><td><Link href="/integrations/threat-intel"><b>{f.name}</b></Link><div className="small mut">TAXII 2.1{f.schedule_hours ? ` · every ${f.schedule_hours} h` : " · manual"}</div></td>
+                  <td className="small nowrap">{ageText(f.last_success_at)}</td><td><Chip v={h.label} tone={h.tone} /></td>
+                  <td className="small">{f.last_error ? <span style={{ color: "var(--bad)" }}>{f.last_error}</span> : <span className="mut">{f.objects} object(s) held</span>}</td></tr>))}
+              {(rx.on || rx.stats.error) && (
+                <tr><td><b>Syslog receiver</b><div className="small mut">{rx.stats.listening.join(", ") || "not listening"}</div></td>
+                  <td className="small nowrap">{rx.stats.last_at ? ageText(rx.stats.last_at) : "Nothing received"}</td>
+                  <td><Chip v={rx.stats.error ? "Failing" : rx.on ? "Listening" : "Off"} tone={rx.stats.error ? "bad" : rx.on ? "ok" : ""} /></td>
+                  <td className="small">{rx.stats.error ? <span style={{ color: "var(--bad)" }}>{rx.stats.error}</span> : <span className="mut">{rx.stats.kept} kept, {rx.stats.dropped_other} other dropped{rx.stats.dropped_cap ? `, ${rx.stats.dropped_cap} over the daily cap` : ""}{rx.stats.refused_senders ? `, ${rx.stats.refused_senders} refused` : ""} since the server started. A Syslog receiver spool connector imports them.</span>}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="card tight" aria-labelledby="h-cov">
         <h2 id="h-cov" style={{ padding: "10px 12px 0" }}>Coverage by system</h2>
