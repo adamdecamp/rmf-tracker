@@ -101,6 +101,7 @@ import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
 import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
+import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
@@ -4504,6 +4505,8 @@ export async function libControlAction(fd: FormData) {
       const file = { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) }, check = fd.get("check_only") === "on";
       return op === "import-controls" ? importLibControls(u, file, check) : importLibMappings(u, file, check);
     }
+    if (op === "link-finding") { linkFinding(u, cid!, n(fd, "finding_id"), String(fd.get("note") ?? "")); return "Finding linked. Its status stays live here; it is context for assessors, not a result."; }
+    if (op === "unlink-finding") { unlinkFinding(u, n(fd, "link_id")); return "Link removed. The finding itself is unchanged."; }
     if (op === "propose-suggested") return proposeSuggested(u, n(fd, "profile_id"), fd.getAll("pick").map(String), { relation: s(fd, "relation"), note: String(fd.get("note") ?? "") });
     if (op === "dismiss-suggested") return dismissSuggested(u, n(fd, "profile_id"), fd.getAll("pick").map(String), String(fd.get("note") ?? ""));
     if (op === "restore-suggested") { restoreDismissed(u, n(fd, "dismissed_id")); return "Suggestion offered again if it still qualifies."; }

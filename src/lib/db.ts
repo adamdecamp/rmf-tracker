@@ -1461,6 +1461,17 @@ CREATE TABLE IF NOT EXISTS lib_evidence (
   added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   added_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Integration findings linked to library controls: live context for assessors, never an assessment result.
+CREATE TABLE IF NOT EXISTS lib_finding_links (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  finding_id INTEGER NOT NULL REFERENCES integ_findings(id) ON DELETE CASCADE,
+  note TEXT NOT NULL DEFAULT '',
+  linked_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  linked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, finding_id)
+);
+CREATE INDEX IF NOT EXISTS lib_finding_links_finding ON lib_finding_links(finding_id);
 -- Mapping suggestions someone dismissed, so they are not offered again (the suggestions themselves are computed).
 CREATE TABLE IF NOT EXISTS lib_suggest_dismissed (
   id INTEGER PRIMARY KEY,
@@ -1771,6 +1782,8 @@ function migrate(db: DatabaseSync) {
   // v85: SP 800-53 controls a source names on an observation (such as Security Hub's related requirements)
   add("integ_obs", { controls: "TEXT NOT NULL DEFAULT '[]'" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("85", 85);
+  // v86: integration findings linked to library controls (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("86", 86);
 }
 
 export function db(): DatabaseSync {

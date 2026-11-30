@@ -354,6 +354,15 @@ Each library control holds its evidence: policies, procedures, training records,
 - **Reuse in assessments:** on an assessment, each requirement lists the accepted evidence of controls with an accepted mapping to it, with a warning where it falls outside the assessment's date or period. These are suggestions: the assessor still records the result and the evidence for that requirement.
 - **Evidence library** (Reference → Evidence library) lists all of it with counts of current, stale, unreviewed and undated evidence, filterable by kind and state.
 
+## Tool findings on library controls
+
+Findings from the integration layer (vulnerabilities, configuration failures, alerts) can be linked to the library controls they bear on, which completes the path from a connected tool to the assessment of a requirement:
+
+- **Linking (administrators):** on a control's page, by finding number with a note on why, or from the control's **suggestions**: findings whose sources name an SP 800-53 control that the library control's title or statement cites, such as "AC-4" or "SC-7(5)". Sources name controls directly (Security Hub related requirements) or through CCIs (STIG checklists and SCAP results). An enhancement such as AC-4(21) matches a citation of AC-4; a base control doesn't match a citation of an enhancement. A finding's page also links it to a control.
+- **Live status:** the link shows the finding's current status and severity, and flags an open finding no source has reported for over 30 days. Findings on systems a user can't see are counted but not shown.
+- **In assessments:** each requirement shows the findings on its accepted mappings' controls (only the assessed system's, when the assessment has one), as context. The assessment's CSV export has the same summary in its own column. The finding never sets a result: an open finding is a reason to look, and having no findings linked is not evidence that a requirement is met.
+- **On the library list:** each control's count of open linked findings.
+
 ## Bulk import and review
 
 On **Control library → Import from a sheet** (administrators), with **Check only** on by default:

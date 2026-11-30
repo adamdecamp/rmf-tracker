@@ -15,6 +15,9 @@ import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
 import { tiForCves } from "@/lib/ti";
+import { linksForFinding } from "@/lib/lib-findings";
+import { libControls } from "@/lib/profiles";
+import { libControlAction } from "@/app/actions";
 export const metadata = { title: "Integration finding" };
 
 export default async function FindingPage({ params, searchParams }: { params: Promise<{ fid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -23,6 +26,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
   const f = finding(u, Number((await params).fid));
   if (!f) notFound();
   const obs = observations(f.id);
+  const ctlLinks = linksForFinding(f.id), libCtls = u.is_admin ? libControls().filter((c) => c.status === "Active" && !ctlLinks.some((l) => l.control_id === c.id)) : [];
   const back = `/integrations/findings/${f.id}`;
   const people = f.system_id ? ownerChoices(f.system_id, f.owner_id).map((p) => ({ id: p.id, display_name: p.name })) : [];
   const openObs = obs.filter((o) => o.state === "open").length;
@@ -43,6 +47,10 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
               <tr><th scope="row">Normalized severity</th><td>{f.severity ? <Chip v={f.severity} tone={SEV_TONE[f.severity]} /> : "unknown"} <span className="mut">(highest across sources; each source&apos;s own rating is below)</span></td></tr>
               {(() => { const ti = tiForCves(JSON.parse(f.cves) as string[]); return ti.length > 0 && <tr><th scope="row">Threat intelligence</th><td className="small">{ti.map((t) => <div key={t.id}>{t.type}: {t.name || "(no name)"}{t.marking ? ` [${t.marking}]` : ""} <span className="mut">from {t.source_file}, modified {t.modified?.slice(0, 10) ?? "?"}</span></div>)}<div className="mut">Context only: it does not change this finding's status, severity or risk.</div></td></tr>; })()}
               <tr><th scope="row">Identifiers</th><td className="mono">{[...(JSON.parse(f.cves) as string[]), ...(JSON.parse(f.cwes) as string[]), f.stig_rule].filter(Boolean).join(" ") || "—"}{f.kev ? <> <Chip v="CISA KEV" tone="bad" /></> : null}</td></tr>
+              {(ctlLinks.length > 0 || libCtls.length > 0) && <tr><th scope="row">Library controls</th><td className="small">{ctlLinks.length ? ctlLinks.map((l) => <div key={l.id}><Link href={`/control-library/${l.control_id}`}><b className="mono">{l.ref}</b> {l.title}</Link>{l.note ? <span className="mut"> · {l.note}</span> : null}</div>) : <span className="mut">Not linked to any library control.</span>}
+                {libCtls.length > 0 && <form action={libControlAction} className="row" style={{ gap: 6, marginTop: 4 }}><Back to={back} /><Hidden name="op" value="link-finding" /><Hidden name="finding_id" value={f.id} />
+                  <label className="f">Link to a control<KeyedSelect name="control_id" defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...libCtls.map((c) => <option key={c.id} value={c.id}>{c.ref} {c.title.slice(0, 60)}</option>)]}</KeyedSelect></label>
+                  <label className="f">Why<input name="note" maxLength={1000} /></label><button className="sm auto">Link</button></form>}</td></tr>}
               <tr><th scope="row">First / last seen</th><td>{f.first_seen.slice(0, 16)} / {(f.last_seen ?? "—").slice(0, 16)}</td></tr>
               <tr><th scope="row">Due</th><td>{f.due_date ?? "—"} {f.owner && <>· owner <b>{f.owner}</b></>}</td></tr>
               <tr><th scope="row">How it was grouped</th><td>{f.corr_why}</td></tr>

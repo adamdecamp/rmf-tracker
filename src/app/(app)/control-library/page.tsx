@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { libControls, awaitingReview } from "@/lib/profiles";
+import { openCounts } from "@/lib/lib-findings";
 import { libControlAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Control library" };
 export default async function ControlLibrary({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const list = libControls(), allWaiting = awaitingReview();
+  const list = libControls(), allWaiting = awaitingReview(), openF = openCounts();
   const origins = [...new Set(allWaiting.map((m) => m.origin))].sort(), eds = [...new Map(allWaiting.map((m) => [m.profile_id, `${m.profile} ${m.edition}`])).entries()];
   const fo = origins.includes(sp.origin) ? sp.origin : "", fp = eds.some(([id]) => id === Number(sp.rp)) ? Number(sp.rp) : 0;
   const waiting = allWaiting.filter((m) => (!fo || m.origin === fo) && (!fp || m.profile_id === fp));
@@ -42,9 +43,9 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
         </div>
       )}
       <div className="card tight"><div className="tw"><table>
-        <thead><tr><th scope="col">Control</th><th scope="col">Owner</th><th scope="col" className="num">Mappings</th><th scope="col">Status</th></tr></thead>
-        <tbody>{list.length === 0 ? <tr><td colSpan={4} className="small mut">No library controls yet.</td></tr> : list.map((c) => (
-          <tr key={c.id} className={c.status === "Retired" ? "dim" : undefined}><td><Link href={`/control-library/${c.id}`}><b className="mono">{c.ref}</b> {c.title}</Link></td><td className="small">{c.owner ?? <span className="mut">None</span>}</td><td className="num">{c.mappings}</td><td><Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></td></tr>
+        <thead><tr><th scope="col">Control</th><th scope="col">Owner</th><th scope="col" className="num">Mappings</th><th scope="col" className="num">Open findings</th><th scope="col">Status</th></tr></thead>
+        <tbody>{list.length === 0 ? <tr><td colSpan={5} className="small mut">No library controls yet.</td></tr> : list.map((c) => (
+          <tr key={c.id} className={c.status === "Retired" ? "dim" : undefined}><td><Link href={`/control-library/${c.id}`}><b className="mono">{c.ref}</b> {c.title}</Link></td><td className="small">{c.owner ?? <span className="mut">None</span>}</td><td className="num">{c.mappings}</td><td className="num">{openF.get(c.id) ?? 0}</td><td><Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></td></tr>
         ))}</tbody>
       </table></div></div>
       {u.is_admin && (

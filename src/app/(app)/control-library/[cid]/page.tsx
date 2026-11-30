@@ -8,6 +8,8 @@ import { controlEvidence, stateOf, EVIDENCE_KINDS } from "@/lib/lib-evidence";
 import { EvidenceReview } from "@/components/EvidenceReview";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { MappingReview } from "@/components/MappingReview";
+import { linksForControl, suggestedFindings, STALE_DAYS } from "@/lib/lib-findings";
+import { SEV_TONE } from "@/components/IntegNav";
 
 export const metadata = { title: "Library control" };
 const REVIEW_TONE: Record<string, string> = { Accepted: "ok", "Awaiting review": "warn", Rejected: "bad" };
@@ -23,6 +25,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
   const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", c.owner_id ?? 0);
   const back = `/control-library/${c.id}`;
   const evidence = controlEvidence(u, c.id);
+  const links = linksForControl(u, c.id), sugg = u.is_admin ? suggestedFindings(u, c.id) : [];
   const canAdd = u.is_admin || c.owner_id === u.id;
   const evSystems = canAdd ? all<{ id: number; name: string }>(u.is_admin ? "SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name" : "SELECT DISTINCT s.id, s.name FROM systems s JOIN effective_roles e ON e.system_id = s.id WHERE e.user_id = ? AND s.disposed_at IS NULL ORDER BY s.name", ...(u.is_admin ? [] : [u.id])) : [];
   const evSystem = evSystems.find((x) => x.id === Number(sp.es)) ?? null;
@@ -47,6 +50,39 @@ export default async function LibControlPage({ params, searchParams }: { params:
             </tr>
           ))}</tbody>
         </table></div>
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "12px 16px 0" }}>Tool findings <span className="small mut" style={{ fontWeight: 400 }}>{links.summary.text}</span></h2>
+        <p className="small mut" style={{ padding: "0 16px" }}>Findings from connected tools that bear on this control, with their live status. Assessors of mapped requirements see them as context. An open finding is a reason to look; no findings is not evidence that a requirement is met. &quot;Not reported&quot; means no source has seen it for over {STALE_DAYS} days.</p>
+        <div className="tw"><table>
+          <thead><tr><th scope="col">Finding</th><th scope="col">Status</th><th scope="col">Last reported</th>{u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
+          <tbody>{links.rows.length === 0 ? <tr><td colSpan={u.is_admin ? 4 : 3} className="small mut">None linked{links.hidden ? `; ${links.hidden} on systems you can't see` : ""}.</td></tr> : links.rows.map((l) => (
+            <tr key={l.id}>
+              <td><Link href={`/integrations/findings/${l.finding_id}`}>{l.title}</Link><div className="small mut">#{l.finding_id} · {l.type}{l.system ? ` · ${l.system}` : ""}{l.asset ? ` · ${l.asset}` : ""}{l.note ? ` · ${l.note}` : ""}</div></td>
+              <td className="small"><Chip v={l.status} />{l.severity && <> <Chip v={l.severity} tone={SEV_TONE[l.severity as keyof typeof SEV_TONE]} /></>}</td>
+              <td className="small nowrap">{(l.last_seen ?? l.first_seen).slice(0, 10)}{l.fresh === "Stale" && <div style={{ color: "var(--warn)" }}>Not reported</div>}</td>
+              {u.is_admin && <td><form action={libControlAction}><Back to={back} /><Hidden name="op" value="unlink-finding" /><Hidden name="control_id" value={c.id} /><Hidden name="link_id" value={l.id} /><button className="sm" aria-label={`Unlink finding ${l.finding_id}`}>Unlink</button></form></td>}
+            </tr>))}</tbody>
+        </table></div>
+        {links.rows.length > 0 && links.hidden > 0 && <p className="small mut" style={{ padding: "0 16px" }}>{links.hidden} more on systems you can&apos;t see.</p>}
+        {u.is_admin && (
+          <div style={{ padding: "0 16px 16px" }}>
+            {sugg.length > 0 && <>
+              <h3>Suggested from the SP 800-53 controls this control cites</h3>
+              <ul className="small" style={{ paddingLeft: 0, listStyle: "none" }}>{sugg.map((s) => (
+                <li key={s.id} className="row" style={{ gap: 8, marginBottom: 4 }}>
+                  <form action={libControlAction}><Back to={back} /><Hidden name="op" value="link-finding" /><Hidden name="control_id" value={c.id} /><Hidden name="finding_id" value={s.id} /><Hidden name="note" value={`Suggested: the source names ${s.via.join(", ")}`} /><button className="sm" aria-label={`Link finding ${s.id}`}>Link</button></form>
+                  <span><Link href={`/integrations/findings/${s.id}`}>{s.title}</Link> <span className="mut">#{s.id} · {s.status}{s.severity ? ` · ${s.severity}` : ""}{s.system ? ` · ${s.system}` : ""} · source names {s.via.join(", ")}</span></span>
+                </li>))}</ul>
+            </>}
+            <form action={libControlAction} className="row" style={{ gap: 8 }}>
+              <Back to={back} /><Hidden name="op" value="link-finding" /><Hidden name="control_id" value={c.id} />
+              <label className="f">Finding number<input type="number" name="finding_id" min={1} required /></label>
+              <label className="f" style={{ flex: 1 }}>Why it bears on this control<input name="note" maxLength={1000} /></label>
+              <button className="sm auto">Link finding</button>
+            </form>
+          </div>
+        )}
       </div>
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Evidence</h2>
