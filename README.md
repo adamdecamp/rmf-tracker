@@ -1153,7 +1153,7 @@ Certificates must chain to an imported root, be within their validity period, an
   - **Account reviews (AC-2 j):** due every 1, 3, 6 or 12 months. The reviewer marks every active account Keep or Disable, with a reason for each disable. Accounts marked Disable are disabled on submit. Each review is kept and exports as CSV for the evidence file.
   - **Auditing:** every disable is audited and ends the account's sessions.
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
-- CSV exports neutralize spreadsheet formulas.
+- CSV exports neutralize spreadsheet formulas (a cell starting =, +, -, @, tab or return gets a leading apostrophe, which imports take off again; plain numbers, negative ones too, stay numbers). Every CSV download starts with the classification banner when one is set.
 - Personnel security records (PS-3, PS-4) are personal data:
   - **Access:** only administrators can see, edit, import or export them, in the app and through `/api/admin/personnel`. A system's AO, SO, ISSM and ISSO see the status of each person holding a role there (no dates) on the Prepare page; everyone else sees counts only.
   - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only. Opening one person's record logs who looked at whose record (router prefetches and the page shown again after a save are not counted).

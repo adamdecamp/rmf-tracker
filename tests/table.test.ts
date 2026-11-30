@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, readTable, hasColumns, bannerCsv } from "../src/lib/table-core.ts";
+import { parseCsv, readTable, hasColumns, bannerCsv, csv } from "../src/lib/table-core.ts";
 import { xlsx } from "../src/lib/xlsx.ts";
 import { ppsFromRows } from "../src/lib/ppsm-core.ts";
 import { inventoryFromRows } from "../src/lib/inventory-core.ts";
@@ -45,4 +45,12 @@ test("a banner line keeps the byte-order mark at the very start, and the file re
   assert.equal(bannerCsv("", body), body, "no banner: unchanged");
   const { rows } = readTable("x.csv", Buffer.from(out, "utf8"), hasColumns(/^username$/i));
   assert.deepEqual(rows, [["Username", "Name"], ["issm.test", "Zoë Test"]]);
+});
+
+test("csv: formulas are neutralized, plain numbers (negative ones too) stay numbers", () => {
+  const [, line] = csv([["a", "b", "c", "d", "e", "f"], ["=SUM(A1)", "-3", -12, "+1 555 0100", "@x", "-3 days"]]).replace(/^﻿/, "").split("\r\n");
+  assert.deepEqual(parseCsv(line)[0], ["'=SUM(A1)", "-3", "-12", "'+1 555 0100", "'@x", "'-3 days"]);
+  assert.ok(csv([["x"]]).startsWith("﻿"), "byte-order mark for Excel");
+  const [, back] = readTable("t.csv", Buffer.from(csv([["Name"], ["=HYPERLINK(1)"]])), (r) => r[0] === "Name").rows;
+  assert.equal(back[0], "=HYPERLINK(1)", "an import takes the apostrophe off again");
 });

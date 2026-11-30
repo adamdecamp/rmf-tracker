@@ -60,3 +60,14 @@ export function bannerCsv(banner: string, body: string): string {
   const cell = /[",\r\n]/.test(banner) ? `"${banner.replace(/"/g, '""')}"` : banner;
   return `\uFEFF${cell}\r\n${text}`;
 }
+
+/** Rows as CSV with a byte-order mark, so Excel reads UTF-8. Text a spreadsheet would run as a formula gets a leading apostrophe. */
+export function csv(rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    let s = v == null ? "" : String(v);
+    // A leading =, +, -, @, tab or return makes a spreadsheet run the cell as a formula; a plain number is safe as it is.
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}

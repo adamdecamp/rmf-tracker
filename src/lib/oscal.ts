@@ -6,6 +6,7 @@ import { bareId } from "./rev";
 import { roleName } from "./rmf";
 import { facilities, facilityLocation } from "./facility";
 
+import { csv } from "./table-core";
 const OSCAL_VERSION = "1.1.2";
 /** Stable UUIDs (RFC 4122 v5-style) so repeated exports keep identifiers. */
 export function uuidFor(...parts: (string | number)[]) {
@@ -156,14 +157,8 @@ export function oscalAssessmentResults(s: System) {
 /* ---------- CSV ---------- */
 
 /** RFC 4180 CSV with spreadsheet formula injection neutralized. */
-export function csv(rows: (string | number | null | undefined)[][]) {
-  const cell = (v: string | number | null | undefined) => {
-    let s = v == null ? "" : String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-}
+// csv() lives in the pure table module so tests can import it; re-exported here for existing callers.
+export { csv };
 
 export function controlsCsv(s: System) {
   const rows = systemControls(s.id);

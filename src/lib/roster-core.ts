@@ -117,7 +117,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
  * One CSV cell. A value a spreadsheet would run as a formula (starting =, +, -, @, tab or return) gets a leading apostrophe,
  * as the other CSV exports do; the import takes it off again.
  */
-const quote = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const quote = (v: string) => { const s = /^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? `'${v}` : v; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 /** A cell as exported, without the apostrophe that kept a spreadsheet from running it as a formula. */
 const unguard = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 /** The roster as CSV, in the same columns the import reads. */

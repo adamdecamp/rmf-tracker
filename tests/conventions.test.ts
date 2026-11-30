@@ -167,3 +167,12 @@ test("every table header cell has a scope (col in a header row, row at the start
   }
   assert.deepEqual(bare, []);
 });
+
+test("every CSV download carries the classification banner", () => {
+  const api = path.join(SRC, "app", "api");
+  const routes: string[] = [];
+  const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name === "route.ts") routes.push(p); } };
+  walk(api);
+  const unmarked = routes.filter((f) => { const t = fs.readFileSync(f, "utf8"); return t.includes("text/csv") && !/bannerCsv\(|classification_banner/.test(t); }).map((f) => path.relative(SRC, f));
+  assert.deepEqual(unmarked, [], "wrap the body in bannerCsv(getSetting(\"classification_banner\") || \"\", …)");
+});
