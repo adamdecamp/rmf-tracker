@@ -12,7 +12,7 @@ const sourceOptions = (cur?: string | null) => (cur && !SOURCES.includes(cur) ? 
 export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean; validation?: string }) {
   return (
     <form action={savePoam}>
-      <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}{p?.id && <Hidden name="seen_at" value={(p as { updated_at?: string | null }).updated_at ?? ""} />}
       <div className="row">
         <label className="f" style={{ flex: 3 }}>Weakness<input name="weakness" required defaultValue={p?.weakness} /></label>
         <label className="f">Control<input name="control_id" defaultValue={p?.control_id ? bareId(p.control_id).toUpperCase().replace(/\.(\d+)/, "($1)") : control ?? ""} placeholder="AC-2(7)" /></label>

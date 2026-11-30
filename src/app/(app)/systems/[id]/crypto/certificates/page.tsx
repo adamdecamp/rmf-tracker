@@ -21,7 +21,7 @@ function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: stri
   const read = c?.source === "Uploaded";
   return (
     <form action={saveCertificate} className="card" id="cert-form" key={`cert-${c?.id ?? "new"}`}>
-      <Back to={back} /><Hidden name="system_id" value={sysId} />{c && <Hidden name="certificate_id" value={c.id} />}
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{c && <Hidden name="certificate_id" value={c.id} />}{c && <Hidden name="seen_at" value={(c as { updated_at?: string | null }).updated_at ?? ""} />}
       <h2>{c ? `Edit ${c.name}` : "Enter a certificate by hand"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Where it is used"><input name="name" required maxLength={300} defaultValue={c?.name} placeholder="Portal (external TLS)" /></Field>

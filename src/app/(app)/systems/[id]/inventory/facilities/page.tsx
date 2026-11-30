@@ -14,7 +14,7 @@ function FacilityForm({ sysId, back, f, today, people, arts }: { sysId: number; 
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <form action={saveFacility} className="card" id="facility-form" key={`facility-${f?.id ?? "new"}`}>
-      <Back to={back} /><Hidden name="system_id" value={sysId} />{f && <Hidden name="facility_id" value={f.id} />}
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{f && <Hidden name="facility_id" value={f.id} />}{f && <Hidden name="seen_at" value={(f as { updated_at?: string | null }).updated_at ?? ""} />}
       <h2>{f ? `Edit ${f.name}` : "Add a facility"}</h2>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Facility or room"><input name="name" required maxLength={300} defaultValue={f?.name} placeholder="Bldg 12, Room 104" /></Field>

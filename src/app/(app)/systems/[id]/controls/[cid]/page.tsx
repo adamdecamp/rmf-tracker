@@ -105,7 +105,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
           </div>
 
           <form action={updateControl} className="card">
-            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} />
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="seen_at" value={(row as { updated_at?: string | null }).updated_at ?? ""} />
             <h2>Implementation (S-4, I-1, I-2)</h2>
             <div className="row">
               <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>

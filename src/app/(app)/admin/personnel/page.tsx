@@ -55,7 +55,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
 
       {editing && (
         <form action={savePersonnel} className="card" id="person-form" key={`person-${editing.id}`}>
-          <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} />
+          <Back to={`${back}?edit=${editing.id}#person-form`} /><Hidden name="user_id" value={editing.id} /><Hidden name="seen_at" value={rec?.updated_at ?? ""} />
           <h2>{editing.display_name} <span className="small mut" style={{ fontWeight: 400 }}>{editing.username}</span></h2>
           <p className="small" style={{ margin: "0 0 4px" }}>{heldRoles.length ? <>Roles: {heldRoles.map((r) => `${r.role} on ${r.name}${r.unit ? ` (through ${r.unit})` : ""}`).join(", ")}.</> : <span className="mut">Holds no system roles.</span>}</p>
           {rec && (() => {

@@ -98,6 +98,7 @@ import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPE
 
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
+import { staleProblem } from "@/lib/stale-core";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -114,6 +115,11 @@ function pickOne<T extends readonly string[]>(fd: FormData, k: string, list: T, 
   return v;
 }
 const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Refuse a save when the record changed after the form was opened (the form sends what it saw as seen_at). */
+function assertFresh(fd: FormData, current: string | null | undefined, what: string) {
+  const p = staleProblem(s(fd, "seen_at"), current, what);
+  if (p) throw new Error(p);
+}
 
 function msg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
@@ -628,8 +634,9 @@ export async function updateControl(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd), c = s(fd, "control_id");
     editor(u, id, "document control implementation");
-    const cur = get<{ control_type: string; impl_status: string }>("SELECT control_type, impl_status FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    const cur = get<{ control_type: string; impl_status: string; updated_at: string | null }>("SELECT control_type, impl_status, updated_at FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
     if (!cur) throw new Error("Control is not selected for this system.");
+    assertFresh(fd, cur.updated_at, "This control's implementation");
     const implStatus = pickOne(fd, "impl_status", IMPL_STATUSES, "Implementation status", cur.impl_status as (typeof IMPL_STATUSES)[number]);
     const params: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("param:") && String(v).trim()) params[k.slice(6)] = String(v).trim();
@@ -805,7 +812,8 @@ export async function savePoam(fd: FormData) {
     const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate"), pickOne(fd, "likelihood", SEVERITIES, "Likelihood") || null, pickOne(fd, "impact", SEVERITIES, "Impact") || null, status, s(fd, "poc"), s(fd, "resources"), optDate(fd, "scheduled_completion", "Scheduled completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
     if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
     // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
-    const before = pid ? get<{ status: string; severity: string }>("SELECT status, severity FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
+    const before = pid ? get<{ status: string; severity: string; updated_at: string }>("SELECT status, severity, updated_at FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
+    if (pid) assertFresh(fd, before?.updated_at, "This POA&M item");
     const severity = pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate") as string;
     let closureRequested = false;
     if (isClosed(status) && !isClosed(before?.status) && needsValidation(severity)) {
@@ -4074,6 +4082,7 @@ export async function savePersonnel(fd: FormData) {
     const uid = n(fd, "user_id");
     const who = get<{ username: string }>("SELECT username FROM users WHERE id = ?", uid);
     if (!who) throw new Error("User not found.");
+    assertFresh(fd, get<{ updated_at: string }>("SELECT updated_at FROM personnel_security WHERE user_id = ?", uid)?.updated_at, "This personnel record");
     const today = new Date().toISOString().slice(0, 10);
     const date = (k: string, label: string) => {
       let v: string | null;
@@ -4172,6 +4181,7 @@ export async function saveCertificate(fd: FormData) {
     const cid = n(fd, "certificate_id");
     const was = cid ? certificate(id, cid) : undefined;
     if (cid && !was) throw new Error("Certificate not found.");
+    if (was) assertFresh(fd, (was as { updated_at?: string | null }).updated_at, "This certificate");
     const name = s(fd, "name").slice(0, 300);
     if (!name) throw new Error("Say where the certificate is used.");
     const pick = <T extends readonly string[]>(list: T, k: string, label: string, dflt: T[number] | "") => {
@@ -4230,6 +4240,7 @@ export async function saveFacility(fd: FormData) {
     const fid = n(fd, "facility_id");
     const wasFac = fid ? facilityRow(id, fid) : undefined;
     if (fid && !wasFac) throw new Error("Facility not found.");
+    if (wasFac) assertFresh(fd, (wasFac as { updated_at?: string | null }).updated_at, "This facility");
     const name = s(fd, "name").slice(0, 300);
     if (!name) throw new Error("Name the facility or room.");
     const pick = <T extends readonly string[]>(list: T, k: string, label: string, dflt: T[number] | "") => {
