@@ -343,9 +343,23 @@ On an edition's page, **Start an assessment** for the organization (administrato
 - **New period or new edition:** start from an earlier completed assessment of the same family and scope. Earlier results show only as a "previously" reference; every requirement starts not assessed until someone records it. Requirements new in the edition, and earlier ones no longer in it, are listed when it starts. This is the migration path between editions: completed assessments are never updated in place.
 - **CSV** of the results, with the classification banner and the estimate's explanation.
 
+## Evidence on library controls
+
+Each library control holds its evidence: policies, procedures, training records, access reviews, recovery exercises, supplier assessments, management approvals, tool outputs, configuration results and scans. Each piece records its kind, title, reference, the product it came from (for tool output), the system it is about (if one, with an optional artifact of that system), when it was collected and until when it is valid.
+
+- **Who:** an administrator or the control's owner adds and removes evidence; an administrator other than the person who added it accepts it, and anyone rejecting it gives a reason.
+- **State:** current (accepted and within its valid-until date), stale (past it), awaiting review, rejected, or without a collection date. Stale and unreviewed evidence is never shown as current.
+- **Isolation:** evidence about a system is shown only to those who can see that system.
+- **Reuse in assessments:** on an assessment, each requirement lists the accepted evidence of controls with an accepted mapping to it, with a warning where it falls outside the assessment's date or period. These are suggestions: the assessor still records the result and the evidence for that requirement.
+- **Evidence library** (Reference → Evidence library) lists all of it with counts of current, stale, unreviewed and undated evidence, filterable by kind and state.
+
+## Cross-framework coverage matrix
+
+**Control library → Coverage matrix** shows each active library control against each active profile edition: accepted mappings by strongest relationship, with those awaiting review counted apart, and each edition's coverage at the foot. It shows control coverage, not assessment results.
+
 ## Not yet built
 
-- Evidence linked to library controls themselves (today evidence is recorded per assessment result), and automated mapping suggestions between profiles.
+- Automated mapping suggestions between profiles.
 - Deleting an assessment started by mistake; withdraw the edition instead for now.
 
 ## Adding a profile the app doesn't list

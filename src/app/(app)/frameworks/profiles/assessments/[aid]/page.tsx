@@ -5,6 +5,7 @@ import { all } from "@/lib/db";
 import { profileReqs, assessable } from "@/lib/profiles";
 import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
 import { profileAssessmentAction } from "@/app/actions";
+import { reusableFor } from "@/lib/lib-evidence";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Profile assessment" };
@@ -47,7 +48,10 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
         <tbody>{shown.map((r) => { const q = titles.get(r.req_ref); return (
           <tr key={r.req_ref}>
-            <td style={{ maxWidth: 420 }}><b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}</td>
+            <td style={{ maxWidth: 420 }}><b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}
+              {(() => { const reuse = reusableFor(u, a.profile_id, r.req_ref, a, a.system_id); return reuse.length > 0 && (
+                <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence from mapped controls (suggestions; check scope and period):</span>
+                  <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{reuse.slice(0, 5).map((e) => <li key={e.id}><Link href={`/control-library/${e.control_id}`}>{e.control_ref}</Link> ({e.relation}): {e.title}{e.collected_on ? `, ${e.collected_on}` : ""}{e.state === "Stale" ? <span style={{ color: "var(--warn)" }}> stale</span> : null}{!e.fit.fits && <span style={{ color: "var(--warn)" }}> ({e.fit.why})</span>}</li>)}</ul></div>); })()}</td>
             <td className="small"><Chip v={r.result} tone={TONE[r.result]} />
               <div>Implementation: {r.implementation} · Evidence: {r.evidence}{old(r.evidence_on) && <span style={{ color: "var(--warn)" }}> (collected before the period)</span>} · Remediation: {r.remediation}</div>
               {(r.evidence_ref || r.artifact) && <div className="mut">Evidence: {r.artifact ? <a href={`/api/artifacts/${r.artifact_id}`}>{r.artifact}</a> : null}{r.artifact && r.evidence_ref ? " · " : ""}{r.evidence_ref}{r.evidence_on ? ` (${r.evidence_on})` : ""}</div>}

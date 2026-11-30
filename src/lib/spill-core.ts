@@ -113,6 +113,8 @@ export const PLACES: Place[] = [
     search: ["name", "assessor", "formal_ref", "reopen_note"], redact: { name: REMOVED, assessor: "", formal_ref: "", reopen_note: "" }, link: (r) => `/frameworks/profiles/assessments/${r.id}` },
   { key: "profile_results", label: "Framework profile assessment results", table: "profile_results", idCol: "rowid", select: "SELECT rowid AS id, assessment_id, req_ref, evidence_ref, justification, note FROM profile_results",
     search: ["evidence_ref", "justification", "note"], redact: { evidence_ref: REMOVED, justification: "", note: "" }, link: (r) => `/frameworks/profiles/assessments/${r.assessment_id}` },
+  { key: "lib_evidence", label: "Control library evidence", table: "lib_evidence", select: "SELECT id, system_id, control_id, title, reference, source_product, review_note FROM lib_evidence",
+    search: ["title", "reference", "source_product", "review_note"], redact: { title: REMOVED, reference: "", source_product: "", review_note: "" }, link: (r) => `/control-library/${r.control_id}` },
   { key: "policy_docs", label: "Policy and procedure library", table: "policy_docs", select: "SELECT id, title, owner, location, notes FROM policy_docs",
     search: ["title", "owner", "location", "notes"], redact: { title: REMOVED, owner: "", location: "", notes: "" }, note: "Uploaded policy files are not searched; replace a spilled file with a corrected version.", link: (r) => `/organization/policies?d=${r.id}#doc` },
   { key: "settings_text", label: "Organization strategy and rules of behavior text", table: "settings", idCol: "rowid",

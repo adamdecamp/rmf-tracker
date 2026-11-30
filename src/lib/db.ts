@@ -1444,6 +1444,23 @@ CREATE TABLE IF NOT EXISTS profile_results (
   assessed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, assessed_at TEXT,
   PRIMARY KEY(assessment_id, req_ref)
 );
+-- Evidence held against a library control and reused through its accepted mappings.
+CREATE TABLE IF NOT EXISTS lib_evidence (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                          -- EVIDENCE_KINDS
+  title TEXT NOT NULL,
+  reference TEXT NOT NULL DEFAULT '',          -- document number, ticket, report or location
+  source_product TEXT NOT NULL DEFAULT '',     -- for tool output: the product and connector it came from
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE, -- set when the evidence is about one system
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  collected_on TEXT, valid_until TEXT,
+  review TEXT NOT NULL DEFAULT 'Awaiting review',
+  review_note TEXT NOT NULL DEFAULT '',
+  reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at TEXT,
+  added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -1700,6 +1717,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("79", 79);
   // v80: assessments against a profile edition and their results (tables in SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("80", 80);
+  // v81: evidence on library controls (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("81", 81);
 }
 
 export function db(): DatabaseSync {

@@ -101,6 +101,7 @@ import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
 import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping } from "@/lib/profiles";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment } from "@/lib/profile-assess";
+import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -4508,6 +4509,16 @@ export async function profileAssessmentAction(fd: FormData) {
     if (op === "result") { saveProfileResult(u, id, s(fd, "req_ref"), { result: s(fd, "result"), implementation: s(fd, "implementation"), evidence: s(fd, "evidence"), evidence_ref: s(fd, "evidence_ref"), evidence_on: s(fd, "evidence_on"), artifact_id: n(fd, "artifact_id") || null, remediation: s(fd, "remediation"), justification: String(fd.get("justification") ?? ""), note: String(fd.get("note") ?? "") }); return `Saved ${s(fd, "req_ref")}.`; }
     if (op === "complete") { completeProfileAssessment(u, id, s(fd, "formal_ref")); return "Assessment completed. It is now read-only."; }
     if (op === "reopen") { reopenProfileAssessment(u, id, String(fd.get("reason") ?? "")); return "Assessment reopened."; }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function libEvidenceAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op");
+    if (op === "add") { addLibEvidence(u, n(fd, "control_id"), { kind: s(fd, "kind"), title: s(fd, "title"), reference: s(fd, "reference"), source_product: s(fd, "source_product"), system_id: n(fd, "system_id") || null, artifact_id: n(fd, "artifact_id") || null, collected_on: s(fd, "collected_on"), valid_until: s(fd, "valid_until") }); return "Evidence added. It is used once someone else accepts it."; }
+    if (op === "review") { reviewLibEvidence(u, n(fd, "evidence_id"), s(fd, "review"), String(fd.get("note") ?? "")); return "Review recorded."; }
+    if (op === "delete") { deleteLibEvidence(u, n(fd, "evidence_id")); return "Evidence removed."; }
     throw new Error("Unknown action.");
   });
 }

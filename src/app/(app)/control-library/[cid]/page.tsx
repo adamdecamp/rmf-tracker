@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { libControl, controlMappings, profiles, profileReqs, assessable, RELATIONS, CONFIDENCE } from "@/lib/profiles";
-import { libControlAction } from "@/app/actions";
+import { libControlAction, libEvidenceAction } from "@/app/actions";
+import { controlEvidence, stateOf, EVIDENCE_KINDS } from "@/lib/lib-evidence";
+import { EvidenceReview } from "@/components/EvidenceReview";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { MappingReview } from "@/components/MappingReview";
 
@@ -20,6 +22,11 @@ export default async function LibControlPage({ params, searchParams }: { params:
   const reqs = pick ? profileReqs(pick.id).filter(assessable) : [];
   const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", c.owner_id ?? 0);
   const back = `/control-library/${c.id}`;
+  const evidence = controlEvidence(u, c.id);
+  const canAdd = u.is_admin || c.owner_id === u.id;
+  const evSystems = canAdd ? all<{ id: number; name: string }>(u.is_admin ? "SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name" : "SELECT DISTINCT s.id, s.name FROM systems s JOIN effective_roles e ON e.system_id = s.id WHERE e.user_id = ? AND s.disposed_at IS NULL ORDER BY s.name", ...(u.is_admin ? [] : [u.id])) : [];
+  const evSystem = evSystems.find((x) => x.id === Number(sp.es)) ?? null;
+  const evArts = evSystem ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", evSystem.id) : [];
   return (
     <>
       <div className="head"><div><h1><span className="mono">{c.ref}</span> {c.title}</h1><div className="sub"><Link href="/control-library">Control library</Link> · owner {c.owner ?? "none"} · <Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></div></div></div>
@@ -40,6 +47,43 @@ export default async function LibControlPage({ params, searchParams }: { params:
             </tr>
           ))}</tbody>
         </table></div>
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "12px 16px 0" }}>Evidence</h2>
+        <p className="small mut" style={{ padding: "0 16px" }}>Evidence is reused through this control's accepted mappings. Each assessment still decides whether it fits that requirement's scope and period.</p>
+        <div className="tw"><table>
+          <thead><tr><th scope="col">Evidence</th><th scope="col">Collected and valid</th><th scope="col">Review</th></tr></thead>
+          <tbody>{evidence.length === 0 ? <tr><td colSpan={3} className="small mut">No evidence yet.</td></tr> : evidence.map((e) => { const st = stateOf(e); return (
+            <tr key={e.id} className={st === "Rejected" ? "dim" : undefined}>
+              <td>{e.title}<div className="small mut">{e.kind}{e.source_product ? ` · from ${e.source_product}` : ""}{e.system ? ` · ${e.system}` : ""}{e.reference ? ` · ${e.reference}` : ""}</div>{e.artifact && <div className="small"><a href={`/api/artifacts/${e.artifact_id}`}>{e.artifact}</a></div>}</td>
+              <td className="small">{e.collected_on ?? "no date"}{e.valid_until ? ` to ${e.valid_until}` : ""}<div><Chip v={st} tone={st === "Current" ? "ok" : st === "Rejected" ? "" : "warn"} /></div></td>
+              <td className="small">{e.review}{e.reviewer ? ` by ${e.reviewer} ${(e.reviewed_at ?? "").slice(0, 10)}` : ` · added by ${e.adder ?? "?"}`}{e.review_note && <div className="mut">{e.review_note}</div>}
+                {u.is_admin && e.review === "Awaiting review" && <EvidenceReview id={e.id} back={back} label={e.title} />}
+                {canAdd && <form action={libEvidenceAction}><Back to={back} /><Hidden name="op" value="delete" /><Hidden name="evidence_id" value={e.id} /><button className="sm" aria-label={`Remove evidence ${e.title}`}>Remove</button></form>}</td>
+            </tr>); })}</tbody>
+        </table></div>
+        {canAdd && (
+          <div style={{ padding: "0 16px 16px" }}>
+            <h3>Add evidence</h3>
+            <form method="get" className="row" style={{ gap: 8 }}>
+              <label className="f">About one system (optional, to link one of its artifacts)<KeyedSelect name="es" defaultValue={evSystem?.id ?? ""}><option value="">Organization-wide</option>{evSystems.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</KeyedSelect></label>
+              <button className="sm auto">Choose</button>
+            </form>
+            <form action={libEvidenceAction}>
+              <Back to={evSystem ? `${back}?es=${evSystem.id}` : back} /><Hidden name="op" value="add" /><Hidden name="control_id" value={c.id} />{evSystem && <Hidden name="system_id" value={evSystem.id} />}
+              <div className="grid g3" style={{ gap: 10 }}>
+                <Field label="Kind"><KeyedSelect name="kind" defaultValue="Policy">{EVIDENCE_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
+                <Field label="Title"><input name="title" required maxLength={300} /></Field>
+                <Field label="Reference" hint="Document number, ticket, report or location"><input name="reference" maxLength={500} /></Field>
+                <Field label="Collected"><input type="date" name="collected_on" /></Field>
+                <Field label="Valid until" hint="When it goes stale"><input type="date" name="valid_until" /></Field>
+                <Field label="Source product" hint="For tool output: the product and connector"><input name="source_product" maxLength={200} /></Field>
+                {evSystem && <Field label="Artifact"><KeyedSelect name="artifact_id" defaultValue=""><option value="">None</option>{evArts.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</KeyedSelect></Field>}
+              </div>
+              <button className="pri">Add evidence</button> <span className="small mut">Someone other than you accepts it before it is used.</span>
+            </form>
+          </div>
+        )}
       </div>
       {u.is_admin && (
         <div className="card">

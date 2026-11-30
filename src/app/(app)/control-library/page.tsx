@@ -16,7 +16,7 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
   const back = "/control-library";
   return (
     <>
-      <div className="head"><div><h1>Control library</h1><div className="sub">Your organization's internal controls, written once and mapped to the requirements of each <Link href="/frameworks/profiles">framework profile</Link> they address.</div></div></div>
+      <div className="head"><div><h1>Control library</h1><div className="sub">Your organization's internal controls, written once and mapped to the requirements of each <Link href="/frameworks/profiles">framework profile</Link> they address. <Link href="/control-library/matrix">Coverage matrix</Link> · <Link href="/evidence-library">Evidence library</Link></div></div></div>
       <Flash sp={sp} />
       {waiting.length > 0 && (
         <div className="card">
