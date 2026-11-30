@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { profileReqs, assessable } from "@/lib/profiles";
-import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, reviewRule, reviewLog, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
+import { orgSource, assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, reviewRule, reviewLog, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
@@ -29,6 +29,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
   const rule = reviewRule(a.system_id), steps = reviewLog(a.id), related = relatedResults(u, a);
+  const org = edit ? orgSource(a) : null;
   const evReq = a.system_id ? requestsForProfileAssessment(a.system_id, a.id) : new Map();
   const mayRequest = !!a.system_id && hasSysRole(u, a.system_id, ["SCA", "ISSM"]) && a.status !== "Completed";
   const responders = mayRequest ? all<{ id: number; display_name: string }>(`SELECT DISTINCT u.id, u.display_name FROM users u JOIN effective_roles r ON r.user_id = u.id WHERE r.system_id = ? AND r.role IN (${EDITOR_ROLES.map(() => "?").join(",")}) AND u.active = 1 ORDER BY u.display_name`, a.system_id, ...EDITOR_ROLES) : [];
@@ -74,11 +75,14 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           ? "SELECT DISTINCT u.id, u.display_name FROM users u WHERE u.active = 1 AND (u.is_admin = 1 OR u.id IN (SELECT user_id FROM effective_roles WHERE system_id = ?)) ORDER BY u.display_name"
           : "SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name", ...(a.system_id ? [a.system_id] : [])); return (
         <form id="assign-form" action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
-          <Back to={`${back}${show !== "all" ? `?show=${encodeURIComponent(show)}` : ""}`} /><Hidden name="op" value="assign" /><Hidden name="assessment_id" value={a.id} />
-          <span className="small" style={{ flex: "1 1 220px" }}><b>Assign the ticked requirements</b> to someone to assess, with a due date. They see them on My work, and late or nearly due ones in their reminders.</span>
+          <Back to={`${back}${show !== "all" ? `?show=${encodeURIComponent(show)}` : ""}`} /><Hidden name="assessment_id" value={a.id} />
+          <span className="small" style={{ flex: "1 1 220px" }}><b>For the ticked requirements:</b> assign them to someone to assess, with a due date (they see them on My work, and late or nearly due ones in their reminders){a.system_id ? <>{mayRequest ? "; or request evidence from that person" : ""}{org ? "; or inherit the organization-wide results" : ""}</> : null}.</span>
           <label className="f">Owner<KeyedSelect name="owner_id" defaultValue=""><option value="">No one (clear)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
           <label className="f">Due<input type="date" name="due_date" /></label>
-          <button className="sm auto">Assign</button>
+          {mayRequest && <label className="f">Evidence needed (for a request)<input name="evidence_title" maxLength={250} placeholder="e.g. the latest access review" /></label>}
+          <button className="sm auto" name="op" value="assign">Assign</button>
+          {mayRequest && <button className="sm" name="op" value="request-evidence">Request evidence</button>}
+          {org && <button className="sm" name="op" value="inherit">Inherit organization results</button>}
         </form>); })()}
       {canRaise && unraised > 0 && (
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
@@ -98,6 +102,8 @@ export default async function ProfileAssessment({ params, searchParams }: { para
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{reuse.slice(0, 5).map((e) => <li key={e.id}><Link href={`/control-library/${e.control_id}`}>{e.control_ref}</Link> ({e.relation}): {e.title}{e.collected_on ? `, ${e.collected_on}` : ""}{e.state === "Stale" ? <span style={{ color: "var(--warn)" }}> stale</span> : null}{!e.fit.fits && <span style={{ color: "var(--warn)" }}> ({e.fit.why})</span>}</li>)}</ul></div>); })()}
               {(evReq.get(r.req_ref) ?? []).length > 0 && <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence requests: </span>{evReq.get(r.req_ref)!.map((x: { id: number; status: string; assignee: string | null; due_date: string | null }) => <span key={x.id} style={{ marginRight: 8 }}><Link href={`/systems/${a.system_id}/evidence?r=${x.id}#request`}>#{x.id}</Link> <Chip v={x.status} tone={x.status === "Accepted" ? "ok" : x.status === "Returned" ? "bad" : "warn"} />{x.assignee ? ` ${x.assignee}` : ""}{x.due_date ? `, due ${x.due_date}` : ""}
                 {edit && x.status === "Accepted" && !(r.evidence_ref ?? "").includes(`Evidence request #${x.id}`) && <form action={profileAssessmentAction} style={{ display: "inline" }}><Back to={`${back}#req-${r.req_ref}`} /><Hidden name="op" value="use-request" /><Hidden name="assessment_id" value={a.id} /><Hidden name="request_id" value={x.id} /> <button className="link small">Use as evidence</button></form>}</span>)}</div>}
+              {org?.results.get(r.req_ref) && <div className="small" style={{ marginTop: 4 }}><span className="mut">Organization-wide: </span><Chip v={org.results.get(r.req_ref)!.result} tone={TONE[org.results.get(r.req_ref)!.result]} /> <Link href={`/frameworks/profiles/assessments/${org.id}`}>{org.name}</Link><span className="mut"> ({org.status.toLowerCase()}){r.note.startsWith(`Inherited from the organization-wide assessment "${org.name}" (#${org.id}`) ? " · inherited" : ""}</span>
+                {r.result === "Not assessed" && <form action={profileAssessmentAction} style={{ display: "inline" }}><Back to={`${back}#req-${r.req_ref}`} /><Hidden name="op" value="inherit" /><Hidden name="assessment_id" value={a.id} /><Hidden name="req_ref" value={r.req_ref} /> <button className="link small">Inherit</button></form>}</div>}
               {related.get(r.req_ref) && <div className="small" style={{ marginTop: 4 }}><span className="mut">Related results{a.system ? ` for ${a.system}` : ""} (through NIST&apos;s CSF 2.0 informative references; context only):</span>
                 <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{related.get(r.req_ref)!.slice(0, 6).map((x) => <li key={`${x.assessment_id}-${x.req_ref}`}>{x.profile} {x.edition} <b className="mono">{x.req_ref}</b>: <Chip v={x.result} tone={TONE[x.result]} /> <Link href={`/frameworks/profiles/assessments/${x.assessment_id}`}>{x.assessment}</Link><span className="mut"> ({x.status.toLowerCase()})</span></li>)}</ul></div>}
               {(() => { const tf = findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id); return tf.rows.length > 0 && (

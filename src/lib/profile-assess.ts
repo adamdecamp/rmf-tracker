@@ -6,6 +6,7 @@ import { decisionFor, unitChain } from "./applicability";
 import { csf11Previously } from "./related-results";
 import { cellDate } from "./xlsx-read-core";
 import { notifyUsers } from "./notify";
+import { createRequest as createEvidenceRequest } from "./evidence";
 import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, resultSheetChanges, ownerSheetChanges, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
@@ -402,4 +403,59 @@ export function useRequestEvidence(u: User, id: number, requestId: number) {
     evidence_ref: cur.evidence_ref && !cur.evidence_ref.includes(ref) ? `${cur.evidence_ref}; ${ref}`.slice(0, 500) : ref,
     evidence_on: (r.responded_at ?? "").slice(0, 10), artifact_id: file?.id ?? cur.artifact_id, remediation: cur.remediation, justification: cur.justification, note: cur.note });
   return r.profile_req_ref;
+}
+
+/* ---------- results inherited from the organization-wide assessment ---------- */
+
+/**
+ * The organization-wide assessment a system's assessment can inherit from: the latest of the same profile edition
+ * (an identifier can mean something else in another edition), completed first. Organization assessments are visible to everyone signed in.
+ */
+export function orgSource(a: { system_id: number | null; profile_id: number }) {
+  if (!a.system_id) return null;
+  const x = get<{ id: number; name: string; status: string; edition: string; profile_id: number }>(`SELECT a.id, a.name, a.status, p.edition, a.profile_id FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id
+    WHERE a.profile_id = ? AND a.system_id IS NULL ORDER BY a.status = 'Completed' DESC, COALESCE(a.completed_at, a.created_at) DESC, a.id DESC LIMIT 1`, a.profile_id);
+  if (!x) return null;
+  return { ...x, results: new Map(resultsOf(x.id).filter((r) => r.result !== "Not assessed").map((r) => [r.req_ref, r])) };
+}
+
+/**
+ * Inherit organization-wide results (common controls) for requirements of a system's assessment: each takes the
+ * organization's result, evidence status and justification, with a note and evidence reference naming the source.
+ * Only requirements the organization assessed, under the same identifier; an assessor chooses which.
+ */
+export function inheritResults(u: User, id: number, refs: string[]) {
+  const a = loadForEdit(u, id);
+  const me = get<{ profile_id: number }>("SELECT profile_id FROM profile_assessments WHERE id = ?", id)!;
+  const src = orgSource({ system_id: a.system_id, profile_id: me.profile_id });
+  if (!src) throw new Error(a.system_id ? "There is no organization-wide assessment of this profile edition to inherit from." : "An organization-wide assessment inherits from nothing.");
+  const want = [...new Set(refs)].slice(0, 2000);
+  if (!want.length) throw new Error("Choose at least one requirement.");
+  const mine = new Map(resultsOf(id).map((r) => [r.req_ref, r]));
+  let n = 0; const skipped: string[] = [];
+  tx(() => { for (const ref of want) {
+    const o = src.results.get(ref), cur = mine.get(ref);
+    if (!o || !cur) { skipped.push(ref); continue; }
+    const note = `Inherited from the organization-wide assessment "${src.name}" (#${src.id}, ${src.status.toLowerCase()})${o.note ? `: ${o.note}` : "."}`.slice(0, 4000);
+    saveResult(u, id, ref, { result: o.result, implementation: o.implementation, evidence: o.evidence, evidence_ref: `Organization assessment #${src.id}${o.evidence_ref ? `: ${o.evidence_ref}` : ""}`.slice(0, 500),
+      evidence_on: o.evidence_on ?? "", artifact_id: cur.artifact_id, remediation: o.remediation, justification: o.justification, note });
+    n++;
+  } });
+  if (!n) throw new Error("The organization-wide assessment has no recorded result for those requirements.");
+  audit(u, "Inherited organization-wide results", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { from: src.id, inherited: n, skipped: skipped.length } });
+  return `Inherited ${n} result(s) from "${src.name}".${skipped.length ? ` ${skipped.length} had no organization result and were left as they are.` : ""}`;
+}
+
+/** Request evidence for several requirements at once, one request each, from one person. */
+export function requestEvidenceFor(u: User, id: number, refs: string[], x: { assignee_id: number; title: string; due_date: string | null }) {
+  const a = get<{ system_id: number | null; status: string }>("SELECT system_id, status FROM profile_assessments WHERE id = ?", id);
+  if (!a) throw new Error("Assessment not found.");
+  if (!a.system_id) throw new Error("Evidence requests belong to a system; this is an organization-wide assessment.");
+  if (a.status === "Completed") throw new Error("This assessment is completed.");
+  const want = [...new Set(refs)].slice(0, 200);
+  if (!want.length) throw new Error("Choose at least one requirement.");
+  if (!x.title.trim()) throw new Error("Say what evidence is needed.");
+  const ids: number[] = [];
+  tx(() => { for (const ref of want) ids.push(createEvidenceRequest(u, a.system_id!, { title: `${ref}: ${x.title.trim()}`.slice(0, 300), detail: "", assessment_id: null, control_id: null, assignee_id: x.assignee_id, due_date: x.due_date, profile: { assessment_id: id, req_ref: ref } })); });
+  return ids;
 }

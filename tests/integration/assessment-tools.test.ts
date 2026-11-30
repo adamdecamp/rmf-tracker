@@ -140,3 +140,32 @@ test("accepted evidence is recorded on the requirement on request; the result st
   const body = await res.json() as any;
   assert.deepEqual(body.requests.map((x: any) => [x.id, x.status, x.framework_requirement?.requirement]), [[rid, "Accepted", "R1"]]);
 });
+
+test("organization-wide results are inherited by choice, from the same edition; evidence requested for several requirements at once", async () => {
+  const { inheritResults, requestEvidenceFor, orgSource } = await import("../../src/lib/profile-assess.ts");
+  const { requestsForProfileAssessment } = await import("../../src/lib/evidence.ts");
+  const admin = user({ admin: true }), sca = user(), so = user(), viewer = user();
+  const sys = system("TEST inherit sys"); role(sca, sys, "SCA"); role(so, sys, "SO"); role(viewer, sys, "VIEW");
+  const p = importProfile(admin, meta("test-inherit"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\nR2,TEST,TEST\nR3,TEST,TEST\n") });
+  const org = createAssessment(admin, { profile_id: p.id, system_id: null, name: "TEST org-wide", ...blank });
+  saveResult(admin, org.id, "R1", { result: "Satisfied", implementation: "Implemented", evidence: "Reviewed", evidence_ref: "POL-1", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "TEST policy" });
+  saveResult(admin, org.id, "R2", { result: "Not applicable", implementation: "Not recorded", evidence: "Not collected", evidence_ref: "", evidence_on: "", artifact_id: null, remediation: "None", justification: "TEST no such data", note: "" });
+  const a = createAssessment(sca, { profile_id: p.id, system_id: sys, name: "TEST sys", ...blank });
+  assert.equal(orgSource({ system_id: sys, profile_id: p.id })!.id, org.id);
+  assert.throws(() => inheritResults(viewer, a.id, ["R1"]), /Only an administrator, or the system's ISSM or SCA/);
+  assert.match(inheritResults(sca, a.id, ["R1", "R2", "R3"]), /Inherited 2 result\(s\) from "TEST org-wide"\. 1 had no organization result/);
+  const rs = new Map(resultsOf(a.id).map((r) => [r.req_ref, r]));
+  assert.deepEqual([rs.get("R1")!.result, rs.get("R1")!.evidence_ref, rs.get("R2")!.result, rs.get("R2")!.justification, rs.get("R3")!.result], ["Satisfied", `Organization assessment #${org.id}: POL-1`, "Not applicable", "TEST no such data", "Not assessed"]);
+  assert.match(rs.get("R1")!.note, /^Inherited from the organization-wide assessment "TEST org-wide"/);
+  // Another edition's organization assessment is not a source.
+  const p2 = importProfile(admin, { ...meta("test-inherit"), edition: "2" }, { name: "p2.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  const a2 = createAssessment(sca, { profile_id: p2.id, system_id: sys, name: "TEST sys e2", ...blank });
+  assert.throws(() => inheritResults(sca, a2.id, ["R1"]), /no organization-wide assessment of this profile edition/);
+  // Several requests at once, one per requirement.
+  const ids = requestEvidenceFor(sca, a.id, ["R1", "R3"], { assignee_id: so.id, title: "TEST latest review", due_date: null });
+  assert.equal(ids.length, 2);
+  const by = requestsForProfileAssessment(sys, a.id);
+  assert.deepEqual([by.get("R1")![0].title, by.get("R3")![0].title], ["R1: TEST latest review", "R3: TEST latest review"]);
+  assert.throws(() => requestEvidenceFor(sca, a.id, ["R1"], { assignee_id: so.id, title: " ", due_date: null }), /Say what evidence is needed/);
+  assert.throws(() => requestEvidenceFor(admin, org.id, ["R1"], { assignee_id: so.id, title: "x", due_date: null }), /organization-wide assessment/);
+});
