@@ -1,11 +1,11 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { get, getSetting, UPLOAD_DIR } from "./db";
+import { all, get, getSetting, UPLOAD_DIR } from "./db";
 import { audit, canView, type User } from "./auth";
 import { csv, bannerCsv } from "./table-core";
 import { profile, profileReqs, assessable, profileMappings } from "./profiles";
-import { resultsOf, scoreOf, packageStanding, type PAssessment } from "./profile-assess";
+import { resultsOf, scoreOf, packageStanding, coverageSplit, gapAnalysis, TOOL_EVIDENCE, type PAssessment, type ReqTech } from "./profile-assess";
 import { reusableFor } from "./lib-evidence";
 import { findingsForRequirement } from "./lib-findings";
 import { zip } from "./zip";
@@ -13,6 +13,34 @@ import { manifest, sha256, sha256sums, safeName, MAX_PACKAGE_BYTES, type PkgFile
 
 const banner = () => getSetting("classification_banner") || "";
 const withBanner = (rows: (string | number | null)[][]) => Buffer.from(bannerCsv(banner(), csv(rows.map((r) => r.map((c) => (c == null ? "" : String(c)))))));
+
+/** Per requirement: accepted mapping, tool findings (all and open) and accepted tool-produced evidence on its controls. */
+export function techFor(u: User, a: PAssessment) {
+  const refs = profileReqs(a.profile_id).filter(assessable).map((r) => r.ref);
+  const mapped = new Set(all<{ req_ref: string }>("SELECT DISTINCT req_ref FROM lib_mappings WHERE profile_id = ? AND review = 'Accepted'", a.profile_id).map((m) => m.req_ref));
+  const tech = new Map<string, ReqTech>();
+  for (const ref of refs) {
+    if (!mapped.has(ref)) { tech.set(ref, { mapped: false, findings: 0, openFindings: 0, toolEvidence: 0 }); continue; }
+    const f = findingsForRequirement(u, a.profile_id, ref, a.system_id).summary;
+    const ev = reusableFor(u, a.profile_id, ref, a, a.system_id).filter((e) => (TOOL_EVIDENCE as readonly string[]).includes(e.kind)).length;
+    tech.set(ref, { mapped: true, findings: f.total, openFindings: f.open, toolEvidence: ev });
+  }
+  return { refs, tech };
+}
+
+/** Coverage split and gap analysis for an assessment. */
+export function coverageAndGaps(u: User, a: PAssessment) {
+  const { refs, tech } = techFor(u, a), rows = resultsOf(a.id);
+  return { coverage: coverageSplit(refs, rows.map((r) => ({ ref: r.req_ref, result: r.result })), tech),
+    gaps: gapAnalysis(refs, rows.map((r) => ({ ref: r.req_ref, result: r.result, evidence: r.evidence, remediation: r.remediation })), tech), tech };
+}
+
+/** The gap analysis as CSV rows (without the banner). */
+export function gapsCsv(u: User, a: PAssessment) {
+  const titles = new Map(profileReqs(a.profile_id).map((r) => [r.ref, r.title]));
+  const { coverage, gaps } = coverageAndGaps(u, a);
+  return { text: csv([[`Gap analysis: ${a.name}, ${a.profile} ${a.edition}, ${a.system ?? "Organization"}`], [coverage.explain], [], ["Requirement", "Title", "Result", "Why It Is Listed", "Remediation"], ...gaps.map((g) => [g.ref, titles.get(g.ref) ?? "", g.result, g.reasons.join("; "), g.remediation])]), rows: gaps.length };
+}
 
 /** The results CSV (without the banner, which each download adds), as exported on its own and inside the package. */
 export function resultsCsv(u: User, a: PAssessment) {
@@ -59,6 +87,7 @@ export function assessmentPackage(u: User, a: PAssessment) {
     ["Requirement", "Control", "Relationship", "Kind", "Title", "Reference", "Source Product", "Scope", "Collected", "Valid Until", "State", "Fits The Assessment Period", "Reviewed By", "Reviewed At", "File"], ...evRows]) });
   files.push({ path: "tool-findings.csv", title: "Tool findings on mapped controls (context)", group: "Exports", data: withBanner([
     ["Requirement", "Control", "Finding", "Title", "Type", "Status", "Severity", "System", "Asset", "First Seen", "Last Seen", "Link Note"], ...tfRows]) });
+  files.push({ path: "gaps.csv", title: "Gap analysis", group: "Exports", data: Buffer.from(bannerCsv(banner(), gapsCsv(u, a).text)) });
   files.push({ path: "requirements.csv", title: "Requirements in scope (identifiers and titles only)", group: "Exports", data: withBanner([["Requirement", "Title", "Kind"], ...reqs.map((r) => [r.ref, r.title, r.kind])]) });
 
   // Files attached to results and evidence, hash-checked, from systems the user may see.
@@ -86,7 +115,7 @@ export function assessmentPackage(u: User, a: PAssessment) {
     `Assessment: ${a.name} (#${a.id})`, `Profile: ${p.title} ${p.edition} (${p.kind}; content ${p.content}${p.file_sha256 ? `; imported file SHA-256 ${p.file_sha256}` : ""})`,
     `Scope: ${a.system ?? "Organization"}`, `Dates: ${a.as_of ? `as of ${a.as_of}` : a.period_start ? `${a.period_start} to ${a.period_end ?? "(open)"}` : "none recorded"}`, `Assessor: ${a.assessor || "not recorded"}`,
     `Generated ${now.toISOString().slice(0, 16).replace("T", " ")} UTC by ${u.display_name} (${u.username}) from RAMP.`, "",
-    ...stand, "", `Readiness estimate: ${sc.explain}`, "",
+    ...stand, "", `Readiness estimate: ${sc.explain}`, "", coverageAndGaps(u, a).coverage.explain, "",
     "Contents:", ...files.map((f) => `  ${f.path}  ${f.title ?? ""}`), "  manifest.json  Files, sizes, SHA-256 hashes and attached-file status", "  SHA256SUMS.txt  For sha256sum -c", "",
     ...(notes.length ? ["Notes:", ...notes.map((n) => `  ${n}`), ""] : []),
     "Requirement text is not included because profile content may be licensed; identifiers and titles are.",

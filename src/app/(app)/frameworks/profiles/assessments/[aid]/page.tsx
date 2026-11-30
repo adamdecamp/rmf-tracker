@@ -7,11 +7,12 @@ import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, RESULTS, IMPLE
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
+import { coverageAndGaps } from "@/lib/profile-package";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Profile assessment" };
 const TONE: Record<string, string> = { Satisfied: "ok", "Partially satisfied": "warn", "Not satisfied": "bad", "Not applicable": "", "Not assessed": "warn" };
-const SHOW = ["all", ...RESULTS] as const;
+const SHOW = ["all", "Gaps", ...RESULTS] as const;
 
 export default async function ProfileAssessment({ params, searchParams }: { params: Promise<{ aid: string }>; searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
@@ -22,7 +23,8 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && mayAssess(u, a.system_id);
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
-  const shown = rows.filter((r) => show === "all" || r.result === show);
+  const cg = coverageAndGaps(u, a), gapBy = new Map(cg.gaps.map((g) => [g.ref, g]));
+  const shown = show === "Gaps" ? rows.filter((r) => gapBy.has(r.req_ref)).sort((x, y) => gapBy.get(x.req_ref)!.rank - gapBy.get(y.req_ref)!.rank) : rows.filter((r) => show === "all" || r.result === show);
   const arts = a.system_id ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", a.system_id) : [];
   const back = `/frameworks/profiles/assessments/${a.id}`;
   const old = (on: string | null) => !!on && !!a.period_start && on < a.period_start;
@@ -44,12 +46,21 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         <Kpi l="Not assessed" v={sc.notAssessed} h="Counted as not passing" />
         <Kpi l="Evidence gaps" v={sc.evidenceMissing + sc.evidenceStale} h={`${sc.evidenceMissing} missing, ${sc.evidenceStale} stale`} />
       </div>
+      <div className="card">
+        <p className="small" style={{ margin: 0 }}><b>Coverage, three ways.</b> {cg.coverage.explain}</p>
+      </div>
+      <div className="grid g4">
+        <Kpi l="Assessment coverage" v={cg.coverage.assessed} h={`of ${cg.coverage.total} with a recorded result`} />
+        <Kpi l="Control coverage" v={cg.coverage.mapped} h="with an accepted mapping" />
+        <Kpi l="Technical coverage" v={cg.coverage.technical} h="tools report on mapped controls; not a result" />
+        <Kpi l="Gaps" v={cg.gaps.length} h={<><Link href={`${back}?show=Gaps`}>Gap analysis</Link> · <a href={`/api/profiles/assessments/${a.id}/gaps`}>CSV</a></>} />
+      </div>
       <nav className="row small" aria-label="Filter results" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
         <tbody>{shown.map((r) => { const q = titles.get(r.req_ref); return (
           <tr key={r.req_ref}>
-            <td style={{ maxWidth: 420 }}><b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}
+            <td style={{ maxWidth: 420 }}>{show === "Gaps" && gapBy.get(r.req_ref) && <div className="small" style={{ color: "var(--warn)", marginBottom: 2 }}>{gapBy.get(r.req_ref)!.reasons.join(" · ")}</div>}<b className="mono">{r.req_ref}</b> {q?.title}{q?.text && <div className="small mut">{q.text.length > 300 ? q.text.slice(0, 300) + "…" : q.text}</div>}{r.previously && <div className="small">Previously: {r.previously} <span className="mut">(reference only)</span></div>}
               {(() => { const reuse = reusableFor(u, a.profile_id, r.req_ref, a, a.system_id); return reuse.length > 0 && (
                 <div className="small" style={{ marginTop: 4 }}><span className="mut">Evidence from mapped controls (suggestions; check scope and period):</span>
                   <ul style={{ paddingLeft: 16, margin: "2px 0 0" }}>{reuse.slice(0, 5).map((e) => <li key={e.id}><Link href={`/control-library/${e.control_id}`}>{e.control_ref}</Link> ({e.relation}): {e.title}{e.collected_on ? `, ${e.collected_on}` : ""}{e.state === "Stale" ? <span style={{ color: "var(--warn)" }}> stale</span> : null}{!e.fit.fits && <span style={{ color: "var(--warn)" }}> ({e.fit.why})</span>}</li>)}</ul></div>); })()}

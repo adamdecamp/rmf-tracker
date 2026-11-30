@@ -87,3 +87,51 @@ export function packageStanding(a: { status: string; type: string; formal_ref: s
     "Tool findings and reused evidence are context offered to the assessor; the recorded result is the assessor's decision.",
   ];
 }
+
+/** Library evidence kinds that come from tools rather than people. */
+export const TOOL_EVIDENCE = ["Tool output", "Configuration result", "Vulnerability scan"] as const;
+
+export type ReqTech = { mapped: boolean; findings: number; openFindings: number; toolEvidence: number };
+
+/**
+ * Three coverages, kept apart. Assessment coverage: requirements with a recorded result. Control coverage:
+ * requirements with an accepted mapping to a library control. Technical coverage: mapped requirements whose controls
+ * have tool findings linked or accepted tool-produced evidence. Technical coverage says where tools report; it is not
+ * a result and never counts toward readiness.
+ */
+export function coverageSplit(reqRefs: string[], rows: { ref: string; result: string }[], tech: Map<string, ReqTech>) {
+  const by = new Map(rows.map((r) => [r.ref, r.result]));
+  const n = reqRefs.length;
+  const assessed = reqRefs.filter((r) => (by.get(r) ?? "Not assessed") !== "Not assessed").length;
+  const mapped = reqRefs.filter((r) => tech.get(r)?.mapped).length;
+  const technical = reqRefs.filter((r) => { const t = tech.get(r); return !!t?.mapped && (t.findings > 0 || t.toolEvidence > 0); }).length;
+  const pct = (x: number) => (n ? Math.round((1000 * x) / n) / 10 : 0);
+  return {
+    total: n, assessed, mapped, technical,
+    explain: n ? `Assessment coverage: ${assessed} of ${n} requirements have a recorded result (${pct(assessed)}%). Control coverage: ${mapped} have an accepted mapping to a library control (${pct(mapped)}%). Technical coverage: ${technical} have tool findings or tool-produced evidence on their mapped controls (${pct(technical)}%). Technical coverage shows where connected tools report; it is not a result and does not count toward readiness.` : "The edition has no assessable requirements.",
+  };
+}
+
+export type Gap = { ref: string; result: string; reasons: string[]; remediation: string; rank: number };
+
+/**
+ * Gap analysis: requirements that need work or a closer look, with every reason. Not satisfied and partially
+ * satisfied results; satisfied or partial results resting on missing or stale evidence; and requirements not yet
+ * assessed whose mapped controls have open tool findings. Open findings are given as a reason to look, not as a result.
+ */
+export function gapAnalysis(reqRefs: string[], rows: { ref: string; result: string; evidence: string; remediation: string }[], tech: Map<string, ReqTech>): Gap[] {
+  const by = new Map(rows.map((r) => [r.ref, r]));
+  const out: Gap[] = [];
+  for (const ref of reqRefs) {
+    const r = by.get(ref), res = r?.result ?? "Not assessed", t = tech.get(ref), reasons: string[] = [];
+    let rank = 9;
+    if (res === "Not satisfied") { reasons.push("Not satisfied"); rank = 0; }
+    else if (res === "Partially satisfied") { reasons.push("Partially satisfied"); rank = 1; }
+    if ((res === "Satisfied" || res === "Partially satisfied") && (!r || r.evidence === "Not collected")) { reasons.push("No evidence collected for this result"); rank = Math.min(rank, 2); }
+    if ((res === "Satisfied" || res === "Partially satisfied") && r?.evidence === "Stale") { reasons.push("Evidence is stale"); rank = Math.min(rank, 2); }
+    if (t?.openFindings && res !== "Not applicable") { reasons.push(`${t.openFindings} open tool finding(s) on mapped controls${res === "Satisfied" ? " (check the result still holds)" : ""}`); rank = Math.min(rank, res === "Satisfied" ? 3 : 4); }
+    if (res === "Not assessed" && !t?.mapped) { reasons.push("Not assessed and not mapped to any library control"); rank = Math.min(rank, 5); }
+    if (reasons.length) out.push({ ref, result: res, reasons, remediation: r?.remediation ?? "None", rank });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}

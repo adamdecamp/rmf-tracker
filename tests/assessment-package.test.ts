@@ -12,3 +12,32 @@ test("the package never claims more than the assessment is", () => {
   assert.match(packageStanding({ status: "Completed", type: formal, formal_ref: "RPT-1", completed_at: null, completer: null })[1], /reference RPT-1/);
   assert.match(done[2], /assessor's decision/);
 });
+
+import { coverageSplit, gapAnalysis } from "../src/lib/profile-assess-core.ts";
+
+const T = (mapped: boolean, findings = 0, openFindings = 0, toolEvidence = 0) => ({ mapped, findings, openFindings, toolEvidence });
+
+test("three coverages stay apart; tool data on an unmapped requirement is not technical coverage", () => {
+  const tech = new Map([["A", T(true, 2, 1)], ["B", T(true, 0, 0, 1)], ["C", T(true)], ["D", T(false)]]);
+  const c = coverageSplit(["A", "B", "C", "D"], [{ ref: "A", result: "Satisfied" }, { ref: "B", result: "Not assessed" }], tech);
+  assert.deepEqual({ assessed: c.assessed, mapped: c.mapped, technical: c.technical, total: c.total }, { assessed: 1, mapped: 3, technical: 2, total: 4 });
+  assert.match(c.explain, /Assessment coverage: 1 of 4.*Control coverage: 3.*Technical coverage: 2.*not a result and does not count toward readiness/);
+});
+
+test("gap analysis: shortfalls first, then evidence, then open findings, then unmapped and unassessed", () => {
+  const tech = new Map([["NS", T(true)], ["PS", T(true)], ["SE", T(true)], ["SF", T(true, 1, 1)], ["NA", T(true, 1, 1)], ["UF", T(true, 2, 2)], ["UM", T(false)], ["OK", T(true, 1, 0)]]);
+  const rows = [
+    { ref: "NS", result: "Not satisfied", evidence: "Collected", remediation: "Open" },
+    { ref: "PS", result: "Partially satisfied", evidence: "Not collected", remediation: "In progress" },
+    { ref: "SE", result: "Satisfied", evidence: "Stale", remediation: "None" },
+    { ref: "SF", result: "Satisfied", evidence: "Reviewed", remediation: "None" },
+    { ref: "NA", result: "Not applicable", evidence: "Not collected", remediation: "None" },
+    { ref: "OK", result: "Satisfied", evidence: "Reviewed", remediation: "None" },
+  ];
+  const g = gapAnalysis(["NS", "PS", "SE", "SF", "NA", "UF", "UM", "OK"], rows, tech);
+  assert.deepEqual(g.map((x) => x.ref), ["NS", "PS", "SE", "SF", "UF", "UM"]);
+  assert.deepEqual(g[1].reasons, ["Partially satisfied", "No evidence collected for this result"]);
+  assert.match(g[3].reasons[0], /1 open tool finding\(s\) on mapped controls \(check the result still holds\)/);
+  assert.equal(g[1].remediation, "In progress"); assert.equal(g[4].result, "Not assessed");
+  assert.deepEqual(g[5].reasons, ["Not assessed and not mapped to any library control"]);
+});
