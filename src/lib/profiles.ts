@@ -3,11 +3,11 @@ import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { readTable } from "./table-core";
-import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
+import { benchmarkProblem, parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
 export * from "./profiles-core";
 
 export type Profile = { id: number; family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string;
-  effective_from: string | null; effective_to: string | null; status: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
+  effective_from: string | null; effective_to: string | null; status: string; bench_product: string; bench_version: string; bench_profile: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
 export type ProfileReq = { id: number; ref: string; parent_ref: string; title: string; text: string; kind: string; sort: number };
 export type LibControl = { id: number; ref: string; title: string; statement: string; owner_id: number | null; owner: string | null; status: string; created_by: number | null; updated_at: string; mappings: number };
 export type Mapping = { id: number; control_id: number; control_ref: string; control_title: string; profile_id: number; profile: string; edition: string; req_ref: string; relation: string; rationale: string;
@@ -53,7 +53,7 @@ const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\
  * Import one edition of a profile. A new edition is a new profile, so earlier editions and every mapping and
  * assessment made against them stay as they were. Re-importing the same edition is refused, never merged.
  */
-export function importProfile(u: User, meta: { family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string; effective_from: string; effective_to: string },
+export function importProfile(u: User, meta: { family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string; effective_from: string; effective_to: string; bench_product?: string; bench_version?: string; bench_profile?: string },
   file: { name: string; data: Buffer }) {
   MANAGE(u);
   const family = meta.family.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
@@ -63,18 +63,21 @@ export function importProfile(u: User, meta: { family: string; title: string; pu
   const kind = pick(PROFILE_KINDS, meta.kind, "Kind"), content = pick(CONTENT_ORIGINS, meta.content, "Content");
   const from = date(meta.effective_from, "Effective from"), to = date(meta.effective_to, "Effective to");
   if (from && to && to < from) throw new Error("The effective-to date is before the effective-from date.");
+  const bench = { product: (meta.bench_product ?? "").trim().slice(0, 200), version: (meta.bench_version ?? "").trim().slice(0, 60), profile: (meta.bench_profile ?? "").trim().slice(0, 120) };
+  const bp = benchmarkProblem(kind, bench); if (bp) throw new Error(bp);
+  const benchVals = kind === "Configuration benchmark" ? [bench.product, bench.version, bench.profile] : ["", "", ""];
   if (get("SELECT 1 AS x FROM profiles WHERE family = ? AND edition = ?", family, meta.edition.trim())) throw new Error(`${family} edition ${meta.edition.trim()} is already in the library. Import a different edition, or delete this one first.`);
   const parsed = readProfileFile(file.name, file.data);
   if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 6).join(" ")}${parsed.errors.length > 6 ? " …" : ""}`);
   const sha = crypto.createHash("sha256").update(file.data).digest("hex");
   const id = tx(() => {
-    const pid = Number(run(`INSERT INTO profiles(family, title, publisher, edition, kind, content, source, license_note, effective_from, effective_to, file_name, file_sha256, imported_by)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, family, meta.title.trim().slice(0, 200), meta.publisher.trim().slice(0, 200), meta.edition.trim().slice(0, 120), kind, content,
-      meta.source.trim().slice(0, 500), meta.license_note.trim().slice(0, 1000), from, to, file.name.slice(0, 200), sha, u.id).lastInsertRowid);
+    const pid = Number(run(`INSERT INTO profiles(family, title, publisher, edition, kind, content, source, license_note, effective_from, effective_to, file_name, file_sha256, imported_by, bench_product, bench_version, bench_profile)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, family, meta.title.trim().slice(0, 200), meta.publisher.trim().slice(0, 200), meta.edition.trim().slice(0, 120), kind, content,
+      meta.source.trim().slice(0, 500), meta.license_note.trim().slice(0, 1000), from, to, file.name.slice(0, 200), sha, u.id, ...benchVals).lastInsertRowid);
     for (const r of parsed.reqs) run("INSERT INTO profile_reqs(profile_id, ref, parent_ref, title, text, kind, sort) VALUES (?,?,?,?,?,?,?)", pid, r.ref, r.parent_ref, r.title, r.text, r.kind, r.sort);
     return pid;
   });
-  audit(u, "Imported framework profile", { entity: "profile", id, details: { family, edition: meta.edition.trim(), requirements: parsed.reqs.length, content, file: file.name.slice(0, 200), sha256: sha } });
+  audit(u, "Imported framework profile", { entity: "profile", id, details: { family, edition: meta.edition.trim(), requirements: parsed.reqs.length, content, benchmark: kind === "Configuration benchmark" ? bench : undefined, file: file.name.slice(0, 200), sha256: sha } });
   return { id, count: parsed.reqs.length };
 }
 

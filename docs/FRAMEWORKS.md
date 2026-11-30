@@ -308,6 +308,8 @@ No commercial profile is bundled. ISO/IEC 27001, the AICPA Trust Services Criter
 
 ## Importing an edition (administrators)
 
+A **configuration benchmark** (such as a CIS Benchmark) applies to one product, one benchmark version and one profile (Level 1, Level 2, STIG …), so its import requires all three, kept as their own fields beside the edition and shown on the profile and in assessment packages.
+
 1. Prepare the file: a CSV or Excel sheet with one row per requirement and the columns **ID** (required), **Parent**, **Title**, **Text** and **Type** (Domain, Requirement, Control, Safeguard or Objective; blank means Requirement), or an OSCAL catalog in JSON (groups become domains, controls and sub-controls become controls).
 2. On **Framework profiles → Import a profile edition**, give the family key (stable across editions, such as `iso-27001`), the title, the edition (such as `2022`, `4.0.1`, or for a CIS Benchmark the product, benchmark version and profile), the publisher, the kind, where the content came from, the license terms, and the effective dates.
 3. Any problem in the file stops the whole import and lists the rows. The file's SHA-256 and name are kept with the edition.
@@ -318,10 +320,11 @@ Each edition is separate: importing a new edition never changes an earlier one o
 
 ## Applicability
 
-**Framework profiles → Applicability** records whether each profile applies to each system, or to the organization, as people decide it: **Applies**, **Does not apply** or **Under review**, with the rationale (required for the first two), its source (a contract, regulation, customer or policy), who decided and when, and an optional review date. It is decided per family, so it carries across editions.
+**Framework profiles → Applicability** records whether each profile applies to the organization, to each business unit (organization unit) and to each system, as people decide it: **Applies**, **Does not apply** or **Under review**, with the rationale (required for the first two), its source (a contract, regulation, customer or policy), who decided and when, and an optional review date. It is decided per family, so it carries across editions.
 
-- **Who decides:** an administrator for the organization; for a system, an administrator or the system's ISSM or SO. A new decision for the same profile and scope replaces the old one, and the audit log keeps both.
-- **What it changes:** an assessment can't start where the profile is recorded as not applying. Change the decision first if that has changed. A profile that applies with no assessment yet is shown as a gap, on this page and on the profile's page.
+- **Inheritance:** a system follows its own decision; without one, the nearest business unit above it; without that, the organization's. With a profile chosen, the page shows what holds for each system and where it was decided. A unit's decision is a default for its systems, not a ruling over them: a system's own decision wins.
+- **Who decides:** an administrator for the organization; for a business unit, an administrator or an ISSM or SO named on that unit or one above it; for a system, an administrator or the system's ISSM or SO. A new decision for the same profile and scope replaces the old one, and the audit log keeps both.
+- **What it changes:** an assessment can't start where the profile does not apply (by the system's own decision or one it inherits; the message says where it was decided). Change the decision first if that has changed. A profile that applies with no assessment yet is shown as a gap, on this page and on the profile's page.
 - **Reminders:** a decision past its review date goes in the reminder digest to the system's ISSM and SO (administrators for the organization).
 - Nothing infers applicability: until a decision is recorded, the app says none has been.
 

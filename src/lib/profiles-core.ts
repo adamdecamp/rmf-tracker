@@ -215,3 +215,13 @@ export function editionDiff(from: { ref: string; title: string; text: string; ki
   const same = to.length - added.length - changed.length;
   return { added, removed, changed, same };
 }
+
+/**
+ * A configuration benchmark (such as a CIS Benchmark) is only meaningful for one product, one benchmark version and
+ * one profile (Level 1, Level 2, STIG …), so all three are required and kept as their own fields.
+ */
+export function benchmarkProblem(kind: string, b: { product: string; version: string; profile: string }): string | null {
+  if (kind !== "Configuration benchmark") return null;
+  const miss = [!b.product.trim() && "the product (and its version)", !b.version.trim() && "the benchmark version", !b.profile.trim() && "the profile, such as Level 1"].filter(Boolean);
+  return miss.length ? `A configuration benchmark needs ${miss.join(", ")}.` : null;
+}

@@ -11,6 +11,7 @@ import { EscalateForm } from "@/components/IntegEscalate";
 import { hasRole } from "@/lib/auth";
 import { INCIDENT_ROLES } from "@/lib/incidents";
 import { get } from "@/lib/db";
+import { kevMap } from "@/lib/kev";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { IntegNav, SEV_TONE } from "@/components/IntegNav";
 
@@ -47,6 +48,9 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
               <tr><th scope="row">Normalized severity</th><td>{f.severity ? <Chip v={f.severity} tone={SEV_TONE[f.severity]} /> : "unknown"} <span className="mut">(highest across sources; each source&apos;s own rating is below)</span></td></tr>
               {(() => { const ti = tiForCves(JSON.parse(f.cves) as string[]); return ti.length > 0 && <tr><th scope="row">Threat intelligence</th><td className="small">{ti.map((t) => <div key={t.id}>{t.type}: {t.name || "(no name)"}{t.marking ? ` [${t.marking}]` : ""} <span className="mut">from {t.source_file}, modified {t.modified?.slice(0, 10) ?? "?"}</span></div>)}<div className="mut">Context only: it does not change this finding's status, severity or risk.</div></td></tr>; })()}
               <tr><th scope="row">Identifiers</th><td className="mono">{[...(JSON.parse(f.cves) as string[]), ...(JSON.parse(f.cwes) as string[]), f.stig_rule].filter(Boolean).join(" ") || "—"}{f.kev ? <> <Chip v="CISA KEV" tone="bad" /></> : null}</td></tr>
+              {f.kev ? (() => { const km = kevMap(), hits = (JSON.parse(f.cves) as string[]).map((c) => km.get(c)).filter((x): x is NonNullable<typeof x> => !!x); const p = get<{ kev_catalog: string | null; kev_at: string | null }>("SELECT kev_catalog, kev_at FROM integ_findings WHERE id = ?", f.id); return (
+                <tr><th scope="row">Known exploited</th><td className="small">{hits.map((h) => <div key={h.cve}><b className="mono">{h.cve}</b> {h.vendor} {h.product}: added {h.added}, federal due date {h.due}{h.ransomware ? ", known ransomware use" : ""}</div>)}
+                  <div className="mut">Enriched from {p?.kev_catalog ?? "the KEV catalog"}{p?.kev_at ? `, matched ${p.kev_at.slice(0, 16)} UTC` : ""}. The due date is CISA's for federal agencies; this finding's due date is set from it when it is earlier.</div></td></tr>); })() : null}
               {(ctlLinks.length > 0 || libCtls.length > 0) && <tr><th scope="row">Library controls</th><td className="small">{ctlLinks.length ? ctlLinks.map((l) => <div key={l.id}><Link href={`/control-library/${l.control_id}`}><b className="mono">{l.ref}</b> {l.title}</Link>{l.note ? <span className="mut"> · {l.note}</span> : null}</div>) : <span className="mut">Not linked to any library control.</span>}
                 {libCtls.length > 0 && <form action={libControlAction} className="row" style={{ gap: 6, marginTop: 4 }}><Back to={back} /><Hidden name="op" value="link-finding" /><Hidden name="finding_id" value={f.id} />
                   <label className="f">Link to a control<KeyedSelect name="control_id" defaultValue="">{[<option key="" value="" disabled>Choose…</option>, ...libCtls.map((c) => <option key={c.id} value={c.id}>{c.ref} {c.title.slice(0, 60)}</option>)]}</KeyedSelect></label>

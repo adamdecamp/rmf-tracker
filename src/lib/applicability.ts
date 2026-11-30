@@ -2,7 +2,8 @@ import "server-only";
 import { all, get, run } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { KNOWN_FAMILIES } from "./profiles-core";
-import { applicabilityProblem, applicabilityState, applicabilityReminders, DECISIONS, type ApplicabilityRow, type Decision } from "./applicability-core";
+import { units } from "./orgs";
+import { applicabilityProblem, applicabilityState, applicabilityReminders, effectiveDecision, unitChain, DECISIONS, type ApplicabilityRow, type ScopedDecision } from "./applicability-core";
 export * from "./applicability-core";
 
 export type Applicability = ApplicabilityRow & { id: number; rationale: string; source: string; decided_by: string | null; decided_at: string };
@@ -16,39 +17,64 @@ export function families() {
   return [...loaded.map((f) => ({ ...f, loaded: true })), ...KNOWN_FAMILIES.filter((k) => !seen.has(k.family)).map((k) => ({ family: k.family, title: k.title, loaded: false }))];
 }
 
-/** Decisions the user may see: the organization's, and those of systems they can see. */
+/** Decisions the user may see: the organization's and business units', and those of systems they can see. */
 export function applicability(u: User): Applicability[] {
   const titles = new Map(families().map((f) => [f.family, f.title]));
-  return all<Omit<Applicability, "title">>(`SELECT a.id, a.family, a.system_id, s.name system, a.decision, a.rationale, a.source, a.review_by, a.decided_at, d.display_name decided_by,
+  return all<Omit<Applicability, "title">>(`SELECT a.id, a.family, a.system_id, s.name system, a.unit_id, ou.name unit, a.decision, a.rationale, a.source, a.review_by, a.decided_at, d.display_name decided_by,
       (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id WHERE p.family = a.family AND pa.system_id IS a.system_id) assessments
-    FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users d ON d.id = a.decided_by ORDER BY a.family, s.name IS NOT NULL, s.name`)
+    FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN org_units ou ON ou.id = a.unit_id LEFT JOIN users d ON d.id = a.decided_by
+    ORDER BY a.family, a.unit_id IS NOT NULL, a.system_id IS NOT NULL, ou.name, s.name`)
     .filter((r) => !r.system_id || canView(u, r.system_id)).map((r) => ({ ...r, title: titles.get(r.family) ?? r.family }));
 }
 
-export const decisionFor = (family: string, systemId: number | null) =>
-  get<{ decision: Decision; rationale: string }>("SELECT decision, rationale FROM profile_applicability WHERE family = ? AND system_id IS ?", family, systemId) ?? null;
+const decisionsOf = (family: string) => all<ScopedDecision>("SELECT system_id, unit_id, decision, rationale FROM profile_applicability WHERE family = ?", family);
 
-/** Who decides: an administrator for the organization; for a system, an administrator or its ISSM or SO. */
-export const mayDecide = (u: User, systemId: number | null) => !!u.is_admin || (!!systemId && hasRole(u, systemId, ["ISSM", "SO"]));
+/** The decision that holds for a system (its own, else its nearest business unit's, else the organization's), or for the organization. */
+export function decisionFor(family: string, systemId: number | null) {
+  const unitId = systemId ? get<{ org_unit_id: number | null }>("SELECT org_unit_id FROM systems WHERE id = ?", systemId)?.org_unit_id ?? null : null;
+  return effectiveDecision(systemId, systemId ? unitChain(unitId, units()) : [], decisionsOf(family));
+}
 
-export function setApplicability(u: User, x: { family: string; system_id: number | null; decision: string; rationale: string; source: string; review_by: string }) {
-  if (!mayDecide(u, x.system_id)) throw new Error(x.system_id ? "Only an administrator, or the system's ISSM or SO, decides what applies to it." : "Only an administrator decides what applies to the organization.");
+/** Who decides: administrators anywhere; for a system, its ISSM or SO; for a business unit, an ISSM or SO named on it or a unit above it. */
+export function mayDecide(u: User, scope: { system_id: number | null; unit_id: number | null }) {
+  if (u.is_admin) return true;
+  if (scope.system_id) return hasRole(u, scope.system_id, ["ISSM", "SO"]);
+  if (scope.unit_id) {
+    const chain = new Set(unitChain(scope.unit_id, units()).map((x) => x.id));
+    return all<{ org_unit_id: number }>("SELECT org_unit_id FROM org_roles WHERE user_id = ? AND role IN ('ISSM','SO')", u.id).some((r) => chain.has(r.org_unit_id));
+  }
+  return false;
+}
+
+export function setApplicability(u: User, x: { family: string; system_id: number | null; unit_id: number | null; decision: string; rationale: string; source: string; review_by: string }) {
+  if (x.system_id && x.unit_id) throw new Error("Choose one scope: a system or a business unit.");
+  if (!mayDecide(u, x)) throw new Error(x.system_id ? "Only an administrator, or the system's ISSM or SO, decides what applies to it." : x.unit_id ? "Only an administrator, or an ISSM or SO of this business unit or one above it, decides what applies to it." : "Only an administrator decides what applies to the organization.");
   if (!families().some((f) => f.family === x.family)) throw new Error("Choose a profile family.");
   if (x.system_id && !get("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NULL", x.system_id)) throw new Error("System not found.");
+  if (x.unit_id && !get("SELECT 1 AS x FROM org_units WHERE id = ?", x.unit_id)) throw new Error("Business unit not found.");
   const p = applicabilityProblem({ decision: x.decision, rationale: x.rationale, review_by: x.review_by || null, today: today() });
   if (p) throw new Error(p);
   const decision = DECISIONS.find((d) => d === x.decision)!;
-  const prev = get<{ decision: string }>("SELECT decision FROM profile_applicability WHERE family = ? AND system_id IS ?", x.family, x.system_id);
-  if (prev) run("UPDATE profile_applicability SET decision = ?, rationale = ?, source = ?, review_by = ?, decided_by = ?, decided_at = datetime('now') WHERE family = ? AND system_id IS ?",
-    decision, x.rationale.trim().slice(0, 2000), x.source.trim().slice(0, 300), x.review_by || null, u.id, x.family, x.system_id);
-  else run("INSERT INTO profile_applicability(family, system_id, decision, rationale, source, review_by, decided_by) VALUES (?,?,?,?,?,?,?)",
-    x.family, x.system_id, decision, x.rationale.trim().slice(0, 2000), x.source.trim().slice(0, 300), x.review_by || null, u.id);
-  audit(u, "Decided framework applicability", { system: x.system_id ?? undefined, entity: "profile_applicability", details: { family: x.family, decision, previously: prev?.decision ?? null } });
+  const where = "family = ? AND system_id IS ? AND unit_id IS ?", key = [x.family, x.system_id, x.unit_id] as const;
+  const prev = get<{ decision: string }>(`SELECT decision FROM profile_applicability WHERE ${where}`, ...key);
+  if (prev) run(`UPDATE profile_applicability SET decision = ?, rationale = ?, source = ?, review_by = ?, decided_by = ?, decided_at = datetime('now') WHERE ${where}`,
+    decision, x.rationale.trim().slice(0, 2000), x.source.trim().slice(0, 300), x.review_by || null, u.id, ...key);
+  else run("INSERT INTO profile_applicability(family, system_id, unit_id, decision, rationale, source, review_by, decided_by) VALUES (?,?,?,?,?,?,?,?)",
+    x.family, x.system_id, x.unit_id, decision, x.rationale.trim().slice(0, 2000), x.source.trim().slice(0, 300), x.review_by || null, u.id);
+  audit(u, "Decided framework applicability", { system: x.system_id ?? undefined, entity: "profile_applicability", details: { family: x.family, unit_id: x.unit_id ?? undefined, decision, previously: prev?.decision ?? null } });
+}
+
+/** For each visible system, the decision that holds for one family and where it comes from. */
+export function effectiveForSystems(u: User, family: string) {
+  const ds = decisionsOf(family), us = units();
+  return all<{ id: number; name: string; org_unit_id: number | null }>("SELECT id, name, org_unit_id FROM systems WHERE disposed_at IS NULL ORDER BY name")
+    .filter((s) => canView(u, s.id)).map((s) => ({ ...s, eff: effectiveDecision(s.id, unitChain(s.org_unit_id, us), ds) }));
 }
 
 export function applicabilityReminderRows(): ApplicabilityRow[] {
   const titles = new Map(families().map((f) => [f.family, f.title]));
-  return all<Omit<ApplicabilityRow, "title">>(`SELECT a.family, a.system_id, s.name system, a.decision, a.review_by, 0 assessments FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id
+  return all<Omit<ApplicabilityRow, "title">>(`SELECT a.family, a.system_id, s.name system, a.unit_id, ou.name unit, a.decision, a.review_by, 0 assessments
+    FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN org_units ou ON ou.id = a.unit_id
     WHERE a.review_by IS NOT NULL AND (a.system_id IS NULL OR s.disposed_at IS NULL)`).map((r) => ({ ...r, title: titles.get(r.family) ?? r.family }));
 }
 export const applicabilityRemindersNow = (day: string) => applicabilityReminders(applicabilityReminderRows(), day);

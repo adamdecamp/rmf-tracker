@@ -19,8 +19,8 @@ test("applicability state and reminders", () => {
   assert.equal(applicabilityState({ decision: "Under review", review_by: null, assessments: 0 }, t).label, "Undecided");
   assert.equal(applicabilityState({ decision: "Does not apply", review_by: "2026-11-01", assessments: 0 }, t).label, "Review overdue");
   const r = applicabilityReminders([
-    { family: "pci-dss", title: "PCI DSS", system_id: 2, system: "Shop", decision: "Applies", review_by: "2026-11-01", assessments: 0 },
-    { family: "iso-27001", title: "ISO 27001", system_id: null, system: null, decision: "Applies", review_by: "2027-01-01", assessments: 0 },
+    { family: "pci-dss", title: "PCI DSS", system_id: 2, system: "Shop", unit_id: null, unit: null, decision: "Applies", review_by: "2026-11-01", assessments: 0 },
+    { family: "iso-27001", title: "ISO 27001", system_id: null, system: null, unit_id: null, unit: null, decision: "Applies", review_by: "2027-01-01", assessments: 0 },
   ], t);
   assert.equal(r.length, 1); assert.deepEqual(r[0].roles, ["ISSM", "SO"]); assert.equal(r[0].urgency, "Overdue"); assert.match(r[0].title, /PCI DSS \(applies\) was due for review 2026-11-01/);
 });
@@ -51,4 +51,33 @@ test("coverage matrix CSV: one row per control, awaiting review marked as not co
     ["ORG-2", "Two", ""],
     ["Edition coverage", "", "1 full and 0 partial of 93 requirements"],
   ]);
+});
+
+import { effectiveDecision, unitChain } from "../src/lib/applicability-core.ts";
+import { benchmarkProblem } from "../src/lib/profiles-core.ts";
+
+test("business units: a system follows its own decision, else the nearest unit above it, else the organization", () => {
+  const units = [{ id: 1, parent_id: null, name: "Agency" }, { id: 2, parent_id: 1, name: "Division" }, { id: 3, parent_id: 2, name: "Branch" }];
+  assert.deepEqual(unitChain(3, units).map((u) => u.name), ["Branch", "Division", "Agency"]);
+  assert.deepEqual(unitChain(null, units), []);
+  assert.equal(unitChain(1, [{ id: 1, parent_id: 2, name: "A" }, { id: 2, parent_id: 1, name: "B" }]).length, 2, "a loop stops");
+  const ds = [
+    { system_id: null, unit_id: null, decision: "Applies" as const, rationale: "org policy" },
+    { system_id: null, unit_id: 2, decision: "Does not apply" as const, rationale: "no card data in the division" },
+    { system_id: 7, unit_id: null, decision: "Applies" as const, rationale: "this system takes cards" },
+  ];
+  const chain = unitChain(3, units);
+  assert.deepEqual(effectiveDecision(7, chain, ds), { decision: "Applies", rationale: "this system takes cards", from: "this system" });
+  assert.deepEqual(effectiveDecision(8, chain, ds), { decision: "Does not apply", rationale: "no card data in the division", from: "Division" });
+  assert.deepEqual(effectiveDecision(9, [], ds), { decision: "Applies", rationale: "org policy", from: "the organization" });
+  assert.equal(effectiveDecision(9, [], []), null);
+  assert.equal(effectiveDecision(null, [], ds)!.from, "the organization");
+});
+
+test("a configuration benchmark needs its product, benchmark version and profile", () => {
+  const none = { product: "", version: "", profile: "" };
+  assert.equal(benchmarkProblem("Control framework", none), null);
+  assert.match(benchmarkProblem("Configuration benchmark", none)!, /the product .*the benchmark version.*the profile/);
+  assert.match(benchmarkProblem("Configuration benchmark", { product: "Windows Server 2022", version: "v3.0.0", profile: "" })!, /^A configuration benchmark needs the profile/);
+  assert.equal(benchmarkProblem("Configuration benchmark", { product: "Windows Server 2022", version: "v3.0.0", profile: "Level 1 - Member Server" }), null);
 });

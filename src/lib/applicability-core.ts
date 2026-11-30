@@ -17,7 +17,7 @@ export function applicabilityProblem(x: { decision: string; rationale: string; r
   return null;
 }
 
-export type ApplicabilityRow = { family: string; title: string; system_id: number | null; system: string | null; decision: Decision; review_by: string | null; assessments: number };
+export type ApplicabilityRow = { family: string; title: string; system_id: number | null; system: string | null; unit_id: number | null; unit: string | null; decision: Decision; review_by: string | null; assessments: number };
 
 /** Where a decision stands: an applicable profile with no assessment yet is a gap; a passed review date is due. */
 export function applicabilityState(r: Pick<ApplicabilityRow, "decision" | "review_by" | "assessments">, today: string): { label: string; tone: string } {
@@ -31,8 +31,29 @@ export function applicabilityState(r: Pick<ApplicabilityRow, "decision" | "revie
 /** Reminders: decisions past their review date go to the system's ISSM and SO (administrators for the organization). */
 export function applicabilityReminders(rows: ApplicabilityRow[], today: string): Reminder[] {
   return rows.filter((r) => r.review_by && r.review_by < today).map((r) => ({
-    system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Review" as const, urgency: "Overdue" as const, due: r.review_by,
+    system_id: r.system_id ?? 0, system: r.system ?? r.unit ?? "Organization", kind: "Review" as const, urgency: "Overdue" as const, due: r.review_by,
     roles: r.system_id ? ["ISSM", "SO"] : ["ADMIN"], path: `/frameworks/profiles/applicability`,
     title: `Applicability of ${r.title} (${r.decision.toLowerCase()}) was due for review ${r.review_by}.`,
   }));
+}
+
+export type ScopedDecision = { system_id: number | null; unit_id: number | null; decision: Decision; rationale: string };
+
+/**
+ * The decision that holds for a system: its own; otherwise the nearest business unit's above it (`unitChain` runs from
+ * the system's unit up to the top); otherwise the organization's. Null when nothing has been decided.
+ */
+export function effectiveDecision(systemId: number | null, unitChain: { id: number; name: string }[], ds: ScopedDecision[]):
+  { decision: Decision; rationale: string; from: string } | null {
+  if (systemId) { const own = ds.find((d) => d.system_id === systemId); if (own) return { decision: own.decision, rationale: own.rationale, from: "this system" }; }
+  for (const u of unitChain) { const d = ds.find((x) => !x.system_id && x.unit_id === u.id); if (d) return { decision: d.decision, rationale: d.rationale, from: u.name }; }
+  const org = ds.find((d) => !d.system_id && !d.unit_id);
+  return org ? { decision: org.decision, rationale: org.rationale, from: "the organization" } : null;
+}
+
+/** A unit's chain upward, from the unit itself to the top. Stops on a loop. */
+export function unitChain(unitId: number | null, units: { id: number; parent_id: number | null; name: string }[]) {
+  const by = new Map(units.map((u) => [u.id, u])), out: { id: number; name: string }[] = [], seen = new Set<number>();
+  for (let id = unitId; id && !seen.has(id); id = by.get(id)?.parent_id ?? null) { seen.add(id); const u = by.get(id); if (!u) break; out.push({ id: u.id, name: u.name }); }
+  return out;
 }

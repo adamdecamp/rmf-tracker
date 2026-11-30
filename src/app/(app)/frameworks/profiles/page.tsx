@@ -76,6 +76,12 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
             <Field label="Effective to"><input type="date" name="effective_to" /></Field>
             <Field label="File"><input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx,.json" /></Field>
           </div>
+          <p className="small mut" style={{ margin: "10px 0 0" }}>For a configuration benchmark (such as a CIS Benchmark), all three of these are required, because a benchmark is specific to them:</p>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <Field label="Benchmark: product and its version" hint="Such as Microsoft Windows Server 2022"><input name="bench_product" maxLength={200} /></Field>
+            <Field label="Benchmark version" hint="Such as v3.0.0"><input name="bench_version" maxLength={60} /></Field>
+            <Field label="Benchmark profile" hint="Such as Level 1 - Member Server"><input name="bench_profile" maxLength={120} /></Field>
+          </div>
           <datalist id="known-families">{KNOWN_FAMILIES.map((k) => <option key={k.family} value={k.family}>{k.title}</option>)}</datalist>
           <Field label="Source" hint="Where this copy came from, such as the publisher's file name and date"><input name="source" maxLength={500} /></Field>
           <Field label="License note" hint="The terms you hold this content under"><input name="license_note" maxLength={1000} /></Field>

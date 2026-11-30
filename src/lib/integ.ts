@@ -225,6 +225,9 @@ export function recomputeSystem(systemId: number) {
   tx(() => { for (const f of all<{ id: number }>("SELECT id FROM integ_findings WHERE system_id = ?", systemId)) recompute(f.id); });
 }
 
+/** The KEV catalog in use, as recorded on findings it enriches: its version and release date. */
+const kevCatalogLabel = () => { const v = getSetting("kev_version") || "version not recorded", d = getSetting("kev_released"); return `CISA KEV ${v}${d ? `, released ${d.slice(0, 10)}` : ""}`; };
+
 /** Recompute a finding from its observations: severity, CVEs, KEV, status, due date and risk (with reasons). */
 export function recompute(fid: number) {
   const f = get<{ id: number; type: RecordType; status: FindingStatus; asset_id: number | null; system_id: number | null; due_date: string | null; exception_until: string | null; first_seen: string; ever_open: number }>("SELECT * FROM integ_findings WHERE id = ?", fid);
@@ -256,6 +259,9 @@ export function recompute(fid: number) {
   run(`UPDATE integ_findings SET severity = ?, cves = ?, cwes = ?, kev = ?, exploit = ?, status = ?, due_date = ?, risk = ?, risk_why = ?, title = COALESCE(?, title), last_seen = COALESCE(?, last_seen),
        stig_rule = COALESCE(stig_rule, ?), review = ?, updated_at = datetime('now') WHERE id = ?`,
     sev, j(cves), j(cwes), kevHit ? 1 : 0, exploit == null ? null : exploit ? 1 : 0, status, due, r.score, j(r.why), top?.title ?? null, lastSeen, obs.find((o) => o.stig_rule)?.stig_rule ?? null, obs.some((o) => o.review) ? 1 : 0, fid);
+  // Enrichment provenance: which KEV catalog matched and since when (kept while the same catalog still matches).
+  if (kevHit) { const cat = kevCatalogLabel(); run("UPDATE integ_findings SET kev_at = CASE WHEN kev_catalog IS ? AND kev_at IS NOT NULL THEN kev_at ELSE datetime('now') END, kev_catalog = ? WHERE id = ?", cat, cat, fid); }
+  else run("UPDATE integ_findings SET kev_catalog = NULL, kev_at = NULL WHERE id = ? AND kev_catalog IS NOT NULL", fid);
 }
 
 /* ---------- history retention ---------- */

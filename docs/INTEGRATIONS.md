@@ -419,6 +419,7 @@ Searches and redactions are audited with counts and places only. A test checks t
 - **Read:** indicators, vulnerabilities, malware, threat actors, intrusion sets, campaigns, attack patterns, tools and reports, with their names, descriptions, dates, confidence, labels, CVE and MITRE ATT&CK references, and markings (the four TLP 1.0 definitions fixed by STIX 2.1, and markings defined in the bundle). Other object types (relationships, identities, sightings) are counted and skipped. Objects that aren't spec_version 2.1 are skipped with a note.
 - **Versions:** an object already held is replaced only by a newer version (by its modified time).
 - **Untrusted data:** indicator patterns are stored as text and never evaluated. Nothing in a bundle changes a finding's status, severity or risk score.
+- **KEV enrichment:** a finding whose CVE is in the CISA Known Exploited Vulnerabilities catalog shows the catalog entry (added date, federal due date, known ransomware use), which catalog version matched and when. The finding keeps that record while the same catalog still matches, and drops it if a later catalog no longer lists the CVE.
 - **Enrichment:** a finding whose CVE an object names shows that object as context, with its marking, source file and modified date.
 - **Verified with** a sanitized, hand-written bundle in the tests; not yet with a vendor feed.
 

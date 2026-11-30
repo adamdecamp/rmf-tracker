@@ -1466,13 +1466,13 @@ CREATE TABLE IF NOT EXISTS profile_applicability (
   id INTEGER PRIMARY KEY,
   family TEXT NOT NULL,
   system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE,
+  unit_id INTEGER REFERENCES org_units(id) ON DELETE CASCADE, -- a business unit (with no system); neither: the organization
   decision TEXT NOT NULL,                      -- Applies | Does not apply | Under review
   rationale TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '',
   review_by TEXT,
   decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   decided_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS profile_applicability_one ON profile_applicability(family, COALESCE(system_id, 0));
 -- Integration findings linked to library controls: live context for assessors, never an assessment result.
 CREATE TABLE IF NOT EXISTS lib_finding_links (
   id INTEGER PRIMARY KEY,
@@ -1801,6 +1801,13 @@ function migrate(db: DatabaseSync) {
   // v88: the format and version an import or sync read, kept on its run
   add("integ_runs", { format: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("88", 88);
+  // v89: applicability for business units; the KEV catalog a finding was enriched from, and when
+  add("profile_applicability", { unit_id: "INTEGER REFERENCES org_units(id) ON DELETE CASCADE" });
+  db.exec("DROP INDEX IF EXISTS profile_applicability_one");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS profile_applicability_scope ON profile_applicability(family, COALESCE(system_id, 0), COALESCE(unit_id, 0))");
+  add("integ_findings", { kev_catalog: "TEXT", kev_at: "TEXT" });
+  add("profiles", { bench_product: "TEXT NOT NULL DEFAULT ''", bench_version: "TEXT NOT NULL DEFAULT ''", bench_profile: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("89", 89);
 }
 
 export function db(): DatabaseSync {

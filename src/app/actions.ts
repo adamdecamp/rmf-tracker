@@ -4483,11 +4483,11 @@ export async function profileAction(fd: FormData) {
       if (!(f instanceof File) || !f.size) throw new Error("Choose the profile file (CSV, Excel or OSCAL catalog JSON).");
       if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
       const r = importProfile(u, { family: s(fd, "family"), title: s(fd, "title"), publisher: s(fd, "publisher"), edition: s(fd, "edition"), kind: s(fd, "kind"), content: s(fd, "content"),
-        source: s(fd, "source"), license_note: s(fd, "license_note"), effective_from: s(fd, "effective_from"), effective_to: s(fd, "effective_to") }, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+        source: s(fd, "source"), license_note: s(fd, "license_note"), effective_from: s(fd, "effective_from"), effective_to: s(fd, "effective_to"), bench_product: s(fd, "bench_product"), bench_version: s(fd, "bench_version"), bench_profile: s(fd, "bench_profile") }, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
       const carried = suggestionsFor(r.id).filter((x) => x.source === "Earlier edition").length;
       return withParam(`/frameworks/profiles/${r.id}`, "ok", `Imported ${r.count} requirement(s). Nothing is mapped yet: map them to library controls, and have each mapping reviewed.${carried ? ` ${carried} accepted mapping(s) from an earlier edition can be carried over from Mapping suggestions, each reviewed again.` : ""}`);
     }
-    if (op === "applicability") { setApplicability(u, { family: s(fd, "family"), system_id: n(fd, "system_id") || null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by") }); return "Decision recorded."; }
+    if (op === "applicability") { const scope = s(fd, "scope"); setApplicability(u, { family: s(fd, "family"), system_id: /^\d+$/.test(scope) ? Number(scope) : null, unit_id: /^u:\d+$/.test(scope) ? Number(scope.slice(2)) : null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by") }); return "Decision recorded."; }
     if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
     if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
     throw new Error("Unknown action.");

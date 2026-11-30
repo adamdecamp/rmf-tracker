@@ -125,7 +125,7 @@ export function assessmentPackage(u: User, a: PAssessment) {
 
   const m = manifest(files);
   const manifestJson = Buffer.from(JSON.stringify({ format: "ramp-assessment-package/1", assessment: { id: a.id, name: a.name, type: a.type, status: a.status, scope: a.system ?? "Organization", as_of: a.as_of, period_start: a.period_start, period_end: a.period_end, formal_ref: a.formal_ref || null },
-    profile: { family: p.family, title: p.title, edition: p.edition, kind: p.kind, content: p.content, file_sha256: p.file_sha256 || null, license_note: p.license_note || null },
+    profile: { family: p.family, title: p.title, edition: p.edition, kind: p.kind, content: p.content, ...(p.bench_product ? { benchmark: { product: p.bench_product, version: p.bench_version, profile: p.bench_profile } } : {}), file_sha256: p.file_sha256 || null, license_note: p.license_note || null },
     classification_banner: banner() || null, generated_at: now.toISOString(), generated_by: `${u.display_name} (${u.username})`, standing: stand, score: sc.explain, files: m, artifacts, notes }, null, 2));
   const all2: PkgFile[] = [...files, { path: "manifest.json", group: "Package", data: manifestJson }];
   all2.push({ path: "SHA256SUMS.txt", group: "Package", data: Buffer.from(sha256sums(manifest(all2))) });
