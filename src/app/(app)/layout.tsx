@@ -14,6 +14,7 @@ import { accessWaitingOn, robGateOn, robStatus } from "@/lib/access";
 import { RobGate } from "@/components/RobGate";
 import { myWork } from "@/lib/assign";
 
+import mark from "@/assets/ramp-mark-white.png";
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
         <aside className="side">
-          <a href="/" className="brand" title="RAMP: Risk Assessment Management Platform">RAMP<small>{getSetting("org_name")}</small></a>
+          <a href="/" className="brand" title="RAMP: Risk Assessment Management Platform"><span className="brand-row"><img src={mark.src} alt="" width={28} height={Math.round(28 * mark.height / mark.width)} />RAMP</span><small>{getSetting("org_name")}</small></a>
           <span className={`mode ${mode === "airgapped" ? "air" : "con"}`} title="Network mode">{mode === "airgapped" ? "Air-gapped" : "Connected"}</span>
           <form action="/search" method="get" role="search" className="side-search">
             <label htmlFor="q-side" className="sr-only">Search</label>

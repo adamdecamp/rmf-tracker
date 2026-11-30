@@ -1,5 +1,7 @@
 # RAMP
 
+<img src="src/assets/ramp-logo.webp" alt="RAMP: Risk Assessment Management Platform" width="420">
+
 **Risk Assessment Management Platform.** Mission focused. Assessment ready.
 
 RAMP is a multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.

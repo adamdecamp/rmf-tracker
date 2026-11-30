@@ -26,8 +26,13 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .side { background: #15253b; color: #cfd8e4; padding: 14px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .side .brand { color: #fff; font-weight: 700; font-size: 15px; padding: 4px 8px 14px; display: block; }
 .side .brand small { display: block; font-weight: 400; color: #93a3b8; font-size: 11px; }
-.auth .brand-line { margin: -6px 0 10px; font-weight: 600; }
-.auth .brand-line span { display: block; font-weight: 400; font-style: italic; color: var(--mut, #5b6b7f); font-size: 13px; }
+.side .brand-row { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: 0.04em; }
+.side .brand-row img { flex: none; }
+.auth .brand-h1 { margin: 0 0 4px; line-height: 0; }
+.auth .brand-logo { width: 100%; max-width: 340px; height: auto; display: block; }
+.auth .brand-line { margin: 0 0 10px; font-style: italic; color: var(--mut); font-size: 13px; }
+/* The logo is navy on a transparent background: give it a light plate on a dark card. */
+@media (prefers-color-scheme: dark) { .auth .brand-logo { background: #fff; border-radius: 6px; padding: 6px 10px; box-sizing: border-box; } }
 .side nav a { display: flex; justify-content: space-between; color: #cfd8e4; padding: 7px 10px; border-radius: 6px; font-size: 13.5px; }
 .side nav a:hover { background: #1f3551; text-decoration: none; }
 .side nav a.on { background: #2a4a72; color: #fff; }

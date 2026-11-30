@@ -6,6 +6,7 @@ import { Flash } from "@/components/ui";
 import { loginBanner } from "@/lib/auth";
 import { oidcConfig, oidcReady } from "@/lib/oidc";
 
+import logo from "@/assets/ramp-logo.webp";
 export const metadata = { title: "Sign in" };
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="auth">
       <div className="card">
-        <h1>RAMP</h1>
-        <p className="brand-line">Risk Assessment Management Platform<span>Mission focused. Assessment ready.</span></p>
+        <h1 className="brand-h1"><img className="brand-logo" src={logo.src} width={logo.width} height={logo.height} alt="RAMP: Risk Assessment Management Platform" /></h1>
+        <p className="brand-line">Mission focused. Assessment ready.</p>
         <p className="mut">{getSetting("org_name")}</p>
         <div className="legal" role="note" aria-label="System use notification" style={{ whiteSpace: "pre-wrap", maxHeight: 260, overflowY: "auto" }}>{loginBanner().text}</div>
         <Flash sp={sp} />
