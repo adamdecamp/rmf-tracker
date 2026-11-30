@@ -41,3 +41,17 @@ test("gap analysis: shortfalls first, then evidence, then open findings, then un
   assert.equal(g[1].remediation, "In progress"); assert.equal(g[4].result, "Not assessed");
   assert.deepEqual(g[5].reasons, ["Not assessed and not mapped to any library control"]);
 });
+
+import { assignmentState, assignmentProblem } from "../src/lib/profile-assess-core.ts";
+
+test("assigned requirements: done once a result is recorded; otherwise late, due soon within 14 days, or open", () => {
+  const t = "2026-11-30";
+  assert.equal(assignmentState({ result: "Satisfied", due_date: "2026-01-01" }, t), "Done");
+  assert.equal(assignmentState({ result: "Not assessed", due_date: "2026-11-29" }, t), "Late");
+  assert.equal(assignmentState({ result: "Not assessed", due_date: "2026-12-14" }, t), "Due soon");
+  assert.equal(assignmentState({ result: "Not assessed", due_date: "2026-12-15" }, t), "Open");
+  assert.equal(assignmentState({ result: "Not assessed", due_date: null }, t), "Open");
+  assert.match(assignmentProblem({ refs: [], due: null, today: t, periodEnd: null })!, /at least one/);
+  assert.match(assignmentProblem({ refs: ["A.1"], due: "2026-11-01", today: t, periodEnd: null })!, /past/);
+  assert.equal(assignmentProblem({ refs: ["A.1"], due: "", today: t, periodEnd: null }), null);
+});

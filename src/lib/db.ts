@@ -1808,6 +1808,9 @@ function migrate(db: DatabaseSync) {
   add("integ_findings", { kev_catalog: "TEXT", kev_at: "TEXT" });
   add("profiles", { bench_product: "TEXT NOT NULL DEFAULT ''", bench_version: "TEXT NOT NULL DEFAULT ''", bench_profile: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("89", 89);
+  // v90: an owner and due date for each requirement in a profile assessment
+  add("profile_results", { owner_id: "INTEGER REFERENCES users(id) ON DELETE SET NULL", due_date: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("90", 90);
 }
 
 export function db(): DatabaseSync {

@@ -135,3 +135,22 @@ export function gapAnalysis(reqRefs: string[], rows: { ref: string; result: stri
   }
   return out.sort((a, b) => a.rank - b.rank);
 }
+
+/** Days ahead that an assigned requirement counts as due soon. */
+export const ASSIGN_LEAD_DAYS = 14;
+
+/** Where an assigned requirement stands: done once a result is recorded; otherwise late, due soon, or open. */
+export function assignmentState(x: { result: string; due_date: string | null }, today: string): "Done" | "Late" | "Due soon" | "Open" {
+  if (x.result !== "Not assessed") return "Done";
+  if (!x.due_date) return "Open";
+  if (x.due_date < today) return "Late";
+  const lead = new Date(Date.parse(`${today}T00:00:00Z`) + ASSIGN_LEAD_DAYS * 86400000).toISOString().slice(0, 10);
+  return x.due_date <= lead ? "Due soon" : "Open";
+}
+
+export function assignmentProblem(x: { refs: string[]; due: string | null; today: string; periodEnd: string | null }): string | null {
+  if (!x.refs.length) return "Choose at least one requirement.";
+  if (x.due && !/^\d{4}-\d{2}-\d{2}$/.test(x.due)) return "Due: enter a date.";
+  if (x.due && x.due < x.today) return "The due date is in the past.";
+  return null;
+}

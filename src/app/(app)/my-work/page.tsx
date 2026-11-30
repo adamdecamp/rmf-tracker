@@ -9,6 +9,7 @@ import { Chip, Kpi } from "@/components/ui";
 import { APPOINTMENT_LEAD_DAYS } from "@/lib/appointments-core";
 import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
+import { myRequirements } from "@/lib/profile-assess";
 export const metadata = { title: "My work" };
 
 const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
@@ -19,6 +20,7 @@ export default async function MyWork() {
   const w = myWork(u);
   const fw = myFrameworkItems(u);
   const conds = ownedConditions(u.id);
+  const reqs = myRequirements(u);
   // My own written appointments that have ended or end within 60 days.
   const appts = all<{ system_id: number; system: string; acronym: string | null; role: string; expires_on: string }>(
     "SELECT a.system_id, s.name AS system, s.acronym, a.role, a.expires_on FROM role_appointments a JOIN systems s ON s.id = a.system_id WHERE a.user_id = ? AND s.disposed_at IS NULL AND a.expires_on IS NOT NULL ORDER BY a.expires_on", u.id)
@@ -79,6 +81,19 @@ export default async function MyWork() {
             <thead><tr><th scope="col">System</th><th scope="col">What</th><th scope="col">State</th></tr></thead>
             <tbody>{fw.map((x, i) => (
               <tr key={i}><td className="small"><Link href={`/systems/${x.system_id}/frameworks`}>{x.acronym || x.system}</Link></td><td><Link href={x.path}>{x.title}</Link></td><td><Chip v={x.urgency} tone={x.urgency === "Overdue" ? "bad" : x.urgency === "Due soon" ? "warn" : "info"} /></td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
+      {reqs.length > 0 && (
+        <section className="card tight" aria-labelledby="h-preq">
+          <h2 id="h-preq" style={{ padding: "10px 12px 0" }}>Assessment requirements assigned to me</h2>
+          <table>
+            <thead><tr><th scope="col">Assessment</th><th scope="col">Requirement</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>
+            <tbody>{reqs.map((r) => (
+              <tr key={`${r.assessment_id}-${r.req_ref}`}><td className="small"><Link href={`/frameworks/profiles/assessments/${r.assessment_id}?show=Assigned+to+me`}>{r.assessment}</Link><div className="mut">{r.profile} {r.edition} · {r.system ?? "Organization"}</div></td>
+                <td className="mono">{r.req_ref}</td><td className="small nowrap">{r.due_date ?? "—"}</td>
+                <td><Chip v={r.state === "Done" ? r.result : r.state} tone={r.state === "Late" ? "bad" : r.state === "Due soon" ? "warn" : r.state === "Done" ? "ok" : ""} /></td></tr>
             ))}</tbody>
           </table>
         </section>

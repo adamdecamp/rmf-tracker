@@ -46,8 +46,8 @@ export function gapsCsv(u: User, a: PAssessment) {
 export function resultsCsv(u: User, a: PAssessment) {
   const titles = new Map(profileReqs(a.profile_id).filter(assessable).map((r) => [r.ref, r.title]));
   const sc = scoreOf(a);
-  const head = ["Requirement", "Title", "Result", "Implementation", "Evidence", "Evidence Reference", "Evidence Collected", "Remediation", "Not Applicable Because", "Note", "Previously (reference only)", "Assessed By", "Assessed At", "Tool Findings on Mapped Controls (context)"];
-  const rows = resultsOf(a.id).map((r) => [r.req_ref, titles.get(r.req_ref) ?? "", r.result, r.implementation, r.evidence, [r.artifact, r.evidence_ref].filter(Boolean).join(" · "), r.evidence_on ?? "", r.remediation, r.justification, r.note, r.previously, r.assessor_name ?? "", r.assessed_at ?? "", findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id).summary.text]);
+  const head = ["Requirement", "Title", "Result", "Implementation", "Evidence", "Evidence Reference", "Evidence Collected", "Remediation", "Not Applicable Because", "Note", "Previously (reference only)", "Assessed By", "Assessed At", "Owner", "Due", "Tool Findings on Mapped Controls (context)"];
+  const rows = resultsOf(a.id).map((r) => [r.req_ref, titles.get(r.req_ref) ?? "", r.result, r.implementation, r.evidence, [r.artifact, r.evidence_ref].filter(Boolean).join(" · "), r.evidence_on ?? "", r.remediation, r.justification, r.note, r.previously, r.assessor_name ?? "", r.assessed_at ?? "", r.owner_name ?? "", r.due_date ?? "", findingsForRequirement(u, a.profile_id, r.req_ref, a.system_id).summary.text]);
   const about = [[`${a.name}: ${a.profile} ${a.edition}, ${a.system ?? "Organization"}, ${a.type}, ${a.status}`], [sc.explain]];
   return { text: csv([...about, [], head, ...rows].map((r) => r.map((c) => (c == null ? "" : String(c))))), rows: rows.length };
 }

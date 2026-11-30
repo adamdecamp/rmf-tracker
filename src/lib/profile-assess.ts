@@ -3,13 +3,13 @@ import { all, get, run, tx } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor } from "./applicability";
-import { periodProblem, resultProblem, assessmentScore, carryForward, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
   status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string };
 export type PResultRow = { req_ref: string; result: PResult; implementation: string; evidence: string; evidence_ref: string; evidence_on: string | null; artifact_id: number | null; artifact: string | null;
-  remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null };
+  remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null; owner_id: number | null; owner_name: string | null; due_date: string | null };
 
 const SELECT = `SELECT a.*, s.name system, p.title profile, p.edition, p.family, cu.display_name creator, co.display_name completer
   FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id
@@ -22,8 +22,8 @@ export const mayAssess = (u: User, systemId: number | null) => u.is_admin || (!!
 
 export const assessmentsFor = (u: User, profileId: number) => all<PAssessment>(`${SELECT} WHERE a.profile_id = ? ORDER BY a.id DESC`, profileId).filter((a) => visible(u, a));
 export function assessmentById(u: User, id: number) { const a = get<PAssessment>(`${SELECT} WHERE a.id = ?`, id); return a && visible(u, a) ? a : null; }
-export const resultsOf = (id: number) => all<PResultRow>(`SELECT r.*, ar.title artifact, u.display_name assessor_name FROM profile_results r
-  LEFT JOIN artifacts ar ON ar.id = r.artifact_id LEFT JOIN users u ON u.id = r.assessed_by WHERE r.assessment_id = ? ORDER BY r.rowid`, id);
+export const resultsOf = (id: number) => all<PResultRow>(`SELECT r.*, ar.title artifact, u.display_name assessor_name, o.display_name owner_name FROM profile_results r
+  LEFT JOIN artifacts ar ON ar.id = r.artifact_id LEFT JOIN users u ON u.id = r.assessed_by LEFT JOIN users o ON o.id = r.owner_id WHERE r.assessment_id = ? ORDER BY r.rowid`, id);
 
 export function scoreOf(a: PAssessment) {
   const refs = profileReqs(a.profile_id).filter(assessable).map((r) => r.ref);
@@ -116,4 +116,46 @@ export function deleteAssessment(u: User, id: number) {
   run("DELETE FROM profile_assessments WHERE id = ?", id);
   audit(u, "Deleted profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: d });
   return d.profile_id;
+}
+
+/* ---------- requirement owners ---------- */
+
+/**
+ * Assign requirements of an open assessment to someone, with an optional due date (or clear the owner). The owner
+ * needs an active account and, for a system's assessment, a role on that system. Whoever may record results assigns.
+ */
+export function assignRequirements(u: User, id: number, refs: string[], ownerId: number | null, due: string) {
+  const a = loadForEdit(u, id);
+  const today = new Date().toISOString().slice(0, 10);
+  const pr = assignmentProblem({ refs, due: due || null, today, periodEnd: null });
+  if (pr) throw new Error(pr);
+  if (ownerId) {
+    if (!get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", ownerId)) throw new Error("The owner needs an active account.");
+    if (a.system_id && !canView({ id: ownerId, is_admin: get<{ is_admin: number }>("SELECT is_admin FROM users WHERE id = ?", ownerId)!.is_admin } as User, a.system_id)) throw new Error("The owner needs a role on the system being assessed.");
+  }
+  let n = 0;
+  tx(() => { for (const ref of [...new Set(refs)].slice(0, 2000)) n += Number(run("UPDATE profile_results SET owner_id = ?, due_date = ? WHERE assessment_id = ? AND req_ref = ?", ownerId, ownerId ? due || null : null, id, ref).changes); });
+  if (!n) throw new Error("None of those requirements is in this assessment.");
+  audit(u, ownerId ? "Assigned profile assessment requirements" : "Cleared profile assessment requirement owners", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirements: n, owner: ownerId, due: due || null } });
+  return n;
+}
+
+export type MyRequirement = { assessment_id: number; assessment: string; profile: string; edition: string; system: string | null; req_ref: string; result: string; due_date: string | null; state: ReturnType<typeof assignmentState> };
+
+/** Requirements assigned to this user in assessments still open, not yet assessed first. */
+export function myRequirements(u: User): MyRequirement[] {
+  const today = new Date().toISOString().slice(0, 10);
+  return all<Omit<MyRequirement, "state"> & { system_id: number | null }>(`SELECT r.assessment_id, a.name assessment, p.title profile, p.edition, s.name system, a.system_id, r.req_ref, r.result, r.due_date
+    FROM profile_results r JOIN profile_assessments a ON a.id = r.assessment_id JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id
+    WHERE r.owner_id = ? AND a.status <> 'Completed' ORDER BY r.result <> 'Not assessed', r.due_date IS NULL, r.due_date, a.id, r.rowid`, u.id)
+    .filter((r) => visible(u, r)).map((r) => ({ ...r, state: assignmentState(r, today) }));
+}
+
+/** For the reminder digest: assigned, not yet assessed, late or due within 14 days, in open assessments. */
+export function assignmentReminderRows() {
+  const today = new Date().toISOString().slice(0, 10);
+  return all<{ assessment_id: number; assessment: string; system_id: number | null; system: string | null; req_ref: string; result: string; due_date: string | null; owner_id: number }>(
+    `SELECT r.assessment_id, a.name assessment, a.system_id, s.name system, r.req_ref, r.result, r.due_date, r.owner_id FROM profile_results r JOIN profile_assessments a ON a.id = r.assessment_id
+     LEFT JOIN systems s ON s.id = a.system_id WHERE r.owner_id IS NOT NULL AND r.due_date IS NOT NULL AND r.result = 'Not assessed' AND a.status <> 'Completed' AND (a.system_id IS NULL OR s.disposed_at IS NULL)`)
+    .map((r) => ({ ...r, state: assignmentState(r, today) })).filter((r) => r.state === "Late" || r.state === "Due soon");
 }
