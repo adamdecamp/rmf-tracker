@@ -3,7 +3,7 @@ import { hasRole, type User } from "@/lib/auth";
 import { commentAction } from "@/app/actions";
 import { Back, Hidden, fmtDate } from "@/components/ui";
 
-/** Comment threads on one record (a control, POA&M item or evidence request), with @mentions. */
+/** Comment threads on one record (a control, POA&M item, evidence request or framework assessment), with @mentions. */
 export function Discussion({ u, systemId, entity, record: rref, back, label }: { u: User; systemId: number; entity: Entity; record: string; back: string; label: string }) {
   const threads = threadsFor(systemId, entity, rref);
   const people = mentionable(systemId);

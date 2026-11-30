@@ -30,6 +30,7 @@ export default async function PosturePage({ searchParams }: { searchParams: Prom
               <td key={f.family} className="small">
                 <Chip v={c.state} tone={TONE[c.state]} />
                 {c.latest && <div><Link href={`/frameworks/profiles/assessments/${c.latest.id}`}>{c.latest.pct}%</Link> <span className="mut">({c.latest.satisfied} of {c.latest.inScope}{c.latest.notAssessed ? `, ${c.latest.notAssessed} not assessed` : ""}) · {c.latest.edition} · {c.latest.at}</span></div>}
+                {c.history.length > 1 && <div className="mut" title="Completed assessments, oldest first">Trend: {c.history.map((h, i) => <span key={h.id}>{i ? " → " : ""}<Link href={`/frameworks/profiles/assessments/${h.id}`}>{h.pct}%</Link></span>)}</div>}
                 {c.decision && <div className="mut">{c.decision}{c.from && c.from !== "this system" ? ` (from ${c.from})` : ""}</div>}
                 {c.reassess && <div style={{ color: c.reassess.state === "Due soon" ? "var(--warn)" : "var(--bad)" }}>{c.reassess.state === "Never assessed" ? "No completed assessment" : `Reassessment ${c.reassess.state === "Overdue" ? "overdue since" : "due"} ${c.reassess.due}`} (every {c.reassess.months} months)</div>}
                 {c.latest && c.decision === "Does not apply" && <div style={{ color: "var(--warn)" }}>Assessed though recorded as not applying</div>}

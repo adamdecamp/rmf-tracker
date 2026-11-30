@@ -5,7 +5,10 @@ import { families, decisionFor, lastCompleted, reassessState } from "./applicabi
 import { assessmentById, scoreOf } from "./profile-assess";
 
 export type PostureCell = {
-  decision: string | null; from: string | null; reassess: { state: string; due: string | null; months: number } | null;
+  decision: string | null; from: string | null;
+  /** Completed assessments, oldest first (at most the last five), with their readiness: the trend. */
+  history: { id: number; at: string; edition: string; pct: number }[];
+  reassess: { state: string; due: string | null; months: number } | null;
   latest: { id: number; name: string; edition: string; status: string; pct: number; satisfied: number; inScope: number; notAssessed: number; at: string } | null;
   state: "Assessed" | "In progress" | "Not assessed" | "Not applicable" | "Undecided" | "No decision";
 };
@@ -28,6 +31,10 @@ export function postureMatrix(u: User, opts: { family?: string } = {}) {
     const sc = scoreOf(a);
     return { id: a.id, name: a.name, edition: a.edition, status: a.status, pct: sc.pct, satisfied: sc.satisfied, inScope: sc.inScope, notAssessed: sc.notAssessed, at: (a.completed_at ?? a.created_at).slice(0, 10) };
   };
+  const historyOf = (family: string, systemId: number | null) => all<{ id: number }>(`SELECT a.id FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id
+    WHERE p.family = ? AND a.system_id IS ? AND a.status = 'Completed' ORDER BY a.completed_at DESC, a.id DESC LIMIT 5`, family, systemId)
+    .map((x) => assessmentById(u, x.id)).filter((a): a is NonNullable<typeof a> => !!a).reverse()
+    .map((a) => ({ id: a.id, at: (a.completed_at ?? a.created_at).slice(0, 10), edition: a.edition, pct: scoreOf(a).pct }));
   const rows = scopes.map((s) => ({
     scope: s,
     cells: new Map(fams.map((f) => {
@@ -35,7 +42,7 @@ export function postureMatrix(u: User, opts: { family?: string } = {}) {
       const state: PostureCell["state"] = latest ? (latest.status === "Completed" ? "Assessed" : "In progress")
         : d?.decision === "Does not apply" ? "Not applicable" : d?.decision === "Under review" ? "Undecided" : d?.decision === "Applies" ? "Not assessed" : "No decision";
       const ra = d?.reassess_months ? reassessState({ decision: d.decision, months: d.reassess_months, lastCompleted: lastCompleted(f.family, s.id) }, new Date().toISOString().slice(0, 10)) : null;
-      return [f.family, { decision: d?.decision ?? null, from: d?.from ?? null, latest, state, reassess: ra && d?.reassess_months ? { ...ra, months: d.reassess_months } : null }];
+      return [f.family, { decision: d?.decision ?? null, from: d?.from ?? null, latest, state, history: historyOf(f.family, s.id), reassess: ra && d?.reassess_months ? { ...ra, months: d.reassess_months } : null }];
     })),
   }));
   // Leave out scopes with nothing to say in any column (no decision and no assessment), except the organization.

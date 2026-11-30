@@ -11,7 +11,8 @@ import { facilitiesAcross } from "@/lib/facility";
 import { allPersonnel, disabledPersonnel } from "@/lib/personnel";
 import { openAssessmentsFor, myRequirements, assessmentsToReview } from "@/lib/profile-assess";
 import { libraryWaitingOn } from "@/lib/lib-evidence";
-import { applicability, stateOf as applicabilityStateOf } from "@/lib/applicability";
+import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/lib/applicability";
+import { hasRole } from "@/lib/auth";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard() {
@@ -35,7 +36,8 @@ export default async function Dashboard() {
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   const fwOpen = openAssessmentsFor(u), toReview = assessmentsToReview(u), myLate = myRequirements(u).filter((r) => r.state === "Late" || r.state === "Due soon"), libWait = libraryWaitingOn(u);
   const unassessed = applicability(u).filter((d) => applicabilityStateOf(d).label === "No assessment yet" || applicabilityStateOf(d).label === "Review overdue");
-  const showFw = fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0;
+  const reassess = reassessRows().filter((r) => (r.system_id ? hasRole(u, r.system_id, ["ISSM", "SCA"]) : !!u.is_admin));
+  const showFw = reassess.length > 0 || fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0;
   return (
     <>
       <div className="head">
@@ -86,6 +88,7 @@ export default async function Dashboard() {
           )}
           {fwOpen.length > 6 && <p className="small" style={{ margin: "4px 0 0" }}><Link href="/frameworks/profiles">All {fwOpen.length} open assessments</Link></p>}
           <ul className="small" style={{ paddingLeft: 18, margin: "8px 0 0" }}>
+            {reassess.length > 0 && <li><Link href="/frameworks/profiles/posture">{reassess.length} reassessment(s) due</Link>: {reassess.slice(0, 3).map((r) => `${r.title} for ${r.system} (${r.state === "Never assessed" ? "never assessed" : `${r.state.toLowerCase()} ${r.due}`})`).join("; ")}</li>}
             {toReview.length > 0 && <li><Link href="/approvals">{toReview.length} assessment(s) submitted for your review</Link>{toReview[0].submitted_at ? `, the oldest since ${toReview[0].submitted_at.slice(0, 10)}` : ""}</li>}
             {myLate.length > 0 && <li><Link href="/my-work">{myLate.length} assessment requirement(s) assigned to you</Link> late or due within 14 days ({myLate.filter((r) => r.state === "Late").length} late)</li>}
             {libWait.mappings.length + libWait.evidence.length > 0 && <li><Link href="/approvals">{libWait.mappings.length} mapping(s) and {libWait.evidence.length} evidence item(s)</Link> waiting for your review</li>}

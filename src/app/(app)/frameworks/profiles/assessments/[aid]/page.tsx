@@ -8,6 +8,7 @@ import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
 import { relatedResults } from "@/lib/related-results";
+import { Discussion } from "@/components/Discussion";
 import { coverageAndGaps } from "@/lib/profile-package";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -151,6 +152,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         </div>
       )}
       {a.status === "In progress" && a.review_note && <div className="flash err" role="status">Returned by the reviewer: {a.review_note}</div>}
+      {a.system_id && <Discussion u={u} systemId={a.system_id} entity="assessment" record={String(a.id)} back={`${back}#discussion`} label={`the assessment "${a.name}"`} />}
       {steps.length > 0 && (
         <details className="card">
           <summary className="small"><b>Review history</b> ({steps.length} step{steps.length === 1 ? "" : "s"})</summary>

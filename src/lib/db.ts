@@ -263,7 +263,7 @@ CREATE TABLE IF NOT EXISTS evidence_requests (
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  entity TEXT NOT NULL,                        -- control | poam | evidence
+  entity TEXT NOT NULL,                        -- control | poam | evidence | assessment (a framework profile assessment)
   ref TEXT NOT NULL,                           -- control ID, POA&M item ID or evidence request ID
   parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,   -- NULL for the first comment of a thread
   author_id INTEGER, body TEXT NOT NULL,

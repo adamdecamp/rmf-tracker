@@ -56,3 +56,39 @@ test("posture and reassessment: the decision in force, the latest assessment, an
   assert.deepEqual([cell.state, cell.decision, cell.latest?.pct, cell.reassess?.state], ["Assessed", "Applies", 100, "Overdue"]);
   assert.equal(m.rows.some((r) => r.scope.id === hidden), false, "only systems the user can see");
 });
+
+test("assessment discussion, readiness trend and the posture API", async () => {
+  const { addComment, threadsFor, linkFor, labelFor } = await import("../../src/lib/comments.ts");
+  const { setSetting } = await import("../../src/lib/db.ts");
+  const { createToken } = await import("../../src/lib/api.ts");
+  const route = await import("../../src/app/api/v1/profiles/posture/route.ts");
+  const admin = user({ admin: true }), issm = user(), sca = user(), outsider = user();
+  const sys = system("TEST trend sys"), other = system("TEST trend other");
+  role(issm, sys, "ISSM"); role(sca, sys, "SCA"); role(outsider, other, "ISSO");
+  const p = importProfile(admin, meta("test-trend"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\nR2,TEST,TEST\n") });
+  const sat = { implementation: "Implemented", evidence: "Reviewed", evidence_ref: "", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "TEST" };
+  for (const [name, n] of [["TEST trend 1", 1], ["TEST trend 2", 2]] as const) {
+    const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name, ...blank });
+    saveResult(issm, a.id, "R1", { result: "Satisfied", ...sat });
+    if (n === 2) saveResult(issm, a.id, "R2", { result: "Satisfied", ...sat });
+    submitAssessment(issm, a.id, ""); completeAssessment(sca, a.id);
+    run("UPDATE profile_assessments SET completed_at = datetime('now', ?) WHERE id = ?", `-${3 - n} days`, a.id);
+  }
+  const cell = postureMatrix(issm, { family: "test-trend" }).rows.find((r) => r.scope.id === sys)!.cells.get("test-trend")!;
+  assert.deepEqual(cell.history.map((h) => h.pct), [50, 100], "oldest first");
+  // Discussion on a system's assessment: only people who can see the system.
+  const aid = cell.latest!.id;
+  addComment(issm, sys, { entity: "assessment", ref: String(aid), body: "TEST please check R2 @" + (get<{ username: string }>("SELECT username FROM users WHERE id = ?", sca.id)!.username), parent_id: null });
+  assert.equal(threadsFor(sys, "assessment", String(aid)).length, 1);
+  assert.throws(() => addComment(outsider, sys, { entity: "assessment", ref: String(aid), body: "TEST", parent_id: null }), /don't have access/);
+  assert.throws(() => addComment(issm, other, { entity: "assessment", ref: String(aid), body: "TEST", parent_id: null }), /not part of this system|don't have access/);
+  assert.equal(linkFor(sys, "assessment", String(aid)), `/frameworks/profiles/assessments/${aid}#discussion`);
+  assert.match(labelFor("assessment", String(aid)), /TEST trend 2/);
+  setSetting("api_enabled", "1");
+  const t = createToken(issm, "TEST posture", "read", 30);
+  const res = await route.GET(new Request("https://ramp.example.test/api/v1/profiles/posture?family=test-trend", { headers: { authorization: `Bearer ${t}` } }));
+  const body = await res.json() as any;
+  const mine = body.scopes.find((s: any) => s.system_id === sys).profiles[0];
+  assert.deepEqual([mine.state, mine.latest.pct, mine.trend.length], ["Assessed", 100, 2]);
+  assert.equal(body.scopes.some((s: any) => s.system_id === other), false);
+});
