@@ -25,6 +25,7 @@ import { fromAdUsers } from "./integ-ad-core";
 import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from "./integ-qualys-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
+import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -275,6 +276,17 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "ping_users_api", label: "PingOne accounts (Platform API, read-only)", kind: "api", fields: [
+    { key: "region", label: "Region", options: Object.keys(PING_REGIONS), help: "Ping's region codes: NA (api.pingone.com), CA, EU, AU (com.au), SG, AP (asia)", required: true },
+    { key: "envId", label: "Environment ID", required: true },
+    { key: "clientId", label: "Worker application client ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "inactiveDays", label: "Inactive after (days)", help: "Default 90: an enabled account with no sign-on in this many days is flagged (RAMP's check, for account reviews)" },
+  ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); if (cfg.envId && !/^[0-9a-f-]{36}$/i.test(cfg.envId)) throw new Error("The environment ID is a UUID."); },
+    access: { permissions: "A PingOne worker application using the client credentials grant; Ping documents that its tokens carry the application's role assignments, and that listing users needs the dir:read:user permission. Assign the least role that grants it in the environment (Ping's built-in roles include Identity Data Read-Only Admin; the pages read don't map permissions to roles, so check it in your console). Ping doesn't list a PingOne for Government domain on the pages read. Nothing is written: no user is changed or disabled.",
+      calls: ["POST https://auth.pingone.{region}/{envID}/as/token (client_credentials)", "GET https://api.pingone.{region}/v1/environments/{envID}/users?limit=200, following _links.next.href when PingOne gives one"] } },
+  { key: "ping_users_json", label: "PingOne accounts (saved users list response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = pingUsersPage(d); return { product: "ping", batch: fromPingUsers(p.users, f.name, { days: 90 }) }; }) },
   { key: "okta_users_json", label: "Okta accounts (saved GET /api/v1/users response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "okta", batch: fromOktaUsers(oktaUsers(d), f.name, { days: 90 }) }; }) },
   { key: "entra_users_json", label: "Microsoft Entra ID accounts (saved Graph users response JSON)", kind: "file", accept: ".json",
@@ -770,6 +782,19 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- PingOne ---------- */
+
+async function pingSession(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), tld = PING_REGIONS[cfg.region ?? ""];
+  if (!tld) throw new Error("Choose the region.");
+  if (!/^[0-9a-f-]{36}$/i.test(cfg.envId ?? "")) throw new Error("Enter the environment ID (a UUID).");
+  if (!cfg.clientId) throw new Error("Enter the worker application's client ID.");
+  const r = await request(f, `https://auth.pingone.${tld}/${cfg.envId}/as/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.clientId, client_secret: secret(c, "clientSecretEnv") }) }, "PingOne sign-in");
+  const j = await r.json() as { access_token?: string };
+  if (!j.access_token) throw new Error("PingOne sign-in returned no access token.");
+  return { headers: { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" }, users: `https://api.pingone.${tld}/v1/environments/${cfg.envId}/users` };
+}
+
 /* ---------- IBM QRadar ---------- */
 
 function qradarBase(c: Connector) {
@@ -852,6 +877,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
@@ -1101,6 +1127,22 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, [...(still.length ? [`${still.length} export(s) still being prepared by Tenable; the next sync collects them.`] : []), ...(expired ? [`${expired} export(s) from an earlier sync were older than 20 hours and were requested again.`] : [])], "Synced");
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "ping_users_api") {
+    const cfg = configOf(c), sx = await pingSession(f, c), first = `${sx.users}?limit=${opts.preview ? 20 : 200}`;
+    const got: Record<string, any>[] = [];
+    let url: string | null = first, pages = 0, count: number | null = null;
+    for (; url && pages < (opts.preview ? 1 : 500); pages++) {
+      const p = pingUsersPage(await (await request(f, url, { headers: sx.headers }, "PingOne users")).json());
+      got.push(...p.users); count ??= p.count;
+      url = p.next ? sameHostLink(p.next, first) : null;
+    }
+    screenRecords(u, c, `${label}: accounts`, got);
+    const parsed: Parsed = [{ product: "ping", batch: fromPingUsers(got, label, { days: Number(cfg.inactiveDays) || 90, reportedCount: opts.preview ? null : count }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "PingOne Platform API /v1/environments/{envID}/users");
+    const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
   }
   if (c.impl === "okta_users_api") {

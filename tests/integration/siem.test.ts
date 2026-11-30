@@ -220,6 +220,32 @@ test("Okta accounts: SSWS token, limit 200, Link rel=next on the same host, iden
   delete process.env.RMF_INTEG_TEST_OKTA;
 });
 
+test("PingOne accounts: regional token and API hosts, limit 200, _links.next on the same host, identities and findings stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_PING = "TEST-SECRET";
+  const env = "11111111-2222-3333-4444-555555555555";
+  const cid = connector({ impl: "ping_users_api", product: "ping", system_id: system("TEST ping"), config: { region: "EU", envId: env, clientId: "TEST-CLIENT", clientSecretEnv: "RMF_INTEG_TEST_PING", inactiveDays: "30" } });
+  const seen: { url: string; auth: string | null; body: string }[] = [];
+  const old = new Date(Date.now() - 60 * 86400000).toISOString();
+  const usr = (id: string, last: string | null, enabled = true) => ({ id, username: `${id}@ping.example.test`, enabled, createdAt: "2024-01-01T00:00:00.000Z", ...(last ? { lastSignOn: { at: last, remoteIp: "192.0.2.1" } } : {}), account: { status: "OK", canAuthenticate: true } });
+  const users = `https://api.pingone.eu/v1/environments/${env}/users`;
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization"), body: String(init.body ?? "") });
+    if (url.endsWith("/as/token")) return new Response(JSON.stringify({ access_token: "TEST-TOKEN", token_type: "Bearer", expires_in: 3600 }), { status: 200 });
+    if (url.includes("cursor=2")) return new Response(JSON.stringify({ _links: { self: { href: url }, next: { href: "https://evil.example/next" } }, _embedded: { users: [usr("p3", null, false)] }, count: 4, size: 1 }), { status: 200 });
+    return new Response(JSON.stringify({ _links: { self: { href: url }, next: { href: `${users}?limit=200&cursor=2` } }, _embedded: { users: [usr("p1", old), usr("p2", new Date().toISOString())] }, count: 4, size: 2 }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  assert.equal(seen[0].url, `https://auth.pingone.eu/${env}/as/token`); assert.match(seen[0].body, /grant_type=client_credentials/);
+  assert.equal(seen[1].url, `${users}?limit=200`); assert.equal(seen[1].auth, "Bearer TEST-TOKEN");
+  assert.ok(!seen.some((x) => x.url.includes("evil.example")));
+  assert.equal(count("SELECT * FROM integ_identities WHERE upn LIKE '%@ping.example.test'"), 3);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1, "p1 idle 60 days; p3 disabled");
+  assert.match(String(get<{ messages: string }>("SELECT messages FROM integ_runs WHERE connector_id = ? ORDER BY id DESC LIMIT 1", cid)?.messages ?? ""), /reported 4 users but 3 were read/);
+  delete process.env.RMF_INTEG_TEST_PING;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

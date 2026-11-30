@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 27 implemented, awaiting credentials or representative data, 51 supported through file import, 29 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 28 implemented, awaiting credentials or representative data, 51 supported through file import, 28 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -554,7 +554,7 @@ Totals: 12 implemented and verified, 27 implemented, awaiting credentials or rep
 | Active Directory | Supported through file import | Accounts (CSV export with LDAP attribute columns): file import; LDAP or Microsoft Graph access to on-premises directories: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
-| Ping Identity | Planned | Vendor REST API: planned |
+| Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
 | CyberArk | Planned | Vendor REST API: planned |
 | BeyondTrust | Planned | Vendor REST API: planned |
 | Delinea | Planned | Vendor REST API: planned |
@@ -786,6 +786,18 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## PingOne accounts
+
+Connector **PingOne accounts (Platform API, read-only)**, built from Ping Identity's developer documentation, for account reviews. Not yet run against a live environment.
+
+- **Sign-in:** a PingOne worker application with the client credentials grant, at `https://auth.pingone.{region}/{envID}/as/token`. Its client secret comes from an `RMF_INTEG_` environment variable. Ping documents that a worker application's token carries the application's role assignments, and that listing users needs the `dir:read:user` permission.
+- **Role:** assign the least role that grants `dir:read:user` in the environment. Ping's built-in roles include Identity Data Read-Only Admin, but the pages read don't map permissions to roles, so check it in your console.
+- **Region:** Ping's region codes NA (`com`), CA (`ca`), EU (`eu`), AU (`com.au`), SG (`sg`) and AP (`asia`) choose the `api.pingone` and `auth.pingone` domains. The pages read list no PingOne for Government domain.
+- **Call:** `GET https://api.pingone.{region}/v1/environments/{envID}/users?limit=200`. Ping's conventions say responses carry HAL `_links` that can include the next page, but the pages read don't name that link. RAMP follows `_links.next.href` on the same host when PingOne gives one, and warns when it read fewer users than the `count` PingOne reported. Nothing is written.
+- **Identities:** every user goes to the identity inventory by username.
+- **Inactivity check (RAMP's):** an enabled user whose last sign-on (`lastSignOn.at`) is older than "Inactive after" (default 90 days) is an open, low-severity finding; with none, the creation date is used. A PingOne account status other than OK (for example a locked account) is shown on the finding. Disabled users are inventoried without the check.
+- **Without a connection:** a saved users list response imports as a file.
 
 ## Tenable Vulnerability Management (cloud)
 
