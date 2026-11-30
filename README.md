@@ -969,8 +969,14 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |
-| `GET /api/v1/integrations/findings` | read | Correlated findings. Filters: `type`, `severity`, `status` (default open or pending verification; `all`), `system`, `source`, `since`, `q`. Paging: `limit` (up to 1000) and `offset`. |
+| `GET /api/v1/integrations/findings` | read | Correlated findings, with the same filters as the Findings page and its CSV: `type`, `severity`, `status` (default open or pending verification; `all`), `system`, `unit`, `env`, `asset`, `owner`, `source`, `profile`, `control`, `identity`, `since`, `until`, `q`. Paging: `limit` (up to 1000) and `offset`. |
 | `GET /api/v1/integrations/findings/{id}[?raw=1]` | read | One finding with every source observation, and each source's original record with `raw=1` |
+| `GET /api/v1/integrations/identities` | read | The identity inventory: accounts sources named, with findings counted from systems the token owner can see. Filters: `q`, `env`. |
+| `GET /api/v1/profiles` | read | Framework profile editions with their mapping coverage (accepted mappings only; not assessment results). Filter: `family`. |
+| `GET /api/v1/profiles/{id}` | read | One edition's requirements, and its mappings to library controls with their review state |
+| `GET /api/v1/profiles/assessments` | read | Profile assessments the token owner can see, with readiness and their standing (internal, formal, not final). Filter: `profile`. |
+| `GET /api/v1/profiles/assessments/{id}` | read | One assessment: each requirement's result and statuses, owner, due date and POA&M item, the three coverages and the gaps. Audited. |
+| `GET /api/v1/control-library` | read | Library controls with their mappings, evidence (visible systems only) and linked tool findings counted from visible systems. `status=all` includes retired controls. |
 | `GET /api/v1/integrations/assets` | read | Correlated assets with their sources. Filters: `system`, `q`, `review=1`. Paging as above. |
 | `POST /api/v1/integrations/connectors/{id}/import` | import | Push files into a file connector, such as SARIF or Trivy output from a build pipeline. Add `preview=1` to parse without storing, `force=1` to re-import a file already seen. Needs an editor or SCA role on the connector's system. |
 
