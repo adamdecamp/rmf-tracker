@@ -1405,7 +1405,7 @@ CREATE TABLE IF NOT EXISTS lib_mappings (
   rationale TEXT NOT NULL DEFAULT '',
   limitations TEXT NOT NULL DEFAULT '',        -- what the control does not cover of the requirement
   confidence TEXT NOT NULL DEFAULT 'Medium',   -- Low | Medium | High
-  origin TEXT NOT NULL DEFAULT 'Manual',       -- Manual | Suggested (suggestions are never coverage until accepted)
+  origin TEXT NOT NULL DEFAULT 'Manual',       -- Manual | Imported | Suggested (none is coverage until accepted)
   review TEXT NOT NULL DEFAULT 'Awaiting review', -- Awaiting review | Accepted | Rejected
   review_note TEXT NOT NULL DEFAULT '',
   reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at TEXT,

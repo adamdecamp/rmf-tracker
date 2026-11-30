@@ -99,7 +99,7 @@ import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPE
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
-import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping } from "@/lib/profiles";
+import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 /* ---------- helpers ---------- */
@@ -4493,6 +4493,14 @@ export async function libControlAction(fd: FormData) {
     if (op === "map") { addMapping(u, { control_id: cid!, profile_id: n(fd, "profile_id"), req_ref: s(fd, "req_ref"), relation: s(fd, "relation"), rationale: String(fd.get("rationale") ?? ""), limitations: String(fd.get("limitations") ?? ""), confidence: s(fd, "confidence") }); return "Mapping proposed. It counts once someone else accepts it."; }
     if (op === "review") { reviewMapping(u, n(fd, "mapping_id"), s(fd, "review"), String(fd.get("note") ?? "")); return "Review recorded."; }
     if (op === "unmap") { deleteMapping(u, n(fd, "mapping_id")); return "Mapping deleted."; }
+    if (op === "import-controls" || op === "import-mappings") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+      const file = { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) }, check = fd.get("check_only") === "on";
+      return op === "import-controls" ? importLibControls(u, file, check) : importLibMappings(u, file, check);
+    }
+    if (op === "bulk-review") return bulkReviewMappings(u, fd.getAll("ids").map(Number).filter(Boolean), s(fd, "review"), String(fd.get("note") ?? ""));
     throw new Error("Unknown action.");
   });
 }

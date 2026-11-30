@@ -4,7 +4,6 @@ import { all } from "@/lib/db";
 import { libControls, awaitingReview } from "@/lib/profiles";
 import { libControlAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
-import { MappingReview } from "@/components/MappingReview";
 
 export const metadata = { title: "Control library" };
 
@@ -22,9 +21,14 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
         <div className="card">
           <h2>Mappings awaiting review <span className="small mut" style={{ fontWeight: 400 }}>{waiting.length}</span></h2>
           <p className="small mut" style={{ marginTop: 0 }}>A mapping counts toward coverage only after someone other than its author accepts it.</p>
-          <ul className="small" style={{ paddingLeft: 18 }}>{waiting.slice(0, 50).map((m) => (
-            <li key={m.id}><Link href={`/control-library/${m.control_id}`}>{m.control_ref}</Link> → {m.profile} {m.edition} <b className="mono">{m.req_ref}</b> ({m.relation}, {m.confidence} confidence) proposed by {m.creator ?? "?"}{u.is_admin && <MappingReview id={m.id} back={back} label={`${m.control_ref} to ${m.req_ref}`} />}</li>
-          ))}</ul>
+          <form action={libControlAction}>
+            <Back to={back} /><Hidden name="op" value="bulk-review" />
+            <ul className="small" style={{ paddingLeft: 0, listStyle: "none" }}>{waiting.slice(0, 200).map((m) => (
+              <li key={m.id} style={{ marginBottom: 4 }}><label className="chk">{u.is_admin && <input type="checkbox" name="ids" value={m.id} disabled={m.created_by === u.id} />} <span><Link href={`/control-library/${m.control_id}`}>{m.control_ref}</Link> → {m.profile} {m.edition} <b className="mono">{m.req_ref}</b> ({m.relation}, {m.confidence} confidence, {m.origin.toLowerCase()}) proposed by {m.creator ?? "?"}{m.created_by === u.id ? " (yours: someone else reviews it)" : ""}{m.limitations ? <span className="mut"> · limits: {m.limitations.slice(0, 100)}</span> : null}</span></label></li>
+            ))}</ul>
+            {waiting.length > 200 && <p className="small mut">Showing the oldest 200.</p>}
+            {u.is_admin && <div className="row" style={{ gap: 8 }}><label className="f">Note (needed to reject)<input name="note" maxLength={2000} /></label><button className="sm" name="review" value="Accepted">Accept selected</button><button className="sm" name="review" value="Rejected">Reject selected</button></div>}
+          </form>
         </div>
       )}
       <div className="card tight"><div className="tw"><table>
@@ -33,6 +37,16 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
           <tr key={c.id} className={c.status === "Retired" ? "dim" : undefined}><td><Link href={`/control-library/${c.id}`}><b className="mono">{c.ref}</b> {c.title}</Link></td><td className="small">{c.owner ?? <span className="mut">None</span>}</td><td className="num">{c.mappings}</td><td><Chip v={c.status} tone={c.status === "Active" ? "ok" : ""} /></td></tr>
         ))}</tbody>
       </table></div></div>
+      {u.is_admin && (
+        <div className="card">
+          <h2>Import from a sheet</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Controls: columns Control ID and Title, with Statement and Owner (a username). Mappings: Control ID, Profile (family key), Edition, Requirement, Relationship (Full, Partial or Supporting), Rationale, Limitations (unless Full) and Confidence; the <a href="/api/control-library/mappings/csv">mappings export</a> has these columns. Any problem stops the whole file. Imported mappings start awaiting review and count only once someone else accepts them.</p>
+          <form action={libControlAction} className="row" style={{ gap: 8 }}><Back to={back} /><Hidden name="op" value="import-controls" />
+            <label className="f">Controls file<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label><label className="chk"><input type="checkbox" name="check_only" defaultChecked /> <span>Check only</span></label><button className="sm auto">Import controls</button></form>
+          <form action={libControlAction} className="row" style={{ gap: 8 }}><Back to={back} /><Hidden name="op" value="import-mappings" />
+            <label className="f">Mappings file<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label><label className="chk"><input type="checkbox" name="check_only" defaultChecked /> <span>Check only</span></label><button className="sm auto">Import mappings</button></form>
+        </div>
+      )}
       {u.is_admin && (
         <form action={libControlAction} className="card">
           <Back to={back} /><Hidden name="op" value="save" />

@@ -50,3 +50,26 @@ test("the known profile list covers the spec's priority and optional profiles wi
   for (const f of ["csa-ccm", "hitrust-csf", "isa-62443", "iso-27701", "iso-27017", "iso-27018", "iso-22301", "iso-42001"]) assert.equal(KNOWN_FAMILIES.find((k) => k.family === f)?.priority, "Optional", f);
   for (const k of KNOWN_FAMILIES) { assert.ok((PROFILE_KINDS as readonly string[]).includes(k.kind), k.family); assert.ok(k.license.length > 10, k.family); }
 });
+
+import { parseControlSheet, parseMappingSheet, MAPPING_CSV_HEAD } from "../src/lib/profiles-core.ts";
+
+test("control sheet: ID and title required, duplicates refused", () => {
+  const ok = parseControlSheet([["Control ID", "Title", "Statement", "Owner"], ["AC-ORG-01", "Access reviews", "Quarterly.", "issm.test"], ["", "", "", ""]]);
+  assert.deepEqual(ok.errors, []); assert.equal(ok.rows[0].owner, "issm.test");
+  assert.match(parseControlSheet([["Name"], ["x"]]).errors[0], /Control ID and Title/);
+  const bad = parseControlSheet([["Control ID", "Title"], ["A", "x"], ["a", "y"], ["", "z"]]);
+  assert.ok(bad.errors.some((e) => /appears twice/.test(e))); assert.ok(bad.errors.some((e) => /needs a control ID/.test(e)));
+});
+
+test("mapping sheet: relationship from the list, rationale always, limitations unless full; the export's columns round-trip", () => {
+  const head = MAPPING_CSV_HEAD.slice();
+  const row = (rel: string, lim: string, why = "Because.") => ["AC-ORG-01", "t", "ISO-27001", "2022", "A.5.15", rel, why, lim, "High", "Manual", "Accepted", "", ""];
+  const ok = parseMappingSheet([head, row("Full", ""), row("partial", "Privileged only.").map((c, j) => (j === 4 ? "A.5.16" : c))]);
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.rows.map((r) => [r.family, r.req, r.relation, r.confidence]), [["iso-27001", "A.5.15", "Full", "High"], ["iso-27001", "A.5.16", "Partial", "High"]]);
+  const bad = parseMappingSheet([head, row("Equivalent", ""), row("Partial", ""), row("Full", "", ""), row("Full", ""), row("Full", "")]);
+  assert.ok(bad.errors.some((e) => /Equivalent/.test(e)));
+  assert.ok(bad.errors.some((e) => /needs its limitations/.test(e)));
+  assert.ok(bad.errors.some((e) => /needs a rationale/.test(e)));
+  assert.ok(bad.errors.some((e) => /appears twice/.test(e)));
+});

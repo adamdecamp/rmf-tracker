@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { readTable } from "./table-core";
-import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
+import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
 export * from "./profiles-core";
 
 export type Profile = { id: number; family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string;
@@ -151,4 +151,79 @@ export function deleteMapping(u: User, id: number) {
   if (!m) throw new Error("Mapping not found.");
   run("DELETE FROM lib_mappings WHERE id = ?", id);
   audit(u, "Deleted control mapping", { entity: "lib_mapping", id, details: m });
+}
+
+/* ---------- bulk work ---------- */
+
+/** Library controls from a sheet: new IDs are added, existing ones updated. All rows or none; check-only changes nothing. */
+export function importControls(u: User, file: { name: string; data: Buffer }, checkOnly: boolean): string {
+  MANAGE(u);
+  const { rows } = readTable(file.name, file.data, (r) => r.some((c) => /^control id$/i.test(String(c ?? "").trim())));
+  const parsed = parseControlSheet(rows);
+  const owners = new Map(all<{ id: number; username: string }>("SELECT id, username FROM users WHERE active = 1").map((x) => [x.username.toLowerCase(), x.id]));
+  for (const r of parsed.rows) if (r.owner && !owners.has(r.owner.toLowerCase())) parsed.errors.push(`Row ${r.line}: owner ${r.owner} is not an active username.`);
+  if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 6).join(" ")}${parsed.errors.length > 6 ? " …" : ""}`);
+  const existing = new Map(all<{ id: number; ref: string }>("SELECT id, ref FROM lib_controls").map((c) => [c.ref.toLowerCase(), c.id]));
+  const added = parsed.rows.filter((r) => !existing.has(r.ref.toLowerCase())).length, updated = parsed.rows.length - added;
+  if (checkOnly) return `Check only, nothing changed: ${added} control(s) to add, ${updated} to update.`;
+  tx(() => { for (const r of parsed.rows) {
+    const owner = r.owner ? owners.get(r.owner.toLowerCase())! : null, id = existing.get(r.ref.toLowerCase());
+    if (id) run("UPDATE lib_controls SET title = ?, statement = ?, owner_id = COALESCE(?, owner_id), updated_at = datetime('now') WHERE id = ?", r.title, r.statement, owner, id);
+    else run("INSERT INTO lib_controls(ref, title, statement, owner_id, created_by) VALUES (?,?,?,?,?)", r.ref, r.title, r.statement, owner, u.id);
+  } });
+  audit(u, "Imported library controls", { details: { added, updated, file: file.name.slice(0, 200) } });
+  return `Imported: ${added} control(s) added, ${updated} updated.`;
+}
+
+/**
+ * Mappings from a sheet, such as a licensed crosswalk. Every one starts awaiting review with origin Imported, so it
+ * never counts as coverage until someone other than the importer accepts it. Existing mappings are left as they are.
+ */
+export function importMappings(u: User, file: { name: string; data: Buffer }, checkOnly: boolean): string {
+  MANAGE(u);
+  const { rows } = readTable(file.name, file.data, (r) => r.some((c) => /^control id$/i.test(String(c ?? "").trim())));
+  const parsed = parseMappingSheet(rows);
+  const controls = new Map(all<{ id: number; ref: string }>("SELECT id, ref FROM lib_controls").map((c) => [c.ref.toLowerCase(), c.id]));
+  const eds = new Map(all<{ id: number; family: string; edition: string }>("SELECT id, family, edition FROM profiles").map((p) => [`${p.family}|${p.edition}`, p.id]));
+  const reqOk = (pid: number, ref: string) => !!get("SELECT 1 AS x FROM profile_reqs WHERE profile_id = ? AND ref = ?", pid, ref);
+  const plan: { cid: number; pid: number; r: (typeof parsed.rows)[number] }[] = [];
+  let already = 0;
+  for (const r of parsed.rows) {
+    const cid = controls.get(r.control.toLowerCase()), pid = eds.get(`${r.family}|${r.edition}`);
+    if (!cid) { parsed.errors.push(`Row ${r.line}: control ${r.control} is not in the library.`); continue; }
+    if (!pid) { parsed.errors.push(`Row ${r.line}: profile ${r.family} edition ${r.edition} is not loaded.`); continue; }
+    if (!reqOk(pid, r.req)) { parsed.errors.push(`Row ${r.line}: ${r.req} is not in ${r.family} ${r.edition}.`); continue; }
+    if (get("SELECT 1 AS x FROM lib_mappings WHERE control_id = ? AND profile_id = ? AND req_ref = ?", cid, pid, r.req)) { already++; continue; }
+    plan.push({ cid, pid, r });
+  }
+  if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 6).join(" ")}${parsed.errors.length > 6 ? " …" : ""}`);
+  const tail = already ? ` ${already} already mapped, left as they are.` : "";
+  if (checkOnly) return `Check only, nothing changed: ${plan.length} mapping(s) to add, all awaiting review.${tail}`;
+  tx(() => { for (const { cid, pid, r } of plan) run(`INSERT INTO lib_mappings(control_id, profile_id, req_ref, relation, rationale, limitations, confidence, origin, created_by) VALUES (?,?,?,?,?,?,?, 'Imported', ?)`,
+    cid, pid, r.req, r.relation, r.rationale, r.limitations, r.confidence, u.id); });
+  audit(u, "Imported control mappings", { details: { added: plan.length, already, file: file.name.slice(0, 200) } });
+  return `Imported ${plan.length} mapping(s), all awaiting review: none counts until someone else accepts it.${tail}`;
+}
+
+/** Accept or reject many mappings at once. The reviewer's own mappings are skipped, never accepted. */
+export function bulkReview(u: User, ids: number[], review: string, note: string): string {
+  MANAGE(u);
+  if (review === "Rejected" && !note.trim()) throw new Error("Say why the mappings are rejected.");
+  let done = 0, own = 0, gone = 0;
+  tx(() => { for (const id of ids) {
+    const m = get<{ created_by: number | null; review: string }>("SELECT created_by, review FROM lib_mappings WHERE id = ?", id);
+    if (!m || m.review !== "Awaiting review") { gone++; continue; }
+    if (reviewProblem({ review, createdBy: m.created_by, reviewer: u.id })) { own++; continue; }
+    run("UPDATE lib_mappings SET review = ?, review_note = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?", review, note.trim().slice(0, 2000), u.id, id); done++;
+  } });
+  if (!done && !own && !gone) throw new Error("Choose at least one mapping.");
+  audit(u, "Reviewed control mappings in bulk", { details: { review, done, skipped_own: own, skipped_not_waiting: gone } });
+  return `${review} ${done} mapping(s).${own ? ` ${own} of your own skipped: someone else reviews those.` : ""}${gone ? ` ${gone} no longer awaiting review.` : ""}`;
+}
+
+export function mappingsCsvRows() {
+  return all<{ ref: string; title: string; family: string; edition: string; req_ref: string; relation: string; rationale: string; limitations: string; confidence: string; origin: string; review: string; reviewer: string | null; reviewed_at: string | null }>(
+    `SELECT c.ref, c.title, p.family, p.edition, m.req_ref, m.relation, m.rationale, m.limitations, m.confidence, m.origin, m.review, r.display_name reviewer, m.reviewed_at
+     FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id JOIN profiles p ON p.id = m.profile_id LEFT JOIN users r ON r.id = m.reviewed_by ORDER BY c.ref, p.family, p.edition, m.req_ref`)
+    .map((m) => [m.ref, m.title, m.family, m.edition, m.req_ref, m.relation, m.rationale, m.limitations, m.confidence, m.origin, m.review, m.reviewer ?? "", m.reviewed_at ?? ""]);
 }

@@ -353,6 +353,15 @@ Each library control holds its evidence: policies, procedures, training records,
 - **Reuse in assessments:** on an assessment, each requirement lists the accepted evidence of controls with an accepted mapping to it, with a warning where it falls outside the assessment's date or period. These are suggestions: the assessor still records the result and the evidence for that requirement.
 - **Evidence library** (Reference → Evidence library) lists all of it with counts of current, stale, unreviewed and undated evidence, filterable by kind and state.
 
+## Bulk import and review
+
+On **Control library → Import from a sheet** (administrators), with **Check only** on by default:
+
+- **Controls:** columns Control ID and Title, with Statement and Owner (a username). New IDs are added, existing ones updated.
+- **Mappings,** such as a crosswalk you hold a license for: Control ID, Profile (family key), Edition, Requirement, Relationship (Full, Partial or Supporting), Rationale, Limitations (required unless Full) and Confidence. The control, the loaded edition and the requirement must all exist. Mappings that already exist are left as they are, so the **mappings export** (Control library → Import from a sheet → mappings export) can be edited and imported again.
+
+Any problem stops the whole file. Imported mappings have origin **Imported** and start **awaiting review**: none counts as coverage until someone other than the importer accepts it. The review queue accepts or rejects many at once; your own are shown but can't be selected.
+
 ## Cross-framework coverage matrix
 
 **Control library → Coverage matrix** shows each active library control against each active profile edition: accepted mappings by strongest relationship, with those awaiting review counted apart, and each edition's coverage at the foot. It shows control coverage, not assessment results.

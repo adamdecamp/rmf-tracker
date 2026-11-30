@@ -144,3 +144,63 @@ export function reviewProblem(x: { review: string; createdBy: number | null; rev
   if (x.review === "Accepted" && x.createdBy === x.reviewer) return "Someone other than the person who proposed this mapping reviews it.";
   return null;
 }
+
+/* ---------- bulk sheets: library controls and mappings ---------- */
+
+const col = (head: string[], re: RegExp) => head.findIndex((h) => re.test(norm(h)));
+
+export type ControlSheetRow = { ref: string; title: string; statement: string; owner: string; line: number };
+/** Library controls from a sheet: Control ID and Title required; Statement and Owner (username) optional. */
+export function parseControlSheet(rows: string[][]): { rows: ControlSheetRow[]; errors: string[] } {
+  const head = rows[0] ?? [], errors: string[] = [];
+  const i = { ref: col(head, /^(control id|control|id|ref)$/), title: col(head, /^(title|name|control name)$/), st: col(head, /^(statement|description|control statement|text)$/), owner: col(head, /^(owner|owner username)$/) };
+  if (i.ref < 0 || i.title < 0) return { rows: [], errors: ["The first row needs Control ID and Title columns."] };
+  const out: ControlSheetRow[] = [], seen = new Set<string>();
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, cell = (j: number) => (j >= 0 ? String(r[j] ?? "").trim() : "");
+    if (r.every((c) => !String(c ?? "").trim())) return;
+    const ref = cell(i.ref), title = cell(i.title);
+    if (!ref || !title) { errors.push(`Row ${line}: needs a control ID and a title.`); return; }
+    if (ref.length > 40) { errors.push(`Row ${line}: control ID longer than 40 characters.`); return; }
+    if (seen.has(ref.toLowerCase())) { errors.push(`Row ${line}: control ${ref} appears twice.`); return; }
+    seen.add(ref.toLowerCase());
+    out.push({ ref, title: title.slice(0, 300), statement: cell(i.st).slice(0, 8000), owner: cell(i.owner), line });
+  });
+  if (!out.length && !errors.length) errors.push("The sheet has no control rows.");
+  return { rows: out, errors };
+}
+
+export type MappingSheetRow = { control: string; family: string; edition: string; req: string; relation: Relation; rationale: string; limitations: string; confidence: string; line: number };
+/**
+ * Mappings from a sheet (a licensed crosswalk, or a round-tripped export): Control ID, Profile (family key),
+ * Edition, Requirement and Relationship required. Every imported mapping starts awaiting review.
+ */
+export function parseMappingSheet(rows: string[][]): { rows: MappingSheetRow[]; errors: string[] } {
+  const head = rows[0] ?? [], errors: string[] = [];
+  const i = { control: col(head, /^(control id|control)$/), family: col(head, /^(profile|family|profile family)$/), edition: col(head, /^(edition|version)$/), req: col(head, /^(requirement|requirement id|req|ref)$/),
+    rel: col(head, /^(relationship|relation|coverage)$/), why: col(head, /^(rationale|why)$/), lim: col(head, /^(limitations|limits|gaps)$/), conf: col(head, /^(confidence)$/) };
+  const need = (["control", "family", "edition", "req", "rel"] as const).filter((k) => i[k] < 0);
+  if (need.length) return { rows: [], errors: ["The first row needs Control ID, Profile, Edition, Requirement and Relationship columns."] };
+  const out: MappingSheetRow[] = [], seen = new Set<string>();
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, cell = (j: number) => (j >= 0 ? String(r[j] ?? "").trim() : "");
+    if (r.every((c) => !String(c ?? "").trim())) return;
+    const m = { control: cell(i.control), family: cell(i.family).toLowerCase(), edition: cell(i.edition), req: cell(i.req) };
+    if (!m.control || !m.family || !m.edition || !m.req) { errors.push(`Row ${line}: needs a control, profile, edition and requirement.`); return; }
+    const relation = RELATIONS.find((x) => x.toLowerCase() === cell(i.rel).toLowerCase());
+    if (!relation) { errors.push(`Row ${line}: relationship "${cell(i.rel)}" is not Full, Partial or Supporting.`); return; }
+    const confRaw = cell(i.conf), confidence = confRaw ? CONFIDENCE.find((x) => x.toLowerCase() === confRaw.toLowerCase()) : "Medium";
+    if (!confidence) { errors.push(`Row ${line}: confidence "${confRaw}" is not Low, Medium or High.`); return; }
+    const rationale = cell(i.why), limitations = cell(i.lim);
+    if (!rationale) { errors.push(`Row ${line}: needs a rationale.`); return; }
+    if (relation !== "Full" && !limitations) { errors.push(`Row ${line}: a ${relation.toLowerCase()} mapping needs its limitations.`); return; }
+    const key = `${m.control.toLowerCase()}|${m.family}|${m.edition}|${m.req}`;
+    if (seen.has(key)) { errors.push(`Row ${line}: the same mapping appears twice.`); return; }
+    seen.add(key);
+    out.push({ ...m, relation, rationale: rationale.slice(0, 4000), limitations: limitations.slice(0, 4000), confidence, line });
+  });
+  if (!out.length && !errors.length) errors.push("The sheet has no mapping rows.");
+  return { rows: out, errors };
+}
+
+export const MAPPING_CSV_HEAD = ["Control ID", "Control Title", "Profile", "Edition", "Requirement", "Relationship", "Rationale", "Limitations", "Confidence", "Origin", "Review", "Reviewed By", "Reviewed At"];
