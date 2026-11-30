@@ -74,3 +74,9 @@ test("approval: only submitted assessments, only by someone who may assess, neve
   assert.match(approvalProblem({ status: "In review", submittedBy: 2, approver: 2, mayAssess: true })!, /Someone other/);
   assert.equal(approvalProblem({ status: "In review", submittedBy: 1, approver: 2, mayAssess: true }), null);
 });
+
+import { ruleOf } from "../src/lib/profile-assess-core.ts";
+test("review rule: two-person unless single is chosen; anything unknown is the stricter rule", () => {
+  assert.equal(ruleOf("single"), "single");
+  for (const v of [null, undefined, "", "two-person", "SINGLE", "x"]) assert.equal(ruleOf(v as string), "two-person");
+});

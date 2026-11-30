@@ -1,14 +1,14 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
+import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
 import { decisionFor } from "./applicability";
-import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, ruleOf, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
   status: string; assessor: string; formal_ref: string; carried_from: number | null; created_at: string; creator: string | null; completed_at: string | null; completer: string | null; reopen_note: string; profile: string; edition: string; family: string;
-  submitted_by?: number | null; submitted_at?: string | null; review_note?: string };
+  submitted_by?: number | null; submitted_at?: string | null; review_note?: string; review_rule?: string | null };
 export type PResultRow = { req_ref: string; result: PResult; implementation: string; evidence: string; evidence_ref: string; evidence_on: string | null; artifact_id: number | null; artifact: string | null;
   remediation: string; justification: string; note: string; previously: string; assessed_at: string | null; assessor_name: string | null; owner_id: number | null; owner_name: string | null; due_date: string | null };
 
@@ -93,8 +93,15 @@ export function saveResult(u: User, id: number, ref: string, x: { result: string
 /** Submit an assessment for review: it becomes read-only until someone else approves it (then Completed) or returns it. */
 export function submitAssessment(u: User, id: number, formalRef: string) {
   const a = loadForEdit(u, id);
+  const rule = reviewRule(a.system_id);
+  if (rule === "single") {
+    run("UPDATE profile_assessments SET status = 'Completed', submitted_by = ?, submitted_at = datetime('now'), completed_by = ?, completed_at = datetime('now'), review_rule = 'single', review_note = '', formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
+    audit(u, "Completed profile assessment (single-person rule)", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
+    return "Completed";
+  }
   run("UPDATE profile_assessments SET status = 'In review', submitted_by = ?, submitted_at = datetime('now'), review_note = '', formal_ref = CASE WHEN ? <> '' THEN ? ELSE formal_ref END WHERE id = ?", u.id, formalRef.trim(), formalRef.trim().slice(0, 300), id);
   audit(u, "Submitted profile assessment for review", { system: a.system_id ?? undefined, entity: "profile_assessment", id });
+  return "In review";
 }
 
 function forReview(u: User, id: number) {
@@ -108,7 +115,7 @@ function forReview(u: User, id: number) {
 /** Approve a submitted assessment (someone other than the submitter): it becomes Completed and read-only. */
 export function completeAssessment(u: User, id: number, note = "") {
   const a = forReview(u, id);
-  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ? WHERE id = ?", u.id, note.trim().slice(0, 1000), id);
+  run("UPDATE profile_assessments SET status = 'Completed', completed_by = ?, completed_at = datetime('now'), review_note = ?, review_rule = 'two-person' WHERE id = ?", u.id, note.trim().slice(0, 1000), id);
   audit(u, "Approved and completed profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { submitted_by: a.submitted_by } });
 }
 
@@ -133,7 +140,7 @@ export function reopenAssessment(u: User, id: number, reason: string) {
   if (!a) throw new Error("Assessment not found.");
   if (a.status !== "Completed") throw new Error("This assessment is not completed.");
   if (!reason.trim()) throw new Error("Say why the completed assessment is reopened.");
-  run("UPDATE profile_assessments SET status = 'In progress', reopen_note = ? WHERE id = ?", reason.trim().slice(0, 1000), id);
+  run("UPDATE profile_assessments SET status = 'In progress', review_rule = NULL, reopen_note = ? WHERE id = ?", reason.trim().slice(0, 1000), id);
   audit(u, "Reopened profile assessment", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { reason: reason.trim().slice(0, 300) } });
 }
 
@@ -234,4 +241,31 @@ export function openAssessmentsFor(u: User) {
       WHERE r.assessment_id = ? AND r.result IN ('Not satisfied','Partially satisfied') AND (p.id IS NULL OR p.status NOT IN ('Open','Ongoing','Risk Accepted'))`, a.id)!.n : 0;
     return { a, sc, unraised };
   });
+}
+
+/* ---------- the review rule, per system ---------- */
+
+/** The completion rule for a system's assessments, or for organization-wide ones (no system). */
+export function reviewRule(systemId: number | null): ReviewRule {
+  return ruleOf(systemId ? get<{ profile_review_rule: string | null }>("SELECT profile_review_rule FROM systems WHERE id = ?", systemId)?.profile_review_rule : getSetting("profile_review_rule"));
+}
+
+/** Who sets it: an administrator anywhere; for a system, also its ISSM. */
+export const maySetRule = (u: User, systemId: number | null) => !!u.is_admin || (!!systemId && hasRole(u, systemId, ["ISSM"]));
+
+export function setReviewRule(u: User, systemId: number | null, rule: string) {
+  if (!maySetRule(u, systemId)) throw new Error(systemId ? "Only an administrator, or the system's ISSM, sets its review rule." : "Only an administrator sets the rule for organization-wide assessments.");
+  const r = REVIEW_RULES.find((x) => x === rule);
+  if (!r) throw new Error("Choose two-person or single-person.");
+  const before = reviewRule(systemId);
+  if (systemId) { if (!run("UPDATE systems SET profile_review_rule = ? WHERE id = ?", r, systemId).changes) throw new Error("System not found."); }
+  else setSetting("profile_review_rule", r);
+  audit(u, "Set the framework assessment review rule", { system: systemId ?? undefined, details: { rule: r, previously: before } });
+}
+
+/** Systems (and the organization) whose rule the user may see, with the rule and whether they may change it. */
+export function reviewRules(u: User) {
+  const systems = all<{ id: number; name: string; profile_review_rule: string | null }>("SELECT id, name, profile_review_rule FROM systems WHERE disposed_at IS NULL ORDER BY name")
+    .filter((s) => canView(u, s.id)).map((s) => ({ system_id: s.id as number | null, scope: s.name, rule: ruleOf(s.profile_review_rule), editable: maySetRule(u, s.id) }));
+  return [{ system_id: null, scope: "Organization-wide assessments", rule: reviewRule(null), editable: maySetRule(u, null) }, ...systems];
 }

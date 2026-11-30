@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { profileReqs, assessable } from "@/lib/profiles";
-import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
+import { assessmentById, resultsOf, scoreOf, mayAssess, isFormal, assignmentState, linkedPoams, reviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION } from "@/lib/profile-assess";
 import { profileAssessmentAction } from "@/app/actions";
 import { reusableFor } from "@/lib/lib-evidence";
 import { findingsForRequirement } from "@/lib/lib-findings";
@@ -22,6 +22,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const reqs = profileReqs(a.profile_id).filter(assessable), titles = new Map(reqs.map((r) => [r.ref, r]));
   const rows = resultsOf(a.id), sc = scoreOf(a);
   const edit = a.status !== "Completed" && a.status !== "In review" && mayAssess(u, a.system_id);
+  const rule = reviewRule(a.system_id);
   const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
   const submitter = a.submitted_by ? all<{ display_name: string }>("SELECT display_name FROM users WHERE id = ?", a.submitted_by)[0]?.display_name ?? null : null;
   const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
@@ -37,7 +38,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
     <>
       <div className="head"><div><h1>{a.name}</h1>
         <div className="sub"><Link href={`/frameworks/profiles/${a.profile_id}`}>{a.profile} {a.edition}</Link> · {a.system ? <Link href={`/systems/${a.system_id}`}>{a.system}</Link> : "Organization"} · {a.type}
-          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} /> · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a></div></div></div>
+          {a.as_of ? ` · as of ${a.as_of}` : a.period_start ? ` · ${a.period_start} to ${a.period_end ?? "…"}` : ""} · <Chip v={a.status} tone={a.status === "Completed" ? "ok" : ""} />{a.status === "Completed" && a.review_rule ? ` (${a.review_rule === "single" ? "single-person" : "two-person"})` : ""} · <a href={`/api/profiles/assessments/${a.id}/csv`}>CSV</a> · <a href={`/api/profiles/assessments/${a.id}/package`}>Evidence package (ZIP)</a></div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}><b>Readiness estimate.</b> {sc.explain}</p>
@@ -119,7 +120,9 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         <form action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={back} /><Hidden name="op" value="submit" /><Hidden name="assessment_id" value={a.id} />
           {isFormal(a.type) && <label className="f">Report or certificate reference<input name="formal_ref" maxLength={300} defaultValue={a.formal_ref} /></label>}
-          <button className="pri">Submit for review</button><span className="small mut">Someone else who may assess it (an administrator, or the system&apos;s ISSM or SCA) then approves it, which completes it and makes it read-only, or returns it with a note.</span>
+          {rule === "single"
+            ? <><button className="pri">Complete the assessment</button><span className="small mut">{a.system_id ? "This system" : "Organization-wide assessments"} use the single-person <Link href="/frameworks/profiles/review-rules">review rule</Link>: completing it finalizes it and makes it read-only.</span></>
+            : <><button className="pri">Submit for review</button><span className="small mut">Two-person <Link href="/frameworks/profiles/review-rules">review rule</Link>: someone else who may assess it (an administrator, or the system&apos;s ISSM or SCA) then approves it, which completes it and makes it read-only, or returns it with a note.</span></>}
         </form>
       )}
       {a.status === "In review" && (

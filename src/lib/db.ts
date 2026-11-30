@@ -1817,6 +1817,10 @@ function migrate(db: DatabaseSync) {
   // v92: completion is submitted for review and approved by someone else
   add("profile_assessments", { submitted_by: "INTEGER REFERENCES users(id) ON DELETE SET NULL", submitted_at: "TEXT", review_note: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("92", 92);
+  // v93: the assessment completion rule chosen per system, and the rule each completed assessment was completed under
+  add("systems", { profile_review_rule: "TEXT" });
+  add("profile_assessments", { review_rule: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("93", 93);
 }
 
 export function db(): DatabaseSync {

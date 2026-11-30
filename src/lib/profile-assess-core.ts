@@ -179,3 +179,13 @@ export function profilePoamFields(x: { profile: string; edition: string; ref: st
     source: PROFILE_POAM_SOURCE,
   };
 }
+
+/** How an assessment is completed, chosen per system (and once for organization-wide assessments). */
+export const REVIEW_RULES = ["two-person", "single"] as const;
+export type ReviewRule = (typeof REVIEW_RULES)[number];
+export const REVIEW_RULE_LABEL: Record<ReviewRule, string> = {
+  "two-person": "Two-person: submitted, then approved by someone else",
+  single: "Single-person: completing finalizes it",
+};
+/** The rule in force: two-person unless single was chosen (an unknown value falls back to the stricter rule). */
+export const ruleOf = (v: string | null | undefined): ReviewRule => (v === "single" ? "single" : "two-person");

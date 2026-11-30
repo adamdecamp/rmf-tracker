@@ -34,3 +34,39 @@ test("completion is two-person: submit, then someone else approves or returns it
   reopenAssessment(admin, a.id, "TEST correction");
   assert.equal(get<{ status: string }>("SELECT status FROM profile_assessments WHERE id = ?", a.id)!.status, "In progress");
 });
+
+test("the review rule is chosen per system: single-person completes on submit; only an admin or the system's ISSM sets it", async () => {
+  const { setReviewRule, reviewRule, reviewRules } = await import("../../src/lib/profile-assess.ts");
+  const admin = user({ admin: true }), issm = user(), sca = user(), otherIssm = user();
+  const one = system("TEST rule single"), two = system("TEST rule two");
+  role(issm, one, "ISSM"); role(sca, one, "SCA"); role(otherIssm, two, "ISSM");
+  assert.equal(reviewRule(one), "two-person", "two-person unless chosen otherwise");
+  assert.throws(() => setReviewRule(sca, one, "single"), /Only an administrator, or the system's ISSM/);
+  assert.throws(() => setReviewRule(otherIssm, one, "single"), /Only an administrator, or the system's ISSM/, "an ISSM of another system can't");
+  assert.throws(() => setReviewRule(issm, null, "single"), /Only an administrator sets the rule for organization-wide/);
+  assert.throws(() => setReviewRule(issm, one, "none"), /Choose two-person or single-person/);
+  setReviewRule(issm, one, "single");
+  assert.equal(reviewRule(one), "single"); assert.equal(reviewRule(two), "two-person", "other systems keep their own rule");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Set the framework assessment review rule' AND system_id = ?", one));
+  const rows = reviewRules(issm);
+  assert.equal(rows[0].system_id, null); assert.equal(rows[0].editable, false);
+  assert.equal(rows.find((x) => x.system_id === one)?.editable, true);
+  assert.equal(rows.some((x) => x.system_id === two), false, "only systems the user can see");
+
+  const p = importProfile(admin, { family: "test-rule", title: "TEST rule", publisher: "TEST", edition: "1", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
+  const mk = (s: number) => createAssessment(admin, { profile_id: p.id, system_id: s, name: `TEST rule ${s}`, type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
+  const a1 = mk(one), a2 = mk(two);
+  assert.equal(submitAssessment(issm, a1.id, ""), "Completed");
+  const d = get<{ status: string; completed_by: number; review_rule: string }>("SELECT status, completed_by, review_rule FROM profile_assessments WHERE id = ?", a1.id)!;
+  assert.deepEqual([d.status, d.completed_by, d.review_rule], ["Completed", issm.id, "single"]);
+  assert.equal(submitAssessment(otherIssm, a2.id, ""), "In review", "the other system is still two-person");
+  completeAssessment(admin, a2.id);
+  assert.equal(get<{ review_rule: string }>("SELECT review_rule FROM profile_assessments WHERE id = ?", a2.id)!.review_rule, "two-person");
+
+  // Organization-wide assessments follow the organization's rule, set by an administrator.
+  setReviewRule(admin, null, "single");
+  const org = createAssessment(admin, { profile_id: p.id, system_id: null, name: "TEST rule org", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
+  assert.equal(submitAssessment(admin, org.id, ""), "Completed");
+  setReviewRule(admin, null, "two-person");
+});
