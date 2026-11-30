@@ -162,6 +162,8 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 | `RMF_TLS_CERT` / `RMF_TLS_KEY` or `RMF_TLS_PFX` | unset | Enables the built-in HTTPS front with CAC/PIV |
 | `RMF_CLIENT_CERT_HEADER` | unset | Header carrying the client certificate from a trusted reverse proxy |
 | `RMF_CRL_DIR` | `data/runtime/pki/crls` | CRL drop folder |
+| `RMF_IMPORT_ROOT` | unset | Folder that integration watched folders must be under (for scheduled exports); unset turns watched folders off |
+| `RMF_SYSLOG_IN_UDP_PORT` / `RMF_SYSLOG_IN_TCP_PORT` | unset | Turns on the syslog receiver for CEF and LEEF events (see docs/INTEGRATIONS.md) |
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 

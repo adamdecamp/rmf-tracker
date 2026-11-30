@@ -45,7 +45,7 @@ import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, apply
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
-import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, testApi as integTestApi } from "@/lib/integ-connectors";
+import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, syncWatched as integSyncWatched, checkWatchDir as integCheckWatchDir, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
 import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
 import { startSweep, redactSweep } from "@/lib/spill";
@@ -3410,6 +3410,7 @@ export async function integConnectorAction(fd: FormData) {
         if (f.secret && v && !/^RMF_INTEG_[A-Z0-9_]{1,60}$/.test(v)) throw new Error(`${f.label}: enter the name of an environment variable that starts with RMF_INTEG_, not the secret itself.`);
         if (v) cfg[f.key] = v.slice(0, 500);
       }
+      if (im.kind === "file" && op === "update") { const wd = s(fd, "watch_dir"); integCheckWatchDir(wd); if (wd) cfg.watchDir = wd.slice(0, 500); }
       const name = s(fd, "name") || im.label;
       if (op === "update") im.validate?.(cfg);
       assertMarking(s(fd, "marking"), "The connector");
@@ -3445,6 +3446,7 @@ export async function integConnectorAction(fd: FormData) {
     }
     if (op === "sync") {
       if (!c.enabled) throw new Error("The connector is disabled.");
+      if (integImpl(c.impl)?.kind === "file") { if (!u.is_admin) throw new Error("Only an administrator checks a watched folder."); return integSyncWatched(u, c); }
       if (c.impl === "syslog_spool") return integSyncSpool(u, c);
       if (c.impl === "acas_app" || c.impl === "stig_app") return integSyncInternal(u, c);
       return (await integSyncApi(u, c)).message ?? "Synced.";

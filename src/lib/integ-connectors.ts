@@ -15,6 +15,9 @@ import { fromCefLeef } from "./integ-cef-core";
 import { fromZeekNotice, fromAsff, fromZapJson } from "./integ-formats-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { detectFormat } from "./format-detect-core";
+import fs from "node:fs";
+import nodePath from "node:path";
+import { watchProblem, pickFiles } from "./watch-core";
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -122,7 +125,7 @@ export const impl = (key: string) => IMPLS.find((i) => i.key === key) ?? null;
 
 /* ---------- file imports ---------- */
 
-export function importFiles(u: User, c: Connector, files: { name: string; data: Buffer }[], opts: { preview: boolean; force: boolean }) {
+export function importFiles(u: User | null, c: Connector, files: { name: string; data: Buffer }[], opts: { preview: boolean; force: boolean }) {
   const im = impl(c.impl);
   if (!im?.parse) throw new Error("This connector does not take files.");
   assertMarking(c.marking, `Connector "${c.name}"`);
@@ -199,6 +202,53 @@ export function syncInternal(u: User | null, c: Connector) {
     }
     return finish(c, runId, parsed, [], "Synced");
   } catch (e) { finishRun(c, runId, "failed", {}, [e instanceof Error ? e.message : String(e)]); throw e; }
+}
+
+/* ---------- watched folders (scheduled exports) ---------- */
+
+const realOrNull = (p: string) => { try { return fs.statSync(p).isDirectory() ? fs.realpathSync(p) : null; } catch { return null; } };
+
+/** Check a watched folder setting; empty means none. */
+export function checkWatchDir(dir: string) {
+  const p = watchProblem(process.env.RMF_IMPORT_ROOT, dir, dir.trim() ? realOrNull(dir.trim()) : null);
+  if (p) throw new Error(p);
+}
+
+/** What is in a connector's watched folder now, without reading the files: for the connector page. */
+export function watchedStatus(c: Connector) {
+  const dir = configOf(c).watchDir;
+  if (!dir) return null;
+  const problem = watchProblem(process.env.RMF_IMPORT_ROOT, dir, realOrNull(dir));
+  if (problem) return { dir, problem, candidates: 0, skipped: null };
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).map((e) => { const st = e.isFile() ? fs.statSync(nodePath.join(dir, e.name)) : null; return { name: e.name, isFile: e.isFile(), size: st?.size ?? 0, mtimeMs: st?.mtimeMs ?? 0 }; });
+  const { files, skipped } = pickFiles(entries, impl(c.impl)?.accept, Date.now());
+  return { dir, problem: null, candidates: files.length, skipped };
+}
+
+/**
+ * Import each new file in the connector's watched folder, oldest first, one run per file. A file already imported
+ * (same SHA-256) is skipped; a file that fails is recorded on its own run and the rest continue. Files are never
+ * moved or deleted.
+ */
+export function syncWatched(u: User | null, c: Connector) {
+  const dir = configOf(c).watchDir;
+  if (!dir) throw new Error("This connector has no watched folder.");
+  run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id);
+  const real = realOrNull(dir), problem = watchProblem(process.env.RMF_IMPORT_ROOT, dir, real);
+  if (problem) { run("UPDATE integ_connectors SET last_error = ? WHERE id = ?", problem.slice(0, 500), c.id); throw new Error(problem); }
+  const entries = fs.readdirSync(real!, { withFileTypes: true }).map((e) => { const st = e.isFile() ? fs.statSync(nodePath.join(real!, e.name)) : null; return { name: e.name, isFile: e.isFile(), size: st?.size ?? 0, mtimeMs: st?.mtimeMs ?? 0 }; });
+  const { files, skipped } = pickFiles(entries, impl(c.impl)?.accept, Date.now());
+  let imported = 0, already = 0;
+  const failed: string[] = [];
+  for (const f of files) {
+    const data = fs.readFileSync(nodePath.join(real!, f.name));
+    if (alreadyImported(c.id, sha(data))) { already++; continue; }
+    try { importFiles(u, c, [{ name: f.name, data }], { preview: false, force: false }); imported++; }
+    catch (e) { failed.push(`${f.name}: ${e instanceof Error ? e.message : String(e)}`); }
+  }
+  if (!failed.length && imported === 0) run("UPDATE integ_connectors SET last_error = NULL WHERE id = ?", c.id);
+  const extra = [skipped.settling ? `${skipped.settling} still being written (checked next time)` : "", skipped.tooBig ? `${skipped.tooBig} over 300 MB` : "", skipped.other ? `${skipped.other} of another type` : ""].filter(Boolean);
+  return `Watched folder: ${imported} file(s) imported, ${already} already imported${failed.length ? `, ${failed.length} failed (${failed.slice(0, 2).join("; ")})` : ""}${extra.length ? `; skipped: ${extra.join(", ")}` : ""}. Each import is on its own run below.`;
 }
 
 /* ---------- the syslog receiver's spool ---------- */
@@ -407,9 +457,13 @@ export function ensureIntegScheduler() {
     try {
       // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
       try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
-      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND impl IN ('tenable_sc_api','defender_api','acas_app','stig_app','syslog_spool') AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
+      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
       for (const c of due) {
-        try { if (c.impl === "syslog_spool") syncSpool(null, c); else if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else await syncApi(null, c); }
+        const kind = impl(c.impl)?.kind;
+        try {
+          if (kind === "file") { if (configOf(c).watchDir) syncWatched(null, c); }
+          else if (c.impl === "syslog_spool") syncSpool(null, c); else if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else if (kind === "api") await syncApi(null, c);
+        }
         catch (e) { console.error("[integrations]", c.name, e instanceof Error ? e.message : e); }
       }
       // TAXII feeds due for a pull (loaded here to keep the modules free of an import cycle).

@@ -125,6 +125,15 @@ Each connector's page lists, under **Access it needs, and every call it makes**,
 
 An import says which source fields it did not normalize: a mapped CSV/JSON import names the columns no mapping reads (each record's raw copy keeps up to 80 columns), and a CEF or LEEF import names the extension fields it doesn't read (such as `cs1` or vendor-specific keys) and keeps them in each alert's raw record. Nothing is dropped silently.
 
+### Watched folders (scheduled exports)
+
+Many products can export on a schedule to a folder, often a share inside the enclave. A file connector can watch such a folder: set **Watched folder** and **Check the watched folder every (minutes)** in its settings. On each check it imports every new file, oldest first, one run per file, through the same parser, marking checks and spillage screening as an upload.
+
+- **Where:** the folder must be under `RMF_IMPORT_ROOT`, which only the server administrator sets; unset, watched folders are off. A path outside it, or a link leading outside it, is refused when saved and again on every check.
+- **Which files:** plain files of the connector's accepted types, at most 300 MB, unchanged for a minute (so a file still being written waits for the next check). Hidden, temporary and partial files (`.tmp`, `.part`) are ignored.
+- **Once each:** a file already imported (same SHA-256) is skipped, so the folder can keep the export history. Files are never moved, renamed or deleted.
+- **Failures:** a file that fails to parse is recorded on its own run with the reason; the others still import. The connector page shows the folder, how many files are ready, and anything skipped and why; **Check the watched folder now** runs a check by hand.
+
 ### Pushing results from a pipeline or script
 
 File connectors can also receive files over the REST API (README: **API for scripts and integrations**). For example, a CI/CD pipeline can send each build's SARIF or Trivy report, or a scan server its weekly `.nessus` export. That gives DevSecOps pipelines and continuous ATO a record of every run without anyone uploading by hand.

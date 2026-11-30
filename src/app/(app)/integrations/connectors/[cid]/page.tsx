@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { connector, runsFor, configOf } from "@/lib/integ";
-import { impl, IMPLS, summarizePreview, FILE_ACCESS } from "@/lib/integ-connectors";
+import { impl, IMPLS, summarizePreview, FILE_ACCESS, watchedStatus } from "@/lib/integ-connectors";
 import { syslogStatus } from "@/lib/syslog-rx";
 import { parseCursor } from "@/lib/syslog-rx-core";
 import { CATALOG, STATUS_LABEL } from "@/lib/integ-catalog-core";
@@ -46,9 +46,12 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               <div className="actions" style={{ marginTop: 10 }}>
                 {im?.kind === "api" && <><F op="test" label="Test connection" /><F op="preview" label="Preview sample (stores nothing)" /><F op="sync" label="Sync now" pri /></>}
                 {(c.impl === "acas_app" || c.impl === "stig_app" || c.impl === "syslog_spool") && <F op="sync" label="Sync now" pri />}
+                {im?.kind === "file" && cfg.watchDir && u.is_admin && <F op="sync" label="Check the watched folder now" />}
                 {u.is_admin && <F op={c.enabled ? "disable" : "enable"} label={c.enabled ? "Disable" : "Enable"} />}
               </div>
             )}
+            {im?.kind === "file" && cfg.watchDir && (() => { const w = watchedStatus(c); return w && (
+              <p className="small" style={{ marginTop: 10 }}><b>Watched folder:</b> <span className="mono">{w.dir}</span>{c.schedule_minutes ? `, checked every ${c.schedule_minutes} min` : ", checked by hand only"}. {w.problem ? <span style={{ color: "var(--bad)" }}>{w.problem}</span> : <>{w.candidates} file(s) ready (each imported once: files already imported are recognized by SHA-256 when the folder is checked){w.skipped?.settling ? `, ${w.skipped.settling} still being written` : ""}{w.skipped?.tooBig ? `, ${w.skipped.tooBig} over 300 MB` : ""}{w.skipped?.other ? `, ${w.skipped.other} of another type` : ""}. Files are read, never moved or deleted.</>}</p>); })()}
             {c.impl === "syslog_spool" && (() => { const s = syslogStatus(), cur = parseCursor(c.cursor); return (
               <div className="small" style={{ marginTop: 10 }}>
                 <b>Syslog receiver:</b> {s.on ? <>listening on {s.stats.listening.join(", ") || "(starting)"}{s.cfg?.allow.length ? `, senders ${s.cfg.allow.join(", ")}` : ", loopback only"}. Since {s.stats.started_at?.slice(0, 16)}: {s.stats.received} received, {s.stats.kept} CEF or LEEF kept, {s.stats.dropped_other} other dropped{s.stats.dropped_cap ? `, ${s.stats.dropped_cap} over the daily cap` : ""}{s.stats.refused_senders ? `, ${s.stats.refused_senders} from refused senders (last ${s.stats.last_refused})` : ""}.</> : <>off. Set RMF_SYSLOG_IN_UDP_PORT or RMF_SYSLOG_IN_TCP_PORT on the server and restart (see docs/INTEGRATIONS.md).</>}
@@ -120,6 +123,8 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
                 <label className="f">Environment<input name="environment" defaultValue={c.environment} /></label>
                 <label className="f">Marking<input name="marking" defaultValue={c.marking} /></label>
               </div>
+              {im.kind === "file" && <label className="f">Watched folder (optional)<input name="watch_dir" defaultValue={cfg.watchDir ?? ""} placeholder="Full path under RMF_IMPORT_ROOT" maxLength={500} /></label>}
+              {im.kind === "file" && <label className="f">Check the watched folder every (minutes)<input type="number" name="schedule_minutes" min={15} defaultValue={c.schedule_minutes ?? ""} placeholder="Manual only" /></label>}
               {(im.kind === "api" || im.kind === "internal") && <label className="f">Sync every (minutes)<input type="number" name="schedule_minutes" min={15} defaultValue={c.schedule_minutes ?? ""} placeholder="Manual only" /></label>}
               {(im.fields ?? []).map((f) => (
                 <label key={f.key} className="f">{f.label}{f.required ? " *" : ""}
