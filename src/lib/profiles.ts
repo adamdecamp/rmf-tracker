@@ -1,0 +1,152 @@
+import "server-only";
+import crypto from "node:crypto";
+import { all, get, run, tx } from "./db";
+import { audit, type User } from "./auth";
+import { readTable } from "./table-core";
+import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
+export * from "./profiles-core";
+
+export type Profile = { id: number; family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string;
+  effective_from: string | null; effective_to: string | null; status: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
+export type ProfileReq = { id: number; ref: string; parent_ref: string; title: string; text: string; kind: string; sort: number };
+export type LibControl = { id: number; ref: string; title: string; statement: string; owner_id: number | null; owner: string | null; status: string; created_by: number | null; updated_at: string; mappings: number };
+export type Mapping = { id: number; control_id: number; control_ref: string; control_title: string; profile_id: number; profile: string; edition: string; req_ref: string; relation: string; rationale: string;
+  limitations: string; confidence: string; origin: string; review: string; review_note: string; reviewed_by: number | null; reviewer: string | null; reviewed_at: string | null; created_by: number | null; creator: string | null; created_at: string };
+
+const MANAGE = (u: User) => { if (!u.is_admin) throw new Error("Only an administrator manages framework profiles and the control library."); };
+
+export const profiles = () => all<Profile>(`SELECT p.*, u.display_name importer, (SELECT COUNT(*) FROM profile_reqs r WHERE r.profile_id = p.id) reqs
+  FROM profiles p LEFT JOIN users u ON u.id = p.imported_by ORDER BY p.family, p.edition DESC`);
+export const profile = (id: number) => profiles().find((p) => p.id === id) ?? null;
+export const profileReqs = (id: number) => all<ProfileReq>("SELECT id, ref, parent_ref, title, text, kind, sort FROM profile_reqs WHERE profile_id = ? ORDER BY sort", id);
+
+const MAP_SELECT = `SELECT m.*, c.ref control_ref, c.title control_title, p.title profile, p.edition, r.display_name reviewer, cr.display_name creator
+  FROM lib_mappings m JOIN lib_controls c ON c.id = m.control_id JOIN profiles p ON p.id = m.profile_id
+  LEFT JOIN users r ON r.id = m.reviewed_by LEFT JOIN users cr ON cr.id = m.created_by`;
+export const profileMappings = (pid: number) => all<Mapping>(`${MAP_SELECT} WHERE m.profile_id = ? ORDER BY m.req_ref, c.ref`, pid);
+export const controlMappings = (cid: number) => all<Mapping>(`${MAP_SELECT} WHERE m.control_id = ? ORDER BY p.family, p.edition, m.req_ref`, cid);
+export const awaitingReview = () => all<Mapping>(`${MAP_SELECT} WHERE m.review = 'Awaiting review' ORDER BY m.created_at`);
+
+export function profileCoverage(pid: number) {
+  return coverage(profileReqs(pid), profileMappings(pid).map((m) => ({ req_ref: m.req_ref, relation: m.relation as never, review: m.review as never })));
+}
+
+export const libControls = () => all<LibControl>(`SELECT c.*, u.display_name owner, (SELECT COUNT(*) FROM lib_mappings m WHERE m.control_id = c.id) mappings
+  FROM lib_controls c LEFT JOIN users u ON u.id = c.owner_id ORDER BY c.status = 'Retired', c.ref COLLATE NOCASE`);
+export const libControl = (id: number) => libControls().find((c) => c.id === id) ?? null;
+
+/** Read a profile file: CSV or Excel (one row per requirement) or an OSCAL catalog (JSON). */
+export function readProfileFile(name: string, data: Buffer): { reqs: ParsedReq[]; errors: string[]; title?: string; version?: string } {
+  if (/\.json$/i.test(name)) {
+    let doc: unknown;
+    try { doc = JSON.parse(data.toString("utf8").replace(/^\uFEFF/, "")); } catch { return { reqs: [], errors: ["The JSON file could not be read."] }; }
+    return parseOscalCatalog(doc);
+  }
+  const { rows } = readTable(name, data, (r) => r.some((c) => /^(id|ref|reference|identifier|requirement id|control id)$/i.test(String(c ?? "").trim())));
+  return parseProfileRows(rows);
+}
+
+const pick = <T extends readonly string[]>(list: T, v: string, label: string): T[number] => { const x = list.find((k) => k === v); if (!x) throw new Error(`${label}: choose one of the listed values.`); return x; };
+const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+
+/**
+ * Import one edition of a profile. A new edition is a new profile, so earlier editions and every mapping and
+ * assessment made against them stay as they were. Re-importing the same edition is refused, never merged.
+ */
+export function importProfile(u: User, meta: { family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string; effective_from: string; effective_to: string },
+  file: { name: string; data: Buffer }) {
+  MANAGE(u);
+  const family = meta.family.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!family) throw new Error("Give the profile a family key, such as iso-27001.");
+  if (!meta.title.trim()) throw new Error("Give the profile a title.");
+  if (!meta.edition.trim()) throw new Error("Give the edition or version, such as 2022 or 4.0.1.");
+  const kind = pick(PROFILE_KINDS, meta.kind, "Kind"), content = pick(CONTENT_ORIGINS, meta.content, "Content");
+  const from = date(meta.effective_from, "Effective from"), to = date(meta.effective_to, "Effective to");
+  if (from && to && to < from) throw new Error("The effective-to date is before the effective-from date.");
+  if (get("SELECT 1 AS x FROM profiles WHERE family = ? AND edition = ?", family, meta.edition.trim())) throw new Error(`${family} edition ${meta.edition.trim()} is already in the library. Import a different edition, or delete this one first.`);
+  const parsed = readProfileFile(file.name, file.data);
+  if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 6).join(" ")}${parsed.errors.length > 6 ? " …" : ""}`);
+  const sha = crypto.createHash("sha256").update(file.data).digest("hex");
+  const id = tx(() => {
+    const pid = Number(run(`INSERT INTO profiles(family, title, publisher, edition, kind, content, source, license_note, effective_from, effective_to, file_name, file_sha256, imported_by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`, family, meta.title.trim().slice(0, 200), meta.publisher.trim().slice(0, 200), meta.edition.trim().slice(0, 120), kind, content,
+      meta.source.trim().slice(0, 500), meta.license_note.trim().slice(0, 1000), from, to, file.name.slice(0, 200), sha, u.id).lastInsertRowid);
+    for (const r of parsed.reqs) run("INSERT INTO profile_reqs(profile_id, ref, parent_ref, title, text, kind, sort) VALUES (?,?,?,?,?,?,?)", pid, r.ref, r.parent_ref, r.title, r.text, r.kind, r.sort);
+    return pid;
+  });
+  audit(u, "Imported framework profile", { entity: "profile", id, details: { family, edition: meta.edition.trim(), requirements: parsed.reqs.length, content, file: file.name.slice(0, 200), sha256: sha } });
+  return { id, count: parsed.reqs.length };
+}
+
+/** Mark an edition superseded or withdrawn (it stays, with its mappings, for history), or active again. */
+export function setProfileStatus(u: User, id: number, status: string) {
+  MANAGE(u);
+  const s = pick(["Active", "Superseded", "Withdrawn"] as const, status, "Status");
+  if (!run("UPDATE profiles SET status = ? WHERE id = ?", s, id).changes) throw new Error("Profile not found.");
+  audit(u, "Changed framework profile status", { entity: "profile", id, details: { status: s } });
+}
+
+/** Delete an edition: only while nothing is mapped to it, so history is never lost by accident. */
+export function deleteProfile(u: User, id: number) {
+  MANAGE(u);
+  const p = get<{ family: string; edition: string }>("SELECT family, edition FROM profiles WHERE id = ?", id);
+  if (!p) throw new Error("Profile not found.");
+  const n = get<{ n: number }>("SELECT COUNT(*) n FROM lib_mappings WHERE profile_id = ?", id)!.n;
+  if (n) throw new Error(`${n} mapping(s) point at this edition. Mark it superseded or withdrawn instead, so the history stays.`);
+  run("DELETE FROM profiles WHERE id = ?", id);
+  audit(u, "Deleted framework profile", { entity: "profile", id, details: p });
+}
+
+export function saveLibControl(u: User, id: number | null, x: { ref: string; title: string; statement: string; owner_id: number | null; status: string }) {
+  MANAGE(u);
+  const ref = x.ref.trim().slice(0, 40), title = x.title.trim().slice(0, 300);
+  if (!ref || !title) throw new Error("Give the control an ID and a title.");
+  const status = pick(["Active", "Retired"] as const, x.status || "Active", "Status");
+  if (x.owner_id && !get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", x.owner_id)) throw new Error("The owner needs an active account.");
+  const clash = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = ? COLLATE NOCASE", ref);
+  if (clash && clash.id !== id) throw new Error(`Control ${ref} already exists.`);
+  if (id) {
+    if (!run("UPDATE lib_controls SET ref = ?, title = ?, statement = ?, owner_id = ?, status = ?, updated_at = datetime('now') WHERE id = ?", ref, title, x.statement.slice(0, 8000), x.owner_id, status, id).changes) throw new Error("Control not found.");
+    audit(u, "Updated library control", { entity: "lib_control", id, details: { ref, status } });
+    return id;
+  }
+  const nid = Number(run("INSERT INTO lib_controls(ref, title, statement, owner_id, status, created_by) VALUES (?,?,?,?,?,?)", ref, title, x.statement.slice(0, 8000), x.owner_id, status, u.id).lastInsertRowid);
+  audit(u, "Created library control", { entity: "lib_control", id: nid, details: { ref } });
+  return nid;
+}
+
+/** Propose a mapping. It counts toward coverage only after someone else accepts it. */
+export function addMapping(u: User, x: { control_id: number; profile_id: number; req_ref: string; relation: string; rationale: string; limitations: string; confidence: string }) {
+  MANAGE(u);
+  if (!get("SELECT 1 AS x FROM lib_controls WHERE id = ?", x.control_id)) throw new Error("Control not found.");
+  const ref = x.req_ref.trim();
+  if (!get("SELECT 1 AS x FROM profile_reqs WHERE profile_id = ? AND ref = ?", x.profile_id, ref)) throw new Error(`${ref || "That requirement"} is not in this profile edition.`);
+  const relation = pick(RELATIONS, x.relation, "Relationship"), confidence = pick(CONFIDENCE, x.confidence || "Medium", "Confidence");
+  if (!x.rationale.trim()) throw new Error("Say why the control addresses the requirement (the rationale).");
+  if (relation !== "Full" && !x.limitations.trim()) throw new Error("A partial or supporting mapping needs its limitations: what the control does not cover.");
+  if (get("SELECT 1 AS x FROM lib_mappings WHERE control_id = ? AND profile_id = ? AND req_ref = ?", x.control_id, x.profile_id, ref)) throw new Error("That control is already mapped to this requirement.");
+  const id = Number(run(`INSERT INTO lib_mappings(control_id, profile_id, req_ref, relation, rationale, limitations, confidence, origin, created_by) VALUES (?,?,?,?,?,?,?, 'Manual', ?)`,
+    x.control_id, x.profile_id, ref, relation, x.rationale.trim().slice(0, 4000), x.limitations.trim().slice(0, 4000), confidence, u.id).lastInsertRowid);
+  audit(u, "Proposed control mapping", { entity: "lib_mapping", id, details: { control_id: x.control_id, profile_id: x.profile_id, requirement: ref, relation } });
+  return id;
+}
+
+/** Accept or reject a mapping (two-person review). Any change to an accepted mapping needs review again. */
+export function reviewMapping(u: User, id: number, review: string, note: string) {
+  MANAGE(u);
+  const m = get<{ created_by: number | null }>("SELECT created_by FROM lib_mappings WHERE id = ?", id);
+  if (!m) throw new Error("Mapping not found.");
+  const p = reviewProblem({ review, createdBy: m.created_by, reviewer: u.id });
+  if (p) throw new Error(p);
+  if (review === "Rejected" && !note.trim()) throw new Error("Say why the mapping is rejected.");
+  run("UPDATE lib_mappings SET review = ?, review_note = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?", pick(REVIEW, review, "Review"), note.trim().slice(0, 2000), u.id, id);
+  audit(u, "Reviewed control mapping", { entity: "lib_mapping", id, details: { review } });
+}
+
+export function deleteMapping(u: User, id: number) {
+  MANAGE(u);
+  const m = get<{ control_id: number; profile_id: number; req_ref: string; review: string }>("SELECT control_id, profile_id, req_ref, review FROM lib_mappings WHERE id = ?", id);
+  if (!m) throw new Error("Mapping not found.");
+  run("DELETE FROM lib_mappings WHERE id = ?", id);
+  audit(u, "Deleted control mapping", { entity: "lib_mapping", id, details: m });
+}

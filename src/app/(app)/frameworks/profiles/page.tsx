@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { profiles, profileCoverage, awaitingReview, KNOWN_FAMILIES, PROFILE_KINDS, CONTENT_ORIGINS } from "@/lib/profiles";
+import { profileAction } from "@/app/actions";
+import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+
+export const metadata = { title: "Framework profiles" };
+
+export default async function Profiles({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const u = await requireUser();
+  const sp = await searchParams;
+  const list = profiles();
+  const fams = new Map<string, typeof list>();
+  for (const p of list) fams.set(p.family, [...(fams.get(p.family) ?? []), p]);
+  const waiting = awaitingReview().length;
+  const back = "/frameworks/profiles";
+  return (
+    <>
+      <div className="head"><div><h1>Framework profiles</h1><div className="sub">Commercial and other frameworks beyond the bundled NIST SP 800-53, 800-171 and CMMC content: one entry per edition, mapped to the <Link href="/control-library">shared control library</Link>.</div></div></div>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Profile editions" v={list.length} h={`${fams.size} famil${fams.size === 1 ? "y" : "ies"}`} />
+        <Kpi l="Requirements" v={list.reduce((n, p) => n + p.reqs, 0)} />
+        <Kpi l="Mappings awaiting review" v={waiting} h="Not counted as coverage until accepted" />
+        <Kpi l="Known profiles not yet loaded" v={KNOWN_FAMILIES.filter((k) => !fams.has(k.family)).length} h="Awaiting licensed or official content" />
+      </div>
+
+      <div className="card tight">
+        <h2 style={{ padding: "12px 16px 0" }}>Loaded editions</h2>
+        {list.length === 0 ? <p className="small mut" style={{ padding: "0 16px 12px" }}>No profile is loaded yet. Import an edition below from your licensed copy or the publisher's official file.</p> : (
+          <div className="tw"><table>
+            <thead><tr><th scope="col">Profile</th><th scope="col">Edition</th><th scope="col">Kind</th><th scope="col">Content</th><th scope="col" className="num">Requirements</th><th scope="col">Mapping coverage</th><th scope="col">Status</th></tr></thead>
+            <tbody>{list.map((p) => { const c = profileCoverage(p.id); return (
+              <tr key={p.id} className={p.status === "Active" ? undefined : "dim"}>
+                <td><Link href={`/frameworks/profiles/${p.id}`}>{p.title}</Link><div className="small mut">{p.publisher}{p.publisher ? " · " : ""}<span className="mono">{p.family}</span></div></td>
+                <td>{p.edition}{(p.effective_from || p.effective_to) && <div className="small mut">{p.effective_from ?? "…"} to {p.effective_to ?? "…"}</div>}</td>
+                <td className="small">{p.kind}</td>
+                <td className="small">{p.content}</td>
+                <td className="num">{c.total}</td>
+                <td className="small">{c.total ? `${c.full} full, ${c.partial} partial of ${c.total}` : "—"}{c.awaiting > 0 && <div className="mut">{c.awaiting} awaiting review</div>}</td>
+                <td><Chip v={p.status} tone={p.status === "Active" ? "ok" : ""} /></td>
+              </tr>); })}</tbody>
+          </table></div>
+        )}
+      </div>
+
+      <div className="card tight">
+        <h2 style={{ padding: "12px 16px 0" }}>Profiles this app is set up for</h2>
+        <p className="small mut" style={{ padding: "0 16px" }}>None of these is bundled. Their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. A profile shows as loaded only once an edition is imported.</p>
+        <div className="tw"><table>
+          <thead><tr><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Content and license</th><th scope="col">Loaded</th></tr></thead>
+          <tbody>{KNOWN_FAMILIES.map((k) => { const eds = fams.get(k.family) ?? []; return (
+            <tr key={k.family}>
+              <td>{k.title}<div className="small mut">{k.publisher} · <span className="mono">{k.family}</span></div></td>
+              <td className="small">{k.kind}</td>
+              <td className="small">{k.priority}</td>
+              <td className="small">{k.license}{k.notes && <div className="mut">{k.notes}</div>}</td>
+              <td className="small">{eds.length ? eds.map((e) => <div key={e.id}><Link href={`/frameworks/profiles/${e.id}`}>{e.edition}</Link></div>) : <Chip v="Awaiting content" tone="warn" />}</td>
+            </tr>); })}</tbody>
+        </table></div>
+      </div>
+
+      {u.is_admin && (
+        <form action={profileAction} className="card">
+          <Back to={back} /><Hidden name="op" value="import" />
+          <h2>Import a profile edition</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>A CSV or Excel sheet with one row per requirement (columns ID, Parent, Title, Text and Type: Domain, Requirement, Control, Safeguard or Objective), or an OSCAL catalog in JSON. Each edition is kept separately; importing a new edition never changes an earlier one or its mappings.</p>
+          <div className="grid g3" style={{ gap: 10 }}>
+            <Field label="Family key" hint="Stable across editions, such as iso-27001"><input name="family" required maxLength={60} list="known-families" /></Field>
+            <Field label="Title"><input name="title" required maxLength={200} /></Field>
+            <Field label="Edition or version" hint="Such as 2022, 4.0.1, or product + benchmark version + profile"><input name="edition" required maxLength={120} /></Field>
+            <Field label="Publisher"><input name="publisher" maxLength={200} /></Field>
+            <Field label="Kind"><KeyedSelect name="kind" defaultValue="Control framework">{PROFILE_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
+            <Field label="Content"><KeyedSelect name="content" defaultValue="Customer-provided">{CONTENT_ORIGINS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
+            <Field label="Effective from"><input type="date" name="effective_from" /></Field>
+            <Field label="Effective to"><input type="date" name="effective_to" /></Field>
+            <Field label="File"><input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx,.json" /></Field>
+          </div>
+          <datalist id="known-families">{KNOWN_FAMILIES.map((k) => <option key={k.family} value={k.family}>{k.title}</option>)}</datalist>
+          <Field label="Source" hint="Where this copy came from, such as the publisher's file name and date"><input name="source" maxLength={500} /></Field>
+          <Field label="License note" hint="The terms you hold this content under"><input name="license_note" maxLength={1000} /></Field>
+          <button className="pri">Import</button>
+        </form>
+      )}
+    </>
+  );
+}

@@ -60,6 +60,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/organization">Organization (Prepare)</NavLink>
             <NavLink href="/catalog">800-53 catalog</NavLink>
             <NavLink href="/frameworks">800-171 and CMMC</NavLink>
+            <NavLink href="/frameworks/profiles">Framework profiles</NavLink>
+            <NavLink href="/control-library">Control library</NavLink>
             <NavLink href="/zero-trust">Zero Trust reference</NavLink>
             {!!u.is_admin && (
               <>

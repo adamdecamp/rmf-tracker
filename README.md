@@ -1161,6 +1161,10 @@ Certificates must chain to an imported root, be within their validity period, an
   - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only. Opening one person's record logs who looked at whose record (router prefetches and the page shown again after a save are not counted).
 - Certificate uploads refuse any file that holds a private key, so keys never reach the server's storage or logs. Only the certificate fields are kept; the uploaded file is not stored.
 
+## Framework profiles and the control library
+
+Other frameworks (ISO/IEC 27001, SOC 2 Trust Services Criteria, CIS Controls and Benchmarks, PCI DSS, OWASP ASVS, the NIST CSF and the optional profiles) are loaded as versioned profiles from your licensed copy or the publisher's official file; none is bundled. The organization's own controls live in a shared control library, mapped to profile requirements as full, partial or supporting, with rationale, limitations, confidence and two-person review. Coverage counts accepted mappings only and is not an assessment result. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md#framework-profiles-and-the-control-library).
+
 ## Tamper-evident audit log (AU-9)
 
 Each audit entry stores a SHA-256 hash of its own fields and of the previous entry's hash. Editing, deleting or inserting an entry outside the app breaks the chain from that point.

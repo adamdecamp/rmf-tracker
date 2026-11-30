@@ -99,6 +99,7 @@ import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPE
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
+import { importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping } from "@/lib/profiles";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -4459,4 +4460,37 @@ function ownerResolver(systemId: number) {
   const people = all<{ id: number; username: string; display_name: string }>(
     "SELECT u.id, u.username, u.display_name FROM users u WHERE u.id IN (" + assignable(systemId).map((p) => p.id).join(",") + (assignable(systemId).length ? "" : "0") + ")");
   return (text: string) => { const t = text.trim().toLowerCase(); return people.find((p) => p.username.toLowerCase() === t || p.display_name.toLowerCase() === t); };
+}
+
+/* ---------- framework profiles and the shared control library ---------- */
+
+export async function profileAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "profile_id");
+    if (op === "import") {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose the profile file (CSV, Excel or OSCAL catalog JSON).");
+      if (f.size > 20 * 1024 * 1024) throw new Error("The file is larger than 20 MB.");
+      const r = importProfile(u, { family: s(fd, "family"), title: s(fd, "title"), publisher: s(fd, "publisher"), edition: s(fd, "edition"), kind: s(fd, "kind"), content: s(fd, "content"),
+        source: s(fd, "source"), license_note: s(fd, "license_note"), effective_from: s(fd, "effective_from"), effective_to: s(fd, "effective_to") }, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+      return withParam(`/frameworks/profiles/${r.id}`, "ok", `Imported ${r.count} requirement(s). Nothing is mapped yet: map them to library controls, and have each mapping reviewed.`);
+    }
+    if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
+    if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function libControlAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), cid = n(fd, "control_id") || null;
+    if (op === "save") {
+      const nid = saveLibControl(u, cid, { ref: s(fd, "ref"), title: s(fd, "title"), statement: String(fd.get("statement") ?? ""), owner_id: n(fd, "owner_id") || null, status: s(fd, "status") });
+      return cid ? "Control saved." : withParam(`/control-library/${nid}`, "ok", "Control created. Map it to profile requirements below.");
+    }
+    if (op === "map") { addMapping(u, { control_id: cid!, profile_id: n(fd, "profile_id"), req_ref: s(fd, "req_ref"), relation: s(fd, "relation"), rationale: String(fd.get("rationale") ?? ""), limitations: String(fd.get("limitations") ?? ""), confidence: s(fd, "confidence") }); return "Mapping proposed. It counts once someone else accepts it."; }
+    if (op === "review") { reviewMapping(u, n(fd, "mapping_id"), s(fd, "review"), String(fd.get("note") ?? "")); return "Review recorded."; }
+    if (op === "unmap") { deleteMapping(u, n(fd, "mapping_id")); return "Mapping deleted."; }
+    throw new Error("Unknown action.");
+  });
 }

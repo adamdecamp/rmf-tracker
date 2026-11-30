@@ -297,3 +297,45 @@ The same items appear under **My work** for each person whose role they are addr
 - **Spillage search and redaction:** covers assessment details, result notes, affirmations and the reasons frameworks are required.
 
 RAMP does not submit anything to SPRS or eMASS. It records what was submitted and when.
+
+# Framework profiles and the control library
+
+Beyond the bundled NIST SP 800-53, SP 800-171 and CMMC content, RAMP holds other frameworks as **profiles**, one per edition, and a shared **control library** of the organization's own controls mapped to them. **Reference → Framework profiles** and **Reference → Control library**.
+
+## What is and isn't included
+
+No commercial profile is bundled. ISO/IEC 27001, the AICPA Trust Services Criteria (SOC 2), CIS Controls and Benchmarks, PCI DSS, the HITRUST CSF, ISA/IEC 62443 and the other ISO standards are copyrighted by their publishers, so each needs your licensed copy imported. OWASP ASVS (openly licensed) and the NIST CSF (a U.S. Government work) can be imported from the publishers' official files. The Framework profiles page lists every profile the app is set up for, its kind, its license terms in outline, and **Awaiting content** until an edition is imported. Check the publisher's current terms before importing.
+
+## Importing an edition (administrators)
+
+1. Prepare the file: a CSV or Excel sheet with one row per requirement and the columns **ID** (required), **Parent**, **Title**, **Text** and **Type** (Domain, Requirement, Control, Safeguard or Objective; blank means Requirement), or an OSCAL catalog in JSON (groups become domains, controls and sub-controls become controls).
+2. On **Framework profiles → Import a profile edition**, give the family key (stable across editions, such as `iso-27001`), the title, the edition (such as `2022`, `4.0.1`, or for a CIS Benchmark the product, benchmark version and profile), the publisher, the kind, where the content came from, the license terms, and the effective dates.
+3. Any problem in the file stops the whole import and lists the rows. The file's SHA-256 and name are kept with the edition.
+
+Each edition is separate: importing a new edition never changes an earlier one or its mappings. An edition with mappings can't be deleted; mark it **Superseded** or **Withdrawn** so its history stays.
+
+**Kinds** keep different things apart: a control framework, a management system standard, attestation criteria (SOC 2), a configuration benchmark (CIS Benchmarks), a verification standard (OWASP ASVS), an industry security standard (PCI DSS, ISA/IEC 62443), and a law or regulation are never presented as the same thing.
+
+## The control library and mappings
+
+A library control is written once (ID, title, statement, owner) and mapped to the requirements of any number of profile editions. Each mapping records:
+
+- the relationship: **Full** (the control meets the whole requirement in its own scope), **Partial** or **Supporting**;
+- the rationale, and for partial or supporting mappings the **limitations** (what it doesn't cover: scope, timing or assessment criteria). Similar wording is not treated as equivalence;
+- the confidence (low, medium, high), whether it was entered by hand or suggested, and the profile edition it belongs to;
+- its review: **Awaiting review**, **Accepted** or **Rejected**, with the reviewer, date and note.
+
+A mapping counts toward coverage only after **someone other than its author** accepts it; anyone may reject one, with a reason. Suggested mappings and generated text are never coverage until accepted.
+
+## Coverage
+
+Each edition's page shows how many requirements have an accepted full mapping, out of how many, with partial, supporting-only, awaiting-review and unmapped counts, and the domain headings left out of the denominator. This is **mapping coverage**: which internal controls address a requirement. It is not an assessment result, an audit opinion, a SOC 2 report or a certification.
+
+## Not yet built
+
+- Assessments against a profile (results of satisfied, partially satisfied, not satisfied, not applicable with justification and not assessed, kept apart from implementation, evidence, remediation and authorization status), evidence linked to library controls, SOC 2 Type 1 and Type 2 periods, and an explicit migration workflow between editions. These are the next stage.
+- Automated mapping suggestions between profiles.
+
+## Adding a profile the app doesn't list
+
+Import it the same way with its own family key and kind. To add it to the list of known profiles (so the page shows it as awaiting content), add an entry to `KNOWN_FAMILIES` in `src/lib/profiles-core.ts` with its publisher, kind and license note, and a line to the test in `tests/profiles.test.ts`.

@@ -1357,6 +1357,62 @@ CREATE TABLE IF NOT EXISTS fw_affirmations (
   recorded_by INTEGER,
   recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Framework profiles beyond 800-53 / 800-171 / CMMC: one row per edition, so editions coexist.
+CREATE TABLE IF NOT EXISTS profiles (
+  id INTEGER PRIMARY KEY,
+  family TEXT NOT NULL,                        -- stable across editions, for example iso-27001
+  title TEXT NOT NULL,
+  publisher TEXT NOT NULL DEFAULT '',
+  edition TEXT NOT NULL,                       -- for example 2022, 4.0.1, or product + benchmark version + profile
+  kind TEXT NOT NULL,                          -- PROFILE_KINDS: a law is never shown as a control catalog
+  content TEXT NOT NULL,                       -- Customer-provided | Openly licensed | Identifiers only
+  source TEXT NOT NULL DEFAULT '',             -- where the content came from
+  license_note TEXT NOT NULL DEFAULT '',
+  effective_from TEXT, effective_to TEXT,
+  status TEXT NOT NULL DEFAULT 'Active',       -- Active | Superseded | Withdrawn
+  file_name TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+  imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(family, edition)
+);
+CREATE TABLE IF NOT EXISTS profile_reqs (
+  id INTEGER PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  ref TEXT NOT NULL, parent_ref TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'Requirement',    -- Domain | Requirement | Control | Safeguard | Objective
+  sort INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(profile_id, ref)
+);
+-- The shared library of internal controls, mapped many-to-many to profile requirements.
+CREATE TABLE IF NOT EXISTS lib_controls (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  statement TEXT NOT NULL DEFAULT '',
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'Active',       -- Active | Retired
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS lib_mappings (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  relation TEXT NOT NULL,                      -- Full | Partial | Supporting
+  rationale TEXT NOT NULL DEFAULT '',
+  limitations TEXT NOT NULL DEFAULT '',        -- what the control does not cover of the requirement
+  confidence TEXT NOT NULL DEFAULT 'Medium',   -- Low | Medium | High
+  origin TEXT NOT NULL DEFAULT 'Manual',       -- Manual | Suggested (suggestions are never coverage until accepted)
+  review TEXT NOT NULL DEFAULT 'Awaiting review', -- Awaiting review | Accepted | Rejected
+  review_note TEXT NOT NULL DEFAULT '',
+  reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, profile_id, req_ref)
+);
 `;
 
 type G = typeof globalThis & { __rmfDb?: DatabaseSync; __rmfSchema?: string };
@@ -1609,6 +1665,8 @@ function migrate(db: DatabaseSync) {
   // v78: a facility's approval document
   add("facilities", { artifact_id: "INTEGER REFERENCES artifacts(id) ON DELETE SET NULL" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("78", 78);
+  // v79: framework profiles, the shared control library and its mappings (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("79", 79);
 }
 
 export function db(): DatabaseSync {
