@@ -551,7 +551,7 @@ Totals: 12 implemented and verified, 21 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Active Directory | Planned | Vendor REST API: planned |
-| Microsoft Entra ID | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials; Vendor REST API: planned |
+| Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Planned | Vendor REST API: planned |
 | Ping Identity | Planned | Vendor REST API: planned |
 | CyberArk | Planned | Vendor REST API: planned |
@@ -748,3 +748,13 @@ Connector **Microsoft Graph security alerts (Defender XDR, read-only)**, built f
   - new and inProgress are open. resolved is closed, with Microsoft's classification and determination kept. Severity unknown stays unknown.
 - **Paging:** the position moves only when every changed alert was read; a sync stopped at its page limit reads from the same point next time.
 - **Without a connection:** a saved alerts_v2 response imports as a file.
+
+## Microsoft Entra ID accounts
+
+Connector **Microsoft Entra ID accounts (Microsoft Graph, read-only)**, built from Microsoft Learn, for account reviews (for example AC-2 and AC-2(3)). Not yet run against a live tenant.
+
+- **Sign-in:** a Microsoft Entra application using client credentials. It needs the Graph application permission User.Read.All, the least privileged Microsoft lists for listing users. To read sign-in activity it also needs AuditLog.Read.All, which requires Microsoft Entra ID P1 or P2. It works in commercial, GCC High and DoD; enter the token scope for the government clouds.
+- **Call:** `GET /v1.0/users` with `` (the properties needed, plus signInActivity unless sign-in activity is skipped). It uses `` 500 with sign-in activity and 999 without, Microsoft's maxima, and follows `@odata.nextLink`. Nothing is written.
+- **Identities:** every account goes to the identity inventory: user principal name, on-premises account and domain when synced.
+- **Inactivity check (RAMP's):** each enabled account is checked for inactivity. An account whose latest sign-in is older than "Inactive after" (default 90 days) is an open configuration finding: low for members, medium for guests. An account with no sign-in recorded by Microsoft is judged by when it was created. Microsoft records none for an account that never signed in or last signed in before April 2020. The latest successful sign-in is used when Microsoft records it, else the latest attempt, interactive or not. Disabled accounts are inventoried without the check.
+- **Without a connection:** a saved users response imports as a file. The check runs when the file includes signInActivity.

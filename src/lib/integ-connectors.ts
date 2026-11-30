@@ -17,6 +17,7 @@ import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, ded
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
+import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
 import { detectFormat } from "./format-detect-core";
@@ -182,6 +183,20 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { const bad = (cfg.sources ?? "").split(/[\s,]+/).filter(Boolean).filter((x) => !(SERVICE_SOURCES as readonly string[]).includes(x)); if (bad.length) throw new Error(`Not a Microsoft serviceSource value: ${bad.join(", ")}.`); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission SecurityAlert.Read.All, the least privileged one Microsoft lists for this call. Nothing is written: no alert is updated, assigned or commented.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/security/alerts_v2 with $filter on lastUpdateDateTime (and serviceSource), following @odata.nextLink"] } },
+  { key: "entra_users_api", label: "Microsoft Entra ID accounts (Microsoft Graph, read-only)", kind: "api", fields: [
+    { key: "cloud", label: "Cloud", options: ["commercial", "usgov", "dod"], required: true },
+    { key: "tenantId", label: "Tenant ID", required: true },
+    { key: "clientId", label: "Application (client) ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "scope", label: "Token scope", help: "Commercial default: https://graph.microsoft.com/.default. Microsoft's pages don't state the GCC High or DoD value; enter the one your tenant issues Graph tokens for." },
+    { key: "signIns", label: "Sign-in activity", options: ["read", "skip"], help: "Read needs Microsoft Entra ID P1 or P2 and AuditLog.Read.All; skip inventories accounts only" },
+    { key: "inactiveDays", label: "Inactive after (days)", help: "Default 90: an enabled account with no sign-in in this many days is flagged (RAMP's check, for account reviews)" },
+  ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
+    access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
+      calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "entra_users_json", label: "Microsoft Entra ID accounts (saved Graph users response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const list = entraUsers(d);
+      return { product: "entra_id", batch: fromEntraUsers(list, f.name, { days: 90, signIns: list.some((u) => u.signInActivity !== undefined) }) }; }) },
   { key: "graph_alerts_json", label: "Microsoft Graph security alerts (saved alerts_v2 response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.flatMap((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return fromGraphAlerts(graphAlerts(d), f.name); }) },
   { key: "intune_json", label: "Microsoft Intune managed devices (saved Graph managedDevices response JSON)", kind: "file", accept: ".json",
@@ -610,6 +625,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
   if (c.impl === "intune_api") { const t = await graphToken(f, c); const r = await request(f, t.url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Intune managed devices"); const j = await r.json() as { value?: unknown[] }; return `Connected: signed in and read ${Array.isArray(j.value) ? j.value.length : 0} device(s) on the first page.`; }
   if (c.impl === "qradar_api") { const { contentRange } = await qradarGet(f, c, "/siem/offenses", { fields: "id" }, "QRadar offenses", "items=0-0"); const total = contentRange?.match(/\/(\d+)$/)?.[1]; return `Connected: QRadar accepted the token${total ? ` (${total} offense(s) visible to it)` : ""}.`; }
@@ -719,6 +735,25 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "entra_users_api") {
+    const cfg = configOf(c), t = await graphToken(f, c), signIns = cfg.signIns !== "skip";
+    // Microsoft: page size up to 999, or 500 when signInActivity is selected.
+    const first = `${t.graph}/v1.0/users?${new URLSearchParams({ $select: [...ENTRA_SELECT, ...(signIns ? ["signInActivity"] : [])].join(","), $top: signIns ? "500" : "999" })}`;
+    const got: Record<string, any>[] = [];
+    let url: string | null = first, pages = 0;
+    for (; url && pages < (opts.preview ? 1 : 400); pages++) {
+      const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users");
+      const j = await r.json() as { value?: unknown; "@odata.nextLink"?: string };
+      got.push(...entraUsers(j));
+      url = sameHostLink(j["@odata.nextLink"], first);
+    }
+    screenRecords(u, c, `${label}: accounts`, got);
+    const parsed: Parsed = [{ product: "entra_id", batch: fromEntraUsers(got, label, { days: Number(cfg.inactiveDays) || 90, signIns }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Microsoft Graph v1.0 users");
+    const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
   }
   if (c.impl === "graph_alerts_api") {

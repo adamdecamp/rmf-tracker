@@ -175,3 +175,26 @@ test("Graph security alerts: SecurityAlert scope, alerts_v2 with the changed-sin
   assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: "2026-11-29T12:00:00Z" });
   delete process.env.RMF_INTEG_TEST_GRAPHSEC;
 });
+
+test("Entra accounts: $select with signInActivity at 500 a page, nextLink, identities and inactive-account findings stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_ENTRA = "TEST-SECRET";
+  const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222" };
+  const cid = connector({ impl: "entra_users_api", product: "entra_id", system_id: system("TEST entra"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_ENTRA", inactiveDays: "30" } });
+  const seen: string[] = [];
+  const old = new Date(Date.now() - 60 * 86400000).toISOString(), recent = new Date().toISOString();
+  const usr = (id: string, last: string) => ({ id, userPrincipalName: `${id}@entra.example.test`, accountEnabled: true, userType: "Member", createdDateTime: "2024-01-01T00:00:00Z", signInActivity: { lastSuccessfulSignInDateTime: last } });
+  const fake = async (url: string) => {
+    seen.push(url);
+    if (url.includes("/oauth2/v2.0/token")) return new Response(JSON.stringify({ access_token: "T" }), { status: 200 });
+    if (url.includes("skiptoken=2")) return new Response(JSON.stringify({ value: [usr("e3", recent)] }), { status: 200 });
+    return new Response(JSON.stringify({ value: [usr("e1", old), usr("e2", recent)], "@odata.nextLink": "https://graph.microsoft.com/v1.0/users?$skiptoken=2" }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  const q = new URL(seen[1]);
+  assert.equal(q.pathname, "/v1.0/users"); assert.equal(q.searchParams.get("$top"), "500"); assert.match(q.searchParams.get("$select")!, /signInActivity/);
+  assert.equal(count("SELECT * FROM integ_identities WHERE upn LIKE '%@entra.example.test'"), 3);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1, "only the account idle 60 days is open");
+  delete process.env.RMF_INTEG_TEST_ENTRA;
+});
