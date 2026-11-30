@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 42 implemented, awaiting credentials or representative data, 51 supported through file import, 14 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 43 implemented, awaiting credentials or representative data, 51 supported through file import, 13 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -517,7 +517,7 @@ Totals: 12 implemented and verified, 42 implemented, awaiting credentials or rep
 | SentinelOne | Planned | Vendor REST API: planned |
 | Tanium | Implemented, awaiting credentials or representative data | Endpoints and Comply findings (Gateway GraphQL API): implemented, awaiting credentials; saved Gateway response (JSON): file import; Asset, Patch and Threat Response data: planned |
 | HCL BigFix | Implemented, awaiting credentials or representative data | Computers and relevant patch Fixlets (REST API, session relevance): implemented, awaiting credentials; compliance (SCM) checklists and saved query output: planned |
-| Forescout | Planned | Vendor REST API: planned |
+| Forescout | Implemented, awaiting credentials or representative data | Endpoints and policy-rule matches (eyeExtend Web API Plugin): implemented, awaiting credentials; host property details and classification: planned |
 | Microsoft Configuration Manager | Planned | Vendor REST API: planned |
 | Microsoft Intune | Implemented, awaiting credentials or representative data | Managed devices (Microsoft Graph): implemented, awaiting credentials; saved managedDevices response (JSON): file import |
 
@@ -836,6 +836,19 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Forescout eyeSight endpoints and policy-rule matches
+
+Connector **Forescout eyeSight endpoints and policy-rule matches (Web API Plugin, read-only)**, built from Forescout's eyeExtend Web API Plugin guide (docs.forescout.com: RESTful Web Service Interaction, Retrieve a List of Active Endpoints, Retrieve Policy Information). Not yet run against a live instance.
+
+- **Sign-in:** `POST /api/login` with the Web API user name and password (form-encoded) returns a JWT, sent as the `Authorization` header. The password comes from an `RMF_INTEG_` environment variable. Forescout documents the token as valid for five minutes, so RAMP signs in again after four. A refused sign-in is not retried.
+- **Access:** the user defined in the Web API Plugin configuration, with the plugin's client access limited to RAMP's address. In large deployments only the Enterprise Manager hosts the web service. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** `GET /api/hosts`, `GET /api/policies`, and `GET /api/hosts?matchRuleId={ruleId}` for each rule you name. Nothing is written: no policy recheck and no property update.
+- **Mapping:**
+  - Active endpoints are assets (IP and MAC address; Forescout's "undefined" is read as unknown).
+  - You name the policy rules that mean "out of compliance" (rule IDs, or exact rule names, separated by semicolons). Each endpoint such a rule selects is an open configuration finding, medium (RAMP's reading). Names that match no rule, or more than one, are reported in the sync notes.
+  - Every active endpoint is evaluated against those rules, so an endpoint that stops matching is marked not detected, pending verification, never closed.
+- **IDs:** policy and rule IDs are 64-bit integers, which don't fit exactly in a JavaScript number, so RAMP reads them as text.
 
 ## Tanium endpoints and Comply findings
 

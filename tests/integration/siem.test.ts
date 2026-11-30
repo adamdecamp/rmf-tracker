@@ -511,6 +511,32 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   delete process.env.RMF_INTEG_TEST_MC;
 });
 
+test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in matchRuleId, no longer matching is not detected", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_FS_PWD = "TEST-PWD";
+  const cid = connector({ impl: "forescout_api", product: "forescout", system_id: system("TEST forescout"), config: { baseUrl: "https://em.example.test", username: "rampreader", passwordEnv: "RMF_INTEG_TEST_FS_PWD", rules: "Antivirus Not Running" } });
+  const seen: { url: string; method: string; auth: string | null; body: string }[] = [];
+  let matched = true;
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, method: init.method ?? "GET", auth: new Headers(init.headers).get("authorization"), body: String(init.body ?? "") });
+    if (url.endsWith("/api/login")) return new Response("TEST.JWT.TOKEN", { status: 200, headers: { "content-type": "text/plain" } });
+    if (url.endsWith("/api/policies")) return new Response('{ "policies": [{ "policyId": 7680533389306876001, "name": "AV", "rules": [{ "ruleId": -1585781564882007777, "name": "Antivirus Not Running", "description": "" }] }] }', { status: 200 });
+    if (url.includes("matchRuleId=")) return new Response(JSON.stringify({ hosts: matched ? [{ hostId: 11, ip: "192.0.2.11", mac: null }] : [] }), { status: 200 });
+    return new Response(JSON.stringify({ hosts: [{ hostId: 11, ip: "192.0.2.11", mac: null }, { hostId: 12, ip: "192.0.2.12", mac: null }] }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen[0].url, "https://em.example.test/api/login"); assert.equal(seen[0].method, "POST");
+  assert.equal(new URLSearchParams(seen[0].body).get("username"), "rampreader");
+  assert.equal(seen.filter((x) => x.url.endsWith("/api/login")).length, 1);
+  assert.equal(seen[1].url, "https://em.example.test/api/hosts"); assert.equal(seen[1].auth, "TEST.JWT.TOKEN");
+  assert.equal(seen[3].url, "https://em.example.test/api/hosts?matchRuleId=-1585781564882007777");
+  matched = false;
+  await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'not detected'", cid), 1, "stopped matching: not detected, not closed");
+  delete process.env.RMF_INTEG_TEST_FS_PWD;
+});
+
 test("Tanium Gateway: session header, Relay pages followed by endCursor, Comply fields requested", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_TANIUM = "TEST-TOKEN";

@@ -39,6 +39,7 @@ import { fromXsoarIncidents, xsoarPage, xsoarSearch } from "./integ-xsoar-core";
 import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } from "./integ-mimecast-core";
 import { fromBeyondTrust, btSystemsPage, btAccounts } from "./integ-beyondtrust-core";
 import { fromTanium, taniumPage, taniumQuery } from "./integ-tanium-core";
+import { fromForescout, fsJson, fsHosts, fsRules, fsPickRules } from "./integ-forescout-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -289,6 +290,14 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "forescout_api", label: "Forescout eyeSight endpoints and policy-rule matches (Web API Plugin, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Enterprise Manager address", help: "https://em.example.mil (the Enterprise Manager or standalone appliance running the Web API Plugin), without a path", required: true },
+    { key: "username", label: "Web API user name", help: "The user defined in the Web API Plugin configuration", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "rules", label: "Non-compliance rules", help: "Policy rules whose matching endpoints are out of compliance: rule IDs or exact rule names, separated by semicolons (e.g. Antivirus Not Running; Not Compliant). Leave empty for endpoints only" },
+  ], validate: (cfg) => { if ((cfg.rules ?? "").split(";").filter((x) => x.trim()).length > 50) throw new Error("At most 50 non-compliance rules."); },
+    access: { permissions: "A Web API user defined in the eyeExtend Web API Plugin configuration, with the plugin's client access limited to RAMP's address. The plugin's user can only read through the calls below; RAMP never calls its update endpoints. In large deployments, only the Enterprise Manager hosts the web service. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no policy is rechecked and no property is changed.",
+    calls: ["POST /api/login (form user name and password) for a JWT, renewed every four minutes", "GET /api/hosts", "GET /api/policies", "GET /api/hosts?matchRuleId={ruleId} for each chosen rule"] } },
   { key: "tanium_api", label: "Tanium endpoints and Comply findings (Gateway GraphQL API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Gateway address", help: "Tanium Cloud: https://<customer>-api.cloud.tanium.com; on premises: https://<server>. Without /plugin/products/gateway/graphql", required: true },
     { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent in the session header", secret: true, required: true },
@@ -910,6 +919,25 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Forescout Web API ---------- */
+
+function forescoutClient(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/api$/i, "");
+  if (!/^https:\/\/[^/?#]+$/.test(base)) throw new Error("Set the Enterprise Manager address (https://host, without a path).");
+  if (!cfg.username) throw new Error("Enter the Web API user name.");
+  let token = "", at = 0;
+  const get = async (path: string, what: string) => {
+    if (!token || Date.now() - at > 240000) {
+      const r = await request(f, `${base}/api/login`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: cfg.username!, password: secret(c, "passwordEnv") }) }, "Forescout Web API login", 1);
+      token = (await r.text()).trim(); at = Date.now();
+      if (!token || /\s/.test(token)) throw new Error("Forescout Web API login returned no token.");
+    }
+    const r = await request(f, `${base}${path}`, { headers: { Authorization: token, Accept: "application/hal+json" } }, what);
+    return fsJson(await r.text());
+  };
+  return { get };
+}
+
 /* ---------- Tanium Gateway ---------- */
 
 async function taniumGql(f: Fetcher, c: Connector, query: string, variables: Record<string, unknown>) {
@@ -1155,6 +1183,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "forescout_api") { const api = forescoutClient(f, c); const n = fsHosts(await api.get("/api/hosts", "Forescout hosts")).length; const rules = fsRules(await api.get("/api/policies", "Forescout policies")); const pick = fsPickRules(rules, configOf(c).rules ?? ""); return `Connected: the Forescout Web API accepted the sign-in and listed ${n} active endpoint(s) and ${rules.length} policy rule(s)${pick.missing.length ? `; not found: ${pick.missing.join("; ")}` : ""}.`; }
   if (c.impl === "tanium_api") { const p = taniumPage(await taniumGql(f, c, taniumQuery({ compliance: false, cves: false }), { first: 1 })); return `Connected: Tanium Gateway accepted the API token and listed ${p.nodes.length ? "endpoints" : "no endpoints (check the user's role)"}.`; }
   if (c.impl === "beyondtrust_api") { const n = await beyondTrustSession(f, c, async (api, h) => btSystemsPage(await (await request(f, `${api}/managedsystems?limit=1&offset=0`, { headers: h }, "Password Safe managed systems")).json()).total); return `Connected: Password Safe accepted the sign-in and listed managed systems${n != null ? ` (${n})` : ""}; the session was signed out.`; }
   if (c.impl === "mimecast_api") { const sx = await mimecastSession(f, c); mimecastPage(await (await request(f, `${sx.base}/siem/v1/events/cg?${new URLSearchParams({ types: "url protect", pageSize: "50", dateRangeStartsAt: new Date(Date.now() - 3600_000).toISOString() })}`, { headers: sx.headers }, "Mimecast SIEM events")).json()); return "Connected: Mimecast issued a token and returned SIEM events."; }
@@ -1419,6 +1448,20 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "forescout_api") {
+    const api = forescoutClient(f, c), hosts = fsHosts(await api.get("/api/hosts", "Forescout hosts"));
+    const wanted = configOf(c).rules ?? "", notes: string[] = [];
+    const pick = wanted.trim() ? fsPickRules(fsRules(await api.get("/api/policies", "Forescout policies")), wanted) : { rules: [], missing: [], ambiguous: [] };
+    if (pick.missing.length) notes.push(`Rules not found in Forescout: ${pick.missing.join("; ")}.`);
+    if (pick.ambiguous.length) notes.push(`Names matching more than one rule (all used): ${pick.ambiguous.join("; ")}.`);
+    const matches = new Map<string, Record<string, any>[]>();
+    for (const r of opts.preview ? pick.rules.slice(0, 3) : pick.rules) { matches.set(r.ruleId, fsHosts(await api.get(`/api/hosts?matchRuleId=${encodeURIComponent(r.ruleId)}`, "Forescout rule matches"))); await sleep(100); }
+    screenRecords(u, c, `${label}: endpoints`, hosts);
+    const parsed: Parsed = [{ product: "forescout", batch: fromForescout(opts.preview ? hosts.slice(0, 50) : hosts, matches, opts.preview ? pick.rules.slice(0, 3) : pick.rules, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Forescout Web API (hosts, policies, rule matches)");
+    return { message: finish(c, runId, parsed, notes, "Synced"), preview: null };
   }
   if (c.impl === "tanium_api") {
     const cfg = configOf(c), q = taniumQuery({ compliance: cfg.compliance !== "no", cves: cfg.cves !== "no" }), size = opts.preview ? 5 : 50;
