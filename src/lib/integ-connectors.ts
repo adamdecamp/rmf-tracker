@@ -216,7 +216,7 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 30; later syncs continue from the latest update" },
   ], validate: (cfg) => { if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(cfg.org ?? "")) throw new Error("Enter the organization's login name."); },
     access: { permissions: "A token of an organization owner or security manager (secret scanning: an administrator or security manager). Classic tokens need the security_events scope (code scanning also accepts repo; secret scanning repo or security_events). GitHub's pages read here don't name fine-grained permissions. Nothing is written: no alert is dismissed or reopened. Secret scanning is always read with hide_secret=true, and any secret value is dropped before storage.",
-      calls: ["GET /orgs/{org}/code-scanning/alerts?sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/dependabot/alerts?sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/secret-scanning/alerts?sort=updated&direction=desc&per_page=100&hide_secret=true", "following the Link header's rel=\"next\""] } },
+      calls: ["GET /orgs/{org}/code-scanning/alerts?state=open|closed&sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/dependabot/alerts?state=auto_dismissed,dismissed,fixed,open&sort=updated&direction=desc&per_page=100", "GET /orgs/{org}/secret-scanning/alerts?state=open|resolved&sort=updated&direction=desc&per_page=100&hide_secret=true", "following the Link header's rel=\"next\""] } },
   { key: "github_json", label: "GitHub Advanced Security alerts (saved code scanning, Dependabot or secret scanning list JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); }
       const list = ghAlerts(d), kind: GhKind = list.some((a) => a.security_advisory) ? "dependabot" : list.some((a) => a.secret_type) ? "secret" : "code";
@@ -638,6 +638,8 @@ function githubBase(c: Connector) {
 }
 const githubHeaders = (c: Connector) => ({ Authorization: `Bearer ${secret(c, "tokenEnv")}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": configOf(c).apiVersion || "2026-03-10" });
 const GH_PATHS: Record<GhKind, string> = { code: "code-scanning/alerts", dependabot: "dependabot/alerts", secret: "secret-scanning/alerts" };
+/** The state values GitHub documents for each list's state filter. */
+const GH_STATES: Record<GhKind, string[]> = { code: ["open", "closed"], dependabot: ["auto_dismissed,dismissed,fixed,open"], secret: ["open", "resolved"] };
 
 /* ---------- Microsoft Defender for Cloud (Resource Manager) ---------- */
 
@@ -926,20 +928,24 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [], gaps: string[] = [], next: Record<string, string> = { ...cur };
     for (const kind of kinds) {
       const since = cur[kind] ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 30) * 86400000).toISOString();
-      const first = `${githubBase(c)}/orgs/${org}/${GH_PATHS[kind]}?${new URLSearchParams({ sort: "updated", direction: "desc", per_page: opts.preview ? "20" : "100", ...(kind === "secret" ? { hide_secret: "true" } : {}) })}`;
-      const got: Record<string, any>[] = [];
-      // Newest update first: stop at the first alert not updated since the last sync.
-      let url: string | null = first, pages = 0, older = false;
-      for (; url && !older && pages < (opts.preview ? 1 : 100); pages++) {
-        const r = await request(f, url, { headers: githubHeaders(c) }, `GitHub ${kind} alerts`);
-        for (const a of ghAlerts(await r.json())) { if (String(a.updated_at ?? a.created_at ?? "") < since) { older = true; break; } got.push(a); }
-        url = sameHostLink(oktaNext(r.headers.get("link")), first);
+      const got: Record<string, any>[] = []; let capped = false;
+      // GitHub doesn't say which states each list returns by default, so every state is asked for: code scanning takes one
+      // state a call (open, then closed), Dependabot a comma-separated list, secret scanning one a call (open, then resolved).
+      for (const state of GH_STATES[kind]) {
+        const first = `${githubBase(c)}/orgs/${org}/${GH_PATHS[kind]}?${new URLSearchParams({ state, sort: "updated", direction: "desc", per_page: opts.preview ? "20" : "100", ...(kind === "secret" ? { hide_secret: "true" } : {}) })}`;
+        // Newest update first: stop at the first alert not updated since the last sync.
+        let url: string | null = first, pages = 0, older = false;
+        for (; url && !older && pages < (opts.preview ? 1 : 100); pages++) {
+          const r = await request(f, url, { headers: githubHeaders(c) }, `GitHub ${kind} alerts (${state})`);
+          for (const a of ghAlerts(await r.json())) { if (String(a.updated_at ?? a.created_at ?? "") < since) { older = true; break; } got.push(a); }
+          url = sameHostLink(oktaNext(r.headers.get("link")), first);
+        }
+        if (!older && url) { capped = true; gaps.push(`${kind} (${state}): stopped at the page limit; the next sync reads from the same point.`); }
       }
       screenRecords(u, c, `${label}: ${kind} alerts`, got);
       parsed.push({ product: "github_ghas", batch: fromGithubAlerts(kind, got, `${label} (${kind})`) });
-      if (!older && url) gaps.push(`${kind}: stopped at the page limit after ${got.length} alerts updated since ${since}; those older than the oldest read were not.`);
       const latest = got.map((a) => String(a.updated_at ?? "")).filter(Boolean).sort().pop();
-      if (latest) next[kind] = latest;
+      if (latest && !capped) next[kind] = latest;
     }
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "GitHub REST API (organization security alerts)");

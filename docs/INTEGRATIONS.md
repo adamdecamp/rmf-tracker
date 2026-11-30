@@ -806,7 +806,11 @@ Connector **GitHub Advanced Security alerts (organization, read-only)**, built f
 
 - **Sign-in:** a token of an organization owner or security manager (for secret scanning, an administrator or security manager), from an `RMF_INTEG_` environment variable. Classic tokens need security_events: code scanning also accepts repo, and secret scanning repo or security_events. GitHub's pages read here don't name fine-grained permissions.
 - **Version and host:** `X-GitHub-Api-Version` defaults to 2026-03-10, the version those pages show. For GitHub Enterprise Server, enter your API URL.
-- **Calls:** the organization's code scanning, Dependabot and secret scanning alert lists (choose which). Each is sorted by latest update and read until an alert is older than the last sync, 100 a page, following the Link header. Nothing is written.
+- **Calls:** the organization's code scanning, Dependabot and secret scanning alert lists (choose which).
+  - Every state is asked for, since GitHub doesn't say what each list returns by default: code scanning open and closed, Dependabot auto_dismissed, dismissed, fixed and open, secret scanning open and resolved.
+  - Each list is sorted by latest update and read until an alert is older than the last sync, 100 a page, following the Link header.
+  - A list stopped at its page limit keeps its position, so the next sync reads from the same point.
+  - Nothing is written.
 - **Secrets:** GitHub's secret scanning list returns the literal secret unless asked not to. RAMP always sends `hide_secret=true` and also drops any secret value before storing, so a leaked credential never reaches RAMP's database.
 - **Mapping:** each alert is a finding on its repository (an application asset).
   - **Code scanning:** the rule, location, tool and CWE. Severity is the security severity (low to critical), else read from the rule severity: error medium, warning low, note informational.

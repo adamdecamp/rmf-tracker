@@ -253,10 +253,12 @@ test("GitHub alerts: Bearer token and API version, newest updates first until ol
     const h = new Headers(init.headers); seen.push({ url, h });
     const u = new URL(url);
     if (u.pathname.endsWith("/code-scanning/alerts")) {
+      if (u.searchParams.get("state") === "closed") return new Response("[]", { status: 200 });
       if (u.searchParams.get("page") === "2") return new Response(JSON.stringify([{ number: 2, state: "fixed", updated_at: "2026-11-01T00:00:00Z", repository: repo, rule: { id: "r2", severity: "note" } }]), { status: 200 });
       return new Response(JSON.stringify([{ number: 1, state: "open", updated_at: "2026-11-20T00:00:00Z", repository: repo, rule: { id: "r1", security_severity_level: "critical" } }]), { status: 200, headers: { link: '<https://api.github.com/orgs/example-org/code-scanning/alerts?page=2>; rel="next"' } });
     }
     if (u.pathname.endsWith("/dependabot/alerts")) return new Response("[]", { status: 200 });
+    if (u.searchParams.get("state") === "resolved") return new Response("[]", { status: 200 });
     return new Response(JSON.stringify([{ number: 9, state: "open", updated_at: "2026-11-21T00:00:00Z", repository: repo, secret_type: "slack_api_token", secret: "xoxb-TEST-LEAK" }]), { status: 200 });
   };
   const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
@@ -264,6 +266,8 @@ test("GitHub alerts: Bearer token and API version, newest updates first until ol
   assert.equal(seen[0].h.get("authorization"), "Bearer TEST-TOKEN"); assert.equal(seen[0].h.get("x-github-api-version"), "2026-03-10"); assert.equal(seen[0].h.get("accept"), "application/vnd.github+json");
   const sec = new URL(seen.find((x) => x.url.includes("secret-scanning"))!.url);
   assert.equal(sec.searchParams.get("hide_secret"), "true"); assert.equal(sec.searchParams.get("sort"), "updated");
+  assert.deepEqual(seen.filter((y) => y.url.includes("/code-scanning/") && !y.url.includes("page=2")).map((y) => new URL(y.url).searchParams.get("state")), ["open", "closed"], "every state is asked for");
+  assert.equal(new URL(seen.find((y) => y.url.includes("/dependabot/"))!.url).searchParams.get("state"), "auto_dismissed,dismissed,fixed,open");
   assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND (raw LIKE '%xoxb-TEST-LEAK%' OR description LIKE '%xoxb-TEST-LEAK%' OR title LIKE '%xoxb-TEST-LEAK%')", cid) + count("SELECT * FROM integ_findings WHERE title LIKE '%xoxb-TEST-LEAK%'"), 0, "the secret value is nowhere in the database");
   assert.deepEqual(Object.keys(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor)).sort(), ["code", "secret"]);
   delete process.env.RMF_INTEG_TEST_GH;
