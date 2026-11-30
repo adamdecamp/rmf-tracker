@@ -202,7 +202,7 @@ export function deleteAssessment(u: User, id: number) {
  * Assign requirements of an open assessment to someone, with an optional due date (or clear the owner). The owner
  * needs an active account and, for a system's assessment, a role on that system. Whoever may record results assigns.
  */
-export function assignRequirements(u: User, id: number, refs: string[], ownerId: number | null, due: string) {
+export function assignRequirements(u: User, id: number, refs: string[], ownerId: number | null, due: string, opts: { defer?: (send: () => void) => void } = {}) {
   const a = loadForEdit(u, id);
   const today = new Date().toISOString().slice(0, 10);
   const pr = assignmentProblem({ refs, due: due || null, today, periodEnd: null });
@@ -216,7 +216,8 @@ export function assignRequirements(u: User, id: number, refs: string[], ownerId:
   if (!n) throw new Error("None of those requirements is in this assessment.");
   if (ownerId && ownerId !== u.id) {
     const x = get<{ name: string; title: string; edition: string; system: string | null }>("SELECT a.name, p.title, p.edition, s.name system FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id WHERE a.id = ?", id)!;
-    notifyUsers([ownerId], `Assessment requirements assigned to you: ${x.name}`, `${u.display_name} assigned you ${n} requirement(s) of ${x.title} ${x.edition} in the assessment "${x.name}" (${x.system ?? "organization-wide"})${due ? `, due ${due}` : ""}. Record their results, or ask the assessor.`, `/frameworks/profiles/assessments/${id}?show=Assigned+to+me`);
+    // Inside a larger transaction the caller sends it once everything is saved, so a rolled-back import sends nothing.
+    (opts.defer ?? ((send) => send()))(() => notifyUsers([ownerId], `Assessment requirements assigned to you: ${x.name}`, `${u.display_name} assigned you ${n} requirement(s) of ${x.title} ${x.edition} in the assessment "${x.name}" (${x.system ?? "organization-wide"})${due ? `, due ${due}` : ""}. Record their results, or ask the assessor.`, `/frameworks/profiles/assessments/${id}?show=Assigned+to+me`));
   }
   audit(u, ownerId ? "Assigned profile assessment requirements" : "Cleared profile assessment requirement owners", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { requirements: n, owner: ownerId, due: due || null } });
   return n;
@@ -366,7 +367,7 @@ export function importResults(u: User, id: number, rows: string[][], checkOnly: 
   const ownMsg = own.changes.length ? `, ${own.changes.length} owner or due date change(s)` : "";
   if (checkOnly) return `Check only: ${changes.length} result change(s)${ownMsg} would be applied; ${tail}.`;
   if (!changes.length && !own.changes.length) return `No changes: ${tail}.`;
-  const byRef = new Map(cur.map((r) => [r.req_ref, r]));
+  const byRef = new Map(cur.map((r) => [r.req_ref, r])), notices: (() => void)[] = [];
   tx(() => { for (const c of changes) {
     const was = byRef.get(c.ref)!, art = was.artifact;
     let ref = c.values.evidence_ref;
@@ -376,8 +377,9 @@ export function importResults(u: User, id: number, rows: string[][], checkOnly: 
   // Owners, grouped so each person is assigned (and told) once per due date.
   const groups = new Map<string, string[]>();
   for (const c of own.changes) { const k = `${c.owner_id ?? ""}|${c.due_date ?? ""}`; groups.set(k, [...(groups.get(k) ?? []), c.ref]); }
-  for (const [k, refs] of groups) { const [o, d] = k.split("|"); assignRequirements(u, id, refs, o ? Number(o) : null, d); }
+  for (const [k, refs] of groups) { const [o, d] = k.split("|"); assignRequirements(u, id, refs, o ? Number(o) : null, d, { defer: (send) => notices.push(send) }); }
   });
+  for (const send of notices) send();
   audit(u, "Imported profile assessment results", { entity: "profile_assessment", id, details: { changed: changes.length, owners: own.changes.length, unchanged, skipped: unknown.length } });
   return `Applied ${changes.length} result change(s)${ownMsg}; ${tail}.`;
 }
@@ -432,18 +434,19 @@ export function inheritResults(u: User, id: number, refs: string[]) {
   const want = [...new Set(refs)].slice(0, 2000);
   if (!want.length) throw new Error("Choose at least one requirement.");
   const mine = new Map(resultsOf(id).map((r) => [r.req_ref, r]));
-  let n = 0; const skipped: string[] = [];
+  let n = 0; const skipped: string[] = [], kept: string[] = [];
   tx(() => { for (const ref of want) {
     const o = src.results.get(ref), cur = mine.get(ref);
     if (!o || !cur) { skipped.push(ref); continue; }
+    if (cur.result !== "Not assessed") { kept.push(ref); continue; }
     const note = `Inherited from the organization-wide assessment "${src.name}" (#${src.id}, ${src.status.toLowerCase()})${o.note ? `: ${o.note}` : "."}`.slice(0, 4000);
     saveResult(u, id, ref, { result: o.result, implementation: o.implementation, evidence: o.evidence, evidence_ref: `Organization assessment #${src.id}${o.evidence_ref ? `: ${o.evidence_ref}` : ""}`.slice(0, 500),
       evidence_on: o.evidence_on ?? "", artifact_id: cur.artifact_id, remediation: o.remediation, justification: o.justification, note });
     n++;
   } });
-  if (!n) throw new Error("The organization-wide assessment has no recorded result for those requirements.");
-  audit(u, "Inherited organization-wide results", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { from: src.id, inherited: n, skipped: skipped.length } });
-  return `Inherited ${n} result(s) from "${src.name}".${skipped.length ? ` ${skipped.length} had no organization result and were left as they are.` : ""}`;
+  if (!n) throw new Error(kept.length && !skipped.length ? "Those requirements already have results here; inheriting never replaces a recorded result." : "The organization-wide assessment has no recorded result for those requirements.");
+  audit(u, "Inherited organization-wide results", { system: a.system_id ?? undefined, entity: "profile_assessment", id, details: { from: src.id, inherited: n, skipped: skipped.length, kept: kept.length } });
+  return `Inherited ${n} result(s) from "${src.name}".${skipped.length ? ` ${skipped.length} had no organization result and were left as they are.` : ""}${kept.length ? ` ${kept.length} already had a result here, which was kept.` : ""}`;
 }
 
 /** Request evidence for several requirements at once, one request each, from one person. */
@@ -455,6 +458,7 @@ export function requestEvidenceFor(u: User, id: number, refs: string[], x: { ass
   const want = [...new Set(refs)].slice(0, 200);
   if (!want.length) throw new Error("Choose at least one requirement.");
   if (!x.title.trim()) throw new Error("Say what evidence is needed.");
+  if (x.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(x.due_date)) throw new Error("Due: enter a date.");
   const ids: number[] = [];
   tx(() => { for (const ref of want) ids.push(createEvidenceRequest(u, a.system_id!, { title: `${ref}: ${x.title.trim()}`.slice(0, 300), detail: "", assessment_id: null, control_id: null, assignee_id: x.assignee_id, due_date: x.due_date, profile: { assessment_id: id, req_ref: ref } })); });
   return ids;

@@ -261,10 +261,15 @@ export type BundledReference = { file: string; sha256: string; family: string; e
  * lists them), each checked against its recorded hash. Read from the file, never stored: they feed mapping suggestions
  * and are shown beside requirements.
  */
+let refCache: { key: string; value: BundledReference[] } | null = null;
 export function bundledReferences(): BundledReference[] {
+  // Read, hashed and parsed once per change of the files (several pages call this more than once per request).
+  const stamp = (f: string) => { try { const st = fs.statSync(path.join(BUNDLE_DIR, f)); return `${f}:${st.size}:${st.mtimeMs}`; } catch { return `${f}:none`; } };
   let m: { references?: Omit<BundledReference, "intact" | "pairs" | "rows">[] };
   try { m = JSON.parse(fs.readFileSync(path.join(BUNDLE_DIR, "manifest.json"), "utf8")); } catch { return []; }
-  return (m.references ?? []).map((r) => {
+  const key = [stamp("manifest.json"), ...(m.references ?? []).map((r) => stamp(path.basename(r.file)))].join("|");
+  if (refCache?.key === key) return refCache.value;
+  const value = (m.references ?? []).map((r) => {
     try {
       const data = fs.readFileSync(path.join(BUNDLE_DIR, path.basename(r.file)));
       if (crypto.createHash("sha256").update(data).digest("hex") !== r.sha256) return { ...r, rows: [], pairs: [], intact: false };
@@ -272,6 +277,8 @@ export function bundledReferences(): BundledReference[] {
       return { ...r, rows, pairs: rows.filter((x) => x.source === "SP 800-53 Rev 5.2.0").map((x) => ({ req_ref: x.sub, ref: x.ref })), intact: true };
     } catch { return { ...r, rows: [], pairs: [], intact: false }; }
   });
+  refCache = { key, value };
+  return value;
 }
 
 /** Load a bundled profile: an ordinary import (same checks, same audit entry), refused if the file isn't the one shipped. */

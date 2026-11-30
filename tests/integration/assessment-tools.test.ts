@@ -169,3 +169,19 @@ test("organization-wide results are inherited by choice, from the same edition; 
   assert.throws(() => requestEvidenceFor(sca, a.id, ["R1"], { assignee_id: so.id, title: " ", due_date: null }), /Say what evidence is needed/);
   assert.throws(() => requestEvidenceFor(admin, org.id, ["R1"], { assignee_id: so.id, title: "x", due_date: null }), /organization-wide assessment/);
 });
+
+test("inheriting never replaces a result recorded on the system's assessment", async () => {
+  const { inheritResults } = await import("../../src/lib/profile-assess.ts");
+  const admin = user({ admin: true }), sca = user();
+  const sys = system("TEST inherit keep"); role(sca, sys, "SCA");
+  const p = importProfile(admin, meta("test-inherit-keep"), { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\nR2,TEST,TEST\n") });
+  const sat = { implementation: "Implemented", evidence: "Reviewed", evidence_ref: "", evidence_on: "", artifact_id: null, remediation: "None", justification: "", note: "TEST" };
+  const org = createAssessment(admin, { profile_id: p.id, system_id: null, name: "TEST org keep", ...blank });
+  saveResult(admin, org.id, "R1", { result: "Satisfied", ...sat }); saveResult(admin, org.id, "R2", { result: "Satisfied", ...sat });
+  const a = createAssessment(sca, { profile_id: p.id, system_id: sys, name: "TEST keep", ...blank });
+  saveResult(sca, a.id, "R1", { result: "Not satisfied", ...sat, note: "TEST local gap" });
+  assert.match(inheritResults(sca, a.id, ["R1", "R2"]), /Inherited 1 result\(s\).* 1 already had a result here, which was kept/);
+  const rs = new Map(resultsOf(a.id).map((r) => [r.req_ref, r]));
+  assert.deepEqual([rs.get("R1")!.result, rs.get("R1")!.note, rs.get("R2")!.result], ["Not satisfied", "TEST local gap", "Satisfied"]);
+  assert.throws(() => inheritResults(sca, a.id, ["R1"]), /inheriting never replaces a recorded result/);
+});
