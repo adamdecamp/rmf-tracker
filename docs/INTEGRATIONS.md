@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 37 implemented, awaiting credentials or representative data, 51 supported through file import, 19 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 38 implemented, awaiting credentials or representative data, 51 supported through file import, 18 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -530,7 +530,7 @@ Totals: 12 implemented and verified, 37 implemented, awaiting credentials or rep
 | Microsoft Sentinel | Implemented, awaiting credentials | Incidents API (Azure Resource Manager): implemented, awaiting credentials (built from Microsoft's documentation; not run against a live workspace); Saved Incidents - List response (JSON): supported through file import |
 | Elastic Security | Implemented, awaiting credentials | Detection alerts API: implemented, awaiting credentials (built from Elastic's documentation; not run against a live Kibana); Saved alerts search response (JSON): supported through file import |
 | IBM QRadar | Implemented, awaiting credentials or representative data | Offenses API: implemented, awaiting credentials; saved offenses response (JSON): file import; offenses export (CSV, mapped columns): file import |
-| Splunk SOAR | Planned | Vendor REST API: planned |
+| Splunk SOAR | Implemented, awaiting credentials or representative data | Events and cases (REST API, Automation user token): implemented, awaiting credentials; saved containers response (JSON): file import |
 | Cortex XSOAR | Planned | Vendor REST API: planned |
 
 ### Network security
@@ -786,6 +786,24 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## Splunk SOAR events and cases
+
+Connector **Splunk SOAR events and cases (REST API, read-only)**, built from Splunk's SOAR (On-premises) REST API reference. Not yet run against a live instance.
+
+- **Sign-in:** the token of an Automation-type user (Administration, User Management, Users), from an `RMF_INTEG_` environment variable, sent in the `ph-auth-token` header.
+- **Access:** Splunk notes that the default Automation role is broad, and suggests a role with only the permissions needed. Give the user a role that can only view containers with the labels in scope, and limit its Allowed IPs to RAMP's address.
+- **Call:** `GET /rest/container?sort=id&order=desc&page_size=200&page=...`, with `_filter_container_type="case"` when only cases are wanted, and `_filter_label__in=[...]` for the labels you list.
+  - Splunk's reference doesn't confirm a container update time to read changes since the last sync. So each sync re-reads the newest containers (5,000 by default, up to 50,000), and status changes come through.
+  - Older containers keep their last recorded state, and the sync says so.
+  - Nothing is written: no container is changed, and no playbook or action runs.
+- **Mapping:**
+  - Each container (event or case) is an alert, which RAMP files as an incident record.
+  - New and Open are open, Closed closed. A custom status is kept for review.
+  - Severity Low, Medium and High map directly. A custom severity is kept as written, with the severity left unknown.
+  - The label, container type, sensitivity (TLP), tags, artifact count, owner and due time are kept on the record.
+  - Containers carry no asset or account here: link them in the incident record.
+- **Without a connection:** a saved `/rest/container` response imports as a file.
 
 ## Tenable OT Security assets and vulnerabilities
 

@@ -441,6 +441,30 @@ test("Tenable OT Security: X-APIKeys, GraphQL assets with the hidden filter and 
   delete process.env.RMF_INTEG_TEST_TOT;
 });
 
+test("Splunk SOAR: ph-auth-token, newest containers by id with type and label filters, status change on the next sync", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SOAR = "TEST-TOKEN";
+  const cid = connector({ impl: "soar_api", product: "splunk_soar", system_id: system("TEST soar"), config: { baseUrl: "https://soar.example.test", tokenEnv: "RMF_INTEG_TEST_SOAR", containerType: "case", labels: "incident, TEST label" } });
+  const seen: { url: string; token: string | null }[] = [];
+  let st = "open";
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, token: new Headers(init.headers).get("ph-auth-token") });
+    return new Response(JSON.stringify({ count: 2, num_pages: 1, data: [{ id: 9, name: "TEST case", status: st, severity: "high", label: "incident", container_type: "case" }, { id: 8, name: "TEST other", status: "new", severity: "low", label: "incident", container_type: "case" }] }), { status: 200 });
+  };
+  let r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  const q = new URL(seen[0].url).searchParams;
+  assert.equal(new URL(seen[0].url).pathname, "/rest/container"); assert.equal(seen[0].token, "TEST-TOKEN");
+  assert.equal(q.get("sort"), "id"); assert.equal(q.get("order"), "desc"); assert.equal(q.get("page"), "0"); assert.equal(q.get("page_size"), "200");
+  assert.equal(q.get("_filter_container_type"), '"case"'); assert.equal(q.get("_filter_label__in"), '["incident", "TEST label"]');
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 2);
+  st = "closed";
+  r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND source_id = ? AND status_orig = ?", cid, "soar:9", "closed"), 1, "the closed status comes through");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_SOAR;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

@@ -34,6 +34,7 @@ import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sona
 import { fromCyberarkAccounts, cyberarkAccountsPage } from "./integ-cyberark-core";
 import { fromDelineaSecrets, delineaSecretsPage } from "./integ-delinea-core";
 import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS } from "./integ-tenableot-core";
+import { fromSoarContainers, soarPage } from "./integ-soar-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -284,6 +285,17 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "soar_api", label: "Splunk SOAR events and cases (REST API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Splunk SOAR URL", help: "https://soar.example.mil, without a path", required: true },
+    { key: "tokenEnv", label: "Automation user token: environment variable name", help: "RMF_INTEG_..., sent as ph-auth-token", secret: true, required: true },
+    { key: "containerType", label: "Containers", options: ["all", "case"], help: "all: events and cases; case: cases only", required: true },
+    { key: "labels", label: "Labels", help: "Comma-separated container labels to read (e.g. incident); blank reads every label" },
+    { key: "maxContainers", label: "Newest containers to read each sync", help: "Default 5,000 (at most 50,000); each sync re-reads them so status changes come through" },
+  ], validate: (cfg) => { if (cfg.maxContainers?.trim() && !(Number(cfg.maxContainers) >= 100 && Number(cfg.maxContainers) <= 50000)) throw new Error("Newest containers to read: 100 to 50,000."); },
+    access: { permissions: "An Automation-type user's token (Administration, User Management, Users; Splunk notes the default Automation role is broad and suggests a role with only the permissions needed). Give it a role that can only view containers with the labels in scope. Restrict its Allowed IPs to RAMP's address. Nothing is written: no container is changed, no playbook or action runs.",
+    calls: ["GET /rest/container?sort=id&order=desc&page_size=200&page=0.. (with _filter_container_type=\"case\" and _filter_label__in=[...] when chosen)"] } },
+  { key: "soar_json", label: "Splunk SOAR containers (saved /rest/container response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "splunk_soar", batch: fromSoarContainers(soarPage(d).data, f.name) }; }) },
   { key: "tenable_ot_api", label: "Tenable OT Security assets and vulnerabilities (GraphQL API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Tenable OT Security URL", help: "https://ot.example.mil (the appliance), without a path", required: true },
     { key: "apiKeyEnv", label: "API key: environment variable name", help: "RMF_INTEG_..., sent as X-APIKeys: key=...", secret: true, required: true },
@@ -857,6 +869,19 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Splunk SOAR ---------- */
+
+function soarUrl(c: Connector, page: number, size: number) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the Splunk SOAR URL (https://host, without a path).");
+  const q = new URLSearchParams({ sort: "id", order: "desc", page_size: String(size), page: String(page) });
+  if (cfg.containerType === "case") q.set("_filter_container_type", '"case"');
+  const labels = (cfg.labels ?? "").split(",").map((x) => x.trim()).filter((x) => /^[\w .-]+$/.test(x));
+  if (labels.length) q.set("_filter_label__in", `[${labels.map((l) => JSON.stringify(l)).join(", ")}]`);
+  return `${base}/rest/container?${q}`;
+}
+const soarHeaders = (c: Connector) => ({ "ph-auth-token": secret(c, "tokenEnv"), Accept: "application/json" });
+
 /* ---------- Tenable OT Security ---------- */
 
 async function totQuery(f: Fetcher, c: Connector, query: string, variables: Record<string, unknown>, model: "assets" | "plugins") {
@@ -1042,6 +1067,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "soar_api") { const p = soarPage(await (await request(f, soarUrl(c, 0, 1), { headers: soarHeaders(c) }, "Splunk SOAR containers")).json()); return `Connected: Splunk SOAR accepted the token and listed containers${p.count != null ? ` (${p.count} in scope)` : ""}.`; }
   if (c.impl === "tenable_ot_api") { const p = await totQuery(f, c, TOT_ASSETS, { ...TOT_ASSET_VARS, limit: 1 }, "assets"); return `Connected: Tenable OT Security accepted the API key and listed assets${p.count != null ? ` (${p.count} not hidden)` : ""}.`; }
   if (c.impl === "delinea_secrets_api") { const sx = await delineaSession(f, c); const p = delineaSecretsPage(await (await request(f, `${sx.base}/api/v2/secrets?take=1`, { headers: sx.headers }, "Secret Server secrets")).json()); return `Connected: Secret Server issued a token and searched secrets${p.total != null ? ` (${p.total} visible to this user)` : ""}.`; }
   if (c.impl === "cyberark_accounts_api") { const n = await cyberarkSession(f, c, async (base, h) => cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?limit=1`, { headers: h }, "CyberArk accounts")).json()).count); return `Connected: CyberArk accepted the logon and listed accounts${n != null ? ` (${n} visible to this user)` : ""}; the session was logged off.`; }
@@ -1301,6 +1327,20 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "soar_api") {
+    const max = opts.preview ? 20 : Math.min(50000, Number(configOf(c).maxContainers) || 5000), size = Math.min(200, max), got: Record<string, any>[] = [];
+    let count: number | null = null;
+    for (let page = 0; got.length < max; page++) {
+      const p = soarPage(await (await request(f, soarUrl(c, page, size), { headers: soarHeaders(c) }, "Splunk SOAR containers")).json());
+      got.push(...p.data); count ??= p.count;
+      if (p.data.length < size || (p.numPages != null && page + 1 >= p.numPages)) break;
+    }
+    screenRecords(u, c, `${label}: containers`, got);
+    const parsed: Parsed = [{ product: "splunk_soar", batch: fromSoarContainers(got.slice(0, max), label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Splunk SOAR REST API /rest/container");
+    return { message: finish(c, runId, parsed, count != null && count > max ? [`Read the newest ${max} of ${count} containers; older ones keep their last recorded state.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "tenable_ot_api") {
     const assets: Record<string, any>[] = [], plugins: Record<string, any>[] = [];
