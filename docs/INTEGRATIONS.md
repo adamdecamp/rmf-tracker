@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 21 implemented, awaiting credentials or representative data, 50 supported through file import, 34 planned (117 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 22 implemented, awaiting credentials or representative data, 50 supported through file import, 33 planned (117 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -552,7 +552,7 @@ Totals: 12 implemented and verified, 21 implemented, awaiting credentials or rep
 | --- | --- | --- |
 | Active Directory | Planned | Vendor REST API: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
-| Okta | Planned | Vendor REST API: planned |
+| Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
 | Ping Identity | Planned | Vendor REST API: planned |
 | CyberArk | Planned | Vendor REST API: planned |
 | BeyondTrust | Planned | Vendor REST API: planned |
@@ -758,3 +758,14 @@ Connector **Microsoft Entra ID accounts (Microsoft Graph, read-only)**, built fr
 - **Identities:** every account goes to the identity inventory: user principal name, on-premises account and domain when synced.
 - **Inactivity check (RAMP's):** each enabled account is checked for inactivity. An account whose latest sign-in is older than "Inactive after" (default 90 days) is an open configuration finding: low for members, medium for guests. An account with no sign-in recorded by Microsoft is judged by when it was created. Microsoft records none for an account that never signed in or last signed in before April 2020. The latest successful sign-in is used when Microsoft records it, else the latest attempt, interactive or not. Disabled accounts are inventoried without the check.
 - **Without a connection:** a saved users response imports as a file. The check runs when the file includes signInActivity.
+
+## Okta accounts
+
+Connector **Okta accounts (Management API, read-only)**, built from Okta's developer documentation, for account reviews. Not yet run against a live org.
+
+- **Sign-in:** an Okta API token from an `RMF_INTEG_` environment variable, sent as `Authorization: SSWS`. A token inherits the privileges of the admin who creates it, so create it from a service account with a role that can read users and nothing more.
+- **OAuth 2.0:** Okta recommends scoped OAuth 2.0 (`okta.users.read`) for service integrations. That needs a private-key JWT client, which isn't built yet.
+- **Call:** `GET /api/v1/users?limit=200`, following the Link header's `rel="next"` on the same host until there is none. Okta leaves deprovisioned users out of this list. Nothing is written.
+- **Identities:** every listed account goes to the identity inventory (its login).
+- **Inactivity check (RAMP's):** accounts that can be used (ACTIVE, PASSWORD_EXPIRED, LOCKED_OUT, RECOVERY) are checked for inactivity. One whose last login is older than "Inactive after" (default 90 days) is an open finding. Without a recorded login, the activation or creation date is used. Staged, provisioned (not yet activated) and suspended accounts are inventoried without the check.
+- **Without a connection:** a saved users response imports as a file.

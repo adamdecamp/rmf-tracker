@@ -198,3 +198,24 @@ test("Entra accounts: $select with signInActivity at 500 a page, nextLink, ident
   assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1, "only the account idle 60 days is open");
   delete process.env.RMF_INTEG_TEST_ENTRA;
 });
+
+test("Okta accounts: SSWS token, limit 200, Link rel=next on the same host, identities and findings stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_OKTA = "TEST-TOKEN";
+  const cid = connector({ impl: "okta_users_api", product: "okta", system_id: system("TEST okta"), config: { baseUrl: "https://ex.okta.test", tokenEnv: "RMF_INTEG_TEST_OKTA", inactiveDays: "30" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const old = new Date(Date.now() - 60 * 86400000).toISOString();
+  const usr = (id: string, last: string | null) => ({ id, status: "ACTIVE", created: "2024-01-01T00:00:00.000Z", lastLogin: last, profile: { login: `${id}@okta.example.test` } });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    if (url.includes("after=2")) return new Response(JSON.stringify([usr("o3", new Date().toISOString())]), { status: 200, headers: { link: '<https://evil.example/api/v1/users?after=3>; rel="next"' } });
+    return new Response(JSON.stringify([usr("o1", old), usr("o2", new Date().toISOString())]), { status: 200, headers: { link: '<https://ex.okta.test/api/v1/users?limit=200>; rel="self", <https://ex.okta.test/api/v1/users?after=2&limit=200>; rel="next"' } });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  assert.equal(seen[0].url, "https://ex.okta.test/api/v1/users?limit=200"); assert.equal(seen[0].auth, "SSWS TEST-TOKEN");
+  assert.ok(!seen.some((x) => x.url.includes("evil.example")));
+  assert.equal(count("SELECT * FROM integ_identities WHERE upn LIKE '%@okta.example.test'"), 3);
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_OKTA;
+});

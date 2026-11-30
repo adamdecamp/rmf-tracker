@@ -17,6 +17,7 @@ import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, ded
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
 import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-core";
+import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -194,6 +195,15 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "okta_users_api", label: "Okta accounts (Management API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Okta org URL", help: "https://example.okta.com (or your Okta for Government org URL)", required: true },
+    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS", secret: true, required: true },
+    { key: "inactiveDays", label: "Inactive after (days)", help: "Default 90: an account in use with no login in this many days is flagged (RAMP's check, for account reviews)" },
+  ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
+    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
+      calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "okta_users_json", label: "Okta accounts (saved GET /api/v1/users response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "okta", batch: fromOktaUsers(oktaUsers(d), f.name, { days: 90 }) }; }) },
   { key: "entra_users_json", label: "Microsoft Entra ID accounts (saved Graph users response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const list = entraUsers(d);
       return { product: "entra_id", batch: fromEntraUsers(list, f.name, { days: 90, signIns: list.some((u) => u.signInActivity !== undefined) }) }; }) },
@@ -549,6 +559,15 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Okta ---------- */
+
+function oktaBase(c: Connector) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set the Okta org URL (https://your-org.okta.com, without a path).");
+  return b;
+}
+const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
+
 /* ---------- IBM QRadar ---------- */
 
 function qradarBase(c: Connector) {
@@ -625,6 +644,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
   if (c.impl === "intune_api") { const t = await graphToken(f, c); const r = await request(f, t.url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Intune managed devices"); const j = await r.json() as { value?: unknown[] }; return `Connected: signed in and read ${Array.isArray(j.value) ? j.value.length : 0} device(s) on the first page.`; }
@@ -735,6 +755,22 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const msg = finish(c, runId, parsed, gap, "Synced");
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
+    return { message: msg, preview: null };
+  }
+  if (c.impl === "okta_users_api") {
+    const cfg = configOf(c), first = `${oktaBase(c)}/api/v1/users?limit=200`;
+    const got: Record<string, any>[] = [];
+    let url: string | null = first, pages = 0;
+    for (; url && pages < (opts.preview ? 1 : 500); pages++) {
+      const r = await request(f, url, { headers: oktaHeaders(c) }, "Okta users");
+      got.push(...oktaUsers(await r.json()));
+      url = sameHostLink(oktaNext(r.headers.get("link")), first);
+    }
+    screenRecords(u, c, `${label}: accounts`, got);
+    const parsed: Parsed = [{ product: "okta", batch: fromOktaUsers(got, label, { days: Number(cfg.inactiveDays) || 90 }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Okta Management API /api/v1/users");
+    const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
   }
   if (c.impl === "entra_users_api") {
