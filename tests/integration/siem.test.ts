@@ -272,3 +272,26 @@ test("GitHub alerts: Bearer token and API version, newest updates first until ol
   assert.deepEqual(Object.keys(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor)).sort(), ["code", "secret"]);
   delete process.env.RMF_INTEG_TEST_GH;
 });
+
+test("Prisma Cloud: login with the access key, x-redlock-auth, relative window with nextPageToken, findings stored", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_PC_A = "TEST-AK"; process.env.RMF_INTEG_TEST_PC_S = "TEST-SK";
+  const cid = connector({ impl: "prisma_api", product: "prisma_cloud", system_id: system("TEST prisma"), config: { baseUrl: "https://api.gov.prismacloud.test", accessKeyEnv: "RMF_INTEG_TEST_PC_A", secretKeyEnv: "RMF_INTEG_TEST_PC_S", lookbackDays: "7" } });
+  const seen: { url: string; init: RequestInit }[] = [];
+  const item = (id: string) => ({ id, status: "open", firstSeen: 1764460800000, policy: { name: `TEST policy ${id}`, severity: "medium", policyType: "config" }, resource: { id: `res-${id}`, name: `r-${id}` } });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, init });
+    const u = new URL(url);
+    if (u.pathname === "/login") return new Response(JSON.stringify({ token: "JWT-1" }), { status: 200 });
+    if (new Headers(init.headers).get("x-redlock-auth") !== "JWT-1") return new Response("{}", { status: 401 });
+    if (u.searchParams.get("pageToken") === "p2") return new Response(JSON.stringify({ items: [item("c")] }), { status: 200 });
+    return new Response(JSON.stringify({ items: [item("a"), item("b")], nextPageToken: "p2" }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new/);
+  assert.deepEqual(JSON.parse(String(seen[0].init.body)), { username: "TEST-AK", password: "TEST-SK" });
+  const q = new URL(seen[1].url).searchParams;
+  assert.deepEqual([q.get("timeType"), q.get("timeAmount"), q.get("timeUnit"), q.get("detailed")], ["relative", "7", "day", "true"]);
+  assert.equal(count("SELECT * FROM integ_obs WHERE product = 'prisma_cloud' AND connector_id = ?", cid), 3);
+  delete process.env.RMF_INTEG_TEST_PC_A; delete process.env.RMF_INTEG_TEST_PC_S;
+});

@@ -20,6 +20,7 @@ import { fromIntuneDevices, intuneDevices, GRAPH_CLOUDS } from "./integ-intune-c
 import { fromMdcAssessments, armValues } from "./integ-mdc-core";
 import { fromGithubAlerts, ghAlerts, type GhKind } from "./integ-github-core";
 import { fromRapid7, r7Page, type R7Input } from "./integ-rapid7-core";
+import { fromPrismaAlerts, prismaPage } from "./integ-prisma-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -199,6 +200,16 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission User.Read.All (the least privileged Microsoft lists for listing users), and AuditLog.Read.All when sign-in activity is read (which also needs Microsoft Entra ID P1 or P2). Nothing is written: no account is disabled or changed.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/users with $select (and signInActivity when read) and $top, following @odata.nextLink"] } },
+  { key: "prisma_api", label: "Prisma Cloud alerts (CSPM API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "API URL", help: "Your stack's API URL, e.g. https://api.prismacloud.io, or https://api.gov.prismacloud.io for the government stack", required: true },
+    { key: "accessKeyEnv", label: "Access key ID: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "secretKeyEnv", label: "Secret key: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "prismaId", label: "Prisma ID (multi-tenant)", help: "Only when your access key spans tenants" },
+    { key: "lookbackDays", label: "Days of alerts read each sync", help: "Default 30. Prisma Cloud's alert list takes only a relative window, so each sync reads the whole window again; repeats update the same findings" },
+  ], access: { permissions: "A Prisma Cloud access key, which carries the permissions of the permission group of the account that created it: use one whose role can view alerts on the account groups in scope and nothing more. Nothing is written: no alert is dismissed, snoozed or remediated.",
+    calls: ["POST /login (access key ID and secret key; returns a JWT valid for ten minutes)", "GET /auth_token/extend when a sync runs past eight minutes", "GET /v2/alert?timeType=relative&timeAmount={days}&timeUnit=day&detailed=true&limit=1000, following nextPageToken"] } },
+  { key: "prisma_json", label: "Prisma Cloud alerts (saved GET /v2/alert response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "prisma_cloud", batch: fromPrismaAlerts(prismaPage(d).items, f.name) }; }) },
   { key: "rapid7_api", label: "Rapid7 InsightVM / Nexpose Security Console API v3 (read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Security Console URL", help: "https://console.example.mil:3780 (HTTPS, as Rapid7 requires)", required: true },
     { key: "username", label: "User name", required: true },
@@ -606,6 +617,33 @@ async function graphToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, url: `${base.graph}/v1.0/deviceManagement/managedDevices`, graph: base.graph };
 }
 
+/* ---------- Prisma Cloud ---------- */
+
+function prismaBase(c: Connector) {
+  const b = (configOf(c).baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set your stack's API URL (https://api..., without a path).");
+  return b;
+}
+/** A session: the JWT from POST /login, extended (GET /auth_token/extend) when it is older than eight minutes; Prisma Cloud's tokens last ten. */
+async function prismaSession(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = prismaBase(c);
+  const r = await request(f, `${base}/login`, { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", Accept: "application/json; charset=UTF-8" },
+    body: JSON.stringify({ username: secret(c, "accessKeyEnv"), password: secret(c, "secretKeyEnv"), ...(cfg.prismaId ? { prismaId: cfg.prismaId } : {}) }) }, "Prisma Cloud login");
+  const j = await r.json() as { token?: string };
+  if (!j.token) throw new Error("Prisma Cloud login returned no token.");
+  let token = j.token, at = Date.now();
+  return {
+    base,
+    async headers() {
+      if (Date.now() - at > 8 * 60_000) {
+        const x = await (await request(f, `${base}/auth_token/extend`, { headers: { "x-redlock-auth": token, Accept: "application/json" } }, "Prisma Cloud session")).json() as { token?: string };
+        if (x.token) { token = x.token; at = Date.now(); }
+      }
+      return { "x-redlock-auth": token, Accept: "application/json" };
+    },
+  };
+}
+
 /* ---------- Rapid7 InsightVM / Nexpose ---------- */
 
 function rapid7Base(c: Connector) {
@@ -779,6 +817,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   }
   if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
+  if (c.impl === "prisma_api") { const sx = await prismaSession(f, c); const r = await request(f, `${sx.base}/v2/alert?${new URLSearchParams({ timeType: "relative", timeAmount: "1", timeUnit: "day", detailed: "false", limit: "1" })}`, { headers: await sx.headers() }, "Prisma Cloud alerts"); prismaPage(await r.json()); return "Connected: Prisma Cloud accepted the access key and listed alerts."; }
   if (c.impl === "rapid7_api") { const r = await request(f, `${rapid7Base(c)}/api/3/assets?page=0&size=1`, { headers: rapid7Headers(c) }, "Rapid7 assets"); const p = r7Page(await r.json()); return `Connected: the console accepted the credentials${p.totalPages ? ` and lists assets` : ""}.`; }
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
@@ -895,6 +934,22 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "prisma_api") {
+    const cfg = configOf(c), sx = await prismaSession(f, c), days = Math.min(365, Math.max(1, Math.floor(Number(cfg.lookbackDays) || 30)));
+    const got: Record<string, any>[] = [];
+    let token: string | null = null, pages = 0;
+    do {
+      if (pages) await sleep(600); // Prisma Cloud's rate limit for this call: 2 requests a second.
+      const q = new URLSearchParams({ timeType: "relative", timeAmount: String(days), timeUnit: "day", detailed: "true", limit: opts.preview ? "20" : "1000", ...(token ? { pageToken: token } : {}) });
+      const p = prismaPage(await (await request(f, `${sx.base}/v2/alert?${q}`, { headers: await sx.headers() }, "Prisma Cloud alerts")).json());
+      got.push(...p.items); token = p.next; pages++;
+    } while (token && !opts.preview && pages < 200);
+    screenRecords(u, c, `${label}: alerts`, got);
+    const parsed: Parsed = [{ product: "prisma_cloud", batch: fromPrismaAlerts(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Prisma Cloud CSPM API GET /v2/alert");
+    return { message: finish(c, runId, parsed, token ? [`Stopped at the page limit after ${got.length} alerts; the rest of the ${days}-day window was not read this time.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "rapid7_api") {
     const cfg = configOf(c), maxAssets = Math.max(1, Number(cfg.maxAssets) || 5000);

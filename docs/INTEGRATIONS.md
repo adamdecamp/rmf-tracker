@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 25 implemented, awaiting credentials or representative data, 50 supported through file import, 32 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 26 implemented, awaiting credentials or representative data, 50 supported through file import, 31 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -578,7 +578,7 @@ Totals: 12 implemented and verified, 25 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data | Recommendations (security assessments, Resource Manager): implemented, awaiting credentials; saved Assessments - List response (JSON): file import; Microsoft Graph security alerts: implemented, awaiting credentials; Vendor REST API: planned |
-| Prisma Cloud | Planned | Vendor REST API: planned |
+| Prisma Cloud | Implemented, awaiting credentials or representative data | Alerts (CSPM API): implemented, awaiting credentials; saved GET /v2/alert response (JSON): file import; Vendor REST API: planned |
 | Wiz | Planned | Vendor REST API: planned |
 | AWS GuardDuty | Supported through file import | ASFF findings through Security Hub: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
 | AWS Security Hub | Supported through file import | ASFF findings export: supported through file import (built from the format's documentation; not verified with the product's own output); Vendor REST API: planned |
@@ -829,3 +829,16 @@ Connector **Rapid7 InsightVM / Nexpose Security Console API v3 (read-only)**, bu
   - Each finding result (vulnerability, asset, port) is a vulnerability: title, CVEs, CVSS (v3, else v2) and proof. Without a score, Rapid7's Moderate, Severe and Critical read as medium, high and critical.
   - A finding "vulnerable" is open, "invulnerable" closed and "no-results" unknown; each result's own status, including exceptions applied, is kept.
 - **Re-checks:** an asset whose findings were all read counts as re-checked. A finding it no longer reports becomes "not detected" (pending verification), never closed. Assets never assessed are inventoried only.
+
+## Prisma Cloud alerts
+
+Connector **Prisma Cloud alerts (CSPM API, read-only)**, built from pan.dev. Not yet run against a live tenant.
+
+- **Sign-in:** a Prisma Cloud access key (ID and secret from `RMF_INTEG_` environment variables), and the Prisma ID when the key spans tenants. `POST /login` returns a JWT, sent as `x-redlock-auth`. It lasts ten minutes, so a sync that runs past eight extends it with `GET /auth_token/extend`. An access key carries its creator's permission group: use one that can view alerts on the account groups in scope.
+- **Stack:** enter your stack's API URL, for example api.gov.prismacloud.io for the government stack.
+- **Call:** `GET /v2/alert` with `detailed=true` and a relative window, the only kind this call takes. The window is "Days of alerts read each sync" (default 30), and pages follow `nextPageToken`, paced for the documented limit of two requests a second. Each sync reads the whole window again, and repeats update the same findings. Nothing is written.
+- **Mapping:**
+  - Each alert is a finding on its cloud resource: configuration policies as configuration findings, network and audit event policies as alerts.
+  - open and pending_resolution are open. resolved and dismissed are closed, with the dismissal note kept. snoozed is kept for review.
+  - Severity is the policy's (critical to informational), with its recommendation as the remediation.
+  - SP 800-53 controls named in the policy's compliance mappings are kept on the finding; the other standards are listed in its description.
