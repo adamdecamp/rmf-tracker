@@ -1164,6 +1164,7 @@ Certificates must chain to an imported root, be within their validity period, an
 Each audit entry stores a SHA-256 hash of its own fields and of the previous entry's hash. Editing, deleting or inserting an entry outside the app breaks the chain from that point.
 - **Starting point:** on upgrade, the existing entries are sealed into the chain as they stand. The chain can vouch for them only from that moment, and the page shows when that was.
 - **Checking it:** **Admin → Audit log → Verify chain** recomputes every hash and names the first entry that fails, with the reason. Each check is itself audited.
+- **Reading it:** the Audit log page and each system's History tab show 200 entries at a time, newest first, with links to older entries. The filter carries across pages; exports hold every entry.
 - **Exports:** JSON and CSV exports include each entry's previous hash and hash. The JSON export also records the head hash and the verification result.
 - **Offline check:** an assessor can check an export or a copy of the database without the app. The database is opened read-only.
 

@@ -7,6 +7,7 @@ import { retentionSettings, listArchives, archivePlan, DEFAULT_ARCHIVE_DIR, RETE
 import { saveAuditRetention, archiveAuditNow } from "@/app/actions";
 import { Back, Chip, Flash } from "@/components/ui";
 
+import { AUDIT_PAGE, pageStart, pageOf, pageHref } from "@/lib/audit-page-core";
 export const metadata = { title: "Audit log" };
 
 export default async function Audit({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -21,9 +22,18 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
   const plan = archivePlan();
   const back = "/admin/audit";
   const q = (sp.q ?? "").trim();
-  const rows = all<{ id: number; at: string; username: string; system_id: number | null; system: string | null; action: string; entity: string | null; entity_id: string | null; details: string | null }>(
-    `SELECT a.*, s.name system FROM audit_log a LEFT JOIN systems s ON s.id = a.system_id ${q ? "WHERE a.action LIKE ? OR a.username LIKE ? OR a.details LIKE ?" : ""} ORDER BY a.id DESC LIMIT 2000`,
-    ...(q ? [`%${q}%`, `%${q}%`, `%${q}%`] : []));
+  const before = pageStart(sp.before);
+  const conds = [...(q ? ["(a.action LIKE ? OR a.username LIKE ? OR a.details LIKE ?)"] : []), ...(before ? ["a.id < ?"] : [])];
+  const { rows, older } = pageOf(all<{ id: number; at: string; username: string; system_id: number | null; system: string | null; action: string; entity: string | null; entity_id: string | null; details: string | null }>(
+    `SELECT a.*, s.name system FROM audit_log a LEFT JOIN systems s ON s.id = a.system_id ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY a.id DESC LIMIT ${AUDIT_PAGE + 1}`,
+    ...(q ? [`%${q}%`, `%${q}%`, `%${q}%`] : []), ...(before ? [before] : [])));
+  const pager = (rows.length > 0 || before) && (
+    <nav className="row small" aria-label="Audit log pages" style={{ gap: 12, padding: "8px 16px" }}>
+      <span className="mut">{rows.length ? `Entries ${rows[0].id} to ${rows[rows.length - 1].id}` : "No entries"}{q ? ` matching "${q}"` : ""}</span>
+      {before > 0 && <Link href={pageHref(back, q, null)}>Newest</Link>}
+      {older && <Link href={pageHref(back, q, older)}>Older entries</Link>}
+    </nav>
+  );
   return (
     <>
       <div className="head"><div><h1>Audit log</h1><div className="sub">All security-relevant events, newest first (AU-2, AU-3, AU-12)</div></div></div>
@@ -71,12 +81,12 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
         )}
       </div>
       <form className="card row" method="get"><label className="f">Filter<input name="q" defaultValue={q} placeholder="action, user or detail" /></label><button className="auto" style={{ marginBottom: 10 }}>Filter</button></form>
-      <div className="card tight"><div className="tw"><table>
+      <div className="card tight">{pager}<div className="tw"><table>
         <thead><tr><th scope="col">When (UTC)</th><th scope="col">User</th><th scope="col">System</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Details</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.id}><td className="small nowrap">{r.at}</td><td>{r.username}</td><td className="small">{r.system_id ? <Link href={`/systems/${r.system_id}`}>{r.system}</Link> : "—"}</td><td>{r.action}</td><td className="small mono">{r.entity}{r.entity_id ? ` ${r.entity_id}` : ""}</td><td className="small mono" style={{ maxWidth: 420, overflowWrap: "anywhere" }}>{r.details}</td></tr>
         ))}</tbody>
-      </table></div></div>
+      </table></div>{pager}</div>
     </>
   );
 }
