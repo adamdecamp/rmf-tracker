@@ -342,6 +342,29 @@ test("HCL BigFix: Basic auth, three relevance queries in JSON, assets, patch vul
   delete process.env.RMF_INTEG_TEST_BF;
 });
 
+test("SonarQube: Bearer token, projects of the organization, security issues paged at 500, project re-checked when complete", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SONAR = "TEST-TOKEN";
+  const cid = connector({ impl: "sonar_api", product: "sonarqube", system_id: system("TEST sonar"), config: { baseUrl: "https://sonar.example.test", organization: "test-org", tokenEnv: "RMF_INTEG_TEST_SONAR" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const iss = (n: number) => ({ key: `k${n}`, project: "p1", component: "p1:src/a.js", rule: "jssecurity:S1", message: `TEST ${n}`, issueStatus: "OPEN", impacts: [{ softwareQuality: "SECURITY", severity: "HIGH" }] });
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    const u = new URL(url);
+    if (u.pathname === "/api/projects/search") return new Response(JSON.stringify({ paging: { pageIndex: 1, pageSize: 500, total: 1 }, components: [{ key: "p1", name: "TEST" }] }), { status: 200 });
+    const page = Number(u.searchParams.get("p"));
+    return new Response(JSON.stringify({ paging: { pageIndex: page, pageSize: 500, total: 501 }, issues: page === 1 ? Array.from({ length: 500 }, (_, i) => iss(i)) : [iss(500)], components: [] }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /501 new and 0 updated/);
+  assert.equal(seen[0].url, "https://sonar.example.test/api/projects/search?ps=500&p=1&organization=test-org"); assert.equal(seen[0].auth, "Bearer TEST-TOKEN");
+  const q = new URL(seen[1].url).searchParams;
+  assert.equal(q.get("componentKeys"), "p1"); assert.equal(q.get("impactSoftwareQualities"), "SECURITY"); assert.equal(q.get("issueStatuses"), "OPEN,CONFIRMED,FALSE_POSITIVE,ACCEPTED,FIXED,DEFERRED"); assert.equal(q.get("ps"), "500");
+  assert.equal(seen.length, 3, "stops when the total is read");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 501);
+  delete process.env.RMF_INTEG_TEST_SONAR;
+});
+
 test("Defender for Cloud: Resource Manager token, metadata and assessments at api-version 2020-01-01, nextLink, findings stored", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_MDC = "TEST-SECRET";

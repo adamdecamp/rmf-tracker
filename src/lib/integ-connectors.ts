@@ -30,6 +30,7 @@ import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
 import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
 import { fromEpoSystems, epoRows, EPO_SELECT } from "./integ-epo-core";
 import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
+import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -280,6 +281,15 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "sonar_api", label: "SonarQube security issues (Web API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "SonarQube URL", help: "https://sonarcloud.io for SonarQube Cloud, or your SonarQube Server URL, without a trailing path", required: true },
+    { key: "organization", label: "Organization key", help: "Required for SonarQube Cloud; leave blank for SonarQube Server" },
+    { key: "tokenEnv", label: "User token: environment variable name", help: "RMF_INTEG_..., sent as Authorization: Bearer", secret: true, required: true },
+    { key: "projects", label: "Project keys", help: "Comma-separated; blank reads every project the token can browse" },
+  ], access: { permissions: "A user token of an account with the Browse permission on the projects in scope (SonarSource documents that api/issues/search requires Browse on the projects). Nothing is written: no issue is transitioned, assigned or commented.",
+    calls: ["GET /api/projects/search?organization=...&ps=500 (when no project keys are given)", "GET /api/issues/search?componentKeys=<project>&impactSoftwareQualities=SECURITY&issueStatuses=OPEN,CONFIRMED,FALSE_POSITIVE,ACCEPTED,FIXED,DEFERRED&ps=500&p=..."] } },
+  { key: "sonar_json", label: "SonarQube security issues (saved api/issues/search response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = sonarIssuesPage(d); return { product: "sonarqube", batch: fromSonarIssues(p.issues, p.components, f.name) }; }) },
   { key: "bigfix_api", label: "HCL BigFix computers and relevant patches (REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "BigFix server URL", help: "https://bigfix.example.mil:52311 (the REST API is served by the BigFix server), without a path", required: true },
     { key: "username", label: "Console operator", required: true },
@@ -823,6 +833,15 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- SonarQube ---------- */
+
+function sonarGet(f: Fetcher, c: Connector, path: string, params: Record<string, string>, what: string) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "");
+  if (!/^https:\/\/[^?#]+$/.test(base)) throw new Error("Set the SonarQube URL (https://sonarcloud.io, or your server's URL).");
+  const q = new URLSearchParams({ ...params, ...(cfg.organization ? { organization: cfg.organization } : {}) });
+  return request(f, `${base}${path}?${q}`, { headers: { Authorization: `Bearer ${secret(c, "tokenEnv")}`, Accept: "application/json" } }, what);
+}
+
 /* ---------- HCL BigFix ---------- */
 
 async function bigfixQuery(f: Fetcher, c: Connector, relevance: string) {
@@ -962,6 +981,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "sonar_api") { sonarIssuesPage(await (await sonarGet(f, c, "/api/issues/search", { impactSoftwareQualities: "SECURITY", ps: "1" }, "SonarQube issues")).json()); return "Connected: SonarQube accepted the token and searched issues."; }
   if (c.impl === "bigfix_api") { const n = await bigfixQuery(f, c, "number of bes computers"); return `Connected: BigFix answered a relevance query (${n[0] ?? "?"} computers visible to this operator).`; }
   if (c.impl === "epo_api") { epoRows(await (await epoQuery(f, c, "(where (eq EPOLeafNode.NodeName \"RAMP-connection-test\"))")).text()); return "Connected: ePO accepted the credentials and ran the managed systems query."; }
   if (c.impl === "sailpoint_accounts_api") { const sx = await sailpointSession(f, c); sailpointAccounts(await (await request(f, `${sx.base}/v3/accounts?limit=1`, { headers: sx.headers }, "SailPoint accounts")).json()); return "Connected: SailPoint issued a token and listed accounts."; }
@@ -1217,6 +1237,34 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "sonar_api") {
+    const cfg = configOf(c), notes: string[] = [];
+    let projects = (cfg.projects ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (!projects.length) {
+      for (let p = 1; p <= 20; p++) {
+        const r = sonarProjectKeys(await (await sonarGet(f, c, "/api/projects/search", { ps: "500", p: String(p) }, "SonarQube projects")).json());
+        projects.push(...r.keys);
+        if (r.keys.length < 500 || (r.total != null && projects.length >= r.total)) break;
+      }
+    }
+    if (opts.preview) projects = projects.slice(0, 1);
+    const issues: Record<string, any>[] = [], components: Record<string, any>[] = [], complete: string[] = [];
+    for (const proj of projects) {
+      let read = 0, done = false;
+      for (let p = 1; p <= (opts.preview ? 1 : 20); p++) {
+        const pg = sonarIssuesPage(await (await sonarGet(f, c, "/api/issues/search", { componentKeys: proj, impactSoftwareQualities: "SECURITY", issueStatuses: "OPEN,CONFIRMED,FALSE_POSITIVE,ACCEPTED,FIXED,DEFERRED", ps: "500", p: String(p) }, "SonarQube issues")).json());
+        issues.push(...pg.issues); components.push(...pg.components); read += pg.issues.length;
+        if (pg.issues.length < 500 || (pg.total != null && read >= pg.total)) { done = true; break; }
+        await sleep(100);
+      }
+      if (done) complete.push(proj); else notes.push(`${proj}: stopped after ${read} issues (20 pages); its issues not reported this time aren't marked not detected.`);
+    }
+    screenRecords(u, c, `${label}: issues`, issues);
+    const parsed: Parsed = [{ product: "sonarqube", batch: fromSonarIssues(issues, components, label, { complete: opts.preview ? [] : complete }) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "SonarQube Web API api/issues/search");
+    return { message: finish(c, runId, parsed, notes, "Synced"), preview: null };
   }
   if (c.impl === "bigfix_api") {
     const cfg = configOf(c), q = bigfixQueries(cfg.scope === "all" ? "all" : "cve");

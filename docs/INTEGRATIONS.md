@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 33 implemented, awaiting credentials or representative data, 51 supported through file import, 23 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 34 implemented, awaiting credentials or representative data, 51 supported through file import, 22 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -621,7 +621,7 @@ Totals: 12 implemented and verified, 33 implemented, awaiting credentials or rep
 | JFrog Xray | Supported through file import | SARIF file: supported through file import |
 | OWASP ZAP | Supported through file import | Traditional JSON report: supported through file import (built from the format's documentation; not verified with the product's own output); SARIF file: supported through file import |
 | Black Duck | Supported through file import | SARIF file: supported through file import |
-| SonarQube | Planned | Web API (issues and security hotspots): planned (needs the instance's own Web API reference) |
+| SonarQube | Implemented, awaiting credentials or representative data | Security issues (Web API, user token): implemented, awaiting credentials; saved issues response (JSON): file import; security hotspots: planned |
 | Burp Suite | Supported through file import | Report import: planned; Analyst entry and evidence reference: supported through file import |
 
 ### Network analysis and investigation
@@ -786,6 +786,24 @@ Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreat
 - **Last logon:** lastLogonTimestamp counts 100-nanosecond intervals since 1 January 1601 (UTC). It is replicated, but domain controllers update it only when it is older than msDS-LogonTimeSyncInterval, so it can lag the true last logon. lastLogon is kept per domain controller and isn't used.
 - **Identities:** every account goes to the identity inventory as domain\account (the domain from the distinguished name's DC= parts, else from the UPN).
 - **Inactivity check (RAMP's):** an enabled account whose last logon is older than "Inactive after" (default 90 days) is an open, low-severity finding. With no logon recorded, its creation date is used. Disabled accounts are inventoried without the check.
+
+## SonarQube security issues
+
+Connector **SonarQube security issues (Web API, read-only)**. SonarQube Server publishes its Web API reference only inside each instance, so this is built from the same specification as published by SonarQube Cloud (`sonarcloud.io/api/webservices/list` and its response examples). Check it against your server's own reference (Help, then Web API). Not yet run against a live organization or server.
+
+- **Sign-in:** a user token from an `RMF_INTEG_` environment variable, sent as `Authorization: Bearer` (SonarSource's recommended scheme). The account needs the Browse permission on the projects in scope, which SonarSource documents for `api/issues/search`.
+- **Organization:** required for SonarQube Cloud; leave it blank for SonarQube Server.
+- **Calls:**
+  - Without project keys, `GET /api/projects/search` (500 per page) lists the projects the token can see.
+  - For each project, `GET /api/issues/search?componentKeys=<project>&impactSoftwareQualities=SECURITY&issueStatuses=OPEN,CONFIRMED,FALSE_POSITIVE,ACCEPTED,FIXED,DEFERRED&ps=500`, page by page up to 20 pages.
+  - Nothing is written: no issue is transitioned, assigned or commented.
+- **Mapping:**
+  - Each project is an application asset, and each issue with a security impact is a vulnerability on it, with its rule, file and line.
+  - OPEN and CONFIRMED are open, FIXED closed. False positive, accepted and deferred are decisions made in SonarQube, so they are kept for review rather than closed.
+  - Severity is the security impact's severity, with BLOCKER read as critical.
+  - A project read in full is re-checked: its issues not reported again are marked not detected.
+- **Security hotspots:** not read yet. SonarQube Cloud's specification marks `api/hotspots/search` deprecated since June 2026.
+- **Without a connection:** a saved `api/issues/search` response imports as a file, and SARIF from SonarQube imports through the SARIF connector.
 
 ## HCL BigFix computers and patches
 

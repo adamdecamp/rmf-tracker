@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 33 implemented, awaiting credentials or representative data, 51 supported through file import, 23 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 34 implemented, awaiting credentials or representative data, 51 supported through file import, 22 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -135,7 +135,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | JFrog Xray | Supported through file import |
 | OWASP ZAP | Supported through file import |
 | Black Duck | Supported through file import |
-| SonarQube | Planned or unsupported |
+| SonarQube | Implemented, awaiting credentials or representative data |
 | Burp Suite | Supported through file import |
 
 ### Network analysis and investigation
