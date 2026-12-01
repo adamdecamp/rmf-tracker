@@ -87,6 +87,10 @@ export function profileAssessmentResults(a: { id: number; name: string; status: 
   const start = iso(a.period_start ?? a.as_of ?? a.created_at.slice(0, 10))!;
   const end = a.status === "Completed" ? iso(a.period_end ?? a.completed_at ?? null, true) : null;
   const prop = (name: string, value: string) => ({ name, ns: RAMP_NS, value });
+  // NIST's schema: a property value is non-empty with no leading or trailing space, and observations, findings and an
+  // include-controls list hold at least one entry when present.
+  const props = (...ps: [string, string | null | undefined][]) => { const out = ps.map(([n, v]) => [n, (v ?? "").trim()] as const).filter(([, v]) => v).map(([n, v]) => prop(n, v)); return out.length ? { props: out } : {}; };
+  const scope = reqs.filter((r) => r.kind !== "Domain").map((r) => ({ "control-id": ids.get(r.ref) }));
   return {
     "assessment-results": {
       uuid: uuid("profile-ar", a.id, now),
@@ -99,19 +103,19 @@ export function profileAssessmentResults(a: { id: number; name: string; status: 
         uuid: uuid("profile-result", a.id), title: a.name, description: `${a.type} assessment against ${p.title} ${p.edition}, ${a.system ?? "organization-wide"}. ${standing[0] ?? ""}`.trim(),
         start, ...(end ? { end } : {}),
         props: [prop("requirements-assessed", String(done.length)), prop("requirements-total", String(results.length))],
-        "reviewed-controls": { "control-selections": [{ "include-controls": reqs.filter((r) => r.kind !== "Domain").map((r) => ({ "control-id": ids.get(r.ref) })) }] },
-        observations: done.map((r) => ({
+        "reviewed-controls": { "control-selections": [scope.length ? { "include-controls": scope } : { "include-all": {} }] },
+        ...(done.length ? { observations: done.map((r) => ({
           uuid: uuid("profile-obs", a.id, r.req_ref), title: `${r.req_ref}: ${r.result}`,
           description: [r.note, r.result === "Not applicable" ? r.justification : "", r.evidence_ref ? `Evidence: ${r.evidence_ref}` : ""].filter(Boolean).join(" ") || r.result,
-          props: [prop("implementation", r.implementation), prop("evidence", r.evidence)],
+          ...props(["implementation", r.implementation], ["evidence", r.evidence]),
           methods: ["UNKNOWN"], collected: iso(r.assessed_at) ?? start,
-        })),
-        findings: done.map((r) => ({
+        })) } : {}),
+        ...(done.length ? { findings: done.map((r) => ({
           uuid: uuid("profile-finding", a.id, r.req_ref), title: `${r.req_ref}: ${r.result}`, description: r.note || r.justification || r.result,
           props: [prop("result", r.result)],
           target: { type: "statement-id", "target-id": `${ids.get(r.req_ref)}_smt`, status: { state: r.result === "Satisfied" ? "satisfied" : "not-satisfied" } },
           "related-observations": [{ "observation-uuid": uuid("profile-obs", a.id, r.req_ref) }],
-        })),
+        })) } : {}),
       }],
     },
   };
