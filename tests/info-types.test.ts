@@ -49,3 +49,18 @@ test("sync plan: matching rows updated, mismatched built-in rows retired, custom
   assert.equal(infoTypeLabel({ code: "C.3.5.8", name: "System and Network Monitoring", category: "Information and Technology Management", conf: "Moderate", integ: "Moderate", avail: "Low", custom: 0 }),
     "C.3.5.8 System and Network Monitoring (Information and Technology Management) — Moderate/Moderate/Low");
 });
+
+test("SP 800-60 special factors: extracted per objective, clean of page numbers, footnotes and headings", () => {
+  const all = d.types.flatMap((t) => Object.entries(t.factors ?? {}).map(([k, v]) => ({ code: t.code, k, v: v as string })));
+  assert.equal(d.types.filter((t) => t.factors).length, 144);
+  assert.equal(all.length, 260, "263 paragraphs; three types give two for one objective, joined");
+  assert.deepEqual(Object.keys(by.get("C.2.1.1")!.factors!), ["conf"]);
+  assert.match(by.get("C.2.1.1")!.factors!.conf!, /^Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974/);
+  assert.match(by.get("C.2.1.1")!.factors!.conf!, /moderate confidentiality impact level\.$/);
+  for (const x of all) {
+    assert.doesNotMatch(x.v, /[a-z]\d{1,3}\b/, `${x.code} ${x.k}: footnote marker`);
+    assert.doesNotMatch(x.v, / {2}|\f/, `${x.code} ${x.k}: layout spacing`);
+    assert.doesNotMatch(x.v, /\b(Confidentiality|Integrity|Availability)$/, `${x.code} ${x.k}: trailing heading`);
+    assert.ok(x.v.length > 40 && x.v.length < 3000, `${x.code} ${x.k}: length ${x.v.length}`);
+  }
+});

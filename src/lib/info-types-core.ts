@@ -2,7 +2,9 @@
 // list. Pure: no file or database access.
 
 export type Level = "Low" | "Moderate" | "High";
-export type OfficialType = { code: string; name: string; area: string; line: string; conf: Level; integ: Level; avail: Level };
+/** SP 800-60's "Special Factors Affecting ... Impact Determination" text, per objective, where the publication gives it. */
+export type SpecialFactors = { conf?: string; integ?: string; avail?: string };
+export type OfficialType = { code: string; name: string; area: string; line: string; conf: Level; integ: Level; avail: Level; factors?: SpecialFactors };
 export type InfoTypeData = { source: { title: string; url: string; retrieved: string; sha256: string; note: string }; types: OfficialType[]; excluded: { code: string; name: string; reason: string }[] };
 export type InfoTypeRow = { id: number; code: string; name: string; category: string | null; conf: string; integ: string; avail: string; custom: number; retired: number };
 

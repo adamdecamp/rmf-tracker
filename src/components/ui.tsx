@@ -50,11 +50,16 @@ export function KeyedSelect(props: ComponentProps<"select">) {
   return <select key={keyOf(props.defaultValue)} {...props} />;
 }
 
-export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string })[]; value?: string | number | null; required?: boolean }) {
+/** A select; options with a group (`g`) are listed under that group's heading, in the order the groups first appear. */
+export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string; g?: string })[]; value?: string | number | null; required?: boolean }) {
+  const opt = (o: string | { v: string | number; l: string }) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>);
+  const groups = [...new Set(options.map((o) => (typeof o === "string" ? "" : o.g ?? "")))];
   return (
     <select key={keyOf(value ?? "")} name={name} defaultValue={value ?? ""} required={required}>
       {!required && <option value="">—</option>}
-      {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>))}
+      {groups.length > 1 || groups[0]
+        ? groups.map((g) => { const os = options.filter((o) => (typeof o === "string" ? "" : o.g ?? "") === g); return g ? <optgroup key={g} label={g}>{os.map(opt)}</optgroup> : os.map(opt); })
+        : options.map(opt)}
     </select>
   );
 }

@@ -21,3 +21,6 @@ export function syncInfoTypes() {
   });
   return plan;
 }
+
+/** SP 800-60's special factors for a type it defines (by code), or null. */
+export const specialFactors = (code: string) => infoTypeData().types.find((t) => t.code === code)?.factors ?? null;
