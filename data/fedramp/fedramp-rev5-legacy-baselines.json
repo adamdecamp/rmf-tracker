@@ -927,15 +927,18 @@
    },
    {
     "id": "ac-7",
-    "action": "NSO, Document and Assess"
+    "action": "NSO, Document and Assess",
+    "comment": "NSO for non-privileged users. Document and Assess for privileged users related to multi-factor identification and authentication."
    },
    {
     "id": "ac-8",
-    "action": "FED"
+    "action": "FED",
+    "comment": "FED - This is related to agency data and agency policy solution."
    },
    {
     "id": "ac-14",
-    "action": "FED"
+    "action": "FED",
+    "comment": "FED - This is related to agency data and agency policy solution."
    },
    {
     "id": "ac-17",
@@ -943,11 +946,13 @@
    },
    {
     "id": "ac-18",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - All access to Cloud SaaS are via web services and/or API.  The device accessed from or whether via wired or wireless connection is out of scope.  Regardless of device accessed from, must utilize approved remote access methods (AC-17), secure communication with strong encryption (SC-13), key management (SC-12), and multi-factor authentication for privileged access (IA-2[1])."
    },
    {
     "id": "ac-19",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - All access to Cloud SaaS are via web service and/or API.  The device accessed from is out of the scope.  Regardless of device accessed from, must utilize approved remote access methods (AC-17), secure communication with strong encryption (SC-13), key management (SC-12), and multi-factor authentication for privileged access (IA-2 [1])."
    },
    {
     "id": "ac-20",
@@ -991,7 +996,8 @@
    },
    {
     "id": "au-4",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the audit data has been determined to have little or no impact to government business/mission needs."
    },
    {
     "id": "au-5",
@@ -1011,7 +1017,8 @@
    },
    {
     "id": "au-11",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the audit data has been determined as little or no impact to government business/mission needs"
    },
    {
     "id": "au-12",
@@ -1031,11 +1038,13 @@
    },
    {
     "id": "ca-3",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: There are connection (s) to external systems.  Connections (if any) shall be authorized and must:\n1) Identify the interface/connection.\n2) Detail what data is involved and its sensitivity.\n3) Determine whether the connection is one-way or bi-directional.\n4) Identify how the connection is secured."
    },
    {
     "id": "ca-5",
-    "action": "Attest"
+    "action": "Attest",
+    "comment": "Attestation - for compliance with FedRAMP Tailored LI-SaaS Continuous Monitoring Requirements."
    },
    {
     "id": "ca-6",
@@ -1055,7 +1064,8 @@
    },
    {
     "id": "ca-9",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: There are connection (s) to external systems.  Connections (if any) shall be authorized and must:\n1) Identify the interface/connection.\n2) Detail what data is involved and its sensitivity.\n3) Determine whether the connection is one-way or bi-directional.\n4) Identify how the connection is secured."
    },
    {
     "id": "cm-1",
@@ -1075,7 +1085,8 @@
    },
    {
     "id": "cm-6",
-    "action": "Document and Assess"
+    "action": "Document and Assess",
+    "comment": "Required - Specifically include details of least functionality."
    },
    {
     "id": "cm-7",
@@ -1087,11 +1098,13 @@
    },
    {
     "id": "cm-10",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO- Not directly related to protection of the data."
    },
    {
     "id": "cm-11",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Boundary is specific to SaaS environment; all access is via web services; users' machine or internal network are not contemplated.  External services (SA-9), internal connection (CA-9), remote access (AC-17), and secure access (SC-12 and SC-13), and privileged authentication (IA-2[1]) are considerations."
    },
    {
     "id": "cp-1",
@@ -1099,15 +1112,18 @@
    },
    {
     "id": "cp-2",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the SaaS has been determined as little or no impact to government business/mission needs."
    },
    {
     "id": "cp-3",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the SaaS has been determined as little or no impact to government business/mission needs."
    },
    {
     "id": "cp-4",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the SaaS has been determined as little or no impact to government business/mission needs."
    },
    {
     "id": "cp-9",
@@ -1115,7 +1131,8 @@
    },
    {
     "id": "cp-10",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Loss of availability of the SaaS has been determined as little or no impact to government business/mission needs."
    },
    {
     "id": "ia-1",
@@ -1123,11 +1140,13 @@
    },
    {
     "id": "ia-2",
-    "action": "NSO, Attest"
+    "action": "NSO, Attest",
+    "comment": "NSO for non-privileged users. Attestation for privileged users related to multi-factor identification and authentication - specifically include description of management of service accounts."
    },
    {
     "id": "ia-2.1",
-    "action": "Document and Assess"
+    "action": "Document and Assess",
+    "comment": "FedRAMP requires a minimum of multi-factor authentication for all Federal privileged users, if acceptance of PIV credentials is not supported.  The implementation status and details of how this control is implemented must be clearly defined by the CSP."
    },
    {
     "id": "ia-2.2",
@@ -1167,11 +1186,13 @@
    },
    {
     "id": "ia-8.1",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Must document and assess for privileged users. May attest to this control for non-privileged users. FedRAMP requires a minimum of multi-factor authentication for all Federal privileged users, if acceptance of PIV credentials is not supported.  The implementation status and details of how this control is implemented must be clearly defined by the CSP."
    },
    {
     "id": "ia-8.2",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Must document and assess for privileged users. May attest to this control for non-privileged users. FedRAMP requires a minimum of multi-factor authentication for all Federal privileged users, if acceptance of PIV credentials is not supported.  The implementation status and details of how this control is implemented must be clearly defined by the CSP."
    },
    {
     "id": "ia-8.4",
@@ -1207,7 +1228,8 @@
    },
    {
     "id": "ir-8",
-    "action": "Attest"
+    "action": "Attest",
+    "comment": "Attestation - Specifically attest to US-CERT compliance."
    },
    {
     "id": "ma-1",
@@ -1215,7 +1237,8 @@
    },
    {
     "id": "ma-2",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "ma-4",
@@ -1223,7 +1246,8 @@
    },
    {
     "id": "ma-5",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "mp-1",
@@ -1231,15 +1255,18 @@
    },
    {
     "id": "mp-2",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "mp-6",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "mp-7",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-1",
@@ -1247,39 +1274,48 @@
    },
    {
     "id": "pe-2",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-3",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-6",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-8",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-12",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-13",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-14",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-15",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pe-16",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: Control is not inherited from a FedRAMP-authorized PaaS or IaaS."
    },
    {
     "id": "pl-1",
@@ -1335,7 +1371,8 @@
    },
    {
     "id": "ps-7",
-    "action": "Attest"
+    "action": "Attest",
+    "comment": "Attestation - Specifically stating that any third-party security personnel are treated as CSP employees."
    },
    {
     "id": "ps-8",
@@ -1419,7 +1456,8 @@
    },
    {
     "id": "sc-5",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: If availability is a requirement, define protections in place as per control requirement."
    },
    {
     "id": "sc-7",
@@ -1439,11 +1477,13 @@
    },
    {
     "id": "sc-13",
-    "action": "Document and Assess (Conditional)"
+    "action": "Document and Assess (Conditional)",
+    "comment": "Condition: If implementing need to detail how they meet it or don't meet it."
    },
    {
     "id": "sc-15",
-    "action": "NSO"
+    "action": "NSO",
+    "comment": "NSO - Not directly related to the security of the SaaS."
    },
    {
     "id": "sc-20",
@@ -1491,7 +1531,8 @@
    },
    {
     "id": "si-12",
-    "action": "Attest"
+    "action": "Attest",
+    "comment": "Attestation - Specifically related to US-CERT and FedRAMP communications procedures."
    },
    {
     "id": "sr-1",
@@ -1538,5 +1579,1798 @@
     "action": "Attest"
    }
   ]
+ },
+ "details": {
+  "low": {
+   "ac-1": {
+    "params": "AC-1 (c) (1) [at least every 3 years]\nAC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AC-1 (c) (1) [at least every 3 years]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "params": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [at least annually]",
+    "conmon": "AC-2 (j) [at least annually]"
+   },
+   "ac-7": {
+    "requirements": "AC-7 Requirement: In alignment with NIST SP 800-63B"
+   },
+   "ac-8": {
+    "params": "AC-8 (a) [see additional Requirements and Guidance]\nAC-8 (c) (1) [see additional Requirements and Guidance]",
+    "requirements": "AC-8 Requirement: The service provider shall determine elements of the cloud environment that require the System Use Notification control.\n\nRequirement: The service provider shall determine how System Use Notification is going to be verified and provide appropriate periodicity of the check.\n\nRequirement: If not performed as part of a Configuration Baseline check, then there must be documented agreement on how to provide results of verification and the necessary periodicity of the verification by the service provider.\n\nGuidance: If performed as part of a Configuration Baseline check, then the % of items requiring setting that are checked and that pass (or fail) check can be provided."
+   },
+   "ac-20": {
+    "requirements": "AC-20 Guidance: The interrelated controls of AC-20, CA-3, and SA-9 should be differentiated as follows:\nAC-20 describes system access to and from external systems.\nCA-3 describes documentation of an agreement between the respective system owners when data is exchanged between the CSO and an external system.\nSA-9 describes the responsibilities of external system owners. These responsibilities would typically be captured in the agreement required by CA-3."
+   },
+   "ac-22": {
+    "params": "AC-22 (d) [at least quarterly]",
+    "conmon": "AC-22 (d) [at least quarterly]"
+   },
+   "at-1": {
+    "params": "AT-1 (c) (1) [at least every 3 years]\nAT-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AT-1 (c) (1) [at least every 3 years]\nAT-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "at-2": {
+    "params": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]",
+    "conmon": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]"
+   },
+   "at-3": {
+    "params": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]",
+    "conmon": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]"
+   },
+   "at-4": {
+    "params": "AT-4 (b) [at least one (1) year or 1 year after completion of a specific training program]",
+    "conmon": "AT-4 (b) [at least one (1) year or 1 year after completion of a specific training program]"
+   },
+   "au-1": {
+    "params": "AU-1 (c) (1) [at least every 3 years]\nAU-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AU-1 (c) (1) [at least every 3 years]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "params": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [organization-defined subset of the auditable events defined in AU-2a to be audited continually for each identified event].\nAU-2 (e) [annually and whenever there is a change in the threat environment]",
+    "conmon": "AU-2 (e) [annually and whenever there is a change in the threat environment]"
+   },
+   "au-5": {
+    "params": "AU-5 (b) [overwrite oldest record]"
+   },
+   "au-6": {
+    "params": "AU-6 (a)-1 [at least weekly]",
+    "requirements": "AU-6 Requirement: In multi-tenant environments, capability and means for providing review, analysis, and reporting to consumer for data pertaining to consumer shall be documented.",
+    "conmon": "AU-6 (a)-1 [at least weekly]"
+   },
+   "au-8": {
+    "params": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-11": {
+    "params": "AU-11 [a time period in compliance with M-21-31]",
+    "requirements": "AU-11 Requirement: The service provider retains audit records on-line for at least ninety days and further preserves audit records off-line for a period that is in accordance with NARA requirements.\nAU-11 Requirement: The service provider must either provide a capability for agency customers to export event log files so the agency can comply with federal log storage requirements from M-21-31; or store event log data on behalf of agency customers and make them available to agency customers in compliance with M-21-31. This additional requirement should be automatically updated if M-21-31 is rescinded, updated, or replaced.\nAU-11 Guidance: The service provider is encouraged to align with M-21-31 where possible"
+   },
+   "au-12": {
+    "params": "AU-12 (a) [all information system and network components where audit capability is deployed/available]"
+   },
+   "ca-1": {
+    "params": "CA-1 (c) (1) [at least every 3 years]\nCA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CA-1 (c) (1) [at least every 3 years]\nCA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ca-2": {
+    "params": "CA-2 (d) [at least annually]\nCA-2 (f) [individuals or roles to include FedRAMP PMO]",
+    "requirements": "CA-2 Guidance: Reference the annual assessment guidance in the FedRAMP Continuous Monitoring Playbook.",
+    "conmon": "CA-2 (d) [at least annually]"
+   },
+   "ca-3": {
+    "params": "CA-3 (c) [at least annually]",
+    "conmon": "CA-3 (c) [at least annually]"
+   },
+   "ca-5": {
+    "params": "CA-5 (b) [at least monthly]",
+    "requirements": "CA-5 Requirement: POA&Ms must be provided at least monthly.\nCA-5 Guidance: Reference FedRAMP-POAM-Template",
+    "conmon": "CA-5 (b) [at least monthly]"
+   },
+   "ca-6": {
+    "params": "CA-6 (e) [in accordance with OMB A-130 requirements or when a significant change occurs]",
+    "requirements": "CA-6 (e) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F. Additional guidance related to significant changes can be found in the FedRAMP Continuous Monitoring Playbook. The service provider describes the types of changes to the information system or the environment of operations that would impact the risk posture."
+   },
+   "ca-7": {
+    "requirements": "CA-7 Requirement: Operating System, Database, Web Application, Container, and Service Configuration Scans: at least monthly. All scans performed by Independent Assessor: at least annually.\nCA-7 Requirement: CSOs with more than one agency ATO must implement a collaborative Continuous Monitoring (ConMon) approach described in the FedRAMP Continuous Monitoring Playbook. This requirement applies to CSOs authorized via the Agency path as each agency customer is responsible for performing ConMon oversight.\nCA-7 Guidance: FedRAMP does not provide a template for the Continuous Monitoring Plan. CSPs should reference the continuous monitoring guidance provided in the FedRAMP Continuous Monitoring Playbook when developing the Continuous Monitoring Plan."
+   },
+   "ca-8": {
+    "params": "CA-8-1 [at least annually]",
+    "requirements": "CA-8 Guidance: Scope can be limited to public facing applications in alignment with M-22-09. Reference the FedRAMP Penetration Test Guidance.",
+    "conmon": "CA-8-1 [at least annually]"
+   },
+   "cm-1": {
+    "params": "CM-1 (c) (1) [at least every 3 years]\nCM-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CM-1 (c) (1) [at least every 3 years]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "params": "CM-2 (b) (1) [at least annually and when a significant change occurs]",
+    "requirements": "CM-2 (b) (1) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "CM-2 (b) (1) [at least annually and when a significant change occurs]"
+   },
+   "cm-6": {
+    "requirements": "CM-6 (a) Requirement 1:  The service provider shall use the DoD STIGs or Center for Internet Security guidelines to establish configuration settings;\n\nCM-6 (a) Requirement 2: The service provider shall ensure that checklists for configuration settings are Security Content Automation Protocol (SCAP) validated or SCAP compatible (if validated checklists are not available).\n\nCM-6 Guidance: Compliance checks are used to evaluate configuration settings and provide general insight into the overall effectiveness of configuration management activities. CSPs and 3PAOs typically combine compliance check findings into a single CM-6 finding, which is acceptable. However, for initial assessments, annual assessments, and significant change requests, FedRAMP requires a clear understanding, on a per-control basis, where risks exist. Therefore, 3PAOs must also analyze compliance check findings as part of the controls assessment. Where a direct mapping exists, the 3PAO must document additional findings per control in the corresponding SAR Risk Exposure Table (RET), which are then documented in the CSP’s Plan of Action and Milestones (POA&M). This will likely result in the details of individual control findings overlapping with those in the combined CM-6 finding, which is acceptable.\nDuring monthly continuous monitoring, new findings from CSP compliance checks may be combined into a single CM-6 POA&M item. CSPs are not required to map the findings to specific controls because controls are only assessed during initial assessments, annual assessments, and significant change requests."
+   },
+   "cm-7": {
+    "requirements": "CM-7 (b) Requirement: The service provider shall use Security guidelines (See CM-6) to establish list of prohibited or restricted functions, ports, protocols, and/or services or establishes its own list of prohibited or restricted functions, ports, protocols, and/or services if STIGs or CIS is not available."
+   },
+   "cm-8": {
+    "params": "CM-8 (b) [at least monthly]",
+    "requirements": "CM-8 Requirement: must be provided at least monthly or when there is a change.",
+    "conmon": "CM-8 (b) [at least monthly]"
+   },
+   "cm-11": {
+    "params": "CM-11 (c) [Continuously (via CM-7 (5))]",
+    "conmon": "CM-11 (c) [Continuously (via CM-7 (5))]"
+   },
+   "cp-1": {
+    "params": "CP-1 (c) (1) [at least every 3 years]\nCP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CP-1 (c) (1) [at least every 3 years]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "params": "CP-2 (d) [at least annually]",
+    "requirements": "CP-2 Requirement: CSPs must use the FedRAMP Information System Contingency Plan (ISCP) Template (available on the fedramp.gov: https://www.fedramp.gov/assets/resources/templates/SSP-A06-FedRAMP-ISCP-Template.docx).",
+    "conmon": "CP-2 (d) [at least annually]"
+   },
+   "cp-3": {
+    "params": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]",
+    "requirements": "CP-3 (a) Requirement: Privileged admins and engineers must take the basic contingency training within 10 days. Consideration must be given for those privileged admins and engineers with critical contingency-related roles, to gain enough system context and situational awareness to understand the full impact of contingency training as it applies to their respective level. Newly hired critical contingency personnel must take this more in-depth training within 60 days of hire date when the training will have more impact.",
+    "conmon": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "params": "CP-4 (a)-1 [at least every 3 years]\nCP-4 (a)-2 [classroom exercise/table top written tests]",
+    "requirements": "CP-4 (a) Requirement: The service provider develops test plans in accordance with NIST Special Publication 800-34 (as amended).\n\nCP-4 (b) Requirement: The service provider must include the Contingency Plan test results with the security package within the Contingency Plan-designated appendix (Appendix G, Contingency Plan Test Report).",
+    "conmon": "CP-4 (a)-1 [at least every 3 years]"
+   },
+   "cp-9": {
+    "params": "CP-9 (a)-2 [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]",
+    "requirements": "CP-9 Requirement: The service provider shall determine what elements of the cloud environment require the Information System Backup control. The service provider shall determine how Information System Backup is going to be verified and appropriate periodicity of the check.\nCP-9 (a) Requirement: The service provider maintains at least three backup copies of user-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (b) Requirement: The service provider maintains at least three backup copies of system-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (c) Requirement: The service provider maintains at least three backup copies of information system documentation including security information (at least one of which is available online) or provides an equivalent alternative."
+   },
+   "ia-1": {
+    "params": "IA-1 (c) (1) [at least every 3 years]\nIA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IA-1 (c) (1) [at least every 3 years]\nIA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ia-2": {
+    "requirements": "IA-2 Requirement: For all control enhancements that specify multifactor authentication, the implementation must adhere to the Digital Identity Guidelines specified in NIST Special Publication 800-63B.\n\nIA-2 Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 Requirement: All uses of encrypted virtual private networks must meet all applicable Federal requirements and architecture, dataflow, and security and privacy controls must be documented, assessed, and authorized to operate.\n\nIA-2 Guidance: “Phishing-resistant\" authentication refers to authentication processes designed to detect and prevent disclosure of authentication secrets and outputs to a website or application masquerading as a legitimate system."
+   },
+   "ia-2.1": {
+    "requirements": "IA-2 (1) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (1) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (1) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.2": {
+    "requirements": "IA-2 (2) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (2) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (2) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.12": {
+    "requirements": "IA-2 (12) Guidance: Include Common Access Card (CAC), i.e., the DoD technical implementation of PIV/FIPS 201/HSPD-12."
+   },
+   "ia-4": {
+    "params": "IA-4 (a) [at a minimum, the ISSO (or similar role within the organization)]\nIA-4 (d) [at least two (2) years]",
+    "conmon": "IA-4 (d) [at least two (2) years]"
+   },
+   "ia-5": {
+    "requirements": "IA-5 Requirement: Authenticators must be compliant with NIST SP 800-63-3 Digital Identity Guidelines IAL, AAL, FAL level 1. Link https://pages.nist.gov/800-63-3\n\nIA-5 Guidance: SP 800-63C Section 6.2.3 Encrypted Assertion requires that authentication assertions be encrypted when passed through third parties, such as a browser. For example, a SAML assertion can be encrypted using XML-Encryption, or an OpenID Connect ID Token can be encrypted using JSON Web Encryption (JWE)."
+   },
+   "ia-5.1": {
+    "requirements": "IA-5 (1) Requirement: Password policies must be compliant with NIST SP 800-63B for all memorized, lookup, out-of-band, or One-Time-Passwords (OTP). Password policies shall not enforce special character or minimum password rotation requirements for memorized secrets of users.\n\nIA-5 (1) (h) Requirement: For cases where technology doesn’t allow multi-factor authentication, these rules should be enforced: must have a minimum length of 14 characters and must support all printable ASCII characters.\n\nFor emergency use accounts, these rules should be enforced: must have a minimum length of 14 characters, must support all printable ASCII characters, and passwords must be changed if used.\n\nIA-5 (1) Guidance: Note that (c) and (d) require the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "ia-11": {
+    "requirements": "IA-11 Guidance:\nThe fixed time period cannot exceed the limits set in SP 800-63. At this writing they are:\n- AAL1 (low baseline)\n-- 30 days of extended session\n--  No limit on inactivity"
+   },
+   "ir-1": {
+    "params": "IR-1 (c) (1) [at least every 3 years]\nIR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IR-1 (c) (1) [at least every 3 years]\nIR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ir-2": {
+    "params": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]",
+    "conmon": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]"
+   },
+   "ir-4": {
+    "requirements": "IR-4 Requirement: The FISMA definition of \"incident\" shall be used: \"An occurrence that actually or imminently jeopardizes, without lawful authority, the confidentiality, integrity, or availability of information or an information system; or constitutes a violation or imminent threat of violation of law, security policies, security procedures, or acceptable use policies.\"\n\nIR-4 Requirement: The service provider ensures that individuals conducting incident handling meet personnel security requirements commensurate with the criticality/sensitivity of the information being processed, stored, and transmitted by the information system."
+   },
+   "ir-6": {
+    "params": "IR-6 (a) [US-CERT incident reporting timelines as specified in NIST Special Publication 800-61 (as amended)]",
+    "requirements": "IR-6 Requirement: Reports security incident information according to the guidance in the FedRAMP Continuous Monitoring Playbook."
+   },
+   "ir-8": {
+    "params": "IR-8 (a) (9)-2 [at least annually]\nIR-8 (b) [see additional FedRAMP Requirements and Guidance]\nIR-8 (d) [see additional FedRAMP Requirements and Guidance]",
+    "requirements": "IR-8 (b) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.\nIR-8 (d) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.",
+    "conmon": "IR-8 (a) (9)-2 [at least annually]"
+   },
+   "ma-1": {
+    "params": "MA-1 (c) (1) [at least every 3 years]\nMA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MA-1 (c) (1) [at least every 3 years]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-1": {
+    "params": "MP-1 (c) (1) [at least every 3 years]\nMP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MP-1 (c) (1) [at least every 3 years]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-6": {
+    "params": "MP-6 (a)-2 [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "pe-1": {
+    "params": "PE-1 (c) (1) [at least every 3 years]\nPE-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PE-1 (c) (1) [at least every 3 years]\nPE-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pe-2": {
+    "params": "PE-2 (c) [at least annually]",
+    "conmon": "PE-2 (c) [at least annually]"
+   },
+   "pe-3": {
+    "params": "PE-3 (a) (2) [CSP defined physical access control systems/devices AND guards]\nPE-3 (d) [in all circumstances within restricted access area where the information system resides]\nPE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually]",
+    "conmon": "PE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually]"
+   },
+   "pe-6": {
+    "params": "PE-6 (b) [at least monthly]",
+    "conmon": "PE-6 (b) [at least monthly]"
+   },
+   "pe-8": {
+    "params": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]",
+    "conmon": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]"
+   },
+   "pe-14": {
+    "params": "PE-14 (a) [consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\n\nPE-14 (b) [continuously]",
+    "requirements": "PE-14 (a) Requirement:  The service provider measures temperature at server inlets and humidity levels by dew point.",
+    "conmon": "PE-14 (b) [continuously]"
+   },
+   "pe-16": {
+    "params": "PE-16 (a) [all information system components]"
+   },
+   "pl-1": {
+    "params": "PL-1 (c) (1) [at least every 3 years]\nPL-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PL-1 (c) (1) [at least every 3 years]\nPL-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pl-2": {
+    "params": "PL-2 (c) [at least annually]",
+    "conmon": "PL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "params": "PL-4 (c) [at least every 3 years]\nPL-4 (d) [at least annually and when the rules are revised or changed]",
+    "conmon": "PL-4 (c) [at least every 3 years]\nPL-4 (d) [at least annually and when the rules are revised or changed]"
+   },
+   "pl-8": {
+    "params": "PL-8 (b) [at least annually and when a significant change occurs]",
+    "requirements": "PL-8 (b) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "PL-8 (b) [at least annually and when a significant change occurs]"
+   },
+   "pl-10": {
+    "requirements": "PL-10 Requirement: Select the appropriate FedRAMP Baseline"
+   },
+   "ps-1": {
+    "params": "PS-1 (c) (1) [at least every 3 years]\nPS-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PS-1 (c) (1) [at least every 3 years]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "params": "PS-2 (c) [at least every three years]",
+    "conmon": "PS-2 (c) [at least every three years]"
+   },
+   "ps-3": {
+    "params": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]",
+    "conmon": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]"
+   },
+   "ps-4": {
+    "params": "PS-4 (a) [four (4) hours]"
+   },
+   "ps-5": {
+    "params": "PS-5 (b)-2 [twenty-four (24) hours]\nPS-5 (d)-2 [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "params": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]",
+    "conmon": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "params": "PS-7 (d)-1 [including access control personnel responsible for the system and/or facilities, as appropriate]\nPS-7 (d)-2 [within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "params": "PS-8 (b)-1 [at a minimum, the ISSO and/or similar role within the organization]"
+   },
+   "ra-1": {
+    "params": "RA-1 (c) (1) [at least every 3 years]\nRA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "RA-1 (c) (1) [at least every 3 years]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-3": {
+    "params": "RA-3 (c) [security assessment report]\n\nRA-3 (d) [at least every three (3) years and when a significant change occurs]\n\nRA-3 (f) [at least every three (3) years]",
+    "requirements": "RA-3 Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.\nRA-3 (e) Requirement: Include all Authorizing Officials.",
+    "conmon": "RA-3 (d) [at least every three (3) years and when a significant change occurs]\n\nRA-3 (f) [at least every three (3) years]"
+   },
+   "ra-5": {
+    "params": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]",
+    "requirements": "RA-5 Guidance: See the vulnerability scanning requirements defined in the FedRAMP Continuous Monitoring Playbook.\nRA-5 (a) Requirement: an accredited independent assessor scans operating systems/infrastructure, web applications, and databases once annually.\nRA-5 (d) Requirement: If a vulnerability is listed among the CISA Known Exploited Vulnerability (KEV) Catalog (https://www.cisa.gov/known-exploited-vulnerabilities-catalog) the KEV remediation date supersedes the FedRAMP parameter requirement.\nRA-5 (e) Requirement: to include all Authorizing Officials.\n\nRA-5 Guidance: Informational findings from a scanner are detailed as a returned result that holds no vulnerability risk or severity and for FedRAMP does not require an entry onto the POA&M or entry onto the RET during any assessment phase.\nWarning findings, on the other hand, are given a risk rating (low, moderate, high or critical) by the scanning solution and should be treated like any other finding with a risk or severity rating for tracking purposes onto either the POA&M or RET depending on when the findings originated (during assessments or during monthly continuous monitoring). If a warning is received during scanning, but further validation turns up no actual issue then this item should be categorized as a false positive. If this situation presents itself during an assessment phase (initial assessment, annual assessment or any SCR), follow guidance on how to report false positives in the Security Assessment Report (SAR). If this situation happens during monthly continuous monitoring, the false positive is captured as a deviation request in the POA&M.\nWarnings are commonly associated with scanning solutions that also perform compliance scans, and if the scanner reports a “warning” as part of the compliance scanning of a CSO, follow guidance surrounding the tracking of compliance findings during either the assessment phases (initial assessment, annual assessment or any SCR) or monthly continuous monitoring as it applies. Guidance on compliance scan findings can be found by searching on “Tracking of Compliance Scans” in FAQs.",
+    "conmon": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "params": "RA-5 (2) [prior to a new scan]",
+    "conmon": "RA-5 (2) [prior to a new scan]"
+   },
+   "sa-1": {
+    "params": "SA-1 (c) (1) [at least every 3 years]\nSA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SA-1 (c) (1) [at least every 3 years]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-4": {
+    "requirements": "SA-4 Requirement: The service provider must comply with Federal Acquisition Regulation (FAR) Subpart 7.103, and Section 889 of the John S. McCain National Defense Authorization Act (NDAA) for Fiscal Year 2019 (Pub. L. 115-232), and FAR Subpart 4.21, which implements Section 889 (as well as any added updates related to FISMA to address security concerns in the system acquisitions process).\n\nSA-4 Guidance: The use of Common Criteria (ISO/IEC 15408) evaluated products is strongly preferred.\nSee https://www.niap-ccevs.org/Product/index.cfm or https://www.commoncriteriaportal.org/products/."
+   },
+   "sa-5": {
+    "params": "SA-5 (d) [at a minimum, the ISSO (or similar role within the organization)]"
+   },
+   "sa-9": {
+    "params": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if federal customer data is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where federal customer data is processed or stored]"
+   },
+   "sc-1": {
+    "params": "SC-1 (c) (1) [at least every 3 years]\nSC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SC-1 (c) (1) [at least every 3 years]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-5": {
+    "params": "SC-5 (a) -1 [Protect against]\nSC-5 (a) -2 [at a minimum: ICMP (ping) flood, SYN flood, slowloris, buffer overflow attack, and volume attack]"
+   },
+   "sc-7": {
+    "requirements": "SC-7 (b) Guidance: SC-7 (b) MAY be met by using any technical capability or complement of capabilities that ensures logical separation between publicly accessible components and internal networks by preventing traversal without inspection and authorization; traffic may not flow unrestricted from publicly accessible components to internal networks."
+   },
+   "sc-8": {
+    "requirements": "SC-8 Guidance:\n\nFor each instance of data in transit, confidentiality AND integrity should be through cryptography as specified in SC-8 (1),  physical means as specified in SC-8 (5), or in combination.\n\nFor clarity, this control applies to all data in transit. Examples include the following data flows:\n- Crossing the system boundary\n- Between compute instances - including containers\n- From a compute instance to storage\n- Replication between availability zones\n- Transmission of backups to storage\n- From a load balancer to a compute instance\n- Flows from management tools required for their work – e.g. log collection, scanning, etc.\n\nThe following applies only when choosing SC-8 (5) in lieu of SC-8 (1).\nFedRAMP-Defined Assignment / Selection Parameters\nSC-8 (5)-1 [a hardened or alarmed carrier Protective Distribution System (PDS) when outside of Controlled Access Area (CAA)]\nSC-8 (5)-2 [prevent unauthorized disclosure of information AND detect changes to information]\n\nSC-8 Guidance:\nSC-8 (5) applies when physical protection has been selected as the method to protect confidentiality and integrity. For physical protection, data in transit must be in either a Controlled Access Area (CAA), or a Hardened or alarmed PDS.\n\nHardened or alarmed PDS: Shall be as defined in SECTION X - CATEGORY 2 PDS INSTALLATION GUIDANCE of CNSSI No.7003, titled PROTECTED DISTRIBUTION SYSTEMS (PDS). Per the CNSSI No. 7003 Section VIII, PDS must originate and terminate in a Controlled Access Area (CAA).\n\nControlled Access Area (CAA): Data will be considered physically protected, and in a CAA if it meets Section 2.3 of the DHS’s Recommended Practice: Improving Industrial Control System Cybersecurity with Defense-in-Depth Strategies. CSPs can meet Section 2.3 of the DHS’ recommended practice by satisfactory implementation of the following controls PE-2 (1), PE-2 (2), PE-2 (3), PE-3 (2), PE-3 (3), PE-6 (2), and PE-6 (3).\n\nNote: When selecting SC-8 (5), the above SC-8(5), and the above referenced PE controls must be added to the SSP.\n\nCNSSI No.7003 can be accessed here:\nhttps://www.dcsa.mil/Portals/91/documents/ctp/nao/CNSSI_7003_PDS_September_2015.pdf"
+   },
+   "sc-8.1": {
+    "requirements": "SC-8 (1) Requirement: Please ensure SSP Section 10.3 Cryptographic Modules Implemented for Data At Rest (DAR) and Data In Transit (DIT) is fully populated for reference in this control.\n\nSC-8 (1) Guidance:\nSee M-22-09, including \"Agencies encrypt all DNS requests and HTTP traffic within their environment\"\n\nSC-8 (1) applies when encryption has been selected as the method to protect confidentiality and integrity. Otherwise refer to SC-8 (5). SC-8 (1) is strongly encouraged.\n\nSC-8 (1) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)\n\nSC-8 (1) Guidance: When leveraging encryption from the underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured."
+   },
+   "sc-12": {
+    "params": "SC-12 [In accordance with Federal requirements]",
+    "requirements": "SC-12 Guidance: See references in NIST 800-53 documentation.\n\nSC-12 Guidance: Must meet applicable Federal Cryptographic Requirements. See References Section of control.\n\nSC-12 Guidance: Wildcard certificates may be used internally within the system, but are not permitted for external customer access to the system."
+   },
+   "sc-13": {
+    "params": "SC-13 (b) [FIPS-validated or NSA-approved cryptography]",
+    "requirements": "SC-13 Guidance:\nThis control applies to all use of cryptography. In addition to encryption, this includes functions such as hashing, random number generation, and key generation. Examples include the following:\n- Encryption of data\n- Decryption of data\n- Generation of one time passwords (OTPs) for MFA\n- Protocols such as TLS, SSH, and HTTPS\n\nThe requirement for FIPS 140 validation, as well as timelines for acceptance of FIPS 140-2, and 140-3 can be found at the NIST Cryptographic Module Validation Program (CMVP).\nhttps://csrc.nist.gov/projects/cryptographic-module-validation-program\n\nSC-13 Guidance: For NSA-approved cryptography, the National Information Assurance Partnership (NIAP) oversees a national program to evaluate Commercial IT Products for Use in National Security Systems.\n\nSC-13 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-13 Guidance:\nMoving to non-FIPS CM or product is acceptable when:\n- FIPS validated version has a known vulnerability\n- Feature with vulnerability is in use\n- Non-FIPS version fixes the vulnerability\n- Non-FIPS version is submitted to NIST for FIPS validation\n- POA&M is added to track approval, and deployment when ready\n\nSC-13 Guidance: At a minimum, this control applies to cryptography in use for the following controls: AU-9(3), CP-9(8), IA-2(6), IA-5(1), MP-5, SC-8(1), and SC-28(1)."
+   },
+   "sc-15": {
+    "params": "SC-15 (a) [no exceptions for computing devices]",
+    "requirements": "SC-15 Requirement: The information system provides disablement (instead of physical disconnect) of collaborative computing devices in a manner that supports ease of use."
+   },
+   "sc-20": {
+    "requirements": "SC-20 Requirement:\nControl Description should include how DNSSEC is implemented on authoritative DNS servers to supply valid responses to external DNSSEC requests.\n\nSC-20 Guidance: SC-20 applies to use of external authoritative DNS to access a CSO from outside the boundary.\n\nSC-20 Guidance:\nExternal authoritative DNS servers may be located outside an authorized environment. Positioning these servers inside an authorized boundary is encouraged.\n\nSC-20 Guidance: CSPs are recommended to self-check DNSSEC configuration through one of many available analyzers such as Sandia National Labs (https://dnsviz.net)"
+   },
+   "sc-21": {
+    "requirements": "SC-21 Requirement:\nControl description should include how DNSSEC is implemented on recursive DNS servers to make DNSSEC requests when resolving DNS requests from internal components to domains external to the CSO boundary.\n- If the reply is signed, and fails DNSSEC, do not use the reply\n- If the reply is unsigned:\n-- CSP chooses the policy to apply\n\nSC-21 Requirement:\nInternal recursive DNS servers must be located inside an authorized environment. It is typically within the boundary, or leveraged from an underlying IaaS/PaaS.\n\nSC-21 Guidance: Accepting an unsigned reply is acceptable\n\nSC-21 Guidance:\nSC-21 applies to use of internal recursive DNS to access a domain outside the boundary by a component inside the boundary.\n- DNSSEC resolution to access a component inside the boundary is excluded."
+   },
+   "sc-28": {
+    "requirements": "SC-28 Guidance: The organization supports the capability to use cryptographic mechanisms to protect information at rest.\n\nSC-28 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-28 Guidance: Note that this enhancement requires the use of cryptography in accordance with SC-13."
+   },
+   "sc-28.1": {
+    "params": "SC-28 (1)-1 [all information system components storing Federal customer data or system data that must be protected at the High or Moderate impact levels]",
+    "requirements": "SC-28 (1) Guidance:\nOrganizations should select a mode of protection that is targeted towards the relevant threat scenarios.\nExamples:\nA. Organizations may apply full disk encryption (FDE) to a mobile device where the primary threat is loss of the device while storage is locked.\nB. For a database application housing data for a single customer, encryption at the file system level would often provide more protection than FDE against the more likely threat of an intruder on the operating system accessing the storage.\nC. For a database application housing data for multiple customers, encryption with unique keys for each customer at the database record level may be more appropriate."
+   },
+   "si-1": {
+    "params": "SI-1 (c) (1) [at least every 3 years]\nSI-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SI-1 (c) (1) [at least every 3 years]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "params": "SI-2 (c) [within thirty (30) days of release of updates]",
+    "conmon": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-3": {
+    "params": "SI-3 (a) [signature based and non-signature based]\nSI-3 (c) (1)-1 [at least weekly]\nSI-3 (c) (1)-2 [to include endpoints and network entry and exit points]\nSI-3 (c) (2)-1 [to include blocking and quarantining malicious code]\nSI-3 (c) (2)-2 [administrator or defined security personnel near-realtime]",
+    "conmon": "SI-3 (c) (1)-1 [at least weekly]"
+   },
+   "si-4": {
+    "requirements": "SI-4 Guidance: See US-CERT Incident Response Reporting Guidelines."
+   },
+   "si-5": {
+    "params": "SI-5 (a) [to include US-CERT and Cybersecurity and Infrastructure Security Agency (CISA) Directives]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]",
+    "requirements": "SI-5 Requirement: Service Providers must address the CISA Emergency and Binding Operational Directives applicable to their cloud service offering per FedRAMP guidance.  This includes listing the applicable directives and stating compliance status."
+   },
+   "sr-1": {
+    "params": "SR-1 (a) [to include chief privacy and ISSO and/or similar role or designees]\nSR-1 (c) (1) [at least every 3 years]\nSR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SR-1 (c) (1) [at least every 3 years]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "params": "SR-2 (b) [at least annually]",
+    "conmon": "SR-2 (b) [at least annually]"
+   },
+   "sr-3": {
+    "requirements": "SR-3 Requirement: CSO must document and maintain the supply chain custody, including replacement devices, to ensure the integrity of the devices before being introduced to the boundary."
+   },
+   "sr-8": {
+    "params": "SR-8-1 [notification of supply chain compromises and results of assessment or audits]",
+    "requirements": "SR-8 Requirement: CSOs must ensure and document how they receive notifications from their supply chain vendor of newly discovered vulnerabilities including zero-day vulnerabilities."
+   },
+   "sr-11": {
+    "requirements": "SR-11 Requirement: CSOs must ensure that their supply chain vendors provide authenticity of software and patches and the vendor must have a plan to protect the development pipeline."
+   },
+   "sr-11.2": {
+    "params": "SR-11 (2) [all]"
+   }
+  },
+  "moderate": {
+   "ac-1": {
+    "params": "AC-1 (c) (1) [at least every 3 years]\nAC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AC-1 (c) (1) [at least every 3 years]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "params": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [quarterly for privileged access, annually for non-privileged access]",
+    "conmon": "AC-2 (j) [quarterly for privileged access, annually for non-privileged access]"
+   },
+   "ac-2.2": {
+    "params": "AC-2 (2) [Selection: disables]\n[Assignment: no more than 96 hours from last use]"
+   },
+   "ac-2.3": {
+    "params": "AC-2 (3) [24 hours for user accounts]\nAC-2 (3) (d) [ninety (90) days] (See additional requirements and guidance.)",
+    "requirements": "AC-2 (3) Requirement: The service provider defines the time period for non-user accounts (e.g., accounts associated with devices).  Where user management is a function of the service, reports of activity of consumer users shall be made available.\nAC-2 (3) (d) Requirement: The service provider defines the time period of inactivity for device identifiers.\nGuidance: For DoD clouds, see DoD cloud website for specific DoD requirements that go above and beyond FedRAMP https://public.cyber.mil/dccs/.",
+    "conmon": "AC-2 (3) (d) [ninety (90) days] (See additional requirements and guidance.)"
+   },
+   "ac-2.5": {
+    "params": "AC-2 (5) [for privileged users, it is the end of a user's standard work period]",
+    "requirements": "AC-2 (5) Guidance: Should use a shorter timeframe than AC-12."
+   },
+   "ac-2.9": {
+    "params": "AC-2 (9) [organization-defined need with justification statement that explains why such accounts are necessary]",
+    "requirements": "AC-2 (9) Requirement: Required if shared/group accounts are deployed"
+   },
+   "ac-2.12": {
+    "params": "AC-2 (12) (b)[at a minimum, the ISSO and/or similar role within the organization]",
+    "requirements": "AC-2 (12) (a) Requirement: Required for privileged accounts.\nAC-2 (12) (b) Requirement: Required for privileged accounts."
+   },
+   "ac-2.13": {
+    "params": "AC-2 (13)-1 [one (1) hour]"
+   },
+   "ac-5": {
+    "requirements": "AC-5 Guidance: CSPs have the option to provide a separation of duties matrix as an attachment to the SSP."
+   },
+   "ac-6.2": {
+    "params": "AC-6 (2) [all security functions]",
+    "requirements": "AC-6 (2) Guidance:  Examples of security functions include but are not limited to: establishing system accounts, configuring access authorizations (i.e., permissions, privileges), setting events to be audited, and setting intrusion detection parameters, system programming, system and security administration, other privileged functions."
+   },
+   "ac-6.7": {
+    "params": "AC-6 (7) (a)-1  [at a minimum, annually]\nAC-6 (7) (a)-2  [all users with privileges]",
+    "conmon": "AC-6 (7) (a)-1  [at a minimum, annually]"
+   },
+   "ac-7": {
+    "requirements": "AC-7 Requirement: In alignment with NIST SP 800-63B"
+   },
+   "ac-8": {
+    "params": "AC-8 (a) [see additional Requirements and Guidance]\nAC-8 (c) (1) [see additional Requirements and Guidance]",
+    "requirements": "AC-8 Requirement: The service provider shall determine elements of the cloud environment that require the System Use Notification control.\n\nRequirement: The service provider shall determine how System Use Notification is going to be verified and provide appropriate periodicity of the check.\n\nRequirement: If not performed as part of a Configuration Baseline check, then there must be documented agreement on how to provide results of verification and the necessary periodicity of the verification by the service provider.\n\nGuidance: If performed as part of a Configuration Baseline check, then the % of items requiring setting that are checked and that pass (or fail) check can be provided."
+   },
+   "ac-11": {
+    "params": "AC-11 (a) [fifteen (15) minutes]; requiring the user to initiate a device lock before leaving the system unattended"
+   },
+   "ac-20": {
+    "requirements": "AC-20 Guidance: The interrelated controls of AC-20, CA-3, and SA-9 should be differentiated as follows:\nAC-20 describes system access to and from external systems.\nCA-3 describes documentation of an agreement between the respective system owners when data is exchanged between the CSO and an external system.\nSA-9 describes the responsibilities of external system owners. These responsibilities would typically be captured in the agreement required by CA-3."
+   },
+   "ac-22": {
+    "params": "AC-22 (d) [at least quarterly]",
+    "conmon": "AC-22 (d) [at least quarterly]"
+   },
+   "at-1": {
+    "params": "AT-1 (c) (1) [at least every 3 years]\nAT-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AT-1 (c) (1) [at least every 3 years]\nAT-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "at-2": {
+    "params": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]",
+    "conmon": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]"
+   },
+   "at-3": {
+    "params": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]",
+    "conmon": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]"
+   },
+   "at-4": {
+    "params": "AT-4 (b) [at least one (1) year or 1 year after completion of a specific training program]",
+    "conmon": "AT-4 (b) [at least one (1) year or 1 year after completion of a specific training program]"
+   },
+   "au-1": {
+    "params": "AU-1 (c) (1) [at least every 3 years]\nAU-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AU-1 (c) (1) [at least every 3 years]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "params": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [organization-defined subset of the auditable events defined in AU-2a to be audited continually for each identified event].\nAU-2 (e) [annually and whenever there is a change in the threat environment]",
+    "conmon": "AU-2 (e) [annually and whenever there is a change in the threat environment]"
+   },
+   "au-3.1": {
+    "params": "AU-3 (1) [session, connection, transaction, or activity duration; for client-server transactions, the number of bytes received and bytes sent; additional informational messages to diagnose or identify the event; characteristics that describe or identify the object or resource being acted upon; individual identities of group account users; full-text of privileged commands]",
+    "requirements": "AU-3 (1) Guidance: For client-server transactions, the number of bytes sent and received gives bidirectional transfer information that can be helpful during an investigation or inquiry."
+   },
+   "au-5": {
+    "params": "AU-5 (b) [overwrite oldest record]"
+   },
+   "au-6": {
+    "params": "AU-6 (a)-1 [at least weekly]",
+    "requirements": "AU-6 Requirement: In multi-tenant environments, capability and means for providing review, analysis, and reporting to consumer for data pertaining to consumer shall be documented.",
+    "conmon": "AU-6 (a)-1 [at least weekly]"
+   },
+   "au-8": {
+    "params": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-11": {
+    "params": "AU-11 [a time period in compliance with M-21-31]",
+    "requirements": "AU-11 Requirement: The service provider retains audit records on-line for at least ninety days and further preserves audit records off-line for a period that is in accordance with NARA requirements.\nAU-11 Requirement: The service provider must either provide a capability for agency customers to export event log files so the agency can comply with federal log storage requirements from M-21-31; or store event log data on behalf of agency customers and make them available to agency customers in compliance with M-21-31. This additional requirement should be automatically updated if M-21-31 is rescinded, updated, or replaced.\nAU-11 Guidance: The service provider is encouraged to align with M-21-31 where possible."
+   },
+   "au-12": {
+    "params": "AU-12 (a) [all information system and network components where audit capability is deployed/available]"
+   },
+   "ca-1": {
+    "params": "CA-1 (c) (1) [at least every 3 years]\nCA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CA-1 (c) (1) [at least every 3 years]\nCA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ca-2": {
+    "params": "CA-2 (d) [at least annually]\nCA-2 (f) [individuals or roles to include FedRAMP PMO]",
+    "requirements": "CA-2 Guidance: Reference the annual assessment guidance in the FedRAMP Continuous Monitoring Playbook.",
+    "conmon": "CA-2 (d) [at least annually]"
+   },
+   "ca-2.3": {
+    "params": "CA-2 (3)-1 [any independent assessor]"
+   },
+   "ca-3": {
+    "params": "CA-3 (c) [at least annually]",
+    "conmon": "CA-3 (c) [at least annually]"
+   },
+   "ca-5": {
+    "params": "CA-5 (b) [at least monthly]",
+    "requirements": "CA-5 Requirement: POA&Ms must be provided at least monthly.\nCA-5 Guidance: Reference FedRAMP-POAM-Template",
+    "conmon": "CA-5 (b) [at least monthly]"
+   },
+   "ca-6": {
+    "params": "CA-6 (e) [in accordance with OMB A-130 requirements or when a significant change occurs]",
+    "requirements": "CA-6 (e) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F. Additional guidance related to significant changes can be found in the FedRAMP Continuous Monitoring Playbook. The service provider describes the types of changes to the information system or the environment of operations that would impact the risk posture."
+   },
+   "ca-7": {
+    "requirements": "CA-7 Requirement: Operating System, Database, Web Application, Container, and Service Configuration Scans: at least monthly. All scans performed by Independent Assessor: at least annually.\nCA-7 Requirement: CSOs with more than one agency ATO must implement a collaborative Continuous Monitoring (ConMon) approach described in the FedRAMP Continuous Monitoring Playbook. This requirement applies to CSOs authorized via the Agency path as each agency customer is responsible for performing ConMon oversight.\nCA-7 Guidance: FedRAMP does not provide a template for the Continuous Monitoring Plan. CSPs should reference the continuous monitoring guidance provided in the FedRAMP Continuous Monitoring Playbook when developing the Continuous Monitoring Plan."
+   },
+   "ca-8": {
+    "params": "CA-8-1 [at least annually]",
+    "requirements": "CA-8 Guidance: Reference the FedRAMP Penetration Test Guidance.",
+    "conmon": "CA-8-1 [at least annually]"
+   },
+   "ca-9": {
+    "params": "CA-9 (d) [at least annually]",
+    "conmon": "CA-9 (d) [at least annually]"
+   },
+   "cm-1": {
+    "params": "CM-1 (c) (1) [at least every 3 years]\nCM-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CM-1 (c) (1) [at least every 3 years]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "params": "CM-2 (b) (1) [at least annually and when a significant change occurs]",
+    "requirements": "CM-2 (b) (1) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "CM-2 (b) (1) [at least annually and when a significant change occurs]"
+   },
+   "cm-3": {
+    "requirements": "CM-3 Requirement: The service provider establishes a central means of communicating major changes to or developments in the information system or environment of operations that may affect its services to the federal government and associated service consumers (e.g., electronic bulletin board, web status page).\nCM-3 (e) Guidance: In accordance with record retention policies and procedures."
+   },
+   "cm-3.4": {
+    "params": "CM-3 (4)-2 [Configuration control board (CCB) or similar (as defined in CM-3)]"
+   },
+   "cm-5.5": {
+    "params": "CM-5 (5) (b) [at least quarterly]",
+    "conmon": "CM-5 (5) (b) [at least quarterly]"
+   },
+   "cm-6": {
+    "requirements": "CM-6 (a) Requirement 1:  The service provider shall use the DoD STIGs to establish configuration settings; Center for Internet Security up to Level 2 (CIS Level 2) guidelines shall be used if STIGs are not available; Custom baselines shall be used if CIS is not available.\nCM-6 (a) Requirement 2: The service provider shall ensure that checklists for configuration settings are Security Content Automation Protocol (SCAP) validated or SCAP compatible (if validated checklists are not available).\n\nCM-6 Guidance: Compliance checks are used to evaluate configuration settings and provide general insight into the overall effectiveness of configuration management activities. CSPs and 3PAOs typically combine compliance check findings into a single CM-6 finding, which is acceptable. However, for initial assessments, annual assessments, and significant change requests, FedRAMP requires a clear understanding, on a per-control basis, where risks exist. Therefore, 3PAOs must also analyze compliance check findings as part of the controls assessment. Where a direct mapping exists, the 3PAO must document additional findings per control in the corresponding SAR Risk Exposure Table (RET), which are then documented in the CSP’s Plan of Action and Milestones (POA&M). This will likely result in the details of individual control findings overlapping with those in the combined CM-6 finding, which is acceptable.\nDuring monthly continuous monitoring, new findings from CSP compliance checks may be combined into a single CM-6 POA&M item. CSPs are not required to map the findings to specific controls because controls are only assessed during initial assessments, annual assessments, and significant change requests."
+   },
+   "cm-7": {
+    "requirements": "CM-7 (b) Requirement: The service provider shall use Security guidelines (See CM-6) to establish list of prohibited or restricted functions, ports, protocols, and/or services or establishes its own list of prohibited or restricted functions, ports, protocols, and/or services if STIGs or CIS is not available."
+   },
+   "cm-7.1": {
+    "params": "CM-7 (1) (a) [at least annually]",
+    "conmon": "CM-7 (1) (a) [at least annually]"
+   },
+   "cm-7.2": {
+    "requirements": "CM-7 (2) Guidance:  This control refers to software deployment by CSP personnel into the production environment. The control requires a policy that states conditions for deploying software. This control shall be implemented in a technical manner on the information system to only allow programs to run that adhere to the policy (i.e. allow-listing). This control is not to be based off of strictly written policy on what is allowed or not allowed to run."
+   },
+   "cm-7.5": {
+    "params": "CM-7 (5) (c) [at least quarterly or when there is a change]",
+    "conmon": "CM-7 (5) (c) [at least quarterly or when there is a change]"
+   },
+   "cm-8": {
+    "params": "CM-8 (b) [at least monthly]",
+    "requirements": "CM-8 Requirement: must be provided at least monthly or when there is a change.",
+    "conmon": "CM-8 (b) [at least monthly]"
+   },
+   "cm-8.3": {
+    "params": "CM-8 (3) (a)-1  [automated mechanisms with a maximum five-minute delay in detection.]\nCM-8 (3) (a)-2 [continuously]",
+    "conmon": "CM-8 (3) (a)-2 [continuously]"
+   },
+   "cm-9": {
+    "requirements": "CM-9 Guidance: FedRAMP does not provide a template for the Configuration Management Plan. However, NIST SP 800-128, Guide for Security-Focused Configuration Management of Information Systems, provides guidelines for the implementation of CM controls as well as a sample CMP outline in Appendix D of the Guide"
+   },
+   "cm-11": {
+    "params": "CM-11 (c) [Continuously (via CM-7 (5))]",
+    "conmon": "CM-11 (c) [Continuously (via CM-7 (5))]"
+   },
+   "cm-12": {
+    "requirements": "CM-12 Requirement: According to FedRAMP Authorization Boundary Guidance"
+   },
+   "cm-12.1": {
+    "params": "CM-12 (1)-1: [Federal customer data and system data that must be protected at the High or Moderate impact levels]",
+    "requirements": "CM-12 (1) Requirement: According to FedRAMP Authorization Boundary Guidance."
+   },
+   "cp-1": {
+    "params": "CP-1 (c) (1) [at least every 3 years]\nCP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CP-1 (c) (1) [at least every 3 years]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "params": "CP-2 (d) [at least annually]",
+    "requirements": "CP-2 Requirement: CSPs must use the FedRAMP Information System Contingency Plan (ISCP) Template (available on the fedramp.gov: https://www.fedramp.gov/assets/resources/templates/SSP-A06-FedRAMP-ISCP-Template.docx).",
+    "conmon": "CP-2 (d) [at least annually]"
+   },
+   "cp-2.3": {
+    "params": "CP-2 (3)-1 [all]\nCP-2 (3)-2 [time period defined in service provider and organization  SLA]"
+   },
+   "cp-3": {
+    "params": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]",
+    "requirements": "CP-3 (a) Requirement: Privileged admins and engineers must take the basic contingency training within 10 days. Consideration must be given for those privileged admins and engineers with critical contingency-related roles, to gain enough system context and situational awareness to understand the full impact of contingency training as it applies to their respective level. Newly hired critical contingency personnel must take this more in-depth training within 60 days of hire date when the training will have more impact.",
+    "conmon": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "params": "CP-4 (a)-1 [at least annually]\nCP-4 (a)-2 [functional exercises]",
+    "requirements": "CP-4 (a) Requirement: The service provider develops test plans in accordance with NIST Special Publication 800-34 (as amended).\n\nCP-4 (b) Requirement: The service provider must include the Contingency Plan test results with the security package within the Contingency Plan-designated appendix (Appendix G, Contingency Plan Test Report).",
+    "conmon": "CP-4 (a)-1 [at least annually]"
+   },
+   "cp-7": {
+    "requirements": "CP-7 (a) Requirement: The service provider defines a time period consistent with the recovery time objectives and business impact analysis."
+   },
+   "cp-7.1": {
+    "requirements": "CP-7 (1) Guidance: The service provider may determine what is considered a sufficient degree of separation between the primary and alternate processing sites, based on the types of threats that are of concern. For one particular type of threat (i.e., hostile cyber attack), the degree of separation between sites will be less relevant."
+   },
+   "cp-8": {
+    "requirements": "CP-8 Requirement: The service provider defines a time period consistent with the recovery time objectives and business impact analysis."
+   },
+   "cp-9": {
+    "params": "CP-9 (a)-2 [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]",
+    "requirements": "CP-9 Requirement: The service provider shall determine what elements of the cloud environment require the Information System Backup control. The service provider shall determine how Information System Backup is going to be verified and appropriate periodicity of the check.\nCP-9 (a) Requirement: The service provider maintains at least three backup copies of user-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (b) Requirement: The service provider maintains at least three backup copies of system-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (c) Requirement: The service provider maintains at least three backup copies of information system documentation including security information (at least one of which is available online) or provides an equivalent alternative."
+   },
+   "cp-9.1": {
+    "params": "CP-9 (1) [at least annually]",
+    "conmon": "CP-9 (1) [at least annually]"
+   },
+   "cp-9.8": {
+    "params": "CP-9 (08) [all backup files]",
+    "requirements": "CP-9 (8) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "ia-1": {
+    "params": "IA-1 (c) (1) [at least every 3 years]\nIA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IA-1 (c) (1) [at least every 3 years]\nIA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ia-2": {
+    "requirements": "IA-2 Requirement: For all control enhancements that specify multifactor authentication, the implementation must adhere to the Digital Identity Guidelines specified in NIST Special Publication 800-63B.\n\nIA-2 Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 Requirement: All uses of encrypted virtual private networks must meet all applicable Federal requirements and architecture, dataflow, and security and privacy controls must be documented, assessed, and authorized to operate.\n\nIA-2 Guidance: “Phishing-resistant\" authentication refers to authentication processes designed to detect and prevent disclosure of authentication secrets and outputs to a website or application masquerading as a legitimate system."
+   },
+   "ia-2.1": {
+    "requirements": "IA-2 (1) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (1) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (1) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.2": {
+    "requirements": "IA-2 (2) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (2) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (2) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.6": {
+    "params": "IA-2 (6)-1 [local, network and remote]\nIA-2 (6)-2 [privileged accounts; non-privileged accounts]\nIA-2 (6) (b) [FIPS-validated or NSA-approved cryptography]",
+    "requirements": "IA-2 (6) Guidance: PIV=separate device. Please refer to NIST SP 800-157 Guidelines for Derived Personal Identity Verification (PIV) Credentials.\n\nIA-2 (6) Guidance: See SC-13 Guidance for more information on FIPS-validated or NSA-approved cryptography."
+   },
+   "ia-2.8": {
+    "params": "IA-2 (8) [privileged accounts; non-privileged accounts]"
+   },
+   "ia-2.12": {
+    "requirements": "IA-2 (12) Guidance: Include Common Access Card (CAC), i.e., the DoD technical implementation of PIV/FIPS 201/HSPD-12."
+   },
+   "ia-4": {
+    "params": "IA-4 (a) [at a minimum, the ISSO (or similar role within the organization)]\nIA-4 (d) [at least two (2) years]",
+    "conmon": "IA-4 (d) [at least two (2) years]"
+   },
+   "ia-4.4": {
+    "params": "IA-4 (4) [contractors; foreign nationals]"
+   },
+   "ia-5": {
+    "requirements": "IA-5 Requirement: Authenticators must be compliant with NIST SP 800-63-3 Digital Identity Guidelines IAL, AAL, FAL level 2. Link https://pages.nist.gov/800-63-3\n\nIA-5 Guidance: SP 800-63C Section 6.2.3 Encrypted Assertion requires that authentication assertions be encrypted when passed through third parties, such as a browser. For example, a SAML assertion can be encrypted using XML-Encryption, or an OpenID Connect ID Token can be encrypted using JSON Web Encryption (JWE)."
+   },
+   "ia-5.1": {
+    "requirements": "IA-5 (1) Requirement: Password policies must be compliant with NIST SP 800-63B for all memorized, lookup, out-of-band, or One-Time-Passwords (OTP). Password policies shall not enforce special character or minimum password rotation requirements for memorized secrets of users.\n\nIA-5 (1) (h) Requirement: For cases where technology doesn’t allow multi-factor authentication, these rules should be enforced: must have a minimum length of 14 characters and must support all printable ASCII characters.\n\nFor emergency use accounts, these rules should be enforced: must have a minimum length of 14 characters, must support all printable ASCII characters, and passwords must be changed if used.\n\nIA-5 (1) Guidance: Note that (c) and (d) require the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "ia-5.7": {
+    "requirements": "IA-5 (7) Guidance: In this context, prohibited static storage refers to any storage where unencrypted authenticators, such as passwords, persist beyond the time required to complete the access process."
+   },
+   "ia-11": {
+    "requirements": "IA-11 Guidance:\nThe fixed time period cannot exceed the limits set in SP 800-63. At this writing they are:\n- AAL2 (moderate baseline)\n-- 12 hours or\n-- 30 minutes of inactivity"
+   },
+   "ia-12": {
+    "requirements": "IA-12 Additional FedRAMP Requirements and Guidance:\nGuidance: In accordance with NIST SP 800-63A Enrollment and Identity Proofing"
+   },
+   "ia-12.5": {
+    "requirements": "IA-12 (5) Additional FedRAMP Requirements and Guidance:\nGuidance: In accordance with NIST SP 800-63A Enrollment and Identity Proofing"
+   },
+   "ir-1": {
+    "params": "IR-1 (c) (1) [at least every 3 years]\nIR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IR-1 (c) (1) [at least every 3 years]\nIR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ir-2": {
+    "params": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]",
+    "conmon": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]"
+   },
+   "ir-3": {
+    "params": "IR-3-1 [functional, at least annually]",
+    "requirements": "IR-3-2 Requirement: The service provider defines tests and/or exercises in accordance with NIST Special Publication 800-61 (as amended). Functional testing must occur prior to testing for initial authorization. Annual functional testing may be concurrent with required penetration tests (see CA-8).",
+    "conmon": "IR-3-1 [functional, at least annually]"
+   },
+   "ir-4": {
+    "requirements": "IR-4 Requirement: The FISMA definition of \"incident\" shall be used: \"An occurrence that actually or imminently jeopardizes, without lawful authority, the confidentiality, integrity, or availability of information or an information system; or constitutes a violation or imminent threat of violation of law, security policies, security procedures, or acceptable use policies.\"\n\nIR-4 Requirement: The service provider ensures that individuals conducting incident handling meet personnel security requirements commensurate with the criticality/sensitivity of the information being processed, stored, and transmitted by the information system."
+   },
+   "ir-6": {
+    "params": "IR-6 (a) [US-CERT incident reporting timelines as specified in NIST Special Publication 800-61 (as amended)]",
+    "requirements": "IR-6 Requirement: Reports security incident information according to the guidance in the FedRAMP Continuous Monitoring Playbook."
+   },
+   "ir-8": {
+    "params": "IR-8 (a) (9)-2 [at least annually]\nIR-8 (b) [see additional FedRAMP Requirements and Guidance]\nIR-8 (d) [see additional FedRAMP Requirements and Guidance]",
+    "requirements": "IR-8 (b) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.\nIR-8 (d) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.",
+    "conmon": "IR-8 (a) (9)-2 [at least annually]"
+   },
+   "ir-9.2": {
+    "params": "IR-9 (2) [at least annually]",
+    "conmon": "IR-9 (2) [at least annually]"
+   },
+   "ma-1": {
+    "params": "MA-1 (c) (1) [at least every 3 years]\nMA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MA-1 (c) (1) [at least every 3 years]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ma-3": {
+    "params": "MA-3 (b) [at least annually]",
+    "conmon": "MA-3 (b) [at least annually]"
+   },
+   "ma-3.3": {
+    "params": "MA-3 (3) (d) [the information owner]"
+   },
+   "ma-5.1": {
+    "requirements": "MA-5 (1) Requirement: Only MA-5 (1) (a) (1) is required by FedRAMP Moderate Baseline"
+   },
+   "ma-6": {
+    "params": "MA-6-2 [a timeframe to support advertised uptime and availability]"
+   },
+   "mp-1": {
+    "params": "MP-1 (c) (1) [at least every 3 years]\nMP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MP-1 (c) (1) [at least every 3 years]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-2": {
+    "params": "MP-2-1 [all types of digital and/or non-digital media containing sensitive information]"
+   },
+   "mp-3": {
+    "params": "MP-3 (b)-1 [no removable media types]\nMP-3 (b)-2 [organization-defined security safeguards not applicable]",
+    "requirements": "MP-3 (b) Guidance: Second parameter not-applicable"
+   },
+   "mp-4": {
+    "params": "MP-4 (a)-1 [all types of digital and non-digital media with sensitive information]\nMP-4 (a)-2 [see additional FedRAMP requirements and guidance]",
+    "requirements": "MP-4 (a) Requirement: The service provider defines controlled areas within facilities where the information and information system reside."
+   },
+   "mp-5": {
+    "params": "MP-5 (a) [all media with sensitive information] [prior to leaving secure/controlled environment: for digital media, encryption in compliance with Federal requirements and utilizes FIPS validated or NSA approved cryptography (see SC-13.); for non-digital media, secured in locked container]",
+    "requirements": "MP-5 (a) Requirement: The service provider defines security measures to protect digital and non-digital media in transport."
+   },
+   "mp-6": {
+    "params": "MP-6 (a)-2 [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "pe-1": {
+    "params": "PE-1 (c) (1) [at least every 3 years]\nPE-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PE-1 (c) (1) [at least every 3 years]\nPE-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pe-2": {
+    "params": "PE-2 (c) [at least annually]",
+    "conmon": "PE-2 (c) [at least annually]"
+   },
+   "pe-3": {
+    "params": "PE-3 (a) (2) [CSP defined physical access control systems/devices AND guards]\nPE-3 (d) [in all circumstances within restricted access area where the information system resides]\nPE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually or earlier as required by a security relevant event.]",
+    "conmon": "PE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually or earlier as required by a security relevant event.]"
+   },
+   "pe-6": {
+    "params": "PE-6 (b)-1 [at least monthly]",
+    "conmon": "PE-6 (b)-1 [at least monthly]"
+   },
+   "pe-8": {
+    "params": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]",
+    "conmon": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]"
+   },
+   "pe-10": {
+    "params": "PE-10 (b) [near more than one egress point of the IT area and ensures it is labeled and protected by a cover to prevent accidental shut-off]"
+   },
+   "pe-13.1": {
+    "params": "PE-13 (1) -1 [service provider building maintenance/physical security personnel]\nPE-13 (1) -2 [service provider emergency responders with incident response responsibilities]"
+   },
+   "pe-14": {
+    "params": "PE-14 (a) [consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\n\nPE-14 (b) [continuously]",
+    "requirements": "PE-14 (a) Requirement:  The service provider measures temperature at server inlets and humidity levels by dew point.",
+    "conmon": "PE-14 (b) [continuously]"
+   },
+   "pe-16": {
+    "params": "PE-16 (a) [all information system components]"
+   },
+   "pl-1": {
+    "params": "PL-1 (c) (1) [at least every 3 years]\nPL-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PL-1 (c) (1) [at least every 3 years]\nPL-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pl-2": {
+    "params": "PL-2 (a) (14) [to include chief privacy and ISSO and/or similar role or designees]\nPL-2 (b) [to include chief privacy and ISSO and/or similar role]\nPL-2 (c) [at least annually]",
+    "conmon": "PL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "params": "PL-4 (c) [at least every 3 years]\nPL-4 (d) [at least annually and when the rules are revised or changed]",
+    "conmon": "PL-4 (c) [at least every 3 years]\nPL-4 (d) [at least annually and when the rules are revised or changed]"
+   },
+   "pl-8": {
+    "params": "PL-8 (b) [at least annually and when a significant change occurs]",
+    "requirements": "PL-8 (b) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "PL-8 (b) [at least annually and when a significant change occurs]"
+   },
+   "pl-10": {
+    "requirements": "PL-10 Requirement: Select the appropriate FedRAMP Baseline"
+   },
+   "ps-1": {
+    "params": "PS-1 (c) (1) [at least every 3 years]\nPS-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PS-1 (c) (1) [at least every 3 years]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "params": "PS-2 (c) [at least every three years]",
+    "conmon": "PS-2 (c) [at least every three years]"
+   },
+   "ps-3": {
+    "params": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]",
+    "conmon": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]"
+   },
+   "ps-3.3": {
+    "params": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]"
+   },
+   "ps-4": {
+    "params": "PS-4 (a) [four (4) hours]"
+   },
+   "ps-5": {
+    "params": "PS-5 (b)-2 [twenty-four (24) hours]\nPS-5 (d)-1 [including access control personnel responsible for the system]\nPS-5 (d)-2 [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "params": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]",
+    "conmon": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "params": "PS-7 (d)-1 [including access control personnel responsible for the system and/or facilities, as appropriate]\nPS-7 (d)-2 [within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "params": "PS-8 (b)-1 [to include the ISSO and/or similar role within the organization]\nPS-8 (b)-2 [24 hours]"
+   },
+   "ra-1": {
+    "params": "RA-1 (c) (1) [at least every 3 years]\nRA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "RA-1 (c) (1) [at least every 3 years]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-3": {
+    "params": "RA-3 (c) [security assessment report]\n\nRA-3 (d) [at least every three (3) years and when a significant change occurs]\n\nRA-3 (f) [at least every three (3) years]",
+    "requirements": "RA-3 Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.\nRA-3 (e) Requirement: Include all Authorizing Officials.",
+    "conmon": "RA-3 (d) [at least every three (3) years and when a significant change occurs]\n\nRA-3 (f) [at least every three (3) years]"
+   },
+   "ra-5": {
+    "params": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]",
+    "requirements": "RA-5 Guidance: See the vulnerability scanning requirements defined in the FedRAMP Continuous Monitoring Playbook.\nRA-5 (a) Requirement: an accredited independent assessor scans operating systems/infrastructure, web applications, and databases once annually.\nRA-5 (d) Requirement: If a vulnerability is listed among the CISA Known Exploited Vulnerability (KEV) Catalog (https://www.cisa.gov/known-exploited-vulnerabilities-catalog) the KEV remediation date supersedes the FedRAMP parameter requirement.\nRA-5 (e) Requirement: to include all Authorizing Officials.\n\nRA-5 Guidance: Informational findings from a scanner are detailed as a returned result that holds no vulnerability risk or severity and for FedRAMP does not require an entry onto the POA&M or entry onto the RET during any assessment phase.\nWarning findings, on the other hand, are given a risk rating (low, moderate, high or critical) by the scanning solution and should be treated like any other finding with a risk or severity rating for tracking purposes onto either the POA&M or RET depending on when the findings originated (during assessments or during monthly continuous monitoring). If a warning is received during scanning, but further validation turns up no actual issue then this item should be categorized as a false positive. If this situation presents itself during an assessment phase (initial assessment, annual assessment or any SCR), follow guidance on how to report false positives in the Security Assessment Report (SAR). If this situation happens during monthly continuous monitoring, the false positive is captured as a deviation request in the POA&M.\nWarnings are commonly associated with scanning solutions that also perform compliance scans, and if the scanner reports a “warning” as part of the compliance scanning of a CSO, follow guidance surrounding the tracking of compliance findings during either the assessment phases (initial assessment, annual assessment or any SCR) or monthly continuous monitoring as it applies. Guidance on compliance scan findings can be found by searching on “Tracking of Compliance Scans” in FAQs.",
+    "conmon": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "params": "RA-5 (2) [within 24 hours prior to\nrunning scans]",
+    "conmon": "RA-5 (2) [within 24 hours prior to\nrunning scans]"
+   },
+   "ra-5.5": {
+    "params": "RA-5 (5)-1 [all components that support authentication]\nRA-5 (5)-2 [all scans]"
+   },
+   "sa-1": {
+    "params": "SA-1 (c) (1) [at least every 3 years]\nSA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SA-1 (c) (1) [at least every 3 years]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-4": {
+    "requirements": "SA-4 Requirement: The service provider must comply with Federal Acquisition Regulation (FAR) Subpart 7.103, and Section 889 of the John S. McCain National Defense Authorization Act (NDAA) for Fiscal Year 2019 (Pub. L. 115-232), and FAR Subpart 4.21, which implements Section 889 (as well as any added updates related to FISMA to address security concerns in the system acquisitions process).\n\nSA-4 Guidance: The use of Common Criteria (ISO/IEC 15408) evaluated products is strongly preferred.\nSee https://www.niap-ccevs.org/Product/index.cfm or https://www.commoncriteriaportal.org/products/."
+   },
+   "sa-4.2": {
+    "params": "SA-4 (2)-1 [at a minimum to include security-relevant external system interfaces; high-level design; low-level design; source code or network and data flow diagram; [organization-defined design/implementation information]]"
+   },
+   "sa-5": {
+    "params": "SA-5 (d) [at a minimum, the ISSO (or similar role within the organization)]"
+   },
+   "sa-9": {
+    "params": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if federal customer data is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where federal customer data is processed or stored]"
+   },
+   "sa-9.2": {
+    "params": "SA-9 (2) [all external systems where federal customer data is processed or stored]"
+   },
+   "sa-9.5": {
+    "params": "SA-9 (5)-1 [information processing, information or data, AND system services]"
+   },
+   "sa-10": {
+    "params": "SA-10 (a) [development, implementation, AND operation]",
+    "requirements": "SA-10 (e)  Requirement: track security flaws and flaw resolution within the system, component, or service and report findings to organization-defined personnel, to include FedRAMP."
+   },
+   "sa-11.1": {
+    "requirements": "SA-11 (1) Requirement: The service provider must document its methodology for reviewing newly developed code for the Service in its Configuration Management Plan.\n\nIf Static code analysis cannot be performed (for example, when the source code is not available), then dynamic code analysis must be performed (see SA-11 (8))"
+   },
+   "sa-15": {
+    "params": "SA-15 (b)-1 [frequency at least annually]\nSA-15 (b)-2 [FedRAMP Security Authorization requirements]",
+    "conmon": "SA-15 (b)-1 [frequency at least annually]"
+   },
+   "sc-1": {
+    "params": "SC-1 (c) (1) [at least every 3 years]\nSC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SC-1 (c) (1) [at least every 3 years]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-5": {
+    "params": "SC-5 (a)-1 [Protect against]\nSC-5 (a)-2 [at a minimum: ICMP (ping) flood, SYN flood, slowloris, buffer overflow attack, and volume attack]"
+   },
+   "sc-7": {
+    "requirements": "SC-7 (b) Guidance: SC-7 (b) MAY be met by using any technical capability or complement of capabilities that ensures logical separation between publicly accessible components and internal networks by preventing traversal without inspection and authorization; traffic may not flow unrestricted from publicly accessible components to internal networks."
+   },
+   "sc-7.4": {
+    "params": "SC-7 (4) (e) [at least every 180 days or whenever there is a change in the threat environment that warrants a review of the exceptions]",
+    "conmon": "SC-7 (4) (e) [at least every 180 days or whenever there is a change in the threat environment that warrants a review of the exceptions]"
+   },
+   "sc-7.5": {
+    "params": "SC-7 (5) [any systems]"
+   },
+   "sc-7.8": {
+    "params": "SC-7 (8)-2 [any network outside of organizational control and any network outside the authorization boundary]"
+   },
+   "sc-7.12": {
+    "params": "SC-7 (12)-1 [Host Intrusion Prevention System (HIPS), Host Intrusion Detection System (HIDS), or minimally a host-based firewall]"
+   },
+   "sc-8": {
+    "params": "SC-8 [confidentiality AND integrity]",
+    "requirements": "SC-8 Guidance:\nFor each instance of data in transit, confidentiality AND integrity should be through cryptography as specified in SC-8 (1),  physical means as specified in SC-8 (5), or in combination.\n\nFor clarity, this control applies to all data in transit. Examples include the following data flows:\n- Crossing the system boundary\n- Between compute instances - including containers\n- From a compute instance to storage\n- Replication between availability zones\n- Transmission of backups to storage\n- From a load balancer to a compute instance\n- Flows from management tools required for their work – e.g. log collection, scanning, etc.\n\nThe following applies only when choosing SC-8 (5) in lieu of SC-8 (1).\nFedRAMP-Defined Assignment / Selection Parameters\nSC-8 (5)-1 [a hardened or alarmed carrier Protective Distribution System (PDS) when outside of Controlled Access Area (CAA)]\nSC-8 (5)-2 [prevent unauthorized disclosure of information AND detect changes to information]\n\nSC-8 Guidance:\nSC-8 (5) applies when physical protection has been selected as the method to protect confidentiality and integrity. For physical protection, data in transit must be in either a Controlled Access Area (CAA), or a Hardened or alarmed PDS.\n\nHardened or alarmed PDS: Shall be as defined in SECTION X - CATEGORY 2 PDS INSTALLATION GUIDANCE of CNSSI No.7003, titled PROTECTED DISTRIBUTION SYSTEMS (PDS). Per the CNSSI No. 7003 Section VIII, PDS must originate and terminate in a Controlled Access Area (CAA).\n\nControlled Access Area (CAA): Data will be considered physically protected, and in a CAA if it meets Section 2.3 of the DHS’s Recommended Practice: Improving Industrial Control System Cybersecurity with Defense-in-Depth Strategies. CSPs can meet Section 2.3 of the DHS’ recommended practice by satisfactory implementation of the following controls PE-2 (1), PE-2 (2), PE-2 (3), PE-3 (2), PE-3 (3), PE-6 (2), and PE-6 (3).\n\nNote: When selecting SC-8 (5), the above SC-8(5), and the above referenced PE controls must be added to the SSP.\n\nCNSSI No.7003 can be accessed here:\nhttps://www.dcsa.mil/Portals/91/documents/ctp/nao/CNSSI_7003_PDS_September_2015.pdf"
+   },
+   "sc-8.1": {
+    "params": "SC-8 (1) [prevent unauthorized disclosure of information AND detect changes to information]",
+    "requirements": "SC-8 (1) Requirement: Please ensure SSP Section 10.3 Cryptographic Modules Implemented for Data At Rest (DAR) and Data In Transit (DIT) is fully populated for reference in this control.\n\nSC-8 (1) Guidance:\nSee M-22-09, including \"Agencies encrypt all DNS requests and HTTP traffic within their environment\"\n\nSC-8 (1) applies when encryption has been selected as the method to protect confidentiality and integrity. Otherwise refer to SC-8 (5). SC-8 (1) is strongly encouraged.\n\nSC-8 (1) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)\n\nSC-8 (1) Guidance: When leveraging encryption from the underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured."
+   },
+   "sc-10": {
+    "params": "SC-10 [no longer than ten (10) minutes for privileged sessions and no longer than fifteen (15) minutes for user sessions]"
+   },
+   "sc-12": {
+    "params": "SC-12 [In accordance with Federal requirements]",
+    "requirements": "SC-12 Guidance: See references in NIST 800-53 documentation.\n\nSC-12 Guidance: Must meet applicable Federal Cryptographic Requirements. See References Section of control.\n\nSC-12 Guidance: Wildcard certificates may be used internally within the system, but are not permitted for external customer access to the system."
+   },
+   "sc-13": {
+    "params": "SC-13 (b) [FIPS-validated or NSA-approved cryptography]",
+    "requirements": "SC-13 Guidance:\nThis control applies to all use of cryptography. In addition to encryption, this includes functions such as hashing, random number generation, and key generation. Examples include the following:\n- Encryption of data\n- Decryption of data\n- Generation of one time passwords (OTPs) for MFA\n- Protocols such as TLS, SSH, and HTTPS\n\nThe requirement for FIPS 140 validation, as well as timelines for acceptance of FIPS 140-2, and 140-3 can be found at the NIST Cryptographic Module Validation Program (CMVP).\nhttps://csrc.nist.gov/projects/cryptographic-module-validation-program\n\nSC-13 Guidance: For NSA-approved cryptography, the National Information Assurance Partnership (NIAP) oversees a national program to evaluate Commercial IT Products for Use in National Security Systems.\n\nSC-13 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-13 Guidance:\nMoving to non-FIPS CM or product is acceptable when:\n- FIPS validated version has a known vulnerability\n- Feature with vulnerability is in use\n- Non-FIPS version fixes the vulnerability\n- Non-FIPS version is submitted to NIST for FIPS validation\n- POA&M is added to track approval, and deployment when ready\n\nSC-13 Guidance: At a minimum, this control applies to cryptography in use for the following controls: AU-9(3), CP-9(8), IA-2(6), IA-5(1), MP-5, SC-8(1), and SC-28(1)."
+   },
+   "sc-15": {
+    "params": "SC-15 (a) [no exceptions for computing devices]",
+    "requirements": "SC-15 Requirement: The information system provides disablement (instead of physical disconnect) of collaborative computing devices in a manner that supports ease of use."
+   },
+   "sc-20": {
+    "requirements": "SC-20 Requirement:\nControl Description should include how DNSSEC is implemented on authoritative DNS servers to supply valid responses to external DNSSEC requests.\n\nSC-20 Guidance: SC-20 applies to use of external authoritative DNS to access a CSO from outside the boundary.\n\nSC-20 Guidance:\nExternal authoritative DNS servers may be located outside an authorized environment. Positioning these servers inside an authorized boundary is encouraged.\n\nSC-20 Guidance: CSPs are recommended to self-check DNSSEC configuration through one of many available analyzers such as Sandia National Labs (https://dnsviz.net)"
+   },
+   "sc-21": {
+    "requirements": "SC-21 Requirement:\nControl description should include how DNSSEC is implemented on recursive DNS servers to make DNSSEC requests when resolving DNS requests from internal components to domains external to the CSO boundary.\n- If the reply is signed, and fails DNSSEC, do not use the reply\n- If the reply is unsigned:\n-- CSP chooses the policy to apply\n\nSC-21 Requirement:\nInternal recursive DNS servers must be located inside an authorized environment. It is typically within the boundary, or leveraged from an underlying IaaS/PaaS.\n\nSC-21 Guidance: Accepting an unsigned reply is acceptable\n\nSC-21 Guidance:\nSC-21 applies to use of internal recursive DNS to access a domain outside the boundary by a component inside the boundary.\n- DNSSEC resolution to access a component inside the boundary is excluded."
+   },
+   "sc-28": {
+    "params": "SC-28 [confidentiality AND integrity]",
+    "requirements": "SC-28 Guidance: The organization supports the capability to use cryptographic mechanisms to protect information at rest.\n\nSC-28 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-28 Guidance: Note that this enhancement requires the use of cryptography in accordance with SC-13."
+   },
+   "sc-28.1": {
+    "params": "SC-28 (1)-1 [all information system components storing federal customer data or system data that must be protected at the High or Moderate impact levels]",
+    "requirements": "SC-28 (1) Guidance:\nOrganizations should select a mode of protection that is targeted towards the relevant threat scenarios.\nExamples:\nA. Organizations may apply full disk encryption (FDE) to a mobile device where the primary threat is loss of the device while storage is locked.\nB. For a database application housing data for a single customer, encryption at the file system level would often provide more protection than FDE against the more likely threat of an intruder on the operating system accessing the storage.\nC. For a database application housing data for multiple customers, encryption with unique keys for each customer at the database record level may be more appropriate."
+   },
+   "sc-45.1": {
+    "params": "SC-45 (1) (a) [At least hourly] [http://tf.nist.gov/tf-cgi/servers.cgi]\nSC-45 (1) (b) [any difference]",
+    "requirements": "SC-45 (1) Requirement: The service provider selects primary and secondary time servers used by the NIST Internet time service. The secondary server is selected from a different geographic region than the primary server.\nSC-45 (1) Requirement: The service provider synchronizes the system clocks of network computers that run operating systems other than Windows to the Windows Server Domain Controller emulator or to the same time source for that server.\nSC-45 (1) Guidance: Synchronization of system clocks improves the accuracy of log analysis."
+   },
+   "si-1": {
+    "params": "SI-1 (c) (1) [at least every 3 years]\nSI-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SI-1 (c) (1) [at least every 3 years]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "params": "SI-2 (c) [within thirty (30) days of release of updates]",
+    "conmon": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-2.2": {
+    "params": "SI-2 (2)-2 [at least monthly]",
+    "conmon": "SI-2 (2)-2 [at least monthly]"
+   },
+   "si-3": {
+    "params": "SI-3 (a) [signature based and non-signature based]\nSI-3 (c) (1)-1 [at least weekly]\nSI-3 (c) (1)-2 [to include endpoints and network entry and exit points]\nSI-3 (c) (2)-1 [to include blocking and quarantining malicious code]\nSI-3 (c) (2)-2 [administrator or defined security personnel near-realtime]",
+    "conmon": "SI-3 (c) (1)-1 [at least weekly]"
+   },
+   "si-4": {
+    "requirements": "SI-4 Guidance: See US-CERT Incident Response Reporting Guidelines."
+   },
+   "si-4.4": {
+    "params": "SI-4 (4) (b)-1 [continuously]",
+    "conmon": "SI-4 (4) (b)-1 [continuously]"
+   },
+   "si-4.5": {
+    "requirements": "SI-4 (5) Guidance: In accordance with the incident response plan."
+   },
+   "si-5": {
+    "params": "SI-5 (a) [to include US-CERT and Cybersecurity and Infrastructure Security Agency (CISA) Directives]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]",
+    "requirements": "SI-5 Requirement: Service Providers must address the CISA Emergency and Binding Operational Directives applicable to their cloud service offering per FedRAMP guidance.  This includes listing the applicable directives and stating compliance status."
+   },
+   "si-6": {
+    "params": "SI-6 (b) -1 [to include upon system startup and/or restart] -2 [at least monthly]\nSI-6 (c) [to include system administrators and security personnel]",
+    "conmon": "SI-6 (b) -1 [to include upon system startup and/or restart] -2 [at least monthly]"
+   },
+   "si-7.1": {
+    "params": "SI-7 (1)-2 [selection to include security relevant events]\nSI-7 (1)-3 [at least monthly]",
+    "conmon": "SI-7 (1)-3 [at least monthly]"
+   },
+   "si-8": {
+    "requirements": "SI-8 Guidance:\nWhen CSO sends email on behalf of the government as part of the business offering, Control Description should include implementation of Domain-based Message Authentication, Reporting & Conformance (DMARC) on the sending domain for outgoing messages as described in DHS Binding Operational Directive (BOD) 18-01.\nhttps://cyber.dhs.gov/bod/18-01/\n\nSI-8 Guidance: CSPs should confirm DMARC configuration (where appropriate) to ensure that policy=reject and the rua parameter includes reports@dmarc.cyber.dhs.gov.  DMARC compliance should be documented in the SI-08 control implementation solution description, and list the FROM: domain(s) that will be seen by email recipients."
+   },
+   "si-10": {
+    "requirements": "SI-10 Requirement: Validate all information inputs and document any exceptions"
+   },
+   "si-11": {
+    "params": "SI-11 (b) [to include the ISSO and/or similar role within the organization]"
+   },
+   "sr-1": {
+    "params": "SR-1 (a) [to include chief privacy and ISSO and/or similar role or designees]\nSR-1 (c) (1) [at least every 3 years]\nSR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SR-1 (c) (1) [at least every 3 years]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "params": "SR-2 (b) [at least annually]",
+    "conmon": "SR-2 (b) [at least annually]"
+   },
+   "sr-3": {
+    "requirements": "SR-3 Requirement: CSO must document and maintain the supply chain custody, including replacement devices, to ensure the integrity of the devices before being introduced to the boundary."
+   },
+   "sr-6": {
+    "params": "SR-6 [at least annually]",
+    "requirements": "SR-6 Requirement: CSOs must ensure that their supply chain vendors build and test their systems in alignment with NIST SP 800-171 or a commensurate security and compliance framework. CSOs must ensure that vendors are compliant with physical facility access and logical access controls to supplied products.",
+    "conmon": "SR-6 [at least annually]"
+   },
+   "sr-8": {
+    "params": "SR-8-1 [notification of supply chain compromises and results of assessment or audits]",
+    "requirements": "SR-8 Requirement: CSOs must ensure and document how they receive notifications from their supply chain vendor of newly discovered vulnerabilities including zero-day vulnerabilities."
+   },
+   "sr-11": {
+    "requirements": "SR-11 Requirement: CSOs must ensure that their supply chain vendors provide authenticity of software and patches and the vendor must have a plan to protect the development pipeline."
+   },
+   "sr-11.2": {
+    "params": "SR-11 (2) [all]"
+   }
+  },
+  "high": {
+   "ac-1": {
+    "params": "AC-1 (c) (1) [at least annually]\nAC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AC-1 (c) (1) [at least annually]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "params": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [monthly for privileged accessed, every six (6) months for non-privileged access]",
+    "conmon": "AC-2 (j) [monthly for privileged accessed, every six (6) months for non-privileged access]"
+   },
+   "ac-2.2": {
+    "params": "AC-2 (2) [Selection: disables]\n[Assignment: no more than 24 hours from last use]"
+   },
+   "ac-2.3": {
+    "params": "AC-2 (3) [24 hours for user accounts]\nAC-2 (3) (d) [thirty-five (35) days] (See additional requirements and guidance.)",
+    "requirements": "AC-2 (3) Requirement: The service provider defines the time period for non-user accounts (e.g., accounts associated with devices). Where user management is a function of the service, reports of activity of consumer users shall be made available.\nAC-2 (3) (d) Requirement: The service provider defines the time period of inactivity for device identifiers.\nGuidance: For DoD clouds, see DoD cloud website for specific DoD requirements that go above and beyond FedRAMP https://public.cyber.mil/dccs/."
+   },
+   "ac-2.5": {
+    "params": "AC-2 (5) [inactivity is anticipated to exceed Fifteen (15) minutes]",
+    "requirements": "AC-2 (5) Guidance: Should use a shorter timeframe than AC-12."
+   },
+   "ac-2.9": {
+    "params": "AC-2 (9) [organization-defined need with justification statement that explains why such accounts are necessary]",
+    "requirements": "AC-2 (9) Requirement: Required if shared/group accounts are deployed"
+   },
+   "ac-2.12": {
+    "params": "AC-2 (12) (b)[at a minimum, the ISSO and/or similar role within the organization]",
+    "requirements": "AC-2 (12) (a) Requirement: Required for privileged accounts.\nAC-2 (12) (b) Requirement: Required for privileged accounts."
+   },
+   "ac-2.13": {
+    "params": "AC-2 (13)-1 [one (1) hour]"
+   },
+   "ac-4.4": {
+    "params": "AC-4 (4)-1 [intrusion detection mechanisms]",
+    "requirements": "AC-4 (4) Requirement: The service provider must support Agency requirements to comply with M-21-31 (https://www.whitehouse.gov/wp-content/uploads/2021/08/M-21-31-Improving-the-Federal-Governments-Investigative-and-Remediation-Capabilities-Related-to-Cybersecurity-Incidents.pdf) and M-22-09 (https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf). Implementation of this control by service providers should specifically support the methods used by agency customers to provide visibility into their encrypted communications between agency networks and the cloud service boundary so that the confidentiality, integrity, or availability of federal customer within the boundary of the cloud service is not negatively impacted. This additional requirement should be automatically updated if M-21-31 or M-22-09 is rescinded, updated, or replaced."
+   },
+   "ac-5": {
+    "requirements": "AC-5 Guidance: CSPs have the option to provide a separation of duties matrix as an attachment to the SSP."
+   },
+   "ac-6.1": {
+    "params": "AC-6 (1) (a) [all functions not publicly accessible]\nAC-6 (1) (b) [all security-relevant information not publicly available]"
+   },
+   "ac-6.2": {
+    "params": "AC-6 (2) [all security functions]",
+    "requirements": "AC-6 (2) Guidance:  Examples of security functions include but are not limited to: establishing system accounts, configuring access authorizations (i.e., permissions, privileges), setting events to be audited, and setting intrusion detection parameters, system programming, system and security administration, other privileged functions."
+   },
+   "ac-6.3": {
+    "params": "AC-6 (3)-1 [all privileged commands]"
+   },
+   "ac-6.7": {
+    "params": "AC-6 (7) (a)-1  [at a minimum, annually]\nAC-6 (7) (a)-2  [all users with privileges]"
+   },
+   "ac-6.8": {
+    "params": "AC-6 (8) [any software except software explicitly documented]"
+   },
+   "ac-7": {
+    "requirements": "AC-7 Requirement: In alignment with NIST SP 800-63B"
+   },
+   "ac-8": {
+    "params": "AC-8 (a) [see additional Requirements and Guidance]\nAC-8 (c) (1) [see additional Requirements and Guidance]",
+    "requirements": "AC-8 Requirement: The service provider shall determine elements of the cloud environment that require the System Use Notification control.\n\nRequirement: The service provider shall determine how System Use Notification is going to be verified and provide appropriate periodicity of the check.\n\nRequirement: If not performed as part of a Configuration Baseline check, then there must be documented agreement on how to provide results of verification and the necessary periodicity of the verification by the service provider.\n\nGuidance: If performed as part of a Configuration Baseline check, then the % of items requiring setting that are checked and that pass (or fail) check can be provided."
+   },
+   "ac-10": {
+    "params": "AC-10-2 [three (3) sessions for privileged access and two (2) sessions for non-privileged access]"
+   },
+   "ac-11": {
+    "params": "AC-11 (a) [fifteen (15) minutes]; requiring the user to initiate a device lock before leaving the system unattended"
+   },
+   "ac-20": {
+    "requirements": "AC-20 Guidance: The interrelated controls of AC-20, CA-3, and SA-9 should be differentiated as follows:\nAC-20 describes system access to and from external systems.\nCA-3 describes documentation of an agreement between the respective system owners when data is exchanged between the CSO and an external system.\nSA-9 describes the responsibilities of external system owners. These responsibilities would typically be captured in the agreement required by CA-3."
+   },
+   "ac-22": {
+    "params": "AC-22 (d) [at least quarterly]",
+    "conmon": "AC-22 (d) [at least quarterly]"
+   },
+   "at-1": {
+    "params": "AT-1 (c) (1) [at least annually]\nAT-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AT-1 (c) (1) [at least annually]\nAT-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "at-2": {
+    "params": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]",
+    "conmon": "AT-2 (a) (1) [at least annually]\nAT-2 (c) [at least annually]"
+   },
+   "at-3": {
+    "params": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]",
+    "conmon": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]"
+   },
+   "at-4": {
+    "params": "AT-4 (b) [five (5) years or 5 years after completion of a specific training program]",
+    "conmon": "AT-4 (b) [five (5) years or 5 years after completion of a specific training program]"
+   },
+   "au-1": {
+    "params": "AU-1 (c) (1) [at least annually]\nAU-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "AU-1 (c) (1) [at least annually]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "params": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [organization-defined subset of the auditable events defined in AU-2a to be audited continually for each identified event].\nAU-2 (e) [annually and whenever there is a change in the threat environment]",
+    "conmon": "AU-2 (e) [annually and whenever there is a change in the threat environment]"
+   },
+   "au-3.1": {
+    "params": "AU-3 (1) [session, connection, transaction, or activity duration; for client-server transactions, the number of bytes received and bytes sent; additional informational messages to diagnose or identify the event; characteristics that describe or identify the object or resource being acted upon; individual identities of group account users; full-text of privileged commands]",
+    "requirements": "AU-3 (1) Guidance: For client-server transactions, the number of bytes sent and received gives bidirectional transfer information that can be helpful during an investigation or inquiry."
+   },
+   "au-5": {
+    "params": "AU-5 (b) [overwrite oldest record]"
+   },
+   "au-5.1": {
+    "params": "AU-5 (1)-3 [75%, or one month before expected negative impact]"
+   },
+   "au-5.2": {
+    "params": "AU-5 (2)-1 [real-time]\nAU-5 (2)-2 [service provider personnel with authority to address failed audit events]\nAU-5 (2)-3 [audit failure events requiring real-time alerts, as defined by organization  audit policy]."
+   },
+   "au-6": {
+    "params": "AU-6 (a)-1 [at least weekly]",
+    "requirements": "AU-6 Requirement: In multi-tenant environments, capability and means for providing review, analysis, and reporting to consumer for data pertaining to consumer shall be documented.",
+    "conmon": "AU-6 (a)-1 [at least weekly]"
+   },
+   "au-6.5": {
+    "params": "AU-6 (5) [Selection (one or more): vulnerability scanning information; performance data; information system monitoring information; penetration test data; [Organization -defined data/information collected from other sources]]"
+   },
+   "au-6.7": {
+    "params": "AU-6 (7) [information system process; role; user]"
+   },
+   "au-8": {
+    "params": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-9.2": {
+    "params": "AU-9 (2) [at least weekly]"
+   },
+   "au-9.3": {
+    "requirements": "AU-9 (3) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "au-10": {
+    "params": "AU-10 [minimum actions including the addition, modification, deletion, approval, sending, or receiving of data]"
+   },
+   "au-11": {
+    "params": "AU-11 [a time period in compliance with M-21-31]",
+    "requirements": "AU-11 Requirement: The service provider retains audit records on-line for at least ninety days and further preserves audit records off-line for a period that is in accordance with NARA requirements.\nAU-11 Requirement: The service provider must either provide a capability for agency customers to export event log files so the agency can comply with federal log storage requirements from M-21-31; or store event log data on behalf of agency customers and make them available to agency customers in compliance with M-21-31. This additional requirement should be automatically updated if M-21-31 is rescinded, updated, or replaced.\nAU-11 Guidance: The service provider is encouraged to align with M-21-31 where possible."
+   },
+   "au-12": {
+    "params": "AU-12 (a) [all information system and network components where audit capability is deployed/available]"
+   },
+   "au-12.1": {
+    "params": "AU-12 (1)-1 [all network, data storage, and computing devices]"
+   },
+   "au-12.3": {
+    "params": "AU-12 (3)-1 [service provider-defined individuals or roles with audit configuration responsibilities]\nAU-12 (3)-2 [all network, data storage, and computing devices]"
+   },
+   "ca-1": {
+    "params": "CA-1 (c) (1) [at least annually]\nCA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CA-1 (c) (1) [at least annually]\nCA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ca-2": {
+    "params": "CA-2 (d) [at least annually]\nCA-2 (f) [individuals or roles to include FedRAMP PMO]",
+    "requirements": "CA-2 Guidance: Reference Annual Assessment guidance in the FedRAMP Continuous Monitoring Playbook.",
+    "conmon": "CA-2 (d) [at least annually]"
+   },
+   "ca-2.2": {
+    "params": "CA-2 (2) [at least annually]",
+    "requirements": "CA-2 (2) Requirement: To include 'announced', 'vulnerability scanning'",
+    "conmon": "CA-2 (2) [at least annually]"
+   },
+   "ca-2.3": {
+    "params": "CA-2 (3)-1 [any independent assessor]"
+   },
+   "ca-3": {
+    "params": "CA-3 (c) [at least annually]",
+    "conmon": "CA-3 (c) [at least annually]"
+   },
+   "ca-5": {
+    "params": "CA-5 (b) [at least monthly]",
+    "requirements": "CA-5 Requirement: POA&Ms must be provided at least monthly.\nCA-5 Guidance: Reference FedRAMP-POAM-Template",
+    "conmon": "CA-5 (b) [at least monthly]"
+   },
+   "ca-6": {
+    "params": "CA-6 (e) [in accordance with OMB A-130 requirements or when a significant change occurs]",
+    "requirements": "CA-6 (e) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F. Additional guidance related to significant changes can be found in the FedRAMP Continuous Monitoring Playbook. The service provider describes the types of changes to the information system or the environment of operations that would impact the risk posture."
+   },
+   "ca-7": {
+    "requirements": "CA-7 Requirement: Operating System, Database, Web Application, Container, and Service Configuration Scans: at least monthly. All scans performed by Independent Assessor: at least annually.\nCA-7 Requirement: CSOs with more than one agency ATO must implement a collaborative Continuous Monitoring (ConMon) approach described in the FedRAMP Continuous Monitoring Playbook. This requirement applies to CSOs authorized via the Agency path as each agency customer is responsible for performing ConMon oversight.\nCA-7 Guidance: FedRAMP does not provide a template for the Continuous Monitoring Plan. CSPs should reference the continuous monitoring guidance provided in the FedRAMP Continuous Monitoring Playbook when developing the Continuous Monitoring Plan."
+   },
+   "ca-8": {
+    "params": "CA-8-1 [at least annually]",
+    "requirements": "CA-8 Guidance: Reference the FedRAMP Penetration Test Guidance.",
+    "conmon": "CA-8-1 [at least annually]"
+   },
+   "ca-9": {
+    "params": "CA-9 (d) [at least annually]"
+   },
+   "cm-1": {
+    "params": "CM-1 (c) (1) [at least annually]\nCM-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CM-1 (c) (1) [at least annually]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "params": "CM-2 (b) (1) [at least annually and when a significant change occurs]",
+    "requirements": "CM-2 (b) (1) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "CM-2 (b) (1) [at least annually and when a significant change occurs]"
+   },
+   "cm-2.3": {
+    "params": "CM-2 (3) [organization-defined number of previous versions of baseline configurations of the previously approved baseline configuration of IS components]"
+   },
+   "cm-3": {
+    "requirements": "CM-3 Requirement: The service provider establishes a central means of communicating major changes to or developments in the information system or environment of operations that may affect its services to the federal government and associated service consumers (e.g., electronic bulletin board, web status page).\nCM-3 (e) Guidance: In accordance with record retention policies and procedures."
+   },
+   "cm-3.1": {
+    "params": "CM-3 (1) (c)  [organization agreed upon time period]\nCM-3 (1) (f) [organization defined configuration management approval authorities]"
+   },
+   "cm-3.4": {
+    "params": "CM-3 (4)-2 [Configuration control board (CCB) or similar (as defined in CM-3)]"
+   },
+   "cm-3.6": {
+    "params": "CM-3 (6) All security safeguards that rely on cryptography"
+   },
+   "cm-5.5": {
+    "params": "CM-5 (5) (b) [at least quarterly]",
+    "conmon": "CM-5 (5) (b) [at least quarterly]"
+   },
+   "cm-6": {
+    "requirements": "CM-6 (a) Requirement 1:  The service provider shall use the DoD STIGs to establish configuration settings; Center for Internet Security up to Level 2 (CIS Level 2) guidelines shall be used if STIGs are not available; Custom baselines shall be used if CIS is not available.\nCM-6 (a) Requirement 2: The service provider shall ensure that checklists for configuration settings are Security Content Automation Protocol (SCAP) validated or SCAP compatible (if validated checklists are not available).\n\nCM-6 Guidance: Compliance checks are used to evaluate configuration settings and provide general insight into the overall effectiveness of configuration management activities. CSPs and 3PAOs typically combine compliance check findings into a single CM-6 finding, which is acceptable. However, for initial assessments, annual assessments, and significant change requests, FedRAMP requires a clear understanding, on a per-control basis, where risks exist. Therefore, 3PAOs must also analyze compliance check findings as part of the controls assessment. Where a direct mapping exists, the 3PAO must document additional findings per control in the corresponding SAR Risk Exposure Table (RET), which are then documented in the CSP’s Plan of Action and Milestones (POA&M). This will likely result in the details of individual control findings overlapping with those in the combined CM-6 finding, which is acceptable.\nDuring monthly continuous monitoring, new findings from CSP compliance checks may be combined into a single CM-6 POA&M item. CSPs are not required to map the findings to specific controls because controls are only assessed during initial assessments, annual assessments, and significant change requests."
+   },
+   "cm-7": {
+    "requirements": "CM-7 (b) Requirement: The service provider shall use Security guidelines (See CM-6) to establish list of prohibited or restricted functions, ports, protocols, and/or services or establishes its own list of prohibited or restricted functions, ports, protocols, and/or services if STIGs or CIS is not available."
+   },
+   "cm-7.1": {
+    "params": "CM-7 (1) (a) [at least annually]",
+    "conmon": "CM-7 (1) (a) [at least annually]"
+   },
+   "cm-7.2": {
+    "requirements": "CM-7 (2) Guidance:  This control refers to software deployment by CSP personnel into the production environment. The control requires a policy that states conditions for deploying software. This control shall be implemented in a technical manner on the information system to only allow programs to run that adhere to the policy (i.e. allow-listing). This control is not to be based off of strictly written policy on what is allowed or not allowed to run."
+   },
+   "cm-7.5": {
+    "params": "CM-7 (5) (c) [at least quarterly or when there is a change]",
+    "conmon": "CM-7 (5) (c) [at least quarterly or when there is a change]"
+   },
+   "cm-8": {
+    "params": "CM-8 (b) [at least monthly]",
+    "requirements": "CM-8 Requirement: must be provided at least monthly or when there is a change.",
+    "conmon": "CM-8 (b) [at least monthly]"
+   },
+   "cm-8.3": {
+    "params": "CM-8 (3) (a)-1  [automated mechanisms with a maximum five-minute delay in detection.]\nCM-8 (3) (a)-2 [continuously]",
+    "conmon": "CM-8 (3) (a)-2 [continuously]"
+   },
+   "cm-8.4": {
+    "params": "CM-8 (4) [position and role]"
+   },
+   "cm-9": {
+    "requirements": "CM-9 Guidance: FedRAMP does not provide a template for the Configuration Management Plan. However, NIST SP 800-128, Guide for Security-Focused Configuration Management of Information Systems, provides guidelines for the implementation of CM controls as well as a sample CMP outline in Appendix D of the Guide"
+   },
+   "cm-11": {
+    "params": "CM-11 (c) [Continuously (via CM-7 (5))]",
+    "conmon": "CM-11 (c) [Continuously (via CM-7 (5))]"
+   },
+   "cm-12": {
+    "requirements": "CM-12 Requirement: According to FedRAMP Authorization Boundary Guidance"
+   },
+   "cm-12.1": {
+    "params": "CM-12 (1)-1: [Federal customer data and system data that must be protected at the High or Moderate impact levels]",
+    "requirements": "CM-12 (1) Requirement: According to FedRAMP Authorization Boundary Guidance."
+   },
+   "cm-14": {
+    "requirements": "CM-14 Guidance: If digital signatures/certificates are unavailable, alternative cryptographic integrity checks (hashes, self-signed certs, etc.) can be utilized."
+   },
+   "cp-1": {
+    "params": "CP-1 (c) (1) [at least annually]\nCP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "CP-1 (c) (1) [at least annually]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "params": "CP-2 (d) [at least annually]",
+    "requirements": "CP-2 Requirement: CSPs must use the FedRAMP Information System Contingency Plan (ISCP) Template (available on the fedramp.gov: https://www.fedramp.gov/assets/resources/templates/SSP-A06-FedRAMP-ISCP-Template.docx).",
+    "conmon": "CP-2 (d) [at least annually]"
+   },
+   "cp-2.3": {
+    "params": "CP-2 (3)-1 [all]\nCP-2 (3)-2 [time period defined in service provider and organization  SLA]"
+   },
+   "cp-2.5": {
+    "params": "CP-2 (5) [essential]"
+   },
+   "cp-3": {
+    "params": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]",
+    "requirements": "CP-3 (a) Requirement: Privileged admins and engineers must take the basic contingency training within 10 days. Consideration must be given for those privileged admins and engineers with critical contingency-related roles, to gain enough system context and situational awareness to understand the full impact of contingency training as it applies to their respective level. Newly hired critical contingency personnel must take this more in-depth training within 60 days of hire date when the training will have more impact.",
+    "conmon": "CP-3 (a) (1) [*See Additional Requirements]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "params": "CP-4 (a)-1 [at least annually]\nCP-4 (a)-2 [functional exercises]",
+    "requirements": "CP-4 (a) Requirement: The service provider develops test plans in accordance with NIST Special Publication 800-34 (as amended).\n\nCP-4 (b) Requirement: The service provider must include the Contingency Plan test results with the security package within the Contingency Plan-designated appendix (Appendix G, Contingency Plan Test Report).",
+    "conmon": "CP-4 (a)-1 [at least annually]"
+   },
+   "cp-7": {
+    "requirements": "CP-7 (a) Requirement: The service provider defines a time period consistent with the recovery time objectives and business impact analysis."
+   },
+   "cp-7.1": {
+    "requirements": "CP-7 (1) Guidance: The service provider may determine what is considered a sufficient degree of separation between the primary and alternate processing sites, based on the types of threats that are of concern. For one particular type of threat (i.e., hostile cyber attack), the degree of separation between sites will be less relevant."
+   },
+   "cp-8": {
+    "requirements": "CP-8 Requirement: The service provider defines a time period consistent with the recovery time objectives and business impact analysis."
+   },
+   "cp-8.4": {
+    "params": "CP-8 (4) (c) [annually]",
+    "conmon": "CP-8 (4) (c) [annually]"
+   },
+   "cp-9": {
+    "params": "CP-9 (a)-2 [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]",
+    "requirements": "CP-9 Requirement: The service provider shall determine what elements of the cloud environment require the Information System Backup control. The service provider shall determine how Information System Backup is going to be verified and appropriate periodicity of the check.\nCP-9 (a) Requirement: The service provider maintains at least three backup copies of user-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (b) Requirement: The service provider maintains at least three backup copies of system-level information (at least one of which is available online) or provides an equivalent alternative.\nCP-9 (c) Requirement: The service provider maintains at least three backup copies of information system documentation including security information (at least one of which is available online) or provides an equivalent alternative."
+   },
+   "cp-9.1": {
+    "params": "CP-9 (1) [at least monthly]",
+    "conmon": "CP-9 (1) [at least monthly]"
+   },
+   "cp-9.5": {
+    "params": "CP-9 (5) [time period and transfer rate consistent with the recovery time and recovery point objectives defined in the service provider and organization  SLA]."
+   },
+   "cp-9.8": {
+    "params": "CP-9 (08) [all backup files]",
+    "requirements": "CP-9 (8) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "cp-10.4": {
+    "params": "CP-10 (4) [time period consistent with the restoration time-periods defined in the service provider and organization  SLA]"
+   },
+   "ia-1": {
+    "params": "IA-1 (c) (1) [at least annually]\nIA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IA-1 (c) (1) [at least annually]\nIA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ia-2": {
+    "requirements": "IA-2 Requirement: For all control enhancements that specify multifactor authentication, the implementation must adhere to the Digital Identity Guidelines specified in NIST Special Publication 800-63B.\n\nIA-2 Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 Requirement: All uses of encrypted virtual private networks must meet all applicable Federal requirements and architecture, dataflow, and security and privacy controls must be documented, assessed, and authorized to operate.\n\nIA-2 Guidance: “Phishing-resistant\" authentication refers to authentication processes designed to detect and prevent disclosure of authentication secrets and outputs to a website or application masquerading as a legitimate system."
+   },
+   "ia-2.1": {
+    "requirements": "IA-2 (1) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (1) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (1) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.2": {
+    "requirements": "IA-2 (2) Requirement: According to SP 800-63-3, SP 800-63A (IAL), SP 800-63B (AAL), and SP 800-63C (FAL).\n\nIA-2 (2) Requirement: Multi-factor authentication must be phishing-resistant.\n\nIA-2 (2) Guidance: Multi-factor authentication to subsequent components in the same user domain is not required."
+   },
+   "ia-2.6": {
+    "params": "IA-2 (6)-1 [local, network and remote]\nIA-2 (6)-2 [privileged accounts; non-privileged accounts]\nIA-2 (6) (b) [FIPS-validated or NSA-approved cryptography]",
+    "requirements": "IA-2 (6) Guidance: PIV=separate device. Please refer to NIST SP 800-157 Guidelines for Derived Personal Identity Verification (PIV) Credentials.\n\nIA-2 (6) Guidance: See SC-13 Guidance for more information on FIPS-validated or NSA-approved cryptography."
+   },
+   "ia-2.8": {
+    "params": "IA-2 (8) [privileged accounts; non-privileged accounts]"
+   },
+   "ia-2.12": {
+    "requirements": "IA-2 (12) Guidance: Include Common Access Card (CAC), i.e., the DoD technical implementation of PIV/FIPS 201/HSPD-12."
+   },
+   "ia-4": {
+    "params": "IA-4 (a) [at a minimum, the ISSO (or similar role within the organization)]\nIA-4 (d) [at least two (2) years]",
+    "conmon": "IA-4 (d) [at least two (2) years]"
+   },
+   "ia-4.4": {
+    "params": "IA-4 (4) [contractors; foreign nationals]"
+   },
+   "ia-5": {
+    "requirements": "IA-5 Requirement: Authenticators must be compliant with NIST SP 800-63-3 Digital Identity Guidelines IAL, AAL, FAL level 3. Link https://pages.nist.gov/800-63-3\n\nIA-5 Guidance: SP 800-63C Section 6.2.3 Encrypted Assertion requires that authentication assertions be encrypted when passed through third parties, such as a browser. For example, a SAML assertion can be encrypted using XML-Encryption, or an OpenID Connect ID Token can be encrypted using JSON Web Encryption (JWE)."
+   },
+   "ia-5.1": {
+    "requirements": "IA-5 (1) Requirement: Password policies must be compliant with NIST SP 800-63B for all memorized, lookup, out-of-band, or One-Time-Passwords (OTP). Password policies shall not enforce special character or minimum password rotation requirements for memorized secrets of users.\n\nIA-5 (1) (h) Requirement: For cases where technology doesn’t allow multi-factor authentication, these rules should be enforced: must have a minimum length of 14 characters and must support all printable ASCII characters.\n\nFor emergency use accounts, these rules should be enforced: must have a minimum length of 14 characters, must support all printable ASCII characters, and passwords must be changed if used.\n\nIA-5 (1) Guidance: Note that (c) and (d) require the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)"
+   },
+   "ia-5.7": {
+    "requirements": "IA-5 (7) Guidance: In this context, prohibited static storage refers to any storage where unencrypted authenticators, such as passwords, persist beyond the time required to complete the access process."
+   },
+   "ia-5.8": {
+    "params": "IA-5 (8) [different authenticators in different user authentication domains]",
+    "requirements": "IA-5 (8) Guidance: If a single user authentication domain is used to access multiple systems, such as in single-sign-on, then only a single authenticator is required."
+   },
+   "ia-5.13": {
+    "requirements": "IA-5 (13) Guidance: For components subject to configuration baseline(s) (such as STIG or CIS,) the time period should conform to the baseline standard."
+   },
+   "ia-11": {
+    "requirements": "IA-11 Guidance:\nThe fixed time period cannot exceed the limits set in SP 800-63. At this writing they are:\n- AAL3 (high baseline)\n-- 12 hours or\n-- 15 minutes of inactivity"
+   },
+   "ia-12": {
+    "requirements": "IA-12 Additional FedRAMP Requirements and Guidance:\nGuidance: In accordance with NIST SP 800-63A Enrollment and Identity Proofing"
+   },
+   "ia-12.5": {
+    "requirements": "IA-12 (5) Additional FedRAMP Requirements and Guidance:\nGuidance: In accordance with NIST SP 800-63A Enrollment and Identity Proofing"
+   },
+   "ir-1": {
+    "params": "IR-1 (c) (1) [at least annually]\nIR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "IR-1 (c) (1) [at least annually]\nIR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ir-2": {
+    "params": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]",
+    "conmon": "IR-2 (a) (1) [ten (10) days for privileged users, thirty (30) days for Incident Response roles]\nIR-2 (a) (3) [at least annually]\nIR-2 (b) [at least annually]"
+   },
+   "ir-3": {
+    "params": "IR-3-1 [at least every six (6) months, including functional at least annually]",
+    "requirements": "IR-3-2 Requirement: The service provider defines tests and/or exercises in accordance with NIST Special Publication 800-61 (as amended). Functional testing must occur prior to testing for initial authorization. Annual functional testing may be concurrent with required penetration tests (see CA-8).",
+    "conmon": "IR-3-1 [at least every six (6) months, including functional at least annually]"
+   },
+   "ir-4": {
+    "requirements": "IR-4 Requirement: The FISMA definition of \"incident\" shall be used: \"An occurrence that actually or imminently jeopardizes, without lawful authority, the confidentiality, integrity, or availability of information or an information system; or constitutes a violation or imminent threat of violation of law, security policies, security procedures, or acceptable use policies.\"\n\nIR-4 Requirement: The service provider ensures that individuals conducting incident handling meet personnel security requirements commensurate with the criticality/sensitivity of the information being processed, stored, and transmitted by the information system."
+   },
+   "ir-4.2": {
+    "params": "IR-4 (2)-1 [all network, data storage, and computing devices]"
+   },
+   "ir-6": {
+    "params": "IR-6 (a) [US-CERT incident reporting timelines as specified in NIST Special Publication 800-61 (as amended)]",
+    "requirements": "IR-6 Requirement: Reports security incident information according to the guidance in the FedRAMP Continuous Monitoring Playbook."
+   },
+   "ir-8": {
+    "params": "IR-8 (a) (9)-2 [at least annually]\nIR-8 (b) [see additional FedRAMP Requirements and Guidance]\nIR-8 (d) [see additional FedRAMP Requirements and Guidance]",
+    "requirements": "IR-8 (b) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.\nIR-8 (d) Requirement: The service provider defines a list of incident response personnel (identified by name and/or by role) and organizational elements. The incident response list includes designated FedRAMP personnel.",
+    "conmon": "IR-8 (a) (9)-2 [at least annually]"
+   },
+   "ir-9.2": {
+    "params": "IR-9 (2) [at least annually]",
+    "conmon": "IR-9 (2) [at least annually]"
+   },
+   "ma-1": {
+    "params": "MA-1 (c) (1) [at least annually]\nMA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MA-1 (c) (1) [at least annually]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ma-3": {
+    "params": "MA-3 (b) [at least annually]",
+    "conmon": "MA-3 (b) [at least annually]"
+   },
+   "ma-3.3": {
+    "params": "MA-3 (3) (d) [the information owner]"
+   },
+   "ma-6": {
+    "params": "MA-6-2 [a timeframe to support advertised uptime and availability]"
+   },
+   "mp-1": {
+    "params": "MP-1 (c) (1) [at least annually]\nMP-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "MP-1 (c) (1) [at least annually]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-2": {
+    "params": "MP-2-1 [all types of digital and/or non-digital media containing sensitive information]"
+   },
+   "mp-3": {
+    "params": "MP-3 (b)-1 [no removable media types]\nMP-3 (b)-2 [organization-defined security safeguards not applicable]",
+    "requirements": "MP-3 (b) Guidance: Second parameter not-applicable"
+   },
+   "mp-4": {
+    "params": "MP-4 (a)-1 [all types of digital and non-digital media with sensitive information]\nMP-4 (a)-2 [see additional FedRAMP requirements and guidance]",
+    "requirements": "MP-4 (a) Requirement: The service provider defines controlled areas within facilities where the information and information system reside."
+   },
+   "mp-5": {
+    "params": "MP-5 (a) [all media with sensitive information] [prior to leaving secure/controlled environment: for digital media, encryption in compliance with Federal requirements and utilizes FIPS validated or NSA approved cryptography (see SC-13.); for non-digital media, secured in locked container]",
+    "requirements": "MP-5 (a) Requirement: The service provider defines security measures to protect digital and non-digital media in transport."
+   },
+   "mp-6": {
+    "params": "MP-6 (a)-2 [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "mp-6.1": {
+    "requirements": "MP-6 (1)  Requirement: Must comply with NIST SP 800-88"
+   },
+   "mp-6.2": {
+    "params": "MP-6 (2) [at least every six (6) months]",
+    "requirements": "MP-6 (2) Guidance: Equipment and procedures may be tested or validated for effectiveness",
+    "conmon": "MP-6 (2) [at least every six (6) months]"
+   },
+   "mp-6.3": {
+    "requirements": "MP-6 (3)  Requirement: Must comply with NIST SP 800-88"
+   },
+   "pe-1": {
+    "params": "PE-1 (c) (1) [at least annually]\nPE-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PE-1 (c) (1) [at least annually]\nPE-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pe-2": {
+    "params": "PE-2 (c) [at least every ninety (90) days]",
+    "conmon": "PE-2 (c) [at least every ninety (90) days]"
+   },
+   "pe-3": {
+    "params": "PE-3 (a) (2) [CSP defined physical access control systems/devices AND guards]\nPE-3 (d) [in all circumstances within restricted access area where the information system resides]\nPE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually or earlier as required by a security relevant event.]",
+    "conmon": "PE-3 (f)-2 [at least annually]\nPE-3 (g) [at least annually or earlier as required by a security relevant event.]"
+   },
+   "pe-6": {
+    "params": "PE-6 (b)-1 [at least monthly]",
+    "conmon": "PE-6 (b)-1 [at least monthly]"
+   },
+   "pe-8": {
+    "params": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]",
+    "conmon": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [at least monthly]"
+   },
+   "pe-10": {
+    "params": "PE-10 (b) [near more than one egress point of the IT area and ensures it is labeled and protected by a cover to prevent accidental shut-off]"
+   },
+   "pe-11.1": {
+    "params": "PE-11 (1) [automatically]"
+   },
+   "pe-13.1": {
+    "params": "PE-13 (1) -1 [service provider building maintenance/physical security personnel]\nPE-13 (1) -2 [service provider emergency responders with incident response responsibilities]"
+   },
+   "pe-14": {
+    "params": "PE-14 (a) [consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\n\nPE-14 (b) [continuously]",
+    "requirements": "PE-14 (a) Requirement:  The service provider measures temperature at server inlets and humidity levels by dew point.",
+    "conmon": "PE-14 (b) [continuously]"
+   },
+   "pe-15.1": {
+    "params": "PE-15 (1)-1 [service provider building maintenance/physical security personnel]"
+   },
+   "pe-16": {
+    "params": "PE-16 (a) [all information system components]"
+   },
+   "pe-18": {
+    "params": "PE-18 [physical and environmental hazards identified during threat assessment]"
+   },
+   "pl-1": {
+    "params": "PL-1 (c) (1) [at least annually]\nPL-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PL-1 (c) (1) [at least annually]\nPL-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "pl-2": {
+    "params": "PL-2 (a) (14) [to include chief privacy and ISSO and/or similar role or designees]\nPL-2 (b) [to include chief privacy and ISSO and/or similar role]\nPL-2 (c) [at least annually]",
+    "conmon": "PL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "params": "PL-4 (c) [at least annually]\nPL-4 (d) [at least annually and when the rules are revised or changed]",
+    "conmon": "PL-4 (c) [at least annually]\nPL-4 (d) [at least annually and when the rules are revised or changed]"
+   },
+   "pl-8": {
+    "params": "PL-8 (b) [at least annually and when a significant change occurs]",
+    "requirements": "PL-8 (b) Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.",
+    "conmon": "PL-8 (b) [at least annually and when a significant change occurs]"
+   },
+   "pl-10": {
+    "requirements": "PL-10 Requirement: Select the appropriate FedRAMP Baseline"
+   },
+   "ps-1": {
+    "params": "PS-1 (c) (1) [at least annually]\nPS-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "PS-1 (c) (1) [at least annually]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "params": "PS-2 (c) [at least annually]",
+    "conmon": "PS-2 (c) [at least annually]"
+   },
+   "ps-3": {
+    "params": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]",
+    "conmon": "PS-3 (b) [for national security clearances; a reinvestigation is required during the fifth (5th) year for top secret security clearance, the tenth (10th) year for secret security clearance, and fifteenth (15th) year for confidential security clearance.\n\nFor moderate risk law enforcement and high impact public trust level, a reinvestigation is required during the fifth (5th) year.  There is no reinvestigation for other moderate risk positions or any low risk positions]"
+   },
+   "ps-3.3": {
+    "params": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]"
+   },
+   "ps-4": {
+    "params": "PS-4 (a) [one (1) hour]"
+   },
+   "ps-4.2": {
+    "params": "PS-4 (2)-2 Notify [access control personnel responsible for disabling access to the system]"
+   },
+   "ps-5": {
+    "params": "PS-5 (b)-2 [twenty-four (24) hours]\nPS-5 (d)-1 [including access control personnel responsible for the system]\nPS-5 (d)-2 [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "params": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]",
+    "conmon": "PS-6 (b) [at least annually]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "params": "PS-7 (d)-1 [including access control personnel responsible for the system and/or facilities, as appropriate]\nPS-7 (d)-2 [terminations: immediately; transfers: within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "params": "PS-8 (b)-1 [to include the ISSO and/or similar role within the organization]\nPS-8 (b)-2 [24 hours]"
+   },
+   "ra-1": {
+    "params": "RA-1 (c) (1) [at least annually]\nRA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "RA-1 (c) (1) [at least annually]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-3": {
+    "params": "RA-3 (c) [security assessment report]\n\nRA-3 (d) [at least annually and whenever a significant change occurs]\n\nRA-3 (f) [annually]",
+    "requirements": "RA-3 Guidance: Significant change is defined in NIST Special Publication 800-37 Revision 2, Appendix F.\nRA-3 (e) Requirement: Include all Authorizing Officials.",
+    "conmon": "RA-3 (d) [at least annually and whenever a significant change occurs]\n\nRA-3 (f) [annually]"
+   },
+   "ra-5": {
+    "params": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]",
+    "requirements": "RA-5 Guidance: See the vulnerability scanning requirements defined in the FedRAMP Continuous Monitoring Playbook.\nRA-5 (a) Requirement: an accredited independent assessor scans operating systems/infrastructure, web applications, and databases once annually.\nRA-5 (d) Requirement: If a vulnerability is listed among the CISA Known Exploited Vulnerability (KEV) Catalog (https://www.cisa.gov/known-exploited-vulnerabilities-catalog) the KEV remediation date supersedes the FedRAMP parameter requirement.\nRA-5 (e) Requirement: to include all Authorizing Officials.\n\nRA-5 Guidance: Informational findings from a scanner are detailed as a returned result that holds no vulnerability risk or severity and for FedRAMP does not require an entry onto the POA&M or entry onto the RET during any assessment phase.\nWarning findings, on the other hand, are given a risk rating (low, moderate, high or critical) by the scanning solution and should be treated like any other finding with a risk or severity rating for tracking purposes onto either the POA&M or RET depending on when the findings originated (during assessments or during monthly continuous monitoring). If a warning is received during scanning, but further validation turns up no actual issue then this item should be categorized as a false positive. If this situation presents itself during an assessment phase (initial assessment, annual assessment or any SCR), follow guidance on how to report false positives in the Security Assessment Report (SAR). If this situation happens during monthly continuous monitoring, the false positive is captured as a deviation request in the POA&M.\nWarnings are commonly associated with scanning solutions that also perform compliance scans, and if the scanner reports a “warning” as part of the compliance scanning of a CSO, follow guidance surrounding the tracking of compliance findings during either the assessment phases (initial assessment, annual assessment or any SCR) or monthly continuous monitoring as it applies. Guidance on compliance scan findings can be found by searching on “Tracking of Compliance Scans” in FAQs.",
+    "conmon": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "params": "RA-5 (2) [within 24 hours prior to\nrunning scans]",
+    "conmon": "RA-5 (2) [within 24 hours prior to\nrunning scans]"
+   },
+   "ra-5.4": {
+    "params": "RA-5 (4) [notify appropriate service provider personnel and follow procedures for organization and service provider-defined corrective actions]"
+   },
+   "ra-5.5": {
+    "params": "RA-5 (5)-1 [all components that support authentication]\nRA-5 (5)-2 [all scans]"
+   },
+   "ra-5.8": {
+    "requirements": "RA-5 (8) Requirement: This enhancement is required for all high (or critical) vulnerability scan findings."
+   },
+   "sa-1": {
+    "params": "SA-1 (c) (1) [at least annually]\nSA-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SA-1 (c) (1) [at least annually]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-4": {
+    "requirements": "SA-4 Requirement: The service provider must comply with Federal Acquisition Regulation (FAR) Subpart 7.103, and Section 889 of the John S. McCain National Defense Authorization Act (NDAA) for Fiscal Year 2019 (Pub. L. 115-232), and FAR Subpart 4.21, which implements Section 889 (as well as any added updates related to FISMA to address security concerns in the system acquisitions process).\n\nSA-4 Guidance: The use of Common Criteria (ISO/IEC 15408) evaluated products is strongly preferred.\nSee https://www.niap-ccevs.org/Product/index.cfm or https://www.commoncriteriaportal.org/products/."
+   },
+   "sa-4.2": {
+    "params": "SA-4 (2)-1 [at a minimum to include security-relevant external system interfaces; high-level design; low-level design; source code or network and data flow diagram; [organization-defined design/implementation information]]"
+   },
+   "sa-4.5": {
+    "params": "SA-4 (5) (a) The service provider shall use the DoD STIGs to establish configuration settings; Center for Internet Security up to Level 2 (CIS Level 2) guidelines shall be used if STIGs are not available; Custom baselines shall be used if CIS is not available."
+   },
+   "sa-5": {
+    "params": "SA-5 (d) [at a minimum, the ISSO (or similar role within the organization)]"
+   },
+   "sa-9": {
+    "params": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if federal customer data is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where federal customer data is processed or stored]"
+   },
+   "sa-9.2": {
+    "params": "SA-9 (2) [all external systems where federal customer data is processed or stored]"
+   },
+   "sa-9.5": {
+    "params": "SA-9 (5)-1 [information processing, information or data, AND system services]\nSA-9 (5)-2 [U.S./U.S. Territories or geographic locations where there is U.S. jurisdiction]\nSA-9 (5)-3 [all High impact data, systems, or services]"
+   },
+   "sa-10": {
+    "params": "SA-10 (a) [development, implementation, AND operation]",
+    "requirements": "SA-10 (e)  Requirement: track security flaws and flaw resolution within the system, component, or service and report findings to organization-defined personnel, to include FedRAMP."
+   },
+   "sa-11.1": {
+    "requirements": "SA-11 (1) Requirement: The service provider must document its methodology for reviewing newly developed code for the Service in its Configuration Management Plan.\n\nIf Static code analysis cannot be performed (for example, when the source code is not available), then dynamic code analysis must be performed (see SA-11 (8))"
+   },
+   "sa-15": {
+    "params": "SA-15 (b)-1 [frequency as before first use and annually thereafter]\nSA-15 (b)-2 [FedRAMP Security Authorization requirements]",
+    "conmon": "SA-15 (b)-1 [frequency as before first use and annually thereafter]"
+   },
+   "sc-1": {
+    "params": "SC-1 (c) (1) [at least annually]\nSC-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SC-1 (c) (1) [at least annually]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-5": {
+    "params": "SC-5 (a)-1 [Protect against]\nSC-5 (a)-2 [at a minimum: ICMP (ping) flood, SYN flood, slowloris, buffer overflow attack, and volume attack]"
+   },
+   "sc-7": {
+    "requirements": "SC-7 (b) Guidance: SC-7 (b) MAY be met by using any technical capability or complement of capabilities that ensures logical separation between publicly accessible components and internal networks by preventing traversal without inspection and authorization; traffic may not flow unrestricted from publicly accessible components to internal networks."
+   },
+   "sc-7.4": {
+    "params": "SC-7 (4) (e) [at least every ninety (90) days or whenever there is a change in the threat environment that warrants a review of the exceptions]",
+    "conmon": "SC-7 (4) (e) [at least every ninety (90) days or whenever there is a change in the threat environment that warrants a review of the exceptions]"
+   },
+   "sc-7.5": {
+    "params": "SC-7 (5) [any systems]"
+   },
+   "sc-7.8": {
+    "params": "SC-7 (8)-2 [any network outside of organizational control and any network outside the authorization boundary]"
+   },
+   "sc-7.12": {
+    "params": "SC-7 (12)-1 [Host Intrusion Prevention System (HIPS), Host Intrusion Detection System (HIDS), or minimally a host-based firewall]"
+   },
+   "sc-8": {
+    "params": "SC-8 [confidentiality AND integrity]",
+    "requirements": "SC-8 Guidance:\nFor each instance of data in transit, confidentiality AND integrity should be through cryptography as specified in SC-8 (1),  physical means as specified in SC-8 (5), or in combination.\n\nFor clarity, this control applies to all data in transit. Examples include the following data flows:\n- Crossing the system boundary\n- Between compute instances - including containers\n- From a compute instance to storage\n- Replication between availability zones\n- Transmission of backups to storage\n- From a load balancer to a compute instance\n- Flows from management tools required for their work – e.g. log collection, scanning, etc.\n\nThe following applies only when choosing SC-8 (5) in lieu of SC-8 (1).\nFedRAMP-Defined Assignment / Selection Parameters\nSC-8 (5)-1 [a hardened or alarmed carrier Protective Distribution System (PDS) when outside of Controlled Access Area (CAA)]\nSC-8 (5)-2 [prevent unauthorized disclosure of information AND detect changes to information]\n\nSC-8 Guidance:\nSC-8 (5) applies when physical protection has been selected as the method to protect confidentiality and integrity. For physical protection, data in transit must be in either a Controlled Access Area (CAA), or a Hardened or alarmed PDS.\n\nHardened or alarmed PDS: Shall be as defined in SECTION X - CATEGORY 2 PDS INSTALLATION GUIDANCE of CNSSI No.7003, titled PROTECTED DISTRIBUTION SYSTEMS (PDS). Per the CNSSI No. 7003 Section VIII, PDS must originate and terminate in a Controlled Access Area (CAA).\n\nControlled Access Area (CAA): Data will be considered physically protected, and in a CAA if it meets Section 2.3 of the DHS’s Recommended Practice: Improving Industrial Control System Cybersecurity with Defense-in-Depth Strategies. CSPs can meet Section 2.3 of the DHS’ recommended practice by satisfactory implementation of the following controls PE-2 (1), PE-2 (2), PE-2 (3), PE-3 (2), PE-3 (3), PE-6 (2), and PE-6 (3).\n\nNote: When selecting SC-8 (5), the above SC-8(5), and the above referenced PE controls must be added to the SSP.\n\nCNSSI No.7003 can be accessed here:\nhttps://www.dcsa.mil/Portals/91/documents/ctp/nao/CNSSI_7003_PDS_September_2015.pdf"
+   },
+   "sc-8.1": {
+    "params": "SC-8 (1) [prevent unauthorized disclosure of information AND detect changes to information]",
+    "requirements": "SC-8 (1) Requirement: Please ensure SSP Section 10.3 Cryptographic Modules Implemented for Data At Rest (DAR) and Data In Transit (DIT) is fully populated for reference in this control.\n\nSC-8 (1) Guidance:\nSee M-22-09, including \"Agencies encrypt all DNS requests and HTTP traffic within their environment\"\n\nSC-8 (1) applies when encryption has been selected as the method to protect confidentiality and integrity. Otherwise refer to SC-8 (5). SC-8 (1) is strongly encouraged.\n\nSC-8 (1) Guidance: Note that this enhancement requires the use of cryptography which must be compliant with Federal requirements and utilize FIPS validated or NSA approved cryptography (see SC-13.)\n\nSC-8 (1) Guidance: When leveraging encryption from the underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured."
+   },
+   "sc-10": {
+    "params": "SC-10  [no longer than ten (10) minutes for privileged sessions and no longer than fifteen (15) minutes for user sessions]"
+   },
+   "sc-12": {
+    "params": "SC-12 [In accordance with Federal requirements]",
+    "requirements": "SC-12 Guidance: See references in NIST 800-53 documentation.\n\nSC-12 Guidance: Must meet applicable Federal Cryptographic Requirements. See References Section of control.\n\nSC-12 Guidance: Wildcard certificates may be used internally within the system, but are not permitted for external customer access to the system."
+   },
+   "sc-13": {
+    "params": "SC-13 (b) [FIPS-validated or NSA-approved cryptography]",
+    "requirements": "SC-13 Guidance:\nThis control applies to all use of cryptography. In addition to encryption, this includes functions such as hashing, random number generation, and key generation. Examples include the following:\n- Encryption of data\n- Decryption of data\n- Generation of one time passwords (OTPs) for MFA\n- Protocols such as TLS, SSH, and HTTPS\n\nThe requirement for FIPS 140 validation, as well as timelines for acceptance of FIPS 140-2, and 140-3 can be found at the NIST Cryptographic Module Validation Program (CMVP).\nhttps://csrc.nist.gov/projects/cryptographic-module-validation-program\n\nSC-13 Guidance: For NSA-approved cryptography, the National Information Assurance Partnership (NIAP) oversees a national program to evaluate Commercial IT Products for Use in National Security Systems.\n\nSC-13 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-13 Guidance:\nMoving to non-FIPS CM or product is acceptable when:\n- FIPS validated version has a known vulnerability\n- Feature with vulnerability is in use\n- Non-FIPS version fixes the vulnerability\n- Non-FIPS version is submitted to NIST for FIPS validation\n- POA&M is added to track approval, and deployment when ready\n\nSC-13 Guidance: At a minimum, this control applies to cryptography in use for the following controls: AU-9(3), CP-9(8), IA-2(6), IA-5(1), MP-5, SC-8(1), and SC-28(1)."
+   },
+   "sc-15": {
+    "params": "SC-15 (a) [no exceptions for computing devices]",
+    "requirements": "SC-15 Requirement: The information system provides disablement (instead of physical disconnect) of collaborative computing devices in a manner that supports ease of use."
+   },
+   "sc-20": {
+    "requirements": "SC-20 Requirement:\nControl Description should include how DNSSEC is implemented on authoritative DNS servers to supply valid responses to external DNSSEC requests.\n\nSC-20 Requirement: Authoritative DNS servers must be geolocated in accordance with SA-9 (5).\n\nSC-20 Guidance: SC-20 applies to use of external authoritative DNS to access a CSO from outside the boundary.\n\nSC-20 Guidance:\nExternal authoritative DNS servers may be located outside an authorized environment. Positioning these servers inside an authorized boundary is encouraged.\n\nSC-20 Guidance: CSPs are recommended to self-check DNSSEC configuration through one of many available analyzers such as Sandia National Labs (https://dnsviz.net)"
+   },
+   "sc-21": {
+    "requirements": "SC-21 Requirement:\nControl description should include how DNSSEC is implemented on recursive DNS servers to make DNSSEC requests when resolving DNS requests from internal components to domains external to the CSO boundary.\n- If the reply is signed, and fails DNSSEC, do not use the reply\n- If the reply is unsigned:\n-- CSP chooses the policy to apply\n\nSC-21 Requirement:\nInternal recursive DNS servers must be located inside an authorized environment. It is typically within the boundary, or leveraged from an underlying IaaS/PaaS.\n\nSC-21 Guidance: Accepting an unsigned reply is acceptable\n\nSC-21 Guidance:\nSC-21 applies to use of internal recursive DNS to access a domain outside the boundary by a component inside the boundary.\n- DNSSEC resolution to access a component inside the boundary is excluded."
+   },
+   "sc-28": {
+    "params": "SC-28 [confidentiality AND integrity]",
+    "requirements": "SC-28 Guidance: The organization supports the capability to use cryptographic mechanisms to protect information at rest.\n\nSC-28 Guidance: When leveraging encryption from underlying IaaS/PaaS: While some IaaS/PaaS services provide encryption by default, many require encryption to be configured, and enabled by the customer. The CSP has the responsibility to verify encryption is properly configured.\n\nSC-28 Guidance: Note that this enhancement requires the use of cryptography in accordance with SC-13."
+   },
+   "sc-28.1": {
+    "params": "SC-28 (1)-1 [all information system components storing federal customer data or system data that must be protected at the High or Moderate impact levels]",
+    "requirements": "SC-28 (1) Guidance:\nOrganizations should select a mode of protection that is targeted towards the relevant threat scenarios.\nExamples:\nA. Organizations may apply full disk encryption (FDE) to a mobile device where the primary threat is loss of the device while storage is locked.\nB. For a database application housing data for a single customer, encryption at the file system level would often provide more protection than FDE against the more likely threat of an intruder on the operating system accessing the storage.\nC. For a database application housing data for multiple customers, encryption with unique keys for each customer at the database record level may be more appropriate."
+   },
+   "sc-45.1": {
+    "params": "SC-45 (1) (a) [At least hourly] [http://tf.nist.gov/tf-cgi/servers.cgi]\nSC-45 (1) (b) [any difference]",
+    "requirements": "SC-45 (1) Requirement: The service provider selects primary and secondary time servers used by the NIST Internet time service. The secondary server is selected from a different geographic region than the primary server.\nSC-45 (1) Requirement: The service provider synchronizes the system clocks of network computers that run operating systems other than Windows to the Windows Server Domain Controller emulator or to the same time source for that server.\nSC-45 (1) Guidance: Synchronization of system clocks improves the accuracy of log analysis."
+   },
+   "si-1": {
+    "params": "SI-1 (c) (1) [at least annually]\nSI-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SI-1 (c) (1) [at least annually]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "params": "SI-2 (c) [within thirty (30) days of release of updates]",
+    "conmon": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-2.2": {
+    "params": "SI-2 (2)-2 [at least monthly]",
+    "conmon": "SI-2 (2)-2 [at least monthly]"
+   },
+   "si-3": {
+    "params": "SI-3 (a) [signature based and non-signature based]\nSI-3 (c) (1)-1 [at least weekly]\nSI-3 (c) (1)-2 [to include endpoints and network entry and exit points]\nSI-3 (c) (2)-1 [to include blocking and quarantining malicious code]\nSI-3 (c) (2)-2 [administrator or defined security personnel near-realtime]",
+    "conmon": "SI-3 (c) (1)-1 [at least weekly]"
+   },
+   "si-4": {
+    "requirements": "SI-4 Guidance: See US-CERT Incident Response Reporting Guidelines."
+   },
+   "si-4.4": {
+    "params": "SI-4 (4) (b)-1 [continuously]",
+    "conmon": "SI-4 (4) (b)-1 [continuously]"
+   },
+   "si-4.5": {
+    "requirements": "SI-4 (5) Guidance: In accordance with the incident response plan."
+   },
+   "si-4.10": {
+    "requirements": "SI-4 (10) Requirement: The service provider must support Agency requirements to comply with M-21-31 (https://www.whitehouse.gov/wp-content/uploads/2021/08/M-21-31-Improving-the-Federal-Governments-Investigative-and-Remediation-Capabilities-Related-to-Cybersecurity-Incidents.pdf) and M-22-09 (https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf). Implementation of this control by service providers should specifically support the methods used by agency customers to provide visibility into their encrypted communications between agency networks and the cloud service boundary so that the confidentiality, integrity, or availability of federal customer within the boundary of the cloud service is not negatively impacted. This additional requirement should be automatically updated if M-21-31 or M-22-09 is rescinded, updated, or replaced."
+   },
+   "si-5": {
+    "params": "SI-5 (a) [to include US-CERT and Cybersecurity and Infrastructure Security Agency (CISA) Directives]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]",
+    "requirements": "SI-5 Requirement: Service Providers must address the CISA Emergency and Binding Operational Directives applicable to their cloud service offering per FedRAMP guidance.  This includes listing the applicable directives and stating compliance status."
+   },
+   "si-6": {
+    "params": "SI-6 (b) -1 [to include upon system startup and/or restart] -2 [at least monthly]\nSI-6 (c) [to include system administrators and security personnel]",
+    "conmon": "SI-6 (b) -1 [to include upon system startup and/or restart] -2 [at least monthly]"
+   },
+   "si-7.1": {
+    "params": "SI-7 (1)-2 [selection to include security relevant events]\nSI-7 (1)-3 [at least monthly]",
+    "conmon": "SI-7 (1)-3 [at least monthly]"
+   },
+   "si-7.2": {
+    "params": "SI-7 (2) [to include the ISSO and/or similar role within the organization]"
+   },
+   "si-7.15": {
+    "params": "SI-7 (15) [to include all software and firmware inside the boundary]"
+   },
+   "si-8": {
+    "requirements": "SI-8 Guidance:\nWhen CSO sends email on behalf of the government as part of the business offering, Control Description should include implementation of Domain-based Message Authentication, Reporting & Conformance (DMARC) on the sending domain for outgoing messages as described in DHS Binding Operational Directive (BOD) 18-01.\nhttps://cyber.dhs.gov/bod/18-01/\n\nSI-8 Guidance: CSPs should confirm DMARC configuration (where appropriate) to ensure that policy=reject and the rua parameter includes reports@dmarc.cyber.dhs.gov.  DMARC compliance should be documented in the SI-08 control implementation solution description, and list the FROM: domain(s) that will be seen by email recipients."
+   },
+   "si-10": {
+    "requirements": "SI-10 Requirement: Validate all information inputs and document any exceptions"
+   },
+   "si-11": {
+    "params": "SI-11 (b) [to include the ISSO and/or similar role within the organization]"
+   },
+   "sr-1": {
+    "params": "SR-1 (a) [to include chief privacy and ISSO and/or similar role or designees]\nSR-1 (c) (1) [at least annually]\nSR-1 (c) (2) [at least annually] [significant changes]",
+    "conmon": "SR-1 (c) (1) [at least annually]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "params": "SR-2 (b) [at least annually]",
+    "conmon": "SR-2 (b) [at least annually]"
+   },
+   "sr-3": {
+    "requirements": "SR-3 Requirement: CSO must document and maintain the supply chain custody, including replacement devices, to ensure the integrity of the devices before being introduced to the boundary."
+   },
+   "sr-6": {
+    "params": "SR-6 [at least annually]",
+    "requirements": "SR-6 Requirement: CSOs must ensure that their supply chain vendors build and test their systems in alignment with NIST SP 800-171 or a commensurate security and compliance framework. CSOs must ensure that vendors are compliant with physical facility access and logical access controls to supplied products.",
+    "conmon": "SR-6 [at least annually]"
+   },
+   "sr-8": {
+    "params": "SR-8-1 [notification of supply chain compromises and results of assessment or audits]",
+    "requirements": "SR-8 Requirement: CSOs must ensure and document how they receive notifications from their supply chain vendor of newly discovered vulnerabilities including zero-day vulnerabilities."
+   },
+   "sr-9": {
+    "requirements": "SR-9 Requirement: CSOs must ensure vendors provide authenticity of software and patches supplied to the service provider including documenting the safeguards in place."
+   },
+   "sr-11": {
+    "requirements": "SR-11 Requirement: CSOs must ensure that their supply chain vendors provide authenticity of software and patches and the vendor must have a plan to protect the development pipeline."
+   },
+   "sr-11.2": {
+    "params": "SR-11 (2) [all]"
+   }
+  }
  }
 }

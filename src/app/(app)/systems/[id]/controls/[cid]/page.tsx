@@ -6,6 +6,7 @@ import { getControl, statementText, renderProse, type Param, type StatementItem,
 import { systemControls } from "@/lib/systems";
 import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
 import { ztForControl } from "@/lib/zt";
+import { fedrampFor } from "@/lib/fedramp-baselines";
 import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
@@ -78,6 +79,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
+  const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
@@ -160,6 +162,20 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {row.origin !== "baseline" && <><Hidden name="included" value={row.included} /><button name="op" value="delete" className="danger sm">Remove from system</button></>}
             </div>}
           </form>
+
+          {fr && (
+            <div className="card">
+              <h2>FedRAMP {fr.level} (legacy)</h2>
+              {!fr.inBaseline && <div className="note small">Not in the FedRAMP {fr.level} baseline; added to this system some other way.</div>}
+              {fr.tailoring && <p className="small"><b>LI-SaaS tailoring:</b> {fr.tailoring}{fr.tailoringMeaning && <span className="mut"> — {fr.tailoringMeaning}</span>}</p>}
+              {fr.comment && <p className="small" style={{ whiteSpace: "pre-wrap" }}><b>Tailoring comment:</b> {fr.comment}</p>}
+              {fr.params && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP-defined values</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{fr.params}</div></>}
+              {fr.conmon && <p className="small" style={{ whiteSpace: "pre-wrap" }}><b>Continuous monitoring:</b> {fr.conmon}</p>}
+              {fr.requirements && <details style={{ marginTop: 8 }}><summary className="small">Additional FedRAMP requirements and guidance</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{fr.requirements}</p></details>}
+              {!fr.params && !fr.conmon && !fr.requirements && !fr.tailoring && <p className="small mut">FedRAMP's workbook sets no values or extra requirements for this control.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>From FedRAMP's legacy baseline workbook, which the FedRAMP Consolidated Rules for 2026 replace. Values are numbered by statement part, as in the FedRAMP SSP; enter them in the parameters above where they apply.</p>
+            </div>
+          )}
 
           {(zt.info || zt.nss) && (
             <div className="card">

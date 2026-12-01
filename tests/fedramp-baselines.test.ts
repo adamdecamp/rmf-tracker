@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { fedrampIds, fedrampToOscal, liSaasAction, type FedrampData } from "../src/lib/fedramp-baselines-core.ts";
+import { fedrampIds, fedrampGuidance, fedrampToOscal, liSaasAction, type FedrampData } from "../src/lib/fedramp-baselines-core.ts";
 
 const d = JSON.parse(fs.readFileSync("data/fedramp/fedramp-rev5-legacy-baselines.json", "utf8")) as FedrampData;
 
@@ -45,4 +45,23 @@ test("FedRAMP LI-SaaS: controls tailored FED or NSO alone are left out, combined
   assert.deepEqual(fedrampIds(d, "high"), d.baselines.high);
   assert.equal(fedrampToOscal("AC-2 (1)"), "ac-2.1"); assert.equal(fedrampToOscal("SR-12"), "sr-12");
   assert.throws(() => fedrampToOscal("AC-2a"));
+});
+
+test("FedRAMP guidance per control: values, ConMon and requirements by level; LI-SaaS uses Low plus its tailoring", () => {
+  assert.equal(fedrampGuidance(d, "nist-moderate", "ac-2"), null);
+  assert.equal(fedrampGuidance(d, null, "ac-2"), null);
+  const m = fedrampGuidance(d, "fedramp-moderate", "ac-2")!;
+  assert.equal(m.level, "Moderate"); assert.ok(m.inBaseline);
+  assert.match(m.params!, /AC-2 \(j\) \[quarterly for privileged access/);
+  assert.match(m.conmon!, /quarterly/);
+  assert.match(fedrampGuidance(d, "fedramp-high", "ac-2")!.params!, /monthly for privileged/);
+  const li = fedrampGuidance(d, "fedramp-li-saas", "ac-2")!;
+  assert.deepEqual([li.level, li.tailoring, li.params], ["Tailored LI-SaaS", "Document and Assess", d.details.low["ac-2"].params]);
+  const combo = d.baselines["li-saas"].find((r) => r.action === "NSO, Attest")!;
+  const g = fedrampGuidance(d, "fedramp-li-saas", combo.id)!;
+  assert.equal(g.tailoringMeaning, `${d.tailoringKey.NSO} ${d.tailoringKey.Attest}`);
+  const fed = d.baselines["li-saas"].find((r) => r.action === "FED")!;
+  assert.equal(fedrampGuidance(d, "fedramp-li-saas", fed.id)!.inBaseline, false);
+  assert.equal(fedrampGuidance(d, "fedramp-low", "ac-2.1")!.inBaseline, false, "AC-2(1) isn't in Low");
+  assert.equal(Object.keys(d.details.high).length > 200, true);
 });

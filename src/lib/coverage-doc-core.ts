@@ -20,7 +20,7 @@ export const BUILT_IN: { name: string; role: string; coverage: Coverage; note: s
   { name: "NIST SP 800-171 Rev. 2 and Rev. 3 (with SP 800-171A)", role: "Requirements for CUI", coverage: COVERAGE[0], note: "Bundled with assessment objectives, scoring and SSP." },
   { name: "CMMC Levels 1 to 3 (32 CFR part 170)", role: "Certification program", coverage: COVERAGE[0], note: "Assessment, scoring, affirmations and scoping; the certification itself is issued by a C3PAO or DIBCAC and only recorded." },
   { name: "DISA STIGs", role: "Configuration benchmarks", coverage: COVERAGE[0], note: "Checklists (CKL, CKLB) and SCAP/XCCDF results are imported, not bundled." },
-  { name: "FedRAMP", role: "Authorization program", coverage: COVERAGE[0], note: "Rev. 5 Low, Tailored LI-SaaS, Moderate and High baselines are bundled from FedRAMP's legacy Security Controls Baseline workbook and labeled legacy; FedRAMP is replacing it with the Consolidated Rules for 2026, which aren't bundled. The impact level is recorded and a customer responsibility matrix can be imported." },
+  { name: "FedRAMP", role: "Authorization program", coverage: COVERAGE[0], note: "Rev. 5 Low, Tailored LI-SaaS, Moderate and High baselines are bundled from FedRAMP's legacy Security Controls Baseline workbook with each control's FedRAMP values, ConMon periodicity and additional requirements, and labeled legacy; FedRAMP is replacing it with the Consolidated Rules for 2026, which aren't bundled. The impact level is recorded and a customer responsibility matrix can be imported." },
   { name: "eMASS", role: "Government authorization system", coverage: COVERAGE[0], note: "Exports and the eMASS REST API; see the integration catalog." },
 ];
 

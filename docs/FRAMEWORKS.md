@@ -41,7 +41,8 @@ The **Select** step offers four FedRAMP baselines for Rev. 5 systems: Low, Tailo
 - **Counts:** Low 156, Moderate 323, High 410 controls and enhancements. Each contains NIST's SP 800-53B baseline at the same level, and the tests check this.
 - **Legacy:** the workbook's cover sheet says it is being replaced by the FedRAMP Consolidated Rules for 2026 and should be used with caution. The names carry "(legacy)". The 2026 rules are not bundled.
 - **Tailored LI-SaaS:** the worksheet tailors all 156 Low controls. Applying it adds every control except those tailored FED (the Federal Government's responsibility, 3) or NSO (no security objective for the SaaS, 11), so 142. Controls with a combined action such as "NSO, Attest" are added. The tailoring action of each control is kept in the data file.
-- **Not bundled:** FedRAMP's parameter values and additional requirements, which are in the workbook's other columns.
+- **Per control:** a system's control page shows FedRAMP's card for its level: the FedRAMP-defined assignment and selection values, the continuous monitoring periodicity, and the additional requirements and guidance, worded as in the workbook. LI-SaaS shows the Low values with the control's tailoring action and comment.
+- **Not filled in automatically:** FedRAMP numbers its values by statement part ("AC-2 (h) (1)"), not by the catalog's parameter IDs, so the app shows them beside the parameters instead of guessing which field each one belongs to.
 - **OSCAL:** an SSP for a FedRAMP baseline points at NIST's profile for the same level (Low for LI-SaaS); its selected controls are listed in full.
 
 ## The catalog
