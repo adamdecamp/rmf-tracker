@@ -54,3 +54,27 @@ test("Security Decision Record export validates against FedRAMP's SDR schema, Re
   assert.equal(r.gaps.uri, false);
   assert.equal(v(r.sdr), false, "the schema requires the Certification Package Overview URI");
 });
+
+test("Significant Change Notification export validates against FedRAMP's SCN schema; without the overview URI it doesn't", async () => {
+  const { createChange, analyzeChange, saveScn, scnFor } = await import("../../src/lib/changes.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { EMPTY_SCN } = await import("../../src/lib/fedramp-scn-core.ts");
+  const F = "fedramp-significant-change-notifications-schema-2026-06-24.json";
+  assert.equal(crypto.createHash("sha256").update(read(F)).digest("hex"), "fa8b6ad150b752320a08641b962a9d4ed1162c8fe31bd5835fccc12243faee37");
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = ajv.compile(JSON.parse(read(F).toString("utf8")));
+  const sid = system("TEST scn schema"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const full = createChange(u, sid, { title: "Add a region", description: "Second region", emergency: false });
+  analyzeChange(u, sid, full, { security_impact: "Moderate", analysis: "New boundary segment; SC-7 and CP-7 affected.", affected_controls: "SC-7, CP-7(1)", reauth_required: false });
+  saveScn(u, sid, full, { ...EMPTY_SCN, type: "Transformative", explanation: "New infrastructure.", reason: "Capacity", customerImpact: "None", relatedVulnerability: "CVE-2026-0001",
+    assessor: "Example 3PAO", plan: "Phased rollout", plannedStart: "2099-06-01", plannedCompletion: "2099-07-01", newRisks: "None", approver: "CISO" });
+  const min = createChange(u, sid, { title: "Patch a library", description: "", emergency: false });
+  saveScn(u, sid, min, { ...EMPTY_SCN, type: "Adaptive", explanation: "Small, well understood." });
+  for (const id of [full, min]) { const j = scnFor(sid, id)!.json!; assert.ok(v(j), `change ${id}: ${why(v)}`); }
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
+  assert.equal(v(scnFor(sid, min)!.json!), false, "the schema requires the Certification Package Overview URI");
+});
