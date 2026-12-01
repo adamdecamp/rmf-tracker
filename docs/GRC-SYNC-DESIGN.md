@@ -1,6 +1,6 @@
 # GRC tool sync: design
 
-Status: **proposal, awaiting decisions** (2026-11-30). Covers Archer, ServiceNow Integrated Risk Management (IRM) and Telos Xacta, the three "Governance and authorization" products still planned in [INTEGRATIONS.md](INTEGRATIONS.md).
+Status: **decided 2026-11-30**; building in the order of section 6. Covers Archer, ServiceNow Integrated Risk Management (IRM) and Telos Xacta, the three "Governance and authorization" products still planned in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## 1. Why these differ from the other connectors
 
@@ -73,7 +73,15 @@ That covers all three products with only verified interfaces. Product-specific p
 - Real-time two-way sync. Syncs are scheduled or on demand, and always planned before they change anything.
 - Product-specific presets for Archer or Xacta schemas until a customer provides their configuration. Presets would be clearly labeled as taken from that customer's export.
 
-## 5. Decisions needed
+## 5. Decisions (made 2026-11-30)
+
+- **First:** OSCAL (POA&M and assessment results import), which also covers Xacta.
+- **POA&M owner:** chosen per system.
+- **Writes to GRC tools:** no. Connectors stay read-only, and RAMP exports OSCAL for the GRC tool to import. Section 4.3 item 2 is therefore read-only, and its write option is dropped.
+- **Who applies an import plan:** the system's ISSO or a RAMP admin.
+
+The questions as asked:
+
 
 1. **Which GRC tool(s) matter first?** ServiceNow (live API possible), Xacta (OSCAL), Archer (mapped export).
 2. **Default owner of POA&Ms:** RAMP, the GRC tool, or chosen per system. The design assumes per system.
