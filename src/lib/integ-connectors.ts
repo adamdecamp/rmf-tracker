@@ -2269,3 +2269,16 @@ export function ensureIntegScheduler() {
 }
 
 export const anyConnectors = () => !!get("SELECT 1 AS x FROM integ_connectors LIMIT 1");
+
+/**
+ * Vendor addresses a connector calls that aren't in its settings: Microsoft's sign-in and API hosts for the chosen cloud,
+ * and the Mimecast gateway for the chosen region. Read from the same tables the connectors use.
+ */
+export function fixedConnectorUrls(impl: string, config: Record<string, string | undefined>): string[] {
+  const cloud = config.cloud ?? "commercial";
+  if (impl === "defender_api") { const b = MDE[cloud]; return b ? [b.login, b.api] : []; }
+  if (impl === "sentinel_api" || impl === "mdc_api") { const b = SENTINEL[cloud]; return b ? [b.login, b.arm] : []; }
+  if (impl === "entra_users_api" || impl === "graph_alerts_api" || impl === "intune_api") { const b = GRAPH_CLOUDS[cloud]; return b ? [b.login, b.graph] : []; }
+  if (impl === "mimecast_api") { const g = MIMECAST_GATEWAYS[config.gateway ?? ""]; return g ? [g] : []; }
+  return [];
+}

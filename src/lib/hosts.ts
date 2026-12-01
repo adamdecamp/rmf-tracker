@@ -4,6 +4,7 @@ import { pkiConfig, trustMaterial } from "./pki";
 import { crlUrls, ocspUrls, parseCertBundle } from "./pki-core";
 import { hostNeeds, hostsOf, refusedHosts } from "./hosts-core";
 import { KEV_URL } from "./kev-core";
+import { fixedConnectorUrls } from "./integ-connectors";
 
 const allowList = () => (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).filter(Boolean);
 
@@ -26,12 +27,12 @@ export function outboundNeeds() {
   for (const r of all<{ pem: string }>("SELECT pem FROM certificates WHERE pem <> '' AND status = 'In use'")) {
     try { const [leaf] = parseCertBundle(r.pem); if (leaf) need(ocspUrls(leaf), "OCSP for the certificate inventory"); } catch { /* unreadable copy */ }
   }
-  // Addresses in enabled connectors' settings (base URLs, instances). Fixed vendor hosts that depend on the chosen cloud
-  // show up under "refused recently" after a first run.
-  for (const c of all<{ name: string; config: string }>("SELECT name, config FROM integ_connectors WHERE enabled = 1")) {
+  // Enabled connectors: addresses in their settings (base URLs, instances), and the vendor hosts they call for the
+  // chosen cloud or region (Microsoft sign-in and APIs, Mimecast gateways).
+  for (const c of all<{ name: string; impl: string; config: string }>("SELECT name, impl, config FROM integ_connectors WHERE enabled = 1")) {
     try {
-      const cfg = JSON.parse(c.config) as Record<string, unknown>;
-      need(Object.values(cfg).filter((v): v is string => typeof v === "string" && /^https?:\/\//i.test(v)), `Connector: ${c.name}`);
+      const cfg = JSON.parse(c.config) as Record<string, string | undefined>;
+      need([...Object.values(cfg).filter((v): v is string => typeof v === "string" && /^https?:\/\//i.test(v)), ...fixedConnectorUrls(c.impl, cfg)], `Connector: ${c.name}`);
     } catch { /* bad config */ }
   }
   for (const p of all<{ source: string; config: string }>("SELECT source, config FROM grc_pulls")) {

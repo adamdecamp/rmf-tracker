@@ -172,7 +172,7 @@ Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment,
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
-**Outbound allow list:** in connected mode every outbound request goes only to hosts on the allow list (Settings & data). Under it, **Hosts this configuration needs** lists each host the current setup uses and whether it's allowed. The list draws on: the daily KEV download; CRL and OCSP addresses in the trusted CAs' and kept certificates; addresses in enabled connectors' settings and ServiceNow pulls; and hosts refused recently by connectors or scheduled downloads. Missing hosts are listed first. Users' own certificates may name other OCSP responders.
+**Outbound allow list:** in connected mode every outbound request goes only to hosts on the allow list (Settings & data). Under it, **Hosts this configuration needs** lists each host the current setup uses and whether it's allowed. The list draws on: the daily KEV download; CRL and OCSP addresses in the trusted CAs' and kept certificates; addresses in enabled connectors' settings, the Microsoft and Mimecast hosts they call for the chosen cloud or region, and ServiceNow pulls; and hosts refused recently by connectors or scheduled downloads. Missing hosts are listed first. Users' own certificates may name other OCSP responders.
 
 ## Bulk account provisioning (roster import)
 
