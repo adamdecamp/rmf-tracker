@@ -184,6 +184,8 @@ export const PLACES: Place[] = [
   { key: "maintenance_records", label: "Maintenance records", table: "maintenance_records", select: "SELECT id, system_id, description, performed_by, organization, escort, approved_by, tools, removed, checked_by, notes FROM maintenance_records",
     search: ["description", "performed_by", "organization", "escort", "approved_by", "tools", "removed", "checked_by", "notes"],
     redact: { description: REMOVED, performed_by: "", organization: "", escort: "", approved_by: "", tools: "", removed: "", checked_by: "", notes: "" }, link: (r) => sys(r, "/inventory/maintenance") },
+  { key: "account_requests", label: "Account requests", table: "account_requests", select: "SELECT id, NULL AS system_id, display_name, organization, supervisor, justification, note FROM account_requests",
+    search: ["display_name", "organization", "supervisor", "justification", "note"], redact: { justification: REMOVED, organization: "", supervisor: "", note: "" }, link: () => "/admin/users#requests" },
   { key: "fr_cpo", label: "FedRAMP Certification Package Overview", table: "fr_cpo", idCol: "system_id", select: "SELECT system_id AS id, system_id, entries FROM fr_cpo",
     search: ["entries"], redact: { entries: "{}" }, link: (r) => sys(r, "/reports/cpo") },
   { key: "fr_vulns", label: "FedRAMP vulnerability records", table: "fr_vulns", select: "SELECT id, system_id, title, acceptance, impact, supplementary, detection_source FROM fr_vulns",

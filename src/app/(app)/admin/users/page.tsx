@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction } from "@/app/actions";
+import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction, accountRequestDecision } from "@/app/actions";
+import { pendingAccountRequests, recentAccountRequests, accountRequestsOn } from "@/lib/account-requests";
+import { roleName } from "@/lib/rmf";
 import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
@@ -19,6 +21,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
   const reviews = listReviews(10);
   const toReview = accounts().filter((a) => a.active);
   const at = new Date();
+  const reqs = pendingAccountRequests(), decided = recentAccountRequests(), reqOn = accountRequestsOn();
   return (
     <>
       <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page; eligibility, investigations and SF 312s are under <Link href="/admin/personnel">Personnel security</Link>.</div></div></div>
@@ -101,6 +104,24 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             </tr>
           ))}</tbody>
         </table>
+      </div>
+      <div className="card" id="requests">
+        <h2>Account requests ({reqs.length} waiting)</h2>
+        <form action={accountRequestDecision} className="row" style={{ alignItems: "center" }}><Back to={`${back}#requests`} /><Hidden name="op" value="toggle" />
+          <label className="chk auto"><input type="checkbox" name="on" defaultChecked={reqOn} /> People can request an account from the sign-in page</label><button className="sm auto">Save</button></form>
+        <p className="small mut">A request names the person, their organization and supervisor, why they need an account, and what they&apos;ll work on; they set their own password and acknowledge the rules of behavior. Approving creates the account (not an administrator). Roles on systems are asked for afterward under Request access, so the supervisor and system approver still decide those. Confirm who the person is before approving.</p>
+        {reqs.length === 0 ? <p className="small mut">None waiting.</p> : <div className="tw"><table className="small">
+          <thead><tr><th scope="col">Requested</th><th scope="col">Person</th><th scope="col">Needs</th><th scope="col">Decision</th></tr></thead>
+          <tbody>{reqs.map((r) => (
+            <tr key={r.id}>
+              <td>{r.created_at.slice(0, 16)} UTC<div className="mut mono">{r.ref}</div></td>
+              <td><b>{r.display_name}</b> ({r.username})<div>{r.email}</div><div className="mut">{r.organization} · supervisor: {r.supervisor}</div></td>
+              <td style={{ maxWidth: 340 }}>{r.justification}{(r.system || r.role) && <div className="mut">Wants: {r.role ? `${roleName(r.role)} ` : ""}{r.system ? `on ${r.system}` : ""}</div>}<div className="mut">Rules of behavior {r.rob_version} acknowledged</div></td>
+              <td><form action={accountRequestDecision}><Back to={`${back}#requests`} /><Hidden name="request_id" value={r.id} />
+                <input name="note" placeholder="Note (required to deny)" aria-label={`Note for ${r.username}`} style={{ marginBottom: 4 }} />
+                <div className="actions"><button className="sm pri" name="op" value="approve">Approve</button><button className="sm danger" name="op" value="deny">Deny</button></div></form></td>
+            </tr>))}</tbody></table></div>}
+        {decided.length > 0 && <details><summary className="small">Recently decided ({decided.length})</summary><ul className="small">{decided.map((r) => <li key={r.id}>{r.username}: {r.status} by {r.decider ?? "—"} {r.decided_at?.slice(0, 10)}{r.note ? ` (${r.note})` : ""}</li>)}</ul></details>}
       </div>
       <form action={createUser} className="card" style={{ maxWidth: 760 }}>
         <Back to={back} />

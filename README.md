@@ -146,6 +146,10 @@ Timing of the heavy framework computations at a realistic size (345 ASVS require
 pnpm typecheck
 ```
 
+**First launch** is setup mode: while the database has no accounts, every page leads to a four-step setup (organization and handling banner, network mode, sign-in notice, and the first administrator, with the choice of letting people request accounts). It ends on the dashboard with a getting-started list for administrators: review settings, add people, register the first system, load reference data. The list stays until there is a system and a second account. To start over locally, point `RMF_DATA_DIR` at an empty folder, or move `data/runtime` aside.
+
+**Requesting an account:** when an administrator allows it (the setup default, changeable under Administration → Users), the sign-in page links to a four-step request: who you are (name, work email, organization, supervisor), your username and password (the same 15-character policy; stored only as a hash), what you need (a reason, and optionally the system and role), and the rules of behavior. The requester gets a reference code and checks on it with the code and their username (the code is kept in a short-lived cookie, never in the address). An administrator approves or denies each request under Administration → Users, with a reason to deny. Approval creates the account, not an administrator, with the requester's password and rules of behavior acknowledgment; roles on systems are then asked for under Request access, so the supervisor and the system's approver still decide them (AC-2). At most 200 requests wait at once. Every request, status check and decision is audited.
+
 Development test accounts: after setup, `pnpm seed:dev` adds the accounts in `tests/fixtures/dev-accounts.json` (git-ignored) and three demo systems. Never run it against a real deployment.
 
 ### Deploying (air-gapped or connected)

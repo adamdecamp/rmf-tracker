@@ -5,6 +5,8 @@ import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Flash } from "@/components/ui";
 import { loginBanner } from "@/lib/auth";
 import { oidcConfig, oidcReady } from "@/lib/oidc";
+import { accountRequestsOn } from "@/lib/account-requests";
+import Link from "next/link";
 
 import logo from "@/assets/ramp-defense-logo.png";
 export const metadata = { title: "Sign in" };
@@ -47,6 +49,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
             <PasswordForm />
           </>
         )}
+        {!pwHidden && accountRequestsOn() && <p className="small" style={{ textAlign: "center", marginTop: 14 }}>New here? <Link href="/request-account">Request an account</Link> · <Link href="/request-account/status">Check on a request</Link></p>}
       </div>
     </main>
   );

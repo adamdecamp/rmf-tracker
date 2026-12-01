@@ -73,6 +73,7 @@ import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
+import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
 import { importRoster } from "@/lib/roster";
@@ -198,10 +199,55 @@ export async function setupAction(fd: FormData) {
   const r = run("INSERT INTO users(username, display_name, email, password_hash, is_admin) VALUES (?,?,?,?,1)", username, name, opt(fd, "email"), hashPassword(pw));
   setSetting("network_mode", mode);
   setSetting("org_name", s(fd, "org_name") || "Organization");
+  const banner = s(fd, "classification_banner").slice(0, 120);
+  if (banner) setSetting("classification_banner", banner);
+  const notice = s(fd, "login_banner_mode") === "dod" ? "dod" : "generic";
+  setSetting("login_banner_mode", notice);
+  setSetting("account_requests", fd.get("account_requests") ? "1" : "0");
   const u = get<User>("SELECT * FROM users WHERE id = ?", Number(r.lastInsertRowid))!;
-  audit(u, "Initial setup", { details: { network_mode: mode } });
+  audit(u, "Initial setup", { details: { network_mode: mode, sign_in_notice: notice, classification_banner: banner || undefined, account_requests: !!fd.get("account_requests") } });
   await createSession(u.id, "password");
-  redirect("/");
+  redirect("/?welcome=1");
+}
+
+/* ---------- Account requests from the sign-in page (no session) ---------- */
+
+const ACCT_COOKIE = "ramp_acct_req";
+/** Keep a verified reference in a short-lived cookie, so the status page shows it without putting it in the address. */
+async function rememberRequest(ref: string) {
+  (await cookies()).set(ACCT_COOKIE, ref, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", maxAge: 15 * 60, path: "/request-account" });
+}
+
+export async function accountRequestAction(fd: FormData) {
+  let ref: string;
+  try {
+    ref = createAccountRequest({ username: s(fd, "username"), displayName: s(fd, "display_name"), email: s(fd, "email"), organization: s(fd, "organization"), supervisor: s(fd, "supervisor"),
+      systemId: Number(s(fd, "system_id")) || null, role: s(fd, "role"), justification: s(fd, "justification"), robAck: !!fd.get("rob_ack") },
+      String(fd.get("password") ?? ""), String(fd.get("confirm") ?? ""), s(fd, "rob_version"));
+  } catch (e) {
+    redirect("/request-account?err=" + encodeURIComponent((e as Error).message));
+  }
+  await rememberRequest(ref);
+  redirect("/request-account/status?sent=1");
+}
+
+export async function accountStatusAction(fd: FormData) {
+  const ref = s(fd, "ref").toUpperCase();
+  const found = !!accountRequestStatus(ref, s(fd, "username"));
+  audit(null, found ? "Checked an account request's status" : "Account request status check did not match", { details: { ref: ref.slice(0, 20) } });
+  if (!found) redirect("/request-account/status?err=" + encodeURIComponent("No request matches that reference code and username."));
+  await rememberRequest(ref);
+  redirect("/request-account/status");
+}
+
+export async function accountRequestDecision(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "toggle") { setAccountRequests(a, !!fd.get("on")); return "Saved."; }
+    const approve = s(fd, "op") === "approve";
+    decideAccountRequest(a, n(fd, "request_id"), approve, s(fd, "note"));
+    return approve ? "Account created. It can sign in now; roles on systems are requested from Request access." : "Request denied; the requester sees your reason.";
+  });
 }
 
 export async function loginAction(fd: FormData) {

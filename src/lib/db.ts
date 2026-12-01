@@ -1205,6 +1205,19 @@ CREATE TABLE IF NOT EXISTS fr_vulns (
 );
 CREATE INDEX IF NOT EXISTS fr_vulns_system ON fr_vulns(system_id);
 CREATE UNIQUE INDEX IF NOT EXISTS fr_vulns_source ON fr_vulns(system_id, source, source_ref) WHERE source <> 'manual';
+-- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
+CREATE TABLE IF NOT EXISTS account_requests (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,                    -- the code the requester keeps
+  username TEXT NOT NULL COLLATE NOCASE, display_name TEXT NOT NULL, email TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '', supervisor TEXT NOT NULL DEFAULT '',
+  system_id INTEGER REFERENCES systems(id) ON DELETE SET NULL, role TEXT NOT NULL DEFAULT '', justification TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,                 -- set by the requester, hashed as for any account; cleared once decided
+  rob_version TEXT NOT NULL, rob_ack_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending',       -- Pending | Approved | Denied
+  decided_by INTEGER, decided_at TEXT, note TEXT NOT NULL DEFAULT '', user_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- FedRAMP Certification Package Overview (FRC-CSO-PKG): what is entered for it, as JSON; the rest comes from the system.
 CREATE TABLE IF NOT EXISTS fr_cpo (
   system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
@@ -1983,6 +1996,8 @@ function migrate(db: DatabaseSync) {
   // v116: the tests and evidence recorded with a KSI response (for the Security Decision Record), as JSON
   add("fr_responses", { tests: "TEXT NOT NULL DEFAULT '[]'", evidence: "TEXT NOT NULL DEFAULT '[]'" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("116", 116);
+  // v117: account_requests (created with the schema above): requests for an account from the sign-in page
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("117", 117);
 }
 
 export function db(): DatabaseSync {

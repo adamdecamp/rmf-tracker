@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { get } from "@/lib/db";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
 import { directiveList, reportState, canManageDirectives } from "@/lib/directives";
@@ -15,8 +16,15 @@ import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/
 import { hasRole } from "@/lib/auth";
 export const metadata = { title: "Dashboard" };
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
+  const sp = await searchParams;
+  // Getting started, for administrators of a new installation: until it has a system and a second account.
+  const start = u.is_admin ? {
+    systems: get<{ n: number }>("SELECT COUNT(*) AS n FROM systems")!.n, users: get<{ n: number }>("SELECT COUNT(*) AS n FROM users")!.n,
+    requests: get<{ n: number }>("SELECT COUNT(*) AS n FROM account_requests WHERE status = 'Pending'")!.n, kev: get<{ n: number }>("SELECT COUNT(*) AS n FROM kev_catalog")!.n,
+  } : null;
+  const showStart = !!start && (sp.welcome === "1" || start.systems === 0 || start.users < 2);
   const rows = portfolio(u);
   const live = rows.filter((r) => !r.s.disposed_at);
   const queue = myQueue(u.id, !!u.is_admin);
@@ -44,6 +52,16 @@ export default async function Dashboard() {
         <div><h1>Dashboard</h1><div className="sub">Authorization posture across your systems</div></div>
         <div className="actions"><Link className="btn" href="/portfolio">Portfolio report</Link><Link className="btn pri" href="/systems/new">Register a system</Link></div>
       </div>
+      {showStart && start && <div className="card">
+        <h2>{sp.welcome === "1" ? "Setup is done. Here's what to do next" : "Getting started"}</h2>
+        <ol className="small" style={{ paddingLeft: 18, margin: 0 }}>
+          <li><Link href="/admin/settings">Review the settings</Link>: the sign-in notice, rules of behavior, session limits and, if connected, the outbound hosts allowed.</li>
+          <li>{start.users > 1 ? <span className="mut">Accounts: {start.users} so far. </span> : null}<Link href="/admin/users">Add people</Link>: create accounts, import a roster, or approve requests from the sign-in page{start.requests ? ` (${start.requests} waiting)` : ""}.</li>
+          <li>{start.systems ? <span className="mut">Systems: {start.systems} registered. </span> : null}<Link href="/systems/new">Register your first system</Link>, then work through its RMF steps from Prepare.</li>
+          <li>{start.kev ? <span className="mut">KEV catalog loaded. </span> : null}<Link href="/admin/settings#kev">Load reference data</Link>: the CISA KEV catalog, and the FedRAMP Marketplace data if you use FedRAMP cloud services.</li>
+        </ol>
+        <p className="small mut" style={{ marginBottom: 0 }}>This card goes away once there is a system and a second account.</p>
+      </div>}
       <div className="grid g4">
         <Kpi l="Systems" v={live.length} h={`${rows.length - live.length} decommissioned`} />
         <Kpi l="Authorized" v={authorized} h={`${live.length - authorized} not currently authorized`} />
