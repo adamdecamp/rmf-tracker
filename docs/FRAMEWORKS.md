@@ -34,6 +34,16 @@ Not bundled:
 - **SP 800-172A**, which holds the Level 3 assessment objectives. Level 3 is recorded per requirement.
 - **DoD's organization-defined parameters for Rev 3.**
 
+## FedRAMP baselines (legacy)
+
+The **Select** step offers four FedRAMP baselines for Rev. 5 systems: Low, Tailored LI-SaaS, Moderate and High. They ship in `data/fedramp/fedramp-rev5-legacy-baselines.json`, extracted from FedRAMP's `LEGACY FedRAMP_Security_Controls_Baseline.xlsx` (FedRAMP/docs-legacy, commit `2bc4bdb`, 2026-06-19). The file records the source path, commit and SHA-256.
+
+- **Counts:** Low 156, Moderate 323, High 410 controls and enhancements. Each contains NIST's SP 800-53B baseline at the same level, and the tests check this.
+- **Legacy:** the workbook's cover sheet says it is being replaced by the FedRAMP Consolidated Rules for 2026 and should be used with caution. The names carry "(legacy)". The 2026 rules are not bundled.
+- **Tailored LI-SaaS:** the worksheet tailors all 156 Low controls. Applying it adds every control except those tailored FED (the Federal Government's responsibility, 3) or NSO (no security objective for the SaaS, 11), so 142. Controls with a combined action such as "NSO, Attest" are added. The tailoring action of each control is kept in the data file.
+- **Not bundled:** FedRAMP's parameter values and additional requirements, which are in the workbook's other columns.
+- **OSCAL:** an SSP for a FedRAMP baseline points at NIST's profile for the same level (Low for LI-SaaS); its selected controls are listed in full.
+
 ## The catalog
 
 **800-171 and CMMC** in the sidebar shows each set (CMMC Levels 1-3, SP 800-171 Rev 2 and Rev 3) by family. Each requirement opens to show its full text and its objectives, methods and discussion. Additional details appear where they apply:

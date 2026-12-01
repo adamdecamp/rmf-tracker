@@ -45,7 +45,7 @@ export default async function Select({ params, searchParams }: { params: Promise
               ))}
               {sys.categorization_status !== "approved" && <label className="chk"><input type="checkbox" name="force" /> Proceed anyway before categorization approval</label>}
               <button className="pri">Apply baseline</button>
-              <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from the ZT Control Compliance Mapper dataset (Table D-1, highest of C/I/A).</p>
+              <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from the ZT Control Compliance Mapper dataset (Table D-1, highest of C/I/A). FedRAMP baselines come from FedRAMP's legacy Security Controls Baseline workbook, which FedRAMP marks as being replaced by the FedRAMP Consolidated Rules for 2026; check current FedRAMP requirements before relying on them. Tailored LI-SaaS adds the Low controls except those tailored FED or NSO.</p>
             </form>
           ) : <p>{baselineName(sys.baseline)}</p>}
         </div>

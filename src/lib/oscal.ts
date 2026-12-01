@@ -18,9 +18,11 @@ export function uuidFor(...parts: (string | number)[]) {
 const now = () => new Date().toISOString();
 const fips = (v: string | null) => (v ? `fips-199-${v.toLowerCase()}` : "fips-199-low");
 const IMPL: Record<string, string> = { Implemented: "implemented", "Partially Implemented": "partial", Planned: "planned", "Alternative Implementation": "alternative", "Not Applicable": "not-applicable", "Not Implemented": "planned" };
+/** NIST's baseline profile at the system's level; FedRAMP's LI-SaaS is tailored from Low. */
+const profileLevel = (b: string | null) => { const l = b?.split("-").slice(1).join("-") ?? "moderate"; return (l === "li-saas" ? "low" : l).toUpperCase(); };
 const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
-  ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`
-  : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`;
+  ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${profileLevel(s.baseline)}-baseline_profile.json`
+  : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${profileLevel(s.baseline)}-baseline_profile.json`;
 
 function metadata(s: System, title: string) {
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);

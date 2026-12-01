@@ -215,7 +215,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | NIST SP 800-171 Rev. 2 and Rev. 3 (with SP 800-171A) | Requirements for CUI | Implemented and verified | Bundled with assessment objectives, scoring and SSP. |
 | CMMC Levels 1 to 3 (32 CFR part 170) | Certification program | Implemented and verified | Assessment, scoring, affirmations and scoping; the certification itself is issued by a C3PAO or DIBCAC and only recorded. |
 | DISA STIGs | Configuration benchmarks | Implemented and verified | Checklists (CKL, CKLB) and SCAP/XCCDF results are imported, not bundled. |
-| FedRAMP | Authorization program | Planned or unsupported | The FedRAMP impact level is recorded and a FedRAMP customer responsibility matrix can be imported; the FedRAMP baselines are not bundled. |
+| FedRAMP | Authorization program | Implemented and verified | Rev. 5 Low, Tailored LI-SaaS, Moderate and High baselines are bundled from FedRAMP's legacy Security Controls Baseline workbook and labeled legacy; FedRAMP is replacing it with the Consolidated Rules for 2026, which aren't bundled. The impact level is recorded and a customer responsibility matrix can be imported. |
 | eMASS | Government authorization system | Implemented and verified | Exports and the eMASS REST API; see the integration catalog. |
 
 ## Framework profiles

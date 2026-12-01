@@ -3,6 +3,8 @@ import { all, get, run, tx } from "./db";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { cnssiBaseline, overlayControls } from "./zt";
+import { fedrampBaseline } from "./fedramp-baselines";
+import type { FedrampLevel } from "./fedramp-baselines-core";
 import { revName, type Rev } from "./rev";
 
 export function ensureReady() {
@@ -46,6 +48,10 @@ export const BASELINES = [
   { id: "cnssi-low", name: "CNSSI 1253 Low (NSS)", revs: ["rev5"] },
   { id: "cnssi-moderate", name: "CNSSI 1253 Moderate (NSS)", revs: ["rev5"] },
   { id: "cnssi-high", name: "CNSSI 1253 High (NSS)", revs: ["rev5"] },
+  { id: "fedramp-low", name: "FedRAMP Rev. 5 Low (legacy)", revs: ["rev5"] },
+  { id: "fedramp-li-saas", name: "FedRAMP Rev. 5 Tailored LI-SaaS (legacy)", revs: ["rev5"] },
+  { id: "fedramp-moderate", name: "FedRAMP Rev. 5 Moderate (legacy)", revs: ["rev5"] },
+  { id: "fedramp-high", name: "FedRAMP Rev. 5 High (legacy)", revs: ["rev5"] },
 ] as const;
 export const OVERLAYS = [
   { id: "privacy", name: "NIST SP 800-53B Privacy Baseline", note: "For systems that process PII.", revs: ["rev5"] },
@@ -60,6 +66,7 @@ function baselineIds(id: string, rev: Rev): string[] {
   const b = BASELINES.find((x) => x.id === id);
   if (!b) throw new Error("Unknown baseline.");
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
+  if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
   const [src, lvl] = id.split("-");
   if (src === "cnssi") return cnssiBaseline((lvl[0].toUpperCase() + lvl.slice(1)) as "Low" | "Moderate" | "High");
   const col = { low: "base_low", moderate: "base_moderate", high: "base_high" }[lvl];
