@@ -22,6 +22,7 @@ import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
 import { MarketplaceSettings } from "@/components/MarketplaceSettings";
+import { FedrampRulesSettings } from "@/components/FedrampRulesSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
 import { ApiSettings } from "@/components/ApiSettings";
 
@@ -88,6 +89,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <IavmSettings back={back} />
       <KevSettings back={back} />
       <MarketplaceSettings back={back} />
+      <FedrampRulesSettings back={back} />
 
       <BackupSettings back={back} />
       <SyslogSettings back={back} />

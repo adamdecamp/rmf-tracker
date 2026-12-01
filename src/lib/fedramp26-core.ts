@@ -191,3 +191,19 @@ export function frStanding(rules: FrRule[], ksis: FrKsi[] | null, m: Map<string,
     ksisNotDemonstrated: ks.filter((k) => kk(k)?.stance === "Not demonstrated").map((k) => k.id),
   };
 }
+
+/** FedRAMP's latest published rules release, from GitHub's releases API (GET /repos/FedRAMP/rules/releases/latest). */
+export const FR26_LATEST_URL = "https://api.github.com/repos/FedRAMP/rules/releases/latest";
+export type FrRelease = { tag: string; published: string | null; url: string | null };
+
+/** Read the API's answer: tag_name, published_at, html_url. Drafts and prereleases aren't "latest" in GitHub's sense. */
+export function parseLatestRelease(text: string): FrRelease {
+  let j: Record<string, unknown>;
+  try { j = JSON.parse(text); } catch { throw new Error("GitHub's answer wasn't JSON."); }
+  const tag = typeof j.tag_name === "string" ? j.tag_name.trim() : "";
+  if (!/^\d{4}\.\d{2}\.\d{2}\.\d{2}$/.test(tag)) throw new Error(`Unexpected release tag "${tag.slice(0, 40)}".`);
+  return { tag, published: typeof j.published_at === "string" ? j.published_at : null, url: typeof j.html_url === "string" && j.html_url.startsWith("https://github.com/FedRAMP/rules/") ? j.html_url : null };
+}
+
+/** How the bundled release compares with the latest: tags are dates with a sequence, so they compare as text. */
+export const releaseState = (bundled: string, latest: string | null) => (!latest ? "unknown" : latest > bundled ? "newer" : latest === bundled ? "current" : "older") as "unknown" | "newer" | "current" | "older";

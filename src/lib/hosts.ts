@@ -46,5 +46,6 @@ export function outboundNeeds() {
   for (const h of refusedHosts([getSetting("crl_auto_result") ?? ""])) refused.push({ host: h, why: "Scheduled CRL download" });
   for (const h of refusedHosts([getSetting("kev_auto_result") ?? ""])) refused.push({ host: h, why: "CISA KEV daily download" });
   for (const h of refusedHosts([getSetting("mkt_auto_result") ?? ""])) refused.push({ host: h, why: "FedRAMP Marketplace daily download" });
+  for (const h of refusedHosts([getSetting("fr26_latest_error") ?? ""])) refused.push({ host: h, why: "FedRAMP rules release check" });
   return hostNeeds(needs, refused, allowList());
 }

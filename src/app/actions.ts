@@ -25,7 +25,7 @@ import { privacyRecord, privacyPicture, privacyResults, determination, addYears,
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
-import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
+import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
@@ -3506,6 +3506,17 @@ export async function cpoAction(fd: FormData) {
       thirdPartyUse: Object.fromEntries(providers.map((p, i) => [p.name, s(fd, `use_${i}`)]).filter(([, v]) => v)),
     });
     return "Certification Package Overview saved.";
+  });
+}
+
+/* ---------- FedRAMP rules release check ---------- */
+
+export async function fr26ReleaseAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const c = await checkFr26Release();
+    audit(a, "Checked for a newer FedRAMP rules release", { details: { bundled: c.bundled, latest: c.last?.tag } });
+    return c.state === "newer" ? `FedRAMP has published release ${c.last!.tag}; RAMP bundles ${c.bundled}.` : `The bundled release ${c.bundled} is the latest.`;
   });
 }
 

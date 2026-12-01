@@ -1,10 +1,11 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_ROOT, all, get, run, tx } from "./db";
+import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
+import { outboundFetch } from "./network";
 import { audit, type User } from "./auth";
 import { registration } from "./registration";
-import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, frResponseMap, frResponseFor, frEvidenceProblem, type FrData, type FrResponse, type FrEvidence } from "./fedramp26-core";
+import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, frResponseMap, frResponseFor, frEvidenceProblem, parseLatestRelease, releaseState, FR26_LATEST_URL, type FrRelease, type FrData, type FrResponse, type FrEvidence } from "./fedramp26-core";
 import { buildSdr, sdrGaps, EVIDENCE_TYPES, type SdrPort, type SdrEvidence } from "./fedramp-sdr-core";
 import { systemControls, effImpl } from "./systems";
 import { fillControlParams } from "./params-core";
@@ -117,4 +118,25 @@ export function sdrFor(systemId: number, exportedBy: string) {
       evidence: ((k as FrResponse).evidence ?? []).map((e) => evidenceOf(systemId, e)).filter((e): e is SdrEvidence => !!e) })), controls, ports });
   const gaps = sdrGaps({ cpoUri: reg.fr_cpo_uri, ruleIds: rules.map((r) => r.id), ksiIds: ksis.map((k) => k.id), answered: new Set([...resp.values()].filter((r) => r.stance).map((r) => `${r.kind}:${r.item_id}`)) });
   return { sdr, gaps, profile: rel.profile, rules, ksis };
+}
+
+/** The last check for a newer FedRAMP rules release (administrators run it; connected mode, api.github.com allowed). */
+export function fr26ReleaseCheck() {
+  const raw = getSetting("fr26_latest");
+  let last: (FrRelease & { checked: string }) | null = null;
+  try { last = raw ? JSON.parse(raw) : null; } catch { last = null; }
+  return { bundled: FR26_SOURCE.release, last, error: getSetting("fr26_latest_error") || null, state: releaseState(FR26_SOURCE.release, last?.tag ?? null) };
+}
+
+export async function checkFr26Release() {
+  try {
+    const res = await outboundFetch(FR26_LATEST_URL, { headers: { Accept: "application/vnd.github+json", "User-Agent": "RAMP" } });
+    const r = parseLatestRelease(await res.text());
+    setSetting("fr26_latest", JSON.stringify({ ...r, checked: new Date().toISOString() }));
+    setSetting("fr26_latest_error", "");
+    return fr26ReleaseCheck();
+  } catch (e) {
+    setSetting("fr26_latest_error", `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC: ${(e as Error).message}`.slice(0, 500));
+    throw e;
+  }
 }

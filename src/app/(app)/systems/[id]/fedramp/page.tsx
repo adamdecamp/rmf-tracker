@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { systemControls } from "@/lib/systems";
 import { registration } from "@/lib/registration";
-import { fr26, FR26_SOURCE, frParamFill, frResponses } from "@/lib/fedramp26";
+import { fr26, FR26_SOURCE, frParamFill, frResponses, fr26ReleaseCheck } from "@/lib/fedramp26";
 import { fillFrParamsAction, frResponseAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { EVIDENCE_TYPES } from "@/lib/fedramp-sdr-core";
@@ -89,7 +89,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
       <Flash sp={sp} />
       <div className="card">
         <h2>FedRAMP Consolidated Rules for 2026</h2>
-        <p className="small">Release <a href={FR26_SOURCE.releaseUrl} target="_blank" rel="noreferrer">{d.info.version}</a> (updated {d.info.last_updated}), bundled unchanged from FedRAMP&apos;s rules repository and checked against its schema. Rules are listed with their force, status and effective dates as published; RAMP doesn&apos;t judge whether they are met.</p>
+        <p className="small">Release <a href={FR26_SOURCE.releaseUrl} target="_blank" rel="noreferrer">{d.info.version}</a> (updated {d.info.last_updated}), bundled unchanged from FedRAMP&apos;s rules repository and checked against its schema.{(() => { const rc = fr26ReleaseCheck(); return rc.state === "newer" ? <> <Chip v={`FedRAMP has published ${rc.last!.tag}`} tone="warn" /></> : null; })()} Rules are listed with their force, status and effective dates as published; RAMP doesn&apos;t judge whether they are met.</p>
         {prof ? <p className="small"><b>Certification profile:</b> <Chip v={prof.type} tone="info" /> <Chip v={`${prof.path} path`} tone="info" /> <Chip v={`Class ${prof.cls}`} tone="info" /></p>
           : <div className="note">Record the system&apos;s FedRAMP certification type, path and class in its <Link href={`/systems/${sys.id}/prepare`}>registration profile</Link> to list the rules that apply. The rules don&apos;t map classes to impact levels, so RAMP doesn&apos;t infer one.</div>}
       </div>

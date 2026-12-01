@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, frResponseProblem, frStanding, frResponseMap, frEvidenceProblem, type FrData, type FrResponse } from "../src/lib/fedramp26-core.ts";
+import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, frResponseProblem, frStanding, frResponseMap, frEvidenceProblem, parseLatestRelease, releaseState, type FrData, type FrResponse } from "../src/lib/fedramp26-core.ts";
 
 const require = createRequire(import.meta.url);
 const src = JSON.parse(fs.readFileSync("data/fedramp/fedramp-consolidated-rules-source.json", "utf8"));
@@ -135,4 +135,14 @@ test("KSI evidence checks: the schema's types, a description for outside evidenc
   assert.match(frEvidenceProblem([{ type: "Log", description: " " }], T)!, /Describe/);
   assert.match(frEvidenceProblem([{ type: "Log", description: "x", location: "lms/export" }], T)!, /full URL/);
   assert.match(frEvidenceProblem([{ type: "Log", description: "x", date: "30 Nov" }], T)!, /as a date/);
+});
+
+test("newer release check: GitHub's latest-release answer read strictly; tags compare as dated sequences", () => {
+  assert.deepEqual(parseLatestRelease(JSON.stringify({ tag_name: "2026.12.15.01", published_at: "2026-12-16T10:00:00Z", html_url: "https://github.com/FedRAMP/rules/releases/tag/2026.12.15.01" })),
+    { tag: "2026.12.15.01", published: "2026-12-16T10:00:00Z", url: "https://github.com/FedRAMP/rules/releases/tag/2026.12.15.01" });
+  assert.equal(parseLatestRelease(JSON.stringify({ tag_name: "2026.12.15.01", html_url: "https://evil.example/x" })).url, null, "only FedRAMP's own release page is linked");
+  assert.throws(() => parseLatestRelease(JSON.stringify({ tag_name: "v2" })), /Unexpected release tag/);
+  assert.throws(() => parseLatestRelease("<html>"), /wasn't JSON/);
+  assert.deepEqual([releaseState("2026.11.02.01", "2026.12.15.01"), releaseState("2026.11.02.01", "2026.11.02.01"), releaseState("2026.11.02.01", "2026.10.01.01"), releaseState("2026.11.02.01", null)],
+    ["newer", "current", "older", "unknown"]);
 });

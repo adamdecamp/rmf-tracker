@@ -192,3 +192,23 @@ test("Certification Package Overview: saved entries, identification from the reg
   assert.ok(r.json.serviceProperties.nextOngoingCertificationReportDate);
   assert.deepEqual(r.json.thirdPartyInformationResources!.certified, [{ fedRampCertifiedThirdPartyInformationResource: "FR0000000001", useCase: "FedRAMP High" }]);
 });
+
+test("rules release check: refused off the allow list (recorded), then reads GitHub's answer (fetch stubbed)", async () => {
+  const { checkFr26Release, fr26ReleaseCheck } = await import("../../src/lib/fedramp26.ts");
+  const { setSetting } = await import("../../src/lib/db.ts");
+  setSetting("network_mode", "connected");
+  setSetting("allowed_hosts", "raw.githubusercontent.com");
+  await assert.rejects(checkFr26Release(), /api\.github\.com is not on the allow list/);
+  assert.match(fr26ReleaseCheck().error!, /api\.github\.com is not on the allow list/);
+  setSetting("allowed_hosts", "api.github.com");
+  const real = globalThis.fetch, seen: { url: string; ua: string | null }[] = [];
+  globalThis.fetch = (async (url: URL | string, init?: RequestInit) => {
+    seen.push({ url: String(url), ua: new Headers(init?.headers).get("user-agent") });
+    return new Response(JSON.stringify({ tag_name: "2026.12.15.01", published_at: "2026-12-16T10:00:00Z", html_url: "https://github.com/FedRAMP/rules/releases/tag/2026.12.15.01" }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const c = await checkFr26Release();
+    assert.deepEqual([c.bundled, c.last?.tag, c.state, c.error], ["2026.11.02.01", "2026.12.15.01", "newer", null]);
+    assert.deepEqual(seen, [{ url: "https://api.github.com/repos/FedRAMP/rules/releases/latest", ua: "RAMP" }], "a generic user agent; nothing about the installation");
+  } finally { globalThis.fetch = real; setSetting("network_mode", "airgapped"); }
+});
