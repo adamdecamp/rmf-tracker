@@ -2,10 +2,12 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { systemControls } from "@/lib/systems";
 import { registration } from "@/lib/registration";
-import { fr26, FR26_SOURCE } from "@/lib/fedramp26";
+import { fr26, FR26_SOURCE, frParamFill } from "@/lib/fedramp26";
+import { fillFrParamsAction } from "@/app/actions";
+import { EDITOR_ROLES } from "@/lib/rmf";
 import { frProfile, frRules, frKsis, ksiCoverage, type FrRule } from "@/lib/fedramp26-core";
 import { bareId } from "@/lib/rev";
-import { Chip, Flash, Kpi } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
 export const metadata = { title: "FedRAMP 2026" };
 
@@ -13,7 +15,7 @@ const FORCE_TONE: Record<string, string> = { MUST: "bad", "MUST NOT": "bad", SHO
 const AFFECTS = ["Providers", "Agencies", "Assessors", "FedRAMP"] as const;
 
 export default async function FedRAMP2026({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys } = await loadSystem(params);
+  const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/fedramp`;
   const d = fr26();
@@ -28,6 +30,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   // KSI mappings use Rev. 5 IDs; a Rev. 4 system's controls carry the revision prefix.
   const ksis = ksiCoverage(frKsis(d, prof?.cls ?? null), new Set([...included].map(bareId)));
   const q = (o: Record<string, string>) => `${back}?${new URLSearchParams({ affects: who, ...(force ? { force } : {}), ...o })}`;
+  const fill = frParamFill(sys.id);
   const count = (f: string) => all.filter((r) => r.affects.includes("Providers") && r.force.startsWith(f)).length;
   return (
     <>
@@ -38,6 +41,11 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
         {prof ? <p className="small"><b>Certification profile:</b> <Chip v={prof.type} tone="info" /> <Chip v={`${prof.path} path`} tone="info" /> <Chip v={`Class ${prof.cls}`} tone="info" /></p>
           : <div className="note">Record the system&apos;s FedRAMP certification type, path and class in its <Link href={`/systems/${sys.id}/prepare`}>registration profile</Link> to list the rules that apply. The rules don&apos;t map classes to impact levels, so RAMP doesn&apos;t infer one.</div>}
       </div>
+      <div className="card row" style={{ alignItems: "center" }}>
+        <p className="small" style={{ margin: 0, flex: 1 }}><b>Parameter values.</b> {sys.control_rev === "rev4" ? "FedRAMP 2026 gives values by Rev. 5 parameter IDs, so they don't apply to this Rev. 4 system."
+          : <>FedRAMP 2026 gives values for {fill.available} parameter(s){prof ? ` (with Class ${prof.cls}'s own)` : ""}. {fill.total ? `${fill.total} blank parameter(s) in ${fill.controls.length} of this system's selected controls can be filled from them; values already set stay.` : "Every one of them in this system's selected controls already has a value, or the controls aren't selected."}</>}</p>
+        {can(EDITOR_ROLES) && fill.total > 0 && <form action={fillFrParamsAction}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button className="auto">Fill {fill.total} blank parameter{fill.total === 1 ? "" : "s"}</button></form>}
+      </div>
       {prof && <>
         <div className="grid g4">
           <Kpi l="Rules for providers" v={all.filter((r) => r.affects.includes("Providers")).length} h={`${all.length} for all parties`} />
@@ -46,7 +54,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
           <Kpi l="MAY" v={count("MAY")} />
         </div>
         <div className="card">
-          <h2>Process rules (FRR)</h2>
+          <h2>Process rules (FRR) <a className="btn sm" style={{ float: "right" }} href={`/api/systems/${sys.id}/export/fedramp-rules.csv`}>CSV</a></h2>
           <div className="actions small" style={{ marginBottom: 8 }}>
             <span>Affects:</span>{[...AFFECTS, "all"].map((a) => <Link key={a} className={`btn sm ${who === a ? "pri" : ""}`} href={q({ affects: a })}>{a === "all" ? "Anyone" : a}</Link>)}
             <span style={{ marginLeft: 12 }}>Force:</span>{["", "MUST", "SHOULD", "MAY"].map((f) => <Link key={f || "any"} className={`btn sm ${force === f ? "pri" : ""}`} href={`${back}?${new URLSearchParams({ affects: who, ...(f ? { force: f } : {}) })}`}>{f || "Any"}</Link>)}

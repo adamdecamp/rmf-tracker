@@ -109,3 +109,23 @@ export function frCtl(d: FrData, controlId: string): FrCtl | null {
 export function ksiCoverage(k: FrKsi[], included: Set<string>) {
   return k.map((x) => ({ ...x, onSystem: x.controls.filter((c) => included.has(c)), missing: x.controls.filter((c) => !included.has(c)) }));
 }
+
+/**
+ * FedRAMP's parameter values by catalog parameter ID (Rev. 5): every control's common values, and with a class, that
+ * class's own values over them. Without a class, values that are published only per class are left out.
+ */
+export function frParamValues(d: FrData, cls: FrClass | null): Map<string, { value: string; control: string }> {
+  const out = new Map<string, { value: string; control: string }>();
+  for (const fam of Object.values(d.CTL ?? {}) as Obj[]) {
+    for (const [k, c] of Object.entries(fam) as [string, Obj][]) {
+      const control = ctlToId(k) ?? k;
+      for (const p of (c.parameters ?? []) as { parameterId: string; value: string }[]) out.set(p.parameterId, { value: p.value, control });
+      if (cls) for (const p of (c.varies_by_class?.[cls.toLowerCase()]?.parameters ?? []) as { parameterId: string; value: string }[]) out.set(p.parameterId, { value: p.value, control });
+    }
+  }
+  return out;
+}
+
+export const FR_RULES_CSV_HEAD = ["Rule", "Name", "Process", "Subset", "Force", "Statement", "Timeframe", "Affects", "Effective", "Obtain by", "Maintain from", "Grace until", "Controls", "Path"];
+export const frRuleCsvRow = (r: FrRule) => [r.id, r.name, `${r.process} ${r.processName}`, `${r.subset} ${r.subsetName}`, r.force, r.statement, r.timeframe, r.affects.join("; "),
+  r.effective?.is ?? "", r.effective?.obtain ?? "", r.effective?.maintain ?? "", r.effective?.grace ? `${r.effective.grace}${r.effective.graceUntilNextAssessment ? " or the next assessment" : ""}` : "", r.controls.join("; "), r.path];

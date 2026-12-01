@@ -99,6 +99,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const fr26Ctl = frShow ? frCtl(fr26(), bare) : null;
   const fr26Ctls = fr26Ctl ? fr26Ctl.byClass.filter((v) => !frProf || v.cls === frProf.cls) : [];
   const fr26Ksi = frShow ? frKsis(fr26(), frProf?.cls ?? null).filter((k) => k.controls.includes(bare)) : [];
+  const frPv: Record<string, string> = (() => { try { return JSON.parse(row?.param_values || "{}"); } catch { return {}; } })();
+  const frHere = (id: string, v: string) => { const h = (frPv[id] ?? "").trim(); return !h ? "(blank here)" : h === v.trim() ? "(same here)" : "(differs here)"; };
   const fr26Rules = frShow && frProf ? frRules(fr26(), frProf).filter((r) => r.controls.includes(bare)) : [];
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
@@ -201,11 +203,11 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             <div className="card">
               <h2>FedRAMP 2026 (Consolidated Rules){frProf ? ` · ${frProf.type} Class ${frProf.cls}` : ""}</h2>
               {fr26Ctl && (fr26Ctl.parameters.length > 0 || fr26Ctl.guidance.length > 0 || fr26Ctls.length > 0) ? <>
-                {fr26Ctl.parameters.length > 0 && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP parameter values</b></p><ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 8px" }}>{fr26Ctl.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value}</li>)}</ul></>}
+                {fr26Ctl.parameters.length > 0 && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP parameter values</b></p><ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 8px" }}>{fr26Ctl.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value} <span className="mut" style={{ fontFamily: "inherit" }}>{frHere(p.parameterId, p.value)}</span></li>)}</ul></>}
                 {fr26Ctl.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
                 {fr26Ctls.map((v) => <div key={v.cls}>
                   <p className="small" style={{ marginBottom: 4 }}><b>Class {v.cls}</b></p>
-                  {v.parameters.length > 0 && <ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 4px" }}>{v.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value}</li>)}</ul>}
+                  {v.parameters.length > 0 && <ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 4px" }}>{v.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value} <span className="mut" style={{ fontFamily: "inherit" }}>{frHere(p.parameterId, p.value)}</span></li>)}</ul>}
                   {v.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
                 </div>)}
                 {frProf && fr26Ctl.byClass.length > 0 && !fr26Ctls.length && <p className="small mut">The release gives class-specific guidance for this control, but none for Class {frProf.cls}.</p>}

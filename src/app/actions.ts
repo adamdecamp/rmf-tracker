@@ -25,6 +25,7 @@ import { privacyRecord, privacyPicture, privacyResults, determination, addYears,
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
+import { fillFrParams } from "@/lib/fedramp26";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
@@ -4042,6 +4043,15 @@ export async function fillParamsAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillSystemParams(u, id, revFor(id));
     return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+  });
+}
+
+/** Fill a Rev. 5 system's blank control parameters from the FedRAMP Consolidated Rules for 2026. */
+export async function fillFrParamsAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "edit control parameters");
+    const r = fillFrParams(u, id);
+    return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the FedRAMP Consolidated Rules for 2026. Values already set stayed.` : "Nothing to fill: every parameter FedRAMP 2026 gives a value for already has one here.";
   });
 }
 

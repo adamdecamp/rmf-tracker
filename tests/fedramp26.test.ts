@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, type FrData } from "../src/lib/fedramp26-core.ts";
+import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, type FrData } from "../src/lib/fedramp26-core.ts";
 
 const require = createRequire(import.meta.url);
 const src = JSON.parse(fs.readFileSync("data/fedramp/fedramp-consolidated-rules-source.json", "utf8"));
@@ -88,4 +88,15 @@ test("control guidance and parameters: CTL keys map to RAMP's IDs; class variant
   assert.deepEqual(ia5.byClass.map((v) => v.cls).sort(), Object.keys((d.CTL as any).IA["IA-05"].varies_by_class).map((c) => c.toUpperCase()).sort());
   assert.match(ia5.byClass.find((v) => v.cls === "C")!.guidance[0], /level 2/);
   assert.equal(frCtl(d, "pe-3"), null);
+});
+
+test("parameter values: common ones always, class-only ones only with that class; CSV rows line up with the header", () => {
+  const common = frParamValues(d, null);
+  assert.deepEqual(common.get("ac-06.01_odp.02"), { value: "all functions not publicly accessible", control: "ac-6.1" });
+  const classOnly = new Set<string>();
+  for (const fam of Object.values(d.CTL!) as any[]) for (const c of Object.values(fam) as any[]) for (const v of Object.values(c.varies_by_class ?? {}) as any[]) for (const p of v.parameters ?? []) classOnly.add(p.parameterId);
+  for (const id of classOnly) if (![...Object.values(d.CTL!)].some((fam: any) => Object.values(fam).some((c: any) => (c.parameters ?? []).some((p: any) => p.parameterId === id)))) assert.equal(common.has(id), false, id);
+  for (const cls of ["A", "B", "C", "D"] as const) assert.ok(frParamValues(d, cls).size >= common.size);
+  const r = frRules(d, { type: "Rev5", path: "Agency", cls: "C" })[0];
+  assert.equal(frRuleCsvRow(r).length, FR_RULES_CSV_HEAD.length);
 });

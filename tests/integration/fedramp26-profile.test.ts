@@ -18,3 +18,32 @@ test("FedRAMP certification profile: saved, read back, audited as a change, and 
   assert.ok(rules.some((x) => x.id === "SDR-CSX-KSI"));
   assert.equal(rules.find((x) => x.id === "CCM-QTR-MTG")?.force, "SHOULD");
 });
+
+test("FedRAMP 2026 parameter fill: blanks only, Rev. 5 only, audited; rules CSV follows the profile", async () => {
+  const { frParamFill, fillFrParams } = await import("../../src/lib/fedramp26.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { csvExport } = await import("../../src/lib/exports.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const { run, get, all } = await import("../../src/lib/db.ts");
+  run(`INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id, params) VALUES ('ac-6.1', 'rev5', 'ac', 'AC-6(1)', 'TEST control', 'ac-6.1', ?)`,
+    JSON.stringify([{ id: "ac-06.01_odp.01", label: "" }, { id: "ac-06.01_odp.02", label: "" }, { id: "ac-06.01_odp.05", label: "" }]));
+  const sid = system("TEST fedramp 2026 params"), u = user(); role(u, sid, "ISSO");
+  run("UPDATE systems SET baseline = 'fedramp-moderate' WHERE id = ?", sid);
+  run(`INSERT INTO system_controls(system_id, control_id, param_values) VALUES (?, 'ac-6.1', '{"ac-06.01_odp.05":"our own value"}')`, sid);
+  const f = frParamFill(sid);
+  assert.equal(f.total, 1, "odp.02 is blank and FedRAMP gives it; odp.05 already has a value; odp.01 has no FedRAMP value");
+  assert.deepEqual(fillFrParams(u, sid), { parameters: 1, controls: 1 });
+  const pv = JSON.parse(get<{ param_values: string }>("SELECT param_values FROM system_controls WHERE system_id = ? AND control_id = 'ac-6.1'", sid)!.param_values);
+  assert.deepEqual(pv, { "ac-06.01_odp.05": "our own value", "ac-06.01_odp.02": "all functions not publicly accessible" });
+  assert.equal(frParamFill(sid).total, 0);
+  assert.ok(all<{ action: string }>("SELECT action FROM audit_log WHERE system_id = ?", sid).some((a) => /FedRAMP Consolidated Rules for 2026/.test(a.action)));
+  const r4 = system("TEST fedramp 2026 params rev4");
+  run("UPDATE systems SET control_rev = 'rev4' WHERE id = ?", r4);
+  assert.deepEqual(frParamFill(r4), { controls: [], total: 0, available: 0 });
+  // The rules CSV is a header alone until the profile is complete, then one row per applicable rule.
+  assert.equal(csvExport(getSystem(sid)!, "fedramp-rules.csv")!.trim().split("\n").length, 1);
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
+  const lines = csvExport(getSystem(sid)!, "fedramp-rules.csv")!;
+  assert.match(lines, /VDR-CSO-DET/);
+});

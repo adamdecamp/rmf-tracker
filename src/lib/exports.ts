@@ -17,6 +17,9 @@ import { systemDirectives, directiveCsvRow, DIRECTIVE_CSV_HEAD } from "./directi
 import { iaPicture, iaCsvRow, IA_CSV_HEAD } from "./niap";
 import { certPicture, CERT_CSV_HEAD, certCsvRow } from "./certs";
 import { facilityPicture, FACILITY_CSV_HEAD, facilityCsvRow } from "./facility";
+import { fr26 } from "./fedramp26";
+import { registration } from "./registration";
+import { frProfile, frRules, frRuleCsvRow, FR_RULES_CSV_HEAD } from "./fedramp26-core";
 const STATUS: Record<string, string> = { Open: "Open", NotAFinding: "Not a Finding", Not_Applicable: "Not Applicable", Not_Reviewed: "Not Reviewed" };
 function stigCsv(s: System) {
   return csv([
@@ -50,7 +53,7 @@ function ztCsv(s: System, mode: ZtMode, t: number) {
   ]);
 }
 
-export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "ia-products.csv", "sanitization.csv", "maintenance.csv", "maintenance-personnel.csv", "certificates.csv", "facilities.csv", "directives.csv", "hardware.csv", "software.csv", "zt.csv"] as const;
+export const CSV_EXPORTS = ["controls.csv", "poam.csv", "stigs.csv", "scans.csv", "ppsm.csv", "interconnections.csv", "crypto.csv", "ia-products.csv", "sanitization.csv", "maintenance.csv", "maintenance-personnel.csv", "certificates.csv", "facilities.csv", "directives.csv", "hardware.csv", "software.csv", "zt.csv", "fedramp-rules.csv"] as const;
 
 /** A CSV export by file name, or null when the name is unknown. */
 export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number } = { mode: "standard", t: 80 }): string | null {
@@ -65,6 +68,7 @@ export function csvExport(s: System, file: string, zt: { mode: ZtMode; t: number
     case "sanitization.csv": return csv([SANITIZE_CSV_HEAD, ...sanitizationRecords(s.id).map(sanitizeCsvRow)]);
     case "maintenance-personnel.csv": { const day = new Date().toISOString().slice(0, 10); return csv([ROSTER_CSV_HEAD, ...maintenanceRoster(s.id).map((e) => rosterCsvRow(e, day))]); }
     case "maintenance.csv": { const roster = maintenanceRoster(s.id); return csv([MAINT_CSV_HEAD, ...maintenanceRecords(s.id).map((r) => maintCsvRow(r, roster))]); }
+    case "fedramp-rules.csv": { const p = frProfile(...(() => { const r = registration(s.id); return [r.fr_type, r.fr_path, r.fr_class] as const; })()); return csv([FR_RULES_CSV_HEAD, ...(p ? frRules(fr26(), p).map(frRuleCsvRow) : [])]); }
     case "certificates.csv": { const p = certPicture(s.id); return csv([CERT_CSV_HEAD, ...p.rows.map(({ c, k }) => certCsvRow(c, k))]); }
     case "facilities.csv": { const p = facilityPicture(s.id); return csv([FACILITY_CSV_HEAD, ...p.rows.map(({ f, k }) => facilityCsvRow(f, k))]); }
     case "ia-products.csv": { const p = iaPicture(s.id); return csv([IA_CSV_HEAD, ...p.list.map((x) => iaCsvRow(x, p.check.get(x.component_id)!))]); }
