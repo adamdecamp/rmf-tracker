@@ -16,7 +16,10 @@ export default async function Raptor({ params, searchParams }: { params: Promise
   const back = `/systems/${sys.id}/raptor`;
   const ev = raptorEvidence(sys.id);
   const hist = raptorImports(sys.id);
-  const selected = new Set(systemControls(sys.id).filter((r) => r.included).map((r) => r.control_id));
+  const rows = systemControls(sys.id);
+  const selected = new Set(rows.filter((r) => r.included).map((r) => r.control_id));
+  // A control has a page once it is on the system (tailored out too); one never added has none, so it isn't linked.
+  const onSystem = new Set(rows.map((r) => r.control_id));
   const active = ev.evals.filter((e) => !e.user.disabled);
   const compliant = active.filter((e) => e.compliant).length;
   const show = sp.show ?? "gaps";
@@ -53,7 +56,9 @@ export default async function Raptor({ params, searchParams }: { params: Promise
               const id = withRev(sys.control_rev, c.control);
               return (
                 <tr key={c.control}>
-                  <td className="nowrap"><Link className="mono" href={`/systems/${sys.id}/controls/${id}`}>{c.control.toUpperCase().replace(/\.(\d+)/, "($1)")}</Link>{!selected.has(id) && <div className="small mut">not selected</div>}</td>
+                  <td className="nowrap">{onSystem.has(id)
+                    ? <Link className="mono" href={`/systems/${sys.id}/controls/${id}`}>{c.control.toUpperCase().replace(/\.(\d+)/, "($1)")}</Link>
+                    : <span className="mono">{c.control.toUpperCase().replace(/\.(\d+)/, "($1)")}</span>}{!selected.has(id) && <div className="small mut">not selected</div>}</td>
                   <td className="small">{c.kinds.join(", ")}{c.privilegedOnly && " (privileged)"}</td>
                   <td style={{ minWidth: 120 }}>{c.applicable ? <>{c.compliant}/{c.applicable} · {c.pct}%<Bar parts={[{ v: c.compliant, cls: "ok" }, { v: c.applicable - c.compliant, cls: "bad" }]} /></> : <span className="mut small">no applicable users</span>}</td>
                   <td />
