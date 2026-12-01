@@ -45,6 +45,7 @@ export function facts(systemId: number): Facts {
   f.interconnections = all("SELECT name, agreement_type, expiration_date, last_review, signed_date FROM interconnections WHERE system_id = ? AND status = 'Active'", systemId);
   f.findings = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND assess_status = 'Other Than Satisfied'", systemId)!.n;
   f.poamItems = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", systemId)!.n;
+  f.lastAuthorization = get<{ decision: string; decision_date: string; termination_date: string | null }>("SELECT decision, decision_date, termination_date FROM authorizations WHERE system_id = ? ORDER BY decision_date DESC, id DESC LIMIT 1", systemId) ?? null;
   f.lastConmon = get<{ m: string | null }>("SELECT MAX(month) AS m FROM conmon_reports WHERE system_id = ?", systemId)!.m;
   // FedRAMP: the package's parts, the class's control list, blank parameters, the sign-off and the Marketplace listing.
   if (f.frType || f.fedrampBaseline) {
@@ -73,15 +74,16 @@ export function itemStates(systemId: number, program: string): Record<string, It
 }
 
 /** Where a system stands in a program. */
-export function programStatus(systemId: number, programId: string, today = new Date().toISOString().slice(0, 10)) {
+export function programStatus(systemId: number, programId: string, today = new Date().toISOString().slice(0, 10), f: Facts = facts(systemId)) {
   const p = programById(programId);
   if (!p) return null;
-  const f = facts(systemId), states = itemStates(systemId, p.id);
+  const states = itemStates(systemId, p.id);
   return { program: p, facts: f, applies: p.appliesTo(withEntered(f, states)), ...evaluate(p, f, states, today) };
 }
 
-/** The programs that apply to a system, with where it stands in each. */
-export const systemPrograms = (systemId: number) => PROGRAMS.map((p) => programStatus(systemId, p.id)!).filter((x) => x.applies);
+export const allPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => { const f = facts(systemId); return PROGRAMS.map((p) => programStatus(systemId, p.id, today, f)!); };
+/** The programs that apply to a system, with where it stands in each (facts gathered once). */
+export const systemPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => allPrograms(systemId, today).filter((x) => x.applies);
 
 /** Record an item's values or attestation (editors of the system). Artifacts must be the system's own. */
 export function saveItem(u: User, systemId: number, programId: string, itemId: string, x: { values?: Values; attested?: boolean }) {
@@ -106,7 +108,7 @@ export const ACCRED_LEAD_DAYS = 60;
 
 /** Reminders for the programs that apply to a system: steps whose due date has passed or is within the lead time. */
 export function accredReminders(systemId: number, system: string, today: string): Reminder[] {
-  return systemPrograms(systemId).flatMap((st) => deadlines(st, today, ACCRED_LEAD_DAYS).map((d): Reminder => ({
+  return systemPrograms(systemId, today).flatMap((st) => deadlines(st, today, ACCRED_LEAD_DAYS).map((d): Reminder => ({
     system_id: systemId, system, kind: "Accreditation", urgency: d.overdue ? "Overdue" : "Due soon", due: d.due, roles: ["SO", "ISSM", "ISSO"],
     path: `/systems/${systemId}/accreditation/${st.program.id}#${d.stage.id}`,
     title: `${st.program.name}: ${d.item.title} ${d.overdue ? "was due" : "is due"} ${d.due}.`,
@@ -115,8 +117,5 @@ export function accredReminders(systemId: number, system: string, today: string)
 
 /** The given systems' applicable programs, for the organization-wide view and My work. */
 export function portfolioAccreditation(systems: { id: number; name: string; acronym: string | null }[], today = new Date().toISOString().slice(0, 10)) {
-  return systems.flatMap((s) => systemPrograms(s.id).map((st) => {
-    const r = programStatus(s.id, st.program.id, today)!;
-    return { system: s, st: r, deadlines: deadlines(r, today, ACCRED_LEAD_DAYS) };
-  }));
+  return systems.flatMap((s) => systemPrograms(s.id, today).map((st) => ({ system: s, st, deadlines: deadlines(st, today, ACCRED_LEAD_DAYS) })));
 }

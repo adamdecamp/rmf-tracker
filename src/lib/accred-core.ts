@@ -106,6 +106,19 @@ export function accredCsvRows(st: { program: Program; applies: boolean; stages: 
     i.status === "done" ? "Done" : "Open", i.check?.detail ?? "", i.due ?? "", i.state.by ?? "", i.state.at?.slice(0, 16) ?? ""]));
 }
 
+export type AuthRecord = { decision: string; decision_date: string; termination_date: string | null };
+/**
+ * A program's decision step against RAMP's own authorization record (the Authorize step): the latest decision there must be
+ * one this step's decision corresponds to, on the same date. Null when they agree, or when either is not recorded yet.
+ */
+export function vsAuthorization(f: Facts, recorded: string, date: string, corresponds: readonly string[]): Check | null {
+  const a = f.lastAuthorization as AuthRecord | null | undefined;
+  if (!a) return recorded ? { ok: false, detail: `Also record the decision on the Authorize step, so RAMP's authorization record matches (${corresponds.join(" or ")} on ${date}).` } : null;
+  if (!recorded) return { ok: false, detail: `RAMP's Authorize step records ${a.decision} on ${a.decision_date.slice(0, 10)}; record it here too.` };
+  if (!corresponds.includes(a.decision) || a.decision_date.slice(0, 10) !== date) return { ok: false, detail: `This differs from RAMP's authorization record (${a.decision} on ${a.decision_date.slice(0, 10)}); correct whichever is wrong.` };
+  return null;
+}
+
 /* ---------- Date helpers the programs share ---------- */
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);

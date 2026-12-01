@@ -127,11 +127,11 @@ export const TXRAMP_PROGRAM: Program = {
       when: (f) => /^Level [12] certified$/.test(e(f)("decision", "outcome")), items: [
       { id: "vuln", title: "Vulnerability report to DIR current", kind: "record", cite: [{ id: "TX-RAMP 18.2" }], when: (f) => !external(f),
         help: "Through the SPECTRIM Vendor Portal: quarterly for Level 2, annually for Level 1, with counts by CVSS severity and remediation or mitigation for high and critical. Not required when certified through FedRAMP or GovRAMP (section 18.1).",
-        fields: [{ key: "date", label: "Latest report", kind: "date" }],
-        due: (f, v) => { const d = v("vuln", "date"); return d ? addMonthsIso(d, e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12) : e(f)("decision", "date") || null; },
+        fields: [{ key: "date", label: "Latest report", kind: "date", required: false }],
+        due: (f, v) => { const d = v("vuln", "date"); return d ? addMonthsIso(d, e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12) : e(f)("decision", "date") ? addMonthsIso(e(f)("decision", "date"), e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12) : null; },
         check: (f, v, today) => {
           const m = e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12, d = v("vuln", "date");
-          if (!d) return { ok: false, detail: "Record the latest report." };
+          if (!d) { const c = e(f)("decision", "date"), first = c ? addMonthsIso(c, m) : ""; return first && today <= first ? { ok: true, detail: `First report due by ${first}.` } : { ok: false, detail: "Record the latest report." }; }
           const next = addMonthsIso(d, m);
           return ok(today <= next, `Latest ${d}; next due by ${next}.`, `Latest ${d}: the ${m === 3 ? "quarterly" : "annual"} report was due ${next}.`);
         } },

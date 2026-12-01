@@ -20,7 +20,7 @@ test("ICD 503: applies on JWICS or once scoped; roles, assessor separation and t
   assert.equal(item(evaluate(ICD, f(), {}, T), "ao")!.status, "done");
   assert.match(item(evaluate(ICD, f({ aoAppointed: [] }), {}, T), "ao")!.check!.detail, /written designation/);
   assert.match(item(evaluate(ICD, f({ scaUsers: ["Avery AO"] }), {}, T), "assessor")!.check!.detail, /may not also be/);
-  const dec = (impact: string, by: string) => item(evaluate(ICD, f({ impact }), { decision: S({ outcome: "Authorized for operation", by, date: T, rationale: "r" }) }, T), "decision")!;
+  const dec = (impact: string, by: string) => item(evaluate(ICD, f({ impact, lastAuthorization: { decision: "ATO", decision_date: T, termination_date: null } }), { decision: S({ outcome: "Authorized for operation", by, date: T, rationale: "r" }) }, T), "decision")!;
   assert.equal(dec("Moderate", "DAO").status, "done");
   assert.match(dec("High", "DAO").check!.detail, /DAO may not/);
   assert.equal(dec("High", "AO").status, "done");
@@ -117,7 +117,7 @@ test("JSIG: SAP confidentiality and NSS, overlays, roles, non-tailorable control
 
 test("JSIG: the decision document, three-year reauthorization, annual assessment and ISA review", async () => {
   const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
-  const jf = (o: Record<string, unknown> = {}) => f({ nss: true, conf: "High", baseline: "cnssi-hhh", scaAppointed: ["S"], nonTailorableMissing: [], implMissing: 0, ...o });
+  const jf = (o: Record<string, unknown> = {}) => f({ nss: true, conf: "High", baseline: "cnssi-hhh", scaAppointed: ["S"], nonTailorableMissing: [], implMissing: 0, lastAuthorization: { decision: "ATO with Conditions", decision_date: "2026-01-01", termination_date: null }, ...o });
   const dec = (v: Record<string, string>, o = {}) => item(evaluate(J, jf(o), { decision: S({ decision: "ATO", date: "2026-01-01", terms: "t", ...v }) }, T), "decision")!;
   assert.match(dec({ duration: "Time driven" }).check!.detail, /expiration date/);
   assert.match(dec({ duration: "Time driven", expires: "2029-06-01" }).check!.detail, /three years/);
@@ -174,4 +174,31 @@ test("due dates: renewals and reports become deadlines within the lead time; CSV
   const rows = accredCsvRows({ program: GOV, applies: true, stages: g.stages });
   assert.ok(rows.some((r) => r[3] === "Annual assessment before the status expires" && r[8] === "2027-01-15"));
   assert.equal(rows[0].length, 11);
+});
+
+test("decisions agree with RAMP's authorization record; first reports and inspections are due a period after the decision", async () => {
+  const { vsAuthorization } = await import("../src/lib/accred-core.ts");
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const a = (decision: string, decision_date: string) => f({ lastAuthorization: { decision, decision_date, termination_date: null } });
+  assert.equal(vsAuthorization(a("ATO", "2026-03-01"), "ATO", "2026-03-01", ["ATO"]), null);
+  assert.match(vsAuthorization(a("ATO", "2026-03-01"), "", "", [])!.detail, /records ATO on 2026-03-01; record it here/);
+  assert.match(vsAuthorization(a("DATO", "2026-03-01"), "ATO", "2026-03-01", ["ATO"])!.detail, /differs/);
+  assert.match(vsAuthorization(a("ATO", "2026-03-02"), "ATO", "2026-03-01", ["ATO"])!.detail, /differs/);
+  assert.match(vsAuthorization(f({ lastAuthorization: null }), "ATO", "2026-03-01", ["ATO"])!.detail, /Authorize step/);
+  assert.equal(vsAuthorization(f({ lastAuthorization: null }), "", "", []), null);
+  const icd = (o: string, auth: string) => item(evaluate(ICD, f({ lastAuthorization: { decision: auth, decision_date: T, termination_date: null } }), { decision: S({ outcome: o, by: "AO", date: T, rationale: "r", conditions: "c" }) }, T), "decision")!;
+  assert.equal(icd("Authorized for operation with conditions", "ATO with Conditions").status, "done");
+  assert.match(icd("Authorized for operation", "ATO with Conditions").check!.detail, /differs/);
+  // Just after an ATO, nothing periodic is due yet.
+  const just = { decision: S({ decision: "ATO", date: "2026-11-15", terms: "t", duration: "Time driven", expires: "2029-11-14" }) };
+  const j = evaluate(J, f({ nss: true, conf: "High", nonTailorableMissing: [], lastAuthorization: { decision: "ATO", decision_date: "2026-11-15", termination_date: null } }), just, T);
+  assert.equal(item(j, "annual")!.status, "done");
+  assert.equal(item(j, "annual")!.due, "2027-11-15");
+  assert.equal(item(j, "selfinspect")!.status, "done");
+  const tx = evaluate(TX, f(), { level: S({ impact: "Moderate", path: "DIR assessment" }), decision: S({ outcome: "Level 2 certified", date: "2026-11-01" }) }, T);
+  assert.equal(item(tx, "vuln")!.status, "done");
+  assert.equal(item(tx, "vuln")!.due, "2027-02-01");
+  const g = evaluate(GOV, f({ lastConmon: null }), { target: S({ status: "Authorized", impact: "Low" }), outcome: S({ outcome: "Authorized", date: "2026-11-20" }) }, T);
+  assert.equal(item(g, "conmon")!.status, "done");
+  assert.equal(item(g, "conmon")!.due, "2026-12-20");
 });

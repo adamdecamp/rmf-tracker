@@ -8,7 +8,7 @@
 // contractor systems, the program manager as IS Owner, the PSO's role, the workforce standard, and compliance inspections.
 // Nothing here asks for program names or other SAP information. Pure.
 
-import { addMonthsIso, daysBetween, entered, withinMonths, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, daysBetween, entered, vsAuthorization, withinMonths, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -117,7 +117,7 @@ export const JSIG_PROGRAM: Program = {
       { id: "package", title: "Security authorization package submitted to the AO through the SCA", kind: "record", cite: [{ id: "JSIG Task 5-2" }, { id: "JSIG 1.5.12.l" }, { id: "JSIG 2.2.3.4" }],
         help: "At minimum the SSP (with the SCTM, continuous monitoring strategy and risk assessment report), the SAR and the POA&M; the IA SOP with the SSP where one is used; common-control packages or references for inherited controls.",
         fields: [{ key: "date", label: "Submitted on", kind: "date" }] },
-      { id: "decision", title: "Authorization decision document", kind: "record", cite: [{ id: "JSIG Task 5-4" }, { id: "JSIG CA-6" }],
+      { id: "decision", title: "Authorization decision document", kind: "record", link: (f) => sys(f, "/authorize"), cite: [{ id: "JSIG Task 5-4" }, { id: "JSIG CA-6" }],
         fields: [{ key: "decision", label: "Decision", kind: "choice", options: JSIG_DECISIONS }, { key: "date", label: "Date", kind: "date" }, { key: "terms", label: "Terms and conditions", kind: "text" },
           { key: "duration", label: "Duration", kind: "choice", options: ["Time driven", "Ongoing (continuous monitoring)"] }, { key: "expires", label: "Expires on", kind: "date", required: false }, { key: "letter", label: "Decision document", kind: "artifact", required: false }],
         check: (f, v) => {
@@ -125,14 +125,16 @@ export const JSIG_PROGRAM: Program = {
           if (v("decision", "duration") === "Time driven" && !x) return { ok: false, detail: "A time-driven authorization states its expiration date." };
           if (x && d && x > addMonthsIso(d, 36)) return { ok: false, detail: "Without continuous monitoring covering it, reauthorization is at least every three years (CA-6.c)." };
           if (v("decision", "duration").startsWith("Ongoing") && !f.conmonStrategy) return { ok: false, detail: "Ongoing authorization requires a robust, mature continuous monitoring plan." };
-          return { ok: true, detail: v("decision", "decision") ? `${v("decision", "decision")} on ${d}${x ? `, expiring ${x}` : ""}.` : "" };
+          const dd = v("decision", "decision"), vs = vsAuthorization(f, dd, d, dd === "ATO" ? ["ATO", "ATO with Conditions"] : dd ? [dd] : []);
+          if (vs) return vs;
+          return { ok: true, detail: dd ? `${dd} on ${d}${x ? `, expiring ${x}` : ""}; matches RAMP's authorization record.` : "" };
         } },
     ] },
     { id: "monitor", title: "Step 6: Monitor", summary: "Annual assessment, annual ISA review, change analysis, status reporting, and reauthorization.", when: (f) => e(f)("decision", "decision") === "ATO", items: [
       { id: "annual", title: "Controls assessed at least annually (or per the continuous monitoring program)", kind: "record", cite: [{ id: "JSIG CA-2.b" }, { id: "JSIG Task 6-2" }],
-        fields: [{ key: "date", label: "Latest assessment", kind: "date" }],
-        due: (_f, v, today) => (v("annual", "date") ? addMonthsIso(v("annual", "date"), 12) : today),
-        check: (_f, v, today) => withinMonths(v("annual", "date"), today, 12, "Assessed") },
+        fields: [{ key: "date", label: "Latest assessment", kind: "date", required: false }],
+        due: (f, v) => { const d = v("annual", "date") || e(f)("decision", "date"); return d ? addMonthsIso(d, 12) : null; },
+        check: (f, v, today) => { const c = e(f)("decision", "date"); if (!v("annual", "date") && c && today <= addMonthsIso(c, 12)) return { ok: true, detail: `First annual assessment due by ${addMonthsIso(c, 12)}.` }; return withinMonths(v("annual", "date"), today, 12, "Assessed"); } },
       { id: "isa", title: "Interconnection Security Agreements reviewed at least annually", kind: "auto", cite: [{ id: "JSIG CA-3.c" }, { id: "JSIG 2.2.3.1" }],
         help: "Interconnections with systems under a different AO are governed by ISAs; systems under the same AO describe the interface in their SSPs instead.",
         check: (f, _v, today) => {
@@ -145,11 +147,11 @@ export const JSIG_PROGRAM: Program = {
         cite: [{ id: "JSIG Task 6-1" }, { id: "JSIG Task 6-4" }, { id: "JSIG Task 6-5" }, { id: "DoDM 5205.07-V1 Encl 3, 2.f" }, { id: "DoDM 5205.07-V1 Encl 3, 2.g" }] },
       { id: "selfinspect", title: "Annual self-inspection, results to the PSO within 30 days", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 9, 3" }, { id: "DoDM 5205.07-V1 Encl 9, 3.b" }],
         help: "By the GSSO or CPSO, on the security compliance inspection template, with a corrective action plan for deficiencies. Tell the PSO at once if it discloses a loss or compromise.",
-        fields: [{ key: "done", label: "Completed on", kind: "date" }, { key: "sent", label: "Sent to the PSO on", kind: "date" }],
-        due: (_f, v, today) => (v("selfinspect", "done") ? addMonthsIso(v("selfinspect", "done"), 12) : today),
+        fields: [{ key: "done", label: "Completed on", kind: "date", required: false }, { key: "sent", label: "Sent to the PSO on", kind: "date", required: false }],
+        due: (f, v) => { const d = v("selfinspect", "done") || e(f)("decision", "date"); return d ? addMonthsIso(d, 12) : null; },
         check: (_f, v, today) => {
           const d = v("selfinspect", "done"), s = v("selfinspect", "sent");
-          if (!d) return { ok: false, detail: "Record the latest self-inspection." };
+          if (!d) { const c = e(_f)("decision", "date"); return c && today <= addMonthsIso(c, 12) ? { ok: true, detail: `First self-inspection due by ${addMonthsIso(c, 12)}.` } : { ok: false, detail: "Record the latest self-inspection." }; }
           if (addMonthsIso(d, 12) < today) return { ok: false, detail: `Latest self-inspection ${d}: more than a year ago.` };
           return ok(!!s && daysBetween(d, s) <= 30 && s >= d, `Completed ${d}, sent to the PSO ${s}.`, s ? `Sent ${s}: more than 30 days after completion.` : "Record when the results went to the PSO.");
         } },

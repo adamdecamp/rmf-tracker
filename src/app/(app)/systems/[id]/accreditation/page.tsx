@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { PROGRAMS, programStatus, deadlines, ACCRED_LEAD_DAYS } from "@/lib/accred";
+import { allPrograms, deadlines, ACCRED_LEAD_DAYS } from "@/lib/accred";
 import { Bar, Chip, Flash } from "@/components/ui";
 
 export const metadata = { title: "Accreditation" };
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function Accreditation({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys } = await loadSystem(params);
   const sp = await searchParams;
-  const all = PROGRAMS.map((p) => programStatus(sys.id, p.id)!).sort((a, b) => Number(b.applies) - Number(a.applies));
+  const all = allPrograms(sys.id).sort((a, b) => Number(b.applies) - Number(a.applies));
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>

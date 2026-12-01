@@ -86,11 +86,11 @@ export const GOVRAMP_PROGRAM: Program = {
     { id: "maintain", title: "Continuous monitoring and renewal", summary: "Quarterly continuous monitoring for Core, monthly above it; the status lasts 12 months and is renewed by an annual assessment.",
       when: (f) => ["Core", "Ready", "Provisionally Authorized", "Authorized"].includes(entered(f)("outcome", "outcome")), items: [
       { id: "conmon", title: "Continuous monitoring deliverables current", kind: "auto", cite: [{ id: "SAF 1.5.3" }, { id: "SAF 1.7.1" }, { id: "SAF 1.7.2" }], link: (f) => sys(f, "/conmon"),
-        due: (f, v, today) => { const last = f.lastConmon as string | null | undefined, m = v("outcome", "outcome") === "Core" ? 3 : 1; return last ? addMonthsIso(`${last}-01`, m + 1) : today; },
+        due: (f, v, today) => { const last = f.lastConmon as string | null | undefined, m = v("outcome", "outcome") === "Core" ? 3 : 1; return last ? addMonthsIso(`${last}-01`, m + 1) : v("outcome", "date") ? addMonthsIso(v("outcome", "date"), m) : today; },
         help: "Core: quarterly evidence, web application, vulnerability and policy compliance scans and the POA&M. Above Core: a monthly executive summary, POA&M update and vulnerability scans.",
         check: (f, v, today) => {
           const months = v("outcome", "outcome") === "Core" ? 3 : 1, last = f.lastConmon as string | null | undefined;
-          if (!last) return { ok: false, detail: "No continuous monitoring report is recorded." };
+          if (!last) { const first = v("outcome", "date") ? addMonthsIso(v("outcome", "date"), months) : ""; return first && today <= first ? { ok: true, detail: `First report due by ${first}.` } : { ok: false, detail: "No continuous monitoring report is recorded." }; }
           const due = addMonthsIso(`${last}-01`, months + 1);
           return ok(today < due, `Latest report: ${last} (${months === 1 ? "monthly" : "quarterly"}).`, `Latest report: ${last}; ${months === 1 ? "monthly" : "quarterly"} reporting is overdue.`);
         } },

@@ -5,7 +5,7 @@
 // conditions, or not authorized, with rationale, terms and limits), and reciprocity and interconnection duties. Each step
 // cites the paragraph. The IC CIO's standards that implement it are not public and are not reproduced. Pure.
 
-import { entered, type Program, type Facts, type Check } from "./accred-core.ts";
+import { entered, vsAuthorization, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -82,13 +82,16 @@ export const ICD503_PROGRAM: Program = {
         }, link: (f) => sys(f, "/interconnections") },
     ] },
     { id: "decision", title: "Authorization decision", summary: "The AO (or DAO, for no more than moderate impact) decides, stating the rationale, terms, conditions and limits.", items: [
-      { id: "decision", title: "Authorization decision documented", kind: "record", cite: [{ id: "ICD 503 D.2.a" }, { id: "ICD 503 D.2.b.(7)" }, { id: "ICD 503 D.2.c.(4)" }, { id: "ICD 503 D.2.g" }],
+      { id: "decision", title: "Authorization decision documented", kind: "record", link: (f) => sys(f, "/authorize"), cite: [{ id: "ICD 503 D.2.a" }, { id: "ICD 503 D.2.b.(7)" }, { id: "ICD 503 D.2.c.(4)" }, { id: "ICD 503 D.2.g" }],
         fields: [{ key: "outcome", label: "Decision", kind: "choice", options: ICD503_DECISIONS }, { key: "by", label: "Decided by", kind: "choice", options: ["AO", "DAO"] }, { key: "date", label: "Date", kind: "date" },
           { key: "rationale", label: "Supporting rationale", kind: "text" }, { key: "conditions", label: "Terms, conditions, limitations", kind: "text", required: false }, { key: "letter", label: "Decision document", kind: "artifact", required: false }],
         check: (f, v) => {
           if (v("decision", "by") === "DAO" && impact(f) === "High") return { ok: false, detail: "A DAO may not decide for a system whose breach would have a high potential impact (D.2.c.(4)); the AO decides." };
           if (v("decision", "outcome") === "Authorized for operation with conditions" && !v("decision", "conditions")) return { ok: false, detail: "State the conditions of the authorization." };
-          return { ok: true, detail: v("decision", "outcome") ? `${v("decision", "outcome")}, ${v("decision", "date")}.` : "Record the decision." };
+          const o = v("decision", "outcome"), map: Record<string, string[]> = { "Authorized for operation": ["ATO"], "Authorized for operation with conditions": ["ATO with Conditions"], "Not authorized for operation": ["DATO"] };
+          const vs = vsAuthorization(f, o, v("decision", "date"), map[o] ?? []);
+          if (vs) return vs;
+          return { ok: true, detail: o ? `${o}, ${v("decision", "date")}; matches RAMP's authorization record.` : "Record the decision." };
         } },
       { id: "high", title: "IC CIO notified of high or critical residual risk accepted", kind: "record", cite: [{ id: "ICD 503 D.2.i" }], when: (f) => impact(f) === "High",
         fields: [{ key: "notice", label: "Notice", kind: "choice", options: ["No item of IT with high or critical residual risk was accepted", "IC CIO notified"] }, { key: "date", label: "Notified on", kind: "date", required: false }],
