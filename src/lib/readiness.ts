@@ -21,6 +21,10 @@ import { systemPersonnel, eligibilityNeeded } from "./personnel";
 import { facilityPicture } from "./facility";
 import { certPicture } from "./certs";
 import { fr26, frRelevant, frResponses } from "./fedramp26";
+import { frVulns, frVulnCandidates } from "./fedramp-ver";
+import { ocrPicture } from "./fedramp-ocr";
+import { cpoFor } from "./fedramp-cpo";
+import { scnOutstanding } from "./changes";
 import { frRules, frStanding, frResponseMap } from "./fedramp26-core";
 export * from "./readiness-core";
 
@@ -63,6 +67,13 @@ export function facts(systemId: number): Facts {
       if (!rel.profile) return undefined;
       const st = frStanding(frRules(fr26(), rel.profile), null, frResponseMap(frResponses(systemId)));
       return { rules: st.rules, mustUnrecorded: st.mustUnrecorded, notAccepted: st.mustNotFollowed.filter((m) => !m.accepted).map((m) => m.id) };
+    })(),
+    fedrampOps: (() => {
+      if (!frRelevant(systemId).profile) return undefined;
+      const vs = frVulns(systemId), ocr = ocrPicture(systemId);
+      return { vulnsOverdue: vs.filter(({ st }) => st.overdue && !st.mustAccept).map(({ v }) => `VULN-${v.id}`), mustAccept: vs.filter(({ st }) => st.mustAccept).map(({ v }) => `VULN-${v.id}`),
+        withoutRecord: frVulnCandidates(systemId).length, scnOverdue: scnOutstanding(systemId).filter((o) => o.n.state === "Overdue").map((o) => `change #${o.change.id} ${o.n.rule}`),
+        ocrDue: ocr.due, ocrOverdue: ocr.overdue, ocrNone: !ocr.last, cpoGaps: cpoFor(systemId).gaps };
     })(),
     infoTypes: (() => {
       const t = all<{ code: string; name: string; retired: number; adjusted: number; justification: string }>(

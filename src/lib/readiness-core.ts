@@ -18,6 +18,9 @@ export type Facts = {
   /** With a FedRAMP 2026 certification profile: MUST rules for providers with no response, and those recorded as not followed
    *  whose reason no senior official has accepted. */
   fedramp2026?: { rules: number; mustUnrecorded: string[]; notAccepted: string[] };
+  /** With a FedRAMP 2026 certification profile: overdue vulnerability records and those to be accepted (VER, VDR-TFR), findings
+   *  without a record, overdue change notices (SCN), the Ongoing Certification Report due date, and Package Overview gaps. */
+  fedrampOps?: { vulnsOverdue: string[]; mustAccept: string[]; withoutRecord: number; scnOverdue: string[]; ocrDue: string | null; ocrOverdue: boolean; ocrNone: boolean; cpoGaps: string[] };
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
@@ -106,6 +109,17 @@ export function checks(f: Facts): Check[] {
   add("fedramp-2026", "R-1", "FedRAMP 2026 MUST rules answered", false, fr ? !fr.mustUnrecorded.length && !fr.notAccepted.length : null,
     fr ? `Every MUST rule of the ${fr.rules} for providers has a response, and any not followed has an accepted reason.` : "No FedRAMP 2026 certification profile recorded.",
     fr ? [fr.mustUnrecorded.length ? `MUST rules with no response: ${list(fr.mustUnrecorded)}.` : "", fr.notAccepted.length ? `Recorded as not followed without an accepted reason: ${list(fr.notAccepted)}.` : ""].filter(Boolean).join(" ") : "", "fedramp");
+  const op = f.fedrampOps;
+  add("fedramp-ver", "M-3", "FedRAMP vulnerabilities within their timeframes", false, op ? !op.vulnsOverdue.length && !op.mustAccept.length : null,
+    op ? `No vulnerability record is past its evaluation, reduction or KEV deadline${op.withoutRecord ? `; ${op.withoutRecord} current finding(s) have no record yet` : ""}.` : "No FedRAMP 2026 certification profile recorded.",
+    op ? [op.vulnsOverdue.length ? `Overdue: ${list(op.vulnsOverdue)}.` : "", op.mustAccept.length ? `Not fully mitigated or remediated within 192 days of evaluation, so to be categorized as accepted (VER-TFR-MAV): ${list(op.mustAccept)}.` : ""].filter(Boolean).join(" ") : "", "fedramp/vulns");
+  add("fedramp-scn", "M-1", "FedRAMP significant change notices on time", false, op ? !op.scnOverdue.length : null,
+    op ? "No significant change notice is overdue." : "No FedRAMP 2026 certification profile recorded.", op ? `Overdue notices: ${list(op.scnOverdue)}.` : "", "fedramp");
+  add("fedramp-ocr", "M-5", "FedRAMP Ongoing Certification Report current", false, op ? !op.ocrOverdue && !op.ocrNone : null,
+    op ? `The next report is due by ${op.ocrDue} (CCM-OCR-AVL).` : "No FedRAMP 2026 certification profile recorded.",
+    op ? (op.ocrNone ? "No Ongoing Certification Report has been sent; one is due every 3 months (CCM-OCR-AVL)." : `The next report was due by ${op.ocrDue}.`) : "", "reports/ocr");
+  add("fedramp-cpo", "R-1", "FedRAMP Certification Package Overview complete", false, op ? !op.cpoGaps.length : null,
+    op ? "The Certification Package Overview has everything FedRAMP's schema and CDS-CSO-PUB require." : "No FedRAMP 2026 certification profile recorded.", op ? `Missing: ${op.cpoGaps.join("; ")}.` : "", "reports/cpo");
   const it = f.infoTypes;
   add("info-types", "P-12, C-2", "Information types documented", false, it ? !!it.total && !it.retired.length && !it.unjustified.length : null,
     it?.total ? `${it.total} information type(s), each an SP 800-60 or organization-defined type, with a rationale for every adjusted level.` : "Not checked.",

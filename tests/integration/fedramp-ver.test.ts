@@ -48,3 +48,20 @@ test("vulnerability records: candidates, evaluation, reduction, acceptance, disp
   assert.equal(r.vdt.vulnerabilities.find((x) => x.providerTrackingId === `VULN-${f}`)!.finalDisposition, "Remediated");
   assert.ok(all<{ action: string }>("SELECT action FROM audit_log WHERE system_id = ?", sid).some((x) => x.action === "Recorded a FedRAMP vulnerability evaluation"));
 });
+
+test("readiness carries FedRAMP operations for a system with a profile, and none without", async () => {
+  const { readiness } = await import("../../src/lib/readiness.ts");
+  const { openFrVuln } = await import("../../src/lib/fedramp-ver.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const plain = system("TEST readiness no fedramp");
+  assert.equal(readiness(plain).checks.find((c: { id: string }) => c.id === "fedramp-ver")!.status, "na");
+  const sid = system("TEST readiness fedramp"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "D" });
+  openFrVuln(u, sid, { source: "manual", title: "Old finding", detected_at: "2026-01-05T00:00:00.000Z", detection_source: "Pen test" });
+  const c = Object.fromEntries(readiness(sid).checks.map((x: { id: string; status: string; detail: string }) => [x.id, x]));
+  assert.equal(c["fedramp-ver"].status, "warn", "not evaluated within 2 days at class D");
+  assert.match(c["fedramp-ver"].detail, /VULN-/);
+  assert.equal(c["fedramp-ocr"].status, "warn");
+  assert.match(c["fedramp-cpo"].detail, /provider's name/);
+});

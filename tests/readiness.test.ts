@@ -164,3 +164,18 @@ test("FedRAMP 2026: MUST rules without a response or with an unaccepted reason w
   assert.match(c.detail, /no response: VDR-CSO-DET\. Recorded as not followed without an accepted reason: AFC-CSO-INB\./);
   assert.equal(summary(checks({ ...ready, fedramp2026: { rules: 1, mustUnrecorded: ["X"], notAccepted: [] } })).ready, true);
 });
+
+test("FedRAMP operations: vulnerabilities, change notices, Ongoing Certification Reports and the Package Overview; advisory only", () => {
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(by(ready).get(id)!.status, "na", id);
+  const ok = { vulnsOverdue: [], mustAccept: [], withoutRecord: 0, scnOverdue: [], ocrDue: "2027-02-28", ocrOverdue: false, ocrNone: false, cpoGaps: [] };
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(by({ ...ready, fedrampOps: ok }).get(id)!.status, "pass", id);
+  assert.match(by({ ...ready, fedrampOps: { ...ok, withoutRecord: 3 } }).get("fedramp-ver")!.detail, /3 current finding\(s\) have no record yet/);
+  const bad = by({ ...ready, fedrampOps: { ...ok, vulnsOverdue: ["VULN-1"], mustAccept: ["VULN-2"], scnOverdue: ["change #4 SCN-TRF-NFP"], ocrOverdue: true, cpoGaps: ["a Sales contact"] } });
+  assert.match(bad.get("fedramp-ver")!.detail, /Overdue: VULN-1\. .*VER-TFR-MAV\): VULN-2\./);
+  assert.match(bad.get("fedramp-scn")!.detail, /change #4 SCN-TRF-NFP/);
+  assert.match(bad.get("fedramp-ocr")!.detail, /was due by 2027-02-28/);
+  assert.match(bad.get("fedramp-cpo")!.detail, /Missing: a Sales contact\./);
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(bad.get(id)!.status, "warn", id);
+  assert.match(by({ ...ready, fedrampOps: { ...ok, ocrNone: true, ocrDue: null } }).get("fedramp-ocr")!.detail, /No Ongoing Certification Report has been sent/);
+  assert.equal(summary(checks({ ...ready, fedrampOps: { ...ok, vulnsOverdue: ["VULN-1"], ocrOverdue: true } })).ready, true);
+});
