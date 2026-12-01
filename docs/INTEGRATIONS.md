@@ -554,7 +554,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Active Directory | Supported through file import | Accounts (CSV export with LDAP attribute columns): file import; LDAP or Microsoft Graph access to on-premises directories: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Implemented, awaiting credentials or representative data | Accounts and System Log security events (Management API, API token): implemented, awaiting credentials; saved users and System Log responses (JSON): file import; OAuth 2.0 access: planned |
-| Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
+| Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts and audit activities (Platform API, worker application): implemented, awaiting credentials; saved users and activities responses (JSON): file import; PingFederate audit: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
 | Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
@@ -1120,6 +1120,21 @@ Connector **Proofpoint TAP SIEM API (read-only)**, built from Proofpoint's SIEM 
   - Threats Proofpoint marks false positive are closed. Cleared ones are kept for review, because the documentation doesn't define cleared.
   - Subject, sender, sender IP, threat, quarantine folder and rule, and the scores are kept on the record.
 - **Without a connection:** a saved `/v2/siem` JSON response imports as a file.
+
+## PingOne audit activities
+
+Connector **PingOne audit activities (Platform API, read-only)**, built from Ping Identity's PingOne API documentation (developer.pingidentity.com: Audit Activities, Paging and ordering collections, Audit reporting events, regional domains). Not yet run against a live environment.
+
+- **Sign-in:** a worker application with the client credentials grant at `https://auth.pingone.{region}/{envID}/as/token`. The client secret comes from an `RMF_INTEG_` environment variable.
+- **Access:** the worker application's role needs Ping's `audit_reporting:read:activity` permission (listed in the built-in roles as "Read audit report and event data") and nothing more.
+- **Calls:** `GET https://api.pingone.{region}/v1/environments/{envID}/activities?filter=recordedAt gt "..." AND recordedAt lt "..." AND action.type eq "..."&limit=100`.
+  - Ping requires a recordedAt range and allows OR only within one attribute, so RAMP asks for one action type at a time. It follows `_links.next` on the same host.
+  - Ping documents a lower rate limit for /activities than other endpoints, so RAMP pauses between requests and stops at 400 requests a sync, saying where the next sync continues.
+  - Windows are a day long. When Ping answers "Narrow the time range", RAMP halves the window, down to an hour.
+  - The first sync reads back the chosen days (default 7). Nothing is written.
+- **Action types (RAMP's default set, from Ping's Audit reporting events reference):** DEVICE.FRAUD_REPORTED and DEVICE.PAIRING_FAILED_COMPROMISED (high); USER.LOCKED, PASSWORD.LOCKED, ROLE_ASSIGNMENT.CREATED, SECRET.READ and MFA_SETTINGS.UPDATED (medium); USER.ACCESS_DENIED and DEVICE.BLOCKED (low). You can list your own instead.
+- **Mapping:** each activity is an alert for review on the user resource it concerns, otherwise the acting user. The result, actor, resources and source address are in the description. Severity is RAMP's table.
+- **File import:** a saved GET /activities response (JSON).
 
 ## PingOne accounts
 

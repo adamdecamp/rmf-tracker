@@ -665,6 +665,34 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("PingOne activities: one action type per query with a recordedAt range, next links followed, too-wide range narrowed, cursor saved", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_PING_LOG = "TEST-SECRET";
+  const cid = connector({ impl: "ping_logs_api", product: "ping", system_id: system("TEST ping log"), config: { region: "NA", envId: "11111111-2222-3333-4444-555555555555", clientId: "client-1", clientSecretEnv: "RMF_INTEG_TEST_PING_LOG", actionTypes: "USER.LOCKED, ROLE_ASSIGNMENT.CREATED", lookbackDays: "1" } });
+  const urls: string[] = [];
+  let narrowed = false;
+  const fake = async (url: string) => {
+    urls.push(url);
+    if (url.endsWith("/as/token")) return new Response(JSON.stringify({ access_token: "TEST-AT" }), { status: 200 });
+    const filter = new URL(url).searchParams.get("filter") ?? "";
+    if (!narrowed && filter.includes("USER.LOCKED")) { narrowed = true; return new Response(JSON.stringify({ code: "INVALID_DATA", message: "Request cannot be served for the given filter. Narrow the time range and try again." }), { status: 400 }); }
+    if (url.includes("cursor=")) return new Response(JSON.stringify({ _links: {}, _embedded: { activities: [{ id: "p2", recordedAt: new Date().toISOString(), action: { type: "USER.LOCKED" }, resources: [{ type: "USER", name: "kim" }] }] } }), { status: 200 });
+    const first = filter.includes("USER.LOCKED") && !urls.some((u) => u.includes("cursor="));
+    return new Response(JSON.stringify({ _links: first ? { next: { href: "https://api.pingone.com/v1/environments/11111111-2222-3333-4444-555555555555/activities?cursor=C1" } } : {}, _embedded: { activities: first ? [{ id: "p1", recordedAt: new Date().toISOString(), action: { type: "USER.LOCKED" }, resources: [{ type: "USER", name: "kim" }] }] : [] } }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  const acts = urls.filter((u) => u.includes("/activities"));
+  assert.ok(acts[0].startsWith("https://api.pingone.com/v1/environments/11111111-2222-3333-4444-555555555555/activities?"));
+  assert.match(new URL(acts[0]).searchParams.get("filter")!, /^recordedAt gt "[^"]+" AND recordedAt lt "[^"]+" AND action\.type eq "USER\.LOCKED"$/);
+  assert.ok(acts.some((u) => u.includes("cursor=C1")), "the next link was followed");
+  assert.ok(acts.some((u) => new URL(u).searchParams.get("filter")?.includes("ROLE_ASSIGNMENT.CREATED")));
+  const f2 = new URL(acts[1]).searchParams.get("filter")!.match(/gt "([^"]+)" AND recordedAt lt "([^"]+)"/)!;
+  assert.ok(Date.parse(f2[2]) - Date.parse(f2[1]) <= 12 * 3600_000 + 1000, "the range was halved after Ping asked for a narrower one");
+  assert.ok(JSON.parse(loadConnector(cid)!.cursor!).since > Date.now() - 300_000);
+  delete process.env.RMF_INTEG_TEST_PING_LOG;
+});
+
 test("Okta System Log: polling request with the type filter, next link saved and followed, other hosts refused", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_OKTA_LOG = "TEST-TOKEN";

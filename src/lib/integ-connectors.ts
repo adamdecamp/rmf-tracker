@@ -26,6 +26,7 @@ import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
 import { fromOktaLog, oktaLogEvents, oktaLogFilter, OKTA_LOG_EVENTS } from "./integ-oktalog-core";
+import { fromPingActivities, pingActivities, pingLogFilter, PING_LOG_EVENTS } from "./integ-pinglog-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
 import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
@@ -465,6 +466,18 @@ export const IMPLS: Impl[] = [
       calls: ["GET https://tap-api-v2.proofpoint.com/v2/siem/issues (or /v2/siem/all)?format=json&threatStatus=active&threatStatus=cleared&threatStatus=falsePositive&interval=<start>/<end>, one hour per request (Proofpoint's maximum), from the end of the last sync"] } },
   { key: "proofpoint_tap_json", label: "Proofpoint TAP SIEM API response (saved JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "proofpoint", batch: fromTap(tapResponse(d), f.name) }; }) },
+  { key: "ping_logs_api", label: "PingOne audit activities (Platform API, read-only)", kind: "api", fields: [
+    { key: "region", label: "Region", options: Object.keys(PING_REGIONS), help: "Ping's region codes: NA (api.pingone.com), CA, EU, AU (com.au), SG, AP (asia)", required: true },
+    { key: "envId", label: "Environment ID", required: true },
+    { key: "clientId", label: "Worker application client ID", required: true },
+    { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "actionTypes", label: "Action types", help: `PingOne action types (RESOURCE.ACTION), separated by commas. Empty: RAMP's default set (${Object.keys(PING_LOG_EVENTS).length} lockout, denial, role, secret and device-fraud events)` },
+    { key: "lookbackDays", label: "First sync reads back (days)", help: "Default 7" },
+  ], validate: (cfg) => { if (cfg.envId && !/^[0-9a-f-]{36}$/i.test(cfg.envId)) throw new Error("The environment ID is a UUID."); if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 90)) throw new Error("First sync lookback: 1 to 90 days."); for (const t of (cfg.actionTypes ?? "").split(",").map((x) => x.trim()).filter(Boolean)) pingLogFilter("x", "x", t); },
+    access: { permissions: "A PingOne worker application using the client credentials grant, with a role that carries the audit_reporting:read:activity permission (Ping's built-in roles list it as \"Read audit report and event data\") and nothing more. Ping documents a lower rate limit for /activities than other endpoints; RAMP pauses between requests. Nothing is written.",
+    calls: ["POST https://auth.pingone.{region}/{envID}/as/token (client_credentials)", "GET https://api.pingone.{region}/v1/environments/{envID}/activities?filter=recordedAt gt \"...\" AND recordedAt lt \"...\" AND action.type eq \"...\"&limit=100, one action type at a time, following _links.next"] } },
+  { key: "ping_logs_json", label: "PingOne audit activities (saved GET /activities response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "ping", batch: fromPingActivities(pingActivities(d).activities, f.name) }; }) },
   { key: "ping_users_api", label: "PingOne accounts (Platform API, read-only)", kind: "api", fields: [
     { key: "region", label: "Region", options: Object.keys(PING_REGIONS), help: "Ping's region codes: NA (api.pingone.com), CA, EU, AU (com.au), SG, AP (asia)", required: true },
     { key: "envId", label: "Environment ID", required: true },
@@ -1321,6 +1334,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "sailpoint_accounts_api") { const sx = await sailpointSession(f, c); sailpointAccounts(await (await request(f, `${sx.base}/v3/accounts?limit=1`, { headers: sx.headers }, "SailPoint accounts")).json()); return "Connected: SailPoint issued a token and listed accounts."; }
   if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
+  if (c.impl === "ping_logs_api") { const sx = await pingSession(f, c); const until = new Date(Date.now() - 60_000).toISOString(), since = new Date(Date.now() - 3_600_000).toISOString(); pingActivities(await (await request(f, `${sx.users.replace(/\/users$/, "/activities")}?${new URLSearchParams({ filter: pingLogFilter(since, until, "USER.LOCKED"), limit: "1" })}`, { headers: sx.headers }, "PingOne audit activities")).json()); return "Connected: PingOne issued a token and answered an audit activities query."; }
   if (c.impl === "okta_logs_api") { const r = await request(f, `${oktaBase(c)}/api/v1/logs?${new URLSearchParams({ limit: "1", since: new Date(Date.now() - 3600_000).toISOString(), until: new Date().toISOString() })}`, { headers: oktaHeaders(c) }, "Okta System Log"); oktaLogEvents(await r.json()); return "Connected: Okta accepted the token and answered a System Log query."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
@@ -1940,6 +1954,37 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const runId = startRun(c, "sync", u, undefined, "PingOne Platform API /v1/environments/{envID}/users");
     const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
+  }
+  if (c.impl === "ping_logs_api") {
+    const cfg = configOf(c), sx = await pingSession(f, c), api = sx.users.replace(/\/users$/, "/activities");
+    const types = cfg.actionTypes?.trim() ? cfg.actionTypes.split(",").map((x) => x.trim()).filter(Boolean) : Object.keys(PING_LOG_EVENTS);
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
+    const end = Date.now() - 60_000, notes: string[] = [], got: Record<string, any>[] = [];
+    let since = typeof cur.since === "number" ? cur.since : end - (Number(cfg.lookbackDays) || 7) * 86400000;
+    if (opts.preview) since = Math.max(since, end - 86400000);
+    let budget = opts.preview ? types.length : 400, done = since, step = 86400000;
+    outer: while (done < end) {
+      const to = Math.min(end, done + step), part: Record<string, any>[] = [];
+      for (const t of types) {
+        let url: string | null = `${api}?${new URLSearchParams({ filter: pingLogFilter(new Date(done).toISOString(), new Date(to).toISOString(), t), limit: "100" })}`;
+        for (let pages = 0; url && pages < 50; pages++) {
+          if (budget-- <= 0) { notes.push(`Stopped at RAMP's request limit for one sync; the next sync continues from ${new Date(done).toISOString()}.`); break outer; }
+          let p: { activities: Record<string, any>[]; next: string | null };
+          try { p = pingActivities(await (await request(f, url, { headers: sx.headers }, "PingOne audit activities")).json()); }
+          catch (e) { if (e instanceof Error && /HTTP 400/.test(e.message) && /narrow the time range/i.test(e.message) && step > 3_600_000) { step = Math.max(3_600_000, Math.floor(step / 2)); continue outer; } throw e; }
+          part.push(...p.activities); url = sameHostLink(p.next, api);
+          await sleep(150);
+        }
+      }
+      got.push(...part); done = to;
+    }
+    screenRecords(u, c, `${label}: activities`, got);
+    const parsed: Parsed = [{ product: "ping", batch: fromPingActivities(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "PingOne Platform API audit activities");
+    const message = finish(c, runId, parsed, notes, "Synced");
+    if (done > since) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: done }), c.id);
+    return { message, preview: null };
   }
   if (c.impl === "okta_logs_api") {
     const cfg = configOf(c), base = oktaBase(c);
