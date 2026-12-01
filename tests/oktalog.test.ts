@@ -19,3 +19,25 @@ test("Okta System Log: events as alerts on the user concerned, RAMP's severity t
   assert.ok(Object.keys(OKTA_LOG_EVENTS).every((t) => /^[a-z0-9_.]+$/.test(t)));
   assert.throws(() => oktaLogEvents({ value: [] }), /Expecting an Okta System Log response/);
 });
+
+test("Okta OAuth client assertion: RS256 and ES256 signatures verify, claims as Okta's guide lists them", async () => {
+  const { oktaClientAssertion } = await import("../src/lib/integ-okta-core.ts");
+  const { generateKeyPairSync, createVerify, verify } = await import("node:crypto");
+  const dec = (p: string) => JSON.parse(Buffer.from(p, "base64url").toString());
+  const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwt = oktaClientAssertion("0oaTESTCLIENT", "https://example.okta.test/oauth2/v1/token", rsa.privateKey.export({ type: "pkcs8", format: "pem" }).toString(), { kid: "k1", now: 1_800_000_000_000 });
+  const [h, p, sig] = jwt.split(".");
+  assert.deepEqual(dec(h), { alg: "RS256", typ: "JWT", kid: "k1" });
+  const c = dec(p);
+  assert.deepEqual([c.iss, c.sub, c.aud, c.iat, c.exp], ["0oaTESTCLIENT", "0oaTESTCLIENT", "https://example.okta.test/oauth2/v1/token", 1_800_000_000, 1_800_000_300]);
+  assert.match(c.jti, /^[0-9a-f-]{36}$/);
+  assert.ok(createVerify("sha256").update(`${h}.${p}`).verify(rsa.publicKey, Buffer.from(sig, "base64url")));
+  const ec = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pem = ec.privateKey.export({ type: "pkcs8", format: "pem" }).toString().replace(/\n/g, "\\n");
+  assert.ok(!pem.includes("\n") && pem.includes("\\n"), "a PEM kept on one line in an environment variable");
+  const [h2, p2, s2] = oktaClientAssertion("0oaX", "https://example.okta.test/oauth2/v1/token", pem).split(".");
+  assert.equal(dec(h2).alg, "ES256"); assert.equal(dec(h2).kid, undefined);
+  assert.equal(Buffer.from(s2, "base64url").length, 64, "raw r||s, as JWS requires");
+  assert.ok(verify("sha256", Buffer.from(`${h2}.${p2}`), { key: ec.publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(s2, "base64url")));
+  assert.throws(() => oktaClientAssertion("x", "y", generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString()), /RSA or an EC/);
+});

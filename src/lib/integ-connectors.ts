@@ -25,7 +25,7 @@ import { fromPrismaAlerts, prismaPage } from "./integ-prisma-core";
 import { fromAdUsers } from "./integ-ad-core";
 import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from "./integ-qualys-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
-import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
+import { fromOktaUsers, oktaUsers, nextLink as oktaNext, oktaClientAssertion, OKTA_ASSERTION_TYPE } from "./integ-okta-core";
 import { fromOktaLog, oktaLogEvents, oktaLogFilter, OKTA_LOG_EVENTS } from "./integ-oktalog-core";
 import { fromPingActivities, pingActivities, pingLogFilter, PING_LOG_EVENTS } from "./integ-pinglog-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
@@ -295,11 +295,15 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "tenable_vm", batch: fromTenableVulns(tenableChunk(d), f.name) }; }) },
   { key: "okta_users_api", label: "Okta accounts (Management API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Okta org URL", help: "https://example.okta.com (or your Okta for Government org URL)", required: true },
-    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS", secret: true, required: true },
+    { key: "auth", label: "Sign-in", options: ["API token (SSWS)", "OAuth 2.0 service app (private key JWT)"], help: "Okta recommends OAuth 2.0 for service integrations" },
+    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS (API token sign-in)", secret: true },
+    { key: "clientId", label: "Service app client ID", help: "OAuth 2.0 sign-in" },
+    { key: "privateKeyEnv", label: "Service app private key (PEM): environment variable name", help: "RMF_INTEG_..., the PEM with its line breaks (or \\n); OAuth 2.0 sign-in", secret: true },
+    { key: "keyId", label: "Key ID (kid)", help: "The kid of the public key registered on the app (optional)" },
     { key: "inactiveDays", label: "Inactive after (days)", help: "Default 90: an account in use with no login in this many days is flagged (RAMP's check, for account reviews)" },
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
-    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
-      calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Or, as Okta recommends, an OAuth 2.0 service app with private key JWT client authentication, granted the okta.users.read scope and an admin role that can read users (Okta has you assign admin roles to service apps for least privilege). A service app that requires DPoP isn't supported. Nothing is written: no user is changed, suspended or deactivated.",
+      calls: ["POST /oauth2/v1/token (client_credentials, scope okta.users.read, private key JWT) when OAuth 2.0 is chosen", "GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
   { key: "symantec_dlp_api", label: "Symantec DLP incidents (Enforce Server REST API v2, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Enforce Server address", help: "https://enforce.example.mil (with :port if not 443), without /ProtectManager", required: true },
     { key: "username", label: "API user name", help: "A dedicated Enforce user, as Broadcom recommends", required: true },
@@ -496,12 +500,16 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = pingUsersPage(d); return { product: "ping", batch: fromPingUsers(p.users, f.name, { days: 90 }) }; }) },
   { key: "okta_logs_api", label: "Okta System Log security events (Management API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Okta org URL", help: "https://example.okta.com (or your Okta for Government org URL)", required: true },
-    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS", secret: true, required: true },
+    { key: "auth", label: "Sign-in", options: ["API token (SSWS)", "OAuth 2.0 service app (private key JWT)"], help: "Okta recommends OAuth 2.0 for service integrations" },
+    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS (API token sign-in)", secret: true },
+    { key: "clientId", label: "Service app client ID", help: "OAuth 2.0 sign-in" },
+    { key: "privateKeyEnv", label: "Service app private key (PEM): environment variable name", help: "RMF_INTEG_..., the PEM with its line breaks (or \\n); OAuth 2.0 sign-in", secret: true },
+    { key: "keyId", label: "Key ID (kid)", help: "The kid of the public key registered on the app (optional)" },
     { key: "eventTypes", label: "Event types", help: `Okta event types, separated by commas. Empty: RAMP's default set (${Object.keys(OKTA_LOG_EVENTS).length} security, lockout and privilege events)` },
     { key: "lookbackDays", label: "First sync reads back (days)", help: "Default 7; Okta keeps 90" },
   ], validate: (cfg) => { if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 90)) throw new Error("First sync lookback: 1 to 90 days."); if (cfg.eventTypes?.trim()) oktaLogFilter(cfg.eventTypes.split(",").map((x) => x.trim()).filter(Boolean)); },
-    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account), with an admin role that can read the System Log (a read-only administrator) and nothing more. Okta recommends scoped OAuth 2.0 (okta.logs.read) for service integrations; that needs a private-key JWT client, which RAMP doesn't do yet. Nothing is written.",
-    calls: ["GET /api/v1/logs?since=...&sortOrder=ASCENDING&limit=1000&filter=eventType eq \"...\" or ... (a polling request), then the Link header's rel=\"next\", saved between syncs as Okta recommends"] } },
+    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account), with an admin role that can read the System Log (a read-only administrator) and nothing more. Or, as Okta recommends, an OAuth 2.0 service app with private key JWT client authentication, granted the okta.logs.read scope and an admin role that can read the System Log. A service app that requires DPoP isn't supported. Nothing is written.",
+    calls: ["POST /oauth2/v1/token (client_credentials, scope okta.logs.read, private key JWT) when OAuth 2.0 is chosen", "GET /api/v1/logs?since=...&sortOrder=ASCENDING&limit=1000&filter=eventType eq \"...\" or ... (a polling request), then the Link header's rel=\"next\", saved between syncs as Okta recommends"] } },
   { key: "okta_logs_json", label: "Okta System Log events (saved GET /api/v1/logs response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "okta", batch: fromOktaLog(oktaLogEvents(d), f.name) }; }) },
   { key: "okta_users_json", label: "Okta accounts (saved GET /api/v1/users response JSON)", kind: "file", accept: ".json",
@@ -997,7 +1005,22 @@ function oktaBase(c: Connector) {
   if (!/^https:\/\/[^/]+$/.test(b)) throw new Error("Set the Okta org URL (https://your-org.okta.com, without a path).");
   return b;
 }
-const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
+/** Okta sign-in: an API token (SSWS), or an OAuth 2.0 service app's private key JWT exchanged for a one-hour access token. */
+async function oktaHeaders(f: Fetcher, c: Connector, scope: string): Promise<Record<string, string>> {
+  const cfg = configOf(c);
+  if (!/^OAuth/.test(cfg.auth ?? "")) return { Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" };
+  if (!cfg.clientId) throw new Error("Enter the service app's client ID.");
+  const tokenUrl = `${oktaBase(c)}/oauth2/v1/token`;
+  const assertion = oktaClientAssertion(cfg.clientId, tokenUrl, secret(c, "privateKeyEnv"), { kid: cfg.keyId?.trim() || undefined });
+  const r = await f(tokenUrl, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ grant_type: "client_credentials", scope, client_assertion_type: OKTA_ASSERTION_TYPE, client_assertion: assertion }) });
+  const j = await r.json().catch(() => ({})) as { access_token?: string; error?: string; error_description?: string };
+  if (!r.ok || !j.access_token) {
+    const why = `${j.error ?? `HTTP ${r.status}`}${j.error_description ? `: ${String(j.error_description).slice(0, 200)}` : ""}`;
+    if (/dpop/i.test(why)) throw new Error(`Okta OAuth sign-in: ${why}. The service app asks for DPoP, which RAMP doesn't send; turn that requirement off on the app, or use an API token.`);
+    throw new Error(`Okta OAuth sign-in: ${why}. Check the client ID, the registered public key and that ${scope} is granted to the app.`);
+  }
+  return { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" };
+}
 
 /* ---------- Symantec DLP ---------- */
 
@@ -1340,8 +1363,8 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
   if (c.impl === "ping_logs_api") { const sx = await pingSession(f, c); const until = new Date(Date.now() - 60_000).toISOString(), since = new Date(Date.now() - 3_600_000).toISOString(); pingActivities(await (await request(f, `${sx.users.replace(/\/users$/, "/activities")}?${new URLSearchParams({ filter: pingLogFilter(since, until, "USER.LOCKED"), limit: "1" })}`, { headers: sx.headers }, "PingOne audit activities")).json()); return "Connected: PingOne issued a token and answered an audit activities query."; }
-  if (c.impl === "okta_logs_api") { const r = await request(f, `${oktaBase(c)}/api/v1/logs?${new URLSearchParams({ limit: "1", since: new Date(Date.now() - 3600_000).toISOString(), until: new Date().toISOString() })}`, { headers: oktaHeaders(c) }, "Okta System Log"); oktaLogEvents(await r.json()); return "Connected: Okta accepted the token and answered a System Log query."; }
-  if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
+  if (c.impl === "okta_logs_api") { const r = await request(f, `${oktaBase(c)}/api/v1/logs?${new URLSearchParams({ limit: "1", since: new Date(Date.now() - 3600_000).toISOString(), until: new Date().toISOString() })}`, { headers: await oktaHeaders(f, c, "okta.logs.read") }, "Okta System Log"); oktaLogEvents(await r.json()); return "Connected: Okta accepted the token and answered a System Log query."; }
+  if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: await oktaHeaders(f, c, "okta.users.read") }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
   if (c.impl === "intune_api") { const t = await graphToken(f, c); const r = await request(f, t.url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Intune managed devices"); const j = await r.json() as { value?: unknown[] }; return `Connected: signed in and read ${Array.isArray(j.value) ? j.value.length : 0} device(s) on the first page.`; }
@@ -2010,10 +2033,10 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const start = `${base}/api/v1/logs?${new URLSearchParams({ since: new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString(), sortOrder: "ASCENDING", limit: String(size), filter })}`;
     let url: string | null = !opts.preview && cur.next && cur.filter === filter ? sameHostLink(cur.next, base) : null;
     if (!url) url = start;
-    const got: Record<string, any>[] = [];
+    const got: Record<string, any>[] = [], oh = await oktaHeaders(f, c, "okta.logs.read");
     let next: string | null = url, pages = 0, caughtUp = false;
     for (; next && pages < (opts.preview ? 1 : 50); pages++) {
-      const r = await request(f, next, { headers: oktaHeaders(c) }, "Okta System Log");
+      const r = await request(f, next, { headers: oh }, "Okta System Log");
       const rows = oktaLogEvents(await r.json());
       got.push(...rows);
       const nl = sameHostLink(oktaNext(r.headers.get("link")), base);
@@ -2029,11 +2052,11 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message, preview: null };
   }
   if (c.impl === "okta_users_api") {
-    const cfg = configOf(c), first = `${oktaBase(c)}/api/v1/users?limit=200`;
+    const cfg = configOf(c), first = `${oktaBase(c)}/api/v1/users?limit=200`, oh = await oktaHeaders(f, c, "okta.users.read");
     const got: Record<string, any>[] = [];
     let url: string | null = first, pages = 0;
     for (; url && pages < (opts.preview ? 1 : 500); pages++) {
-      const r = await request(f, url, { headers: oktaHeaders(c) }, "Okta users");
+      const r = await request(f, url, { headers: oh }, "Okta users");
       got.push(...oktaUsers(await r.json()));
       url = sameHostLink(oktaNext(r.headers.get("link")), first);
     }

@@ -711,6 +711,33 @@ test("PingOne activities: one action type per query with a recordedAt range, nex
   delete process.env.RMF_INTEG_TEST_PING_LOG;
 });
 
+test("Okta OAuth 2.0: private key JWT for an access token with the connector's scope, Bearer on the API, DPoP refusal explained", async () => {
+  const { generateKeyPairSync, createVerify } = await import("node:crypto");
+  const admin = user({ admin: true });
+  const kp = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  process.env.RMF_INTEG_TEST_OKTA_KEY = kp.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const cid = connector({ impl: "okta_users_api", product: "okta", system_id: system("TEST okta oauth"), config: { baseUrl: "https://oauth.okta.test", auth: "OAuth 2.0 service app (private key JWT)", clientId: "0oaTEST", privateKeyEnv: "RMF_INTEG_TEST_OKTA_KEY", keyId: "k1" } });
+  const seen: { url: string; body: string; auth: string | null }[] = [];
+  let dpop = false;
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, body: String(init.body ?? ""), auth: new Headers(init.headers).get("authorization") });
+    if (url.endsWith("/oauth2/v1/token")) return dpop ? new Response(JSON.stringify({ error: "invalid_dpop_proof", error_description: "The DPoP proof JWT header is missing." }), { status: 400 }) : new Response(JSON.stringify({ token_type: "Bearer", expires_in: 3600, access_token: "TEST-AT", scope: "okta.users.read" }), { status: 200 });
+    return new Response(JSON.stringify([{ id: "00u1", status: "ACTIVE", profile: { login: "oauth.user@example.test" }, lastLogin: new Date().toISOString() }]), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /new and 0 updated/);
+  const form = new URLSearchParams(seen[0].body);
+  assert.equal(seen[0].url, "https://oauth.okta.test/oauth2/v1/token");
+  assert.deepEqual([form.get("grant_type"), form.get("scope"), form.get("client_assertion_type")], ["client_credentials", "okta.users.read", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"]);
+  const [h, pl, sig] = form.get("client_assertion")!.split(".");
+  assert.ok(createVerify("sha256").update(`${h}.${pl}`).verify(kp.publicKey, Buffer.from(sig, "base64url")), "signed with the app's key");
+  assert.equal(JSON.parse(Buffer.from(pl, "base64url").toString()).aud, "https://oauth.okta.test/oauth2/v1/token");
+  assert.equal(seen[1].auth, "Bearer TEST-AT"); assert.equal(seen.filter((x) => x.url.endsWith("/token")).length, 1, "one token for the sync");
+  dpop = true;
+  await assert.rejects(() => testApi(loadConnector(cid)!, fake), /asks for DPoP, which RAMP doesn't send/);
+  delete process.env.RMF_INTEG_TEST_OKTA_KEY;
+});
+
 test("Okta System Log: polling request with the type filter, next link saved and followed, other hosts refused", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_OKTA_LOG = "TEST-TOKEN";

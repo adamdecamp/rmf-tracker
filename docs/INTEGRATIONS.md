@@ -558,7 +558,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | --- | --- | --- |
 | Active Directory | Supported through file import | Accounts (CSV export with LDAP attribute columns): file import; LDAP or Microsoft Graph access to on-premises directories: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
-| Okta | Implemented, awaiting credentials or representative data | Accounts and System Log security events (Management API, API token): implemented, awaiting credentials; saved users and System Log responses (JSON): file import; OAuth 2.0 access: planned |
+| Okta | Implemented, awaiting credentials or representative data | Accounts and System Log security events (Management API, API token or OAuth 2.0 service app): implemented, awaiting credentials; saved users and System Log responses (JSON): file import |
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts and audit activities (Platform API, worker application): implemented, awaiting credentials; saved users and activities responses (JSON): file import; PingFederate audit: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
@@ -771,7 +771,13 @@ Connector **Microsoft Entra ID accounts (Microsoft Graph, read-only)**, built fr
 
 Connector **Okta System Log security events (Management API, read-only)**, built from Okta's developer documentation (the "List all System Log events" reference, the System Log query guide, the Event Types catalog) and Okta's published management OpenAPI for the LogEvent fields. Not yet run against a live org.
 
-- **Sign-in:** an Okta API token (SSWS) from an `RMF_INTEG_` environment variable, created by a service account whose admin role can read the System Log and nothing more. Okta recommends scoped OAuth 2.0 (`okta.logs.read`) for services; that needs a private-key JWT client, which RAMP doesn't do yet.
+- **Sign-in:** an Okta API token (SSWS) from an `RMF_INTEG_` environment variable, created by a service account whose admin role can read the System Log and nothing more.
+- **OAuth 2.0 (Okta's recommendation for service integrations):** choose "OAuth 2.0 service app (private key JWT)". This follows Okta's "Implement OAuth for Okta with a service app" guide.
+  - RAMP signs a client assertion with the app's private key: RS256 for an RSA key, or ES256, ES384 or ES512 for an EC key. The key's PEM comes from an `RMF_INTEG_` environment variable (line breaks or `\n`), with the registered key's `kid` if you give one.
+  - The assertion's `iss` and `sub` are the client ID, `aud` is the token URL, and it expires in five minutes with a single-use `jti`.
+  - RAMP posts it to `/oauth2/v1/token` (client_credentials, scope `okta.logs.read`) for a one-hour access token, used as `Authorization: Bearer` for that sync.
+  - Grant the app `okta.logs.read` and an admin role for least privilege, as Okta's guide asks.
+  - RAMP doesn't send DPoP proofs. If the app requires DPoP, the connection test says so; turn that requirement off on the app, or use an API token.
 - **Calls:**
   - `GET /api/v1/logs?since=...&sortOrder=ASCENDING&limit=1000&filter=...` is a polling request. Okta documents that it always returns a `next` link, even when no new events have arrived.
   - RAMP follows those links and saves the last one between syncs, as Okta recommends ("always follow the next links" rather than paging by since and until).
@@ -789,7 +795,12 @@ Connector **Okta System Log security events (Management API, read-only)**, built
 Connector **Okta accounts (Management API, read-only)**, built from Okta's developer documentation, for account reviews. Not yet run against a live org.
 
 - **Sign-in:** an Okta API token from an `RMF_INTEG_` environment variable, sent as `Authorization: SSWS`. A token inherits the privileges of the admin who creates it, so create it from a service account with a role that can read users and nothing more.
-- **OAuth 2.0:** Okta recommends scoped OAuth 2.0 (`okta.users.read`) for service integrations. That needs a private-key JWT client, which isn't built yet.
+- **OAuth 2.0 (Okta's recommendation for service integrations):** choose "OAuth 2.0 service app (private key JWT)". This follows Okta's "Implement OAuth for Okta with a service app" guide.
+  - RAMP signs a client assertion with the app's private key: RS256 for an RSA key, or ES256, ES384 or ES512 for an EC key. The key's PEM comes from an `RMF_INTEG_` environment variable (line breaks or `\n`), with the registered key's `kid` if you give one.
+  - The assertion's `iss` and `sub` are the client ID, `aud` is the token URL, and it expires in five minutes with a single-use `jti`.
+  - RAMP posts it to `/oauth2/v1/token` (client_credentials, scope `okta.users.read`) for a one-hour access token, used as `Authorization: Bearer` for that sync.
+  - Grant the app `okta.users.read` and an admin role for least privilege, as Okta's guide asks.
+  - RAMP doesn't send DPoP proofs. If the app requires DPoP, the connection test says so; turn that requirement off on the app, or use an API token.
 - **Call:** `GET /api/v1/users?limit=200`, following the Link header's `rel="next"` on the same host until there is none. Okta leaves deprovisioned users out of this list. Nothing is written.
 - **Identities:** every listed account goes to the identity inventory (its login).
 - **Inactivity check (RAMP's):** accounts that can be used (ACTIVE, PASSWORD_EXPIRED, LOCKED_OUT, RECOVERY) are checked for inactivity. One whose last login is older than "Inactive after" (default 90 days) is an open finding. Without a recorded login, the activation or creation date is used. Staged, provisioned (not yet activated) and suspended accounts are inventoried without the check.
