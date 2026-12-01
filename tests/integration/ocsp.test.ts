@@ -71,6 +71,20 @@ test("OCSP at sign-in and CRL download work over http, within connected mode and
     assert.equal(inv().ocsp_status, "Revoked");
     assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Certificate found revoked' AND entity_id = ?", String(cid)));
 
+    // An unreachable responder: the failure is remembered briefly, so pages don't wait on it again and again.
+    const closed = http.createServer();
+    await new Promise<void>((r) => closed.listen(0, "127.0.0.1", r));
+    const deadPort = (closed.address() as { port: number }).port;
+    await new Promise<void>((r) => closed.close(() => r()));
+    fs.writeFileSync(path.join(dir, "dead.cnf"), `[a]\nbasicConstraints = CA:false\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = clientAuth\nauthorityInfoAccess = OCSP;URI:http://127.0.0.1:${deadPort}/\n`);
+    ossl("req", "-new", "-key", "kim.key", "-subj", "/C=US/O=U.S. Government/OU=DoD/OU=PKI/CN=LEE.PAT.2222222222", "-out", "pat.csr");
+    ossl("ca", "-batch", "-config", "ca.cnf", "-extfile", "dead.cnf", "-extensions", "a", "-in", "pat.csr", "-out", "pat.pem", "-notext");
+    const pat = new X509Certificate(fs.readFileSync(path.join(dir, "pat.pem")));
+    const down = await ocspStatus(pat, ca);
+    assert.equal(down.status, "undetermined");
+    const downAgain = await ocspStatus(pat, ca);
+    assert.match((downAgain as { why: string }).why, /remembered for up to two minutes/);
+
     // CRL download over http (DoD CRL addresses are http), verified against the imported CA.
     importTrust("bundle.pem", fs.readFileSync(path.join(dir, "bundle.pem")));
     setSetting("crl_urls", `http://127.0.0.1:${port}/ca.crl`);

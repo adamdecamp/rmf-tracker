@@ -164,14 +164,20 @@ export async function presentedCert(): Promise<Presented> {
   if (!r.ok && r.code && r.chain && r.chain.length > 1) {
     // No current CRL for the user's certificate: ask its OCSP responder, when the app may reach it.
     const o = await ocspStatus(cert, r.chain[1]);
-    if (o.status === "good") return { cert, id: certIdentity(cert), valid: true };
+    if (o.status === "good") {
+      // OCSP vouches for the user's certificate only; the CA certificates above it are still checked against their CRLs.
+      const rest = validateClientCert(cert, pool, crls, pkiConfig().revocation, new Date(), true);
+      return { cert, id: certIdentity(cert), valid: rest.ok, error: rest.ok ? undefined : rest.error };
+    }
     if (o.status === "revoked") return { cert, id: certIdentity(cert), valid: false, error: "This certificate has been revoked (OCSP)." };
     return { cert, id: certIdentity(cert), valid: false, error: `${r.error} ${"why" in o ? o.why : ""}`.trim() };
   }
   return { cert, id: certIdentity(cert), valid: r.ok, error: r.ok ? undefined : r.error };
 }
 
-type G2 = typeof globalThis & { __ocsp?: Map<string, { status: "good" | "revoked"; until: number }> };
+type G2 = typeof globalThis & { __ocsp?: Map<string, { status: "good" | "revoked" | "undetermined"; why?: string; until: number }> };
+/** How long an undetermined OCSP answer is remembered, so an unreachable responder doesn't slow every page that asks. */
+const OCSP_RETRY_MS = 2 * 60_000;
 /**
  * A certificate's status from its OCSP responder (from the certificate's AIA), in connected mode with the responder's host
  * on the allow list. Answers are cached until the response's nextUpdate (at most an hour). Anything other than a verified
@@ -182,13 +188,17 @@ export async function ocspStatus(leaf: X509Certificate, issuer: X509Certificate,
   const cache = (g.__ocsp ??= new Map());
   const key = `${issuer.fingerprint256}|${leaf.serialNumber}`;
   const hit = cache.get(key);
-  if (hit && hit.until > now.getTime()) return { status: hit.status };
+  if (hit && hit.until > now.getTime()) return hit.status === "undetermined" ? { status: "undetermined", why: `${hit.why ?? ""} (remembered for up to two minutes)`.trim() } : { status: hit.status };
   const urls = ocspUrls(leaf);
   if (!urls.length) return { status: "undetermined", why: "The certificate names no OCSP responder." };
   if (networkMode() !== "connected") return { status: "undetermined", why: "OCSP needs connected mode." };
   const errors: string[] = [];
+  let reached = false; // a responder was actually asked (not refused by the app's own network settings)
   for (const url of urls) {
     try {
+      const allowed = (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).includes(new URL(url).hostname);
+      if (!allowed) { errors.push(`Outbound host ${new URL(url).hostname} is not on the allow list.`); continue; }
+      reached = true;
       const body = await pkiFetch(url, { method: "POST", headers: { "Content-Type": "application/ocsp-request", Accept: "application/ocsp-response" }, body: new Uint8Array(ocspRequest(leaf, issuer)) }, 10_000, 1024 * 1024);
       const v = ocspVerdict(parseOcspResponse(body), leaf, issuer, now);
       if (!v.ok) { errors.push(v.error); continue; }
@@ -198,5 +208,8 @@ export async function ocspStatus(leaf: X509Certificate, issuer: X509Certificate,
       return { status: v.status };
     } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
   }
-  return { status: "undetermined", why: `OCSP: ${errors.join(" ")}` };
+  const why = `OCSP: ${errors.join(" ")}`;
+  // Remember a responder's failure briefly; a refusal by the app's own settings is not remembered, so fixing it takes effect.
+  if (reached) cache.set(key, { status: "undetermined", why, until: now.getTime() + OCSP_RETRY_MS });
+  return { status: "undetermined", why };
 }

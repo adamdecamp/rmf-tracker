@@ -138,7 +138,8 @@ const EKU_OK = new Set(["1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2", "2.5.29.3
 export type Revocation = "require" | "off";
 export type CertCheck = { ok: true; chain: X509Certificate[] } | { ok: false; error: string; code?: "no-crl" | "stale-crl"; chain?: X509Certificate[] };
 
-export function validateClientCert(leaf: X509Certificate, pool: X509Certificate[], crls: Crl[], revocation: Revocation, now = new Date()): CertCheck {
+/** `leafGood`: the user's certificate was found not revoked by OCSP, so only the CA certificates above it are checked here. */
+export function validateClientCert(leaf: X509Certificate, pool: X509Certificate[], crls: Crl[], revocation: Revocation, now = new Date(), leafGood = false): CertCheck {
   const inDate = (c: X509Certificate) => c.validFromDate <= now && now <= c.validToDate;
   if (!inDate(leaf)) return { ok: false, error: `The certificate is not valid on ${now.toISOString().slice(0, 10)} (valid ${leaf.validFrom} to ${leaf.validTo}).` };
   if (leaf.ca) return { ok: false, error: "A CA certificate cannot be used to sign in." };
@@ -157,7 +158,7 @@ export function validateClientCert(leaf: X509Certificate, pool: X509Certificate[
   const root = chain[chain.length - 1];
   if (!(root.checkIssued(root) && root.verify(root.publicKey))) return { ok: false, error: "The certificate chain does not end at an imported root CA." };
   if (revocation === "require") {
-    for (let k = 0; k < chain.length - 1; k++) {
+    for (let k = leafGood ? 1 : 0; k < chain.length - 1; k++) {
       const cert = chain[k], issuer = chain[k + 1];
       const crl = crls.filter((x) => crlSignedBy(x, issuer)).sort((a, b) => b.thisUpdate.getTime() - a.thisUpdate.getTime())[0];
       const who = issuer.subject.split("\n").find((l) => l.startsWith("CN="))?.slice(3) ?? "issuer";

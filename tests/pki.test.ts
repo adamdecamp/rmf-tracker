@@ -139,3 +139,23 @@ test("scheduled CRL download: every 12 hours, sooner near a CRL's next update, a
   assert.equal(crlRefreshDue(null, h(-0.5), [h(-1)], now), false, "tried half an hour ago: wait");
   assert.equal(crlRefreshDue(h(-2), h(-2), [null], now), false, "a CRL without a next update doesn't force one");
 });
+
+test("after OCSP vouches for the user's certificate, a revoked issuing CA still blocks sign-in", opts, () => {
+  const pool = parseCertBundle(read("bundle.pem"));
+  const [root, ca] = pool;
+  const jane = new X509Certificate(read("jane.pem"));
+  assert.equal(validateClientCert(jane, pool, [], "require", new Date(), true).ok, true, "no CA revocation lists: nothing more to check");
+  // A root CRL (ARL) that revokes the intermediate, made with a throwaway CA database for the root.
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "rmf-arl-"));
+  const exp = ca.validToDate.toISOString().replace(/[-:T]/g, "").slice(2, 14) + "Z";
+  const subj = "/" + ca.subject.split("\n").join("/");
+  fs.writeFileSync(path.join(d, "index.txt"), `R\t${exp}\t260101000000Z\t${ca.serialNumber}\tunknown\t${subj}\n`);
+  fs.writeFileSync(path.join(d, "crlnumber"), "01\n");
+  fs.writeFileSync(path.join(d, "root.cnf"), `[ca]\ndefault_ca = r\n[r]\ndatabase = ${path.join(d, "index.txt").replace(/\\/g, "/")}\ncrlnumber = ${path.join(d, "crlnumber").replace(/\\/g, "/")}\ndefault_md = sha256\ndefault_crl_days = 30\n`);
+  execFileSync("openssl", ["ca", "-gencrl", "-config", path.join(d, "root.cnf"), "-keyfile", path.join(dir, "root.key"), "-cert", path.join(dir, "root.pem"), "-out", path.join(d, "arl.pem")], { stdio: "ignore" });
+  const arl = parseCrl(fs.readFileSync(path.join(d, "arl.pem")));
+  assert.ok(crlSignedBy(arl, root));
+  const r = validateClientCert(jane, pool, [arl], "require", new Date(), true);
+  assert.equal(r.ok, false);
+  assert.match((r as { error: string }).error, /An issuing CA \(TEST DOD ID CA-70\) has been revoked/);
+});
