@@ -119,6 +119,11 @@ export function vsAuthorization(f: Facts, recorded: string, date: string, corres
   return null;
 }
 
+/** An item's entered values as "Label: value" text, with artifacts named by the given lookup. */
+export function valuesText(it: Item, values: Values, artifact: (id: string) => string = (id) => `artifact #${id}`): string {
+  return (it.fields ?? []).filter((f) => (values[f.key] ?? "").trim()).map((f) => `${f.label}: ${f.kind === "artifact" ? artifact(values[f.key]) : values[f.key]}`).join("; ");
+}
+
 /* ---------- Date helpers the programs share ---------- */
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);

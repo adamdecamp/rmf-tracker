@@ -100,7 +100,7 @@ export function saveItem(u: User, systemId: number, programId: string, itemId: s
   run(`INSERT INTO accred_items(system_id, program, item_id, vals, attested, updated_by, updated_at) VALUES (?,?,?,?,?,?,datetime('now'))
     ON CONFLICT(system_id, program, item_id) DO UPDATE SET vals = excluded.vals, attested = excluded.attested, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     systemId, p.id, item.id, JSON.stringify(values), attested ? 1 : 0, u.id);
-  audit(u, `${p.name}: recorded "${item.title}"`, { system: systemId, details: { program: p.id, item: item.id, attested: item.kind === "attest" ? attested : undefined, values } });
+  audit(u, `${p.name}: recorded "${item.title}"`, { system: systemId, entity: "accred_item", id: `${p.id}/${item.id}`, details: { program: p.id, item: item.id, attested: item.kind === "attest" ? attested : undefined, values } });
 }
 
 /** Days ahead that accreditation due dates start reminding. */
@@ -119,3 +119,22 @@ export function accredReminders(systemId: number, system: string, today: string)
 export function portfolioAccreditation(systems: { id: number; name: string; acronym: string | null }[], today = new Date().toISOString().slice(0, 10)) {
   return systems.flatMap((s) => systemPrograms(s.id, today).map((st) => ({ system: s, st, deadlines: deadlines(st, today, ACCRED_LEAD_DAYS) })));
 }
+
+export type StepChange = { at: string; by: string; item: string; title: string; values: Values; attested?: boolean };
+/** Who recorded what in a program's steps, newest first, from the audit log (which keeps every save). */
+export function stepHistory(systemId: number, programId: string, limit = 500): StepChange[] {
+  const p = programById(programId);
+  if (!p) return [];
+  const items = new Map(p.stages.flatMap((s) => s.items).map((i) => [i.id, i]));
+  return all<{ at: string; by: string | null; username: string | null; details: string | null }>(
+    `SELECT a.at, u.display_name AS by, a.username, a.details FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+     WHERE a.system_id = ? AND ((a.entity = 'accred_item' AND a.entity_id LIKE ?) OR (a.entity IS NULL AND a.action LIKE ?)) ORDER BY a.id DESC LIMIT ?`,
+    systemId, `${p.id}/%`, `${p.name}: recorded %`, limit).flatMap((r) => {
+    const d = JSON.parse(r.details || "{}") as { program?: string; item?: string; values?: Values; attested?: boolean };
+    const it = d.program === p.id && d.item ? items.get(d.item) : undefined;
+    return it ? [{ at: r.at, by: r.by ?? r.username ?? "unknown", item: it.id, title: it.title, values: d.values ?? {}, attested: d.attested }] : [];
+  });
+}
+
+/** Titles of a system's artifacts, for showing recorded artifact values. */
+export const artifactTitles = (systemId: number) => new Map(all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ?", systemId).map((a) => [String(a.id), a.title]));

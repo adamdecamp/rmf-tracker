@@ -202,3 +202,10 @@ test("decisions agree with RAMP's authorization record; first reports and inspec
   assert.equal(item(g, "conmon")!.status, "done");
   assert.equal(item(g, "conmon")!.due, "2026-12-20");
 });
+
+test("valuesText: recorded values in field order, artifacts named", async () => {
+  const { valuesText } = await import("../src/lib/accred-core.ts");
+  const it = GOV.stages.flatMap((s) => s.items).find((i) => i.id === "outcome")!;
+  assert.equal(valuesText(it, { date: "2026-11-01", outcome: "Ready", letter: "7", basis: "" }, (id) => `#${id} Letter`), "Outcome: Ready; Date: 2026-11-01; Status letter: #7 Letter");
+  assert.equal(valuesText(it, {}), "");
+});

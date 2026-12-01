@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { programStatus } from "@/lib/accred";
+import { programStatus, stepHistory, artifactTitles, valuesText } from "@/lib/accred";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { accredAction } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
@@ -22,6 +22,8 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
   const back = `/systems/${sys.id}/accreditation/${program}`;
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
   const p = st.program;
+  const history = stepHistory(sys.id, p.id, 10), artNames = artifactTitles(sys.id);
+  const itemsById = new Map(p.stages.flatMap((s) => s.items).map((i) => [i.id, i]));
   const today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
@@ -34,7 +36,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
         <ol className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", listStyle: "none", padding: 0, margin: "8px 0 0" }}>
           {st.stages.map((s, i) => <li key={s.stage.id}><a href={`#${s.stage.id}`} className={`btn sm ${s.done ? "" : st.current?.stage.id === s.stage.id ? "pri" : ""}`}>{i + 1}. {s.stage.title} {s.done ? "✓" : `(${s.open})`}</a></li>)}
         </ol>
-        <p className="small mut" style={{ marginBottom: 0 }}>Source: {p.source.url ? <a href={p.source.url} target="_blank" rel="noreferrer">{p.source.title}</a> : p.source.title}, {p.source.version}{p.source.note ? `. ${p.source.note}` : ""} Authority: {p.authority}, which decides; RAMP records.</p>
+        <p className="small mut" style={{ marginBottom: 0 }}>Source: {p.source.url ? <a href={p.source.url} target="_blank" rel="noreferrer">{p.source.title}</a> : p.source.title}, {p.source.version}{p.source.note ? `. ${p.source.note}` : ""} Authority: {p.authority}, which decides; RAMP records. <Link href={`/systems/${sys.id}/reports/accreditation?program=${p.id}`}>Printable report</Link></p>
       </div>
       {st.stages.map((s, i) => (
         <div key={s.stage.id} className="card" id={s.stage.id}>
@@ -66,6 +68,15 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
           ))}
         </div>
       ))}
+      <section className="card tight" aria-labelledby="h-hist">
+        <h2 id="h-hist" style={{ padding: "10px 12px 0" }}>Recent changes</h2>
+        {history.length ? <table>
+          <thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">Step</th><th scope="col">Recorded</th></tr></thead>
+          <tbody>{history.map((h, i) => (
+            <tr key={i}><td className="small nowrap">{h.at.slice(0, 16)}</td><td className="small">{h.by}</td><td className="small">{h.title}</td>
+              <td className="small">{itemsById.get(h.item) ? valuesText(itemsById.get(h.item)!, h.values, (id) => (artNames.has(id) ? `#${id} ${artNames.get(id)}` : `artifact #${id}`)) : ""}{h.attested !== undefined && <div>{h.attested ? "Confirmed" : "Confirmation removed"}</div>}</td></tr>))}</tbody>
+        </table> : <p className="small" style={{ padding: "0 12px" }}>Nothing recorded yet. The printable report lists every change.</p>}
+      </section>
     </>
   );
 }

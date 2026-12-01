@@ -76,3 +76,19 @@ test("accreditation reminders and CSV export from recorded steps", async () => {
   assert.match(out, /TX-RAMP certification \(Texas\)/);
   assert.ok(!/GovRAMP verification/.test(out), "only programs that apply");
 });
+
+test("step history: every save is in the audit log under the program and step, newest first", async () => {
+  const { saveItem, stepHistory } = await import("../../src/lib/accred.ts");
+  const sid = system("TEST accred history"), u = user(); role(u, sid, "ISSO");
+  saveItem(u, sid, "govramp", "target", { values: { status: "Core" } });
+  saveItem(u, sid, "govramp", "target", { values: { status: "Ready", impact: "Low" } });
+  saveItem(u, sid, "jsig", "workforce", { attested: true });
+  const h = stepHistory(sid, "govramp");
+  assert.deepEqual(h.map((x) => x.values.status), ["Ready", "Core"]);
+  assert.equal(h[0].title, "Target status and impact level chosen");
+  const j = stepHistory(sid, "jsig");
+  assert.equal(j.length, 1);
+  assert.equal(j[0].attested, true);
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE system_id = ? AND entity = 'accred_item' AND entity_id = 'jsig/workforce'", sid));
+  assert.deepEqual(stepHistory(sid, "txramp"), []);
+});
