@@ -678,7 +678,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Dragos | Planned | Vendor REST API: planned |
 | Nozomi Networks | Implemented, awaiting credentials or representative data | Nodes, vulnerabilities and alerts (N2OS OpenAPI query endpoint): implemented, awaiting credentials; saved query results (JSON): file import |
 | Claroty | Planned | Vendor REST API: planned |
-| Tenable OT Security | Implemented, awaiting credentials or representative data | Assets and vulnerabilities (GraphQL API, API key): implemented, awaiting credentials; events (policy alerts): planned |
+| Tenable OT Security | Implemented, awaiting credentials or representative data | Assets, vulnerabilities and events (GraphQL API, API key): implemented, awaiting credentials |
 
 ### Government services and assessment tools
 
@@ -821,21 +821,27 @@ Connector **Splunk SOAR events and cases (REST API, read-only)**, built from Spl
   - Containers carry no asset or account here: link them in the incident record.
 - **Without a connection:** a saved `/rest/container` response imports as a file.
 
-## Tenable OT Security assets and vulnerabilities
+## Tenable OT Security assets, vulnerabilities and events
 
-Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-only)**, for operational technology networks. Built from the Tenable Developer Portal (the OT Exposure GraphQL pages) and from the queries and recorded responses in Tenable's own pyTenable library, because the portal documents only the request form and a few example queries. Not yet run against a live appliance.
+Connector **Tenable OT Security assets, vulnerabilities and events (GraphQL API, read-only)**, for operational technology networks. Built from the Tenable Developer Portal (the OT Exposure GraphQL pages) and from the queries and recorded responses in Tenable's own pyTenable library, because the portal documents only the request form and a few example queries. Not yet run against a live appliance.
 
 - **Sign-in:** an API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days), from an `RMF_INTEG_` environment variable, sent as `X-APIKeys: key=...` to `POST https://<appliance>/graphql`. Tenable documents that a key has the permissions of the user who created it, so create it as a read-only user.
 - **Certificates:** for a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
 - **Calls:**
   - `assets` (200 per page, following `pageInfo.endCursor`), with the documented filter that leaves hidden assets out and the risk-then-id sort. Each asset comes with its IPs, MACs, OS, vendor, model, firmware, Purdue level, first and last seen, and the plugins Tenable OT reports on it.
   - `plugins` for the description, CVEs, CVSS and solution of the plugins found on those assets.
-  - Nothing is written: no scan, active query or policy is run.
+  - `events` (when chosen), newest first by pyTenable's default sort (eventId, descending), 200 per page, until a page reaches past the last sync. The first sync reads back the chosen days (default 7).
+  - Nothing is written: no scan, active query or policy is run, and no event is resolved.
 - **Mapping:**
   - Assets are matched by Tenable OT asset UUID, IP and MAC. The name, vendor, model, firmware and Purdue level are kept on each finding.
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
-- **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+- **Events:**
+  - Each policy hit is an alert, with fields from pyTenable's events query and recorded response: policy title, event type, source and destination, protocol and Tenable OT's severity.
+  - It's placed on its destination asset, or its source when there's no destination asset.
+  - It's open until Tenable OT marks it resolved.
+  - No server-side time filter for events is shown in Tenable's sources, so RAMP reads newest first. A resolution made after an event was read is seen only when the event falls inside a later sync's window (an hour of overlap).
+  - If a sync reaches RAMP's limit of 100 pages, it says so, and older events since the last sync are not read.
 
 ## Symantec DLP incidents
 

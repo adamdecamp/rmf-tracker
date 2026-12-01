@@ -33,7 +33,7 @@ import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
 import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
 import { fromCyberarkAccounts, cyberarkAccountsPage } from "./integ-cyberark-core";
 import { fromDelineaSecrets, delineaSecretsPage } from "./integ-delinea-core";
-import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS } from "./integ-tenableot-core";
+import { fromTenableOt, totPage, TOT_ASSETS, TOT_PLUGINS, TOT_ASSET_VARS, TOT_EVENTS, TOT_EVENT_SORT, totEventsPage, fromTenableOtEvents } from "./integ-tenableot-core";
 import { fromSoarContainers, soarPage } from "./integ-soar-core";
 import { fromXsoarIncidents, xsoarPage, xsoarSearch } from "./integ-xsoar-core";
 import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } from "./integ-mimecast-core";
@@ -393,11 +393,14 @@ export const IMPLS: Impl[] = [
     calls: ["GET /rest/container?sort=id&order=desc&page_size=200&page=0.. (with _filter_container_type=\"case\" and _filter_label__in=[...] when chosen)"] } },
   { key: "soar_json", label: "Splunk SOAR containers (saved /rest/container response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "splunk_soar", batch: fromSoarContainers(soarPage(d).data, f.name) }; }) },
-  { key: "tenable_ot_api", label: "Tenable OT Security assets and vulnerabilities (GraphQL API, read-only)", kind: "api", fields: [
+  { key: "tenable_ot_api", label: "Tenable OT Security assets, vulnerabilities and events (GraphQL API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Tenable OT Security URL", help: "https://ot.example.mil (the appliance), without a path", required: true },
     { key: "apiKeyEnv", label: "API key: environment variable name", help: "RMF_INTEG_..., sent as X-APIKeys: key=...", secret: true, required: true },
-  ], access: { permissions: "An API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days). Tenable documents that a key has the same permissions as the user who created it, so create it as a read-only user. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no scan, query or policy runs.",
-    calls: ["POST /graphql assets(filter: hidden = false, sort: risk, id; first: 200, after: cursor) with each asset's plugins", "POST /graphql plugins(first: 200, after: cursor) for descriptions, CVEs, CVSS and solutions"] } },
+    { key: "events", label: "Read events (policy hits)", options: ["no", "yes"] },
+    { key: "lookbackDays", label: "First sync reads events back (days)", help: "Default 7" },
+  ], validate: (cfg) => { if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 365)) throw new Error("Event lookback: 1 to 365 days."); },
+    access: { permissions: "An API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days). Tenable documents that a key has the same permissions as the user who created it, so create it as a read-only user. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no scan, query or policy runs.",
+    calls: ["POST /graphql assets(filter: hidden = false, sort: risk, id; first: 200, after: cursor) with each asset's plugins", "POST /graphql plugins(first: 200, after: cursor) for descriptions, CVEs, CVSS and solutions", "POST /graphql events(sort: eventId newest first; first: 200, after: cursor) back to the last sync, when chosen"] } },
   { key: "delinea_secrets_api", label: "Delinea Secret Server secret health (REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Secret Server URL", help: "The address before /api and /oauth2, e.g. https://ss.example.mil/SecretServer", required: true },
     { key: "username", label: "User name", help: "A local or domain user (DOMAIN\\user)", required: true },
@@ -1758,10 +1761,34 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
       if (p.nodes.length < 200 || !pc) break;
     }
     screenRecords(u, c, `${label}: assets`, assets);
-    const parsed: Parsed = [{ product: "tenable_ot", batch: fromTenableOt(assets, plugins, label, { complete }) }];
+    const batch = fromTenableOt(assets, plugins, label, { complete }), notes: string[] = [];
+    let eventsSince: number | null = null;
+    if (configOf(c).events === "yes") {
+      const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { eventsSince?: number }; } catch { return {}; } })();
+      const since = typeof cur.eventsSince === "number" ? cur.eventsSince : Date.now() - (Number(configOf(c).lookbackDays) || 7) * 86400000;
+      const events: Record<string, any>[] = [];
+      let ec: string | null = null, newest = since, reachedEnd = false;
+      for (let pages = 0; pages < (opts.preview ? 1 : 100); pages++) {
+        const r = await request(f, `${(configOf(c).baseUrl ?? "").replace(/\/+$/, "")}/graphql`, { method: "POST", headers: { "X-APIKeys": `key=${secret(c, "apiKeyEnv")}`, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: TOT_EVENTS, variables: { sort: TOT_EVENT_SORT, limit: opts.preview ? 20 : 200, startAt: ec } }) }, "Tenable OT GraphQL events");
+        const p = totEventsPage(await r.json());
+        const times = p.nodes.map((e) => Date.parse(String(e.time))).filter((t) => !Number.isNaN(t));
+        events.push(...p.nodes.filter((e) => { const t = Date.parse(String(e.time)); return Number.isNaN(t) || t > since - 3_600_000; }));
+        for (const t of times) newest = Math.max(newest, t);
+        ec = p.endCursor;
+        if (p.nodes.length < (opts.preview ? 20 : 200) || !ec || (times.length && Math.max(...times) < since - 3_600_000)) { reachedEnd = true; break; }
+      }
+      screenRecords(u, c, `${label}: events`, events);
+      const eb = fromTenableOtEvents(events, label);
+      batch.obs.push(...eb.obs); batch.warnings.push(...eb.warnings);
+      if (!reachedEnd) notes.push(`Stopped at RAMP's limit of ${events.length} events; older events since the last sync were not read (the next sync starts from the newest).`);
+      eventsSince = newest;
+    }
+    const parsed: Parsed = [{ product: "tenable_ot", batch }];
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
-    const runId = startRun(c, "sync", u, undefined, "Tenable OT Security GraphQL API (assets, plugins)");
-    return { message: finish(c, runId, parsed, [], "Synced"), preview: null };
+    const runId = startRun(c, "sync", u, undefined, `Tenable OT Security GraphQL API (assets, plugins${configOf(c).events === "yes" ? ", events" : ""})`);
+    const message = finish(c, runId, parsed, notes, "Synced");
+    if (eventsSince != null) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ eventsSince }), c.id);
+    return { message, preview: null };
   }
   if (c.impl === "delinea_secrets_api") {
     const cfg = configOf(c), sx = await delineaSession(f, c), got: Record<string, any>[] = [];

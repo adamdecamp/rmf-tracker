@@ -590,6 +590,29 @@ test("Nozomi OpenAPI: Basic auth, nodes then node_cves queries URI-encoded, a CV
   delete process.env.RMF_INTEG_TEST_NZ_PWD;
 });
 
+test("Tenable OT events: newest first until older than the last sync, alert placed on the read asset, cursor saved", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TOTE = "TEST-KEY";
+  const cid = connector({ impl: "tenable_ot_api", product: "tenable_ot", system_id: system("TEST tenable ot events"), config: { baseUrl: "https://ot2.example.test", apiKeyEnv: "RMF_INTEG_TEST_TOTE", events: "yes", lookbackDays: "1" } });
+  const now = Date.now(), bodies: any[] = [];
+  const ev = (i: number, hoursAgo: number) => ({ id: `ev-${i}`, time: new Date(now - hoursAgo * 3600_000).toISOString(), severity: "High", resolved: false, policy: { title: "Unauthorized write" }, srcAssets: { nodes: [] }, dstAssets: { nodes: [{ id: "asset-1", name: "plc-1" }] } });
+  const fake = async (_url: string, init: RequestInit) => {
+    const b = JSON.parse(String(init.body)); bodies.push(b);
+    if (b.query.includes("assets(")) return new Response(JSON.stringify({ data: { assets: { pageInfo: { endCursor: null }, count: 1, nodes: [{ id: "asset-1", name: "plc-1", ips: { nodes: ["192.0.2.61"] }, macs: { nodes: [] }, plugins: { nodes: [] } }] } } }), { status: 200 });
+    if (b.query.includes("plugins(")) return new Response(JSON.stringify({ data: { plugins: { pageInfo: { endCursor: null }, nodes: [] } } }), { status: 200 });
+    const page = b.variables.startAt == null ? Array.from({ length: 200 }, (_, i) => ev(i, 1 + i * 0.01)) : [ev(200, 3), ev(201, 30), ev(202, 40)];
+    return new Response(JSON.stringify({ data: { events: { pageInfo: { endCursor: b.variables.startAt == null ? "P2" : "P3" }, nodes: page } } }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  const evq = bodies.filter((b) => b.query.includes("events("));
+  assert.equal(evq.length, 2, "stopped after the page that reached past the lookback");
+  assert.deepEqual(evq[0].variables.sort, [{ field: "eventId", direction: "DescNullLast" }]);
+  assert.match(r.message!, /201 new and 0 updated/, "200 + the one within a day; the 30- and 40-hour-old ones are left out");
+  assert.equal(count("SELECT * FROM integ_obs o JOIN integ_assets a ON a.id = o.asset_id WHERE o.connector_id = ? AND a.ip = '192.0.2.61'", cid), 201, "placed on the asset read in the same sync");
+  assert.ok(Math.abs(JSON.parse(loadConnector(cid)!.cursor!).eventsSince - (now - 3600_000)) < 5000);
+  delete process.env.RMF_INTEG_TEST_TOTE;
+});
+
 test("Nozomi alerts: read since the last sync, a later closure closes the alert, cursor saved", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_NZA_PWD = "TEST-PWD";

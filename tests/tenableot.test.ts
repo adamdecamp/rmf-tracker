@@ -24,3 +24,20 @@ test("Tenable OT: assets by UUID with IP and MAC; non-Info plugins as vulnerabil
   assert.throws(() => totPage({ errors: [{ message: "TEST unauthorized" }] }, "assets"), /Tenable OT: TEST unauthorized/);
   assert.throws(() => totPage({ data: {} }, "assets"), /Expecting a Tenable OT GraphQL assets response/);
 });
+
+test("Tenable OT events: policy hits as alerts on the destination asset, open until resolved, Tenable OT's severity", async () => {
+  const { fromTenableOtEvents, totEventsPage } = await import("../src/lib/integ-tenableot-core.ts");
+  // Shaped like the recorded event in pyTenable's tests/ot/test_events.py.
+  const p = totEventsPage({ data: { events: { pageInfo: { endCursor: "C1" }, nodes: [
+    { id: "a54444f5-318f-4e2f-92a9-623b69f1c837", eventType: { type: "Conversation", group: "NetworkEvent", description: "Unauthorized Conversation", category: "NetworkEvents" }, srcIP: "192.0.2.5", dstIP: "192.0.2.6", time: "2026-11-30T07:53:51.349315Z", severity: "Medium", category: "NetworkEvents", resolved: false, resolvedTs: null, protocolNiceName: "S7", policy: { id: "p1", title: "Use of Unauthorized Protocols in Siemens SIMATIC Controllers", level: "Medium" }, srcAssets: { nodes: [{ id: "s1", name: "eng-ws" }] }, dstAssets: { nodes: [{ id: "d1", name: "plc-1" }] }, logId: 288, type: "Conversation" },
+    { id: "e2", eventType: { description: "Firmware change" }, time: "2026-11-30T08:00:00Z", severity: "High", resolved: true, resolvedTs: "2026-11-30T09:00:00Z", resolvedUser: "admin", policy: { title: "Firmware Version Change" }, srcAssets: { nodes: [{ id: "s2", name: "plc-2" }] }, dstAssets: { nodes: [] } },
+    { id: "e3", time: "2026-11-30T08:01:00Z", severity: "Weird", resolved: false, srcAssets: { nodes: [] }, dstAssets: { nodes: [] } },
+  ] } } });
+  assert.equal(p.endCursor, "C1");
+  const b = fromTenableOtEvents(p.nodes, "tot");
+  assert.deepEqual(b.obs.map((o) => [o.sourceId, o.type, o.open, o.severity, o.assetRef]), [["event:a54444f5-318f-4e2f-92a9-623b69f1c837", "alert", true, "medium", "tot:d1"], ["event:e2", "alert", false, "high", "tot:s2"], ["event:e3", "alert", true, null, null]]);
+  assert.equal(b.obs[0].title, "Tenable OT event: Use of Unauthorized Protocols in Siemens SIMATIC Controllers");
+  assert.match(b.obs[0].description, /From eng-ws to plc-1 over S7\./); assert.match(b.obs[1].description, /Resolved by admin\./);
+  assert.ok(b.warnings.some((w) => /Weird/.test(w)));
+  assert.throws(() => totEventsPage({ errors: [{ message: "Unknown field" }] }), /Tenable OT: Unknown field/);
+});

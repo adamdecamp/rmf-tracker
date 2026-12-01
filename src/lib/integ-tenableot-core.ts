@@ -75,3 +75,55 @@ export function fromTenableOt(assets: Record<string, any>[], plugins: Record<str
   if (!opts.complete) warn.push("The asset list wasn't read in full, so assets aren't re-checked this time.");
   return { assets: out, identities: [], obs, coverage: opts.complete && out.length ? [{ assetRefs: out.map((a) => a.ref), scope: "vuln" }] : [], warnings: warn, sourceLabel: label };
 }
+
+/* ---------- events (policy hits) ---------- */
+// From pyTenable's EVENTS_QUERY, EventSchema and recorded test response: events(filter, search, sort, first, after) with
+// id, eventType { type group description category }, srcIP, dstIP, time, severity (e.g. "Medium"), category, resolved,
+// resolvedTs, resolvedUser, comment, protocolNiceName, policy { id title level }, srcAssets / dstAssets { nodes { id name } },
+// logId, type; pyTenable's default sort is { field: "eventId", direction: "DescNullLast" } (newest first). No server-side
+// time filter for events is shown there, so RAMP reads newest first and stops at the last sync.
+
+export const TOT_EVENTS = `query events($sort: [EventsSortParams!]!, $limit: Int, $startAt: String) {
+  events(sort: $sort, first: $limit, after: $startAt) {
+    pageInfo { endCursor }
+    nodes { id eventType { type group description category } srcIP dstIP time severity category resolved resolvedTs resolvedUser comment protocolNiceName policy { id title level } srcAssets { nodes { id name } } dstAssets { nodes { id name } } logId type }
+  }
+}`;
+export const TOT_EVENT_SORT = [{ field: "eventId", direction: "DescNullLast" }];
+
+export function totEventsPage(d: unknown): { nodes: Record<string, any>[]; endCursor: string | null } {
+  const o = d as any;
+  if (Array.isArray(o?.errors) && o.errors.length) throw new Error(`Tenable OT: ${String(o.errors[0]?.message ?? "GraphQL error").slice(0, 300)}`);
+  const c = o?.data?.events;
+  if (!c || !Array.isArray(c.nodes)) throw new Error("Expecting a Tenable OT GraphQL events response (data.events.nodes).");
+  return { nodes: c.nodes.filter((n: unknown) => !!n && typeof n === "object"), endCursor: s(c.pageInfo?.endCursor) };
+}
+
+/**
+ * Each event (a policy hit) is an alert on its destination asset, or its source when there's no destination asset; the
+ * asset refs match the assets this connector reads. Open until Tenable OT marks it resolved. Severity is Tenable OT's.
+ */
+export function fromTenableOtEvents(events: Record<string, any>[], label: string): Batch {
+  const obs: Obs[] = [], warn: string[] = [], odd = new Set<string>();
+  let resolved = 0;
+  for (const e of events) {
+    const id = s(e.id); if (!id) continue;
+    const dst = Array.isArray(e.dstAssets?.nodes) ? e.dstAssets.nodes[0] : null, src = Array.isArray(e.srcAssets?.nodes) ? e.srcAssets.nodes[0] : null;
+    const at = s(dst?.id) ?? s(src?.id);
+    const sev = s(e.severity); if (sev && !SEV[sev] && sev !== "None") odd.add(sev);
+    if (e.resolved === true) resolved++;
+    const what = s(e.policy?.title) ?? s(e.eventType?.description) ?? s(e.type) ?? "Policy event";
+    obs.push(emptyObs({
+      type: "alert", assetRef: at ? `tot:${at}` : null, sourceId: `event:${id}`, sourceRef: s(e.logId),
+      title: `Tenable OT event: ${what}`.slice(0, 300),
+      description: [s(e.eventType?.description) && e.eventType.description !== what ? `${e.eventType.description}.` : "", `From ${s(src?.name) ?? s(e.srcIP) ?? "?"} to ${s(dst?.name) ?? s(e.dstIP) ?? "?"}${s(e.protocolNiceName) ? ` over ${e.protocolNiceName}` : ""}.`,
+        s(e.category) ? `Category ${e.category}.` : "", e.resolved === true ? `Resolved${s(e.resolvedUser) ? ` by ${e.resolvedUser}` : ""}.` : "", s(e.comment) ? `Comment: ${e.comment}` : ""].filter(Boolean).join(" ").slice(0, 4000),
+      severityOrig: sev, severity: sev === "None" ? "info" : SEV[sev ?? ""] ?? null, statusOrig: e.resolved === true ? "resolved" : "unresolved", open: e.resolved !== true,
+      detectedAt: iso(e.time), firstSeen: iso(e.time), observedAt: iso(e.resolvedTs) ?? iso(e.time), provenance: "api",
+      raw: { event_id: id, log_id: e.logId ?? null, event_type: s(e.eventType?.type), group: s(e.eventType?.group), policy_id: s(e.policy?.id), policy_level: s(e.policy?.level), src_ip: s(e.srcIP), dst_ip: s(e.dstIP) },
+    }));
+  }
+  if (resolved) warn.push(`${resolved} event(s) already resolved in Tenable OT.`);
+  if (odd.size) warn.push(`Event severities not in Tenable OT's plugin scale, left without a severity: ${[...odd].join(", ")}.`);
+  return { assets: [], identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
+}
