@@ -65,8 +65,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   for (const f of CSV_EXPORTS) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
-  files.push({ path: "oscal/ssp.json", title: "OSCAL system security plan", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalSsp(s), null, 2)) });
-  for (const [kind, p, title, fn] of [["poam", "oscal/poam.json", "OSCAL plan of action and milestones", oscalPoam], ["ar", "oscal/assessment-results.json", "OSCAL assessment results", oscalAssessmentResults]] as const) {
+  for (const [kind, p, title, fn] of [["ssp", "oscal/ssp.json", "OSCAL system security plan", oscalSsp], ["poam", "oscal/poam.json", "OSCAL plan of action and milestones", oscalPoam], ["ar", "oscal/assessment-results.json", "OSCAL assessment results", oscalAssessmentResults]] as const) {
     const empty = oscalEmpty(s, kind);
     if (empty) notes.push(empty); else files.push({ path: p, title, group: "OSCAL", data: Buffer.from(JSON.stringify(fn(s), null, 2)) });
   }

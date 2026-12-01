@@ -192,4 +192,10 @@ Also confirmed against the metaschema:
 
 A test exports a POA&M from one system and imports it into another: severity, status, due date, plan and milestone carry over. Imported back into the first system, the file is recognized as its own export.
 
-No JSON-schema validator is bundled; adding NIST's schema files and a validator package would be a download, so it waits for approval.
+**Validated against NIST's JSON schemas (added 2026-11-30, with approval):**
+- **Test:** `tests/integration/oscal-schema.test.ts` validates the SSP, POA&M and assessment results exports of a populated system and of an empty one, using Ajv against NIST's published OSCAL 1.1.2 JSON schemas.
+- **Schemas:** `tests/fixtures/oscal-1.1.2`, downloaded unchanged from the official release, with their sizes and SHA-256 in SOURCE.md. Ajv and ajv-formats are dev dependencies only.
+- **Problems the schemas found beyond the metaschema reading:**
+  - empty `roles` and `responsible-parties` lists in metadata (now left out when empty);
+  - empty `observations` and `findings` for an assessment with no results yet (now left out);
+  - an SSP with no selected controls (OSCAL requires an implemented requirement). It now gets the same "nothing to export yet" answer as an empty POA&M, and the package leaves it out with a note.

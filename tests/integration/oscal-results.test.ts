@@ -223,11 +223,11 @@ test("OSCAL exports keep NIST's constraints: role-ids defined, no empty POA&M or
   const { getSystem } = await import("../../src/lib/systems.ts");
   const a = system("TEST oscal export A"), b = system("TEST oscal export B"), isso = user(); role(isso, b, "ISSO");
   const ssp = oscalSsp(getSystem(a)!)["system-security-plan"];
-  const roleIds = new Set(ssp.metadata.roles.map((r: { id: string }) => r.id));
+  const roleIds = new Set((ssp.metadata.roles ?? []).map((r: { id: string }) => r.id));
   for (const u of ssp["system-implementation"].users as { "role-ids"?: string[] }[]) for (const r of u["role-ids"] ?? []) assert.ok(roleIds.has(r), `role-id ${r} is defined in metadata`);
   assert.ok(ssp["system-implementation"].users.length >= 1, "OSCAL requires a user");
   assert.match(oscalEmpty(getSystem(a)!, "poam")!, /requires at least one/); assert.match(oscalEmpty(getSystem(a)!, "ar")!, /requires at least one result/);
-  assert.equal(oscalEmpty(getSystem(a)!, "ssp"), null);
+  assert.match(oscalEmpty(getSystem(a)!, "ssp")!, /requires at least one implemented requirement/, "no controls selected: no SSP (NIST's schema)");
 
   run("INSERT INTO assessments(system_id, name, control_ids) VALUES (?, 'Whole system', '[]')", a);
   assert.deepEqual(oscalAssessmentResults(getSystem(a)!)["assessment-results"].results[0]["reviewed-controls"]["control-selections"], [{ "include-all": {} }]);

@@ -30,9 +30,10 @@ function metadata(s: System, title: string) {
   return {
     title, "last-modified": now(), version: now().slice(0, 10), "oscal-version": OSCAL_VERSION,
     ...(marking ? { props: [{ name: "marking", value: marking }] } : {}),
-    roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })),
+    // NIST's schema: roles and responsible-parties, when present, hold at least one entry.
+    ...(roleIds.length ? { roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })) } : {}),
     parties: [{ uuid: uuidFor("org"), type: "organization", name: getSetting("org_name") ?? "Organization" }, ...parties],
-    "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })),
+    ...(roleIds.length ? { "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })) } : {}),
   };
 }
 
@@ -106,10 +107,11 @@ export function oscalSsp(s: System) {
 const RISK_STATUS: Record<string, string> = { Open: "open", Ongoing: "remediating", "Risk Accepted": "deviation-approved", Completed: "closed", Closed: "closed" };
 
 /**
- * Why an export can't be written, or null. NIST's metaschema requires at least one poam-item in a POA&M and at least one
- * result in assessment results, so an empty one would be an invalid file.
+ * Why an export can't be written, or null. NIST's OSCAL 1.1.2 schemas require at least one implemented requirement in an
+ * SSP, one poam-item in a POA&M and one result in assessment results, so an empty one would be an invalid file.
  */
 export function oscalEmpty(s: System, kind: "ssp" | "poam" | "ar"): string | null {
+  if (kind === "ssp" && !systemControls(s.id).some((r) => r.included)) return "This system has no selected controls, and an OSCAL SSP requires at least one implemented requirement, so there is no OSCAL SSP to export yet.";
   if (kind === "poam" && !all("SELECT 1 FROM poam_items WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no POA&M items, and OSCAL requires at least one, so there is no OSCAL POA&M to export.";
   if (kind === "ar" && !all("SELECT 1 FROM assessments WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no assessments, and OSCAL requires at least one result, so there are no OSCAL assessment results to export.";
   return null;
@@ -158,12 +160,13 @@ export function oscalAssessmentResults(s: System) {
           start: (a.start_date ?? a.created_at.slice(0, 10)) + "T00:00:00Z", ...(a.end_date && a.status === "Complete" ? { end: a.end_date + "T23:59:59Z" } : {}),
           // An assessment without a listed scope covers every selected control; OSCAL requires include-all or at least one include-control.
           "reviewed-controls": { "control-selections": [(() => { const ids = JSON.parse(a.control_ids || "[]") as string[]; return ids.length ? { "include-controls": ids.map((c) => ({ "control-id": bareId(c) })) } : { "include-all": {} }; })()] },
-          observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })),
-          findings: rs.map((r) => ({
+          // NIST's schema: observations and findings, when present, hold at least one entry; an assessment with no results yet has neither.
+          ...(rs.length ? { observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })) } : {}),
+          ...(rs.length ? { findings: rs.map((r) => ({
             uuid: uuidFor("finding", r.id), title: `${bareId(r.control_id).toUpperCase()}${r.objective_id ? " " + r.objective_id : ""}: ${r.result}`, description: r.finding || r.result,
             target: { type: "objective-id", "target-id": r.objective_id || `${bareId(r.control_id)}_obj`, status: { state: r.result === "Satisfied" ? "satisfied" : "not-satisfied", ...(r.result === "Not Applicable" ? { reason: "not-applicable" } : {}) } },
             "related-observations": [{ "observation-uuid": uuidFor("ar-obs", r.id) }],
-          })),
+          })) } : {}),
         };
       }),
     },
