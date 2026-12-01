@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { uploadOscalResults, applyOscalPoam, applyOscalAr, uploadGrcExport, saveGrcMapping, applyMappedPoam, applyMappedAr } from "@/app/actions";
+import { uploadOscalResults, applyOscalPoam, applyOscalAr, uploadGrcExport, saveGrcMapping, applyMappedPoam, applyMappedAr, saveGrcPull, runGrcPull } from "@/app/actions";
+import { pulls } from "@/lib/grc-pull";
 import { storedPoam, storedAr, poamPreview, arPreview, type StoredPoam, type StoredAr } from "@/lib/oscal-results-import";
 import { storedMapped, savedMapping, asPoamImport, asArImport, mappingProblems, GRC_FIELDS, GRC_VALUE_MAPS, type StoredMapped } from "@/lib/grc-mapped";
 import { hasRole, type User } from "@/lib/auth";
@@ -46,6 +47,7 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: "poam" | "ar"
         <input name="source" placeholder="Source (e.g. Archer)" aria-label="Source tool for the export" maxLength={80} required className="auto" />
         <button className="auto">Upload export and map columns</button>
       </form>
+      <PullSection kind={kind} sysId={sysId} back={back} />
       {oid > 0 && !poam && !ar && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
       {mid > 0 && !mapped && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
       {poam && <PoamPreview imp={poam} sysId={sysId} back={back} q={`oimp=${poam.id}`} omode={omode} apply={applyOscalPoam} />}
@@ -136,5 +138,36 @@ function ArPreview({ imp, sysId, back, q, apply }: { imp: StoredAr; sysId: numbe
         </form>
       )}
     </div>
+  );
+}
+
+/** Read-only ServiceNow Table API pulls for this system: the rows land as an export to map, preview and apply. */
+function PullSection({ kind, sysId, back }: { kind: "poam" | "ar"; sysId: number; back: string }) {
+  const list = pulls(sysId, kind);
+  return (
+    <details className="small" style={{ marginTop: 8 }} open={list.length > 0}>
+      <summary>Pull from ServiceNow (Table API, read-only){list.length ? `: ${list.length} set up` : ""}</summary>
+      {list.map((x) => (
+        <form key={x.source} action={runGrcPull} className="actions" style={{ marginTop: 6 }}>
+          <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} /><Hidden name="source" value={x.source} />
+          <span><b>{x.source}</b>: table <span className="mono">{x.config.table}</span> on {x.config.instance}{x.config.query && <> where <span className="mono">{x.config.query.slice(0, 80)}</span></>}{x.lastPulledAt ? ` · last pulled ${x.lastPulledAt} UTC (${x.lastCount ?? 0} records)` : ""}</span>
+          <button className="sm pri" name="op" value="pull">Pull now</button><button className="sm" name="op" value="remove">Remove</button>
+        </form>
+      ))}
+      <p className="mut" style={{ marginTop: 6 }}>RAMP only reads: <span className="mono">GET /api/now/table/&lt;table&gt;</span> with display values, paged. Choose the table and an encoded query that select this system&apos;s {kind === "poam" ? "POA&M items or issues" : "control test results"}; IRM and CAM table names vary by instance. The user needs roles that can read that table and nothing more; its password comes from an environment variable, and the instance host must be on the outbound allow list. Pulled records go through the column mapping and preview above.</p>
+      <form action={saveGrcPull}>
+        <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} />
+        <div className="grid g2">
+          <label className="f">Source name<input name="source" defaultValue="ServiceNow" maxLength={80} required /></label>
+          <label className="f">Instance URL<input name="instance" placeholder="https://example.service-now.com" required /></label>
+          <label className="f">User name<input name="username" required autoComplete="off" /></label>
+          <label className="f">Password: environment variable name<input name="password_env" placeholder="RMF_INTEG_..." required autoComplete="off" /></label>
+          <label className="f">Table<input name="table" placeholder="the table's name" required /></label>
+          <label className="f">Fields (optional, comma-separated)<input name="fields" placeholder="number,short_description,state" /></label>
+        </div>
+        <label className="f">Encoded query (optional)<input name="query" placeholder="for example a filter on this system's profile or package" /></label>
+        <button className="auto">Save pull settings</button>
+      </form>
+    </details>
   );
 }

@@ -93,7 +93,7 @@ The questions as asked:
 1. **Done (2026-11-30):** OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta. See section 7.
 2. **Done for POA&Ms (2026-11-30):** ownership flag and external IDs, with read-only display for records owned elsewhere. See section 8. Controls and assessments keep RAMP as owner for now; assessments already carry external IDs.
 3. **Done (2026-11-30):** the mapped GRC export import, which covers Archer and anything else with an export. See section 9.
-4. The ServiceNow Table API connector: read first, write only if decision 3 is yes.
+4. **Done (2026-11-30):** the ServiceNow Table API pull, read-only (decision 3 was no). See section 10.
 
 ## 7. Built: OSCAL POA&M and assessment results import
 
@@ -124,7 +124,7 @@ The **POA&M** and **Assess** pages each have an import card, shown to the system
   - RAMP's own exports are recognized and left alone.
 - **Control status:** changes only when someone marks the assessment Complete, as for any assessment.
 
-**Not yet:** the read-only ServiceNow Table API connector (step 4).
+All four steps are built (sections 7 to 10).
 
 ## 8. Built: POA&M ownership per system
 
@@ -155,3 +155,16 @@ The same import cards (POA&M and Assess pages, ISSO or admin) take a tool's **CS
 - **Same records as OSCAL:** the rows become the same records the OSCAL import plans, so the preview, fill or overwrite, POA&M ownership, closure validation, risk acceptance rule and audit all work as in section 7.
 - **Grouping:** assessment rows are grouped into one assessment per value of the assessment column, or one per file. Its ID is the tool and that value, so the same assessment exported again updates.
 - **Reported, not guessed:** rows without an ID or title, repeated IDs, unreadable controls or dates (ISO, M/D/YYYY or an Excel day number are read), and values outside the lists are reported in the preview.
+
+## 10. Built: ServiceNow Table API pull (read-only)
+
+Each import card has a **Pull from ServiceNow** section (ISSO or admin; `src/lib/grc-pull.ts`).
+- **Settings (one per system, source and kind, `grc_pulls`, schema v101, searched for spillage):** the instance URL, user name, the name of the environment variable holding the password (never the password), the table, optional fields, and an optional encoded query that selects this system's records.
+  - RAMP doesn't assume IRM or CAM table names, because ServiceNow's public documentation doesn't give them and instances change them.
+  - The instance host must be on the outbound allow list.
+- **Pull now:**
+  - Reads `GET /api/now/table/<table>` with `sysparm_query`, `sysparm_fields`, `sysparm_display_value=true` (so states and references come back as their labels), `sysparm_exclude_reference_link=true`, and `sysparm_limit` 1,000 with `sysparm_offset` paging. It stops at `X-Total-Count` or 50,000 records.
+  - A refused first request is not retried, and nothing is written to ServiceNow.
+  - The pull is audited with the instance, table, count and a hash of what was read.
+- **After the pull:** the rows land exactly as an uploaded export does (section 9). Map the columns once, then preview and apply, with POA&M ownership and closure validation as in sections 7 and 8.
+- **Access:** give the user only roles that can read the chosen table; ServiceNow applies them to every request.

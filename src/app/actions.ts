@@ -44,6 +44,7 @@ import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
 import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport } from "@/lib/grc-mapped";
+import { savePull as saveGrcPullSettings, pullNow as runGrcPullNow, deletePull as deleteGrcPullSettings } from "@/lib/grc-pull";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
@@ -2694,6 +2695,25 @@ export async function saveGrcMapping(fd: FormData) {
     for (const [k, v] of fd.entries()) if (k.startsWith("map_") && typeof v === "string") input[k.slice(4)] = v;
     saveGrcColumnMapping(u, id, imp, input);
     return `/systems/${id}/${imp.kind === "poam" ? "poam" : "assess"}?mimp=${imp.id}&ok=${encodeURIComponent(`Column mapping saved for ${imp.source}. Review the plan below.`)}`;
+  });
+}
+
+/* Read-only ServiceNow Table API pulls: the rows go through the same column mapping and plan. */
+
+export async function saveGrcPull(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const src = saveGrcPullSettings(u, id, kind, s(fd, "source"), { instance: s(fd, "instance"), username: s(fd, "username"), passwordEnv: s(fd, "password_env"), table: s(fd, "table"), query: s(fd, "query"), fields: s(fd, "fields") });
+    return `Pull settings saved for ${src}. Use Pull now to read the records.`;
+  });
+}
+
+export async function runGrcPull(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd), kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    if (s(fd, "op") === "remove") { deleteGrcPullSettings(u, id, kind, s(fd, "source")); return "Pull settings removed."; }
+    const fid = await runGrcPullNow(u, id, kind, s(fd, "source"));
+    return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?mimp=${fid}`;
   });
 }
 

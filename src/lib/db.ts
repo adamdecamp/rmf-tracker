@@ -1875,6 +1875,16 @@ function migrate(db: DatabaseSync) {
     PRIMARY KEY (system_id, source, kind)
   );`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("100", 100);
+  // v101: read-only pulls of a GRC tool's records (ServiceNow Table API), one per system, source and kind; secrets stay in
+  // environment variables, only their names are stored
+  db.exec(`CREATE TABLE IF NOT EXISTS grc_pulls (
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    source TEXT NOT NULL, kind TEXT NOT NULL, config TEXT NOT NULL,
+    last_pulled_at TEXT, last_count INTEGER,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (system_id, source, kind)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("101", 101);
 }
 
 export function db(): DatabaseSync {

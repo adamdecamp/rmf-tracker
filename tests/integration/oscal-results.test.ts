@@ -154,3 +154,44 @@ test("GRC export through a column mapping: mapping saved per source, records kee
   assert.deepEqual(applyAr(sid, arImp, isso, "Annual"), { created: 1, updated: 0, results: 2 });
   assert.equal(get<{ ext_id: string }>("SELECT ext_id FROM assessments WHERE system_id = ?", sid)!.ext_id, "mapped:Archer:FY27");
 });
+
+test("ServiceNow pull: settings checked, password only from the environment, GET pages with display values, rows mapped like an export", async () => {
+  const { savePull, pullNow, pullConfig, pullProblems } = await import("../../src/lib/grc-pull.ts");
+  const { storedMapped, saveMapping, asPoamImport } = await import("../../src/lib/grc-mapped.ts");
+  const sid = system("TEST servicenow pull"), isso = user(), sca = user(); role(isso, sid, "ISSO"); role(sca, sid, "SCA");
+  const good = { instance: "https://example.service-now.test/", username: "ramp.reader", passwordEnv: "RMF_INTEG_TEST_SN", table: "x_irm_issue", query: "active=true^u_system=TEST", fields: "number, short_description,state,u_control,priority" };
+  assert.throws(() => savePull(sca, sid, "poam", "ServiceNow", good), /ISSO/);
+  assert.ok(pullProblems({ ...good, passwordEnv: "hunter2", table: "x;drop", instance: "http://x/y" }).length >= 3);
+  assert.equal(savePull(isso, sid, "poam", "", good), "ServiceNow");
+  const cfg = pullConfig(sid, "ServiceNow", "poam")!.config;
+  assert.equal(cfg.instance, "https://example.service-now.test"); assert.equal(cfg.fields, "number,short_description,state,u_control,priority");
+  assert.ok(!JSON.stringify(cfg).includes("TEST-PW"), "only the variable's name is stored");
+  await assert.rejects(() => pullNow(isso, sid, "poam", "ServiceNow", async () => new Response("[]")), /RMF_INTEG_TEST_SN is not set/);
+
+  process.env.RMF_INTEG_TEST_SN = "TEST-PW";
+  const seen: { url: URL; method: string; auth: string | null }[] = [];
+  const rec = (i: number) => ({ number: `ISS${String(i).padStart(5, "0")}`, short_description: `Issue ${i}`, state: i % 2 ? "Open" : "Closed", u_control: "AC-2", priority: { display_value: "2 - High", link: "https://x" } });
+  const fake = async (url: string, init: RequestInit) => {
+    const u = new URL(url); seen.push({ url: u, method: init.method ?? "GET", auth: new Headers(init.headers).get("authorization") });
+    const off = Number(u.searchParams.get("sysparm_offset"));
+    const page = off === 0 ? Array.from({ length: 1000 }, (_, i) => rec(i)) : [rec(1000), rec(1001)];
+    return new Response(JSON.stringify({ result: page }), { status: 200, headers: { "x-total-count": "1002" } });
+  };
+  const fid = await pullNow(isso, sid, "poam", "ServiceNow", fake);
+  assert.equal(seen.length, 2); assert.ok(seen.every((x) => x.method === "GET"), "read-only");
+  assert.equal(seen[0].url.pathname, "/api/now/table/x_irm_issue");
+  assert.deepEqual(["sysparm_limit", "sysparm_offset", "sysparm_display_value", "sysparm_exclude_reference_link", "sysparm_query", "sysparm_fields"].map((k) => seen[0].url.searchParams.get(k)), ["1000", "0", "true", "true", "active=true^u_system=TEST", "number,short_description,state,u_control,priority"]);
+  assert.equal(seen[1].url.searchParams.get("sysparm_offset"), "1000");
+  assert.equal(seen[0].auth, `Basic ${Buffer.from("ramp.reader:TEST-PW").toString("base64")}`);
+  const imp = storedMapped(sid, fid, isso.id)!;
+  assert.deepEqual([imp.kind, imp.source, imp.rows.length], ["poam", "ServiceNow", 1002]);
+  assert.equal(imp.rows[0].priority, "2 - High", "a reference field reads as its display value");
+  assert.equal(pullConfig(sid, "ServiceNow", "poam")!.lastCount, 1002);
+  saveMapping(isso, sid, imp, { id: "number", title: "short_description", control: "u_control", status: "state", severity: "priority", statusValues: "Open=Open; Closed=Completed", severityValues: "2 - High=High" });
+  const plan = asPoamImport(sid, imp)!;
+  assert.equal(plan.data.items.length, 1002);
+  assert.deepEqual([plan.data.items[1].uuid, plan.data.items[1].status, plan.data.items[1].severity, plan.data.items[1].control], ["ISS00001", "Open", "High", "ac-2"]);
+  assert.equal(applyPoam(sid, plan, isso, "fill", { includeClosed: false }).imported, 501, "closed issues left out unless asked");
+  assert.equal(count("SELECT * FROM audit_log WHERE action = 'Pulled GRC records' AND system_id = ?", sid), 1);
+  delete process.env.RMF_INTEG_TEST_SN;
+});

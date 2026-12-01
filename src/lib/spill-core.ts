@@ -160,6 +160,8 @@ export const PLACES: Place[] = [
     search: ["responsible", "frequency", "method", "reporting", "tracking", "comments"], redact: { comments: REMOVED, responsible: "", frequency: "", method: "", reporting: "", tracking: "" }, link: (r) => sys(r, "/emass") },
   { key: "grc_mappings", label: "GRC export column mappings", table: "grc_mappings", idCol: "rowid", select: "SELECT rowid AS id, system_id, source, mapping FROM grc_mappings",
     search: ["source", "mapping"], redact: { mapping: "{}" }, note: "The mapping names the tool's columns and values; clearing it means mapping the next export again.", link: (r) => sys(r, "/poam") },
+  { key: "grc_pulls", label: "GRC pull settings", table: "grc_pulls", idCol: "rowid", select: "SELECT rowid AS id, system_id, source, config FROM grc_pulls",
+    search: ["source", "config"], redact: { config: "{}" }, note: "Connection settings (instance, user name, table, query); clearing them means setting up the pull again. Passwords are never stored.", link: (r) => sys(r, "/poam") },
   { key: "emass_file_imports", label: "Raw copies of imported eMASS files", table: "emass_file_imports", select: "SELECT id, system_id, filename, data FROM emass_file_imports",
     search: ["filename", "data"], redact: { data: "", filename: `removed-{id}` }, note: "Only the raw copy is cleared; the records it created are cleaned in their own places.", link: (r) => sys(r, "/emass") },
   { key: "raptor_imports", label: "RAPTOR snapshots", table: "raptor_imports", select: "SELECT id, system_id, raptor_system_name, organization, payload FROM raptor_imports",
