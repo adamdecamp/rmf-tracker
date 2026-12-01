@@ -19,7 +19,9 @@ const LEVEL = (v: string) => { const m = v.toLowerCase().match(/(low|moderate|hi
 export type SspControl = { id: string; status: string | null; statement: string; responsible: string; controlType: string | null; params: Record<string, string> };
 /** An OSCAL metadata location: where the system runs. */
 export type SspLocation = { title: string; address: string; remarks: string };
-export type ParsedSsp = { locations?: SspLocation[]; title: string; systemName: string; shortName: string; description: string; boundary: string; cia: [string, string, string] | null; revision: "rev4" | "rev5" | null; oscalVersion: string; controls: SspControl[]; warnings: string[] };
+/** An information type from system-information: its SP 800-60 code when the SSP gives one, and the selected levels. */
+export type SspInfoType = { title: string; code: string | null; conf: string; integ: string; avail: string; justification: string };
+export type ParsedSsp = { infoTypes?: SspInfoType[]; locations?: SspLocation[]; title: string; systemName: string; shortName: string; description: string; boundary: string; cia: [string, string, string] | null; revision: "rev4" | "rev5" | null; oscalVersion: string; controls: SspControl[]; warnings: string[] };
 
 function stateOf(bc: J): string | null {
   const st = str(obj(bc["implementation-status"]).state);
@@ -68,8 +70,19 @@ export function parseSsp(json: unknown): ParsedSsp {
     const address = [...lines, str(a.city), str(a.state), str(a["postal-code"]), str(a.country)].filter(Boolean).join(", ");
     return { title: str(l.title) || lines[0] || "", address, remarks: str(l.remarks) };
   }).filter((l) => l.title);
+  // Information types: SP 800-60 codes from categorizations whose system is SP 800-60 Vol. 2 Rev. 1 (OSCAL's identifier).
+  const infoTypes: SspInfoType[] = [];
+  for (const it of arr(obj(sc["system-information"])["information-types"])) {
+    const ids = arr(it.categorizations).filter((c) => /NIST\.SP\.800-60v2r1$/i.test(str(c.system))).flatMap((c) => (Array.isArray(c["information-type-ids"]) ? (c["information-type-ids"] as unknown[]).map(str) : []));
+    const code = ids.find((x) => /^[CD]\.\d+(\.\d+)+$/.test(x)) ?? null;
+    const lvl = (k: string) => { const o = obj(it[k]); return LEVEL(str(o.selected)) ?? LEVEL(str(o.base)); };
+    const [c, i, a] = ["confidentiality-impact", "integrity-impact", "availability-impact"].map(lvl);
+    const just = ["confidentiality-impact", "integrity-impact", "availability-impact"].map((k) => str(obj(it[k])["adjustment-justification"])).filter(Boolean);
+    if (!c || !i || !a) { if (str(it.title)) warnings.push(`Information type "${str(it.title)}" has no Low, Moderate or High levels; skipped.`); continue; }
+    infoTypes.push({ title: str(it.title), code, conf: c, integ: i, avail: a, justification: [...new Set(just)].join(" ").slice(0, 2000) });
+  }
   return {
-    locations,
+    infoTypes, locations,
     title: str(md.title), systemName: str(sc["system-name"]), shortName: str(sc["system-name-short"]), description: str(sc.description).slice(0, 8000),
     boundary: desc(obj(sc["authorization-boundary"]).description).slice(0, 8000),
     cia: lv.every(Boolean) ? (lv as [string, string, string]) : null, revision, oscalVersion: str(md["oscal-version"]), controls, warnings,

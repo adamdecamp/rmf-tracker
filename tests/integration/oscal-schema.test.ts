@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { run } from "../../src/lib/db.ts";
+import { run, get, all } from "../../src/lib/db.ts";
+import { syncInfoTypes } from "../../src/lib/info-types.ts";
 import { user, system, role } from "./fixtures.ts";
 
 const require = createRequire(import.meta.url);
@@ -21,6 +22,16 @@ function validator(file: string) {
   return ajv.compile(schema(file));
 }
 const why = (v: { errors?: { instancePath: string; message?: string; params?: unknown }[] | null }) => (v.errors ?? []).slice(0, 8).map((e) => `${e.instancePath} ${e.message} ${JSON.stringify(e.params)}`).join("\n");
+
+/** SP 800-60 types (one with confidentiality raised and a rationale) and a custom type on a system. */
+function infoTypes(sid: number) {
+  syncInfoTypes();
+  const id = (code: string) => get<{ id: number }>("SELECT id FROM info_types WHERE code = ? AND retired = 0 AND source IS NOT NULL", code)!.id;
+  run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail, justification) VALUES (?,?,?,?,?,?)", sid, id("C.3.5.8"), "High", "Moderate", "Low", "Logs hold sensitive mission data.");
+  run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail, justification) VALUES (?,?,?,?,?,?)", sid, id("C.2.1.1"), "Low", "Low", "Low", "No change needed.");
+  const custom = Number(run("INSERT INTO info_types(code, name, category, conf, integ, avail, custom) VALUES ('ORG.1', 'Mission planning', 'Organization-defined', 'Moderate', 'Moderate', 'Moderate', 1)").lastInsertRowid);
+  run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?,?,?,?,?)", sid, custom, "Moderate", "Moderate", "Moderate");
+}
 
 /** A system with roles, controls, POA&M items and assessments, and one with nothing at all. */
 function systems() {
@@ -39,6 +50,7 @@ function systems() {
   run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding) VALUES (?, 'ac-2', 'ac-2_obj.a-1', 'Other Than Satisfied', 'Test', '', 'Types not defined.')", a);
   run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding) VALUES (?, 'au-2', '', 'Not Applicable', '', '', '')", a);
   run("INSERT INTO assessments(system_id, name, control_ids) VALUES (?, 'Whole system', '[]')", full);
+  infoTypes(full);
   return { full, bare };
 }
 
@@ -68,4 +80,30 @@ test("likelihood and impact round-trip through RAMP's OSCAL POA&M as NIST facets
   run("INSERT INTO poam_items(system_id, weakness, severity, status) VALUES (?, 'No ratings', 'Low', 'Open')", sid);
   const items = parsePoam(oscalPoam(getSystem(sid)!)).items;
   assert.deepEqual(items.map((i) => [i.title, i.severity, i.likelihood, i.impact]), [["Weak TLS", "Moderate", "Low", "Very High"], ["No ratings", "Low", null, null]]);
+});
+
+test("information types round-trip through RAMP's OSCAL SSP: SP 800-60 codes only for SP 800-60 types, adjustments justified", async () => {
+  const { oscalSsp } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const { parseSsp } = await import("../../src/lib/oscal-import-core.ts");
+  const { profileFills, applySsp } = await import("../../src/lib/oscal-import.ts");
+  const from = system("TEST info types out"), to = system("TEST info types in"), u = user({ admin: true });
+  infoTypes(from);
+  const doc = oscalSsp(getSystem(from)!) as { "system-security-plan": { "system-characteristics": { "system-information": { "information-types": Record<string, any>[] } } } };
+  const its = doc["system-security-plan"]["system-characteristics"]["system-information"]["information-types"];
+  const byTitle = new Map(its.map((t) => [t.title, t]));
+  assert.deepEqual(byTitle.get("System and Network Monitoring")!.categorizations, [{ system: "https://doi.org/10.6028/NIST.SP.800-60v2r1", "information-type-ids": ["C.3.5.8"] }]);
+  assert.deepEqual(byTitle.get("System and Network Monitoring")!["confidentiality-impact"], { base: "fips-199-moderate", selected: "fips-199-high", "adjustment-justification": "Logs hold sensitive mission data." });
+  assert.equal(byTitle.get("System and Network Monitoring")!["integrity-impact"]["adjustment-justification"], undefined, "only a changed level is justified");
+  assert.equal(byTitle.get("Mission planning")!.categorizations, undefined, "a custom type gets no SP 800-60 identifier");
+  assert.match(byTitle.get("Corrective Action")!.description, /No change needed/);
+
+  const parsed = parseSsp(doc);
+  assert.deepEqual(parsed.infoTypes!.map((t) => [t.code, t.conf, t.integ, t.avail]).sort(), [[null, "Moderate", "Moderate", "Moderate"], ["C.2.1.1", "Low", "Low", "Low"], ["C.3.5.8", "High", "Moderate", "Low"]].sort());
+  const fill = profileFills(to, parsed).find((f) => f.field === "info-types")!;
+  assert.match(fill.label, /2 from SP 800-60; 1 without an SP 800-60 code skipped/);
+  applySsp(to, { id: 0, filename: "ssp.json", sha256: "x", data: parsed }, u, "fill", { addControls: false, profile: true });
+  const got = all<{ code: string; conf: string; justification: string }>("SELECT t.code, s.conf, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ? ORDER BY t.code", to).map((r) => [r.code, r.conf, r.justification]);
+  assert.deepEqual(got, [["C.2.1.1", "Low", ""], ["C.3.5.8", "High", "Logs hold sensitive mission data. (from ssp.json)"]]);
+  assert.equal(profileFills(to, parsed).some((f) => f.field === "info-types"), false, "a system that has information types isn't filled again");
 });

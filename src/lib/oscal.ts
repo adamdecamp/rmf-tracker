@@ -20,6 +20,8 @@ const fips = (v: string | null) => (v ? `fips-199-${v.toLowerCase()}` : "fips-19
 const IMPL: Record<string, string> = { Implemented: "implemented", "Partially Implemented": "partial", Planned: "planned", "Alternative Implementation": "alternative", "Not Applicable": "not-applicable", "Not Implemented": "planned" };
 /** NIST's baseline profile at the system's level; FedRAMP's LI-SaaS is tailored from Low. */
 const profileLevel = (b: string | null) => { const l = b?.split("-").slice(1).join("-") ?? "moderate"; return (l === "li-saas" ? "low" : l).toUpperCase(); };
+/** OSCAL's identifier for SP 800-60 Vol. 2 Rev. 1 as an information type categorization system. */
+export const SP80060 = "https://doi.org/10.6028/NIST.SP.800-60v2r1";
 const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
   ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${profileLevel(s.baseline)}-baseline_profile.json`
   : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${profileLevel(s.baseline)}-baseline_profile.json`;
@@ -40,8 +42,8 @@ function metadata(s: System, title: string) {
 }
 
 export function oscalSsp(s: System) {
-  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string }>(
-    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
+  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string; sp: number }>(
+    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification, (t.source = 'SP 800-60 Vol. 2 Rev. 1' AND t.retired = 0) sp FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; notes: string }>("SELECT * FROM components WHERE system_id = ?", s.id);
   const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) WHERE system_id = ?", s.id);
   const thisSystem = uuidFor("component", s.id, "this-system");
@@ -61,13 +63,18 @@ export function oscalSsp(s: System) {
         description: s.description || s.name,
         "security-sensitivity-level": fips(overallImpact(s)),
         "system-information": {
-          "information-types": (types.length ? types : [{ id: 0, code: "", name: "Uncategorized", conf: "Low", integ: "Low", avail: "Low", pc: "Low", pi: "Low", pa: "Low", justification: "" }]).map((t) => ({
-            uuid: uuidFor("infotype", s.id, t.id), title: t.name, description: t.justification || t.name,
-            ...(t.code ? { categorizations: [{ system: "https://doi.org/10.6028/NIST.SP.800-60v2r1", "information-type-ids": [t.code] }] } : {}),
-            "confidentiality-impact": { base: fips(t.pc), selected: fips(t.conf) },
-            "integrity-impact": { base: fips(t.pi), selected: fips(t.integ) },
-            "availability-impact": { base: fips(t.pa), selected: fips(t.avail) },
-          })),
+          "information-types": (types.length ? types : [{ id: 0, code: "", name: "Uncategorized", conf: "Low", integ: "Low", avail: "Low", pc: "Low", pi: "Low", pa: "Low", justification: "", sp: 0 }]).map((t) => {
+            // An SP 800-60 identifier only for types that are SP 800-60's (not custom, organization-defined or retired ones);
+            // a level changed from the provisional one carries the system's rationale.
+            const adjusted = t.pc !== t.conf || t.pi !== t.integ || t.pa !== t.avail;
+            const impact = (base: string, sel: string) => ({ base: fips(base), selected: fips(sel), ...(base !== sel && t.justification ? { "adjustment-justification": t.justification } : {}) });
+            return {
+              uuid: uuidFor("infotype", s.id, t.id), title: t.name,
+              description: [t.sp ? `${t.code} ${t.name} (SP 800-60 Vol. 2 Rev. 1).` : t.code ? `${t.code} ${t.name} (organization-defined).` : t.name, adjusted ? "" : t.justification].filter(Boolean).join(" "),
+              ...(t.sp ? { categorizations: [{ system: SP80060, "information-type-ids": [t.code] }] } : {}),
+              "confidentiality-impact": impact(t.pc, t.conf), "integrity-impact": impact(t.pi, t.integ), "availability-impact": impact(t.pa, t.avail),
+            };
+          }),
         },
         "security-impact-level": { "security-objective-confidentiality": fips(s.conf), "security-objective-integrity": fips(s.integ), "security-objective-availability": fips(s.avail) },
         status: { state: s.disposed_at ? "disposition" : s.lifecycle === "Operations & Maintenance" ? "operational" : "under-development" },

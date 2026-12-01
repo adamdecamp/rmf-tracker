@@ -1295,6 +1295,8 @@ On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1
 - **Fill or replace:** empty local fields are filled, or local values replaced if you choose that. Parameter values are merged.
 - **Controls not selected here:** they can be selected as part of the import. Controls tailored out or inherited from a tracked provider are left alone.
 - **System fields:** empty system fields (acronym, description, boundary, and C/I/A when uncategorized) can be filled too.
+- **Information types:** a system with none yet gets the SSP's information types that carry an SP 800-60 Vol. 2 Rev. 1 code (OSCAL categorization system `https://doi.org/10.6028/NIST.SP.800-60v2r1`). It takes their selected levels and any adjustment justification. Types without a code are listed as skipped.
+- **Information types in the export:** only SP 800-60 types carry that code; custom and organization-defined types don't. A level changed from the provisional one carries the system's rationale as OSCAL's `adjustment-justification`.
 - **Placeholders:** text such as "Implementation not yet documented." is ignored, so importing this app's own export changes nothing.
 - XML and YAML SSPs need converting to JSON first.
 
