@@ -1980,6 +1980,9 @@ function migrate(db: DatabaseSync) {
   // v115: a FedRAMP vulnerability record's explicit link to a POA&M item
   add("fr_vulns", { poam_id: "INTEGER" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("115", 115);
+  // v116: the tests and evidence recorded with a KSI response (for the Security Decision Record), as JSON
+  add("fr_responses", { tests: "TEXT NOT NULL DEFAULT '[]'", evidence: "TEXT NOT NULL DEFAULT '[]'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("116", 116);
 }
 
 export function db(): DatabaseSync {

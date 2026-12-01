@@ -52,3 +52,13 @@ test("gaps: the overview URI must be a full https URI; unanswered rules and KSIs
   assert.deepEqual(g, { uri: false, rules: ["B"], ksis: ["K"] });
   assert.equal(sdrGaps({ cpoUri: "https://example.com/p", ruleIds: [], ksiIds: [], answered: new Set() }).uri, true);
 });
+
+test("KSI tests and evidence: mapped into ksiTests and ksiEvidence, blank tests dropped", () => {
+  const d = buildSdr({ ...base, type: "20x", ksis: [{ ...base.ksis[0], tests: ["Quarterly training review", " "], evidence: [
+    { type: "Report", description: "Training completion report", lastUpdated: "2026-11-30T10:00:00Z" },
+    { type: "Log", description: "LMS export", location: "https://lms.example.com/export" }] }] });
+  const k = d.keySecurityIndicators![0];
+  assert.deepEqual(k.ksiTests, ["Quarterly training review"]);
+  assert.deepEqual(k.ksiEvidence, [{ evidenceType: "Report", evidenceDescription: "Training completion report", lastUpdated: "2026-11-30" },
+    { evidenceType: "Log", evidenceDescription: "LMS export", evidenceLocation: "https://lms.example.com/export" }]);
+});

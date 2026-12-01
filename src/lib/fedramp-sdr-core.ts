@@ -6,14 +6,16 @@
 //   Implemented. The explanation is frrImplementation; who verified it (or accepted the reason) goes in frrValidation;
 //   frrAssessment (independent assessment) stays empty: that happens outside RAMP.
 // - keySecurityIndicators (20x): the same from KSI responses; the cycle is a second implementation statement. ksiTests and
-//   ksiEvidence are required by the schema but RAMP doesn't hold them, so they are empty arrays.
+//   ksiEvidence come from the tests and evidence recorded with each response (empty lists when none are).
 // - securityControls (Rev5): SDR-CSF-CTF lists five statuses, the schema's enum three. Implemented, Partially Implemented and
 //   Not Implemented map directly; Planned, Alternative Implementation and Not Applicable leave the optional status out and
 //   say the status at the start of the description instead.
 // - portsAndProtocols: the PPSM registry's entries not removed. The registry has no encryption field, so it is left out.
 
 export type SdrRule = { id: string; stance: string; explanation: string; verified_by: string; verified_on: string | null };
-export type SdrKsi = SdrRule & { cycle: string };
+export const EVIDENCE_TYPES = ["Log", "Report", "Screenshot", "Configuration", "Policy", "Procedure", "Audit Record"] as const;
+export type SdrEvidence = { type: string; description: string; location?: string; text?: string; lastUpdated?: string };
+export type SdrKsi = SdrRule & { cycle: string; tests?: string[]; evidence?: SdrEvidence[] };
 export type SdrControl = { label: string; impl_status: string; impl_statement: string; params: Record<string, string>; provider: string | null; inherited: boolean };
 export type SdrPort = { service: string; port_low: number; port_high: number; protocol: string; purpose: string; direction: string };
 export type SdrInput = {
@@ -48,7 +50,8 @@ export function buildSdr(x: SdrInput) {
     ...(x.type === "20x" ? { keySecurityIndicators: ksis.map((k) => ({
       ksiId: k.id, ksiImplementationStatus: k.stance === "Demonstrated" ? "Implemented" : "Not Implemented",
       ksiImplementation: [k.explanation.trim(), ...(k.cycle.trim() ? [`Cycle: ${k.cycle.trim()}`] : [])], ksiValidation: verified(k),
-      ksiAssessment: [] as string[], ksiTests: [] as string[], ksiEvidence: [] as unknown[],
+      ksiAssessment: [] as string[], ksiTests: (k.tests ?? []).map((x) => x.trim()).filter(Boolean),
+      ksiEvidence: (k.evidence ?? []).map((e) => ({ evidenceType: e.type, evidenceDescription: e.description.trim(), ...(e.location ? { evidenceLocation: e.location } : {}), ...(e.text ? { evidenceText: e.text } : {}), ...(e.lastUpdated ? { lastUpdated: e.lastUpdated.slice(0, 10) } : {}) })),
     })) } : {}),
   };
 }

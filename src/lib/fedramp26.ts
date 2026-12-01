@@ -1,11 +1,11 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_ROOT, all, run, tx } from "./db";
+import { APP_ROOT, all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { registration } from "./registration";
-import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, frResponseMap, frResponseFor, type FrData, type FrResponse } from "./fedramp26-core";
-import { buildSdr, sdrGaps, type SdrPort } from "./fedramp-sdr-core";
+import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, frResponseMap, frResponseFor, frEvidenceProblem, type FrData, type FrResponse, type FrEvidence } from "./fedramp26-core";
+import { buildSdr, sdrGaps, EVIDENCE_TYPES, type SdrPort, type SdrEvidence } from "./fedramp-sdr-core";
 import { systemControls, effImpl } from "./systems";
 import { fillControlParams } from "./params-core";
 import type { Param } from "./catalog";
@@ -47,8 +47,9 @@ export function fillFrParams(u: User, systemId: number) {
 }
 
 /** The system's recorded responses to the FedRAMP 2026 rules and KSIs. */
-export const frResponses = (systemId: number) => all<FrResponse>(
-  "SELECT kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_at FROM fr_responses WHERE system_id = ?", systemId);
+export const frResponses = (systemId: number): FrResponse[] => all<FrResponse & { tests: string; evidence: string }>(
+  "SELECT kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_at, tests, evidence FROM fr_responses WHERE system_id = ?", systemId)
+  .map((r) => { const j = (v: string) => { try { return JSON.parse(v || "[]"); } catch { return []; } }; return { ...r, tests: j(r.tests), evidence: j(r.evidence) }; });
 
 /**
  * Record (or clear, with no stance and no text) how the system handles a rule or KSI. The rule must apply to its recorded
@@ -64,18 +65,33 @@ export function saveFrResponse(u: User, systemId: number, r: Omit<FrResponse, "r
     if (!rel.profile) throw new Error("Record the system's FedRAMP certification type, path and class first.");
     if (!frRules(d, rel.profile).some((y) => y.id === x.item_id)) throw new Error(`${x.item_id} doesn't apply to this system's certification profile.`);
   } else if (!frKsis(d, null).some((k) => k.id === x.item_id)) throw new Error(`${x.item_id} isn't a Key Security Indicator in this release.`);
-  if (x.kind !== "KSI") x.cycle = "";
-  if (!x.stance && !x.explanation && !x.verified_by && !x.cycle) {
+  if (x.kind !== "KSI") { x.cycle = ""; x.tests = []; x.evidence = []; }
+  const tests = (x.tests ?? []).map((t) => t.trim().slice(0, 500)).filter(Boolean).slice(0, 100);
+  const evidence: FrEvidence[] = (x.evidence ?? []).slice(0, 100).map((e) => ({ type: e.type, ...(e.artifact_id ? { artifact_id: e.artifact_id } : { description: (e.description ?? "").trim().slice(0, 1000) }), ...(e.location ? { location: e.location.trim() } : {}), ...(e.date ? { date: e.date } : {}) }));
+  const ep = frEvidenceProblem(evidence, EVIDENCE_TYPES);
+  if (ep) throw new Error(ep);
+  for (const e of evidence) if (e.artifact_id && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", e.artifact_id, systemId)) throw new Error(`Artifact #${e.artifact_id} isn't on this system.`);
+  if (!x.stance && !x.explanation && !x.verified_by && !x.cycle && !tests.length && !evidence.length) {
     const n = Number(run("DELETE FROM fr_responses WHERE system_id = ? AND kind = ? AND item_id = ?", systemId, x.kind, x.item_id).changes);
     if (n) audit(u, "Cleared a FedRAMP 2026 response", { system: systemId, details: { kind: x.kind, item: x.item_id } });
     return n > 0;
   }
-  run(`INSERT INTO fr_responses(system_id, kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
+  run(`INSERT INTO fr_responses(system_id, kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_by, updated_at, tests, evidence) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'),?,?)
     ON CONFLICT(system_id, kind, item_id) DO UPDATE SET stance = excluded.stance, explanation = excluded.explanation, cycle = excluded.cycle, verified_by = excluded.verified_by,
-      verified_on = excluded.verified_on, release = excluded.release, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    systemId, x.kind, x.item_id, x.stance, x.explanation, x.cycle, x.verified_by, x.verified_on, d.info.version, u.id);
+      verified_on = excluded.verified_on, release = excluded.release, updated_by = excluded.updated_by, updated_at = excluded.updated_at, tests = excluded.tests, evidence = excluded.evidence`,
+    systemId, x.kind, x.item_id, x.stance, x.explanation, x.cycle, x.verified_by, x.verified_on, d.info.version, u.id, JSON.stringify(tests), JSON.stringify(evidence));
   audit(u, "Recorded a FedRAMP 2026 response", { system: systemId, details: { kind: x.kind, item: x.item_id, stance: x.stance, verified: !!x.verified_by } });
   return true;
+}
+
+/** Evidence as the SDR schema shapes it: an artifact is described by its title, file and SHA-256 (RAMP's own address needs a
+ *  sign-in, so none is given); evidence held elsewhere keeps its description and URL. An artifact since removed is left out. */
+function evidenceOf(systemId: number, e: FrEvidence): SdrEvidence | null {
+  if (e.artifact_id) {
+    const a = get<{ title: string; filename: string; sha256: string; uploaded_at: string }>("SELECT title, filename, sha256, uploaded_at FROM artifacts WHERE id = ? AND system_id = ?", e.artifact_id, systemId);
+    return a ? { type: e.type, description: `${a.title} (${a.filename}, SHA-256 ${a.sha256}), held in the authorization package as artifact #${e.artifact_id}`, lastUpdated: a.uploaded_at.slice(0, 10) } : null;
+  }
+  return { type: e.type, description: e.description ?? "", ...(e.location ? { location: e.location } : {}), ...(e.date ? { lastUpdated: e.date } : {}) };
 }
 
 /**
@@ -97,7 +113,8 @@ export function sdrFor(systemId: number, exportedBy: string) {
   const ports = all<SdrPort>("SELECT service, port_low, port_high, protocol, purpose, direction FROM ppsm_entries WHERE system_id = ? AND status <> 'Removed' ORDER BY port_low, protocol", systemId);
   const pick = <T extends { id: string }>(xs: T[], kind: "FRR" | "KSI") => xs.map((x) => ({ id: x.id, ...(frResponseFor(resp, kind, x.id) ?? { stance: "", explanation: "", cycle: "", verified_by: "", verified_on: null }) }));
   const sdr = buildSdr({ cpoUri: reg.fr_cpo_uri, version: now.slice(0, 19).replace("T", " ") + " UTC", lastUpdated: now, updateSource: `RAMP, exported by ${exportedBy}`,
-    type: rel.profile.type, rules: pick(rules, "FRR"), ksis: pick(ksis, "KSI").map((k) => ({ ...k, cycle: (k as { cycle?: string }).cycle ?? "" })), controls, ports });
+    type: rel.profile.type, rules: pick(rules, "FRR"), ksis: pick(ksis, "KSI").map((k) => ({ ...k, cycle: (k as { cycle?: string }).cycle ?? "", tests: (k as FrResponse).tests ?? [],
+      evidence: ((k as FrResponse).evidence ?? []).map((e) => evidenceOf(systemId, e)).filter((e): e is SdrEvidence => !!e) })), controls, ports });
   const gaps = sdrGaps({ cpoUri: reg.fr_cpo_uri, ruleIds: rules.map((r) => r.id), ksiIds: ksis.map((k) => k.id), answered: new Set([...resp.values()].filter((r) => r.stance).map((r) => `${r.kind}:${r.item_id}`)) });
   return { sdr, gaps, profile: rel.profile, rules, ksis };
 }

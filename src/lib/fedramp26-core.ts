@@ -138,7 +138,21 @@ export const frRuleCsvRow = (r: FrRule, x?: FrResponse) => [r.id, r.name, `${r.p
 
 export type FrKind = "FRR" | "KSI";
 export const FR_STANCES: Record<FrKind, readonly string[]> = { FRR: ["Followed", "Not followed"], KSI: ["Demonstrated", "Not demonstrated"] };
-export type FrResponse = { kind: FrKind; item_id: string; stance: string; explanation: string; cycle: string; verified_by: string; verified_on: string | null; release: string; updated_at?: string | null };
+/** Evidence recorded with a KSI response: an artifact in RAMP, or evidence held elsewhere (with its URL). */
+export type FrEvidence = { type: string; artifact_id?: number; description?: string; location?: string; date?: string };
+export type FrResponse = { kind: FrKind; item_id: string; stance: string; explanation: string; cycle: string; verified_by: string; verified_on: string | null; release: string; updated_at?: string | null;
+  tests?: string[]; evidence?: FrEvidence[] };
+
+/** A problem with KSI tests and evidence, or null. The types are the SDR schema's evidence types. */
+export function frEvidenceProblem(ev: FrEvidence[], types: readonly string[]): string | null {
+  for (const e of ev) {
+    if (!types.includes(e.type)) return `Choose an evidence type (${types.join(", ")}).`;
+    if (!e.artifact_id && !(e.description ?? "").trim()) return "Describe each piece of evidence held outside RAMP.";
+    if (e.location && !/^https?:\/\/[^\s]+$/i.test(e.location)) return "An evidence location must be a full URL.";
+    if (e.date && !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return "Enter the evidence date as a date.";
+  }
+  return null;
+}
 
 /** A problem with a response, or null. FedRAMP's default artifacts ask for an explanation either way. */
 export function frResponseProblem(r: Pick<FrResponse, "kind" | "stance" | "explanation" | "verified_by" | "verified_on">): string | null {

@@ -4174,7 +4174,14 @@ export async function frResponseAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "record FedRAMP responses");
     const kind = s(fd, "kind") === "KSI" ? "KSI" : "FRR", item = s(fd, "item_id");
     let on: string | null; try { on = isoDate(s(fd, "verified_on")); } catch { throw new Error("Verified on: enter a date."); }
-    const ok = saveFrResponse(u, id, { kind, item_id: item, stance: s(fd, "stance"), explanation: s(fd, "explanation"), cycle: s(fd, "cycle"), verified_by: s(fd, "verified_by"), verified_on: on });
+    // KSI tests (one per line) and evidence: chosen artifacts with a type each, and lines "type | description | URL | date" for evidence held elsewhere.
+    const tests = s(fd, "tests").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const evidence = [
+      ...fd.getAll("ev_art").map(Number).filter(Boolean).map((aid) => ({ type: s(fd, `ev_type_${aid}`), artifact_id: aid })),
+      ...s(fd, "ev_other").split(/\n+/).map((l) => l.split("|").map((c) => c.trim())).filter((c) => c.some(Boolean))
+        .map(([type, description, location, date]) => ({ type: type ?? "", description: description ?? "", ...(location ? { location } : {}), ...(date ? { date } : {}) })),
+    ];
+    const ok = saveFrResponse(u, id, { kind, item_id: item, stance: s(fd, "stance"), explanation: s(fd, "explanation"), cycle: s(fd, "cycle"), verified_by: s(fd, "verified_by"), verified_on: on, tests, evidence });
     return ok ? `${item}: response saved.` : `${item}: nothing to save.`;
   });
 }

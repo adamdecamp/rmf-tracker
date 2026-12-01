@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, frResponseProblem, frStanding, frResponseMap, type FrData, type FrResponse } from "../src/lib/fedramp26-core.ts";
+import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, frResponseProblem, frStanding, frResponseMap, frEvidenceProblem, type FrData, type FrResponse } from "../src/lib/fedramp26-core.ts";
 
 const require = createRequire(import.meta.url);
 const src = JSON.parse(fs.readFileSync("data/fedramp/fedramp-consolidated-rules-source.json", "utf8"));
@@ -126,4 +126,13 @@ test("standing: MUST rules for providers without a response, and not followed wi
   assert.equal(st.unverified, 1);
   assert.deepEqual(st.ksisNotDemonstrated, ["KSI-CED-RAT"]);
   assert.equal(st.ksis, frKsis(d, "C").filter((k) => k.statement).length);
+});
+
+test("KSI evidence checks: the schema's types, a description for outside evidence, a full URL and a date", () => {
+  const T = ["Log", "Report"];
+  assert.equal(frEvidenceProblem([{ type: "Report", artifact_id: 4 }, { type: "Log", description: "Export", location: "https://e.com/x", date: "2026-11-30" }], T), null);
+  assert.match(frEvidenceProblem([{ type: "Memo", artifact_id: 4 }], T)!, /evidence type/);
+  assert.match(frEvidenceProblem([{ type: "Log", description: " " }], T)!, /Describe/);
+  assert.match(frEvidenceProblem([{ type: "Log", description: "x", location: "lms/export" }], T)!, /full URL/);
+  assert.match(frEvidenceProblem([{ type: "Log", description: "x", date: "30 Nov" }], T)!, /as a date/);
 });

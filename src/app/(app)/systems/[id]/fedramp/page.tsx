@@ -5,6 +5,8 @@ import { registration } from "@/lib/registration";
 import { fr26, FR26_SOURCE, frParamFill, frResponses } from "@/lib/fedramp26";
 import { fillFrParamsAction, frResponseAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
+import { EVIDENCE_TYPES } from "@/lib/fedramp-sdr-core";
+import { all as dbAll } from "@/lib/db";
 import { frProfile, frRules, frKsis, ksiCoverage, frResponseMap, frResponseFor, frStanding, FR_STANCES, type FrRule, type FrKind, type FrResponse } from "@/lib/fedramp26-core";
 import { bareId } from "@/lib/rev";
 import { scnOutstanding } from "@/lib/changes";
@@ -19,7 +21,10 @@ const AFFECTS = ["Providers", "Agencies", "Assessors", "FedRAMP"] as const;
 const STANCE_TONE: Record<string, string> = { Followed: "ok", Demonstrated: "ok", "Not followed": "warn", "Not demonstrated": "warn" };
 
 /** The recorded stance and, for editors, a form to record or change it, as FedRAMP's default artifacts ask. */
-function Response({ sysId, back, kind, id, r, edit, defaults, artifacts }: { sysId: number; back: string; kind: FrKind; id: string; r: FrResponse | undefined; edit: boolean; defaults: string[]; artifacts: string[] }) {
+type Art = { id: number; title: string; filename: string };
+function Response({ sysId, back, kind, id, r, edit, defaults, artifacts, files = [] }: { sysId: number; back: string; kind: FrKind; id: string; r: FrResponse | undefined; edit: boolean; defaults: string[]; artifacts: string[]; files?: Art[] }) {
+  const chosen = new Map((r?.evidence ?? []).filter((e) => e.artifact_id).map((e) => [e.artifact_id!, e.type]));
+  const other = (r?.evidence ?? []).filter((e) => !e.artifact_id).map((e) => [e.type, e.description ?? "", e.location ?? "", e.date ?? ""].join(" | ")).join("\n");
   const [pos] = FR_STANCES[kind];
   return (
     <>
@@ -31,6 +36,14 @@ function Response({ sysId, back, kind, id, r, edit, defaults, artifacts }: { sys
           <label className="f">Stance<KeyedSelect name="stance" defaultValue={r?.stance ?? ""}><option value="">— (clear)</option>{FR_STANCES[kind].map((s) => <option key={s} value={s}>{s}</option>)}</KeyedSelect></label>
           <label className="f">Explanation<textarea name="explanation" rows={4} defaultValue={r?.explanation ?? ""} placeholder={kind === "FRR" ? "How the rule is followed, or the reason and the resulting risk to customers for not following it." : "The measures (and their objectives) that demonstrate the indicator, or the reason and resulting risk to customers for having none."} /></label>
           {kind === "KSI" && <label className="f">Cycle of persistent measures<input name="cycle" defaultValue={r?.cycle ?? ""} placeholder="If applicable" /></label>}
+          {kind === "KSI" && <>
+            <label className="f">Tests used to validate it (one per line)<textarea name="tests" rows={2} defaultValue={(r?.tests ?? []).join("\n")} /></label>
+            {files.length > 0 && <fieldset><legend className="small">Evidence in RAMP (artifacts)</legend>
+              {files.map((a) => <div key={a.id} className="row small" style={{ alignItems: "center" }}><label className="chk" style={{ flex: 3 }}><input type="checkbox" name="ev_art" value={a.id} defaultChecked={chosen.has(a.id)} /> #{a.id} {a.title} <span className="mut">{a.filename}</span></label>
+                <KeyedSelect name={`ev_type_${a.id}`} defaultValue={chosen.get(a.id) ?? "Report"} aria-label={`Evidence type for artifact ${a.id}`}>{EVIDENCE_TYPES.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></div>)}
+            </fieldset>}
+            <label className="f">Evidence held elsewhere (one per line: type | description | URL | date)<textarea name="ev_other" rows={2} defaultValue={other} placeholder={`${EVIDENCE_TYPES.join(", ")}`} /></label>
+          </>}
           <div className="row">
             <label className="f">Verified or accepted by<input name="verified_by" defaultValue={r?.verified_by ?? ""} placeholder={`Who verified it is ${pos.toLowerCase()}, or a senior official who accepted the reason`} /></label>
             <label className="f">On<input type="date" name="verified_on" defaultValue={r?.verified_on ?? ""} /></label>
@@ -67,6 +80,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   const defs = (d.info.default_artifacts ?? {}) as { FRR?: string[]; KSI?: string[] };
   const canEdit = edit && can(EDITOR_ROLES);
   const notices = scnOutstanding(sys.id);
+  const files = canEdit ? dbAll<Art>("SELECT id, title, filename FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 60", sys.id) : [];
   const ocr = ocrPicture(sys.id);
   const ver = verPicture(sys.id);
   const count = (f: string) => all.filter((r) => r.affects.includes("Providers") && r.force.startsWith(f)).length;
@@ -148,7 +162,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
             <tr key={k.id}><th scope="row" className="mono" style={{ whiteSpace: "nowrap", fontWeight: 400 }} title={k.path}>{k.id}<div className="mut" style={{ fontFamily: "inherit" }}>{k.name}</div></th>
               <td style={{ maxWidth: 520 }}>{k.statement ?? <span className="mut">{prof ? `The release gives no statement for Class ${prof.cls}.` : "Varies by class; record the system's class to see it."}</span>}</td>
               <td className="num">{k.onSystem.length} of {k.controls.length}</td><td className="mono">{k.missing.join(", ")}</td>
-              <td style={{ minWidth: 160 }}><Response sysId={sys.id} back={q({})} kind="KSI" id={k.id} r={frResponseFor(resp, "KSI", k.id)} edit={canEdit} defaults={defs.KSI ?? []} artifacts={[]} /></td></tr>))}</tbody>
+              <td style={{ minWidth: 160 }}><Response sysId={sys.id} back={q({})} kind="KSI" id={k.id} r={frResponseFor(resp, "KSI", k.id)} edit={canEdit} defaults={defs.KSI ?? []} artifacts={[]} files={files} /></td></tr>))}</tbody>
         </table></div>
       </div>
     </>

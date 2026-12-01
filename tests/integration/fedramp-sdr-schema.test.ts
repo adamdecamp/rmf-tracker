@@ -211,3 +211,30 @@ test("Certification Package Overview validates against FedRAMP's FRC-CSO-PKG sch
   assert.deepEqual(noSales.gaps, ["a Sales contact"]);
   assert.equal(v(noSales.json), false, "the schema requires a Sales contact (CDS-CSO-PUB)");
 });
+
+test("KSI tests and evidence (an artifact and outside evidence) reach the Security Decision Record, which still validates", async () => {
+  const { sdrFor, saveFrResponse, frResponses } = await import("../../src/lib/fedramp26.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = ajv.compile(JSON.parse(read("fedramp-security-decision-record-schema-2026-06-24.json").toString("utf8")));
+  const sid = system("TEST sdr evidence"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "20x", fr_path: "Program", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const art = Number(run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256) VALUES (?, 'Training completion report', 'training.pdf', 'x', 'application/pdf', 10, 'abc123')", sid).lastInsertRowid);
+  const other = Number(run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256) VALUES (?, 'Elsewhere', 'e.pdf', 'y', 'application/pdf', 10, 'def')", system("TEST other sys")).lastInsertRowid);
+  const base = { kind: "KSI" as const, item_id: "KSI-CED-RAT", stance: "Demonstrated", explanation: "Training is reviewed quarterly.", cycle: "Quarterly", verified_by: "", verified_on: null };
+  assert.throws(() => saveFrResponse(u, sid, { ...base, evidence: [{ type: "Report", artifact_id: other }] }), /isn't on this system/);
+  assert.throws(() => saveFrResponse(u, sid, { ...base, evidence: [{ type: "Memo", artifact_id: art }] }), /evidence type/);
+  saveFrResponse(u, sid, { ...base, tests: ["Quarterly review of completion data"], evidence: [{ type: "Report", artifact_id: art }, { type: "Log", description: "LMS export", location: "https://lms.example.com/export", date: "2026-11-30" }] });
+  assert.equal(frResponses(sid)[0].evidence!.length, 2);
+  const k = sdrFor(sid, "Test")!.sdr.keySecurityIndicators!.find((x) => x.ksiId === "KSI-CED-RAT")!;
+  assert.deepEqual(k.ksiTests, ["Quarterly review of completion data"]);
+  assert.match(k.ksiEvidence[0].evidenceDescription!, /Training completion report \(training\.pdf, SHA-256 abc123\)/);
+  assert.equal(k.ksiEvidence[1].evidenceLocation, "https://lms.example.com/export");
+  assert.ok(v(sdrFor(sid, "Test")!.sdr), why(v));
+  // Evidence and tests are kept only for KSIs.
+  saveFrResponse(u, sid, { kind: "FRR", item_id: "VDR-CSO-DET", stance: "Followed", explanation: "Scans.", cycle: "", verified_by: "", verified_on: null, tests: ["x"], evidence: [{ type: "Log", description: "y" }] });
+  assert.deepEqual([frResponses(sid).find((r) => r.kind === "FRR")!.tests, frResponses(sid).find((r) => r.kind === "FRR")!.evidence], [[], []]);
+});
