@@ -43,7 +43,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
-import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport } from "@/lib/grc-mapped";
+import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport, asSspImport, kindOf as grcKindOf, pageFor as grcPageFor } from "@/lib/grc-mapped";
 import { savePull as saveGrcPullSettings, pullNow as runGrcPullNow, deletePull as deleteGrcPullSettings } from "@/lib/grc-pull";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
@@ -2676,13 +2676,13 @@ export async function applyOscalPoam(fd: FormData) {
 export async function uploadGrcExport(fd: FormData) {
   await handle(fd, async (u) => {
     const id = sysId(fd); assertOscalImporter(u, id);
-    const kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const kind = grcKindOf(s(fd, "kind"));
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Choose the export (.csv, .xlsx or .json).");
     if (!/\.(csv|tsv|txt|xlsx|json|jsonl|ndjson)$/i.test(f.name)) throw new Error("Choose a .csv, .tsv, .xlsx or .json export. Save older .xls workbooks as .xlsx first.");
     if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
     const fid = readMappedUpload(id, u, kind, f.name, Buffer.from(await f.arrayBuffer()), s(fd, "source"));
-    return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?mimp=${fid}`;
+    return `/systems/${id}/${grcPageFor(kind)}?mimp=${fid}`;
   });
 }
 
@@ -2694,7 +2694,7 @@ export async function saveGrcMapping(fd: FormData) {
     const input: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("map_") && typeof v === "string") input[k.slice(4)] = v;
     saveGrcColumnMapping(u, id, imp, input);
-    return `/systems/${id}/${imp.kind === "poam" ? "poam" : "assess"}?mimp=${imp.id}&ok=${encodeURIComponent(`Column mapping saved for ${imp.source}. Review the plan below.`)}`;
+    return `/systems/${id}/${grcPageFor(imp.kind)}?mimp=${imp.id}&ok=${encodeURIComponent(`Column mapping saved for ${imp.source}. Review the plan below.`)}`;
   });
 }
 
@@ -2702,7 +2702,7 @@ export async function saveGrcMapping(fd: FormData) {
 
 export async function saveGrcPull(fd: FormData) {
   await handle(fd, (u) => {
-    const id = sysId(fd), kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const id = sysId(fd), kind = grcKindOf(s(fd, "kind"));
     const src = saveGrcPullSettings(u, id, kind, s(fd, "source"), { instance: s(fd, "instance"), username: s(fd, "username"), passwordEnv: s(fd, "password_env"), table: s(fd, "table"), query: s(fd, "query"), fields: s(fd, "fields") });
     return `Pull settings saved for ${src}. Use Pull now to read the records.`;
   });
@@ -2710,10 +2710,23 @@ export async function saveGrcPull(fd: FormData) {
 
 export async function runGrcPull(fd: FormData) {
   await handle(fd, async (u) => {
-    const id = sysId(fd), kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const id = sysId(fd), kind = grcKindOf(s(fd, "kind"));
     if (s(fd, "op") === "remove") { deleteGrcPullSettings(u, id, kind, s(fd, "source")); return "Pull settings removed."; }
     const fid = await runGrcPullNow(u, id, kind, s(fd, "source"));
-    return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?mimp=${fid}`;
+    return `/systems/${id}/${grcPageFor(kind)}?mimp=${fid}`;
+  });
+}
+
+export async function applyMappedControls(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const m = storedMapped(id, n(fd, "file_id"), u.id);
+    const imp = m ? asSspImport(id, m) : null;
+    if (!imp) throw new Error("That upload has expired, was already imported, or has no saved column mapping. Upload the file again.");
+    const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+    const r = applyOscalSspImport(id, imp, u, mode, { addControls: !!fd.get("add_controls"), profile: false, auditAction: "Imported GRC control implementations", source: m!.source });
+    startTask(id, "I-1", u.id);
+    return withParam(`/systems/${id}/implement`, "ok", `${m!.source} control implementations (${imp.filename}): ${r.updated} control(s) updated, ${r.added} selected and filled.`);
   });
 }
 

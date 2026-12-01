@@ -48,3 +48,17 @@ test("assessment rows: grouped per assessment value into stable result IDs, resu
   assert.ok(r.warnings.some((w) => /1 row\(s\) without a control/.test(w))); assert.ok(r.warnings.some((w) => /Maybe/.test(w)));
   assert.equal(mappedResults(rows.slice(1, 2), { control: "Control", result: "Outcome", resultValues: "Pass=Satisfied" }, { source: "Archer", fileTitle: "q3 export" }).results[0].uuid, "mapped:Archer:q3 export");
 });
+
+test("control rows: one implementation per control, status and designation translated, odd values reported", async () => {
+  const { mappedControls } = await import("../src/lib/grc-mapped-core.ts");
+  const rows: Record<string, string>[] = [
+    { Ctl: "AC-2", Status: "In Place", Narrative: "Accounts are reviewed monthly.", Owner: "ISSO", Type: "System" },
+    { Ctl: "AC-2", Status: "Planned", Narrative: "dup", Owner: "", Type: "" },
+    { Ctl: "PE-3", Status: "Inherited", Narrative: "", Owner: "", Type: "Inherited" },
+    { Ctl: "IA-5(1)", Status: "Weird", Narrative: "x", Owner: "", Type: "Odd" },
+    { Ctl: "nope", Status: "", Narrative: "", Owner: "", Type: "" },
+  ];
+  const r = mappedControls(rows, { control: "Ctl", status: "Status", statement: "Narrative", responsible: "Owner", designation: "Type", statusValues: "In Place=Implemented; Inherited=Implemented; Planned=Planned", designationValues: "System=System-Specific; Inherited=Common" });
+  assert.deepEqual(r.controls.map((c) => [c.id, c.status, c.controlType, c.responsible]), [["ac-2", "Implemented", "System-Specific", "ISSO"], ["pe-3", "Implemented", "Common", ""], ["ia-5.1", null, null, ""]]);
+  for (const re of [/1 row\(s\) without a control/, /1 row\(s\) repeat a control/, /status values not in your list.*Weird/i, /Designation values not in your list.*Odd/]) assert.ok(r.warnings.some((w) => re.test(w)), String(re));
+});

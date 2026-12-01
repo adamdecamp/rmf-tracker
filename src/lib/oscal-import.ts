@@ -58,7 +58,7 @@ export function sspPreview(systemId: number, imp: StoredSsp, mode: "fill" | "ove
   return { plan: sspPlan(imp.data.controls, local, known, mode), profile: profileFills(systemId, imp.data), revWarning };
 }
 
-export function applySsp(systemId: number, imp: StoredSsp, u: User, mode: "fill" | "overwrite", opts: { addControls: boolean; profile: boolean }) {
+export function applySsp(systemId: number, imp: StoredSsp, u: User, mode: "fill" | "overwrite", opts: { addControls: boolean; profile: boolean; auditAction?: string; source?: string }) {
   const { s, local, known } = context(systemId);
   const plan = sspPlan(imp.data.controls, local, known, mode);
   const fills = opts.profile ? profileFills(systemId, imp.data) : [];
@@ -88,6 +88,6 @@ export function applySsp(systemId: number, imp: StoredSsp, u: User, mode: "fill"
     }
     run("DELETE FROM emass_file_imports WHERE id = ?", imp.id);
   });
-  audit(u, "Imported OSCAL SSP", { system: systemId, details: { file: imp.filename, sha256: imp.sha256, mode, updated, added, profile: fills.map((f) => f.field) } });
+  audit(u, opts.auditAction ?? "Imported OSCAL SSP", { system: systemId, details: { file: imp.filename, sha256: imp.sha256, ...(opts.source ? { source: opts.source } : {}), mode, updated, added, profile: fills.map((f) => f.field) } });
   return { updated, added, profile: fills.length };
 }

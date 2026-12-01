@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { uploadOscalResults, applyOscalPoam, applyOscalAr, uploadGrcExport, saveGrcMapping, applyMappedPoam, applyMappedAr, saveGrcPull, runGrcPull } from "@/app/actions";
+import { uploadOscalResults, applyOscalPoam, applyOscalAr, uploadGrcExport, saveGrcMapping, applyMappedPoam, applyMappedAr, applyMappedControls, saveGrcPull, runGrcPull } from "@/app/actions";
+import { sspPreview, type StoredSsp } from "@/lib/oscal-import";
 import { pulls } from "@/lib/grc-pull";
 import { storedPoam, storedAr, poamPreview, arPreview, type StoredPoam, type StoredAr } from "@/lib/oscal-results-import";
-import { storedMapped, savedMapping, asPoamImport, asArImport, mappingProblems, GRC_FIELDS, GRC_VALUE_MAPS, type StoredMapped } from "@/lib/grc-mapped";
+import { storedMapped, savedMapping, asPoamImport, asArImport, asSspImport, mappingProblems, pageFor, GRC_FIELDS, GRC_VALUE_MAPS, type StoredMapped, type GrcKind } from "@/lib/grc-mapped";
 import { hasRole, type User } from "@/lib/auth";
 import { controlAcronym } from "@/lib/emass-core";
 import { ASSESSMENT_KINDS } from "@/lib/rmf";
@@ -17,30 +18,32 @@ type ApplyAction = (fd: FormData) => Promise<void>;
  * Excel or JSON export read through a column mapping. The system's ISSO or an admin uploads, reviews the plan and applies
  * it (docs/GRC-SYNC-DESIGN.md).
  */
-export function OscalResultsImport({ kind, sysId, u, sp }: { kind: "poam" | "ar"; sysId: number; u: User; sp: Record<string, string> }) {
+export function OscalResultsImport({ kind, sysId, u, sp }: { kind: GrcKind; sysId: number; u: User; sp: Record<string, string> }) {
   if (!hasRole(u, sysId, ["ISSO"])) return null;
-  const back = `/systems/${sysId}/${kind === "poam" ? "poam" : "assess"}`;
+  const back = `/systems/${sysId}/${pageFor(kind)}`;
   const omode = sp.omode === "overwrite" ? "overwrite" : "fill";
   const oid = Number(sp.oimp) || 0, mid = Number(sp.mimp) || 0;
   const poam = kind === "poam" && oid ? storedPoam(sysId, oid, u.id) : null;
   const ar = kind === "ar" && oid ? storedAr(sysId, oid, u.id) : null;
   const mapped = mid ? storedMapped(sysId, mid, u.id) : null;
-  const mappedImp = mapped && mapped.kind === kind ? (kind === "poam" ? asPoamImport(sysId, mapped) : asArImport(sysId, mapped)) : null;
+  const mappedImp = mapped && mapped.kind === kind ? (kind === "poam" ? asPoamImport(sysId, mapped) : kind === "ar" ? asArImport(sysId, mapped) : null) : null;
+  const mappedSsp = mapped && mapped.kind === "ctl" && kind === "ctl" ? asSspImport(sysId, mapped) : null;
   return (
     <div className="card">
-      <h2>{kind === "poam" ? "Import POA&M items from a GRC tool" : "Import assessment results from a GRC tool"}</h2>
+      <h2>{kind === "poam" ? "Import POA&M items from a GRC tool" : kind === "ar" ? "Import assessment results from a GRC tool" : "Import control implementations from a GRC tool"}</h2>
       <p className="small mut">
-        {kind === "poam"
+        {kind === "ctl" ? "Bring control implementation status, narrative, responsible role and designation in from a GRC tool's CSV, Excel or JSON export (Archer control standards, for example), or pull them from ServiceNow. Map the columns once; the plan works like the OSCAL SSP import above, filling empty fields or replacing local values, and controls the tool has that aren't selected here are offered separately."
+          : kind === "poam"
           ? "Bring POA&M items in from a GRC tool (or another RAMP), as OSCAL JSON or as the tool's CSV, Excel or JSON export. Items keep the other tool's ID, so importing a later file updates them instead of adding duplicates. Unless that tool owns this system's POA&M, closures it reports go through this system's closure validation and risk acceptances are decided here."
           : "Bring a GRC tool's assessment results in, as OSCAL JSON or as the tool's CSV, Excel or JSON export. Each result becomes an assessment here, In Progress, with a result per control or objective; control status changes only when you mark it Complete. Results for controls not selected for this system are listed and left out."}
         {" "}You see what would change before anything is saved.
       </p>
-      <form action={uploadOscalResults} className="row">
+      {kind !== "ctl" && <form action={uploadOscalResults} className="row">
         <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} />
         <input type="file" name="file" aria-label={kind === "poam" ? "OSCAL POA&M file (.json)" : "OSCAL assessment results file (.json)"} accept=".json" required className="auto" />
         <input name="source" placeholder="Source (e.g. Xacta, ServiceNow)" aria-label="Source tool for the OSCAL file" maxLength={80} className="auto" />
         <button className="auto">Upload OSCAL and preview</button>
-      </form>
+      </form>}
       <form action={uploadGrcExport} className="row" style={{ marginTop: 6 }}>
         <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} />
         <input type="file" name="file" aria-label="GRC tool export (.csv, .xlsx or .json)" accept=".csv,.tsv,.txt,.xlsx,.json,.jsonl,.ndjson" required className="auto" />
@@ -54,6 +57,7 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: "poam" | "ar"
       {ar && <ArPreview imp={ar} sysId={sysId} back={back} q={`oimp=${ar.id}`} apply={applyOscalAr} />}
       {mapped && mapped.kind === kind && <MappingForm imp={mapped} sysId={sysId} back={back} />}
       {mappedImp && kind === "poam" && <PoamPreview imp={mappedImp as StoredPoam} sysId={sysId} back={back} q={`mimp=${mappedImp.id}`} omode={omode} apply={applyMappedPoam} />}
+      {mappedSsp && <CtlPreview imp={mappedSsp} sysId={sysId} back={back} q={`mimp=${mappedSsp.id}`} omode={omode} />}
       {mappedImp && kind === "ar" && <ArPreview imp={mappedImp as StoredAr} sysId={sysId} back={back} q={`mimp=${mappedImp.id}`} apply={applyMappedAr} />}
     </div>
   );
@@ -142,7 +146,7 @@ function ArPreview({ imp, sysId, back, q, apply }: { imp: StoredAr; sysId: numbe
 }
 
 /** Read-only ServiceNow Table API pulls for this system: the rows land as an export to map, preview and apply. */
-function PullSection({ kind, sysId, back }: { kind: "poam" | "ar"; sysId: number; back: string }) {
+function PullSection({ kind, sysId, back }: { kind: GrcKind; sysId: number; back: string }) {
   const list = pulls(sysId, kind);
   return (
     <details className="small" style={{ marginTop: 8 }} open={list.length > 0}>
@@ -154,7 +158,7 @@ function PullSection({ kind, sysId, back }: { kind: "poam" | "ar"; sysId: number
           <button className="sm pri" name="op" value="pull">Pull now</button><button className="sm" name="op" value="remove">Remove</button>
         </form>
       ))}
-      <p className="mut" style={{ marginTop: 6 }}>RAMP only reads: <span className="mono">GET /api/now/table/&lt;table&gt;</span> with display values, paged. Choose the table and an encoded query that select this system&apos;s {kind === "poam" ? "POA&M items or issues" : "control test results"}; IRM and CAM table names vary by instance. The user needs roles that can read that table and nothing more; its password comes from an environment variable, and the instance host must be on the outbound allow list. Pulled records go through the column mapping and preview above.</p>
+      <p className="mut" style={{ marginTop: 6 }}>RAMP only reads: <span className="mono">GET /api/now/table/&lt;table&gt;</span> with display values, paged. Choose the table and an encoded query that select this system&apos;s {kind === "poam" ? "POA&M items or issues" : kind === "ar" ? "control test results" : "control implementations"}; IRM and CAM table names vary by instance. The user needs roles that can read that table and nothing more; its password comes from an environment variable, and the instance host must be on the outbound allow list. Pulled records go through the column mapping and preview above.</p>
       <form action={saveGrcPull}>
         <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} />
         <div className="grid g2">
@@ -169,5 +173,31 @@ function PullSection({ kind, sysId, back }: { kind: "poam" | "ar"; sysId: number
         <button className="auto">Save pull settings</button>
       </form>
     </details>
+  );
+}
+
+const CTL_FIELD: Record<string, string> = { impl_status: "status", impl_statement: "statement", responsible_role: "responsible", control_type: "designation", param_values: "parameters" };
+
+/** The OSCAL SSP import's plan for mapped control implementations: fill empty fields or replace local values. */
+function CtlPreview({ imp, sysId, back, q, omode }: { imp: StoredSsp; sysId: number; back: string; q: string; omode: "fill" | "overwrite" }) {
+  const pv = sspPreview(sysId, imp, omode);
+  const cnt = (a: string) => pv.plan.filter((r) => r.action === a).length;
+  return (
+    <div style={{ marginTop: 10 }}>
+      <p className="small"><b>{imp.filename}</b> · {imp.data.controls.length} control(s) · SHA-256 <span className="mono">{imp.sha256.slice(0, 16)}…</span></p>
+      {imp.data.warnings.map((w, i) => <p key={i} className="small" style={{ color: "var(--warn)" }}>{w}</p>)}
+      <div className="actions"><span className="small">{cnt("Update")} to update, {cnt("Add")} not selected here, {cnt("Same")} the same, {cnt("Skipped")} skipped, {cnt("Unknown")} not in the catalog.</span>
+        <Link className="btn sm" href={`${back}?${q}&omode=${omode === "fill" ? "overwrite" : "fill"}`}>{omode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
+      <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Action</th><th scope="col">Changes</th></tr></thead>
+        <tbody>{pv.plan.filter((r) => r.action !== "Same").slice(0, 400).map((r) => (
+          <tr key={r.id}><td>{controlAcronym(r.id)}</td><td><Chip v={r.action} tone={r.action === "Update" ? "info" : r.action === "Add" ? "warn" : ""} /></td>
+            <td>{r.reason ? <span className="mut">{r.reason}</span> : r.changes.map((c) => <div key={c.field}><b>{CTL_FIELD[c.field] ?? c.field}</b>: {c.from ? <s className="mut">{c.from.slice(0, 50)}</s> : <span className="mut">empty</span>} → {c.to.slice(0, 110)}</div>)}</td></tr>
+        ))}</tbody></table></div>
+      <form action={applyMappedControls} style={{ marginTop: 8 }}>
+        <Back to={`${back}?${q}&omode=${omode}`} /><Hidden name="system_id" value={sysId} /><Hidden name="file_id" value={imp.id} /><Hidden name="mode" value={omode} />
+        {cnt("Add") > 0 && <label className="chk"><input type="checkbox" name="add_controls" /> Also select the {cnt("Add")} control(s) the export has that are not selected here</label>}
+        <button className={omode === "overwrite" ? "danger" : "pri"}>{omode === "fill" ? "Import (fill empty fields)" : "Import (replace local values)"}</button>
+      </form>
+    </div>
   );
 }

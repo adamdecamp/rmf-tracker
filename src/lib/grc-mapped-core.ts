@@ -3,8 +3,9 @@
 // customer. Rows become the same records the OSCAL import plans (OscalPoamItem, OscalResult), so preview, apply,
 // ownership and closure validation are shared. Pure.
 import { controlFrom, type OscalPoamItem, type OscalResult, type OscalFinding } from "./oscal-results-import-core.ts";
+import type { SspControl } from "./oscal-import-core.ts";
 
-export type GrcKind = "poam" | "ar";
+export type GrcKind = "poam" | "ar" | "ctl";
 /** The fields a mapping names, per kind; the first ones are required. */
 export const GRC_FIELDS: Record<GrcKind, { key: string; label: string; required?: boolean; help?: string }[]> = {
   poam: [
@@ -17,6 +18,13 @@ export const GRC_FIELDS: Record<GrcKind, { key: string; label: string; required?
     { key: "due", label: "Scheduled completion date" },
     { key: "remediation", label: "Remediation plan" },
     { key: "remarks", label: "Remarks / comments" },
+  ],
+  ctl: [
+    { key: "control", label: "Control (e.g. AC-2(1))", required: true },
+    { key: "status", label: "Implementation status" },
+    { key: "statement", label: "Implementation statement / narrative" },
+    { key: "responsible", label: "Responsible role" },
+    { key: "designation", label: "Designation (system-specific, hybrid, common)" },
   ],
   ar: [
     { key: "control", label: "Control (e.g. AC-2(1))", required: true },
@@ -33,6 +41,10 @@ export const GRC_VALUE_MAPS: Record<GrcKind, { key: string; label: string; targe
   poam: [
     { key: "statusValues", label: "Status values", targets: ["Open", "Ongoing", "Risk Accepted", "Completed", "Closed"], example: "New=Open; In Progress=Ongoing; Accepted=Risk Accepted; Closed=Completed" },
     { key: "severityValues", label: "Severity values", targets: ["Very Low", "Low", "Moderate", "High", "Very High"], example: "Critical=Very High; High=High; Medium=Moderate; Low=Low" },
+  ],
+  ctl: [
+    { key: "statusValues", label: "Implementation status values", targets: ["Planned", "Implemented", "Partially Implemented", "Not Implemented", "Alternative Implementation", "Not Applicable"], example: "In Place=Implemented; Partial=Partially Implemented; Planned=Planned; N/A=Not Applicable" },
+    { key: "designationValues", label: "Designation values", targets: ["System-Specific", "Hybrid", "Common"], example: "System=System-Specific; Shared=Hybrid; Inherited=Common" },
   ],
   ar: [
     { key: "resultValues", label: "Result values", targets: ["Satisfied", "Other Than Satisfied", "Not Applicable"], example: "Pass=Satisfied; Fail=Other Than Satisfied; N/A=Not Applicable" },
@@ -131,4 +143,31 @@ export function mappedResults(rows: Record<string, string>[], m: GrcMapping, opt
   if (oddResult.size) warn.push(`Result values not in your list, left out: ${[...oddResult].slice(0, 8).join(", ")}.`);
   const results: OscalResult[] = [...groups].map(([name, findings]) => ({ uuid: `mapped:${opts.source}:${name}`.slice(0, 300), title: name.slice(0, 300), description: `Imported from ${opts.source}.`, start: null, end: null, findings, skipped: 0 }));
   return { results, warnings: warn };
+}
+
+/**
+ * Rows to control implementations, the same records the OSCAL SSP import plans (fill or overwrite, controls not selected
+ * here offered separately). One row per control; a repeated control keeps the first row.
+ */
+export function mappedControls(rows: Record<string, string>[], m: GrcMapping): { controls: SspControl[]; warnings: string[] } {
+  const st = parseValueMap(m.statusValues, GRC_VALUE_MAPS.ctl[0].targets).map, dv = parseValueMap(m.designationValues, GRC_VALUE_MAPS.ctl[1].targets).map;
+  const out: SspControl[] = [], seen = new Set<string>(), warn: string[] = [];
+  let bad = 0, dup = 0;
+  const oddStatus = new Set<string>(), oddDes = new Set<string>();
+  for (const r of rows) {
+    const id = controlFrom(cell(r, m.control));
+    if (!id) { bad++; continue; }
+    if (seen.has(id)) { dup++; continue; }
+    seen.add(id);
+    const sv = cell(r, m.status), status = sv ? lookup(st, GRC_VALUE_MAPS.ctl[0].targets, sv) : null;
+    if (sv && !status) oddStatus.add(sv);
+    const d = cell(r, m.designation), controlType = d ? lookup(dv, GRC_VALUE_MAPS.ctl[1].targets, d) : null;
+    if (d && !controlType) oddDes.add(d);
+    out.push({ id, status, statement: cell(r, m.statement).slice(0, 20000), responsible: cell(r, m.responsible).slice(0, 300), controlType, params: {} });
+  }
+  if (bad) warn.push(`${bad} row(s) without a control RAMP can read, left out.`);
+  if (dup) warn.push(`${dup} row(s) repeat a control already read; the first row is used.`);
+  if (oddStatus.size) warn.push(`Implementation status values not in your list, left as they are here: ${[...oddStatus].slice(0, 8).join(", ")}.`);
+  if (oddDes.size) warn.push(`Designation values not in your list, left as they are here: ${[...oddDes].slice(0, 8).join(", ")}.`);
+  return { controls: out, warnings: warn };
 }

@@ -195,3 +195,25 @@ test("ServiceNow pull: settings checked, password only from the environment, GET
   assert.equal(count("SELECT * FROM audit_log WHERE action = 'Pulled GRC records' AND system_id = ?", sid), 1);
   delete process.env.RMF_INTEG_TEST_SN;
 });
+
+test("GRC control implementations: mapped export planned like an OSCAL SSP (fill, then overwrite), audited as a GRC import", async () => {
+  const { readMappedUpload, storedMapped, saveMapping, asSspImport, kindOf, pageFor } = await import("../../src/lib/grc-mapped.ts");
+  const { sspPreview, applySsp } = await import("../../src/lib/oscal-import.ts");
+  const sid = system("TEST grc controls"), isso = user(); role(isso, sid, "ISSO");
+  for (const c of ["ac-2", "au-2"]) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', ?, ?, 'TEST control', ?)", c, c.slice(0, 2), c.toUpperCase(), c);
+  run("INSERT INTO system_controls(system_id, control_id, impl_statement) VALUES (?, 'ac-2', 'Our own narrative.')", sid);
+  assert.deepEqual([kindOf("ctl"), pageFor("ctl"), kindOf("x"), pageFor("ar")], ["ctl", "implement", "poam", "assess"]);
+  const csv = Buffer.from("Control,Status,Narrative,Owner\nAC-2,In Place,Archer narrative.,ISSO\nAU-2,Planned,Logging plan.,SA\n");
+  const imp = storedMapped(sid, readMappedUpload(sid, isso, "ctl", "controls.csv", csv, "Archer"), isso.id)!;
+  assert.equal(imp.kind, "ctl"); assert.equal(asSspImport(sid, imp), null);
+  saveMapping(isso, sid, imp, { control: "Control", status: "Status", statement: "Narrative", responsible: "Owner", statusValues: "In Place=Implemented; Planned=Planned" });
+  const ssp = asSspImport(sid, imp)!;
+  const fill = sspPreview(sid, ssp, "fill").plan;
+  assert.deepEqual(fill.map((r) => [r.id, r.action]), [["ac-2", "Update"], ["au-2", "Add"]]);
+  assert.ok(!fill[0].changes.some((c) => c.field === "impl_statement"), "fill keeps our own narrative");
+  assert.ok(sspPreview(sid, ssp, "overwrite").plan[0].changes.some((c) => c.field === "impl_statement" && c.to === "Archer narrative."));
+  const r = applySsp(sid, ssp, isso, "fill", { addControls: true, profile: false, auditAction: "Imported GRC control implementations", source: "Archer" });
+  assert.deepEqual([r.updated, r.added], [1, 1]);
+  assert.equal(get<{ impl_status: string }>("SELECT impl_status FROM system_controls WHERE system_id = ? AND control_id = 'ac-2'", sid)!.impl_status, "Implemented");
+  assert.equal(count("SELECT * FROM audit_log WHERE action = 'Imported GRC control implementations' AND system_id = ?", sid), 1);
+});

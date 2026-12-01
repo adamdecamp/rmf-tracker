@@ -5,13 +5,18 @@ import { audit, type User } from "./auth";
 import { readTable } from "./table-core";
 import { readRecords } from "./integ-mapped-core";
 import { assertImporter, type StoredPoam, type StoredAr } from "./oscal-results-import";
-import { mappingProblems, mappedPoamItems, mappedResults, GRC_FIELDS, GRC_VALUE_MAPS, type GrcKind, type GrcMapping } from "./grc-mapped-core";
+import { mappingProblems, mappedPoamItems, mappedResults, mappedControls, GRC_FIELDS, GRC_VALUE_MAPS, type GrcKind, type GrcMapping } from "./grc-mapped-core";
+import type { StoredSsp } from "./oscal-import";
 export * from "./grc-mapped-core";
 
 // GRC tool exports (CSV, Excel, JSON) through a column mapping (docs/GRC-SYNC-DESIGN.md, step 3). The rows become the same
 // records the OSCAL import plans, so preview, apply, POA&M ownership and closure validation are shared.
 
 const MAX_ROWS = 50_000;
+/** The kind named in a form or a stored row; anything unexpected is a POA&M import. */
+export const kindOf = (v: string): GrcKind => (v === "ar" ? "ar" : v === "ctl" ? "ctl" : "poam");
+/** The system page each kind of import lives on. */
+export const pageFor = (kind: GrcKind) => (kind === "ar" ? "assess" : kind === "ctl" ? "implement" : "poam");
 export type StoredMapped = { id: number; filename: string; sha256: string; source: string; kind: GrcKind; headers: string[]; rows: Record<string, string>[]; note: string | null };
 
 /** Records of a CSV, TSV, Excel or JSON export, keyed by header. */
@@ -45,10 +50,10 @@ export function readMappedUpload(systemId: number, u: User, kind: GrcKind, name:
 }
 
 export function storedMapped(systemId: number, id: number, userId: number): StoredMapped | null {
-  const r = get<{ id: number; kind: string; filename: string; sha256: string; data: string }>("SELECT id, kind, filename, sha256, data FROM emass_file_imports WHERE id = ? AND system_id = ? AND user_id = ? AND kind IN ('mapped-poam','mapped-ar') AND created_at >= datetime('now', '-1 day')", id, systemId, userId);
+  const r = get<{ id: number; kind: string; filename: string; sha256: string; data: string }>("SELECT id, kind, filename, sha256, data FROM emass_file_imports WHERE id = ? AND system_id = ? AND user_id = ? AND kind IN ('mapped-poam','mapped-ar','mapped-ctl') AND created_at >= datetime('now', '-1 day')", id, systemId, userId);
   if (!r) return null;
   const d = JSON.parse(r.data) as { source: string; headers: string[]; rows: Record<string, string>[]; note: string | null };
-  return { id: r.id, filename: r.filename, sha256: r.sha256, kind: r.kind === "mapped-ar" ? "ar" : "poam", ...d };
+  return { id: r.id, filename: r.filename, sha256: r.sha256, kind: kindOf(r.kind.replace(/^mapped-/, "")), ...d };
 }
 
 export const savedMapping = (systemId: number, source: string, kind: GrcKind): GrcMapping | null => {
@@ -82,4 +87,12 @@ export function asArImport(systemId: number, imp: StoredMapped): StoredAr | null
   if (imp.kind !== "ar" || !m || mappingProblems("ar", m, imp.headers).length) return null;
   const x = mappedResults(imp.rows, m, { source: imp.source, fileTitle: imp.filename.replace(/\.[^.]+$/, "") });
   return { id: imp.id, filename: imp.filename, sha256: imp.sha256, source: imp.source, data: { title: imp.filename, oscalVersion: "", results: x.results, warnings: [...(imp.note ? [`Records ${imp.note}.`] : []), ...x.warnings] } };
+}
+
+/** Control implementations as the OSCAL SSP import's record, so its plan (fill or overwrite) and apply are reused. */
+export function asSspImport(systemId: number, imp: StoredMapped): StoredSsp | null {
+  const m = savedMapping(systemId, imp.source, "ctl");
+  if (imp.kind !== "ctl" || !m || mappingProblems("ctl", m, imp.headers).length) return null;
+  const x = mappedControls(imp.rows, m);
+  return { id: imp.id, filename: imp.filename, sha256: imp.sha256, data: { title: imp.filename, systemName: "", shortName: "", description: "", boundary: "", cia: null, revision: null, oscalVersion: "", controls: x.controls, locations: [], warnings: [...(imp.note ? [`Records ${imp.note}.`] : []), ...x.warnings] } };
 }

@@ -168,3 +168,11 @@ Each import card has a **Pull from ServiceNow** section (ISSO or admin; `src/lib
   - The pull is audited with the instance, table, count and a hash of what was read.
 - **After the pull:** the rows land exactly as an uploaded export does (section 9). Map the columns once, then preview and apply, with POA&M ownership and closure validation as in sections 7 and 8.
 - **Access:** give the user only roles that can read the chosen table; ServiceNow applies them to every request.
+
+## 11. Built: control implementations from GRC exports and ServiceNow
+
+The **Implement** page has a third import card for control implementations, next to the OSCAL SSP and SCTM imports. It takes a GRC tool's CSV, Excel or JSON export (Archer control standards, for example) or a ServiceNow Table API pull.
+- **Map once per system and tool:** control (required), implementation status, statement, responsible role and designation. Value lists translate the tool's words into RAMP's six implementation statuses and three designations.
+- **Same plan as OSCAL SSP import:** fill or overwrite, controls the tool has that aren't selected here offered separately, and unknown controls listed. One row per control; a repeated control keeps the first row.
+- **Who and audit:** the ISSO or an admin applies it, and the audit entry reads "Imported GRC control implementations" with the source.
+- **Not yet:** controls and assessments have no per-system owner the way POA&Ms do (section 8); RAMP stays their owner and imports are reviewed plans.

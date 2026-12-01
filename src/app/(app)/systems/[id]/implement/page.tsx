@@ -7,6 +7,7 @@ import { storedSsp, sspPreview } from "@/lib/oscal-import";
 import { controlAcronym } from "@/lib/emass-core";
 import { TaskList } from "@/components/TaskList";
 import { CrmImport } from "@/components/CrmImport";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
 export const metadata = { title: "Implement" };
@@ -69,6 +70,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
           )}
         </div>
       )}
+      <OscalResultsImport kind="ctl" sysId={sys.id} u={u} sp={sp} />
       <CrmImport sysId={sys.id} userId={u.id} back={back} edit={edit} sp={sp} />
       <p><Link className="btn pri" href={`/systems/${sys.id}/controls`}>Document control implementations →</Link></p>
       <TaskList systemId={sys.id} step="implement" back={back} canEdit={edit} />
