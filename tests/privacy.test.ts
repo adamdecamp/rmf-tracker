@@ -91,3 +91,13 @@ test("other records that disagree with the PTA's answer about PII", () => {
   assert.deepEqual(privacyConflicts("Yes", none), ["The PTA finds PII, but the system is not marked as processing PII on the Prepare step."]);
   assert.deepEqual(privacyConflicts("Yes", { ...none, systemPii: true }), []);
 });
+
+test("information types that record PII against the PTA's answer", () => {
+  const base = { systemPii: true, piiConnections: [] as string[], piiIncidents: 0 };
+  assert.deepEqual(privacyConflicts("Yes", base), [], "not checked when the types aren't given");
+  assert.match(privacyConflicts("Yes", { ...base, piiInfoTypes: [] }).join(), /no information type records it\. SP 800-60 documents Privacy Act information under C\.2\.8\.9/);
+  assert.deepEqual(privacyConflicts("Yes", { ...base, piiInfoTypes: ["C.2.8.9 Personal Identity and Authentication Information"] }), []);
+  assert.deepEqual(privacyConflicts("No", { ...base, systemPii: false, piiInfoTypes: ["PII Personally Identifiable Information (organization-defined)"] }),
+    ["The Categorize step records PII Personally Identifiable Information (organization-defined), but the PTA finds the system handles no PII."]);
+  assert.deepEqual(privacyConflicts("", { ...base, piiInfoTypes: [] }), [], "nothing before the PTA is answered");
+});
