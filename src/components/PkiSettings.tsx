@@ -1,7 +1,7 @@
 import { savePkiSettings, pkiFiles } from "@/app/actions";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
-import { pkiConfig, transport, trustStore, CRL_DIR } from "@/lib/pki";
+import { pkiConfig, transport, trustStore, crlAutoState, CRL_DIR } from "@/lib/pki";
 import { Back, Chip, Hidden, KeyedSelect } from "./ui";
 
 export function PkiSettings({ back }: { back: string }) {
@@ -18,10 +18,12 @@ export function PkiSettings({ back }: { back: string }) {
         <Back to={back} />
         <div className="row">
           <label className="f">Certificate sign-in<KeyedSelect name="cert_login" defaultValue={cfg.enabled ? "on" : "off"}><option value="off">Off</option><option value="on">On</option></KeyedSelect></label>
-          <label className="f">Revocation checking<KeyedSelect name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a current CRL (fail closed)</option><option value="off">Off (not recommended)</option></KeyedSelect></label>
+          <label className="f">Revocation checking<KeyedSelect name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a revocation check: a current CRL, or OCSP in connected mode (fail closed)</option><option value="off">Off (not recommended)</option></KeyedSelect></label>
         </div>
         <label className="chk"><input type="checkbox" name="cert_required" defaultChecked={cfg.requireForUsers} /> Require CAC/PIV for all non-administrator accounts (IA-2(12)). Administrators keep an audited password break-glass.</label>
         <label className="f">Extra CRL URLs (connected mode, one per line)<textarea name="crl_urls" defaultValue={getSetting("crl_urls") ?? ""} style={{ minHeight: 40 }} /></label>
+        <label className="chk"><input type="checkbox" name="crl_auto" defaultChecked={crlAutoState().enabled} /> Download CRLs automatically (connected mode): every 12 hours, and sooner when a loaded CRL is within 6 hours of its next update. Its hosts must be on the outbound allow list.</label>
+        {crlAutoState().result && <p className="small mut" style={{ marginTop: 0 }}>Last automatic download: {crlAutoState().result}</p>}
         <button className="pri">Save CAC/PIV settings</button>
       </form>
       <div className="grid g2" style={{ marginTop: 14 }}>

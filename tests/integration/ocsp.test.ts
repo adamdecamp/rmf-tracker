@@ -17,7 +17,7 @@ import { makeTestPki } from "../pki/make-test-pki.mjs";
 const haveOpenssl = (() => { try { execFileSync("openssl", ["version"], { stdio: "ignore" }); return true; } catch { return false; } })();
 
 test("OCSP at sign-in and CRL download work over http, within connected mode and the allow list", { skip: !haveOpenssl && "openssl not installed" }, async () => {
-  const { ocspStatus, importTrust, refreshCrls, trustStore } = await import("../../src/lib/pki.ts");
+  const { ocspStatus, importTrust, refreshCrls, trustStore, scheduledCrlRefresh, crlAutoState } = await import("../../src/lib/pki.ts");
   const { recheckChainsNow } = await import("../../src/lib/certs.ts");
   const dir = makeTestPki(fs.mkdtempSync(path.join(os.tmpdir(), "rmf-ocsp-int-")));
   const ossl = (...a: string[]) => execFileSync("openssl", a, { cwd: dir, stdio: "ignore" });
@@ -77,6 +77,15 @@ test("OCSP at sign-in and CRL download work over http, within connected mode and
     const out = await refreshCrls();
     assert.ok(out.some((x) => /: ok$/.test(x)), out.join("; "));
     assert.ok(trustStore().cas.some((c) => c.crl), "the downloaded CRL is attached to its CA");
+
+    // The scheduled download: off until turned on, then runs, then waits.
+    assert.equal(await scheduledCrlRefresh(), null, "off by default");
+    setSetting("crl_auto", "1");
+    const sched = await scheduledCrlRefresh();
+    assert.equal(sched?.ok, 1);
+    assert.match(crlAutoState().result, /1 of 2 downloaded; http:\/\/crl\.test\.invalid\/TESTIDCA70\.crl: Outbound host crl\.test\.invalid is not on the allow list/, "failures are reported");
+    assert.equal(await scheduledCrlRefresh(), null, "just ran: not due again");
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Refreshed CRLs (scheduled)'"));
   } finally {
     server.close();
   }

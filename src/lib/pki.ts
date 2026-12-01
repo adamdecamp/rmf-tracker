@@ -3,11 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { X509Certificate } from "node:crypto";
 import { headers } from "next/headers";
-import { DATA_DIR, getSetting } from "./db";
+import { DATA_DIR, getSetting, setSetting } from "./db";
+import { audit } from "./auth";
 import { networkMode, pkiFetch } from "./network";
 import {
   parseCertBundle, parseCrl, validateClientCert, certIdentity, crlUrls, crlSignedBy, verifySignedCert, certFromProxyHeader,
-  ocspUrls, ocspRequest, parseOcspResponse, ocspVerdict,
+  ocspUrls, ocspRequest, parseOcspResponse, ocspVerdict, crlRefreshDue,
   CERT_HEADER, CERT_SIG_HEADER, type Crl, type CertIdentity, type Revocation,
 } from "./pki-core";
 
@@ -107,6 +108,38 @@ export async function refreshCrls() {
     catch (e) { results.push(`${u}: ${e instanceof Error ? e.message : e}`); }
   }
   return results;
+}
+
+/** Settings for the scheduled CRL download, and how the last one went. */
+export function crlAutoState() {
+  const d = (k: string) => { const v = getSetting(k); return v ? new Date(v) : null; };
+  return { enabled: getSetting("crl_auto") === "1", lastOk: d("crl_auto_ok"), lastTry: d("crl_auto_try"), result: getSetting("crl_auto_result") ?? "" };
+}
+
+/** Download CRLs if the schedule says so (connected mode, turned on). Returns what was done, or null when not due. */
+export async function scheduledCrlRefresh(now = new Date()) {
+  const st = crlAutoState();
+  if (!st.enabled || networkMode() !== "connected") return null;
+  if (!crlRefreshDue(st.lastOk, st.lastTry, load().crls.map((c) => c.nextUpdate), now)) return null;
+  setSetting("crl_auto_try", now.toISOString());
+  let results: string[];
+  try { results = await refreshCrls(); } catch (e) { results = [e instanceof Error ? e.message : String(e)]; }
+  const ok = results.filter((r) => /: ok$/.test(r)).length;
+  if (ok) setSetting("crl_auto_ok", now.toISOString());
+  const summary = `${now.toISOString().slice(0, 16).replace("T", " ")} UTC: ${ok} of ${results.length} downloaded${results.length - ok ? `; ${results.filter((r) => !/: ok$/.test(r)).join("; ")}` : ""}`;
+  setSetting("crl_auto_result", summary.slice(0, 2000));
+  audit(null, "Refreshed CRLs (scheduled)", { details: results });
+  return { ok, results };
+}
+
+type G3 = typeof globalThis & { __rmfCrlTimer?: NodeJS.Timeout };
+export function ensureCrlScheduler() {
+  const g = globalThis as G3;
+  if (g.__rmfCrlTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
+  const tick = () => { scheduledCrlRefresh().catch((e) => console.error("[crl]", e instanceof Error ? e.message : e)); };
+  g.__rmfCrlTimer = setInterval(tick, 30 * 60_000);
+  g.__rmfCrlTimer.unref?.();
+  setTimeout(tick, 60_000).unref?.();
 }
 
 /* ---------- reading and validating the presented certificate ---------- */

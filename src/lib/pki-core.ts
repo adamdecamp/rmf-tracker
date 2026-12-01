@@ -356,3 +356,19 @@ export function ocspVerdict(r: OcspResponse, leaf: X509Certificate, issuer: X509
   if (one.nextUpdate && one.nextUpdate.getTime() < now.getTime() - OCSP_SKEW_MS) return { ok: false, error: `The OCSP response expired ${one.nextUpdate.toISOString().slice(0, 16).replace("T", " ")} UTC.` };
   return { ok: true, status: one.status, revokedAt: one.revokedAt, nextUpdate: one.nextUpdate };
 }
+
+/* ---------- scheduled CRL download ---------- */
+
+/** Hours between scheduled CRL downloads; sooner when a loaded CRL is this close to its next update; at most one try an hour. */
+export const CRL_REFRESH = { everyHours: 12, beforeNextUpdateHours: 6, retryHours: 1 };
+
+/**
+ * Whether a scheduled CRL download is due: none has succeeded in the last 12 hours, or a loaded CRL's next update is within
+ * 6 hours (or past). Never more than one attempt an hour, so an unreachable host isn't hammered.
+ */
+export function crlRefreshDue(lastOk: Date | null, lastTry: Date | null, nextUpdates: (Date | null)[], now = new Date()): boolean {
+  const h = 3_600_000;
+  if (lastTry && now.getTime() - lastTry.getTime() < CRL_REFRESH.retryHours * h) return false;
+  if (!lastOk || now.getTime() - lastOk.getTime() >= CRL_REFRESH.everyHours * h) return true;
+  return nextUpdates.some((d) => d && d.getTime() - now.getTime() < CRL_REFRESH.beforeNextUpdateHours * h);
+}

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
-import { parseCertBundle, parseCrl, crlSignedBy, inventoryChain, ocspRequest, parseOcspResponse, ocspVerdict, validateClientCert, certIdentity, crlUrls, signCert, verifySignedCert, certFromProxyHeader } from "../src/lib/pki-core.ts";
+import { crlRefreshDue, parseCertBundle, parseCrl, crlSignedBy, inventoryChain, ocspRequest, parseOcspResponse, ocspVerdict, validateClientCert, certIdentity, crlUrls, signCert, verifySignedCert, certFromProxyHeader } from "../src/lib/pki-core.ts";
 // @ts-expect-error plain .mjs helper
 import { makeTestPki } from "./pki/make-test-pki.mjs";
 
@@ -127,4 +127,15 @@ test("OCSP: openssl answers RAMP's request; good, revoked, delegated, wrong sign
   // A responder certificate without the OCSP signing purpose isn't accepted.
   const plain = respond(jane, path.join(dir, "jane.pem"), path.join(dir, "jane.key"), ["-ndays", "1"]);
   assert.match((ocspVerdict(plain, jane, ca) as { error: string }).error, /isn't signed by the issuing CA or a responder it authorized/);
+});
+
+test("scheduled CRL download: every 12 hours, sooner near a CRL's next update, at most one try an hour", () => {
+  const now = new Date("2026-12-01T12:00:00Z"), h = (n: number) => new Date(now.getTime() + n * 3_600_000);
+  assert.equal(crlRefreshDue(null, null, [], now), true, "never downloaded");
+  assert.equal(crlRefreshDue(h(-13), h(-13), [h(48)], now), true, "12 hours since the last success");
+  assert.equal(crlRefreshDue(h(-2), h(-2), [h(48)], now), false, "recent, and no CRL near its next update");
+  assert.equal(crlRefreshDue(h(-2), h(-2), [h(5)], now), true, "a CRL's next update within 6 hours");
+  assert.equal(crlRefreshDue(h(-2), h(-2), [h(-1)], now), true, "a CRL already past its next update");
+  assert.equal(crlRefreshDue(null, h(-0.5), [h(-1)], now), false, "tried half an hour ago: wait");
+  assert.equal(crlRefreshDue(h(-2), h(-2), [null], now), false, "a CRL without a next update doesn't force one");
 });

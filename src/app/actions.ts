@@ -1153,7 +1153,9 @@ export async function savePkiSettings(fd: FormData) {
     setSetting("cert_required", req ? "1" : "0");
     setSetting("cert_revocation", rev);
     setSetting("crl_urls", s(fd, "crl_urls"));
-    audit(a, "Updated CAC/PIV settings", { details: { enabled: on, required: req, revocation: rev } });
+    const auto = !!fd.get("crl_auto");
+    setSetting("crl_auto", auto ? "1" : "");
+    audit(a, "Updated CAC/PIV settings", { details: { enabled: on, required: req, revocation: rev, crl_auto: auto } });
     return "CAC/PIV settings saved.";
   });
 }
