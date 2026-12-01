@@ -96,3 +96,31 @@ test("Security Decision Record: built from the profile, responses, selected cont
   assert.deepEqual(r.sdr.portsAndProtocols, [{ serviceName: "HTTPS", portNumber: "443", transportProtocol: "TCP", purpose: "Web (Inbound)" }]);
   assert.equal(r.sdr.metadata.updateSource, "RAMP, exported by Test User");
 });
+
+test("Significant change evaluation: saved on a change, notices marked sent, listed while due, and the JSON built", async () => {
+  const { createChange, analyzeChange, saveScn, markScnSent, scnFor, scnOutstanding } = await import("../../src/lib/changes.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { EMPTY_SCN } = await import("../../src/lib/fedramp-scn-core.ts");
+  const sid = system("TEST fedramp scn"), u = user(), viewer = user(); role(u, sid, "ISSO"); role(viewer, sid, "SCA");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json", fr_id: "FR1234567890" });
+  assert.throws(() => saveRegistration(u, sid, { ...EMPTY, fr_id: "FR 1;" }), /letters and digits/);
+  const cid = createChange(u, sid, { title: "Add a region", description: "Second region", emergency: false });
+  analyzeChange(u, sid, cid, { security_impact: "Moderate", analysis: "New boundary segment; SC-7 and CP-7 affected.", affected_controls: "SC-7, CP-7(1)", reauth_required: false });
+  const x = { ...EMPTY_SCN, type: "Transformative" as const, explanation: "New infrastructure.", plan: "Phased", plannedStart: "2099-06-01", sent: {} };
+  assert.throws(() => saveScn(viewer, sid, cid, x), /roles/);
+  assert.throws(() => saveScn(u, sid, cid, { ...x, explanation: "" }), /Explain why/);
+  saveScn(u, sid, cid, x);
+  markScnSent(u, sid, cid, "initial", "2099-01-02");
+  const r = scnFor(sid, cid, "2099-05-01")!;
+  assert.equal(r.schedule.find((n) => n.key === "initial")!.state, "Sent");
+  assert.equal(r.schedule.find((n) => n.key === "final")!.state, "Due");
+  assert.deepEqual(r.json!.impactedControls, ["SC-7", "CP-7(1)"]);
+  assert.equal(r.json!.certificationPackageOverviewUri, "https://example.com/cpo.json");
+  assert.deepEqual(scnOutstanding(sid, "2099-05-01").map((o) => o.n.key), ["final"]);
+  // Saving the evaluation again keeps the sent dates.
+  saveScn(u, sid, cid, { ...x, reason: "Capacity" });
+  assert.equal(scnFor(sid, cid, "2099-05-01")!.s.sent.initial, "2099-01-02");
+  markScnSent(u, sid, cid, "initial", null);
+  assert.equal(scnFor(sid, cid, "2099-05-01")!.s.sent.initial, undefined);
+});

@@ -82,7 +82,8 @@ import { saveRegistration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
-import { createChange, analyzeChange, decideChange, implementChange, verifyChange } from "@/lib/changes";
+import { createChange, analyzeChange, decideChange, implementChange, verifyChange, saveScn, markScnSent } from "@/lib/changes";
+import type { Scn, ScnNotice } from "@/lib/fedramp-scn-core";
 import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PROVIDER_PREFIX as CRM_PROVIDER_PREFIX, TABLE_EXT_CRM } from "@/lib/crm";
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
@@ -979,6 +980,12 @@ export async function changeAction(fd: FormData) {
     if (op === "approve" || op === "reject") { const r = decideChange(u, id, cid, op === "approve", s(fd, "note")); return back(op === "approve" ? "Change approved." : r.backOut ? "Change rejected. It was already implemented as an emergency change, so back it out." : "Change rejected."); }
     if (op === "implement") { const q = implementChange(u, id, revFor(id), cid); return back(`Change implemented.${q ? ` ${q} control(s) queued for reassessment.` : ""}`); }
     if (op === "verify") { verifyChange(u, id, cid, s(fd, "note")); return back("Change verified."); }
+    if (op === "scn") {
+      saveScn(u, id, cid, { type: s(fd, "scn_type") as Scn["type"], explanation: s(fd, "scn_explanation"), reason: s(fd, "scn_reason"), customerImpact: s(fd, "scn_customer_impact"), relatedVulnerability: s(fd, "scn_vuln"),
+        assessor: s(fd, "scn_assessor"), plan: s(fd, "scn_plan"), plannedStart: s(fd, "scn_start") || null, plannedCompletion: s(fd, "scn_end") || null, newRisks: s(fd, "scn_new_risks"), approver: s(fd, "scn_approver") });
+      return back("Significant change evaluation saved.");
+    }
+    if (op === "scn_sent") { markScnSent(u, id, cid, s(fd, "notice") as ScnNotice, s(fd, "date") || null); return back(s(fd, "date") ? "Notice recorded as sent." : "Notice date cleared."); }
     throw new Error("Unknown action.");
   });
 }
@@ -3327,7 +3334,7 @@ export async function saveRegistrationAction(fd: FormData) {
       cssp_provider: s(fd, "cssp_provider"), cssp_signed: date("cssp_signed", "CSSP agreement signed"), cssp_expires: date("cssp_expires", "CSSP agreement expires"),
       connection_approval: s(fd, "connection_approval"), connection_ref: s(fd, "connection_ref"), connection_expires: date("connection_expires", "Connection approval expires"), operated_by: s(fd, "operated_by"),
       dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
-      fr_type: s(fd, "fr_type"), fr_path: s(fd, "fr_path"), fr_class: s(fd, "fr_class"), fr_cpo_uri: s(fd, "fr_cpo_uri"),
+      fr_type: s(fd, "fr_type"), fr_path: s(fd, "fr_path"), fr_class: s(fd, "fr_class"), fr_cpo_uri: s(fd, "fr_cpo_uri"), fr_id: s(fd, "fr_id"),
     });
     return k ? "Registration profile saved." : "No changes.";
   });

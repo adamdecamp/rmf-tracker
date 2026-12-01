@@ -7,6 +7,7 @@ import { fillFrParamsAction, frResponseAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { frProfile, frRules, frKsis, ksiCoverage, frResponseMap, frResponseFor, frStanding, FR_STANCES, type FrRule, type FrKind, type FrResponse } from "@/lib/fedramp26-core";
 import { bareId } from "@/lib/rev";
+import { scnOutstanding } from "@/lib/changes";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "FedRAMP 2026" };
@@ -63,6 +64,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   const st = prof ? frStanding(all, prof.type === "20x" ? frKsis(d, prof.cls) : null, resp) : null;
   const defs = (d.info.default_artifacts ?? {}) as { FRR?: string[]; KSI?: string[] };
   const canEdit = edit && can(EDITOR_ROLES);
+  const notices = scnOutstanding(sys.id);
   const count = (f: string) => all.filter((r) => r.affects.includes("Providers") && r.force.startsWith(f)).length;
   return (
     <>
@@ -119,6 +121,11 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
           })}
         </div>
       </>}
+      {notices.length > 0 && <div className="card">
+        <h2>Significant change notices</h2>
+        <table className="small"><thead><tr><th scope="col">Change</th><th scope="col">Notice</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>
+          <tbody>{notices.map(({ change, n }) => <tr key={`${change.id}-${n.key}`}><th scope="row" style={{ fontWeight: 400 }}><Link href={`/systems/${sys.id}/monitor?change=${change.id}#change`}>#{change.id} {change.title}</Link></th><td>{n.label} <span className="mono mut">{n.rule}</span></td><td>{n.due ?? "—"}</td><td><Chip v={n.state} tone={n.state === "Overdue" ? "bad" : "warn"} /></td></tr>)}</tbody></table>
+      </div>}
       <div className="card">
         <h2>Key Security Indicators (KSI)</h2>
         <p className="small">{prof?.type === "20x" ? "These apply to 20x certifications: FRC-CSX-MAS has providers apply all KSIs within the minimum assessment scope, and SDR-CSX-KSI has the Security Decision Record summarize each applicable one."

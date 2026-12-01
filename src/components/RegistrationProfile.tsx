@@ -55,6 +55,7 @@ export function RegistrationProfile({ systemId, back, edit }: { systemId: number
           <label className="f">FedRAMP 2026 certification type<Select name="fr_type" value={r.fr_type} options={["Rev5", "20x"]} /></label>
           <label className="f">Certification path<Select name="fr_path" value={r.fr_path} options={["Program", "Agency"]} /></label>
           <label className="f">Certification class<Select name="fr_class" value={r.fr_class} options={["A", "B", "C", "D"]} /></label>
+          <label className="f">FedRAMP ID of this offering<input name="fr_id" defaultValue={r.fr_id} placeholder="FR1234567890" /></label>
           <label className="f" style={{ flex: 2 }}>Certification Package Overview URI<input name="fr_cpo_uri" defaultValue={r.fr_cpo_uri} placeholder="https://… (FRC-CSO-PKG; the Security Decision Record points to it)" /></label>
         </div>
         <p className="small mut" style={{ marginTop: -4 }}>The FedRAMP certification profile under the Consolidated Rules for 2026 (FRD-CPF). With all three set, the FedRAMP 2026 page lists the rules that apply. The rules don&apos;t map classes to impact levels, so the class isn&apos;t inferred.</p>

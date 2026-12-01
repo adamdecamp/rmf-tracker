@@ -24,11 +24,13 @@ export type Registration = {
   fr_type: string; fr_path: string; fr_class: string;
   /** Full URI of the provider's Certification Package Overview (FRC-CSO-PKG), which the Security Decision Record points to. */
   fr_cpo_uri: string;
+  /** This offering's FedRAMP ID (as in the Marketplace), named in Significant Change Notifications (SCN-CSO-INF). */
+  fr_id: string;
 };
 export const EMPTY: Registration = {
   classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
   cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, operated_by: "", dod_component: "", ditpr_id: "", inventory_id: "",
-  fr_type: "", fr_path: "", fr_class: "", fr_cpo_uri: "",
+  fr_type: "", fr_path: "", fr_class: "", fr_cpo_uri: "", fr_id: "",
 };
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
@@ -173,6 +175,7 @@ export function inputProblem(r: Registration) {
   if (r.fr_type && !["Rev5", "20x"].includes(r.fr_type)) return "Unknown FedRAMP certification type.";
   if (r.fr_path && !["Program", "Agency"].includes(r.fr_path)) return "Unknown FedRAMP certification path.";
   if (r.fr_class && !["A", "B", "C", "D"].includes(r.fr_class)) return "Unknown FedRAMP certification class.";
+  if (r.fr_id && !/^[A-Za-z0-9_-]{1,40}$/.test(r.fr_id.trim())) return "A FedRAMP ID is letters and digits, such as FR1234567890.";
   if (r.fr_cpo_uri && !/^https:\/\/[^\s]+$/i.test(r.fr_cpo_uri.trim())) return "The Certification Package Overview address must be a full https:// URI.";
   if (r.connection_expires && !approved(r)) return "An expiration date goes with an ATC or IATC; choose which one the system holds.";
   return null;

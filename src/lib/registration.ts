@@ -19,7 +19,7 @@ export function registration(systemId: number): Registration & { updated_at: str
     hva: !!r.hva, hva_id: r.hva_id, cloud_model: r.cloud_model, cloud_level: r.cloud_level, cloud_provider: r.cloud_provider,
     cssp_provider: r.cssp_provider, cssp_signed: r.cssp_signed, cssp_expires: r.cssp_expires,
     connection_approval: r.connection_approval, connection_ref: r.connection_ref, connection_expires: r.connection_expires, operated_by: r.operated_by,
-    dod_component: r.dod_component, ditpr_id: r.ditpr_id, inventory_id: r.inventory_id, fr_type: r.fr_type ?? "", fr_path: r.fr_path ?? "", fr_class: r.fr_class ?? "", fr_cpo_uri: r.fr_cpo_uri ?? "", updated_at: r.updated_at,
+    dod_component: r.dod_component, ditpr_id: r.ditpr_id, inventory_id: r.inventory_id, fr_type: r.fr_type ?? "", fr_path: r.fr_path ?? "", fr_class: r.fr_class ?? "", fr_cpo_uri: r.fr_cpo_uri ?? "", fr_id: r.fr_id ?? "", updated_at: r.updated_at,
   };
 }
 
@@ -53,15 +53,15 @@ export function saveRegistration(u: User, systemId: number, r: Registration) {
   if (p) throw new Error(p);
   const before = registration(systemId);
   const t = (v: string) => v.trim().slice(0, 200);
-  run(`INSERT INTO registrations(system_id, classification, networks, nss, fisma_reportable, mission_criticality, hva, hva_id, cloud_model, cloud_level, cloud_provider, cssp_provider, cssp_signed, cssp_expires, connection_approval, connection_ref, connection_expires, operated_by, dod_component, ditpr_id, inventory_id, fr_type, fr_path, fr_class, fr_cpo_uri, updated_at, updated_by)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),?)
+  run(`INSERT INTO registrations(system_id, classification, networks, nss, fisma_reportable, mission_criticality, hva, hva_id, cloud_model, cloud_level, cloud_provider, cssp_provider, cssp_signed, cssp_expires, connection_approval, connection_ref, connection_expires, operated_by, dod_component, ditpr_id, inventory_id, fr_type, fr_path, fr_class, fr_cpo_uri, fr_id, updated_at, updated_by)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),?)
        ON CONFLICT(system_id) DO UPDATE SET classification = excluded.classification, networks = excluded.networks, nss = excluded.nss, fisma_reportable = excluded.fisma_reportable,
          mission_criticality = excluded.mission_criticality, hva = excluded.hva, hva_id = excluded.hva_id, cloud_model = excluded.cloud_model, cloud_level = excluded.cloud_level,
          cloud_provider = excluded.cloud_provider, cssp_provider = excluded.cssp_provider, cssp_signed = excluded.cssp_signed, cssp_expires = excluded.cssp_expires,
          connection_approval = excluded.connection_approval, connection_ref = excluded.connection_ref, connection_expires = excluded.connection_expires, operated_by = excluded.operated_by,
-         dod_component = excluded.dod_component, ditpr_id = excluded.ditpr_id, inventory_id = excluded.inventory_id, fr_type = excluded.fr_type, fr_path = excluded.fr_path, fr_class = excluded.fr_class, fr_cpo_uri = excluded.fr_cpo_uri, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+         dod_component = excluded.dod_component, ditpr_id = excluded.ditpr_id, inventory_id = excluded.inventory_id, fr_type = excluded.fr_type, fr_path = excluded.fr_path, fr_class = excluded.fr_class, fr_cpo_uri = excluded.fr_cpo_uri, fr_id = excluded.fr_id, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
     systemId, r.classification, JSON.stringify(r.networks), r.nss ? 1 : 0, r.fisma_reportable ? 1 : 0, r.mission_criticality, r.hva ? 1 : 0, t(r.hva_id), r.cloud_model, r.cloud_level, t(r.cloud_provider),
-    t(r.cssp_provider), r.cssp_signed, r.cssp_expires, r.connection_approval, t(r.connection_ref), r.connection_expires, r.operated_by, t(r.dod_component), t(r.ditpr_id), t(r.inventory_id), r.fr_type ?? "", r.fr_path ?? "", r.fr_class ?? "", (r.fr_cpo_uri ?? "").trim().slice(0, 500), u.id);
+    t(r.cssp_provider), r.cssp_signed, r.cssp_expires, r.connection_approval, t(r.connection_ref), r.connection_expires, r.operated_by, t(r.dod_component), t(r.ditpr_id), t(r.inventory_id), r.fr_type ?? "", r.fr_path ?? "", r.fr_class ?? "", (r.fr_cpo_uri ?? "").trim().slice(0, 500), (r.fr_id ?? "").trim(), u.id);
   // Record only what changed.
   const changed: Record<string, unknown> = {};
   for (const k of Object.keys(EMPTY) as (keyof Registration)[]) {

@@ -1934,6 +1934,10 @@ function migrate(db: DatabaseSync) {
   // v109: the provider's Certification Package Overview URI, referenced by the FedRAMP Security Decision Record export
   add("registrations", { fr_cpo_uri: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("109", 109);
+  // v110: a change's FedRAMP significant change evaluation and notices (SCN), as JSON; the offering's own FedRAMP ID
+  add("change_requests", { scn: "TEXT NOT NULL DEFAULT '{}'" });
+  add("registrations", { fr_id: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("110", 110);
 }
 
 export function db(): DatabaseSync {
