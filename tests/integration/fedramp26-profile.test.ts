@@ -74,3 +74,25 @@ test("FedRAMP 2026 responses: saved against the profile's rules, cleared when em
   assert.equal(saveFrResponse(u, sid, R({ stance: "", explanation: "" })), true, "cleared");
   assert.equal(frResponses(sid).length, 1);
 });
+
+test("Security Decision Record: built from the profile, responses, selected controls and PPSM entries; gaps reported", async () => {
+  const { sdrFor, saveFrResponse } = await import("../../src/lib/fedramp26.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { run } = await import("../../src/lib/db.ts");
+  const sid = system("TEST fedramp sdr"), u = user(); role(u, sid, "ISSO");
+  assert.equal(sdrFor(sid, "Test"), null, "no profile");
+  assert.throws(() => saveRegistration(u, sid, { ...EMPTY, fr_cpo_uri: "ftp://x" }), /full https:\/\/ URI/);
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES ('ac-2', 'rev5', 'ac', 'AC-2', 'TEST control', 'ac-2')");
+  run("INSERT INTO system_controls(system_id, control_id, impl_status, impl_statement, param_values) VALUES (?, 'ac-2', 'Implemented', 'Reviewed monthly.', '{\"ac-02_odp.01\":\"monthly\"}')", sid);
+  run("INSERT INTO ppsm_entries(system_id, port_low, port_high, protocol, service, purpose, status) VALUES (?, 443, 443, 'TCP', 'HTTPS', 'Web', 'Registered'), (?, 23, 23, 'TCP', 'Telnet', '', 'Removed')", sid, sid);
+  saveFrResponse(u, sid, { kind: "FRR", item_id: "VDR-CSO-DET", stance: "Followed", explanation: "Weekly scans.", cycle: "", verified_by: "ISSM", verified_on: "2026-12-01" });
+  const r = sdrFor(sid, "Test User")!;
+  assert.equal(r.gaps.uri, true);
+  assert.ok(r.gaps.rules.length > 100 && !r.gaps.rules.includes("VDR-CSO-DET"));
+  assert.deepEqual(r.sdr.fedRampRequirements.map((x) => x.frrID), ["VDR-CSO-DET"]);
+  assert.deepEqual(r.sdr.securityControls, [{ controlId: "AC-2", parameterValues: [{ parameterId: "ac-02_odp.01", parameterValue: "monthly" }], controlImplementationStatus: "Implemented", controlImplementationDescription: "Reviewed monthly." }]);
+  assert.deepEqual(r.sdr.portsAndProtocols, [{ serviceName: "HTTPS", portNumber: "443", transportProtocol: "TCP", purpose: "Web (Inbound)" }]);
+  assert.equal(r.sdr.metadata.updateSource, "RAMP, exported by Test User");
+});

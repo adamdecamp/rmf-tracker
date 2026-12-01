@@ -1931,6 +1931,9 @@ function migrate(db: DatabaseSync) {
   // v108: a cloud provider's FedRAMP package ID, checked against the loaded FedRAMP Marketplace data (fedramp_marketplace)
   add("external_providers", { fedramp_id: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("108", 108);
+  // v109: the provider's Certification Package Overview URI, referenced by the FedRAMP Security Decision Record export
+  add("registrations", { fr_cpo_uri: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("109", 109);
 }
 
 export function db(): DatabaseSync {

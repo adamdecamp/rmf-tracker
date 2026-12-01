@@ -4,7 +4,9 @@ import path from "node:path";
 import { APP_ROOT, all, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { registration } from "./registration";
-import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, type FrData, type FrResponse } from "./fedramp26-core";
+import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, frResponseMap, frResponseFor, type FrData, type FrResponse } from "./fedramp26-core";
+import { buildSdr, sdrGaps, type SdrPort } from "./fedramp-sdr-core";
+import { systemControls, effImpl } from "./systems";
 import { fillControlParams } from "./params-core";
 import type { Param } from "./catalog";
 
@@ -74,4 +76,28 @@ export function saveFrResponse(u: User, systemId: number, r: Omit<FrResponse, "r
     systemId, x.kind, x.item_id, x.stance, x.explanation, x.cycle, x.verified_by, x.verified_on, d.info.version, u.id);
   audit(u, "Recorded a FedRAMP 2026 response", { system: systemId, details: { kind: x.kind, item: x.item_id, stance: x.stance, verified: !!x.verified_by } });
   return true;
+}
+
+/**
+ * The system's Security Decision Record as FedRAMP's draft schema shapes it, with what a complete record still lacks.
+ * Built from the recorded profile, responses, selected controls and the PPSM registry; nothing is sent anywhere.
+ */
+export function sdrFor(systemId: number, exportedBy: string) {
+  const rel = frRelevant(systemId);
+  if (!rel.profile) return null;
+  const reg = registration(systemId), d = fr26();
+  const rules = frRules(d, rel.profile).filter((r) => r.affects.includes("Providers"));
+  const ksis = rel.profile.type === "20x" ? frKsis(d, rel.profile.cls).filter((k) => k.statement) : [];
+  const resp = frResponseMap(frResponses(systemId));
+  const now = new Date().toISOString();
+  const controls = systemControls(systemId, "AND sc.included = 1").map((r) => ({
+    label: r.label, impl_status: effImpl(r), impl_statement: r.control_type === "Common" ? (r.provider_statement || r.impl_statement) : r.impl_statement,
+    params: (() => { try { return JSON.parse(r.param_values || "{}") as Record<string, string>; } catch { return {}; } })(),
+    provider: r.provider_name, inherited: r.control_type === "Common" || r.control_type === "Hybrid" }));
+  const ports = all<SdrPort>("SELECT service, port_low, port_high, protocol, purpose, direction FROM ppsm_entries WHERE system_id = ? AND status <> 'Removed' ORDER BY port_low, protocol", systemId);
+  const pick = <T extends { id: string }>(xs: T[], kind: "FRR" | "KSI") => xs.map((x) => ({ id: x.id, ...(frResponseFor(resp, kind, x.id) ?? { stance: "", explanation: "", cycle: "", verified_by: "", verified_on: null }) }));
+  const sdr = buildSdr({ cpoUri: reg.fr_cpo_uri, version: now.slice(0, 19).replace("T", " ") + " UTC", lastUpdated: now, updateSource: `RAMP, exported by ${exportedBy}`,
+    type: rel.profile.type, rules: pick(rules, "FRR"), ksis: pick(ksis, "KSI").map((k) => ({ ...k, cycle: (k as { cycle?: string }).cycle ?? "" })), controls, ports });
+  const gaps = sdrGaps({ cpoUri: reg.fr_cpo_uri, ruleIds: rules.map((r) => r.id), ksiIds: ksis.map((k) => k.id), answered: new Set([...resp.values()].filter((r) => r.stance).map((r) => `${r.kind}:${r.item_id}`)) });
+  return { sdr, gaps, profile: rel.profile, rules, ksis };
 }

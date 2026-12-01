@@ -93,7 +93,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
           <p className="small mut">Responses are the system team&apos;s account, recorded as FedRAMP&apos;s default artifacts describe: an explanation either way, and who verified it or, for a rule not followed, the senior official who accepted the reason. Independent verification and validation happen outside RAMP.</p>
         </div>}
         <div className="card">
-          <h2>Process rules (FRR) <a className="btn sm" style={{ float: "right" }} href={`/api/systems/${sys.id}/export/fedramp-rules.csv`}>CSV</a></h2>
+          <h2>Process rules (FRR) <span style={{ float: "right" }} className="actions"><Link className="btn sm" href={`/systems/${sys.id}/reports/sdr`}>Security Decision Record</Link><a className="btn sm" href={`/api/systems/${sys.id}/export/fedramp-rules.csv`}>CSV</a></span></h2>
           <div className="actions small" style={{ marginBottom: 8 }}>
             <span>Affects:</span>{[...AFFECTS, "all"].map((a) => <Link key={a} className={`btn sm ${who === a ? "pri" : ""}`} href={q({ affects: a })}>{a === "all" ? "Anyone" : a}</Link>)}
             <span style={{ marginLeft: 12 }}>Show:</span>{(["all", "open"] as const).map((v) => <Link key={v} className={`btn sm ${show === v ? "pri" : ""}`} href={q({ show: v })}>{v === "all" ? "All" : "Needing a response"}</Link>)}

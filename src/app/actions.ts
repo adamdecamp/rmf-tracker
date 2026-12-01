@@ -3327,7 +3327,7 @@ export async function saveRegistrationAction(fd: FormData) {
       cssp_provider: s(fd, "cssp_provider"), cssp_signed: date("cssp_signed", "CSSP agreement signed"), cssp_expires: date("cssp_expires", "CSSP agreement expires"),
       connection_approval: s(fd, "connection_approval"), connection_ref: s(fd, "connection_ref"), connection_expires: date("connection_expires", "Connection approval expires"), operated_by: s(fd, "operated_by"),
       dod_component: s(fd, "dod_component"), ditpr_id: s(fd, "ditpr_id"), inventory_id: s(fd, "inventory_id"),
-      fr_type: s(fd, "fr_type"), fr_path: s(fd, "fr_path"), fr_class: s(fd, "fr_class"),
+      fr_type: s(fd, "fr_type"), fr_path: s(fd, "fr_path"), fr_class: s(fd, "fr_class"), fr_cpo_uri: s(fd, "fr_cpo_uri"),
     });
     return k ? "Registration profile saved." : "No changes.";
   });
