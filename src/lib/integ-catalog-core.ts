@@ -149,7 +149,13 @@ export const CATALOG: Product[] = [
   ] },
   // Governance and authorization
   ...([["archer", "Archer"], ["servicenow_irm", "ServiceNow Integrated Risk Management"], ["xacta", "Telos Xacta"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Governance and authorization", paths: [API("this app already exports OSCAL SSP, POA&M and assessment results, which may be the simpler exchange")] })),
+    .map(([key, name]) => ({ key, name, category: "Governance and authorization", paths: [
+      { method: "OSCAL POA&M and assessment results (JSON)", status: "file" as const, impl: "oscal_results_import", note: "On each system's POA&M and Assess pages: the system's ISSO or an admin uploads the tool's OSCAL file, reviews the plan and applies it. Records keep the tool's IDs, so later files update them; the tool can be made the POA&M owner (docs/GRC-SYNC-DESIGN.md). RAMP exports OSCAL SSP, POA&M and assessment results the other way." },
+      { method: "CSV, Excel or JSON export through a column mapping", status: "file" as const, impl: "grc_mapped_import", note: "The same import cards take the tool's own export: map its columns and value lists once per system and tool, and later exports reuse the mapping. No vendor schema is assumed." },
+      key === "servicenow_irm" ? P("Table API (read-only)", "ServiceNow's Table API is publicly documented; the IRM and CAM table names aren't, so the administrator will choose the tables and map their fields (design step 4).")
+        : key === "archer" ? P("Archer REST and Content API", "Archer's API documentation is behind a customer sign-in; needs the documentation and the customer's application layout.")
+        : P("Xacta API", "Telos publishes no public Xacta API documentation; Xacta Xchange is described as ingesting OSCAL and JSON."),
+    ] })),
   // Application and software security
   { key: "mapped_any", name: "Any tool's CSV or JSON export", category: "Generic formats", paths: [{ method: "Mapped CSV/JSON file", status: "verified", impl: "mapped_file", note: "No vendor format is assumed: an administrator maps the export's columns on the connector. Verified with synthetic CSV, JSON and JSON-lines exports. Mapped imports never mark findings not detected, since an export says nothing about what was re-checked." }] },
   { key: "sarif_any", name: "Any SARIF 2.1.0 producer", category: "Application and software security", paths: [{ method: "SARIF file", status: "verified", impl: "sarif", note: "Verified with synthetic SARIF shaped like a container scanner (security-severity) and a code scanner (CWE tags). Severity uses security-severity when present; otherwise the result level, marked medium confidence." }] },

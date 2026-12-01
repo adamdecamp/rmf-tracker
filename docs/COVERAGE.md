@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 46 implemented, awaiting credentials or representative data, 52 supported through file import, 9 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 46 implemented, awaiting credentials or representative data, 55 supported through file import, 6 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -110,9 +110,9 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 | Product | Coverage |
 | --- | --- |
-| Archer | Planned or unsupported |
-| ServiceNow Integrated Risk Management | Planned or unsupported |
-| Telos Xacta | Planned or unsupported |
+| Archer | Supported through file import |
+| ServiceNow Integrated Risk Management | Supported through file import |
+| Telos Xacta | Supported through file import |
 
 ### Generic formats
 

@@ -495,7 +495,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 46 implemented, awaiting credentials or representative data, 52 supported through file import, 9 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 46 implemented, awaiting credentials or representative data, 55 supported through file import, 6 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -601,9 +601,9 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 
 | Product | Best available | Paths |
 | --- | --- | --- |
-| Archer | Planned | Vendor REST API: planned |
-| ServiceNow Integrated Risk Management | Planned | Vendor REST API: planned |
-| Telos Xacta | Planned | Vendor REST API: planned |
+| Archer | Supported through file import | OSCAL POA&M and assessment results (JSON): file import; CSV, Excel or JSON export through a column mapping: file import; Archer REST and Content API: planned (documentation behind a customer sign-in) |
+| ServiceNow Integrated Risk Management | Supported through file import | OSCAL POA&M and assessment results (JSON): file import; CSV, Excel or JSON export through a column mapping: file import; Table API (read-only): planned |
+| Telos Xacta | Supported through file import | OSCAL POA&M and assessment results (JSON): file import; CSV, Excel or JSON export through a column mapping: file import; Xacta API: planned (no public documentation) |
 
 ### Generic formats
 

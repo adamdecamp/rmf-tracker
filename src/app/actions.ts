@@ -43,6 +43,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
+import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport } from "@/lib/grc-mapped";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
@@ -2666,6 +2667,58 @@ export async function applyOscalPoam(fd: FormData) {
     const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
       r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
     return withParam(`/systems/${id}/poam`, "ok", `OSCAL POA&M from ${imp.source} (${imp.filename}): ${parts.join(", ")}.`);
+  });
+}
+
+/* GRC tool exports (CSV, Excel, JSON) through a column mapping: same plan and apply as OSCAL. */
+
+export async function uploadGrcExport(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the export (.csv, .xlsx or .json).");
+    if (!/\.(csv|tsv|txt|xlsx|json|jsonl|ndjson)$/i.test(f.name)) throw new Error("Choose a .csv, .tsv, .xlsx or .json export. Save older .xls workbooks as .xlsx first.");
+    if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
+    const fid = readMappedUpload(id, u, kind, f.name, Buffer.from(await f.arrayBuffer()), s(fd, "source"));
+    return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?mimp=${fid}`;
+  });
+}
+
+export async function saveGrcMapping(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const imp = storedMapped(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already imported. Upload the file again.");
+    const input: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("map_") && typeof v === "string") input[k.slice(4)] = v;
+    saveGrcColumnMapping(u, id, imp, input);
+    return `/systems/${id}/${imp.kind === "poam" ? "poam" : "assess"}?mimp=${imp.id}&ok=${encodeURIComponent(`Column mapping saved for ${imp.source}. Review the plan below.`)}`;
+  });
+}
+
+export async function applyMappedPoam(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const m = storedMapped(id, n(fd, "file_id"), u.id);
+    const imp = m ? asPoamImport(id, m) : null;
+    if (!imp) throw new Error("That upload has expired, was already imported, or has no saved column mapping. Upload the file again.");
+    const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+    const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
+    const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+    return withParam(`/systems/${id}/poam`, "ok", `${imp.source} export (${imp.filename}): ${parts.join(", ")}.`);
+  });
+}
+
+export async function applyMappedAr(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const m = storedMapped(id, n(fd, "file_id"), u.id);
+    const imp = m ? asArImport(id, m) : null;
+    if (!imp) throw new Error("That upload has expired, was already imported, or has no saved column mapping. Upload the file again.");
+    const r = applyOscalArPlan(id, imp, u, s(fd, "kind"));
+    return withParam(`/systems/${id}/assess`, "ok", `${imp.source} export (${imp.filename}): ${r.created} assessment(s) created, ${r.updated} updated, ${r.results} result(s) recorded. They are In Progress: review them, then mark each Complete to update control status.`);
   });
 }
 

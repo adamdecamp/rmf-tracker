@@ -120,3 +120,37 @@ test("POA&M owner: ISSO or admin names an imported-from tool, its items turn rea
   assert.equal(poamOwner(sid), null); assert.equal(poamLock(high), null, "back to RAMP: editable again");
   assert.equal(count("SELECT * FROM audit_log WHERE action = 'Set POA&M owner' AND system_id = ?", sid), 2);
 });
+
+test("GRC export through a column mapping: mapping saved per source, records keep the tool's ID, a later export updates them", async () => {
+  const { readMappedUpload, storedMapped, saveMapping, savedMapping, asPoamImport, asArImport } = await import("../../src/lib/grc-mapped.ts");
+  const sid = system("TEST grc mapped"), isso = user(), sca = user(); role(isso, sid, "ISSO"); role(sca, sid, "SCA");
+  const csv = (status: string) => Buffer.from(`Tracking ID,Finding,Control,Risk,Status,Due\nARC-100,Weak passwords,IA-5(1),Critical,${status},12/31/2026\nARC-101,No banner,AC-8,Low,New,2027-01-15\n`);
+  assert.throws(() => readMappedUpload(sid, sca, "poam", "a.csv", csv("New"), "Archer"), /ISSO/);
+  assert.throws(() => readMappedUpload(sid, isso, "poam", "a.csv", csv("New"), ""), /Name the tool/);
+  const id = readMappedUpload(sid, isso, "poam", "archer.csv", csv("In Progress"), "Archer");
+  const imp = storedMapped(sid, id, isso.id)!;
+  assert.deepEqual([imp.kind, imp.headers, imp.rows.length], ["poam", ["Tracking ID", "Finding", "Control", "Risk", "Status", "Due"], 2]);
+  assert.equal(asPoamImport(sid, imp), null, "no plan until a mapping is saved");
+  assert.throws(() => saveMapping(isso, sid, imp, { id: "Tracking ID" }), /Weakness/);
+  saveMapping(isso, sid, imp, { id: "Tracking ID", title: "Finding", control: "Control", severity: "Risk", status: "Status", due: "Due", statusValues: "New=Open; In Progress=Ongoing; Closed=Completed", severityValues: "Critical=Very High; Low=Low", bogus: "x" });
+  assert.equal(savedMapping(sid, "Archer", "poam")!.bogus, undefined, "only known keys are kept");
+  const plan = asPoamImport(sid, imp)!;
+  assert.deepEqual(plan.data.items.map((i) => [i.uuid, i.severity, i.status, i.control]), [["ARC-100", "Very High", "Ongoing", "ia-5.1"], ["ARC-101", "Low", "Open", "ac-8"]]);
+  assert.equal(applyPoam(sid, plan, isso, "fill", { includeClosed: false }).imported, 2);
+  assert.equal(storedMapped(sid, id, isso.id), null, "the upload is consumed");
+  // The next export from Archer: the saved mapping applies with no remapping, and the closure is routed (Very High needs validation).
+  const imp2 = storedMapped(sid, readMappedUpload(sid, isso, "poam", "archer2.csv", csv("Closed"), "Archer"), isso.id)!;
+  const r = applyPoam(sid, asPoamImport(sid, imp2)!, isso, "fill", { includeClosed: false });
+  assert.deepEqual([r.imported, r.closures], [0, 1]);
+  assert.equal(count("SELECT * FROM poam_items WHERE system_id = ? AND ext_source = 'Archer'", sid), 2);
+
+  // Assessment results: grouped by the Test column; JSON works too.
+  for (const c of ["ac-8"]) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', 'ac', 'AC-8', 'TEST control', ?)", c, c), run("INSERT INTO system_controls(system_id, control_id) VALUES (?,?)", sid, c);
+  const json = Buffer.from(JSON.stringify({ results: [{ ctl: "AC-8", outcome: "Fail", test: "FY27", note: "No banner" }, { ctl: "AC-8", outcome: "Pass", test: "FY27", obj: "ac-8_obj.a" }] }));
+  const ai = storedMapped(sid, readMappedUpload(sid, isso, "ar", "results.json", json, "Archer"), isso.id)!;
+  saveMapping(isso, sid, ai, { control: "ctl", result: "outcome", assessment: "test", finding: "note", objective: "obj", resultValues: "Pass=Satisfied; Fail=Other Than Satisfied" });
+  const arImp = asArImport(sid, ai)!;
+  assert.deepEqual(arImp.data.results.map((x) => [x.uuid, x.findings.length]), [["mapped:Archer:FY27", 2]]);
+  assert.deepEqual(applyAr(sid, arImp, isso, "Annual"), { created: 1, updated: 0, results: 2 });
+  assert.equal(get<{ ext_id: string }>("SELECT ext_id FROM assessments WHERE system_id = ?", sid)!.ext_id, "mapped:Archer:FY27");
+});

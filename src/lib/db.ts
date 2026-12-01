@@ -1867,6 +1867,14 @@ function migrate(db: DatabaseSync) {
   // v99: which tool owns a system's POA&M (NULL = RAMP); items imported from that tool are read-only here
   add("systems", { poam_owner: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("99", 99);
+  // v100: column mappings for GRC tool exports (CSV, Excel, JSON), one per system, source and kind, reused on later imports
+  db.exec(`CREATE TABLE IF NOT EXISTS grc_mappings (
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    source TEXT NOT NULL, kind TEXT NOT NULL, mapping TEXT NOT NULL,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (system_id, source, kind)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("100", 100);
 }
 
 export function db(): DatabaseSync {

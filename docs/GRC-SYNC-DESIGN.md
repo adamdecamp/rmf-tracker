@@ -92,7 +92,7 @@ The questions as asked:
 
 1. **Done (2026-11-30):** OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta. See section 7.
 2. **Done for POA&Ms (2026-11-30):** ownership flag and external IDs, with read-only display for records owned elsewhere. See section 8. Controls and assessments keep RAMP as owner for now; assessments already carry external IDs.
-3. The mapped GRC export connector, which covers Archer and anything else with an export.
+3. **Done (2026-11-30):** the mapped GRC export import, which covers Archer and anything else with an export. See section 9.
 4. The ServiceNow Table API connector: read first, write only if decision 3 is yes.
 
 ## 7. Built: OSCAL POA&M and assessment results import
@@ -124,7 +124,7 @@ The **POA&M** and **Assess** pages each have an import card, shown to the system
   - RAMP's own exports are recognized and left alone.
 - **Control status:** changes only when someone marks the assessment Complete, as for any assessment.
 
-**Not yet:** the mapped export connector (step 3) and the read-only ServiceNow Table API connector (step 4).
+**Not yet:** the read-only ServiceNow Table API connector (step 4).
 
 ## 8. Built: POA&M ownership per system
 
@@ -141,3 +141,17 @@ When a tool owns the POA&M:
 - **Items made in RAMP:** these stay editable. The list labels each imported item "Owned by <tool>" or "Imported".
 - **The owner's imports are the record:** its values replace RAMP's (fill and overwrite don't apply), and its statuses apply as reported, closures and risk acceptances included. A closure request still pending here for an item the owner closes is withdrawn, noting it was superseded.
 - **Switching back to RAMP** makes the items editable again, and later imports from the tool follow RAMP's rules (section 7).
+
+## 9. Built: GRC tool exports through a column mapping
+
+The same import cards (POA&M and Assess pages, ISSO or admin) take a tool's **CSV, TSV, Excel or JSON export**, for Archer or anything else (`src/lib/grc-mapped-core.ts`).
+- **Upload:** upload it and name the tool. RAMP lists the file's columns.
+- **Map once:** choose the column for each field.
+  - **POA&M:** record ID, which is required so a later export updates the same item; weakness, which is required; description, control, severity, status, scheduled date, remediation plan and remarks.
+  - **Assessment results:** control and result, both required; objective, assessment, finding and evidence.
+  - Common header names are guessed as a starting point.
+  - **Value lists:** translate the tool's words, for example `New=Open; In Progress=Ongoing; Closed=Completed` or `Pass=Satisfied; Fail=Other Than Satisfied; N/A=Not Applicable`.
+- **Saved for next time:** the mapping is saved for the system and tool (`grc_mappings`, schema v100), so the next export from the same tool goes straight to the plan. Saving checks that the required columns are chosen and present, and that every value maps to one of RAMP's.
+- **Same records as OSCAL:** the rows become the same records the OSCAL import plans, so the preview, fill or overwrite, POA&M ownership, closure validation, risk acceptance rule and audit all work as in section 7.
+- **Grouping:** assessment rows are grouped into one assessment per value of the assessment column, or one per file. Its ID is the tool and that value, so the same assessment exported again updates.
+- **Reported, not guessed:** rows without an ID or title, repeated IDs, unreadable controls or dates (ISO, M/D/YYYY or an Excel day number are read), and values outside the lists are reported in the preview.
