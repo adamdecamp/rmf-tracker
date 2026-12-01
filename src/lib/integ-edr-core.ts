@@ -82,3 +82,51 @@ export function dedupeCsvHeader(text: string) {
 
 /** Splunk accepts a UTC time with fractional seconds for earliest_time and latest_time. */
 export const splunkTime = (ms: number) => (ms / 1000).toFixed(3);
+
+/* ---------- CrowdStrike Falcon hosts ---------- */
+// From CrowdStrike's official FalconPy SDK (src/falconpy/_endpoint/_hosts.py, hosts.py): GET /devices/combined/devices/v1
+// (CombinedDevicesByFilter: "Returns full device records"; limit 1 to 10,000, default 100; offset "provided from the
+// previous call as the 'next' value"; filter (FQL), sort, fields), with device fields device_id, hostname, local_ip,
+// mac_address, os_version, platform_name, product_type_desc, machine_domain, serial_number, agent_version, status,
+// reduced_functionality_mode, first_seen, last_seen. The SDK doesn't show where the "next" value sits in the response;
+// RAMP reads meta.pagination.next and reports a shortfall against meta.pagination.total.
+
+export const FALCON_HOST_FIELDS = "device_id,hostname,local_ip,mac_address,os_version,platform_name,product_type_desc,machine_domain,serial_number,agent_version,status,reduced_functionality_mode,first_seen,last_seen";
+
+export function falconHostsPage(d: unknown): { hosts: Record<string, any>[]; next: string | null; total: number | null } {
+  const o = d as any;
+  if (Array.isArray(o?.errors) && o.errors.length && !Array.isArray(o?.resources)) throw new Error(`CrowdStrike hosts: ${String(o.errors[0]?.message ?? "error").slice(0, 300)}`);
+  if (!Array.isArray(o?.resources)) throw new Error("Expecting a CrowdStrike combined devices response ({ \"resources\": [...] }).");
+  const n = o?.meta?.pagination?.next, t = Number(o?.meta?.pagination?.total);
+  return { hosts: o.resources.filter((x: unknown) => !!x && typeof x === "object"), next: typeof n === "string" && n ? n : null, total: Number.isFinite(t) && o?.meta?.pagination?.total != null ? t : null };
+}
+
+/**
+ * Hosts are assets keyed by the Falcon device ID (as alerts are). RAMP's sensor check, one finding per host: open when
+ * the sensor hasn't been seen in `staleDays`, or runs in reduced functionality mode.
+ */
+export function fromFalconHosts(hosts: Record<string, any>[], label: string, opts: { staleDays: number; now?: Date }): Batch {
+  const now = opts.now ?? new Date(), nowIso = now.toISOString(), cut = now.getTime() - opts.staleDays * 86400000;
+  const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
+  let stale = 0, rfm = 0;
+  for (const h of hosts) {
+    const id = s(h.device_id); if (!id) continue;
+    const host = normHost(s(h.hostname)), dom = normHost(s(h.machine_domain)), ip = s(h.local_ip);
+    const mac = s(h.mac_address)?.toLowerCase().replace(/-/g, ":") ?? null;
+    assets.push(emptyAsset({ ref: id, hostname: host?.split(".")[0] ?? null, fqdn: host?.includes(".") ? host : host && dom ? `${host}.${dom}` : null, ip: ip && isIp(ip) ? ip : null, mac, agentId: id, os: s(h.os_version) ?? s(h.platform_name) }));
+    const last = s(h.last_seen), lt = last ? Date.parse(last) : NaN;
+    const isStale = !Number.isNaN(lt) && lt < cut, isRfm = String(h.reduced_functionality_mode ?? "").toLowerCase() === "yes";
+    if (isStale) stale++; if (isRfm) rfm++;
+    const reasons = [isStale ? `sensor last seen ${last!.slice(0, 10)}, over ${opts.staleDays} days ago` : "", isRfm ? "sensor in reduced functionality mode" : ""].filter(Boolean);
+    obs.push(emptyObs({
+      type: "configuration", assetRef: id, sourceId: `${id}|sensor`, title: `Falcon sensor health: ${s(h.hostname) ?? id}`,
+      description: [reasons.length ? `${reasons.join("; ")}.` : "Sensor reporting.", `${s(h.platform_name) ?? ""} ${s(h.product_type_desc) ?? ""}`.trim(), s(h.agent_version) ? `Sensor ${h.agent_version}.` : "", s(h.status) && h.status !== "normal" ? `Host status ${h.status}.` : "", "RAMP's check: endpoint sensors report regularly and run with full functionality."].filter(Boolean).join(" "),
+      severity: reasons.length ? "medium" : "info", statusOrig: reasons.join("; ") || "ok", open: reasons.length > 0, detectedAt: nowIso, observedAt: nowIso, lastSeen: last ? new Date(lt).toISOString() : null, provenance: "api",
+      raw: { benchmark: "falcon-sensor", device_id: id, agent_version: s(h.agent_version), status: s(h.status), rfm: s(h.reduced_functionality_mode), platform: s(h.platform_name), serial: s(h.serial_number) },
+    }));
+  }
+  if (stale) warn.push(`${stale} host(s) whose sensor hasn't been seen in ${opts.staleDays} days.`);
+  if (rfm) warn.push(`${rfm} host(s) in reduced functionality mode.`);
+  if (obs.length) warn.push("Severity is RAMP's reading: medium for a sensor that is stale or in reduced functionality mode.");
+  return { assets, identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
+}

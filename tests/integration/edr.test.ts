@@ -165,3 +165,32 @@ test("Qualys: Basic auth with X-Requested-With, every status, the WARNING next b
   assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND title = 'TEST qualys vuln' AND severity = 'critical'", cid), 2);
   delete process.env.RMF_INTEG_TEST_QUALYS;
 });
+
+test("CrowdStrike hosts: combined devices with the field list, next offset followed, stale and RFM sensors open", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_FALCON_H = "TEST-SECRET";
+  const cid = connector({ impl: "crowdstrike_api", product: "crowdstrike", system_id: system("TEST falcon hosts"), config: { cloud: "us-gov-1", clientId: "0123456789abcdef0123456789abcdef", clientSecretEnv: "RMF_INTEG_TEST_FALCON_H", lookbackDays: "1", hosts: "yes", staleDays: "7" } });
+  const urls: string[] = [];
+  const now = Date.now();
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+  const fake = async (url: string) => {
+    urls.push(url);
+    if (url.endsWith("/oauth2/token")) return json({ access_token: "TEST-TOKEN", expires_in: 1799 }, 201);
+    if (url.includes("/alerts/queries/alerts/v2")) return json({ meta: { pagination: { offset: 0, limit: 100, total: 0 } }, resources: [] });
+    if (url.includes("/devices/combined/devices/v1")) {
+      const off = new URL(url).searchParams.get("offset");
+      if (!off) return json({ meta: { pagination: { total: 3, next: "NEXT-1" } }, resources: [
+        { device_id: "d1", hostname: "ws01", machine_domain: "example.test", local_ip: "192.0.2.41", mac_address: "00-15-5d-01-02-03", os_version: "Windows 11", platform_name: "Windows", agent_version: "7.20", status: "normal", reduced_functionality_mode: "no", last_seen: new Date(now - 3600_000).toISOString() },
+        { device_id: "d2", hostname: "ws02", local_ip: "192.0.2.42", platform_name: "Linux", reduced_functionality_mode: "yes", last_seen: new Date(now - 3600_000).toISOString() } ] });
+      return json({ meta: { pagination: { total: 3 } }, resources: [{ device_id: "d3", hostname: "old03", local_ip: "192.0.2.43", platform_name: "Mac", reduced_functionality_mode: "no", last_seen: new Date(now - 30 * 86400000).toISOString() }] });
+    }
+    return json({}, 404);
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /3 new and 0 updated/);
+  const dev = urls.filter((u) => u.includes("/devices/combined/devices/v1"));
+  assert.equal(dev.length, 2); assert.equal(new URL(dev[1]).searchParams.get("offset"), "NEXT-1");
+  assert.match(new URL(dev[0]).searchParams.get("fields")!, /^device_id,hostname,local_ip,mac_address/);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 2, "the RFM sensor and the stale one");
+  delete process.env.RMF_INTEG_TEST_FALCON_H;
+});

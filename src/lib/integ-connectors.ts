@@ -13,6 +13,7 @@ import { assertMarking, screenFiles, screenRecords } from "./handling";
 import { fromMapped, validateMapping, type MappedConfig } from "./integ-mapped-core";
 import { fromCefLeef } from "./integ-cef-core";
 import { fromZeekNotice, fromAsff, fromZapJson, fromSnortJson, fromScubaResults } from "./integ-formats-core";
+import { fromFalconHosts, falconHostsPage, FALCON_HOST_FIELDS } from "./integ-edr-core";
 import { fromFalconAlerts, falconAlerts, FALCON_CLOUDS, splunkSearchProblem, dedupeCsvHeader, splunkTime } from "./integ-edr-core";
 import { fromElasticAlerts, elasticHits, elasticQuery, latestElasticTime, fromSentinelIncidents, sentinelIncidents, sameHostLink } from "./integ-siem-core";
 import { readSpool, parseCursor } from "./syslog-rx";
@@ -186,13 +187,16 @@ export const IMPLS: Impl[] = [
     calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {resource manager}/subscriptions/{id}/resourceGroups/{rg}/providers/Microsoft.OperationalInsights/workspaces/{ws}/providers/Microsoft.SecurityInsights/incidents?api-version=2025-09-01 (with $orderby and $top, following nextLink)"] } },
   { key: "sentinel_json", label: "Microsoft Sentinel incidents (saved Incidents - List response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "sentinel", batch: fromSentinelIncidents(sentinelIncidents(d), f.name) }; }) },
-  { key: "crowdstrike_api", label: "CrowdStrike Falcon alerts API (read-only)", kind: "api", fields: [
+  { key: "crowdstrike_api", label: "CrowdStrike Falcon alerts and hosts API (read-only)", kind: "api", fields: [
     { key: "cloud", label: "Cloud", options: Object.keys(FALCON_CLOUDS), required: true },
     { key: "clientId", label: "API client ID", required: true },
     { key: "clientSecretEnv", label: "API client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest update time" },
-  ], access: { permissions: "An API client with the Alerts: Read scope. No write scopes are needed or used, and no response actions (containment, real time response) are called.",
-    calls: ["POST /oauth2/token (client_id and client_secret)", "GET /alerts/queries/alerts/v2 (sort updated_timestamp|desc, limit, offset)", "POST /alerts/entities/alerts/v2 with composite_ids (reads details; changes nothing)"] } },
+    { key: "hosts", label: "Read hosts (asset inventory and sensor health)", help: "Needs the Hosts: Read scope", options: ["no", "yes"] },
+    { key: "staleDays", label: "Sensor not seen in (days) is flagged", help: "Default 7" },
+  ], validate: (cfg) => { if (cfg.staleDays?.trim() && !(Number(cfg.staleDays) >= 1 && Number(cfg.staleDays) <= 365)) throw new Error("Sensor not seen: 1 to 365 days."); },
+    access: { permissions: "An API client with the Alerts: Read scope, and Hosts: Read when hosts are read. No write scopes are needed or used, and no response actions (containment, real time response) are called.",
+    calls: ["POST /oauth2/token (client_id and client_secret)", "GET /alerts/queries/alerts/v2 (sort updated_timestamp|desc, limit, offset)", "POST /alerts/entities/alerts/v2 with composite_ids (reads details; changes nothing)", "GET /devices/combined/devices/v1?limit=1000&fields=... following meta.pagination.next (when hosts are chosen)"] } },
   { key: "intune_api", label: "Microsoft Intune managed devices (Microsoft Graph, read-only)", kind: "api", fields: [
     { key: "cloud", label: "Cloud", options: ["commercial", "usgov", "dod"], required: true },
     { key: "tenantId", label: "Tenant ID", required: true },
@@ -2145,10 +2149,24 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     }
     screenRecords(u, c, `${label}: alerts`, got);
     const parsed: Parsed = [{ product: "crowdstrike", batch: fromFalconAlerts(got, label) }];
+    const hostNotes: string[] = [];
+    if (cfg.hosts === "yes") {
+      const hosts: Record<string, any>[] = [];
+      let next: string | null = null, total: number | null = null;
+      for (let page = 0; page < (opts.preview ? 1 : 200); page++) {
+        const qs = new URLSearchParams({ limit: opts.preview ? "50" : "1000", fields: FALCON_HOST_FIELDS }); if (next) qs.set("offset", next);
+        const p = falconHostsPage(await (await request(f, `${t.base}/devices/combined/devices/v1?${qs}`, { headers: auth }, "CrowdStrike hosts")).json());
+        hosts.push(...p.hosts); total ??= p.total; next = p.next;
+        if (!next || !p.hosts.length) break;
+      }
+      if (!opts.preview && total != null && hosts.length < total) hostNotes.push(`Read ${hosts.length} of the ${total} hosts CrowdStrike reported.`);
+      screenRecords(u, c, `${label}: hosts`, hosts);
+      parsed.push({ product: "crowdstrike", batch: fromFalconHosts(hosts, label, { staleDays: Number(cfg.staleDays) || 7 }) });
+    }
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "CrowdStrike Falcon Alerts API (v2)");
     const gap = capped && !older ? [capGap("alerts", got.length, since, got.map((a) => String(a?.updated_timestamp ?? "")))] : [];
-    const msg = finish(c, runId, parsed, gap, "Synced");
+    const msg = finish(c, runId, parsed, [...gap, ...hostNotes], "Synced");
     const latest = got.map((a) => String(a?.updated_timestamp ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };

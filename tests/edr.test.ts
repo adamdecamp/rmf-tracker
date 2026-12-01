@@ -37,3 +37,15 @@ test("Splunk export CSV: a repeated header is dropped; times are UTC seconds wit
   assert.equal(dedupeCsvHeader("a,b\n1,2\na,b\n3,4\n"), "a,b\n1,2\n3,4\n");
   assert.equal(splunkTime(1764460800123), "1764460800.123");
 });
+
+test("Falcon hosts: assets keyed by device ID, stale and reduced-functionality sensors open, response shape checked", async () => {
+  const { fromFalconHosts, falconHostsPage } = await import("../src/lib/integ-edr-core.ts");
+  const p = falconHostsPage({ meta: { pagination: { total: 2, next: "N" } }, resources: [
+    { device_id: "d1", hostname: "WS01", machine_domain: "example.test", local_ip: "192.0.2.1", mac_address: "00-15-5D-0A-0B-0C", os_version: "Windows 11", reduced_functionality_mode: "no", last_seen: "2026-11-29T00:00:00Z", agent_version: "7.20" },
+    { device_id: "d2", hostname: "srv02.example.test", reduced_functionality_mode: "yes", last_seen: "2026-10-01T00:00:00Z" } ] });
+  assert.deepEqual([p.next, p.total], ["N", 2]);
+  const b = fromFalconHosts(p.hosts, "cs", { staleDays: 7, now: new Date("2026-11-30T12:00:00Z") });
+  assert.deepEqual(b.assets.map((a) => [a.ref, a.hostname, a.fqdn, a.ip, a.mac, a.agentId]), [["d1", "ws01", "ws01.example.test", "192.0.2.1", "00:15:5d:0a:0b:0c", "d1"], ["d2", "srv02", "srv02.example.test", null, null, "d2"]]);
+  assert.deepEqual(b.obs.map((o) => [o.sourceId, o.open, o.severity, o.statusOrig]), [["d1|sensor", false, "info", "ok"], ["d2|sensor", true, "medium", "sensor last seen 2026-10-01, over 7 days ago; sensor in reduced functionality mode"]]);
+  assert.throws(() => falconHostsPage({ errors: [{ message: "access denied" }] }), /CrowdStrike hosts: access denied/);
+});
