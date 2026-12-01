@@ -10,7 +10,7 @@ export function PkiSettings({ back }: { back: string }) {
   const store = trustStore();
   const now = Date.now();
   return (
-    <div className="card">
+    <div className="card" id="pki">
       <h2>CAC / PIV sign-in</h2>
       <p className="small">Certificate transport: {t === "front" ? <Chip v="Built-in TLS front" tone="ok" /> : t === "proxy" ? <Chip v={`Reverse proxy header ${process.env.RMF_CLIENT_CERT_HEADER}`} tone="ok" /> : <Chip v="Not configured" tone="bad" />}
         {t === "none" && <span className="mut"> Start with RMF_TLS_CERT and RMF_TLS_KEY (built-in HTTPS), or set RMF_CLIENT_CERT_HEADER behind IIS or nginx. See the README.</span>}</p>

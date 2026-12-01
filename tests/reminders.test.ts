@@ -203,3 +203,26 @@ test("every kind of reminder is written into the email, not only counted", () =>
   const odd = renderDigest({ ...d, items: [{ ...items[0], kind: "Unlisted kind" as never, title: "odd one" }] }, { org: "Org", baseUrl: "", today: "2026-11-29" });
   assert.match(odd.text, /\[Due soon\] odd one/);
 });
+
+test("CAC/PIV reminders for administrators: CA expiry and lapsing CRLs, only while certificate sign-in is on", async () => {
+  const { pkiReminders } = await import("../src/lib/reminder-core.ts");
+  const now = new Date("2026-12-01T12:00:00Z");
+  const cas = [
+    { cn: "DOD ID CA-70", validTo: "2027-06-01T00:00:00Z", crlNextUpdate: "2026-12-01T08:00:00Z" },  // CRL lapsed
+    { cn: "DOD ID CA-71", validTo: "2027-01-10T00:00:00Z", crlNextUpdate: "2026-12-02T06:00:00Z" },  // CA within 60 days; CRL within 24 h
+    { cn: "DOD Root CA 3", validTo: "2026-11-30T00:00:00Z", crlNextUpdate: null },                  // CA expired
+    { cn: "DOD ID CA-72", validTo: "2029-01-01T00:00:00Z", crlNextUpdate: "2026-12-05T00:00:00Z" },  // fine
+  ];
+  assert.deepEqual(pkiReminders({ enabled: false, revocationRequired: true, cas }, now), []);
+  const r = pkiReminders({ enabled: true, revocationRequired: true, cas }, now);
+  const want: [string, RegExp][] = [
+    ["Overdue", /^The CRL for "DOD ID CA-70" passed its next update \(2026-12-01 08:00 UTC\); sign-in with its certificates fails unless OCSP answers/],
+    ["Due soon", /^Trusted CA "DOD ID CA-71" expires 2027-01-10/],
+    ["Due soon", /^The CRL for "DOD ID CA-71" reaches its next update 2026-12-02 06:00 UTC/],
+    ["Overdue", /^Trusted CA "DOD Root CA 3" expired 2026-11-30/],
+  ];
+  assert.equal(r.length, want.length);
+  want.forEach(([u, re], i) => { assert.equal(r[i].urgency, u); assert.match(r[i].title, re); });
+  assert.ok(r.every((x) => x.system_id === 0 && x.kind === "CAC/PIV" && x.roles.join() === "ADMIN" && x.path === "/admin/settings#pki"));
+  assert.equal(pkiReminders({ enabled: true, revocationRequired: false, cas }, now).length, 2, "CRLs don't matter when revocation checking is off");
+});

@@ -1091,6 +1091,7 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
     - high or critical alerts open for more than a day without being escalated to an incident or closed;
     - hosts seen by scans or tools that are not in the inventory (CM-8(3));
     - finding exceptions that expire within 14 days or have expired. Expired exceptions lapse at the daily maintenance run, which re-opens the findings and emails their owners and the ISSM and ISSO.
+- Administrators, while CAC/PIV sign-in is on: a trusted CA certificate expired or expiring within 60 days, and (with revocation checking required) a loaded CRL past its next update or within 24 hours of it, since sign-in with that CA's certificates then fails unless OCSP answers.
 - Both lead times are configurable. The classification banner, if set, is added to the subject and body.
 - The SMTP client is built in, with no extra dependency. It refuses to send a password over an unencrypted connection except to localhost.
 - The SMTP password is read only from the `RMF_SMTP_PASSWORD` environment variable and is never stored in the database. To trust DoD or internal CAs for the relay's certificate, point `NODE_EXTRA_CA_CERTS` at a PEM bundle.

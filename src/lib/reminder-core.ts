@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -70,6 +70,29 @@ export function connectionReminder(x: { system_id: number; system: string; appro
     urgency: x.status === "Expired" ? "Overdue" : "Due soon", due: x.expires,
     title: `DISN connection approval (${x.approval}) ${x.status === "Expired" ? "expired" : "expires"} ${x.expires}.`,
   };
+}
+
+/**
+ * CAC/PIV sign-in health for administrators, while certificate sign-in is on: a trusted CA certificate expired or expiring
+ * within 60 days, and, when revocation checking is required, a loaded CRL past its next update or within 24 hours of it.
+ * A lapsed CRL makes sign-in with that CA's certificates fail closed unless OCSP answers.
+ */
+export function pkiReminders(p: { enabled: boolean; revocationRequired: boolean; cas: { cn: string; validTo: string; crlNextUpdate: string | null }[] }, now = new Date()): Reminder[] {
+  if (!p.enabled) return [];
+  const base = { ...ORG, kind: "CAC/PIV" as const, roles: ["ADMIN"], path: "/admin/settings#pki" };
+  const out: Reminder[] = [];
+  const hrs = (iso: string) => (Date.parse(iso) - now.getTime()) / 3_600_000;
+  const at = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+  for (const c of p.cas) {
+    const left = hrs(c.validTo);
+    if (left < 0) out.push({ ...base, urgency: "Overdue", due: c.validTo.slice(0, 10), title: `Trusted CA "${c.cn}" expired ${c.validTo.slice(0, 10)}; certificates chaining through it no longer sign in. Import its replacement.` });
+    else if (left <= 60 * 24) out.push({ ...base, urgency: "Due soon", due: c.validTo.slice(0, 10), title: `Trusted CA "${c.cn}" expires ${c.validTo.slice(0, 10)}; import its replacement before then.` });
+    if (!p.revocationRequired || !c.crlNextUpdate) continue;
+    const crl = hrs(c.crlNextUpdate);
+    if (crl < 0) out.push({ ...base, urgency: "Overdue", due: c.crlNextUpdate.slice(0, 10), title: `The CRL for "${c.cn}" passed its next update (${at(c.crlNextUpdate)}); sign-in with its certificates fails unless OCSP answers. Load a current CRL.` });
+    else if (crl <= 24) out.push({ ...base, urgency: "Due soon", due: c.crlNextUpdate.slice(0, 10), title: `The CRL for "${c.cn}" reaches its next update ${at(c.crlNextUpdate)}; load a newer one before then.` });
+  }
+  return out;
 }
 
 /** Organization policy documents whose periodic review is overdue or due within 60 days; they go to administrators (system 0). */
