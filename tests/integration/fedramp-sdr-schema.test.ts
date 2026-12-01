@@ -108,3 +108,38 @@ test("Incident Reports (Initial, Ongoing, Final) validate against FedRAMP's inci
   delete noResolution.resolvedAt;
   assert.equal(v(noResolution), false, "the schema requires resolvedAt on a Final report");
 });
+
+test("Ongoing Certification Report validates against FedRAMP's OCR schema, with and without anything to report", async () => {
+  const { createOcr, saveOcr, ocrFor } = await import("../../src/lib/fedramp-ocr.ts");
+  const { createChange, saveScn, implementChange } = await import("../../src/lib/changes.ts");
+  const { createIncident, saveIec } = await import("../../src/lib/incidents.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { EMPTY_SCN } = await import("../../src/lib/fedramp-scn-core.ts");
+  const F = "fedramp-ongoing-certification-report-schema-2026-06-24.json";
+  assert.equal(crypto.createHash("sha256").update(read(F)).digest("hex"), "fe5af00f292e177333a203da5058b44e31a9f7c7d4932b43415078ff9ad406ac");
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = ajv.compile(JSON.parse(read(F).toString("utf8")));
+  const sid = system("TEST ocr schema"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const today = new Date().toISOString().slice(0, 10);
+  const empty = createOcr(u, sid, today);
+  assert.ok(v(ocrFor(sid, empty)!.json), `empty: ${why(v)}`);
+  // A transformative change finished now, an incident open now, an accepted POA&M item, and entries.
+  const cid = createChange(u, sid, { title: "Add a region", description: "", emergency: true });
+  saveScn(u, sid, cid, { ...EMPTY_SCN, type: "Transformative", explanation: "New infrastructure.", plannedStart: today });
+  implementChange(u, sid, "rev5", cid);
+  const iid = createIncident(u, sid, { title: "Credential stuffing", category: 1, impact: "Moderate", pii: false, detected_at: new Date(Date.now() - 3600_000).toISOString(), description: "", affected: "", affected_controls: "" });
+  saveIec(u, sid, iid, { reportable: "yes", evaluatedAt: null, evaluation: "Customer data at risk", pain: 3, painNotes: "", coordinator: "", startedAt: null, detectionSource: "",
+    functionalImpact: "", recoveryPlan: "", agencies: [], observedActivity: "", iocs: [], cves: [], responseActivities: "", resolvedAt: null });
+  run("INSERT INTO poam_items(system_id, weakness, severity, status, risk_acceptance) VALUES (?, 'Legacy cipher', 'Low', 'Risk Accepted', 'Accepted')", sid);
+  saveOcr(u, sid, empty, { from: ocrFor(sid, empty)!.row.period_from, to: ocrFor(sid, empty)!.row.period_to,
+    entries: { dataChanges: ["New SSO option"], recommendations: ["Enable MFA"], agencies: ["Agency A"], acceptedSummary: "", feedbackSummary: "Asked about MFA." } });
+  const full = ocrFor(sid, empty)!.json;
+  assert.equal(full.transformativeChanges.length, 1);
+  assert.equal(full.reportableIncidents.incidents.length, 1);
+  assert.ok(v(full), `full: ${why(v)}`);
+  assert.equal(v({ ...full, certificationPackageOverviewUri: "" }), false, "the schema requires the Certification Package Overview URI");
+});
