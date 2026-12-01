@@ -674,7 +674,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
     - a historical one, or one past its sunset date, is a warning: not for new procurements, so record the risk decision to keep it or plan a replacement;
     - a sunset within 180 days is flagged.
   - **Legacy algorithms:** these are named with a warning to confirm they are still allowed (SP 800-131A, SP 800-52): MD5, SHA-1, DES and TDEA, RC4, RSA or DH keys under 2048 bits, SSL, and TLS 1.0 or 1.1.
-  - **National security systems:** on a system marked NSS in its registration profile, algorithm names below the CNSA suite that CNSSP 15 calls for get a warning. CNSA means AES-256, SHA-384, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0.
+  - **National security systems:** on a system marked NSS in its registration profile, algorithm names below the CNSA suite that CNSSP 15 calls for get a warning. CNSA means AES-256, SHA-384 or SHA-512, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0. Following NSA's CNSA 2.0 FAQ (Ver. 2.2, October 2026), LMS and XMSS pass for firmware and software signing (LMS SHA-256/192 included), and these are flagged: the multi-tree HSS and XMSS^MT, SLH-DSA, FN-DSA, SHA-3 or SHAKE (allowed only inside hardware), and Kyber or Dilithium named instead of FIPS 203 ML-KEM or FIPS 204 ML-DSA.
 - **Quantum exposure:** each use is classed as quantum-vulnerable, hybrid, post-quantum or no public-key, read from the algorithm names; a recorded value overrides it.
   - RSA, Diffie-Hellman and elliptic-curve algorithms are vulnerable.
   - ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are post-quantum.
