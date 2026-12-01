@@ -2,9 +2,10 @@
 // documentation (developer.pingidentity.com/pingone-api): the list response (_links, _embedded.users, count, size;
 // limit 1 to 200), the user object (id, username, email, enabled, createdAt, updatedAt, lastSignOn.at / remoteIp,
 // lifecycle.status, account.status, account.canAuthenticate), and the regional API domains api.pingone.{com, ca, eu,
-// com.au, sg, asia}. Ping's conventions say responses carry HAL _links, which can include the next page of results, but
-// the pages read don't name the next-page link: a _links.next.href is followed when present, and a shortfall against
-// the reported count is warned about. Not run against a live environment.
+// com.au, sg, asia}. Paging follows Ping's "Paging and ordering collections": when more pages are available the
+// response includes a `next` link in _links, carrying a cursor, for operations that support paging (the users page's
+// own example shows only self, so a shortfall against the reported count is still warned about). Not run against a
+// live environment.
 
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
 
