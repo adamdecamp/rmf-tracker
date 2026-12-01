@@ -49,6 +49,19 @@ export function registrationPicture(systemId: number) {
 
 export function saveRegistration(u: User, systemId: number, r: Registration) {
   assertRole(u, systemId, ["SO", "ISSM", "ISSO"], "edit the registration profile");
+  return writeRegistration(u, systemId, r);
+}
+
+/**
+ * The registration profile a system starts with, entered while registering it. Whoever registers the system may set it
+ * whatever role they take on it; later edits go through saveRegistration and its role check.
+ */
+export function initialRegistration(u: User, systemId: number, r: Registration) {
+  if (registration(systemId).updated_at) throw new Error("This system already has a registration profile.");
+  return writeRegistration(u, systemId, r);
+}
+
+function writeRegistration(u: User, systemId: number, r: Registration) {
   const p = inputProblem(r);
   if (p) throw new Error(p);
   const before = registration(systemId);

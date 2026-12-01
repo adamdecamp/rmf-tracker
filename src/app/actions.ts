@@ -82,7 +82,7 @@ import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
 import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
-import { saveRegistration } from "@/lib/registration";
+import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
@@ -420,16 +420,41 @@ export async function createSystem(fd: FormData) {
     if (!name) throw new Error("System name is required.");
     const myRole = s(fd, "my_role") || "SO";
     if (!SYSTEM_ROLES.some((r) => r.id === myRole)) throw new Error("Choose your role on the system.");
+    // The registration workflow also sends the life cycle phase, mission, registration profile, organization unit and key roles;
+    // the older one-form registration sends none of them, and both work.
+    const lifecycle = fd.has("lifecycle") ? pickOne(fd, "lifecycle", LIFECYCLES, "Life cycle phase", "Initiation") : null;
+    const reg: Registration = { ...EMPTY_REGISTRATION, classification: s(fd, "classification"), networks: fd.getAll("networks").map(String), nss: !!fd.get("nss"),
+      cloud_model: s(fd, "cloud_model"), cloud_level: s(fd, "cloud_level"), cloud_provider: s(fd, "cloud_provider"), operated_by: s(fd, "operated_by"),
+      fr_type: s(fd, "fr_type"), fr_path: s(fd, "fr_path"), fr_class: s(fd, "fr_class") };
+    const hasReg = JSON.stringify(reg) !== JSON.stringify(EMPTY_REGISTRATION);
+    const p = hasReg ? registrationProblem(reg) : null;
+    if (p) throw new Error(p);
+    // Others' roles need the system owner or ISSM role (as assignRole does), or an administrator.
+    const assign = (["SO", "ISSM", "ISSO", "AO"] as const).map((r) => ({ role: r, user: n(fd, `role_${r}`) })).filter((x) => x.user && !(x.user === u.id && x.role === myRole));
+    const mayAssign = !!u.is_admin || myRole === "SO" || myRole === "ISSM";
+    const unitId = n(fd, "org_unit_id") || null;
+    if (unitId && !u.is_admin) throw new Error("Only an administrator places a system in an organization unit.");
     const id = tx(() => {
       const rev = s(fd, "control_rev") === "rev4" ? "rev4" : "rev5";
       const r = run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, opt(fd, "acronym"), s(fd, "description"), pickOne(fd, "system_type", SYSTEM_TYPES, "System type", "Major Application"), fd.get("is_ccp") ? 1 : 0, rev);
       const id = Number(r.lastInsertRowid);
       const role = myRole as RoleId;
       run("INSERT INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, u.id, role);
+      if (lifecycle) run("UPDATE systems SET lifecycle = ? WHERE id = ?", lifecycle, id);
+      if (s(fd, "mission")) run("UPDATE systems SET mission = ? WHERE id = ?", s(fd, "mission"), id);
+      if (unitId) { if (!get("SELECT 1 AS x FROM org_units WHERE id = ?", unitId)) throw new Error("Unknown organization unit."); run("UPDATE systems SET org_unit_id = ? WHERE id = ?", unitId, id); }
+      if (mayAssign) for (const a of assign) {
+        const t = get<{ id: number; active: number; username: string }>("SELECT id, active, username FROM users WHERE id = ?", a.user);
+        if (!t || !t.active) throw new Error(`The person chosen as ${a.role} isn't an active account.`);
+        run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual')", id, t.id, a.role);
+      }
+      if (hasReg) initialRegistration(u, id, reg);
       return id;
     });
-    audit(u, "Created system", { system: id, entity: "system", id, details: { name } });
-    return `/systems/${id}`;
+    audit(u, "Created system", { system: id, entity: "system", id, details: { name, role: myRole, lifecycle: lifecycle ?? undefined, unit: unitId ?? undefined,
+      assigned: mayAssign && assign.length ? assign.map((a) => a.role) : undefined, skipped: !mayAssign && assign.length ? assign.map((a) => a.role) : undefined } });
+    const skipped = !mayAssign && assign.length;
+    return withParam(`/systems/${id}`, "ok", `System registered.${skipped ? " The other roles weren't assigned: that takes the system owner or ISSM role." : ""} Next: add its information types to categorize it (C-2).`);
   });
 }
 

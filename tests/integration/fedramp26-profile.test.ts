@@ -212,3 +212,16 @@ test("rules release check: refused off the allow list (recorded), then reads Git
     assert.deepEqual(seen, [{ url: "https://api.github.com/repos/FedRAMP/rules/releases/latest", ua: "RAMP" }], "a generic user agent; nothing about the installation");
   } finally { globalThis.fetch = real; setSetting("network_mode", "airgapped"); }
 });
+
+test("registering a system: the initial registration profile is saved once by whoever registers it, then edits need a role", async () => {
+  const { initialRegistration, registration, saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const sid = system("TEST registered by workflow"), viewer = user();
+  // Whoever registers the system may set its first profile, whatever role they take (here none yet).
+  initialRegistration(viewer, sid, { ...EMPTY, classification: "CUI", networks: ["Commercial cloud"], cloud_model: "SaaS", cloud_level: "FedRAMP Moderate", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
+  const r = registration(sid);
+  assert.deepEqual([r.classification, r.networks, r.cloud_model, r.fr_class], ["CUI", ["Commercial cloud"], "SaaS", "C"]);
+  assert.throws(() => initialRegistration(viewer, sid, { ...EMPTY }), /already has a registration profile/);
+  assert.throws(() => saveRegistration(viewer, sid, { ...EMPTY, classification: "Secret" }), /role|roles/i);
+  assert.throws(() => initialRegistration(viewer, system("TEST bad reg"), { ...EMPTY, fr_class: "E" }), /certification class/);
+});
