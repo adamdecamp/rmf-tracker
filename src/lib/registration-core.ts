@@ -20,10 +20,13 @@ export type Registration = {
   connection_approval: string; connection_ref: string; connection_expires: string | null;
   operated_by: string;
   dod_component: string; ditpr_id: string; inventory_id: string;
+  /** FedRAMP certification profile under the Consolidated Rules for 2026: type (Rev5 or 20x), path (Program or Agency), class (A to D). */
+  fr_type: string; fr_path: string; fr_class: string;
 };
 export const EMPTY: Registration = {
   classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
   cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, operated_by: "", dod_component: "", ditpr_id: "", inventory_id: "",
+  fr_type: "", fr_path: "", fr_class: "",
 };
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
@@ -112,6 +115,9 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
   if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
   if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
+  const frSet = [r.fr_type, r.fr_path, r.fr_class].filter(Boolean).length;
+  if (frSet && frSet < 3) amber("The FedRAMP 2026 certification profile is incomplete: record its type, path and class to see the rules that apply.");
+  if (frSet && !r.cloud_model) amber("A FedRAMP certification profile is recorded, but no cloud service model; FedRAMP certifies cloud service offerings.");
   const lvl = r.cloud_level;
   if (/^IL[245]$/.test(lvl) && isClassified(c)) red(`${lvl} is for unclassified data; classified data needs IL6 (Secret) or a classified environment.`);
   if (lvl === "IL6" && c === "Top Secret") red("IL6 covers data up to Secret; Top Secret needs a TS environment.");
@@ -157,6 +163,9 @@ export function inputProblem(r: Registration) {
   if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
   if (r.connection_approval && !(CONNECTION_APPROVALS as readonly string[]).includes(r.connection_approval)) return "Unknown connection approval.";
   if (r.operated_by && !(OPERATORS as readonly string[]).includes(r.operated_by)) return "Unknown operator.";
+  if (r.fr_type && !["Rev5", "20x"].includes(r.fr_type)) return "Unknown FedRAMP certification type.";
+  if (r.fr_path && !["Program", "Agency"].includes(r.fr_path)) return "Unknown FedRAMP certification path.";
+  if (r.fr_class && !["A", "B", "C", "D"].includes(r.fr_class)) return "Unknown FedRAMP certification class.";
   if (r.connection_expires && !approved(r)) return "An expiration date goes with an ATC or IATC; choose which one the system holds.";
   return null;
 }

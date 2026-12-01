@@ -1901,6 +1901,9 @@ function migrate(db: DatabaseSync) {
   // v105: an inventoried certificate's status from its CA's OCSP responder (connected mode; on upload and manual recheck)
   add("certificates", { ocsp_status: "TEXT NOT NULL DEFAULT ''", ocsp_detail: "TEXT NOT NULL DEFAULT ''", ocsp_checked: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("105", 105);
+  // v106: the system's FedRAMP certification profile under the Consolidated Rules for 2026 (type, path, class)
+  add("registrations", { fr_type: "TEXT NOT NULL DEFAULT ''", fr_path: "TEXT NOT NULL DEFAULT ''", fr_class: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("106", 106);
 }
 
 export function db(): DatabaseSync {

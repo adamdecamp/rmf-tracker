@@ -52,11 +52,21 @@ The **Select** step offers CNSSI 1253 baselines for Rev. 5 systems. They ship in
 The **Select** step offers four FedRAMP baselines for Rev. 5 systems: Low, Tailored LI-SaaS, Moderate and High. They ship in `data/fedramp/fedramp-rev5-legacy-baselines.json`, extracted from FedRAMP's `LEGACY FedRAMP_Security_Controls_Baseline.xlsx` (FedRAMP/docs-legacy, commit `2bc4bdb`, 2026-06-19). The file records the source path, commit and SHA-256.
 
 - **Counts:** Low 156, Moderate 323, High 410 controls and enhancements. Each contains NIST's SP 800-53B baseline at the same level, and the tests check this.
-- **Legacy:** the workbook's cover sheet says it is being replaced by the FedRAMP Consolidated Rules for 2026 and should be used with caution. The names carry "(legacy)". The 2026 rules are not bundled.
+- **Legacy:** the workbook's cover sheet says it is being replaced by the FedRAMP Consolidated Rules for 2026 and should be used with caution. The names carry "(legacy)". The 2026 rules are bundled separately (next section); they don't define baselines of their own.
 - **Tailored LI-SaaS:** the worksheet tailors all 156 Low controls. Applying it adds every control except those tailored FED (the Federal Government's responsibility, 3) or NSO (no security objective for the SaaS, 11), so 142. Controls with a combined action such as "NSO, Attest" are added. The tailoring action of each control is kept in the data file.
 - **Per control:** a system's control page shows FedRAMP's card for its level: the FedRAMP-defined assignment and selection values, the continuous monitoring periodicity, and the additional requirements and guidance, worded as in the workbook. LI-SaaS shows the Low values with the control's tailoring action and comment.
 - **Not filled in automatically:** FedRAMP numbers its values by statement part ("AC-2 (h) (1)"), not by the catalog's parameter IDs, so the app shows them beside the parameters instead of guessing which field each one belongs to.
 - **OSCAL:** an SSP for a FedRAMP baseline points at NIST's profile for the same level (Low for LI-SaaS); its selected controls are listed in full.
+
+## FedRAMP Consolidated Rules for 2026
+
+RAMP bundles the machine-readable rules from [FedRAMP/rules](https://github.com/FedRAMP/rules), release **2026.11.02.01** (published 2026-11-05), unchanged: `data/fedramp/fedramp-consolidated-rules-2026.11.02.01.json` and its JSON Schema. `data/fedramp/fedramp-consolidated-rules-source.json` records the release, tag commit, the asset's SHA-256 (matching GitHub's digest) and each file's SHA-256; the tests check the hashes and validate the rules against the schema. The repository has no license file, and RAMP doesn't assert a license status.
+
+- **Certification profile:** the rules define a profile as type (Rev5 or 20x), path (Program or Agency) and class (A to D) (FRD-CPF). Each system records its own in the registration profile. The rules don't map classes to FIPS 199 levels, so RAMP doesn't infer a class from the impact or the baseline.
+- **Process rules (FRR):** the system's **FedRAMP 2026** tab lists the rules whose subset applies to its type, path and class, from the shared bucket and its type's own (`rev5` or `20x`), grouped by process with the force (MUST, SHOULD, MAY and negatives), timeframe, who it affects, and the process's status and effective dates (obtain, maintain, grace). A rule that varies by class shows only its variant for the system's class; with none, it isn't shown.
+- **Key Security Indicators:** listed with each indicator's statement for the class (or a note that the release gives none for that class) and how many of its mapped controls are selected on the system. They apply to 20x certifications (FRC-CSX-MAS, SDR-CSX-KSI) and are shown for reference otherwise. A mapping says where to look, not that the indicator is met.
+- **Control guidance and parameters (CTL):** for the 79 controls the rules address, the control page shows FedRAMP's parameter values (by the catalog's parameter IDs) and guidance, with class-specific entries for the system's class, plus the KSIs and applicable rules that name the control.
+- **Not done:** RAMP doesn't track whether each rule is met, doesn't fill parameter values automatically, and doesn't read the narrative site (FedRAMP/2026). Later releases need a new bundle.
 
 ## The catalog
 

@@ -52,6 +52,12 @@ export function RegistrationProfile({ systemId, back, edit }: { systemId: number
           <label className="f">Cloud service offering<input name="cloud_provider" defaultValue={r.cloud_provider} placeholder="e.g. AWS GovCloud (US)" /></label>
         </div>
         <div className="row">
+          <label className="f">FedRAMP 2026 certification type<Select name="fr_type" value={r.fr_type} options={["Rev5", "20x"]} /></label>
+          <label className="f">Certification path<Select name="fr_path" value={r.fr_path} options={["Program", "Agency"]} /></label>
+          <label className="f">Certification class<Select name="fr_class" value={r.fr_class} options={["A", "B", "C", "D"]} /></label>
+        </div>
+        <p className="small mut" style={{ marginTop: -4 }}>The FedRAMP certification profile under the Consolidated Rules for 2026 (FRD-CPF). With all three set, the FedRAMP 2026 page lists the rules that apply. The rules don&apos;t map classes to impact levels, so the class isn&apos;t inferred.</p>
+        <div className="row">
           <label className="f">CSSP (DoDI 8530.01)<input name="cssp_provider" defaultValue={r.cssp_provider} placeholder="Cybersecurity service provider" /></label>
           <label className="f">Agreement signed<input type="date" name="cssp_signed" defaultValue={r.cssp_signed ?? ""} /></label>
           <label className="f">Agreement expires<input type="date" name="cssp_expires" defaultValue={r.cssp_expires ?? ""} /></label>

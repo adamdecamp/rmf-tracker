@@ -304,6 +304,7 @@ The **Prepare** step has a registration profile with the inventory attributes th
 - national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
 - mission criticality, DoD Component or agency, whether the agency or a contractor operates it (as FISMA inventories count them), DITPR ID and agency inventory ID;
 - cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
+- the FedRAMP certification profile under the Consolidated Rules for 2026 (type, path and class), which selects the rules on the system's FedRAMP 2026 tab (see docs/FRAMEWORKS.md);
 - the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01);
 - the DISN connection approval from DISA for a system on NIPRNet or SIPRNet: an authorization to connect (ATC), an interim one (IATC), pending or not required, with the SNAP or SGS number and the expiry date.
 

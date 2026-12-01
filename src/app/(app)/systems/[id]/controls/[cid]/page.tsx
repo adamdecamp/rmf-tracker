@@ -9,7 +9,9 @@ import { ztForControl } from "@/lib/zt";
 import { fedrampFor } from "@/lib/fedramp-baselines";
 import { cnssiRow } from "@/lib/cnssi";
 import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
-import { registrationPicture } from "@/lib/registration";
+import { registrationPicture, registration } from "@/lib/registration";
+import { fr26 } from "@/lib/fedramp26";
+import { frProfile, frCtl, frKsis, frRules } from "@/lib/fedramp26-core";
 import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
@@ -89,6 +91,15 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const lv = (v: string | null): CnssiLevel | null => (v === "Low" || v === "Moderate" || v === "High" ? v : null);
   const cia = { c: lv(sys.conf), i: lv(sys.integ), a: lv(sys.avail) };
   const why = nssSys ? cnssiWhy(cn, cia) : [];
+  // FedRAMP Consolidated Rules for 2026: shown for a system with a FedRAMP certification profile or a FedRAMP baseline.
+  const regFr = registration(sys.id);
+  const frProf = frProfile(regFr.fr_type, regFr.fr_path, regFr.fr_class);
+  const frShow = !!(regFr.fr_type || regFr.fr_path || regFr.fr_class || sys.baseline?.startsWith("fedramp-"));
+  const bare = bareId(cid);
+  const fr26Ctl = frShow ? frCtl(fr26(), bare) : null;
+  const fr26Ctls = fr26Ctl ? fr26Ctl.byClass.filter((v) => !frProf || v.cls === frProf.cls) : [];
+  const fr26Ksi = frShow ? frKsis(fr26(), frProf?.cls ?? null).filter((k) => k.controls.includes(bare)) : [];
+  const fr26Rules = frShow && frProf ? frRules(fr26(), frProf).filter((r) => r.controls.includes(bare)) : [];
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
@@ -183,6 +194,26 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {fr.requirements && <details style={{ marginTop: 8 }}><summary className="small">Additional FedRAMP requirements and guidance</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{fr.requirements}</p></details>}
               {!fr.params && !fr.conmon && !fr.requirements && !fr.tailoring && <p className="small mut">FedRAMP's workbook sets no values or extra requirements for this control.</p>}
               <p className="small mut" style={{ marginTop: 8 }}>From FedRAMP's legacy baseline workbook, which the FedRAMP Consolidated Rules for 2026 replace. Values are numbered by statement part, as in the FedRAMP SSP; enter them in the parameters above where they apply.</p>
+            </div>
+          )}
+
+          {frShow && (
+            <div className="card">
+              <h2>FedRAMP 2026 (Consolidated Rules){frProf ? ` · ${frProf.type} Class ${frProf.cls}` : ""}</h2>
+              {fr26Ctl && (fr26Ctl.parameters.length > 0 || fr26Ctl.guidance.length > 0 || fr26Ctls.length > 0) ? <>
+                {fr26Ctl.parameters.length > 0 && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP parameter values</b></p><ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 8px" }}>{fr26Ctl.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value}</li>)}</ul></>}
+                {fr26Ctl.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
+                {fr26Ctls.map((v) => <div key={v.cls}>
+                  <p className="small" style={{ marginBottom: 4 }}><b>Class {v.cls}</b></p>
+                  {v.parameters.length > 0 && <ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 4px" }}>{v.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value}</li>)}</ul>}
+                  {v.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
+                </div>)}
+                {frProf && fr26Ctl.byClass.length > 0 && !fr26Ctls.length && <p className="small mut">The release gives class-specific guidance for this control, but none for Class {frProf.cls}.</p>}
+              </> : <p className="small mut">No FedRAMP 2026 guidance or parameter values for this control.</p>}
+              {fr26Ksi.length > 0 && <p className="small"><b>Key Security Indicators mapping this control:</b> {fr26Ksi.map((k) => `${k.id} ${k.name}`).join("; ")}</p>}
+              {fr26Rules.length > 0 && <p className="small"><b>Rules naming this control:</b> {fr26Rules.map((r) => `${r.id} (${r.force})`).join(", ")}</p>}
+              {!frProf && <p className="small mut">Record the FedRAMP certification type, path and class in the registration profile to see class-specific guidance and the rules that apply.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>From the FedRAMP Consolidated Rules for 2026 as published; see the <Link href={`/systems/${sys.id}/fedramp`}>FedRAMP 2026</Link> page for all applicable rules.</p>
             </div>
           )}
 

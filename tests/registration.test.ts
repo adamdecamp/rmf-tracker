@@ -136,3 +136,13 @@ test("baseline below the system's impact, and FedRAMP baselines against the clou
   assert.match(texts(checks(r({ cloud_model: "IaaS" }), sys({ impact: "Low", baseline: "fedramp-li-saas" }), today)), /LI-SaaS is for software as a service, but the cloud service model is IaaS/);
   assert.doesNotMatch(texts(checks(r({ cloud_model: "SaaS" }), sys({ impact: "Low", baseline: "fedramp-li-saas" }), today)), /LI-SaaS is for|FedRAMP baseline is selected/);
 });
+
+test("FedRAMP 2026 certification profile: vocabulary checked; partial or without a cloud model flagged", () => {
+  assert.match(inputProblem(r({ fr_type: "Rev4" }))!, /certification type/);
+  assert.match(inputProblem(r({ fr_path: "JAB" }))!, /certification path/);
+  assert.match(inputProblem(r({ fr_class: "c" }))!, /certification class/);
+  assert.equal(inputProblem(r({ fr_type: "20x", fr_path: "Program", fr_class: "C" })), null);
+  assert.match(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate", fr_type: "20x" }), sys(), today)), /amber: The FedRAMP 2026 certification profile is incomplete/);
+  assert.match(texts(checks(r({ fr_type: "Rev5", fr_path: "Agency", fr_class: "C" }), sys(), today)), /amber: A FedRAMP certification profile is recorded, but no cloud service model/);
+  assert.doesNotMatch(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" }), sys(), today)), /FedRAMP 2026|certification profile/);
+});
