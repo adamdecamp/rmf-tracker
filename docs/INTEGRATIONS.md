@@ -515,7 +515,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Microsoft Defender for Endpoint | Implemented and verified | REST API (alerts, machines, machine vulnerabilities): implemented, awaiting credentials; Saved API responses (JSON): implemented and verified |
 | CrowdStrike Falcon | Implemented, awaiting credentials | Alerts API: implemented, awaiting credentials (built from CrowdStrike's public SDK source and samples; not run against a live tenant); Saved alerts entities response (JSON): supported through file import |
 | SentinelOne | Planned | Vendor REST API: planned |
-| Tanium | Implemented, awaiting credentials or representative data | Endpoints and Comply findings (Gateway GraphQL API): implemented, awaiting credentials; saved Gateway response (JSON): file import; Asset, Patch and Threat Response data: planned |
+| Tanium | Implemented, awaiting credentials or representative data | Endpoints, Comply findings and Patch applicability (Gateway GraphQL API): implemented, awaiting credentials; saved Gateway response (JSON): file import; Asset and Threat Response data: planned |
 | HCL BigFix | Implemented, awaiting credentials or representative data | Computers and relevant patch Fixlets (REST API, session relevance): implemented, awaiting credentials; compliance (SCM) checklists and saved query output: planned |
 | Forescout | Implemented, awaiting credentials or representative data | Endpoints and policy-rule matches (eyeExtend Web API Plugin): implemented, awaiting credentials; host property details and classification: planned |
 | Microsoft Configuration Manager | Supported through file import | Devices and software update compliance (saved AdminService or PowerShell output, JSON): file import; administration service API: planned (needs Windows or Entra ID sign-in) |
@@ -947,6 +947,12 @@ Connector **Tanium endpoints and Comply findings (Gateway GraphQL API, read-only
   - Compliance findings are configuration records: Fail is open, Error (the rule couldn't be evaluated) is kept for review, and Health Check results are counted only. A DISA rule ID (SV-...) is kept as the STIG rule. Gateway gives no severity for a rule, so an open one is medium (RAMP's reading).
   - CVE findings are vulnerabilities with the CVSS v3 score and severity; Unscored CVEs have no severity. CISA KEV membership, due date and required action are kept.
   - Anything excepted in Tanium is kept for review, not treated as closed.
+- **Patch applicability (optional, needs Tanium Patch):**
+  - Each endpoint is also asked for the `Patch - Patch List Applicability` sensor, as in the guide's "Get patch applicability" example. Its columns are read by name and row: Title, Install Status, Severity, KB Articles, CVE IDs, Superseded, Release Date, Bulletins and Classification.
+  - Not Installed is an open vulnerability with the patch's CVEs and severity (Critical, Important, Moderate and Low read as critical, high, medium and low; None leaves it unrated).
+  - Installed is recorded as not open, and any other status is kept for review.
+  - A missing patch Tanium marks superseded is left out, because the patch that supersedes it is listed itself (RAMP's choice).
+  - Gateway relays to Tanium Data Service by default, which returns registered sensors. If the sensor isn't registered there, the readings may be empty.
 - **No "not detected":** Tanium reports findings, not passing results, so a finding that stops appearing is not marked not detected from this source.
 - **File import:** a saved response to the same query (JSON).
 

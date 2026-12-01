@@ -350,8 +350,9 @@ export const IMPLS: Impl[] = [
     { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent in the session header", secret: true, required: true },
     { key: "compliance", label: "Read Comply compliance findings", help: "Needs Tanium Comply installed", options: ["yes", "no"], required: true },
     { key: "cves", label: "Read Comply vulnerability (CVE) findings", help: "Needs Tanium Comply installed", options: ["yes", "no"], required: true },
+    { key: "patches", label: "Read patch applicability (Tanium Patch)", help: "The Patch - Patch List Applicability sensor; needs Tanium Patch", options: ["no", "yes"] },
   ], access: { permissions: "An API token created in Tanium Console (or through Gateway) for a user whose role can read endpoint data and, for findings, Comply findings only: Gateway applies that user's RBAC to every query. Restrict the token's trusted IP addresses to RAMP's. On premises with a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no question, action, package or mutation runs.",
-    calls: ["POST /plugin/products/gateway/graphql endpoints(first: 50, after: cursor) { id computerID name ipAddress serialNumber domainName os { name platform } compliance { complianceFindings { ... } cveFindings { ... } } }"] } },
+    calls: ["POST /plugin/products/gateway/graphql endpoints(first: 50, after: cursor) { id computerID name ipAddress serialNumber domainName os { name platform } compliance { complianceFindings { ... } cveFindings { ... } } sensorReadings(sensors: [{ name: \"Patch - Patch List Applicability\" }]) { columns { name values } } }"] } },
   { key: "tanium_json", label: "Tanium Gateway endpoints response (JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "tanium", batch: fromTanium(taniumPage(d).nodes, f.name) }; }) },
   { key: "beyondtrust_api", label: "BeyondTrust Password Safe managed account rotation (Public API v3, read-only)", kind: "api", fields: [
@@ -1657,7 +1658,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message: finish(c, runId, parsed, notes, "Synced"), preview: null };
   }
   if (c.impl === "tanium_api") {
-    const cfg = configOf(c), q = taniumQuery({ compliance: cfg.compliance !== "no", cves: cfg.cves !== "no" }), size = opts.preview ? 5 : 50;
+    const cfg = configOf(c), q = taniumQuery({ compliance: cfg.compliance !== "no", cves: cfg.cves !== "no", patches: cfg.patches === "yes" }), size = opts.preview ? 5 : 50;
     const nodes: Record<string, any>[] = [];
     let after: string | null = null, more = true;
     for (let pages = 0; more && pages < (opts.preview ? 1 : 400); pages++) {

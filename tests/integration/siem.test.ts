@@ -665,6 +665,24 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("Tanium Patch: the applicability sensor is requested only when chosen, missing patches open", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_TANIUM_P = "TEST-TOKEN";
+  const cid = connector({ impl: "tanium_api", product: "tanium", system_id: system("TEST tanium patch"), config: { baseUrl: "https://example2-api.cloud.tanium.test", tokenEnv: "RMF_INTEG_TEST_TANIUM_P", compliance: "no", cves: "no", patches: "yes" } });
+  const queries: string[] = [];
+  const fake = async (_url: string, init: RequestInit) => {
+    queries.push(JSON.parse(String(init.body)).query);
+    return new Response(JSON.stringify({ data: { endpoints: { edges: [{ node: { id: "p1", name: "ws-p1", ipAddress: "192.0.2.131", sensorReadings: { columns: [
+      { name: "Title", values: ["Update A (KB5000010)", "Update B (KB5000011)"] }, { name: "Install Status", values: ["Not Installed", "Installed"] },
+      { name: "Severity", values: ["Critical", "Important"] }, { name: "KB Articles", values: ["KB5000010", "KB5000011"] }, { name: "Superseded", values: ["False", "False"] } ] } } }], pageInfo: { hasNextPage: false, endCursor: null } } } }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(queries[0], /sensorReadings\(sensors: \[\{name: "Patch - Patch List Applicability"\}\]\)/); assert.doesNotMatch(queries[0], /compliance \{/);
+  assert.match(r.message!, /2 new and 0 updated/);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 1, "only the missing one");
+  delete process.env.RMF_INTEG_TEST_TANIUM_P;
+});
+
 test("Tanium Gateway: session header, Relay pages followed by endCursor, Comply fields requested", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_TANIUM = "TEST-TOKEN";

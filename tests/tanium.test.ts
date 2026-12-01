@@ -50,3 +50,28 @@ test("Tanium Gateway: query includes Comply fields only when asked; errors raise
   assert.throws(() => taniumPage({ errors: [{ message: "Cannot query field \"compliance\"" }] }), /Tanium Gateway: Cannot query field/);
   assert.throws(() => taniumPage({ data: {} }), /Expecting a Tanium Gateway endpoints response/);
 });
+
+test("Tanium Patch applicability: columns zipped by row, Not Installed open, Installed not, superseded left out, severities", () => {
+  // Columns as in the guide's "Get patch applicability" example response.
+  const node = { id: "301", computerID: "1847392056", name: "ws-win10-prod-01", ipAddress: "192.0.2.30", os: { name: "Windows 10" }, sensorReadings: { columns: [
+    { name: "Title", values: ["2024-05 Cumulative Update for Windows 10 (KB5037768)", "2024-04 Cumulative Update for Windows 10 (KB5036892)", "Old rollup (KB5000001)", "python3-apport 2.20 in focal", "Odd (KB1)"] },
+    { name: "Install Status", values: ["Not Installed", "Installed", "Not Installed", "Not Installed", "Pending"] },
+    { name: "Severity", values: ["Critical", "Critical", "Important", "Moderate", "None"] },
+    { name: "Release Date", values: ["5/14/2024", "4/9/2024", "1/1/2024", "7/13/2023", "1/1/2020"] },
+    { name: "Bulletins", values: ["N/A", "N/A", "N/A", "N/A", "MS06-061"] },
+    { name: "KB Articles", values: ["KB5037768", "KB5036892", "KB5000001", "LAUNCHPAD-python3-apport", "KB1"] },
+    { name: "CVE IDs", values: ["CVE-2024-30006 CVE-2024-30008", "None", "None", "None", "None"] },
+    { name: "Superseded", values: ["False", "True", "True", "False", "False"] },
+    { name: "Classification", values: ["None", "None", "None", "security", "None"] },
+  ] } };
+  const b = fromTanium([node], "t");
+  assert.deepEqual(b.obs.map((o) => [o.sourceId, o.open, o.reviewNeeded, o.severity, o.pluginId]), [
+    ["301|patch:KB5037768", true, false, "critical", "KB5037768"], ["301|patch:KB5036892", false, false, "critical", "KB5036892"],
+    ["301|patch:LAUNCHPAD-python3-apport", true, false, "medium", "LAUNCHPAD-python3-apport"], ["301|patch:KB1", null, true, null, "KB1"],
+  ]);
+  assert.deepEqual(b.obs[0].cves, ["CVE-2024-30006", "CVE-2024-30008"]); assert.equal(b.obs[0].firstSeen, "2024-05-14T00:00:00.000Z");
+  assert.equal(b.obs[0].title, "Patch: 2024-05 Cumulative Update for Windows 10 (KB5037768)");
+  for (const re of [/1 missing patch\(es\) Tanium marks superseded/, /1 patch\(es\) Tanium reports installed/, /1 patch row\(s\) with an install status other/]) assert.ok(b.warnings.some((w) => re.test(w)), String(re));
+  assert.match(taniumQuery({ compliance: false, cves: false, patches: true }), /sensorReadings\(sensors: \[\{name: "Patch - Patch List Applicability"\}\]\) \{ columns \{ name values \} \}/);
+  assert.doesNotMatch(taniumQuery({ compliance: false, cves: false }), /sensorReadings/);
+});
