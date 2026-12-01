@@ -8,7 +8,7 @@ import { fr26, frResponses } from "./fedramp26";
 import { frRules, frKsis, frStanding, frResponseMap, frResponseFor, frProfile } from "./fedramp26-core";
 import { frRule } from "./fedramp-ver-core";
 import { cpoFor } from "./fedramp-cpo";
-import { mktProduct } from "./fedramp-mkt";
+import { mktProduct, mktStatus } from "./fedramp-mkt";
 import { bareId } from "./rev";
 import type { Reminder } from "./reminder-core";
 import { evaluate, deadlines, valuesProblem, withEntered, type Program, type Facts, type ItemState, type Values } from "./accred-core";
@@ -29,6 +29,9 @@ export function facts(systemId: number): Facts {
   const f: Facts = { systemId, systemName: s.name, baseline: s.baseline, rev: s.control_rev, fedrampBaseline: !!s.baseline?.startsWith("fedramp-"),
     frType: r.fr_type, frPath: r.fr_path, frClass: r.fr_class, frId: r.fr_id, nss: r.nss, classification: r.classification, cloudModel: r.cloud_model,
     networks: r.networks, impact: overallImpact(s), conmonStrategy: !!s.conmon_strategy?.trim() };
+  // The offering in the loaded FedRAMP Marketplace data, for programs that accept a FedRAMP status.
+  const mp = r.fr_id ? mktProduct(r.fr_id) : undefined;
+  f.mkt = mp ? { id: mp.id, status: mp.status, impact: mp.impact, authType: mp.authType, asOf: mktStatus().lastChange } : null;
   // Roles, privacy, interconnections, findings and continuous monitoring, which several programs check.
   const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
   f.aoUsers = holders("AO");

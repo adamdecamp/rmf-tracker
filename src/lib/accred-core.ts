@@ -124,6 +124,24 @@ export function valuesText(it: Item, values: Values, artifact: (id: string) => s
   return (it.fields ?? []).filter((f) => (values[f.key] ?? "").trim()).map((f) => `${f.label}: ${f.kind === "artifact" ? artifact(values[f.key]) : values[f.key]}`).join("; ");
 }
 
+/** The offering's entry in the loaded FedRAMP Marketplace data (registration's FedRAMP ID), when there is one. */
+export type MktFact = { id: string; status: string; impact: string; authType: string; asOf: string | null };
+export const mktFact = (f: Facts) => (f.mkt as MktFact | null | undefined) ?? null;
+/** "FedRAMP Authorized" and so on as the short status TX-RAMP and GovRAMP name; LI-SaaS kept apart. */
+export function mktShort(m: MktFact): "Authorized" | "Authorized (LI-SaaS)" | "Ready" | "In Process" | null {
+  if (m.status === "FedRAMP Authorized") return /li-saas/i.test(m.impact) ? "Authorized (LI-SaaS)" : "Authorized";
+  if (m.status === "FedRAMP Ready") return "Ready";
+  if (m.status === "FedRAMP In Process") return "In Process";
+  return null;
+}
+/** The Marketplace impact level as Low, Moderate or High (LI-SaaS and 20x Low are Low), or null if it can't be read. */
+export function mktLevelOf(m: MktFact): "Low" | "Moderate" | "High" | null {
+  const i = m.impact.replace(/^20x\s+/i, "").trim().toLowerCase();
+  return i === "low" || i === "li-saas" ? "Low" : i === "moderate" ? "Moderate" : i === "high" ? "High" : null;
+}
+const of = (m: MktFact) => (m.asOf ? ` (Marketplace data of ${m.asOf.slice(0, 10)})` : "");
+export const mktSays = (m: MktFact) => `The loaded Marketplace data lists ${m.id} as "${m.status}"${m.impact ? ` at ${m.impact}` : ""}${m.authType ? `, ${m.authType}` : ""}${of(m)}.`;
+
 /* ---------- Date helpers the programs share ---------- */
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);

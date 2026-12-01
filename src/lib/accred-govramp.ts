@@ -5,7 +5,7 @@
 // Verified statuses last 12 months, renewed by an annual assessment; continuous monitoring is quarterly for Core and monthly
 // above it. GovRAMP decides; RAMP records. Pure.
 
-import { addMonthsIso, entered, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, entered, mktFact, mktSays, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -38,6 +38,11 @@ export const GOVRAMP_PROGRAM: Program = {
           const s = v("target", "status");
           if (s && s !== "Core" && !v("target", "impact")) return { ok: false, detail: `${s} is assessed at an impact level; choose one.` };
           if (s === "Core" && v("target", "fast").startsWith("Yes")) return { ok: false, detail: "Fast Track is for Ready, Provisionally Authorized and Authorized (SAF 1.8)." };
+          const m = mktFact(_f), ft = v("target", "fast");
+          if (m && ft.startsWith("Yes")) {
+            const okStatus = ft === "Yes: FedRAMP Ready" ? ["FedRAMP Ready", "FedRAMP Authorized"].includes(m.status) : m.status === "FedRAMP Authorized";
+            if (!okStatus) return { ok: false, detail: `${mktSays(m)} Fast Track as chosen needs ${ft === "Yes: FedRAMP Ready" ? "FedRAMP Ready or Authorized" : "FedRAMP Authorized"}.` };
+          }
           return { ok: true, detail: s ? `${s}${v("target", "impact") ? `, ${v("target", "impact")}` : ""}${v("target", "fast").startsWith("Yes") ? ", Fast Track" : ""}.` : "" };
         } },
     ] },

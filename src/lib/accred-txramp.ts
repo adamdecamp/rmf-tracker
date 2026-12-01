@@ -6,7 +6,7 @@
 // months), or a corresponding FedRAMP or GovRAMP (StateRAMP) status. Level 1 and 2 certifications last three years. DIR
 // decides; RAMP records. Pure.
 
-import { addMonthsIso, entered, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, entered, mktFact, mktShort, mktSays, mktLevelOf, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -107,10 +107,17 @@ export const TXRAMP_PROGRAM: Program = {
         check: (f, v) => {
           const prog = path(f) === "Corresponding FedRAMP status" ? "FedRAMP" : "GovRAMP (StateRAMP)";
           const x = txExternal(prog, v("external", "status"), v("external", "impact")), need = txLevel(v("level", "impact"));
-          if (!v("external", "status")) return { ok: false, detail: "Record the status." };
+          const m = prog === "FedRAMP" ? mktFact(f) : null;
+          if (!v("external", "status")) return { ok: false, detail: m ? `${mktSays(m)} Record it here.` : "Record the status." };
+          if (m) {
+            const s = mktShort(m), lv = mktLevelOf(m);
+            if (s && s !== v("external", "status")) return { ok: false, detail: `${mktSays(m)} That differs from the status recorded here.` };
+            if (lv && lv !== v("external", "impact")) return { ok: false, detail: `${mktSays(m)} That differs from the impact level recorded here.` };
+          }
           if (x.yields === "None" || x.yields === "Provisional") return { ok: false, detail: x.note };
           const enough = need === "Level 1" || x.yields === "Level 2";
-          return ok(enough, `${x.note} It stays valid while that status is kept (section 10.2).`, `${x.note} ${need} is required.`);
+          const conf = m ? " Matches the Marketplace data." : prog === "FedRAMP" ? " Record the offering's FedRAMP ID in the registration to check it against the Marketplace data." : "";
+          return ok(enough, `${x.note} It stays valid while that status is kept (section 10.2).${conf}`, `${x.note} ${need} is required.`);
         } },
     ] },
     { id: "decision", title: "DIR decision", summary: "DIR reviews in the order received and notifies the provider.", items: [

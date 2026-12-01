@@ -209,3 +209,24 @@ test("valuesText: recorded values in field order, artifacts named", async () => 
   assert.equal(valuesText(it, { date: "2026-11-01", outcome: "Ready", letter: "7", basis: "" }, (id) => `#${id} Letter`), "Outcome: Ready; Date: 2026-11-01; Status letter: #7 Letter");
   assert.equal(valuesText(it, {}), "");
 });
+
+test("FedRAMP statuses that TX-RAMP and GovRAMP accept are checked against the loaded Marketplace data", async () => {
+  const { mktShort, mktLevelOf } = await import("../src/lib/accred-core.ts");
+  const mkt = (status: string, impact: string, authType = "Agency") => ({ id: "FR123", status, impact, authType, asOf: "2026-11-30T00:00:00Z" });
+  assert.equal(mktShort(mkt("FedRAMP Authorized", "LI-SaaS")), "Authorized (LI-SaaS)");
+  assert.equal(mktShort(mkt("FedRAMP In Process", "High")), "In Process");
+  assert.equal(mktLevelOf(mkt("FedRAMP Authorized", "20x Low")), "Low");
+  const ext = (m: unknown, status: string, impact: string) => item(evaluate(TX, f({ mkt: m }), { level: S({ impact: "Moderate", path: "Corresponding FedRAMP status" }), external: S({ status, impact }) }, T), "external")!;
+  assert.equal(ext(mkt("FedRAMP Authorized", "Moderate"), "Authorized", "Moderate").status, "done");
+  assert.match(ext(mkt("FedRAMP Authorized", "Moderate"), "Authorized", "Moderate").check!.detail, /Matches the Marketplace/);
+  assert.match(ext(mkt("FedRAMP Ready", "Moderate"), "Authorized", "Moderate").check!.detail, /"FedRAMP Ready".*differs from the status/);
+  assert.match(ext(mkt("FedRAMP Authorized", "Low"), "Authorized", "Moderate").check!.detail, /differs from the impact level/);
+  assert.match(ext(null, "Authorized", "Moderate").check!.detail, /Record the offering's FedRAMP ID/);
+  assert.match(item(evaluate(TX, f({ mkt: mkt("FedRAMP Authorized", "High") }), { level: S({ impact: "High", path: "Corresponding FedRAMP status" }) }, T), "external")!.check!.detail, /lists FR123 as "FedRAMP Authorized" at High.*Record it here/);
+  const fast = (m: unknown, ft: string) => item(evaluate(GOV, f({ mkt: m }), { target: S({ status: "Authorized", impact: "Moderate", fast: ft }) }, T), "target")!;
+  assert.equal(fast(mkt("FedRAMP Authorized", "Moderate"), "Yes: FedRAMP ATO").status, "done");
+  assert.equal(fast(mkt("FedRAMP Ready", "Moderate"), "Yes: FedRAMP Ready").status, "done");
+  assert.match(fast(mkt("FedRAMP In Process", "Moderate"), "Yes: FedRAMP Ready").check!.detail, /needs FedRAMP Ready or Authorized/);
+  assert.match(fast(mkt("FedRAMP Ready", "Moderate"), "Yes: FedRAMP P-ATO").check!.detail, /needs FedRAMP Authorized/);
+  assert.equal(fast(null, "Yes: FedRAMP P-ATO").status, "done", "without Marketplace data the choice stands");
+});
