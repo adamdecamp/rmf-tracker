@@ -4308,7 +4308,7 @@ export async function importCertificates(fd: FormData) {
     if (comp && !get("SELECT 1 AS x FROM components WHERE id = ? AND system_id = ?", comp, id)) throw new Error("Component not found.");
     const owner = n(fd, "owner_id") || null;
     if (owner) checkOwner(id, owner);
-    let added = 0, known = 0;
+    let added = 0, known = 0, refilled = 0;
     const renewals: string[] = [], names: string[] = [];
     const chains = chainChecks(parsed, leaves);
     const chainNotes: string[] = [];
@@ -4316,19 +4316,27 @@ export async function importCertificates(fd: FormData) {
       for (const p of leaves) {
         const older = p.subject ? all<{ name: string; not_after: string | null }>("SELECT name, not_after FROM certificates WHERE system_id = ? AND status = 'In use' AND subject = ? AND sha256 <> ? AND (not_after IS NULL OR not_after < ?)", id, p.subject, p.sha256, p.not_after ?? "9999") : [];
         for (const o of older) renewals.push(`${o.name}${o.not_after ? ` (expires ${o.not_after})` : ""}`);
-        if (get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256)) { known++; continue; }
         const ch = chains.get(p.sha256);
+        const pem = [p.x, ...parsed.filter((q) => q.ca && q.sha256 !== p.sha256).map((q) => q.x)].map((x) => x.toString()).join("");
+        const have = get<{ id: number; pem: string }>("SELECT id, pem FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256);
+        if (have) {
+          // Listed before certificates were kept: keep this copy now, so its chain is checked again from here on.
+          if (!have.pem) { run("UPDATE certificates SET pem = ?, chain_status = ?, chain_detail = ?, chain_checked = datetime('now') WHERE id = ?", pem, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), have.id); refilled++; }
+          else known++;
+          continue;
+        }
         run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked, pem)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'), ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
-          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), [p.x, ...parsed.filter((q) => q.ca && q.sha256 !== p.sha256).map((q) => q.x)].map((x) => x.toString()).join(""));
+          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), pem);
         if (ch && (ch.status === "Revoked" || ch.status === "Signature invalid")) chainNotes.push(`${p.cn || "a certificate"}: ${ch.status.toLowerCase()}`);
         added++; names.push(p.cn || p.subject || "Certificate");
       }
     });
-    audit(u, "Imported certificates", { system: id, entity: "certificate", details: { file: f.name.slice(0, 200), added, known, ca_skipped: cas, component_id: comp, owner_id: owner } });
+    audit(u, "Imported certificates", { system: id, entity: "certificate", details: { file: f.name.slice(0, 200), added, known, refilled, ca_skipped: cas, component_id: comp, owner_id: owner } });
     if (added) notifyNewOwner(u, owner, null, id, added === 1 ? `the certificate ${names[0]}` : `${added} certificates`, `/systems/${id}/crypto/certificates`);
     const parts = [`${added} certificate${added === 1 ? "" : "s"} added${names.length ? ` (${names.slice(0, 5).join(", ")}${names.length > 5 ? ", …" : ""})` : ""}`];
     if (known) parts.push(`${known} already listed`);
+    if (refilled) parts.push(`${refilled} already listed, now kept so ${refilled === 1 ? "its chain is" : "their chains are"} checked again when CRLs change`);
     if (cas) parts.push(`${cas} CA certificate${cas === 1 ? "" : "s"} in the chain skipped`);
     if (chainNotes.length) parts.push(`check: ${chainNotes.join("; ")}`);
     const renew = renewals.length ? ` Same subject as ${[...new Set(renewals)].join(", ")}: retire the older certificate once the new one is in place.` : "";
