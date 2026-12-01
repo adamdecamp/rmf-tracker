@@ -29,7 +29,7 @@ test("cloud levels", () => {
   assert.match(texts(checks(r({ classification: "Secret", nss: true, cloud_model: "IaaS", cloud_level: "IL5" }), sys(), today)), /red: IL5 is for unclassified/);
   assert.match(texts(checks(r({ classification: "CUI", cloud_model: "IaaS", cloud_level: "IL4" }), sys({ conf: "High", impact: "High" }), today)), /IL5 or above/);
   assert.match(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate" }), sys({ impact: "High" }), today)), /red: The system is High impact, but .* FedRAMP Moderate/);
-  assert.equal(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP High" }), sys({ impact: "High" }), today)), "");
+  assert.equal(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP High" }), sys({ impact: "High", baseline: "nist-high" }), today)), "");
   assert.match(texts(checks(r({ cloud_model: "PaaS" }), sys(), today)), /no DoD impact level or FedRAMP/);
 });
 
@@ -124,4 +124,15 @@ test("a classified system selects the CNSSI 1253 Classified System Overlay", () 
   assert.match(texts(checks(secret, sys({ baseline: "cnssi-moderate", classifiedOverlayMissing: 12 }), today)), /amber: A Secret system, but 12 controls of the CNSSI 1253 Classified System Overlay are not selected/);
   assert.doesNotMatch(texts(checks(secret, sys({ baseline: "cnssi-moderate", classifiedOverlayMissing: 0 }), today)), /Classified System Overlay/);
   assert.doesNotMatch(texts(checks(r({ classification: "CUI" }), sys({ classifiedOverlayMissing: 12 }), today)), /Classified System Overlay/, "only classified systems");
+});
+
+test("baseline below the system's impact, and FedRAMP baselines against the cloud model", () => {
+  assert.match(texts(checks(r(), sys({ impact: "High" }), today)), /red: The system is High impact, but a lower baseline is selected/);
+  assert.match(texts(checks(r({ cloud_model: "SaaS" }), sys({ impact: "Moderate", baseline: "fedramp-li-saas" }), today)), /red: The system is Moderate impact/);
+  assert.doesNotMatch(texts(checks(r(), sys({ impact: "Low", baseline: "rev4-high" }), today)), /lower baseline/);
+  assert.doesNotMatch(texts(checks(r({ nss: true }), sys({ impact: "High", baseline: "cnssi-low" }), today)), /lower baseline/, "CNSSI isn't compared");
+  assert.doesNotMatch(texts(checks(r(), sys({ impact: null, baseline: "nist-low" }), today)), /lower baseline/);
+  assert.match(texts(checks(r(), sys({ baseline: "fedramp-moderate" }), today)), /amber: A FedRAMP baseline is selected, but no cloud service model/);
+  assert.match(texts(checks(r({ cloud_model: "IaaS" }), sys({ impact: "Low", baseline: "fedramp-li-saas" }), today)), /LI-SaaS is for software as a service, but the cloud service model is IaaS/);
+  assert.doesNotMatch(texts(checks(r({ cloud_model: "SaaS" }), sys({ impact: "Low", baseline: "fedramp-li-saas" }), today)), /LI-SaaS is for|FedRAMP baseline is selected/);
 });

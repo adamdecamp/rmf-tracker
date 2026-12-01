@@ -100,6 +100,14 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
   if (!r.nss && sys.baseline?.startsWith("cnssi")) amber("The CNSSI 1253 baseline is selected, but the system is not marked NSS.");
 
+  // A baseline below the system's impact (FIPS 200 selects the baseline at the high-water mark). CNSSI 1253 keeps
+  // C, I and A separate, so it isn't compared here.
+  const blLevel = sys.baseline && !sys.baseline.startsWith("cnssi") ? ({ low: 0, "li-saas": 0, moderate: 1, high: 2 } as Record<string, number>)[sys.baseline.split("-").slice(1).join("-")] : undefined;
+  const impRank = sys.impact === "High" ? 2 : sys.impact === "Moderate" ? 1 : sys.impact === "Low" ? 0 : undefined;
+  if (blLevel !== undefined && impRank !== undefined && blLevel < impRank) red(`The system is ${sys.impact} impact, but a lower baseline is selected; FIPS 200 calls for the ${sys.impact} baseline.`);
+  if (sys.baseline?.startsWith("fedramp-") && !r.cloud_model) amber("A FedRAMP baseline is selected, but no cloud service model is recorded; FedRAMP baselines are for cloud services.");
+  if (sys.baseline === "fedramp-li-saas" && r.cloud_model && r.cloud_model !== "SaaS") amber(`FedRAMP Tailored LI-SaaS is for software as a service, but the cloud service model is ${r.cloud_model}.`);
+
   // Cloud: DoD Cloud Computing SRG impact levels and FedRAMP baselines.
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
   if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
