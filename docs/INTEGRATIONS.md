@@ -562,7 +562,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts and audit activities (Platform API, worker application): implemented, awaiting credentials; saved users and activities responses (JSON): file import; PingFederate audit: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA or Privilege Cloud REST API): implemented, awaiting credentials; session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
-| Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
+| Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API, Secret Server user or Delinea Platform service user): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions: planned |
 | SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts and certification campaigns (v3 API): implemented, awaiting credentials; saved accounts or campaigns response (JSON): file import; access history and per-reviewer certifications: planned |
 | Saviynt | Planned | Vendor REST API: planned |
 
@@ -1010,6 +1010,9 @@ Connector **BeyondTrust Password Safe managed account rotation (Public API v3, r
 Connector **Delinea Secret Server secret health (REST API, read-only)**, built from the OpenAPI document Delinea publishes for Secret Server (version 11.4.0, at updates.thycotic.net/secretserver/restapiguide). Not yet run against a live server.
 
 - **Sign-in:** `POST /oauth2/token` with the password grant (local or DOMAIN\\user), the password from an `RMF_INTEG_` environment variable, and the returned token sent as `Authorization: Bearer`. Enter the address that comes before `/api` and `/oauth2`, for example `https://ss.example.mil/SecretServer`.
+- **Delinea Platform (Secret Server Cloud through the platform):** choose "Delinea Platform service user", following Delinea's "Using Secret Server APIs from the Platform".
+  - RAMP posts the Client Credentials - Platform service account's client ID and secret (from an `RMF_INTEG_` variable) to `https://<tenant>/identity/api/oauth2/token/xpmplatform` with `scope=xpmheadless`, and sends the access token as `Authorization: Bearer` to the Secret Server URL shown under Settings > Secret Server Connection. A refused request is not retried.
+  - Delinea notes Secret Server permissions are granted to the service account separately: give it List on the folders in scope.
 - **Access:** List permission on the folders in scope is enough. Search Secrets filters on List by default, and a secret summary carries no secret values.
 - **Call:** Search Secrets, `GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List`, following `hasNext` and `nextSkip`. RAMP warns if it read fewer secrets than the `total` Secret Server reported. Nothing is written: no heartbeat or password change is started, and no secret is checked out.
 - **Secret health check (RAMP's):** one configuration finding per active secret, open and medium when Secret Server:

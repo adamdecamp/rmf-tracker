@@ -413,12 +413,14 @@ export const IMPLS: Impl[] = [
     access: { permissions: "An API key generated in Tenable OT Security (Local Settings, System Configuration, API Keys; at most 365 days). Tenable documents that a key has the same permissions as the user who created it, so create it as a read-only user. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no scan, query or policy runs.",
     calls: ["POST /graphql assets(filter: hidden = false, sort: risk, id; first: 200, after: cursor) with each asset's plugins", "POST /graphql plugins(first: 200, after: cursor) for descriptions, CVEs, CVSS and solutions", "POST /graphql events(sort: eventId newest first; first: 200, after: cursor) back to the last sync, when chosen"] } },
   { key: "delinea_secrets_api", label: "Delinea Secret Server secret health (REST API, read-only)", kind: "api", fields: [
-    { key: "baseUrl", label: "Secret Server URL", help: "The address before /api and /oauth2, e.g. https://ss.example.mil/SecretServer", required: true },
-    { key: "username", label: "User name", help: "A local or domain user (DOMAIN\\user)", required: true },
+    { key: "baseUrl", label: "Secret Server URL", help: "The address before /api and /oauth2, e.g. https://ss.example.mil/SecretServer (Delinea Platform: the URL under Settings > Secret Server Connection)", required: true },
+    { key: "signIn", label: "Sign-in", options: ["Secret Server user", "Delinea Platform service user"], help: "Delinea Platform: a Client Credentials - Platform service account" },
+    { key: "platformUrl", label: "Delinea Platform tenant URL", help: "https://<tenant>.delinea.app (Delinea Platform sign-in only)" },
+    { key: "username", label: "User name (Delinea Platform: the client ID)", help: "A local or domain user (DOMAIN\\user)", required: true },
     { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
     { key: "flagManual", label: "Flag secrets with automatic password changing off", options: ["no", "yes"], required: true },
   ], access: { permissions: "A Secret Server user with List permission on the folders in scope (Search Secrets filters on List by default); it doesn't need View, Edit or Owner, and a secret summary carries no secret values. Nothing is written: no heartbeat or password change is started and no secret is checked out.",
-    calls: ["POST /oauth2/token (grant_type=password)", "GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List"] } },
+    calls: ["POST /oauth2/token (grant_type=password), or with Delinea Platform: POST https://<tenant>/identity/api/oauth2/token/xpmplatform (client_credentials, scope xpmheadless)", "GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List"] } },
   { key: "delinea_secrets_json", label: "Delinea Secret Server secrets (saved Search Secrets response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "delinea", batch: fromDelineaSecrets(delineaSecretsPage(d).records, f.name) }; }) },
   { key: "cyberark_accounts_api", label: "CyberArk privileged accounts (PAM - Self-Hosted PVWA or Privilege Cloud, REST API, read-only)", kind: "api", fields: [
@@ -1176,6 +1178,16 @@ async function delineaSession(f: Fetcher, c: Connector) {
   const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/api$/i, "");
   if (!/^https:\/\/[^?#]+$/.test(base)) throw new Error("Set the Secret Server URL (https://host/SecretServer).");
   if (!cfg.username) throw new Error("Enter the user name.");
+  if (cfg.signIn === "Delinea Platform service user") {
+    // Delinea's "Using Secret Server APIs from the Platform": a platform token for the service account, sent as Bearer to the
+    // Secret Server API.
+    const platform = (cfg.platformUrl ?? "").replace(/\/+$/, "");
+    if (!/^https:\/\/[^/?#]+$/.test(platform)) throw new Error("Set the Delinea Platform tenant URL (https://<tenant>.delinea.app, without a path).");
+    const t = await request(f, `${platform}/identity/api/oauth2/token/xpmplatform`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.username, client_secret: secret(c, "passwordEnv"), scope: "xpmheadless" }) }, "Delinea Platform sign-in", 1);
+    const tj = await t.json() as { access_token?: string };
+    if (!tj.access_token) throw new Error("Delinea Platform returned no access token.");
+    return { base, headers: { Authorization: `Bearer ${tj.access_token}`, Accept: "application/json" } };
+  }
   const r = await request(f, `${base}/oauth2/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ grant_type: "password", username: cfg.username, password: secret(c, "passwordEnv") }) }, "Secret Server sign-in");
   const j = await r.json() as { access_token?: string };
   if (!j.access_token) throw new Error("Secret Server returned no access token.");

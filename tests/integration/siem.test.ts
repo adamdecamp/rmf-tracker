@@ -665,6 +665,26 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("Delinea Platform: xpmplatform token with scope xpmheadless, Bearer on the Secret Server API", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_DP = "TEST-SECRET";
+  const cid = connector({ impl: "delinea_secrets_api", product: "delinea", system_id: system("TEST delinea platform"), config: { baseUrl: "https://example.secretservercloud.test", signIn: "Delinea Platform service user", platformUrl: "https://example.delinea.test", username: "ramp-client", passwordEnv: "RMF_INTEG_TEST_DP", flagManual: "no" } });
+  const seen: { url: string; body: string; auth: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, body: String(init.body ?? ""), auth: new Headers(init.headers).get("authorization") });
+    if (url.endsWith("/identity/api/oauth2/token/xpmplatform")) return new Response(JSON.stringify({ access_token: "TEST-AT", token_type: "Bearer", expires_in: 3602, scope: "xpmheadless" }), { status: 200 });
+    return new Response(JSON.stringify({ records: [{ id: 7, name: "svc account", folderId: 3, active: true, isOutOfSync: true, autoChangeEnabled: true }], total: 1, skip: 0, take: 500, hasNext: false }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen[0].url, "https://example.delinea.test/identity/api/oauth2/token/xpmplatform");
+  const form = new URLSearchParams(seen[0].body);
+  assert.deepEqual([form.get("grant_type"), form.get("client_id"), form.get("client_secret"), form.get("scope")], ["client_credentials", "ramp-client", "TEST-SECRET", "xpmheadless"]);
+  assert.ok(seen[1].url.startsWith("https://example.secretservercloud.test/api/v2/secrets?")); assert.equal(seen[1].auth, "Bearer TEST-AT");
+  assert.ok(!seen.some((x) => x.url.endsWith("/oauth2/token")), "the Secret Server password grant isn't used");
+  delete process.env.RMF_INTEG_TEST_DP;
+});
+
 test("CyberArk Privilege Cloud: platform token from the identity tenant, Bearer on the Gen 2 API, no logoff, secrets still dropped", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_CA_PC = "TEST-PWD";
