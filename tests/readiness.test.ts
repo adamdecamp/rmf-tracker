@@ -139,3 +139,19 @@ test("information types: none recorded, retired ones in use, or adjusted without
   assert.match(c.detail, /not in SP 800-60 as named: C\.2\.8\.1 Administrative Management\. Levels adjusted without a rationale: C\.3\.5\.8/);
   assert.equal(summary(checks({ ...ready, infoTypes: { total: 0, retired: [], unjustified: [] } })).ready, true);
 });
+
+test("baseline current: missing controls or an unusable baseline warn with what to do; extras pass with a note; never block", () => {
+  assert.equal(by(ready).get("baseline-current")!.status, "na");
+  const ok = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 0 } }).get("baseline-current")!;
+  assert.equal(ok.status, "pass");
+  const ex = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 3 } }).get("baseline-current")!;
+  assert.equal(ex.status, "pass");
+  assert.match(ex.detail, /3 added by a baseline are no longer selected/);
+  const miss = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: ["AC-2(1)", "AC-2(2)"], extra: 0 } }).get("baseline-current")!;
+  assert.equal(miss.status, "warn");
+  assert.match(miss.detail, /not on the system: AC-2\(1\), AC-2\(2\)\. Re-apply the baseline/);
+  const err = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 0, error: "Categorize the system first." } }).get("baseline-current")!;
+  assert.equal(err.status, "warn");
+  assert.match(err.detail, /Categorize the system first/);
+  assert.equal(summary(checks({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: ["AC-2(1)"], extra: 0 } })).ready, true);
+});

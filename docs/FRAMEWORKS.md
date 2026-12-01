@@ -42,6 +42,7 @@ The **Select** step offers CNSSI 1253 baselines for Rev. 5 systems. They ship in
 - **Low, Moderate and High:** one level for all three objectives. These select the same controls as the DoD ZT dataset's NSS column that RAMP used before; the tests check this level by level.
 - **Marks:** X is in the SP 800-53B baseline for NSS; + is added for NSS (CNSSI gives a justification such as Insider Threat). Controls marked "--" (in a NIST baseline but not the NSS one) aren't selected.
 - **Read by inference:** for SC-18(2) and SC-18(3), the page's column header isn't in the extracted text. Their marks are recorded as integrity at all three levels, like SC-18, SC-18(1) and SC-18(4), and the DoD ZT dataset agrees on the level. The data file names both.
+- **After recategorizing:** the Select step compares the system's controls with what its baseline selects now (any baseline, not only CNSSI). Controls now selected but missing can be added by re-applying; controls a baseline added that are no longer selected are listed for review and never removed automatically. Readiness (R-1) warns while controls are missing.
 - **On each control:** for a national security system on Rev. 5, the control page shows its Appendix D marks for C, I and A at each level, outlines the system's own levels, and names the objectives that select it (and whether CNSSI adds it for NSS).
 - **Not bundled:** CNSSI 1253's NSS parameter values and justifications, and the FOUO overlays.
 

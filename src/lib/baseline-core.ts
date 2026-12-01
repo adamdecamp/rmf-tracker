@@ -12,3 +12,18 @@ export function suggestBaseline(impact: string | null, rev: string, nss: boolean
   if (nss && rev === "rev5") return cia?.c && cia.i && cia.a ? "cnssi-cia" : `cnssi-${lvl}`;
   return `${rev === "rev4" ? "rev4" : "nist"}-${lvl}`;
 }
+
+/**
+ * How a system's controls compare with what its baseline selects now (after recategorization, a baseline change or a
+ * catalog update). Missing: selected by the baseline, in the catalog, and not on the system at all (a control tailored out
+ * is a recorded decision, not missing). Extra: added by a baseline, still included, and no longer selected; these are only
+ * for review, since tailoring out needs a justification and is never done automatically.
+ */
+export function baselineDrift(required: string[], have: { control_id: string; origin: string; included: number }[], known: Set<string>) {
+  const req = new Set(required.filter((id) => known.has(id)));
+  const on = new Set(have.map((r) => r.control_id));
+  return {
+    missing: [...req].filter((id) => !on.has(id)),
+    extra: have.filter((r) => r.origin === "baseline" && r.included && !req.has(r.control_id)).map((r) => r.control_id),
+  };
+}

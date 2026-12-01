@@ -1,7 +1,7 @@
 import "server-only";
 import { all, get, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
-import { getSystem, systemControls, systemStats, effImpl, effAssess } from "./systems";
+import { getSystem, systemControls, systemStats, effImpl, effAssess, baselineCheck } from "./systems";
 import { privacyPicture } from "./privacy";
 import { interconnectPicture } from "./interconnect";
 import { gaps as contingencyGaps } from "./contingency";
@@ -55,6 +55,7 @@ export function facts(systemId: number): Facts {
       const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed");
       return { open: xs.length, late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").map((x) => x.d.number), notMet: xs.filter((x) => x.k.state === "Not met").map((x) => x.d.number) };
     })(),
+    baselineDrift: (() => { const b = baselineCheck(systemId); return b ? { baseline: b.baseline, missing: b.missing.map((x) => x.label), extra: b.extra.length, error: b.error } : undefined; })(),
     infoTypes: (() => {
       const t = all<{ code: string; name: string; retired: number; adjusted: number; justification: string }>(
         "SELECT t.code, t.name, t.retired, (s.conf <> t.conf OR s.integ <> t.integ OR s.avail <> t.avail) AS adjusted, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", systemId);

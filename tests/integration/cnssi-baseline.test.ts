@@ -20,3 +20,24 @@ test("CNSSI 1253 by C/I/A: applied from the system's categorization; refused unt
   applyBaseline(low, "cnssi-low");
   assert.ok(!all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ?", low).some((r) => r.control_id === "ac-2.1"));
 });
+
+test("baseline check: raising a level leaves controls missing until the baseline is re-applied; lowering one leaves extras for review", async () => {
+  const { applyBaseline, baselineCheck } = await import("../../src/lib/systems.ts");
+  for (const c of ["ac-1", "ac-2", "ac-2.1", "sc-10", "cp-2.1"]) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', ?, ?, 'TEST control', ?)", c, c.slice(0, 2), c.toUpperCase(), c);
+  const sid = system("TEST cnssi drift");
+  assert.equal(baselineCheck(sid), null, "no baseline yet");
+  run("UPDATE systems SET conf = 'Low', integ = 'Low', avail = 'Low' WHERE id = ?", sid);
+  applyBaseline(sid, "cnssi-cia");
+  assert.deepEqual(baselineCheck(sid)!.missing, []);
+  run("UPDATE systems SET conf = 'Moderate' WHERE id = ?", sid);
+  const up = baselineCheck(sid)!;
+  assert.ok(up.missing.some((x) => x.id === "ac-2.1" && x.label === "AC-2.1"), "Moderate confidentiality now needs AC-2(1)");
+  applyBaseline(sid, "cnssi-cia");
+  assert.deepEqual(baselineCheck(sid)!.missing, []);
+  run("UPDATE systems SET conf = 'Low' WHERE id = ?", sid);
+  const down = baselineCheck(sid)!;
+  assert.ok(down.extra.some((x) => x.id === "ac-2.1"), "still on the system, offered for review");
+  assert.ok(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", sid).some((r) => r.control_id === "ac-2.1"), "never removed automatically");
+  run("UPDATE systems SET conf = NULL WHERE id = ?", sid);
+  assert.match(baselineCheck(sid)!.error ?? "", /Categorize the system first/);
+});

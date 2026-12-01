@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName } from "@/lib/systems";
+import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName, baselineCheck } from "@/lib/systems";
 import { selectBaseline, selectOverlay, addControl, updateSystem } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { revName } from "@/lib/rev";
@@ -24,6 +24,8 @@ export default async function Select({ params, searchParams }: { params: Promise
   const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev));
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
   const origins = by((r) => r.origin), types = by((r) => (r.included ? r.control_type : "Tailored out"));
+  const drift = baselineCheck(sys.id);
+  const ids = (xs: { label: string }[]) => xs.slice(0, 40).map((x) => x.label).join(", ") + (xs.length > 40 ? ` and ${xs.length - 40} more` : "");
   const providers = all<{ id: number; name: string; n: number }>("SELECT s.id, s.name, COUNT(c.control_id) n FROM systems s LEFT JOIN system_controls c ON c.system_id = s.id AND c.offered_as_common = 1 WHERE s.is_ccp = 1 AND s.id <> ? GROUP BY s.id", sys.id);
   return (
     <>
@@ -34,6 +36,22 @@ export default async function Select({ params, searchParams }: { params: Promise
         <Kpi l="By origin" v={<span style={{ fontSize: 14 }}>{Object.entries(origins).map(([k, v]) => <div key={k}>{k.replace("overlay:", "overlay ")}: {v}</div>)}</span>} />
         <Kpi l="Allocation (S-3)" v={<span style={{ fontSize: 14 }}>{Object.entries(types).map(([k, v]) => <div key={k}>{k}: {v}</div>)}</span>} />
       </div>
+      {drift && (drift.error || drift.missing.length > 0 || drift.extra.length > 0) && (
+        <div className="card">
+          <h2>Baseline check</h2>
+          {drift.error ? <div className="note">{drift.error}</div> : <>
+            {drift.missing.length > 0 && <>
+              <p className="small"><b>{drift.missing.length} control(s)</b> that {baselineName(drift.baseline)} selects at the current categorization aren&apos;t on the system, for example after the categorization was raised or the baseline changed: <span className="mono">{ids(drift.missing)}</span></p>
+              {edit && <form action={selectBaseline}>
+                <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="baseline" value={drift.baseline} />
+                {sys.categorization_status !== "approved" && <label className="chk"><input type="checkbox" name="force" /> Proceed anyway before categorization approval</label>}
+                <button className="pri sm">Add the {drift.missing.length} missing control(s)</button>
+              </form>}
+            </>}
+            {drift.extra.length > 0 && <p className="small" style={{ marginTop: 8 }}><b>{drift.extra.length} control(s)</b> added by a baseline are no longer selected by {baselineName(drift.baseline)} at the current categorization: <span className="mono">{ids(drift.extra)}</span>. They stay on the system; tailor any out from its control page, with a justification.</p>}
+          </>}
+        </div>
+      )}
       <div className="grid g2">
         <div className="card">
           <h2>Control baseline (S-1)</h2>

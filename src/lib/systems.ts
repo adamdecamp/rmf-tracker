@@ -3,6 +3,7 @@ import { all, get, run, tx } from "./db";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { overlayControls } from "./zt";
+import { baselineDrift } from "./baseline-core";
 import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
 import type { Level as CnssiLevel } from "./cnssi-core";
 import { fedrampBaseline } from "./fedramp-baselines";
@@ -112,6 +113,20 @@ export function applyBaseline(systemId: number, baseline: string) {
     return addControls(systemId, ids, "baseline");
   });
 }
+/** The system's controls against what its baseline selects now; null without a baseline. Labels come from the catalog. */
+export function baselineCheck(systemId: number): { baseline: string; missing: { id: string; label: string }[]; extra: { id: string; label: string }[]; error?: string } | null {
+  const s = get<{ baseline: string | null; conf: string | null; integ: string | null; avail: string | null }>("SELECT baseline, conf, integ, avail FROM systems WHERE id = ?", systemId);
+  if (!s?.baseline) return null;
+  const rev = sysRev(systemId);
+  let ids: string[];
+  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: (e as Error).message }; }
+  const cat = all<{ id: string; label: string }>("SELECT id, label FROM controls WHERE rev = ? AND withdrawn = 0", rev);
+  const label = new Map(cat.map((c) => [c.id, c.label]));
+  const d = baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", systemId), new Set(label.keys()));
+  const lab = (id: string) => ({ id, label: label.get(id) ?? id });
+  return { baseline: s.baseline, missing: d.missing.map(lab), extra: d.extra.map(lab) };
+}
+
 export function applyOverlay(systemId: number, overlay: string) {
   return tx(() => {
     const ids = overlayIds(overlay, sysRev(systemId));

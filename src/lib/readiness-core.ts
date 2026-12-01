@@ -13,6 +13,8 @@ export type Facts = {
   /** Information types (P-12, used by C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
    *  those whose levels differ from the provisional ones with no rationale. */
   infoTypes?: { total: number; retired: string[]; unjustified: string[] };
+  /** Controls the system's baseline selects now that aren't on the system (after recategorization or a baseline change). */
+  baselineDrift?: { baseline: string; missing: string[]; extra: number; error?: string };
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
@@ -93,6 +95,10 @@ export function checks(f: Facts): Check[] {
   add("facilities", "PE-3", "Facilities approved for the classification", false, fa && fa.classified ? !fa.problems.length : null,
     fa && fa.classified ? "Every facility in use is approved at the system's level, with a current review." : "The system is not classified.",
     fa?.problems.join(" ") ?? "", "inventory/facilities");
+  const bd = f.baselineDrift;
+  add("baseline-current", "S-1", "Controls match the baseline", false, bd ? !bd.error && !bd.missing.length : null,
+    bd ? `Every control the baseline selects at the current categorization is on the system${bd.extra ? `; ${bd.extra} added by a baseline are no longer selected and can be reviewed for tailoring` : ""}.` : "No baseline applied.",
+    bd?.error ? bd.error : bd ? `Selected by the baseline now but not on the system: ${list(bd.missing)}. Re-apply the baseline on the Select step.` : "", "select");
   const it = f.infoTypes;
   add("info-types", "P-12, C-2", "Information types documented", false, it ? !!it.total && !it.retired.length && !it.unjustified.length : null,
     it?.total ? `${it.total} information type(s), each an SP 800-60 or organization-defined type, with a rationale for every adjusted level.` : "Not checked.",
