@@ -202,7 +202,7 @@ A test exports a POA&M from one system and imports it into another: severity, st
 
 ## 13. Imports tried on NIST's own example documents
 
-RAMP's parsers were run on NIST's official OSCAL examples (usnistgov/oscal-content, \`examples/poam\`, \`examples/ar\`, \`examples/ssp\`; read, not stored).
+RAMP's parsers were run on NIST's official OSCAL examples (usnistgov/oscal-content, `examples/poam`, `examples/ar`, `examples/ssp`; read, not stored).
 
 - **Assessment results and SSP:** both parsed cleanly. The finding, its control (AC-6(1)), the evidence and the full narrative come through.
 - **POA&M:** the example showed two gaps, both now handled:
