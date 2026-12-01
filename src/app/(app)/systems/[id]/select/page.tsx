@@ -5,6 +5,8 @@ import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName } from
 import { selectBaseline, selectOverlay, addControl, updateSystem } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { revName } from "@/lib/rev";
+import { suggestBaseline } from "@/lib/baseline-core";
+import { registrationPicture } from "@/lib/registration";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
@@ -17,7 +19,7 @@ export default async function Select({ params, searchParams }: { params: Promise
   const rows = systemControls(sys.id);
   const impact = overallImpact(sys);
   const rev = sys.control_rev;
-  const suggested = impact ? `${rev === "rev4" ? "rev4" : "nist"}-${impact.toLowerCase()}` : null;
+  const suggested = suggestBaseline(impact, rev, !!registrationPicture(sys.id).reg.nss);
   const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev));
   const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev));
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
