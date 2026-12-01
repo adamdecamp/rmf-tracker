@@ -4,8 +4,8 @@ Downloaded 2026-12-01 from FedRAMP's schemas repository (https://github.com/FedR
 c233f2ac7403b6ae88ac1b33c9795859b0c1bd73 (2026-11-30), unchanged; each file's git blob hash matches GitHub's. FedRAMP
 describes these as draft schemas for the Consolidated Rules 26. The repository has no license file. Used only by
 `tests/integration/fedramp-sdr-schema.test.ts` to validate RAMP's Security Decision Record, Significant Change
-Notification, Incident Report, Ongoing Certification Report
-and vulnerability report exports.
+Notification, Incident Report, Ongoing Certification Report,
+vulnerability report and Certification Package Overview exports.
 
 | File | $schemaVersion | Bytes | SHA-256 |
 |---|---|---|---|
@@ -17,3 +17,4 @@ and vulnerability report exports.
 | fedramp-vulnerability-detail-report-schema-2026-06-24.json | 0.1.1 | 1388 | 5e9499e8cb9d0367c888ce41040175270fc9f007ae4f61d0ced34cca81cfe497 |
 | fedramp-accepted-vulnerability-info-schema-2026-06-24.json | 0.1.1 | 1440 | 2b0b758205b7cae4695a758a6a1b0a98d128972913aad2afdb9bc2e2207192d0 |
 | fedramp-historical-ver-activity-schema-2026-06-24.json | 0.1.1 | 1684 | dbbddb51ee25bfe9568c1dcfe1047ea206539dc91dad1fd2658f1a5accf2a6fb |
+| fedramp-certification-package-overview-schema-2026-06-24.json | 0.5.0 | 17897 | 636f2a4d88c2afd2b39580b6c59d452fd79238fa4aba9d00ae56405e0d8475c4 |

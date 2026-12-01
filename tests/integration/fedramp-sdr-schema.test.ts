@@ -177,3 +177,37 @@ test("vulnerability reports (detail, accepted info, history) validate against Fe
   assert.ok(r.vdt.vulnerabilities.some((x) => x.overdueStatus.isOverdue && x.overdueStatus.explanation), "an overdue record carries its explanation, as the schema requires");
   assert.equal(v.vdt({ ...r.vdt, certificationPackageOverviewUri: "" }), false);
 });
+
+test("Certification Package Overview validates against FedRAMP's FRC-CSO-PKG schema; without a Sales contact it doesn't", async () => {
+  const { saveCpo, cpoFor } = await import("../../src/lib/fedramp-cpo.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { EMPTY_CPO } = await import("../../src/lib/fedramp-cpo-core.ts");
+  const F = "fedramp-certification-package-overview-schema-2026-06-24.json";
+  assert.equal(crypto.createHash("sha256").update(read(F)).digest("hex"), "636f2a4d88c2afd2b39580b6c59d452fd79238fa4aba9d00ae56405e0d8475c4");
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = ajv.compile(JSON.parse(read(F).toString("utf8")));
+  const sid = system("TEST cpo schema"), u = user(); role(u, sid, "ISSO");
+  run("UPDATE systems SET acronym = 'EXT', description = 'Ticketing for agencies.' WHERE id = ?", sid);
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "20x", fr_path: "Program", fr_class: "C", fr_id: "FR1234567890" });
+  run("INSERT INTO external_providers(system_id, name, authorization, fedramp_id) VALUES (?, 'Example IaaS', 'FedRAMP High', 'FR0000000001'), (?, 'Email relay', '', '')", sid, sid);
+  const full = { ...EMPTY_CPO, providerName: "Example Co", uei: "ABCDEFGH1234", website: "https://example.com", logo: "https://example.com/logo.png", deploymentModel: "Public Cloud", categories: ["Customer Service"],
+    trustCenter: { types: ["Trust Center"], url: "https://trust.example.com", description: "Package documents", auth: true, access: "Request through the agency form." },
+    secureConfig: { types: ["Secure Configuration Guidance"], url: "https://docs.example.com/scg", description: "Secure configuration guide", auth: false, access: "" },
+    repositories: [{ types: ["Assessment Reports"], url: "https://trust.example.com/reports", description: "Assessment reports", auth: false, access: "" }],
+    contacts: [{ type: "Security", name: "Security team", email: "security@example.com", phone: "202-555-0123" }, { type: "Sales", name: "Sales", email: "sales@example.com", phone: "(800) 555-0199 ext. 42" }],
+    assessorName: "Example 3PAO", assessorId: "123456", advisors: ["Advisor LLC"], services: [{ name: "Tickets", description: "Core service", available: "2026-01-01" }], thirdPartyUse: { "Email relay": "Outbound notifications" } };
+  saveCpo(u, sid, full);
+  const r = cpoFor(sid);
+  assert.deepEqual(r.gaps, []);
+  assert.ok(v(r.json), `full: ${why(v)}`);
+  saveCpo(u, sid, { ...EMPTY_CPO, providerName: "Example Co", website: "https://example.com", logo: "https://example.com/l.svg", deploymentModel: "Public Cloud",
+    contacts: [{ type: "Security", name: "", email: "", phone: "" }, { type: "Sales", name: "", email: "", phone: "" }] });
+  assert.ok(v(cpoFor(sid).json), `minimal: ${why(v)}`);
+  saveCpo(u, sid, { ...EMPTY_CPO, providerName: "Example Co", website: "https://example.com", logo: "https://example.com/l.svg", deploymentModel: "Public Cloud", contacts: [{ type: "Security", name: "", email: "", phone: "" }] });
+  const noSales = cpoFor(sid);
+  assert.deepEqual(noSales.gaps, ["a Sales contact"]);
+  assert.equal(v(noSales.json), false, "the schema requires a Sales contact (CDS-CSO-PUB)");
+});
