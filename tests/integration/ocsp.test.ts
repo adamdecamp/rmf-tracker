@@ -1,0 +1,69 @@
+// OCSP and CRL download over plain http, end to end: a local responder backed by `openssl ocsp` answers requests for a
+// certificate whose AIA names it, and a CRL is downloaded from a local http address. Connected mode and the host allow
+// list still apply.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { execFileSync } from "node:child_process";
+import { X509Certificate } from "node:crypto";
+import { setSetting } from "../../src/lib/db.ts";
+// @ts-expect-error plain .mjs helper
+import { makeTestPki } from "../pki/make-test-pki.mjs";
+
+const haveOpenssl = (() => { try { execFileSync("openssl", ["version"], { stdio: "ignore" }); return true; } catch { return false; } })();
+
+test("OCSP at sign-in and CRL download work over http, within connected mode and the allow list", { skip: !haveOpenssl && "openssl not installed" }, async () => {
+  const { ocspStatus, importTrust, refreshCrls, trustStore } = await import("../../src/lib/pki.ts");
+  const dir = makeTestPki(fs.mkdtempSync(path.join(os.tmpdir(), "rmf-ocsp-int-")));
+  const ossl = (...a: string[]) => execFileSync("openssl", a, { cwd: dir, stdio: "ignore" });
+
+  // A local responder: each POSTed request is answered by openssl from the test CA's index; GET /ca.crl serves the CRL.
+  const server = http.createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/ca.crl") { res.writeHead(200, { "Content-Type": "application/pkix-crl" }); res.end(fs.readFileSync(path.join(dir, "ca.crl"))); return; }
+    const chunks: Buffer[] = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      fs.writeFileSync(path.join(dir, "req.der"), Buffer.concat(chunks));
+      ossl("ocsp", "-index", "index.txt", "-CA", "ca.pem", "-rsigner", "ca.pem", "-rkey", "ca.key", "-reqin", "req.der", "-respout", "resp.der", "-ndays", "1");
+      res.writeHead(200, { "Content-Type": "application/ocsp-response" });
+      res.end(fs.readFileSync(path.join(dir, "resp.der")));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const port = (server.address() as { port: number }).port;
+  try {
+    // A user certificate whose AIA names the local responder.
+    fs.writeFileSync(path.join(dir, "aia.cnf"), `[a]\nbasicConstraints = CA:false\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = clientAuth\nauthorityInfoAccess = OCSP;URI:http://127.0.0.1:${port}/\n`);
+    ossl("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", "kim.key");
+    ossl("req", "-new", "-key", "kim.key", "-subj", "/C=US/O=U.S. Government/OU=DoD/OU=PKI/CN=KIM.LEE.1111111111", "-out", "kim.csr");
+    ossl("ca", "-batch", "-config", "ca.cnf", "-extfile", "aia.cnf", "-extensions", "a", "-in", "kim.csr", "-out", "kim.pem", "-notext");
+    const kim = new X509Certificate(fs.readFileSync(path.join(dir, "kim.pem"))), ca = new X509Certificate(fs.readFileSync(path.join(dir, "ca.pem")));
+
+    setSetting("network_mode", "airgapped");
+    assert.deepEqual(await ocspStatus(kim, ca), { status: "undetermined", why: "OCSP needs connected mode." });
+    setSetting("network_mode", "connected");
+    setSetting("allowed_hosts", "raw.githubusercontent.com");
+    const blocked = await ocspStatus(kim, ca);
+    assert.equal(blocked.status, "undetermined"); assert.match((blocked as { why: string }).why, /127\.0\.0\.1 is not on the allow list/);
+    setSetting("allowed_hosts", "127.0.0.1");
+    assert.deepEqual(await ocspStatus(kim, ca), { status: "good" });
+
+    // Revoked at the CA: a cached good answer stands until it lapses, then the responder says revoked.
+    ossl("ca", "-config", "ca.cnf", "-revoke", "kim.pem", "-crl_reason", "keyCompromise");
+    assert.deepEqual(await ocspStatus(kim, ca), { status: "good" }, "cached");
+    (globalThis as { __ocsp?: Map<string, unknown> }).__ocsp?.clear();
+    assert.deepEqual(await ocspStatus(kim, ca), { status: "revoked" });
+
+    // CRL download over http (DoD CRL addresses are http), verified against the imported CA.
+    importTrust("bundle.pem", fs.readFileSync(path.join(dir, "bundle.pem")));
+    setSetting("crl_urls", `http://127.0.0.1:${port}/ca.crl`);
+    const out = await refreshCrls();
+    assert.ok(out.some((x) => /: ok$/.test(x)), out.join("; "));
+    assert.ok(trustStore().cas.some((c) => c.crl), "the downloaded CRL is attached to its CA");
+  } finally {
+    server.close();
+  }
+});

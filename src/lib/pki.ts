@@ -4,9 +4,10 @@ import path from "node:path";
 import { X509Certificate } from "node:crypto";
 import { headers } from "next/headers";
 import { DATA_DIR, getSetting } from "./db";
-import { networkMode, outboundFetch } from "./network";
+import { networkMode, pkiFetch } from "./network";
 import {
   parseCertBundle, parseCrl, validateClientCert, certIdentity, crlUrls, crlSignedBy, verifySignedCert, certFromProxyHeader,
+  ocspUrls, ocspRequest, parseOcspResponse, ocspVerdict,
   CERT_HEADER, CERT_SIG_HEADER, type Crl, type CertIdentity, type Revocation,
 } from "./pki-core";
 
@@ -102,7 +103,7 @@ export async function refreshCrls() {
   for (const u of (getSetting("crl_urls") ?? "").split(/\s+/).filter(Boolean)) urls.add(u);
   const results: string[] = [];
   for (const u of urls) {
-    try { const r = await outboundFetch(u); const out = importCrl(u, Buffer.from(await r.arrayBuffer())); results.push(`${out.file}: ok`); }
+    try { const out = importCrl(u, await pkiFetch(u)); results.push(`${out.file}: ok`); }
     catch (e) { results.push(`${u}: ${e instanceof Error ? e.message : e}`); }
   }
   return results;
@@ -127,5 +128,42 @@ export async function presentedCert(): Promise<Presented> {
   if (!cert) return null;
   const { pool, crls } = load();
   const r = validateClientCert(cert, pool, crls, pkiConfig().revocation);
+  if (!r.ok && r.code && r.chain && r.chain.length > 1) {
+    // No current CRL for the user's certificate: ask its OCSP responder, when the app may reach it.
+    const o = await ocspStatus(cert, r.chain[1]);
+    if (o.status === "good") return { cert, id: certIdentity(cert), valid: true };
+    if (o.status === "revoked") return { cert, id: certIdentity(cert), valid: false, error: "This certificate has been revoked (OCSP)." };
+    return { cert, id: certIdentity(cert), valid: false, error: `${r.error} ${"why" in o ? o.why : ""}`.trim() };
+  }
   return { cert, id: certIdentity(cert), valid: r.ok, error: r.ok ? undefined : r.error };
+}
+
+type G2 = typeof globalThis & { __ocsp?: Map<string, { status: "good" | "revoked"; until: number }> };
+/**
+ * A certificate's status from its OCSP responder (from the certificate's AIA), in connected mode with the responder's host
+ * on the allow list. Answers are cached until the response's nextUpdate (at most an hour). Anything other than a verified
+ * good or revoked answer leaves the status undetermined, so sign-in still fails closed.
+ */
+export async function ocspStatus(leaf: X509Certificate, issuer: X509Certificate, now = new Date()): Promise<{ status: "good" | "revoked" } | { status: "undetermined"; why: string }> {
+  const g = globalThis as G2;
+  const cache = (g.__ocsp ??= new Map());
+  const key = `${issuer.fingerprint256}|${leaf.serialNumber}`;
+  const hit = cache.get(key);
+  if (hit && hit.until > now.getTime()) return { status: hit.status };
+  const urls = ocspUrls(leaf);
+  if (!urls.length) return { status: "undetermined", why: "The certificate names no OCSP responder." };
+  if (networkMode() !== "connected") return { status: "undetermined", why: "OCSP needs connected mode." };
+  const errors: string[] = [];
+  for (const url of urls) {
+    try {
+      const body = await pkiFetch(url, { method: "POST", headers: { "Content-Type": "application/ocsp-request", Accept: "application/ocsp-response" }, body: new Uint8Array(ocspRequest(leaf, issuer)) }, 10_000, 1024 * 1024);
+      const v = ocspVerdict(parseOcspResponse(body), leaf, issuer, now);
+      if (!v.ok) { errors.push(v.error); continue; }
+      if (v.status === "unknown") { errors.push("The OCSP responder doesn't know this certificate."); continue; }
+      const until = Math.min(v.nextUpdate?.getTime() ?? now.getTime() + 3_600_000, now.getTime() + 3_600_000);
+      cache.set(key, { status: v.status, until });
+      return { status: v.status };
+    } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+  }
+  return { status: "undetermined", why: `OCSP: ${errors.join(" ")}` };
 }
