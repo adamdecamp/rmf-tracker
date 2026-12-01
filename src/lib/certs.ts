@@ -133,10 +133,12 @@ export const certificates = (systemId: number) => (recheckChains(), all<CertRow>
 export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name, NULL AS owner_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);
 
 export const systemIsDod = (systemId: number) => isDod(registration(systemId));
+export const systemIsNss = (systemId: number) => !!registration(systemId).nss;
 
 export function certPicture(systemId: number) {
   const dod = systemIsDod(systemId), day = today();
-  const rows = certificates(systemId).map((c) => ({ c, k: checkCert(c, day, dod) as CertCheck }));
+  const nss = systemIsNss(systemId);
+  const rows = certificates(systemId).map((c) => ({ c, k: checkCert(c, day, dod, nss) as CertCheck }));
   return { dod, rows, summary: certSummary(rows.map((r) => r.k)) };
 }
 
@@ -148,7 +150,8 @@ export function certsAcross(u: User) {
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
   return systems.flatMap((s) => {
     const dod = systemIsDod(s.id);
-    return certificates(s.id).map((c) => ({ s: { id: s.id, name: s.name, acronym: s.acronym }, c, k: checkCert(c, day, dod) }));
+    const nss = systemIsNss(s.id);
+    return certificates(s.id).map((c) => ({ s: { id: s.id, name: s.name, acronym: s.acronym }, c, k: checkCert(c, day, dod, nss) }));
   }).filter((x) => x.k.state !== "Retired")
     .sort((a, b) => (a.k.daysLeft ?? Infinity) - (b.k.daysLeft ?? Infinity) || a.s.name.localeCompare(b.s.name));
 }
@@ -160,7 +163,7 @@ export function myCertificates(u: User) {
   return all<CertRow & { system: string; acronym: string | null }>(
     `SELECT c.*, NULL AS component_name, NULL AS owner_name, s.name AS system, s.acronym FROM certificates c JOIN systems s ON s.id = c.system_id
      WHERE c.owner_id = ? AND c.status = 'In use' AND s.disposed_at IS NULL`, u.id)
-    .map((c) => ({ c, k: checkCert(c, day, systemIsDod(c.system_id)) }))
+    .map((c) => ({ c, k: checkCert(c, day, systemIsDod(c.system_id), systemIsNss(c.system_id)) }))
     .filter(({ k }) => k.tone !== "ok")
     .sort((a, b) => (a.k.daysLeft ?? Infinity) - (b.k.daysLeft ?? Infinity));
 }

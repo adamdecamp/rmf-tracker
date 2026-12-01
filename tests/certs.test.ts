@@ -150,3 +150,15 @@ test("the chain checked at upload: revoked and bad signatures are problems, an i
   for (const s of ["Good", "Undetermined"]) assert.equal(checkCert(c({ ocsp_status: s, ocsp_detail: "d" }), today, true).tone, "ok", `OCSP ${s}`);
   for (const s of ["Trusted", "Chained", ""]) assert.equal(checkCert(c({ ...at, chain_status: s, chain_detail: "d" }), today, true).tone, "ok", s || "not checked");
 });
+
+test("national security systems: certificate keys below CNSA (CNSSP 15) are flagged", () => {
+  const w = (o: Partial<Cert>, nss = true) => checkCert(c(o), today, true, nss).warnings.join(" ");
+  assert.match(w({ key_alg: "rsa", key_size: 2048 }), /RSA key of 2048 bits on a national security system: below CNSA/);
+  assert.doesNotMatch(w({ key_alg: "rsa", key_size: 3072 }), /CNSA/);
+  assert.doesNotMatch(w({ key_alg: "rsa", key_size: 2048 }, false), /CNSA/, "only on a national security system");
+  assert.match(w({ key_alg: "ec", curve: "prime256v1" }), /Elliptic curve prime256v1 on a national security system: CNSA.*uses P-384/);
+  assert.doesNotMatch(w({ key_alg: "ec", curve: "secp384r1" }), /CNSA/);
+  assert.doesNotMatch(w({ key_alg: "ec", curve: "P-384" }), /CNSA/);
+  assert.match(w({ key_alg: "ed25519" }), /Ed25519 key on a national security system: not in CNSA/);
+  assert.doesNotMatch(w({ key_alg: "rsa", key_size: 1024 }), /CNSA/, "a key under 2048 bits is already a problem of its own");
+});

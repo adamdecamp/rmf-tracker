@@ -42,8 +42,11 @@ export function guessIssuerType(subject: string, issuer: string): string {
   return "Federal PKI";
 }
 
-/** Where one certificate stands on `today`. `dod`: the system is a DoD system (registration profile). */
-export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
+/**
+ * Where one certificate stands on `today`. `dod`: the system is a DoD system; `nss`: a national security system, whose
+ * keys are held to CNSA (CNSSP 15). Both from the registration profile.
+ */
+export function checkCert(c: Cert, today: string, dod: boolean, nss = false): CertCheck {
   const out: CertCheck = { state: "OK", tone: "ok", problems: [], warnings: [], daysLeft: null };
   if (c.status === "Retired") return { ...out, state: "Retired", tone: "" };
   if (!c.not_after) out.warnings.push("No expiry date recorded.");
@@ -60,6 +63,14 @@ export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
   if ((alg === "rsa" || alg === "rsa-pss") && c.key_size && c.key_size < 2048) out.problems.push(`RSA key of ${c.key_size} bits; use 2048 bits or more (SC-12; SP 800-131A).`);
   if (alg === "dsa") out.problems.push("DSA key: no longer approved for generating signatures (SP 800-131A); replace the certificate.");
   if (alg === "ec" && c.curve && !APPROVED_CURVES.includes(c.curve)) out.warnings.push(`Elliptic curve ${c.curve} is not one of the NIST curves P-256, P-384 or P-521.`);
+  // National security systems: CNSA 1.0, as CNSSP 15 calls for, is RSA of 3072 bits or more, or ECDSA on P-384 (the same
+  // rule the cryptographic inventory applies to algorithm names).
+  if (nss && (alg === "rsa" || alg === "rsa-pss") && c.key_size && c.key_size >= 2048 && c.key_size < 3072)
+    out.warnings.push(`RSA key of ${c.key_size} bits on a national security system: below CNSA, which CNSSP 15 calls for (RSA 3072 bits or more, or ECDSA P-384).`);
+  if (nss && alg === "ec" && c.curve && !["secp384r1", "P-384"].includes(c.curve))
+    out.warnings.push(`Elliptic curve ${c.curve} on a national security system: CNSA, which CNSSP 15 calls for, uses P-384.`);
+  if (nss && (alg === "ed25519" || alg === "ed448"))
+    out.warnings.push(`${alg === "ed25519" ? "Ed25519" : "Ed448"} key on a national security system: not in CNSA, which CNSSP 15 calls for (RSA 3072 bits or more, or ECDSA P-384).`);
   if (c.issuer_type === "Self-signed") out.warnings.push("Self-signed: clients can't validate it against a trusted CA (SC-17). Use a certificate from an approved provider, or record why it is acceptable here.");
   if (dod && ["Commercial", "Internal CA"].includes(c.issuer_type))
     out.warnings.push(`${c.issuer_type} issuer on a DoD system: DoD systems use DoD PKI certificates, or DoD ECA for external partners, unless an exception is approved (SC-17; DoDI 8520.02). Record the approval in the notes.`);
