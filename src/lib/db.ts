@@ -1977,6 +1977,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("113", 113);
   // v114: fr_cpo (created with the schema above): the FedRAMP Certification Package Overview's entered fields
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("114", 114);
+  // v115: a FedRAMP vulnerability record's explicit link to a POA&M item
+  add("fr_vulns", { poam_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("115", 115);
 }
 
 export function db(): DatabaseSync {

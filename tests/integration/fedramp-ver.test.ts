@@ -80,3 +80,41 @@ test("FedRAMP deadlines reach the reminder digest for a system with a profile", 
   const plain = system("TEST fedramp reminders none");
   assert.equal(gatherReminders().filter((r) => r.system_id === plain && r.kind === "FedRAMP").length, 0);
 });
+
+test("vulnerability records find their POA&M item: the scan item for the plugin, the tool finding's, or an explicit link; or raise one", async () => {
+  const { openFrVuln, frVulns, linkedPoam, linkFrVulnPoam, raiseFrVulnPoam, frVulnsForPoam, saveFrVuln } = await import("../../src/lib/fedramp-ver.ts");
+  const { SCAN_POAM_SOURCE } = await import("../../src/lib/scan-core.ts");
+  const sid = system("TEST ver poam links"), u = user(); role(u, sid, "ISSO");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
+  const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'b.nessus', ?, 1)", sid, `sha-poam-${sid}`).lastInsertRowid);
+  const hid = Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name) VALUES (?,?,?,?)", imp, sid, "app1", "app1").lastInsertRowid);
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 99002, 'Weak cipher', 2, 'medium', '2026-11-01')", hid);
+  const scanPoam = Number(run("INSERT INTO poam_items(system_id, weakness, source, status) VALUES (?, 'CAT II Plugin 99002: Weak cipher', ?, 'Open')", sid, SCAN_POAM_SOURCE).lastInsertRowid);
+  const toolPoam = Number(run("INSERT INTO poam_items(system_id, weakness, source, status) VALUES (?, 'Tool item', 'Security tool integration', 'Risk Accepted')", sid).lastInsertRowid);
+  run("INSERT INTO integ_findings(type, fkey, title, system_id, cves, status, first_seen, poam_id) VALUES ('vulnerability', ?, 'Library CVE', ?, '[]', 'Open', '2026-11-02', ?)", `k2-${sid}`, sid, toolPoam);
+  const a = openFrVuln(u, sid, { source: "scan", ref: "99002" });
+  const f = openFrVuln(u, sid, { source: "finding", ref: String(frVulns(sid).length ? (await import("../../src/lib/db.ts")).get<{ id: number }>("SELECT id FROM integ_findings WHERE fkey = ?", `k2-${sid}`)!.id : 0) });
+  const m = openFrVuln(u, sid, { source: "manual", title: "Pen test finding", detected_at: "2026-11-10T00:00:00.000Z", detection_source: "Pen test" });
+  const rec = (id: number) => frVulns(sid).find(({ v }) => v.id === id)!.v;
+  assert.deepEqual([linkedPoam(sid, rec(a))?.id, linkedPoam(sid, rec(a))?.how], [scanPoam, "scan"]);
+  assert.deepEqual([linkedPoam(sid, rec(f))?.id, linkedPoam(sid, rec(f))?.how], [toolPoam, "finding"]);
+  assert.equal(linkedPoam(sid, rec(m)), null);
+  // Raise one for the manual record: severity from its rating, due by its next deadline.
+  saveFrVuln(u, sid, m, { title: "Pen test finding", detection_source: "Pen test", evaluated_at: "2026-11-11T00:00:00.000Z", irv: 1, lev: 1, pain: 4, next_at: null, next_rating: null,
+    accepted: 0, acceptance: "", disposition: "", disposed_at: null, impact: "", supplementary: "" });
+  const pid = raiseFrVulnPoam(u, sid, m);
+  const p = (await import("../../src/lib/db.ts")).get<{ weakness: string; severity: string; scheduled_completion: string; source: string }>("SELECT weakness, severity, scheduled_completion, source FROM poam_items WHERE id = ?", pid)!;
+  assert.deepEqual([p.weakness, p.severity, p.source], [`VULN-${m}: Pen test finding`, "High", "FedRAMP vulnerability record"]);
+  assert.equal(p.scheduled_completion, "2026-11-15", "N4, internet-reachable and likely exploitable at class C: 4 days from evaluation");
+  assert.throws(() => raiseFrVulnPoam(u, sid, m), /already has a POA&M item/);
+  assert.deepEqual(frVulnsForPoam(sid, pid).map(({ v }) => v.id), [m]);
+  // An explicit link wins over the scan item; a POA&M item on another system is refused; clearing falls back.
+  linkFrVulnPoam(u, sid, a, toolPoam);
+  assert.deepEqual([linkedPoam(sid, rec(a))?.id, linkedPoam(sid, rec(a))?.how], [toolPoam, "linked"]);
+  const elsewhere = Number(run("INSERT INTO poam_items(system_id, weakness, status) VALUES (?, 'Other', 'Open')", system("TEST other system")).lastInsertRowid);
+  assert.throws(() => linkFrVulnPoam(u, sid, a, elsewhere), /isn't on this system/);
+  linkFrVulnPoam(u, sid, a, null);
+  assert.equal(linkedPoam(sid, rec(a))?.id, scanPoam);
+});

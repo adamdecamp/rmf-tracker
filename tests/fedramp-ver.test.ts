@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { evaluationDays, acceptDays, mitigationDays, vulnStatus, vulnProblem, reduce, activeIn, vdtReport, aviReport, historyReport, vulnDetail, type Vuln } from "../src/lib/fedramp-ver-core.ts";
+import { evaluationDays, acceptDays, mitigationDays, vulnStatus, vulnProblem, reduce, activeIn, vdtReport, aviReport, historyReport, vulnDetail, painSeverity, poamMismatch, type Vuln } from "../src/lib/fedramp-ver-core.ts";
 
 const d = JSON.parse(fs.readFileSync("data/fedramp/fedramp-consolidated-rules-2026.11.02.01.json", "utf8"));
 const base: Vuln = { id: 1, title: "Outdated TLS library on web tier", detected_at: "2026-11-01 10:00:00", detection_source: "Nessus", evaluated_at: "2026-11-03 10:00:00", irv: 1, lev: 1, pain: 4,
@@ -64,4 +64,15 @@ test("reports: detail and accepted records with activity in the period; the hist
   assert.deepEqual(Object.keys(one), ["providerTrackingId", "detection", "vulnerabilityDescription", "potentialAgencyImpact", "evaluationCompletedAt", "isInternetReachable", "isLikelyExploitable", "currentRating", "projectedNextReduction", "overdueStatus", "supplementaryRiskInformation", "painReductionEvents"]);
   assert.deepEqual(vdtReport(vs, from, to, "u").vulnerabilities[0].overdueStatus.isOverdue, true);
   assert.equal(activeIn({ ...base, detected_at: "2026-12-05 00:00:00", evaluated_at: null }, from, to), false, "detected after the period");
+});
+
+test("POA&M items: severity from the N-rating; disagreements on acceptance and closure are named, not fixed", () => {
+  assert.deepEqual([null, 0, 1, 2, 3, 4, 5].map(painSeverity), ["Moderate", "Very Low", "Very Low", "Low", "Moderate", "High", "Very High"]);
+  assert.match(poamMismatch({ accepted: 1, disposition: "" }, "Open")!, /isn't Risk Accepted/);
+  assert.match(poamMismatch({ accepted: 0, disposition: "" }, "Risk Accepted")!, /isn't categorized as an accepted vulnerability/);
+  assert.match(poamMismatch({ accepted: 0, disposition: "Remediated" }, "Ongoing")!, /still Ongoing/);
+  assert.match(poamMismatch({ accepted: 0, disposition: "" }, "Completed")!, /no final disposition/);
+  assert.equal(poamMismatch({ accepted: 0, disposition: "Partially Mitigated" }, "Ongoing"), null, "partly mitigated may still be worked");
+  assert.equal(poamMismatch({ accepted: 1, disposition: "" }, "Risk Accepted"), null);
+  assert.equal(poamMismatch({ accepted: 0, disposition: "" }, "Open"), null);
 });

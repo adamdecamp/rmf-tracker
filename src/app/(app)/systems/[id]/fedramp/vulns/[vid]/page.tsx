@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
-import { frVuln } from "@/lib/fedramp-ver";
+import { frVuln, linkedPoam } from "@/lib/fedramp-ver";
 import { frVulnAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
-import { DISPOSITIONS } from "@/lib/fedramp-ver-core";
+import { DISPOSITIONS, poamMismatch } from "@/lib/fedramp-ver-core";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "FedRAMP vulnerability" };
@@ -25,6 +25,8 @@ export default async function FrVulnPage({ params, searchParams }: { params: Pro
   const { v, st } = r;
   const back = `/systems/${sys.id}/fedramp/vulns/${v.id}`;
   const edit = can(EDITOR_ROLES);
+  const poam = linkedPoam(sys.id, v);
+  const mismatch = poam ? poamMismatch(v, poam.status) : null;
   return (
     <>
       <Flash sp={sp} />
@@ -36,6 +38,17 @@ export default async function FrVulnPage({ params, searchParams }: { params: Pro
         {st.why.length > 0 && <p className="small" style={{ color: "var(--bad)" }}>{st.why.join(" ")}</p>}
         {v.reductions.length > 0 && <p className="small">Reductions: {v.reductions.map((x) => `N${x.rating} on ${x.at.slice(0, 10)}`).join(", ")}</p>}
         <p className="small mut">Deadlines come from the bundled rules for the system&apos;s class. Mitigation is counted from the evaluation, or from the last reduction: the rules count from evaluation and don&apos;t say how a reduction restarts the clock.</p>
+      </div>
+      <div className="card">
+        <h2>POA&amp;M</h2>
+        {poam ? <p className="small"><Link href={`/systems/${sys.id}/poam/${poam.id}`}>#{poam.id} {poam.weakness}</Link> <Chip v={poam.status} /> <span className="mut">{poam.how === "linked" ? "linked here" : poam.how === "scan" ? "the scan item for this plugin" : "raised from the tool finding"}</span></p>
+          : <p className="small mut">No POA&amp;M item tracks this record.</p>}
+        {mismatch && <p className="small" style={{ color: "var(--warn)" }}>{mismatch} Nothing changes automatically: accepting risk on a POA&amp;M item is the AO&apos;s decision.</p>}
+        {edit && <div className="actions">
+          {!poam && <form action={frVulnAction}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="raise" /><Hidden name="vuln_id" value={v.id} /><button className="sm">Raise a POA&amp;M item</button></form>}
+          <form action={frVulnAction} className="row" style={{ alignItems: "flex-end" }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="link" /><Hidden name="vuln_id" value={v.id} />
+            <label className="f">Link to POA&amp;M item #<input name="poam_id" defaultValue={v.poam_id ?? ""} placeholder="Blank to clear" style={{ width: 120 }} /></label><button className="sm auto" style={{ marginBottom: 10 }}>Save</button></form>
+        </div>}
       </div>
       {edit && <div className="card">
         <h2>Evaluation</h2>

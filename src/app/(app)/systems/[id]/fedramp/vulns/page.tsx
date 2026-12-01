@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { frVulns, frVulnCandidates, verPicture } from "@/lib/fedramp-ver";
+import { frVulns, frVulnCandidates, verPicture, linkedPoam } from "@/lib/fedramp-ver";
 import { frVulnAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi } from "@/components/ui";
@@ -46,7 +46,7 @@ export default async function FrVulns({ params, searchParams }: { params: Promis
         <h2>Vulnerability records ({vs.length})</h2>
         {vs.length === 0 ? <div className="empty">None yet. Open records from current findings below, or enter one found another way.</div> : (
           <div className="tw"><table className="small">
-            <thead><tr><th scope="col">Record</th><th scope="col">Detected</th><th scope="col">Evaluated</th><th scope="col">Internet-reachable</th><th scope="col">Likely exploitable</th><th scope="col">N-rating</th><th scope="col">Next deadline</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">Record</th><th scope="col">Detected</th><th scope="col">Evaluated</th><th scope="col">Internet-reachable</th><th scope="col">Likely exploitable</th><th scope="col">N-rating</th><th scope="col">Next deadline</th><th scope="col">Status</th><th scope="col">POA&amp;M</th></tr></thead>
             <tbody>{vs.map(({ v, st }) => (
               <tr key={v.id} className={v.disposition ? "dim" : undefined}>
                 <th scope="row" style={{ fontWeight: 400 }}><Link href={`${back}/${v.id}`}>VULN-{v.id}</Link> {v.title}{v.kev_due && <> <Chip v="KEV" tone="bad" /></>}</th>
@@ -54,6 +54,7 @@ export default async function FrVulns({ params, searchParams }: { params: Promis
                 <td>{yn(v.irv)}</td><td>{yn(v.lev)}</td><td>{v.pain == null ? "—" : `N${v.pain}`}</td>
                 <td>{v.disposition || v.accepted ? "—" : day(st.mitigationDue)}</td>
                 <td>{v.disposition ? <Chip v={v.disposition} tone="ok" /> : v.accepted ? <Chip v="Accepted" tone="warn" /> : st.overdue ? <><Chip v="Overdue" tone="bad" /><div className="mut">{st.why.join(" ")}</div></> : <Chip v="Open" tone="info" />}</td>
+                <td>{(() => { const p = linkedPoam(sys.id, v); return p ? <Link href={`/systems/${sys.id}/poam/${p.id}`}>#{p.id}</Link> : <span className="mut">—</span>; })()}</td>
               </tr>))}</tbody>
           </table></div>
         )}

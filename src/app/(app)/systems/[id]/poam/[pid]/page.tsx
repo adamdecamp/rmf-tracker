@@ -11,6 +11,8 @@ import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 import { OwnerPicker } from "@/components/OwnerPicker";
 import { poamLock } from "@/lib/poam-owner";
+import { frVulnsForPoam } from "@/lib/fedramp-ver";
+import { poamMismatch } from "@/lib/fedramp-ver-core";
 
 export async function generateMetadata({ params }: { params: Promise<{ pid: string }> }) { return { title: `POA&M #${Number((await params).pid)}` }; }
 
@@ -48,6 +50,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
           {fw.closeoutDue && <> The POA&amp;M closeout is due by <b>{fw.closeoutDue}</b> (32 CFR 170.21(b)).</>}
         </p>
       )}
+      {frVulnsForPoam(sys.id, p.id).map(({ v }) => { const mm = poamMismatch(v, p.status); return <p key={`fr-${v.id}`} className="small">FedRAMP vulnerability record <Link href={`/systems/${sys.id}/fedramp/vulns/${v.id}`}>VULN-{v.id}</Link>{v.pain != null && <> · N{v.pain}</>} <Chip v={v.disposition || (v.accepted ? "Accepted" : "Open")} tone={v.disposition ? "ok" : v.accepted ? "warn" : "info"} />{mm && <span style={{ color: "var(--warn)" }}> {mm}</span>}</p>; })}
       {linked.map((x) => <p key={x.id} className="small">From integration finding <Link href={`/integrations/findings/${x.id}`}>#{x.id} {x.title}</Link> <Chip v={x.status} tone={x.status === "Closed - verified" ? "ok" : x.status === "Open" ? "warn" : "info"} /></p>)}
       {pending && (
         <div className="card" style={{ borderColor: "var(--warn)" }}>

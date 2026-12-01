@@ -5,6 +5,8 @@
 import { xmlDecode, unzipEntries } from "./stig-core.ts";
 
 export const SCAN_MAX = 300 * 1024 * 1024;
+/** The POA&M source of items raised from scan findings; each names its plugin as "Plugin <id>:" in the weakness. */
+export const SCAN_POAM_SOURCE = "ACAS / Nessus";
 
 /** DoD category in the STIG vocabulary used across the app: high = CAT I, medium = CAT II, low = CAT III. */
 export type Cat = "high" | "medium" | "low";

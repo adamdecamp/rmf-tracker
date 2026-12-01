@@ -18,7 +18,7 @@ import { raptorEvidence } from "@/lib/raptor";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
-import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE } from "@/lib/scan";
+import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE, SCAN_POAM_SOURCE } from "@/lib/scan";
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
 import { privacyRecord, privacyPicture, privacyResults, determination, addYears, PIA_REVIEW_YEARS, YN as PRIV_YN, RECORD_COUNTS, PAS, IMPACTS, SUBJECTS, PII_CATEGORIES, SOURCES as PRIV_SOURCES, METHODS, SHARING } from "@/lib/privacy";
@@ -26,7 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
-import { openFrVuln, openAllFrVulns, saveFrVuln } from "@/lib/fedramp-ver";
+import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
 import { saveCpo } from "@/lib/fedramp-cpo";
@@ -1281,7 +1281,7 @@ export async function stigToAssessment(fd: FormData) {
 
 /* ---------- ACAS / Nessus vulnerability scans ---------- */
 
-const SCAN_SOURCE = "ACAS / Nessus";
+const SCAN_SOURCE = SCAN_POAM_SOURCE;
 
 export async function importScans(fd: FormData) {
   await handle(fd, async (u) => {
@@ -4144,6 +4144,8 @@ export async function frVulnAction(fd: FormData) {
     if (op === "open") return page(openFrVuln(u, id, { source: s(fd, "source") as "scan" | "finding", ref: s(fd, "ref") }), "Record opened. Next: the evaluation.");
     if (op === "open_all") { const k = openAllFrVulns(u, id); return `${k} record(s) opened from current findings.`; }
     if (op === "manual") return page(openFrVuln(u, id, { source: "manual", title: s(fd, "title"), detected_at: formTime(s(fd, "detected_at")), detection_source: s(fd, "detection_source") }), "Record opened. Next: the evaluation.");
+    if (op === "link") { const vid = n(fd, "vuln_id"), pid = Number(s(fd, "poam_id").replace(/^#/, "")) || null; linkFrVulnPoam(u, id, vid, pid); return page(vid, pid ? `Linked to POA&M item #${pid}.` : "POA&M link cleared."); }
+    if (op === "raise") { const vid = n(fd, "vuln_id"); const pid = raiseFrVulnPoam(u, id, vid); return page(vid, `POA&M item #${pid} raised.`); }
     if (op === "save") {
       const vid = n(fd, "vuln_id");
       const yn = (k: string) => (s(fd, k) === "yes" ? 1 : s(fd, k) === "no" ? 0 : null);

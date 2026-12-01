@@ -122,3 +122,19 @@ export function historyReport(vs: { v: Vuln; st: VulnStatus }[], generatedAt: st
     activeVulnerabilities: vs.filter(({ v }) => !v.accepted).map(({ v, st }) => vulnDetail(v, st)),
     acceptedVulnerabilities: vs.filter(({ v }) => !!v.accepted).map(({ v, st }) => ({ vulnerabilityDetail: vulnDetail(v, st), acceptanceRationale: v.acceptance.trim() })) };
 }
+
+/** A POA&M severity for a record's N-rating, for items raised from it (N5 Very High down to N0 and N1 Very Low). */
+export const painSeverity = (pain: number | null) => (pain == null ? "Moderate" : (["Very Low", "Very Low", "Low", "Moderate", "High", "Very High"] as const)[pain]);
+
+/**
+ * Where a record and its POA&M item disagree on acceptance or closure. Nothing is changed automatically: accepting risk on a
+ * POA&M item is the AO's decision, and the FedRAMP categorization is the provider's.
+ */
+export function poamMismatch(v: Pick<Vuln, "accepted" | "disposition">, poamStatus: string): string | null {
+  const poamAccepted = poamStatus === "Risk Accepted", poamClosed = poamStatus === "Completed" || poamStatus === "Closed";
+  if (v.accepted && !v.disposition && !poamAccepted && !poamClosed) return "The record is an accepted vulnerability, but its POA&M item isn't Risk Accepted.";
+  if (!v.accepted && !v.disposition && poamAccepted) return "The POA&M item is Risk Accepted, but the record isn't categorized as an accepted vulnerability (VER-RPT-AVI).";
+  if (v.disposition && v.disposition !== "Partially Mitigated" && !poamClosed) return `The record is closed (${v.disposition}), but its POA&M item is still ${poamStatus}.`;
+  if (!v.disposition && poamClosed) return "The POA&M item is closed, but the record has no final disposition.";
+  return null;
+}

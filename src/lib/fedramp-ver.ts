@@ -1,5 +1,6 @@
 import "server-only";
-import { all, run } from "./db";
+import { all, get, run } from "./db";
+import { SCAN_POAM_SOURCE } from "./scan-core";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { registration } from "./registration";
@@ -10,10 +11,10 @@ import { kevMatches } from "./kev-core";
 import { ocrPicture } from "./fedramp-ocr";
 import { scnOutstanding } from "./changes";
 import type { OpsInput } from "./fedramp-ops-core";
-import { vulnStatus, vulnProblem, reduce, vdtReport, aviReport, historyReport, type Vuln, type Cls } from "./fedramp-ver-core";
+import { painSeverity, vulnStatus, vulnProblem, reduce, vdtReport, aviReport, historyReport, type Vuln, type Cls } from "./fedramp-ver-core";
 
-type Row = Omit<Vuln, "reductions" | "kev_due"> & { system_id: number; source: string; source_ref: string; cves: string; reductions: string };
-const toVuln = (r: Row, kev = kevMap()): Vuln & { source: string; source_ref: string; cves: string[] } => {
+type Row = Omit<Vuln, "reductions" | "kev_due"> & { system_id: number; source: string; source_ref: string; cves: string; reductions: string; poam_id: number | null };
+const toVuln = (r: Row, kev = kevMap()): Vuln & { source: string; source_ref: string; cves: string[]; poam_id: number | null } => {
   const cves = JSON.parse(r.cves || "[]") as string[];
   return { ...r, cves, reductions: JSON.parse(r.reductions || "[]"), kev_due: kevMatches(cves, kev)[0]?.due ?? null };
 };
@@ -110,4 +111,56 @@ export function fedrampOpsInput(systemId: number, name: string, now = new Date()
     notices: scnOutstanding(systemId, now.slice(0, 10)).map(({ change, n }) => ({ changeId: change.id, changeTitle: change.title, label: n.label, rule: n.rule, due: n.due, state: n.state })),
     ocr: { due: ocr.due, overdue: ocr.overdue, none: !ocr.last },
   };
+}
+
+type PoamLink = { id: number; status: string; weakness: string; how: "linked" | "scan" | "finding" };
+/**
+ * The POA&M item a record tracks with: one linked explicitly, else the scan item for its plugin, else the item a security-tool
+ * finding was raised to. Null when there is none.
+ */
+export function linkedPoam(systemId: number, v: { poam_id?: number | null; source: string; source_ref: string }): PoamLink | null {
+  const one = (id: number | null | undefined, how: PoamLink["how"]): PoamLink | null => {
+    if (!id) return null;
+    const p = get<{ id: number; status: string; weakness: string }>("SELECT id, status, weakness FROM poam_items WHERE id = ? AND system_id = ?", id, systemId);
+    return p ? { ...p, how } : null;
+  };
+  if (v.poam_id) return one(v.poam_id, "linked");
+  if (v.source === "scan") {
+    const p = get<{ id: number; status: string; weakness: string }>("SELECT id, status, weakness FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? ORDER BY status IN ('Completed','Closed'), id DESC LIMIT 1", systemId, SCAN_POAM_SOURCE, `% Plugin ${v.source_ref}:%`);
+    return p ? { ...p, how: "scan" } : null;
+  }
+  if (v.source === "finding") return one(get<{ poam_id: number | null }>("SELECT poam_id FROM integ_findings WHERE id = ? AND system_id = ?", Number(v.source_ref), systemId)?.poam_id, "finding");
+  return null;
+}
+
+/** Link a record to a POA&M item of the same system, or clear the explicit link (null). */
+export function linkFrVulnPoam(u: User, systemId: number, id: number, poamId: number | null) {
+  must(u, systemId);
+  if (!frVuln(systemId, id)) throw new Error("Vulnerability record not found.");
+  if (poamId && !get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", poamId, systemId)) throw new Error(`POA&M item #${poamId} isn't on this system.`);
+  run("UPDATE fr_vulns SET poam_id = ?, updated_at = datetime('now') WHERE id = ?", poamId, id);
+  audit(u, poamId ? "Linked a FedRAMP vulnerability record to a POA&M item" : "Cleared a FedRAMP vulnerability record's POA&M link", { system: systemId, details: { id, poam: poamId ?? undefined } });
+}
+
+/** Raise a POA&M item for a record that has none: severity from its N-rating, due by its next deadline. */
+export function raiseFrVulnPoam(u: User, systemId: number, id: number) {
+  must(u, systemId);
+  const r = frVuln(systemId, id);
+  if (!r) throw new Error("Vulnerability record not found.");
+  if (linkedPoam(systemId, r.v)) throw new Error("This record already has a POA&M item.");
+  const { v, st } = r;
+  const desc = [`FedRAMP vulnerability record VULN-${v.id} (detected ${v.detected_at.slice(0, 10)}${v.detection_source ? ` by ${v.detection_source}` : ""}).`,
+    v.pain != null ? `Potential Agency Impact N${v.pain}; internet-reachable: ${v.irv ? "yes" : v.irv === 0 ? "no" : "not evaluated"}; likely exploitable: ${v.lev ? "yes" : v.lev === 0 ? "no" : "not evaluated"}.` : "Not evaluated yet.",
+    v.cves.length ? `CVEs: ${v.cves.join(", ")}` : ""].filter(Boolean).join("\n");
+  const due = (st.mitigationDue ?? st.evaluationDue)?.slice(0, 10) ?? null;
+  const pid = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion) VALUES (?,?,?,?,?,?,?,?)",
+    systemId, "ra-5", `VULN-${v.id}: ${v.title}`.slice(0, 300), desc, "FedRAMP vulnerability record", painSeverity(v.pain), "Open", due).lastInsertRowid);
+  run("UPDATE fr_vulns SET poam_id = ?, updated_at = datetime('now') WHERE id = ?", pid, id);
+  audit(u, "Raised a POA&M item from a FedRAMP vulnerability record", { system: systemId, details: { id, poam: pid } });
+  return pid;
+}
+
+/** The records tracking with a POA&M item (for its page). */
+export function frVulnsForPoam(systemId: number, poamId: number) {
+  return frVulns(systemId).filter(({ v }) => linkedPoam(systemId, v)?.id === poamId);
 }
