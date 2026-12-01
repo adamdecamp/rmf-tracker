@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 43 implemented, awaiting credentials or representative data, 51 supported through file import, 13 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 44 implemented, awaiting credentials or representative data, 51 supported through file import, 12 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -676,7 +676,7 @@ Totals: 12 implemented and verified, 43 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Dragos | Planned | Vendor REST API: planned |
-| Nozomi Networks | Planned | Vendor REST API: planned |
+| Nozomi Networks | Implemented, awaiting credentials or representative data | Nodes and vulnerabilities (N2OS OpenAPI query endpoint): implemented, awaiting credentials; saved query results (JSON): file import; alerts and incidents: planned |
 | Claroty | Planned | Vendor REST API: planned |
 | Tenable OT Security | Implemented, awaiting credentials or representative data | Assets and vulnerabilities (GraphQL API, API key): implemented, awaiting credentials; events (policy alerts): planned |
 
@@ -836,6 +836,26 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Nozomi Networks Guardian / CMC nodes and vulnerabilities
+
+Connector **Nozomi Networks Guardian / CMC nodes and vulnerabilities (OpenAPI, read-only)**, built from Nozomi's technical documentation (technicaldocs.nozominetworks.com: N2OS SDK OpenAPI Setup and Throttling policy, Data integration best practices, the data model reference for nodes and node_cves, and the Guardian query commands). Not yet run against a live sensor.
+
+- **Sign-in:** HTTP Basic with a dedicated OpenAPI user, as Nozomi recommends; the password comes from an `RMF_INTEG_` environment variable.
+- **Access:** the user's group needs the Queries and exports permission, with RBAC limited to the nodes and node_cves data sources. Nozomi throttles the OpenAPI to 60 requests a minute (429 with Retry-After, which RAMP honors); a sync makes two requests. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** `GET /api/open/query/do?query=...` (URI-encoded) with
+  - `nodes | select id label ip mac_address os firmware_version vendor product_name type zone level is_broadcast is_public is_confirmed last_activity_time | head 20000`
+  - `node_cves | select id node_id cve cve_score cve_summary cwe_id cwe_name time likelihood resolved resolution_reason latest_hotfix minimum_hotfix | head 50000`
+
+  Nothing is written: no import, acknowledgement, trace or CLI command.
+- **No paging:** the query endpoint documents none, so RAMP reads up to 20,000 nodes and 50,000 CVE rows and says when it reaches that.
+- **Mapping:**
+  - Nodes are assets (label, IP, MAC, OS or firmware), except broadcast and public-address entries.
+  - Node CVEs are vulnerabilities with Nozomi's CVSS score (the version isn't given), CWE, and the Windows hotfix to install.
+  - A CVE Nozomi reports as resolved by an installed patch is recorded as not open.
+  - A CVE with a Nozomi likelihood under 0.5 is kept for review (RAMP's threshold).
+- **Not detected:** when both lists were read in full, a CVE that stops appearing on a node is marked not detected, pending verification, never closed.
+- **File import:** saved responses to the same two queries (JSON).
 
 ## Forescout eyeSight endpoints and policy-rule matches
 

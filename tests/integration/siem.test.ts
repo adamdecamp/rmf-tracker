@@ -511,6 +511,30 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   delete process.env.RMF_INTEG_TEST_MC;
 });
 
+test("Nozomi OpenAPI: Basic auth, nodes then node_cves queries URI-encoded, a CVE that disappears is not detected", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_NZ_PWD = "TEST-PWD";
+  const cid = connector({ impl: "nozomi_api", product: "nozomi", system_id: system("TEST nozomi"), config: { baseUrl: "https://guardian.example.test/", username: "rampreader", passwordEnv: "RMF_INTEG_TEST_NZ_PWD" } });
+  const seen: { url: string; auth: string | null }[] = [];
+  let withCve = true;
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, auth: new Headers(init.headers).get("authorization") });
+    const q = new URL(url).searchParams.get("query") ?? "";
+    if (q.startsWith("nodes")) return new Response(JSON.stringify({ header: [], total: 1, result: [{ id: "n1", label: "plc-01", ip: "192.0.2.21", is_broadcast: false, is_public: false }] }), { status: 200 });
+    return new Response(JSON.stringify({ header: [], total: 1, result: withCve ? [{ id: "c1", node_id: "n1", cve: "CVE-2024-0001", cve_score: 9.8, resolved: false }] : [] }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].auth, `Basic ${Buffer.from("rampreader:TEST-PWD").toString("base64")}`);
+  assert.ok(seen[0].url.startsWith("https://guardian.example.test/api/open/query/do?query=nodes%20%7C%20select%20id%20"));
+  assert.ok(new URL(seen[1].url).searchParams.get("query")!.startsWith("node_cves | select id node_id cve "));
+  withCve = false;
+  await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'not detected'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_NZ_PWD;
+});
+
 test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in matchRuleId, no longer matching is not detected", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_FS_PWD = "TEST-PWD";
