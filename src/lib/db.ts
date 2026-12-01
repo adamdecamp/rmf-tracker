@@ -1189,6 +1189,15 @@ CREATE TABLE IF NOT EXISTS facilities (
 CREATE INDEX IF NOT EXISTS facilities_system ON facilities(system_id);
 -- How a system handles each FedRAMP 2026 rule (FRR) and Key Security Indicator (KSI), as FedRAMP's default artifacts ask:
 -- the explanation of how it is followed (or the reason and risk if not), and who verified it or accepted the reason.
+-- FedRAMP Ongoing Certification Reports (CCM-OCR-AVL): each 3-month period, with what is entered per report as JSON.
+CREATE TABLE IF NOT EXISTS fr_ocr_reports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  period_from TEXT NOT NULL, period_to TEXT NOT NULL,
+  entries TEXT NOT NULL DEFAULT '{}',             -- data changes, recommendations, agencies, accepted summary, feedback summary
+  sent_at TEXT, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS fr_ocr_reports_system ON fr_ocr_reports(system_id);
 CREATE TABLE IF NOT EXISTS fr_responses (
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
   kind TEXT NOT NULL,                          -- FRR | KSI
@@ -1941,6 +1950,8 @@ function migrate(db: DatabaseSync) {
   // v111: an incident's FedRAMP evaluation, Potential Agency Impact N-rating and report details (IEC), as JSON
   add("incidents", { fr: "TEXT NOT NULL DEFAULT '{}'" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("111", 111);
+  // v112: fr_ocr_reports (created with the schema above): FedRAMP Ongoing Certification Reports
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("112", 112);
 }
 
 export function db(): DatabaseSync {

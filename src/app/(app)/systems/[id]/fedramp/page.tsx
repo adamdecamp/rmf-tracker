@@ -8,6 +8,7 @@ import { EDITOR_ROLES } from "@/lib/rmf";
 import { frProfile, frRules, frKsis, ksiCoverage, frResponseMap, frResponseFor, frStanding, FR_STANCES, type FrRule, type FrKind, type FrResponse } from "@/lib/fedramp26-core";
 import { bareId } from "@/lib/rev";
 import { scnOutstanding } from "@/lib/changes";
+import { ocrPicture } from "@/lib/fedramp-ocr";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "FedRAMP 2026" };
@@ -65,6 +66,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   const defs = (d.info.default_artifacts ?? {}) as { FRR?: string[]; KSI?: string[] };
   const canEdit = edit && can(EDITOR_ROLES);
   const notices = scnOutstanding(sys.id);
+  const ocr = ocrPicture(sys.id);
   const count = (f: string) => all.filter((r) => r.affects.includes("Providers") && r.force.startsWith(f)).length;
   return (
     <>
@@ -121,6 +123,10 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
           })}
         </div>
       </>}
+      {prof && <div className="card">
+        <h2>Ongoing Certification Reports</h2>
+        <p className="small">{ocr.last ? <>Last sent: {ocr.last.period_from} to {ocr.last.period_to} (sent {ocr.last.sent_at}). Next due by <b>{ocr.due}</b> (CCM-OCR-AVL, every 3 months; CCM-OCR-NRD asks for the date to be published).</> : "None sent yet."} {ocr.overdue && <Chip v="Overdue" tone="bad" />} <Link href={`/systems/${sys.id}/reports/ocr`}>{ocr.list.length ? "Open the reports" : "Start one"}</Link></p>
+      </div>}
       {notices.length > 0 && <div className="card">
         <h2>Significant change notices</h2>
         <table className="small"><thead><tr><th scope="col">Change</th><th scope="col">Notice</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>

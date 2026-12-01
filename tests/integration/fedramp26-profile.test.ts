@@ -146,3 +146,24 @@ test("FedRAMP incident evaluation: saved on an incident with rating history and 
   assert.ok(incidentEvents(iid).some((e) => /N3/.test(e.text)) && incidentEvents(iid).some((e) => e.text === "FedRAMP Initial Incident Report sent"));
   assert.match(iecReportFor(sid, iid, "Final")!.error!, /resolved/);
 });
+
+test("Ongoing Certification Reports: started for the next period, agencies carried over, sent date sets the next due date", async () => {
+  const { createOcr, saveOcr, markOcrSent, ocrFor, ocrPicture } = await import("../../src/lib/fedramp-ocr.ts");
+  const { run } = await import("../../src/lib/db.ts");
+  const sid = system("TEST fedramp ocr"), u = user(), other = user(); role(u, sid, "ISSO");
+  run("INSERT INTO poam_items(system_id, weakness, severity, status, risk_acceptance) VALUES (?, 'Legacy cipher', 'Low', 'Risk Accepted', 'AO accepted')", sid);
+  assert.throws(() => createOcr(other, sid), /role/);
+  const a = createOcr(u, sid, "2026-12-01");
+  saveOcr(u, sid, a, { from: "2026-09-01", to: "2026-11-30", entries: { dataChanges: [], recommendations: [], agencies: ["Agency A", " "], acceptedSummary: "", feedbackSummary: "" } });
+  assert.throws(() => saveOcr(u, sid, a, { from: "2026-12-01", to: "2026-11-30", entries: { dataChanges: [], recommendations: [], agencies: [], acceptedSummary: "", feedbackSummary: "" } }), /ends before/);
+  const r = ocrFor(sid, a)!;
+  assert.deepEqual(r.json.activeAgencies, ["Agency A"]);
+  assert.match(r.json.acceptedVulnerabilities, /^1 accepted vulnerability \(1 Low\)/);
+  assert.equal(ocrPicture(sid).due, null, "nothing sent yet");
+  markOcrSent(u, sid, a, "2026-12-05");
+  assert.equal(ocrPicture(sid, "2027-03-01").due, "2027-02-28");
+  assert.equal(ocrPicture(sid, "2027-03-01").overdue, true);
+  const b = createOcr(u, sid);
+  const rb = ocrFor(sid, b)!;
+  assert.deepEqual([rb.row.period_from, rb.row.period_to, rb.entries.agencies], ["2026-12-01", "2027-02-28", ["Agency A"]]);
+});

@@ -27,6 +27,7 @@ import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
+import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
@@ -3462,6 +3463,25 @@ export async function kevAction(fd: FormData) {
     const n = saveKev(c, source);
     audit(a, "Loaded CISA KEV catalog", { details: { version: c.version, entries: n, skipped: c.skipped || undefined, source } });
     return `Loaded ${n} known exploited vulnerabilities (catalog ${c.version}).${c.skipped ? ` Skipped ${c.skipped} incomplete entr${c.skipped === 1 ? "y" : "ies"}.` : ""}`;
+  });
+}
+
+/* ---------- FedRAMP Ongoing Certification Reports ---------- */
+
+export async function ocrAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op");
+    const page = (rid: number, msg: string) => withParam(`/systems/${id}/reports/ocr?report=${rid}`, "ok", msg);
+    if (op === "create") return page(createOcr(u, id), "Report started for the next period.");
+    const rid = n(fd, "report_id");
+    if (op === "save") {
+      const lines = (k: string) => s(fd, k).split(/\n+/);
+      saveOcr(u, id, rid, { from: s(fd, "from"), to: s(fd, "to"), entries: { dataChanges: lines("data_changes"), recommendations: lines("recommendations"),
+        agencies: lines("agencies"), acceptedSummary: s(fd, "accepted_summary"), feedbackSummary: s(fd, "feedback_summary") } });
+      return page(rid, "Report saved.");
+    }
+    if (op === "sent") { let at: string | null; try { at = isoDate(s(fd, "sent_at")); } catch { throw new Error("Sent on: enter a date."); } markOcrSent(u, id, rid, at); return page(rid, at ? "Report recorded as sent." : "Sent date cleared."); }
+    throw new Error("Unknown action.");
   });
 }
 
