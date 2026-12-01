@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 44 implemented, awaiting credentials or representative data, 51 supported through file import, 12 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 51 supported through file import, 11 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -569,7 +569,7 @@ Totals: 12 implemented and verified, 44 implemented, awaiting credentials or rep
 | Proofpoint | Implemented, awaiting credentials or representative data | TAP SIEM API (service principal): implemented, awaiting credentials; saved SIEM API response (JSON): file import; Email security and Protection Server APIs: planned |
 | Mimecast | Implemented, awaiting credentials or representative data | Threat events (API 2.0 SIEM stream): implemented, awaiting credentials; saved SIEM stream response (JSON): file import; batch SIEM files and Cloud Integrated threats: planned |
 | Microsoft Purview | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import (data loss prevention alerts); Vendor REST API: planned |
-| Forcepoint DLP | Planned | Vendor REST API: planned |
+| Forcepoint DLP | Implemented, awaiting credentials or representative data | Incidents (Forcepoint DLP REST API): implemented, awaiting credentials; saved Get Incidents response (JSON): file import; policy management (read): planned |
 | Trellix DLP | Planned | Vendor REST API: planned |
 | Symantec DLP | Planned | Vendor REST API: planned |
 
@@ -836,6 +836,25 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Forcepoint DLP incidents
+
+Connector **Forcepoint DLP incidents (REST API, read-only)**, built from Forcepoint's DLP REST API Guide (help.forcepoint.com, version 10.3: Authentication, Refresh Token API, Access Token API, Get Incidents API). Not yet run against a live server.
+
+- **Sign-in:** `POST /dlp/rest/v1/auth/refresh-token` with `username` and `password` headers returns a refresh token (one day) and an access token (15 minutes); `POST /dlp/rest/v1/auth/access-token` with `refresh-token: Bearer ...` renews the access token every 12 minutes. The password comes from an `RMF_INTEG_` environment variable, and a refused sign-in is not retried.
+- **Access:** an Application-type administrator created in the Forcepoint Security Manager (Forcepoint documents that only this type can request a refresh token), with a role limited to viewing incidents. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** `POST /dlp/rest/v1/incidents` with `{ type, from_date, to_date, sort_by: "INSERT_DATE" }` for DLP incidents, Discovery incidents or both. Nothing is written: RAMP never calls the Update Incidents API.
+- **Windows and limits:**
+  - Forcepoint returns at most 10,000 incidents a response, so RAMP reads one-day windows and splits any window that holds more, down to ten minutes.
+  - Forcepoint's "none found" answer (HTTP 420) is read as an empty window.
+  - The first sync reads back the chosen days (default 7); later syncs continue from the saved point with an hour of overlap.
+  - The guide doesn't say which time zone `from_date` and `to_date` use; RAMP sends UTC, and the overlap covers small differences.
+- **Mapping:**
+  - Each incident is an alert with Forcepoint's severity (HIGH, MEDIUM, LOW), policies, channel, action, destination and file.
+  - NEW, IN_PROCESS and ESCALATED are open, and CLOSE (or Closed) is closed in Forcepoint.
+  - False positives, custom statuses and incidents Forcepoint marks ignored are kept for review.
+  - Status changes made after an incident's window was read are picked up only by a re-read (a saved response, or a new connector with a longer lookback).
+- **File import:** a saved Get Incidents response (JSON).
 
 ## Nozomi Networks Guardian / CMC nodes and vulnerabilities
 

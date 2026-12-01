@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 44 implemented, awaiting credentials or representative data, 51 supported through file import, 12 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 51 supported through file import, 11 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -83,7 +83,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Proofpoint | Implemented, awaiting credentials or representative data |
 | Mimecast | Implemented, awaiting credentials or representative data |
 | Microsoft Purview | Implemented, awaiting credentials or representative data |
-| Forcepoint DLP | Planned or unsupported |
+| Forcepoint DLP | Implemented, awaiting credentials or representative data |
 | Trellix DLP | Planned or unsupported |
 | Symantec DLP | Planned or unsupported |
 

@@ -511,6 +511,32 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   delete process.env.RMF_INTEG_TEST_MC;
 });
 
+test("Forcepoint DLP: header sign-in once, Bearer access token, busy window split, 420 is empty, cursor saved", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_FP_PWD = "TEST-PWD";
+  const cid = connector({ impl: "forcepoint_dlp_api", product: "forcepoint_dlp", system_id: system("TEST forcepoint"), config: { baseUrl: "https://dlp.example.test:9443", username: "rampapp", passwordEnv: "RMF_INTEG_TEST_FP_PWD", kinds: "INCIDENTS", lookbackDays: "1" } });
+  const seen: { url: string; h: Headers; body: any }[] = [];
+  let n = 0;
+  const fake = async (url: string, init: RequestInit) => {
+    const h = new Headers(init.headers); seen.push({ url, h, body: init.body ? JSON.parse(String(init.body)) : null });
+    if (url.endsWith("/auth/refresh-token")) return new Response(JSON.stringify({ refresh_token: "TEST-R", access_token: "TEST-A", token_type: "JWT" }), { status: 200 });
+    n++;
+    if (n === 1) return new Response(JSON.stringify({ incidents: [{ id: 1, status: "NEW", severity: "HIGH" }], total_count: 2, total_returned: 1 }), { status: 200 });
+    if (n === 2) return new Response(JSON.stringify({ incidents: [{ id: 1, status: "NEW", severity: "HIGH" }], total_count: 1, total_returned: 1 }), { status: 200 });
+    if (n === 3) return new Response(JSON.stringify({ incidents: [{ id: 2, status: "NEW", severity: "LOW" }], total_count: 1, total_returned: 1 }), { status: 200 });
+    return new Response(JSON.stringify({ incidents: [], total_count: 0, total_returned: 0, not_found_ids: [] }), { status: 420 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /2 new and 0 updated/);
+  assert.equal(seen[0].url, "https://dlp.example.test:9443/dlp/rest/v1/auth/refresh-token"); assert.equal(seen[0].h.get("username"), "rampapp"); assert.equal(seen[0].h.get("password"), "TEST-PWD");
+  assert.equal(seen.filter((x) => x.url.includes("/auth/")).length, 1, "one sign-in; the access token from it is used");
+  assert.equal(seen[1].h.get("authorization"), "Bearer TEST-A"); assert.equal(seen[1].body.type, "INCIDENTS"); assert.equal(seen[1].body.sort_by, "INSERT_DATE");
+  assert.match(seen[1].body.from_date, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/);
+  assert.equal(seen[2].body.from_date, seen[1].body.from_date, "the busy window was split from its start");
+  assert.ok(typeof JSON.parse(loadConnector(cid)!.cursor!).since === "number");
+  delete process.env.RMF_INTEG_TEST_FP_PWD;
+});
+
 test("Nozomi OpenAPI: Basic auth, nodes then node_cves queries URI-encoded, a CVE that disappears is not detected", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_NZ_PWD = "TEST-PWD";

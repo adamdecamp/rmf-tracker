@@ -40,6 +40,7 @@ import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } f
 import { fromBeyondTrust, btSystemsPage, btAccounts } from "./integ-beyondtrust-core";
 import { fromTanium, taniumPage, taniumQuery } from "./integ-tanium-core";
 import { fromForescout, fsJson, fsHosts, fsRules, fsPickRules } from "./integ-forescout-core";
+import { fromForcepoint, fpIncidents, fpDate, fpWindows } from "./integ-forcepoint-core";
 import { fromNozomi, nozomiRows, NOZOMI_NODES, NOZOMI_CVES, NOZOMI_NODE_LIMIT, NOZOMI_CVE_LIMIT } from "./integ-nozomi-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
@@ -291,6 +292,17 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "forcepoint_dlp_api", label: "Forcepoint DLP incidents (REST API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "DLP Manager address", help: "https://dlp.example.mil:9443 (the Forcepoint Security Manager host and port), without a path", required: true },
+    { key: "username", label: "Application administrator user name", required: true },
+    { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "kinds", label: "Incident types", options: ["INCIDENTS", "DISCOVERY", "INCIDENTS and DISCOVERY"], required: true },
+    { key: "lookbackDays", label: "First sync reads back (days)", help: "Default 7" },
+  ], validate: (cfg) => { if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 90)) throw new Error("First sync lookback: 1 to 90 days."); },
+    access: { permissions: "An Application-type administrator created in the Forcepoint Security Manager (Forcepoint documents that only this type can request a refresh token), with a role limited to viewing incidents. RAMP never calls the Update Incidents API. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no incident status, assignment, tag or remediation changes.",
+    calls: ["POST /dlp/rest/v1/auth/refresh-token (username and password headers)", "POST /dlp/rest/v1/auth/access-token (refresh-token header), every 12 minutes", "POST /dlp/rest/v1/incidents { type, from_date, to_date, sort_by: INSERT_DATE } in one-day windows, split while a window holds more than Forcepoint returns"] } },
+  { key: "forcepoint_dlp_json", label: "Forcepoint DLP incidents (saved Get Incidents response, JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = fpIncidents(d); return { product: "forcepoint_dlp", batch: fromForcepoint(p.incidents, p.incidents.some((i) => "file_path" in i && !("channel" in i)) ? "DISCOVERY" : "INCIDENTS", f.name) }; }) },
   { key: "nozomi_api", label: "Nozomi Networks Guardian / CMC nodes and vulnerabilities (OpenAPI, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Guardian or CMC address", help: "https://guardian.example.mil (the sensor's or CMC's web interface), without a path", required: true },
     { key: "username", label: "OpenAPI user name", required: true },
@@ -932,6 +944,35 @@ function oktaBase(c: Connector) {
 }
 const oktaHeaders = (c: Connector) => ({ Authorization: `SSWS ${secret(c, "tokenEnv")}`, Accept: "application/json" });
 
+/* ---------- Forcepoint DLP ---------- */
+
+function forcepointClient(f: Fetcher, c: Connector) {
+  const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/dlp\/rest\/v1$/i, "");
+  if (!/^https:\/\/[^/?#]+$/.test(base)) throw new Error("Set the DLP Manager address (https://host:port, without a path).");
+  if (!cfg.username) throw new Error("Enter the Application administrator user name.");
+  let refresh = "", access = "", at = 0;
+  const token = async () => {
+    if (!refresh) {
+      const j = await (await request(f, `${base}/dlp/rest/v1/auth/refresh-token`, { method: "POST", headers: { username: cfg.username!, password: secret(c, "passwordEnv"), Accept: "application/json" } }, "Forcepoint DLP sign-in", 1)).json() as { refresh_token?: string; access_token?: string };
+      if (!j.refresh_token) throw new Error("Forcepoint DLP sign-in returned no refresh token.");
+      refresh = j.refresh_token; access = j.access_token ?? ""; at = Date.now();
+    }
+    if (!access || Date.now() - at > 720_000) {
+      const j = await (await request(f, `${base}/dlp/rest/v1/auth/access-token`, { method: "POST", headers: { "refresh-token": `Bearer ${refresh}`, Accept: "application/json" } }, "Forcepoint DLP access token", 1)).json() as { access_token?: string };
+      if (!j.access_token) throw new Error("Forcepoint DLP returned no access token.");
+      access = j.access_token; at = Date.now();
+    }
+    return access;
+  };
+  const incidents = async (type: string, from: number, to: number) => {
+    try {
+      const r = await request(f, `${base}/dlp/rest/v1/incidents`, { method: "POST", headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ type, from_date: fpDate(from), to_date: fpDate(to), sort_by: "INSERT_DATE" }) }, "Forcepoint DLP incidents");
+      return fpIncidents(await r.json());
+    } catch (e) { if (e instanceof Error && /: HTTP 420\b/.test(e.message)) return { incidents: [], total: 0, returned: 0 }; throw e; }
+  };
+  return { incidents };
+}
+
 /* ---------- Nozomi Networks OpenAPI ---------- */
 
 async function nozomiQuery(f: Fetcher, c: Connector, query: string, what: string) {
@@ -1207,6 +1248,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "github_api") { const r = await request(f, `${githubBase(c)}/orgs/${encodeURIComponent(configOf(c).org)}/code-scanning/alerts?per_page=1`, { headers: githubHeaders(c) }, "GitHub code scanning alerts"); await r.json(); return "Connected: GitHub accepted the token and listed code scanning alerts."; }
   if (c.impl === "mdc_api") { const t = await armToken(f, c); const r = await armList(f, t.token, `${t.sub}/assessmentMetadata?api-version=2020-01-01`, "Defender for Cloud metadata", 1); return `Connected: signed in and read ${r.items.length} recommendation definition(s).`; }
   if (c.impl === "tenable_vm_api") { const r = await request(f, `${tenableBase(c)}/vulns/export`, { method: "POST", headers: { ...tenableHeaders(c), "Content-Type": "application/json" }, body: JSON.stringify({ num_assets: 50, include_plugin_output: false, filters: { severity: ["critical"], last_found: Math.floor(Date.now() / 1000) } }) }, "Tenable export"); const j = await r.json() as { export_uuid?: string }; return j.export_uuid ? "Connected: Tenable accepted the keys and started a small test export (critical findings found from now on, so normally empty)." : "Connected, but Tenable returned no export ID."; }
+  if (c.impl === "forcepoint_dlp_api") { const now = Date.now(); const p = await forcepointClient(f, c).incidents(configOf(c).kinds === "DISCOVERY" ? "DISCOVERY" : "INCIDENTS", now - 3_600_000, now); return `Connected: Forcepoint DLP issued tokens and answered an incidents query (${p.total} in the last hour).`; }
   if (c.impl === "nozomi_api") { const n = await nozomiQuery(f, c, "nodes | count", "Nozomi nodes"); const t = n[0] ? Object.values(n[0]).find((x) => typeof x === "number") : undefined; return `Connected: Nozomi accepted the sign-in and ran a nodes query${t != null ? ` (${t} nodes)` : ""}.`; }
   if (c.impl === "forescout_api") { const api = forescoutClient(f, c); const n = fsHosts(await api.get("/api/hosts", "Forescout hosts")).length; const rules = fsRules(await api.get("/api/policies", "Forescout policies")); const pick = fsPickRules(rules, configOf(c).rules ?? ""); return `Connected: the Forescout Web API accepted the sign-in and listed ${n} active endpoint(s) and ${rules.length} policy rule(s)${pick.missing.length ? `; not found: ${pick.missing.join("; ")}` : ""}.`; }
   if (c.impl === "tanium_api") { const p = taniumPage(await taniumGql(f, c, taniumQuery({ compliance: false, cves: false }), { first: 1 })); return `Connected: Tanium Gateway accepted the API token and listed ${p.nodes.length ? "endpoints" : "no endpoints (check the user's role)"}.`; }
@@ -1473,6 +1515,36 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     // The next window starts when these exports were requested, so nothing changed meanwhile is missed.
     if (!still.length) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: Math.min(...pending.map((p) => p.startedAt)) }), c.id);
     return { message: msg, preview: null };
+  }
+  if (c.impl === "forcepoint_dlp_api") {
+    const cfg = configOf(c), api = forcepointClient(f, c), now = Date.now() - 60_000, notes: string[] = [];
+    const kinds: ("INCIDENTS" | "DISCOVERY")[] = cfg.kinds === "DISCOVERY" ? ["DISCOVERY"] : cfg.kinds === "INCIDENTS and DISCOVERY" ? ["INCIDENTS", "DISCOVERY"] : ["INCIDENTS"];
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
+    const since = typeof cur.since === "number" ? cur.since - 3_600_000 : now - (Number(cfg.lookbackDays) || 7) * 86400000;
+    const parsed: Parsed = [];
+    let reached = since, budget = opts.preview ? 1 : 120;
+    const queue = fpWindows(since, now, opts.preview ? 3_600_000 : 86400000).slice(opts.preview ? -1 : 0);
+    let stop = false;
+    for (const kind of kinds) {
+      const got: Record<string, any>[] = [], todo = [...queue];
+      while (todo.length) {
+        if (budget-- <= 0) { notes.push("Stopped at RAMP's request limit for one sync; the next sync continues."); stop = true; break; }
+        const [a, b] = todo.shift()!;
+        const p = await api.incidents(kind, a, b);
+        if (p.total > p.returned && b - a > 600_000 && !opts.preview) { const mid = a + Math.floor((b - a) / 2); todo.unshift([a, mid], [mid, b]); continue; }
+        if (p.total > p.returned) notes.push(`${kind}: ${p.total - p.returned} incident(s) between ${fpDate(a)} and ${fpDate(b)} UTC were beyond Forcepoint's per-response limit.`);
+        got.push(...p.incidents);
+        if (kind === kinds[kinds.length - 1]) reached = b;
+      }
+      screenRecords(u, c, `${label}: ${kind.toLowerCase()}`, got);
+      parsed.push({ product: "forcepoint_dlp", batch: fromForcepoint(got, kind, label) });
+      if (stop) break;
+    }
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Forcepoint DLP REST API (incidents)");
+    const message = finish(c, runId, parsed, notes, "Synced");
+    if (reached > since) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: reached }), c.id);
+    return { message, preview: null };
   }
   if (c.impl === "nozomi_api") {
     const nodes = await nozomiQuery(f, c, opts.preview ? NOZOMI_NODES.replace(/head \d+$/, "head 50") : NOZOMI_NODES, "Nozomi nodes");
