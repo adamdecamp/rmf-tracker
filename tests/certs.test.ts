@@ -137,3 +137,13 @@ test("a certificate whose owner's account is disabled is flagged", () => {
   assert.equal(checkCert(c({ owner_id: 7, owner_active: 1 }), today, true).tone, "ok");
   assert.equal(checkCert(c({ owner_id: 7, owner_active: 0, status: "Retired" }), today, true).warnings.length, 0, "retired: not checked");
 });
+
+test("the chain checked at upload: revoked and bad signatures are problems, an incomplete chain a warning", () => {
+  const at = { chain_checked: "2026-11-20 10:00:00" };
+  const rev = checkCert(c({ ...at, chain_status: "Revoked", chain_detail: "Listed as revoked on the CRL from \"X\" issued 2026-11-19." }), today, true);
+  assert.equal(rev.tone, "bad"); assert.match(rev.problems.join(), /^Revoked \(checked 2026-11-20\): Listed as revoked/);
+  assert.match(checkCert(c({ ...at, chain_status: "Signature invalid", chain_detail: "d" }), today, true).problems.join(), /Signature doesn't verify/);
+  const inc = checkCert(c({ ...at, chain_status: "Incomplete", chain_detail: "No CA certificate for \"X\"." }), today, true);
+  assert.equal(inc.tone, "warn"); assert.match(inc.warnings.join(), /Chain not validated \(checked 2026-11-20\).*Upload it with its issuing CA certificates/);
+  for (const s of ["Trusted", "Chained", ""]) assert.equal(checkCert(c({ ...at, chain_status: s, chain_detail: "d" }), today, true).tone, "ok", s || "not checked");
+});

@@ -4,10 +4,12 @@ import { all, get } from "./db";
 import { checkCert, certSummary, guessIssuerType, type Cert, type CertCheck } from "./certs-core";
 import { registration, isDod } from "./registration";
 import { visibleSystemIds, type User } from "./auth";
+import { trustMaterial } from "./pki";
+import { inventoryChain } from "./pki-core";
 export * from "./certs-core";
 
 export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string; owner_name: string | null };
-export type ParsedCert = Omit<Cert, "name" | "use" | "status" | "notes"> & { cn: string; ca: boolean };
+export type ParsedCert = Omit<Cert, "name" | "use" | "status" | "notes"> & { cn: string; ca: boolean; x: X509Certificate };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -38,9 +40,19 @@ export function parseCertFile(buf: Buffer): ParsedCert[] {
       cn, ca: x.ca, subject, issuer, issuer_type: guessIssuerType(subject, issuer), serial: x.serialNumber,
       not_before: new Date(x.validFrom).toISOString().slice(0, 10), not_after: new Date(x.validTo).toISOString().slice(0, 10),
       key_alg: k.asymmetricKeyType ?? "", key_size: d.modulusLength ?? null, curve: d.namedCurve ?? "",
-      sans: (x.subjectAltName ?? "").slice(0, 2000), sha256: x.fingerprint256,
+      sans: (x.subjectAltName ?? "").slice(0, 2000), sha256: x.fingerprint256, x,
     };
   });
+}
+
+/**
+ * Each certificate's chain, checked at upload against the CA certificates in the same upload and the app's trust store,
+ * with the loaded CRLs (the file isn't kept, so this is the only time it can be checked).
+ */
+export function chainChecks(parsed: ParsedCert[], leaves: ParsedCert[]) {
+  const tm = trustMaterial();
+  const pool = [...parsed.filter((p) => p.ca).map((p) => p.x), ...tm.pool];
+  return new Map(leaves.map((p) => [p.sha256, inventoryChain(p.x, pool, tm.crls, tm.trusted)]));
 }
 
 export const certificates = (systemId: number) => all<CertRow>(

@@ -99,7 +99,7 @@ import { notifyUsers } from "@/lib/notify";
 import { importCrosswalk, deleteCrosswalk } from "@/lib/crosswalks";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
-import { parseCertFile, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
+import { parseCertFile, chainChecks, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
@@ -4310,14 +4310,18 @@ export async function importCertificates(fd: FormData) {
     if (owner) checkOwner(id, owner);
     let added = 0, known = 0;
     const renewals: string[] = [], names: string[] = [];
+    const chains = chainChecks(parsed, leaves);
+    const chainNotes: string[] = [];
     tx(() => {
       for (const p of leaves) {
         const older = p.subject ? all<{ name: string; not_after: string | null }>("SELECT name, not_after FROM certificates WHERE system_id = ? AND status = 'In use' AND subject = ? AND sha256 <> ? AND (not_after IS NULL OR not_after < ?)", id, p.subject, p.sha256, p.not_after ?? "9999") : [];
         for (const o of older) renewals.push(`${o.name}${o.not_after ? ` (expires ${o.not_after})` : ""}`);
         if (get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256)) { known++; continue; }
-        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
-          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner);
+        const ch = chains.get(p.sha256);
+        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'))`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
+          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000));
+        if (ch && (ch.status === "Revoked" || ch.status === "Signature invalid")) chainNotes.push(`${p.cn || "a certificate"}: ${ch.status.toLowerCase()}`);
         added++; names.push(p.cn || p.subject || "Certificate");
       }
     });
@@ -4326,6 +4330,7 @@ export async function importCertificates(fd: FormData) {
     const parts = [`${added} certificate${added === 1 ? "" : "s"} added${names.length ? ` (${names.slice(0, 5).join(", ")}${names.length > 5 ? ", …" : ""})` : ""}`];
     if (known) parts.push(`${known} already listed`);
     if (cas) parts.push(`${cas} CA certificate${cas === 1 ? "" : "s"} in the chain skipped`);
+    if (chainNotes.length) parts.push(`check: ${chainNotes.join("; ")}`);
     const renew = renewals.length ? ` Same subject as ${[...new Set(renewals)].join(", ")}: retire the older certificate once the new one is in place.` : "";
     return `${parts.join("; ")}.${renew}`;
   });

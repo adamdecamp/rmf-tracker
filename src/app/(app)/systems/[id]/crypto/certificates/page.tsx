@@ -35,7 +35,7 @@ function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: stri
         <>
           <p className="small mut">These were read from the uploaded file and stay as read. Upload the renewed certificate to add it, then retire this one.</p>
           <div className="tx"><table className="small"><tbody>
-            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
+            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["Chain (checked at upload)", c?.chain_status ? `${c.chain_status}${c.chain_checked ? ` on ${c.chain_checked.slice(0, 10)}` : ""}: ${c.chain_detail}` : ""], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
               .filter(([, v]) => v).map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 180 }}>{k}</th><td className="mono" style={{ wordBreak: "break-all" }}>{v}</td></tr>)}
           </tbody></table></div>
         </>

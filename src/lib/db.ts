@@ -1891,6 +1891,9 @@ function migrate(db: DatabaseSync) {
   // retired: kept for the systems that chose them, no longer offered. The data itself is synced at startup.
   add("info_types", { retired: "INTEGER NOT NULL DEFAULT 0", source: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("102", 102);
+  // v103: an uploaded certificate's chain, checked at upload (the file isn't kept): status, what was found, and when
+  add("certificates", { chain_status: "TEXT NOT NULL DEFAULT ''", chain_detail: "TEXT NOT NULL DEFAULT ''", chain_checked: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("103", 103);
 }
 
 export function db(): DatabaseSync {
