@@ -10,6 +10,7 @@ import { ensureAccountScheduler } from "@/lib/account-review";
 import { ensureConmonSnapshots } from "@/lib/conmon";
 import { ensureCrlScheduler } from "@/lib/pki";
 import { ensureKevScheduler } from "@/lib/kev";
+import { ensureMarketplaceScheduler } from "@/lib/fedramp-mkt";
 
 export const metadata: Metadata = { title: { template: "%s · RAMP", default: "RAMP" }, description: "RAMP, the Risk Assessment Management Platform. Mission focused. Assessment ready." };
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   ensureConmonSnapshots();
   ensureCrlScheduler();
   ensureKevScheduler();
+  ensureMarketplaceScheduler();
   return (
     <html lang="en">
       <body>{children}</body>

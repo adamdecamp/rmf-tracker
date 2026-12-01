@@ -409,6 +409,14 @@ CREATE TABLE IF NOT EXISTS external_providers (
   crm_filename TEXT NOT NULL DEFAULT '', crm_sha256 TEXT NOT NULL DEFAULT '',
   imported_by INTEGER, imported_at TEXT
 );
+-- FedRAMP Marketplace data (data.json), loaded whole by an administrator or the daily download: certification status of
+-- cloud service offerings, to check the providers systems inherit from.
+CREATE TABLE IF NOT EXISTS fedramp_marketplace (
+  id TEXT PRIMARY KEY,                         -- FedRAMP package ID
+  csp TEXT NOT NULL DEFAULT '', cso TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '', impact TEXT NOT NULL DEFAULT '',
+  auth_type TEXT NOT NULL DEFAULT '', auth_date TEXT, annual_assessment TEXT NOT NULL DEFAULT '', assessor TEXT NOT NULL DEFAULT '',
+  service_models TEXT NOT NULL DEFAULT '[]'
+);
 CREATE TABLE IF NOT EXISTS sbom_documents (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
@@ -1920,6 +1928,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("106", 106);
   // v107: fr_responses (created with the schema above): each system's responses to the FedRAMP 2026 rules and KSIs
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("107", 107);
+  // v108: a cloud provider's FedRAMP package ID, checked against the loaded FedRAMP Marketplace data (fedramp_marketplace)
+  add("external_providers", { fedramp_id: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("108", 108);
 }
 
 export function db(): DatabaseSync {

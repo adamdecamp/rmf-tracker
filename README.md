@@ -1296,6 +1296,17 @@ For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement →
 
 **Internal providers:** when a system inherits controls from a common control provider in RAMP, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
 
+
+### FedRAMP Marketplace status of cloud providers
+
+Each provider can carry its FedRAMP package ID (as on marketplace.fedramp.gov). An administrator loads the Marketplace's `data.json` from FedRAMP's [marketplace-fedramp-gov-data](https://github.com/FedRAMP/marketplace-fedramp-gov-data) repository under **Settings → FedRAMP Marketplace data**: imported as a file (air-gapped), downloaded on request, or daily (connected mode, raw.githubusercontent.com allowed). FedRAMP labels it its legacy certification data. The provider table then shows, from the loaded copy and its date:
+- **Authorized:** FedRAMP Authorized, with the impact level, authorization date and type.
+- **Below impact:** authorized below the system's FIPS 199 impact (LI-SaaS and 20x Low count as Low, 20x Moderate as Moderate); a red registration check.
+- **Not authorized:** listed as FedRAMP Ready, In Process or Agency In Process; an amber check.
+- **Not found:** the ID isn't in the loaded copy; an amber check to verify the ID, not a finding about the offering.
+
+The edit form suggests IDs from the loaded data. The fields read are `id`, `csp`, `cso`, `status`, `impact_level`, `auth_type`, `auth_date`, `annual_assessment`, `independent_assessor` and `service_model` of `data.Products`, and `meta.last_change`. The tests use a hand-written file in that shape, not Marketplace data.
+
 ## OSCAL SSP import
 
 On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RAMP instance) can be imported after a preview.

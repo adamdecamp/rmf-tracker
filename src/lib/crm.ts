@@ -9,7 +9,7 @@ import { readTable } from "./table-core";
 import { parseCrm, isCrmHeader, crmPlan, type ParsedCrm, type LocalCtl, providerProblems, type InheritedProvider } from "./crm-core";
 export * from "./crm-core";
 
-export type Provider = { id: number; name: string; authorization: string; crm_filename: string; crm_sha256: string; imported_at: string | null; controls: number };
+export type Provider = { id: number; name: string; authorization: string; fedramp_id: string; crm_filename: string; crm_sha256: string; imported_at: string | null; controls: number };
 export const providersFor = (systemId: number) => all<Provider>(
   "SELECT p.*, (SELECT COUNT(*) FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.provider_id = p.id) AS controls FROM external_providers p WHERE p.system_id = ? ORDER BY p.name", systemId);
 export const providerById = (systemId: number, id: number) => get<Provider>("SELECT p.*, 0 AS controls FROM external_providers p WHERE p.system_id = ? AND p.id = ?", systemId, id) ?? null;
@@ -71,12 +71,14 @@ export function applyCrm(u: User, systemId: number, imp: StoredCrm, provider: { 
   return res;
 }
 
-export function saveProvider(u: User, systemId: number, id: number, name: string, authorization: string) {
+export function saveProvider(u: User, systemId: number, id: number, name: string, authorization: string, fedrampId = "") {
   assertEdit(u, systemId);
   if (!providerById(systemId, id)) throw new Error("Provider not found.");
   if (!name.trim()) throw new Error("Name the provider.");
-  run("UPDATE external_providers SET name = ?, authorization = ? WHERE id = ?", name.trim().slice(0, 200), authorization.trim().slice(0, 300), id);
-  audit(u, "Updated external provider", { system: systemId, entity: "provider", id, details: { name, authorization } });
+  const fr = fedrampId.trim();
+  if (fr && !/^[A-Za-z0-9_-]{1,40}$/.test(fr)) throw new Error("A FedRAMP package ID is letters and digits, such as FR1234567890 (from marketplace.fedramp.gov).");
+  run("UPDATE external_providers SET name = ?, authorization = ?, fedramp_id = ? WHERE id = ?", name.trim().slice(0, 200), authorization.trim().slice(0, 300), fr, id);
+  audit(u, "Updated external provider", { system: systemId, entity: "provider", id, details: { name, authorization, fedramp_id: fr || undefined } });
 }
 
 export const PROVIDER_PREFIX = "ext:";

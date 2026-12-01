@@ -63,7 +63,7 @@ export function connectionStatus(r: Registration, today: string): { status: "Not
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number; marketplace?: { name: string; state: string; text: string }[] }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -115,6 +115,11 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
   if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
   if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
+  // Cloud providers checked against the loaded FedRAMP Marketplace data (SA-9). Not found is pending verification, not a finding.
+  for (const m of sys.marketplace ?? []) {
+    if (m.state === "Below impact") red(`Cloud provider ${m.name}: ${m.text}`);
+    else if (m.state === "Not authorized" || m.state === "Not found") amber(`Cloud provider ${m.name}: ${m.text}`);
+  }
   const frSet = [r.fr_type, r.fr_path, r.fr_class].filter(Boolean).length;
   if (frSet && frSet < 3) amber("The FedRAMP 2026 certification profile is incomplete: record its type, path and class to see the rules that apply.");
   if (frSet && !r.cloud_model) amber("A FedRAMP certification profile is recorded, but no cloud service model; FedRAMP certifies cloud service offerings.");

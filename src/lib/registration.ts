@@ -2,6 +2,7 @@ import "server-only";
 import { all, get, run } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { getSystem, overallImpact } from "./systems";
+import { providerMarketplace } from "./fedramp-mkt";
 import { EMPTY, checks, csspStatus, connectionStatus, inputProblem, type Registration } from "./registration-core";
 import { overlayControls } from "./zt";
 export * from "./registration-core";
@@ -40,6 +41,7 @@ export function registrationPicture(systemId: number) {
         return overlayControls("classified").filter((id) => !selected.has(id)).length;
       })(),
       cloudProviders: get<{ n: number }>("SELECT COUNT(*) AS n FROM external_providers WHERE system_id = ?", systemId)?.n ?? 0,
+      marketplace: providerMarketplace(systemId, overallImpact(s)).map((p) => ({ name: p.name, state: p.check.state, text: p.check.text })),
       cuiCrypto: get<{ n: number }>("SELECT COUNT(*) AS n FROM crypto_items WHERE system_id = ? AND protects_cui = 1 AND status <> 'Retired'", systemId)?.n ?? 0,
       cui: !!get("SELECT 1 AS x FROM system_frameworks WHERE system_id = ? AND target IN ('cmmc-l2-self','cmmc-l2-c3pao','cmmc-l3','nist-171r2','nist-171r3')", systemId) }, today()),
   };

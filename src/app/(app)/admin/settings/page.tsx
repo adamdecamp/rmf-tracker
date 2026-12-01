@@ -21,6 +21,7 @@ import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
+import { MarketplaceSettings } from "@/components/MarketplaceSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
 import { ApiSettings } from "@/components/ApiSettings";
 
@@ -86,6 +87,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <IavmSettings back={back} />
       <KevSettings back={back} />
+      <MarketplaceSettings back={back} />
 
       <BackupSettings back={back} />
       <SyslogSettings back={back} />

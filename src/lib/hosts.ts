@@ -4,6 +4,7 @@ import { pkiConfig, trustMaterial } from "./pki";
 import { crlUrls, ocspUrls, parseCertBundle } from "./pki-core";
 import { hostNeeds, hostsOf, refusedHosts } from "./hosts-core";
 import { KEV_URL } from "./kev-core";
+import { MKT_URL } from "./fedramp-mkt-core";
 import { fixedConnectorUrls } from "./integ-connectors";
 
 const allowList = () => (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).filter(Boolean);
@@ -16,6 +17,7 @@ export function outboundNeeds() {
   const needs: { host: string; why: string }[] = [];
   const need = (urls: string[], why: string) => { for (const h of hostsOf(urls)) needs.push({ host: h, why }); };
   if (getSetting("kev_auto") === "1") need([KEV_URL], "CISA KEV daily download");
+  if (getSetting("mkt_auto") === "1") need([MKT_URL], "FedRAMP Marketplace daily download");
   const pk = pkiConfig();
   const crlAuto = getSetting("crl_auto") === "1";
   const { pool } = trustMaterial();
@@ -43,5 +45,6 @@ export function outboundNeeds() {
     for (const h of refusedHosts([c.last_error ?? ""])) refused.push({ host: h, why: `Connector: ${c.name}` });
   for (const h of refusedHosts([getSetting("crl_auto_result") ?? ""])) refused.push({ host: h, why: "Scheduled CRL download" });
   for (const h of refusedHosts([getSetting("kev_auto_result") ?? ""])) refused.push({ host: h, why: "CISA KEV daily download" });
+  for (const h of refusedHosts([getSetting("mkt_auto_result") ?? ""])) refused.push({ host: h, why: "FedRAMP Marketplace daily download" });
   return hostNeeds(needs, refused, allowList());
 }

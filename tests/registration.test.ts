@@ -146,3 +146,13 @@ test("FedRAMP 2026 certification profile: vocabulary checked; partial or without
   assert.match(texts(checks(r({ fr_type: "Rev5", fr_path: "Agency", fr_class: "C" }), sys(), today)), /amber: A FedRAMP certification profile is recorded, but no cloud service model/);
   assert.doesNotMatch(texts(checks(r({ cloud_model: "SaaS", cloud_level: "FedRAMP Moderate", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" }), sys(), today)), /FedRAMP 2026|certification profile/);
 });
+
+test("cloud providers in the FedRAMP Marketplace: below the system's impact is red; not authorized or not found amber", () => {
+  const t = texts(checks(r({ cloud_model: "IaaS", cloud_level: "FedRAMP High" }), sys({ impact: "High", baseline: "nist-high", cloudProviders: 3, marketplace: [
+    { name: "A", state: "Below impact", text: "authorized at Moderate, below this High system." },
+    { name: "B", state: "Not found", text: "FR1 isn't in the loaded Marketplace data." },
+    { name: "C", state: "Authorized", text: "ok" }, { name: "D", state: "No FedRAMP ID", text: "" }] }), today));
+  assert.match(t, /red: Cloud provider A: authorized at Moderate/);
+  assert.match(t, /amber: Cloud provider B: FR1 isn't in the loaded/);
+  assert.doesNotMatch(t, /Cloud provider [CD]/);
+});

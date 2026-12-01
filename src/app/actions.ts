@@ -26,6 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
+import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
@@ -3231,7 +3232,7 @@ export async function applyCrmAction(fd: FormData) {
 
 export async function saveProviderAction(fd: FormData) {
   await handle(fd, (u) => {
-    saveCrmProvider(u, sysId(fd), n(fd, "provider_id"), s(fd, "name"), s(fd, "authorization"));
+    saveCrmProvider(u, sysId(fd), n(fd, "provider_id"), s(fd, "name"), s(fd, "authorization"), s(fd, "fedramp_id"));
     return "Provider saved.";
   });
 }
@@ -3444,6 +3445,33 @@ export async function kevAction(fd: FormData) {
     const n = saveKev(c, source);
     audit(a, "Loaded CISA KEV catalog", { details: { version: c.version, entries: n, skipped: c.skipped || undefined, source } });
     return `Loaded ${n} known exploited vulnerabilities (catalog ${c.version}).${c.skipped ? ` Skipped ${c.skipped} incomplete entr${c.skipped === 1 ? "y" : "ies"}.` : ""}`;
+  });
+}
+
+/* ---------- FedRAMP Marketplace data ---------- */
+
+export async function marketplaceAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op");
+    if (op === "clear") { clearMarketplace(); audit(a, "Cleared FedRAMP Marketplace data"); return "Marketplace data cleared."; }
+    if (op === "auto") {
+      const on = !!fd.get("mkt_auto");
+      setSetting("mkt_auto", on ? "1" : "");
+      audit(a, "Updated FedRAMP Marketplace settings", { details: { scheduled_download: on } });
+      return on ? "The Marketplace data will be downloaded daily." : "Scheduled Marketplace download turned off.";
+    }
+    let d: ReturnType<typeof parseMarketplace>, source: string;
+    if (op === "download") { d = parseMarketplace(await (await outboundFetch(MKT_URL)).text()); source = "FedRAMP Marketplace data (GitHub)"; }
+    else {
+      const f = fd.get("file");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose the Marketplace data.json file.");
+      if (f.size > 50 * 1024 * 1024) throw new Error("File is larger than 50 MB.");
+      d = parseMarketplace(await f.text()); source = f.name;
+    }
+    const n = saveMarketplace(d, source);
+    audit(a, "Loaded FedRAMP Marketplace data", { details: { offerings: n, lastChange: d.lastChange, skipped: d.skipped || undefined, source } });
+    return `Loaded ${n} cloud service offerings${d.lastChange ? ` (Marketplace data of ${d.lastChange.slice(0, 10)})` : ""}.`;
   });
 }
 
