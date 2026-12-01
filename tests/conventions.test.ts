@@ -176,3 +176,36 @@ test("every CSV download carries the classification banner", () => {
   const unmarked = routes.filter((f) => { const t = fs.readFileSync(f, "utf8"); return t.includes("text/csv") && !/bannerCsv\(|classification_banner/.test(t); }).map((f) => path.relative(SRC, f));
   assert.deepEqual(unmarked, [], "wrap the body in bannerCsv(getSetting(\"classification_banner\") || \"\", …)");
 });
+
+test("no regular expression has lost a backslash (a bare s, d or w where \\s, \\d or \\w was meant)", async () => {
+  // A lost backslash turns /[.\s]+$/ into /[.s]+$/ (which strips a trailing letter "s") and /[\s,]+/ into /[s,]+/ (which splits
+  // host names on "s"); both shipped once. Every regex literal in src and tests is read with TypeScript's own parser.
+  const ts = (await import("typescript")).default;
+  const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const classes = (body: string) => {
+    const out: string[] = [];
+    for (let i = 0; i < body.length; i++) {
+      if (body[i] === "\\") { i++; continue; }
+      if (body[i] !== "[") continue;
+      let j = i + 1, c = "";
+      while (j < body.length && body[j] !== "]") { if (body[j] === "\\") { c += body[j] + body[j + 1]; j += 2; continue; } c += body[j++]; }
+      out.push(c); i = j;
+    }
+    return out;
+  };
+  const loneLetter = (c: string) => /(^|[^a-zA-Z])[sdwSDW]([^a-zA-Z]|$)/.test(c.replace(/\\./g, " ").replace(/[a-zA-Z]-[a-zA-Z]/g, " "));
+  const suspicious = (body: string) => classes(body).some(loneLetter) || /(^|[^\\a-zA-Z])[dsw][+*?{]/.test(body.replace(/\[[^\]]*\]/g, "[]"));
+  const found: string[] = [];
+  for (const f of [...all(SRC), ...all(path.join(SRC, "..", "tests"))]) {
+    const sf = ts.createSourceFile(f, fs.readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    const visit = (n: import("typescript").Node) => {
+      if (n.kind === ts.SyntaxKind.RegularExpressionLiteral) {
+        const t = n.getText(sf), body = t.slice(1, t.lastIndexOf("/"));
+        if (suspicious(body)) found.push(`${path.relative(SRC, f)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1} ${t}`);
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+  }
+  assert.deepEqual(found, []);
+});

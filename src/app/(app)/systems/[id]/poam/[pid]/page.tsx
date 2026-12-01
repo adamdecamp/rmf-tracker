@@ -42,7 +42,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
       <h2>#{p.id} {p.weakness} <Chip v={p.status} /> <Chip v={p.severity} /></h2>
       {fw && (
         <p className="small">
-          Raised for <Link className="mono" href={`/systems/${sys.id}/frameworks/${fw.assessment.id}/${encodeURIComponent(fw.req_id)}`}>{fw.req_id}</Link> {fw.title.replace(/[.s]+$/, "")} in the {fw.target.label} assessment{" "}
+          Raised for <Link className="mono" href={`/systems/${sys.id}/frameworks/${fw.assessment.id}/${encodeURIComponent(fw.req_id)}`}>{fw.req_id}</Link> {fw.title.replace(/[.\s]+$/, "")} in the {fw.target.label} assessment{" "}
           <Link href={`/systems/${sys.id}/frameworks/${fw.assessment.id}`}>&ldquo;{fw.assessment.name}&rdquo;</Link>; the requirement is now <Chip v={fw.result ?? "Not assessed"} tone={fw.result === "NOT MET" ? "bad" : fw.result ? "ok" : ""} />.
           {fw.target.level && fw.target.level > 1 && <> {fw.problem ? <>It does not count toward Conditional status: {fw.problem}</> : "It may count toward Conditional status."}</>}
           {fw.closeoutDue && <> The POA&amp;M closeout is due by <b>{fw.closeoutDue}</b> (32 CFR 170.21(b)).</>}
