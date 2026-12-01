@@ -1,0 +1,88 @@
+# GRC tool sync: design
+
+Status: **proposal, awaiting decisions** (2026-11-30). Covers Archer, ServiceNow Integrated Risk Management (IRM) and Telos Xacta, the three "Governance and authorization" products still planned in [INTEGRATIONS.md](INTEGRATIONS.md).
+
+## 1. Why these differ from the other connectors
+
+Every other connector brings **security tool output** (vulnerabilities, configuration checks, alerts, accounts) into RAMP's findings layer (`integ_findings` / `integ_obs`). Those records are evidence; RAMP decides what they mean.
+
+A GRC tool holds **the same kind of records RAMP owns**: system controls and their implementation status, assessments and their results, POA&M items and milestones, risks and issues. Syncing them means two systems can both claim to be right about the same control or the same POA&M. So the design is mostly about **who owns which record, and what happens on a conflict**, not about API calls.
+
+## 2. What the vendors publicly document (checked 2026-11-30)
+
+| Product | Public API documentation | Data model | OSCAL |
+|---|---|---|---|
+| ServiceNow IRM | The generic **Table API** is public: `GET /api/now/table/{table}` with `sysparm_query`, `sysparm_fields`, `sysparm_limit` / `sysparm_offset`, `Link` and `X-Total-Count` headers, basic authentication shown; "the calling user must have sufficient roles to access the data in the table". | The IRM and Continuous Authorization and Monitoring (CAM) **table names and state values could not be confirmed** from public pages. Customers also customize them. | Not found in public docs. |
+| Archer | Help and community sites require a sign-in; nothing could be verified. | Archer applications are configured per customer. | Not found. |
+| Telos Xacta | No public REST API documentation. Telos says Xacta Xchange uses "JSON-based data exchange" and ingests "OSCAL, Microsoft Word, spreadsheets, JSON, and more". | Not public. | Telos describes OSCAL **ingest** (via Xchange). OSCAL export not stated. |
+
+**Consequence:** RAMP can't hard-code any of these three schemas without inventing them, which the integration rules forbid. The design therefore uses:
+- **OSCAL** where the tool speaks it;
+- the **ServiceNow Table API**, which is documented, with the table and fields chosen by the administrator;
+- **mapped exports** (CSV or JSON) with admin-defined columns everywhere else.
+
+That covers all three products with only verified interfaces. Product-specific presets can be added later once a customer supplies their schema.
+
+## 3. What RAMP has today to build on
+
+- **OSCAL export:** SSP, POA&M and assessment results (`src/lib/oscal.ts`), with stable UUIDs (`uuidFor`) so repeated exports keep identifiers.
+- **OSCAL import:** SSP only (`oscal-import-core.ts`), as a plan with **fill** (only empty fields) or **overwrite**, previewed before applying.
+- **eMASS:** pushes POA&Ms and test results (`emass-api-core.ts`: planned create or update per item, batch results logged), and imports the system profile, controls and POA&Ms as a reviewed plan (`emass-import-core.ts`). The eMASS POA&M ID is kept on the local item.
+- **Approval flow:** POA&M closures already need an approver (`poam_closures`).
+- **Mapped file import:** for security findings (`mapped_file`). The column-mapping UI and parsing can be reused.
+
+## 4. Proposed design
+
+### 4.1 Record types and default direction
+
+| RAMP record | Default direction | Notes |
+|---|---|---|
+| System controls: implementation status, statement, responsible role, parameters | **Import into RAMP, reviewed** | The GRC tool is usually where the control narrative is written in an enterprise. |
+| Assessment results (per control or objective) | **Import into RAMP, reviewed** | Becomes an assessment in RAMP with the GRC tool named as the source. |
+| POA&M items and milestones | **Either direction, one owner per system** (see 4.2) | The most contested record type. |
+| Risks / issues (ServiceNow issues, Archer findings) | **Import as POA&M drafts**, never auto-created | An analyst promotes a draft to a POA&M item, as with tool findings today. |
+| RAMP's tool-derived findings | **Export** (OSCAL assessment results or POA&M) | So the GRC tool sees continuous-monitoring results. |
+
+### 4.2 Ownership and conflicts
+
+- **System of record, per system and per record type.** For example, "POA&Ms for System X are owned by ServiceNow".
+  - Records owned elsewhere are read-only in RAMP. They show their source and last sync, and a change in RAMP is refused with the reason.
+  - Records owned by RAMP are pushed out and never pulled back over.
+- **External IDs are kept on each record** (like `emass_poam_id`), so re-syncs update rather than duplicate. Matching on first sync uses the external ID, then the control ID plus title for POA&Ms, and asks when that isn't unique.
+- **Every import is a plan first.** A preview shows creates, updates and conflicts, and nothing changes until someone with the system's ISSO (or admin) role applies it. "Fill" and "overwrite" work as in OSCAL SSP import.
+- **Closures still need approval.** An imported POA&M status of Completed or Closed becomes a pending closure in RAMP's existing approval flow, unless the system of record for POA&Ms is the GRC tool.
+- **Every applied change is audited**, with the source, the run and the before and after values.
+
+### 4.3 Transports
+
+1. **OSCAL files (all three, Xacta especially).**
+   - Add **OSCAL POA&M import** and **OSCAL assessment results import**, next to the existing SSP import, using the same plan and preview.
+   - Export already exists. The work is making re-import of RAMP's own exports idempotent, using the stable UUIDs.
+2. **ServiceNow Table API connector (live).**
+   - The administrator names the table for each record type and maps its columns to RAMP fields (control ID, status, narrative, due date and so on). RAMP doesn't assume IRM or CAM table names.
+   - Read: `GET /api/now/table/{table}` with `sysparm_fields` and `sysparm_offset` paging.
+   - Write, only for record types RAMP owns: `POST` / `PATCH` on the same documented endpoint.
+   - Writing is a separate, explicit setting, off by default. It's the first connector that writes, so it needs its own decision (see 5).
+3. **Mapped GRC export (Archer, Xacta, ServiceNow without API access).**
+   - A file connector that takes a CSV or JSON export and an admin-defined column mapping for controls, assessment results or POA&Ms. It produces the same reviewed plan.
+   - It reuses the `mapped_file` mapping UI.
+
+### 4.4 Out of scope
+
+- Re-implementing a GRC tool's workflow (approvals, attestations) inside RAMP.
+- Real-time two-way sync. Syncs are scheduled or on demand, and always planned before they change anything.
+- Product-specific presets for Archer or Xacta schemas until a customer provides their configuration. Presets would be clearly labeled as taken from that customer's export.
+
+## 5. Decisions needed
+
+1. **Which GRC tool(s) matter first?** ServiceNow (live API possible), Xacta (OSCAL), Archer (mapped export).
+2. **Default owner of POA&Ms:** RAMP, the GRC tool, or chosen per system. The design assumes per system.
+3. **May RAMP write to a GRC tool?** Today every connector is read-only by rule. Pushing POA&Ms or results to ServiceNow would be the first exception, like the existing eMASS push. If no, RAMP exports OSCAL and the GRC tool imports it.
+4. **Who approves an import plan?** The system's ISSO, an admin, or either.
+
+## 6. Suggested order of work
+
+1. OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta.
+2. Ownership flag and external IDs on controls, assessments and POA&Ms, with read-only display for records owned elsewhere.
+3. The mapped GRC export connector, which covers Archer and anything else with an export.
+4. The ServiceNow Table API connector: read first, write only if decision 3 is yes.
