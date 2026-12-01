@@ -13,7 +13,7 @@ RAMP is a multi-user web application for managing systems through the NIST Risk 
 | RMF step | In the app |
 | --- | --- |
 | **Prepare** (P-1 to P-18) | Organization tasks, risk strategy and risk register, common control providers; per-system description, boundary, roles, assets/components, system risk assessment, registration |
-| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
+| **Categorize** (C-1 to C-3) | The 165 SP 800-60 Vol. 2 Rev. 1 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
 | **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
@@ -1320,7 +1320,7 @@ RAMP was first called RMF Tracker. Identifiers that other files and tools depend
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
-- SP 800-60 information types are a representative subset; add custom types as needed.
+- Information types come from SP 800-60 Vol. 2 Rev. 1 (2008): its 165 types with provisional levels, bundled in `data/sp800-60` with the source's SHA-256. SP 800-60 Rev. 2 is still a draft without provisional levels. Information Sharing (C.3.5.9) and the D.26 modes of delivery have no levels and aren't listed. Earlier versions of RAMP shipped a hand-entered list whose codes didn't match SP 800-60; on upgrade those entries are retired. Systems that chose one keep it, flagged on the Categorize step, and it is no longer offered.
 - OSCAL SSP, POA&M and assessment results exports are validated in the tests against NIST's OSCAL 1.1.2 JSON schemas, and were checked by hand against the metaschema's constraints (docs/GRC-SYNC-DESIGN.md, section 12). They haven't been run through NIST's oscal-cli, which also enforces those constraints.
 - Personnel security records are copied in by hand or from a spreadsheet. The app doesn't connect to DISS or any other system of record, so a record is only as current as its "verified on" date.
 - The certificate inventory checks expiry dates, key size and algorithm, and issuer type. It doesn't check revocation or validate the chain, and it doesn't discover certificates on the network: entries come from uploads, imports or manual entry.

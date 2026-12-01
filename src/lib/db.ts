@@ -93,7 +93,9 @@ CREATE TABLE IF NOT EXISTS info_types (
   name TEXT NOT NULL,
   category TEXT,
   conf TEXT NOT NULL, integ TEXT NOT NULL, avail TEXT NOT NULL,
-  custom INTEGER NOT NULL DEFAULT 0
+  custom INTEGER NOT NULL DEFAULT 0,
+  retired INTEGER NOT NULL DEFAULT 0,
+  source TEXT
 );
 
 -- Systems (authorization boundaries)
@@ -1885,6 +1887,10 @@ function migrate(db: DatabaseSync) {
     PRIMARY KEY (system_id, source, kind)
   );`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("101", 101);
+  // v102: information types from SP 800-60 Vol. 2 Rev. 1 (data/sp800-60). Earlier built-in rows that don't match it are
+  // retired: kept for the systems that chose them, no longer offered. The data itself is synced at startup.
+  add("info_types", { retired: "INTEGER NOT NULL DEFAULT 0", source: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("102", 102);
 }
 
 export function db(): DatabaseSync {

@@ -1,0 +1,1514 @@
+{
+ "source": {
+  "title": "NIST SP 800-60 Vol. 2 Rev. 1, Guide for Mapping Types of Information and Information Systems to Security Categories: Appendices (August 2008)",
+  "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-60v2r1.pdf",
+  "retrieved": "2026-12-01",
+  "bytes": 1193436,
+  "sha256": "0b4c5128b39a90f1bb1c1004f22bfe1fa34110222da740011f86c050983dc8de",
+  "note": "Recommended provisional security categories from Appendix C (management and support) and Appendix D (mission-based). Footnote markers after levels are dropped. SP 800-60 Rev. 2 is an initial working draft (January 2024) without provisional levels."
+ },
+ "types": [
+  {
+   "code": "C.2.1.1",
+   "name": "Corrective Action",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.1.2",
+   "name": "Program Evaluation",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.1.3",
+   "name": "Program Monitoring",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.2.1",
+   "name": "Policy and Guidance Development",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.2.2",
+   "name": "Public Comment Tracking",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.2.3",
+   "name": "Regulatory Creation",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.2.4",
+   "name": "Rule Publication",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.1",
+   "name": "Budget Formulation",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.2",
+   "name": "Capital Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.3",
+   "name": "Enterprise Architecture",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.4",
+   "name": "Strategic Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.5",
+   "name": "Budget Execution",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.6",
+   "name": "Workforce Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.7",
+   "name": "Management Improvement",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.8",
+   "name": "Budget and Performance Integration",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.9",
+   "name": "Tax and Fiscal Policy",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.4.1",
+   "name": "Contingency Planning",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.4.2",
+   "name": "Continuity of Operations",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.4.3",
+   "name": "Service Recovery",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.5.1",
+   "name": "Debt Collection",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.5.2",
+   "name": "User Fee Collection",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.5.3",
+   "name": "Federal Asset Sales",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.6.1",
+   "name": "Customer Services",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.6.2",
+   "name": "Official Information Dissemination",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.6.3",
+   "name": "Product Outreach",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.6.4",
+   "name": "Public Relations",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.7.1",
+   "name": "Legislation Tracking",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.7.2",
+   "name": "Legislation Testimony",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.7.3",
+   "name": "Proposal Development",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.7.4",
+   "name": "Congressional Liaison Operations",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.1",
+   "name": "Central Fiscal Operations",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.2",
+   "name": "Legislative Functions",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.3",
+   "name": "Executive Functions",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.4",
+   "name": "Central Property Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.5",
+   "name": "Central Personnel Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.6",
+   "name": "Taxation Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.7",
+   "name": "Central Records and Statistics Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.8",
+   "name": "Income Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.8.9",
+   "name": "Personal Identity and Authentication Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.8.10",
+   "name": "Entitlement Event Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.8.11",
+   "name": "Representative Payee Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "C.2.8.12",
+   "name": "General Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.1.1",
+   "name": "Facilities, Fleet, and Equipment Management",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.1.2",
+   "name": "Help Desk Services",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.1.3",
+   "name": "Security Management",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.1.4",
+   "name": "Travel",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.1",
+   "name": "Assets and Liability Management",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.2",
+   "name": "Reporting and Information",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.3",
+   "name": "Funds Control",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.4",
+   "name": "Accounting",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.5",
+   "name": "Payments",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.6",
+   "name": "Collections and Receivables",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.7",
+   "name": "Cost Accounting/ Performance Measurement",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.1",
+   "name": "HR Strategy",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.2",
+   "name": "Staff Acquisition",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.3",
+   "name": "Organization & Position Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.4",
+   "name": "Compensation Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.5",
+   "name": "Benefits Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.6",
+   "name": "Employee Performance Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.7",
+   "name": "Employee Relations",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.8",
+   "name": "Labor Relations",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.9",
+   "name": "Separation Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.3.10",
+   "name": "Human Resources Development",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.4.1",
+   "name": "Goods Acquisition",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.4.2",
+   "name": "Inventory Control",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.4.3",
+   "name": "Logistics Management",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.4.4",
+   "name": "Services Acquisition",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.1",
+   "name": "System Development",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.2",
+   "name": "Lifecycle/Change Management",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.3",
+   "name": "System Maintenance",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.4",
+   "name": "IT Infrastructure Maintenance",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.5",
+   "name": "Information Security",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.6",
+   "name": "Record Retention",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.7",
+   "name": "Information Management",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.8",
+   "name": "System and Network Monitoring",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.2.1",
+   "name": "Border and Transportation Security",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.2.2",
+   "name": "Key Asset and Critical Infrastructure Protection",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.2.3",
+   "name": "Catastrophic Defense",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.2.4",
+   "name": "Executive Functions of the Executive Office of the President (EOP)",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "Moderate",
+   "avail": "High"
+  },
+  {
+   "code": "D.4.1",
+   "name": "Disaster Monitoring and Prediction",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.4.2",
+   "name": "Disaster Preparedness and Planning",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.4.3",
+   "name": "Disaster Repair and Restoration",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.4.4",
+   "name": "Emergency Response",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.5.1",
+   "name": "Foreign Affairs",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "High",
+   "integ": "High",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.5.2",
+   "name": "International Development and Humanitarian Aid",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.5.3",
+   "name": "Global Trade",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.6.1",
+   "name": "Water Resource Management",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.6.2",
+   "name": "Conservation, Marine and Land Management",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.6.3",
+   "name": "Recreational Resource Management and Tourism",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.6.4",
+   "name": "Agricultural Innovation and Services",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.7.1",
+   "name": "Energy Supply",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.7.2",
+   "name": "Energy Conservation and Preparedness",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.7.3",
+   "name": "Energy Resource Management",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.7.4",
+   "name": "Energy Production",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.8.1",
+   "name": "Environmental Monitoring and Forecasting",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.8.2",
+   "name": "Environmental Remediation",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.8.3",
+   "name": "Pollution Prevention and Control",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.9.1",
+   "name": "Business and Industry Development",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.9.2",
+   "name": "Intellectual Property Protection",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.9.3",
+   "name": "Financial Sector Oversight",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.9.4",
+   "name": "Industry Sector Income Stabilization",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.10.1",
+   "name": "Homeownership Promotion",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.10.2",
+   "name": "Community and Regional Development",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.10.3",
+   "name": "Social Services",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.10.4",
+   "name": "Postal Services",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.11.1",
+   "name": "Ground Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.11.2",
+   "name": "Water Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.11.3",
+   "name": "Air Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.11.4",
+   "name": "Space Operations",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.12.1",
+   "name": "Elementary, Secondary, and Vocational Education",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.12.2",
+   "name": "Higher Education",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.12.3",
+   "name": "Cultural and Historic Preservation",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.12.4",
+   "name": "Cultural and Historic Exhibition",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.13.1",
+   "name": "Training and Employment",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.13.2",
+   "name": "Labor Rights Management",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.13.3",
+   "name": "Worker Safety",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.1",
+   "name": "Access to Care",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.2",
+   "name": "Population Health Management and Consumer Safety",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.3",
+   "name": "Health Care Administration",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.4",
+   "name": "Health Care Delivery Services",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.5",
+   "name": "Health Care Research and Practitioner Education",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.15.1",
+   "name": "General Retirement and Disability",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.15.2",
+   "name": "Unemployment Compensation",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.15.3",
+   "name": "Housing Assistance",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.15.4",
+   "name": "Food and Nutrition Assistance",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.15.5",
+   "name": "Survivor Compensation",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.16.1",
+   "name": "Criminal Apprehension",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.16.2",
+   "name": "Criminal Investigation and Surveillance",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.16.3",
+   "name": "Citizen Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.16.4",
+   "name": "Leadership Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.16.5",
+   "name": "Property Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.16.6",
+   "name": "Substance Control",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.16.7",
+   "name": "Crime Prevention",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.16.8",
+   "name": "Trade Law Enforcement",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.17.1",
+   "name": "Judicial Hearings",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.17.2",
+   "name": "Legal Defense",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "High",
+   "avail": "Low"
+  },
+  {
+   "code": "D.17.3",
+   "name": "Legal Investigation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate"
+  },
+  {
+   "code": "D.17.4",
+   "name": "Legal Prosecution and Litigation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.17.5",
+   "name": "Resolution Facilitation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.18.1",
+   "name": "Criminal Incarceration",
+   "area": "Federal Correctional Activities",
+   "line": "Federal Correctional Activities",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.18.2",
+   "name": "Criminal Rehabilitation",
+   "area": "Federal Correctional Activities",
+   "line": "Federal Correctional Activities",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.19.1",
+   "name": "Scientific and Technological Research and Innovation",
+   "area": "General Sciences and Innovation",
+   "line": "General Sciences and Innovation",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.19.2",
+   "name": "Space Exploration and Innovation",
+   "area": "General Sciences and Innovation",
+   "line": "General Sciences and Innovation",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.20.1",
+   "name": "Research and Development",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.20.2",
+   "name": "General Purpose Data and Statistics",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.20.3",
+   "name": "Advising and Consulting",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.20.4",
+   "name": "Knowledge Dissemination",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.21.1",
+   "name": "Inspections and Auditing",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.21.2",
+   "name": "Standards Setting/Reporting Guideline Development",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.21.3",
+   "name": "Permits and Licensing",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.22.1",
+   "name": "Manufacturing",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.22.2",
+   "name": "Construction",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.22.3",
+   "name": "Public Resources, Facility and Infrastructure Management",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.22.4",
+   "name": "Information Infrastructure Management",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.23.1",
+   "name": "Federal Grants (Non-State)",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.23.2",
+   "name": "Direct Transfers to Individuals",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.23.3",
+   "name": "Subsidies",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.23.4",
+   "name": "Tax Credits",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.24.1",
+   "name": "Direct Loans",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.24.2",
+   "name": "Loan Guarantees",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.24.3",
+   "name": "General Insurance",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.25.1",
+   "name": "Formula Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.25.2",
+   "name": "Project/Competitive Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.25.3",
+   "name": "Earmarked Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.25.4",
+   "name": "State Loans",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  }
+ ],
+ "excluded": [
+  {
+   "code": "C.3.5.9",
+   "name": "Information Sharing",
+   "reason": "SP 800-60 gives N/A: the shared information's own types set the levels."
+  },
+  {
+   "code": "D.26.1",
+   "name": "Military Operations",
+   "reason": "SP 800-60 gives no provisional levels: it describes a mode of delivering the mission-based types, not an information type."
+  },
+  {
+   "code": "D.26.2",
+   "name": "Civilian Operations",
+   "reason": "SP 800-60 gives no provisional levels: it describes a mode of delivering the mission-based types, not an information type."
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { IMPACT, highWater } from "@/lib/rmf";
 import { overallImpact } from "@/lib/systems";
+import { infoTypeLabel } from "@/lib/info-types-core";
 import { addInfoType, updateInfoType, saveCategorization } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
@@ -13,9 +14,9 @@ export default async function Categorize({ params, searchParams }: { params: Pro
   const { u, sys, edit, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/categorize`;
-  const types = all<{ id: number; code: string; name: string; category: string; conf: string; integ: string; avail: string; custom: number }>("SELECT * FROM info_types ORDER BY code");
-  const mine = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; justification: string; pc: string; pi: string; pa: string }>(
-    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, s.justification, t.conf AS pc, t.integ AS pi, t.avail AS pa FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ? ORDER BY t.code", sys.id);
+  const types = all<{ id: number; code: string; name: string; category: string; conf: string; integ: string; avail: string; custom: number }>("SELECT * FROM info_types WHERE retired = 0 ORDER BY code");
+  const mine = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; justification: string; pc: string; pi: string; pa: string; retired: number }>(
+    "SELECT s.id, t.code, t.name, t.retired, s.conf, s.integ, s.avail, s.justification, t.conf AS pc, t.integ AS pi, t.avail AS pa FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ? ORDER BY t.code", sys.id);
   const derived = { c: highWater(...mine.map((m) => m.conf)), i: highWater(...mine.map((m) => m.integ)), a: highWater(...mine.map((m) => m.avail)) };
   const overall = overallImpact(sys);
   const locked = sys.categorization_status === "in review";
@@ -50,7 +51,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
               <thead><tr><th scope="col">Information type</th><th scope="col">C</th><th scope="col">I</th><th scope="col">A</th><th scope="col">Adjustment rationale</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{mine.map((m) => (
                 <tr key={m.id}>
-                  <td><span className="mono">{m.code}</span> {m.name}<div className="small mut">Provisional {m.pc}/{m.pi}/{m.pa}</div></td>
+                  <td><span className="mono">{m.code}</span> {m.name}<div className="small mut">Provisional {m.pc}/{m.pi}/{m.pa}</div>{!!m.retired && <div className="small"><Chip v="Not in SP 800-60 as named" tone="warn" /> From RAMP's earlier list, whose code names a different type in SP 800-60 (or none). Add the matching SP 800-60 type and remove this one; the levels set here aren't changed.</div>}</td>
                   {ed ? (
                     <td colSpan={5}>
                       <form action={updateInfoType} className="row">
@@ -70,7 +71,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
               <div style={{ padding: 16 }}>
                 <form action={addInfoType} className="row">
                   <Back to={back} /><Hidden name="system_id" value={sys.id} />
-                  <label className="f" style={{ flex: 4 }}>Add an SP 800-60 information type<Select name="info_type_id" required options={types.map((t) => ({ v: t.id, l: `${t.code} ${t.name} — ${t.conf}/${t.integ}/${t.avail}${t.custom ? " (custom)" : ""}` }))} /></label>
+                  <label className="f" style={{ flex: 4 }}>Add an SP 800-60 information type<Select name="info_type_id" required options={types.map((t) => ({ v: t.id, l: infoTypeLabel(t) }))} /></label>
                   <button className="auto" style={{ marginBottom: 10 }}>Add</button>
                 </form>
                 <details>
@@ -83,7 +84,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
                     <button className="auto" style={{ marginBottom: 10 }}>Create &amp; add</button>
                   </form>
                 </details>
-                <p className="small mut">Provisional levels are a subset of SP 800-60 Vol. II; verify against the current publication.</p>
+                <p className="small mut">The {types.filter((t) => !t.custom).length} types and their provisional levels are from SP 800-60 Vol. 2 Rev. 1 (Appendices C and D), plus organization-defined PII and CUI starting points. Information Sharing (C.3.5.9) and the two modes of delivery (D.26) have no provisional levels there, so they aren't listed. SP 800-60 Rev. 2 is still a draft.</p>
               </div>
             )}
           </div>

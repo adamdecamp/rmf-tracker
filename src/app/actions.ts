@@ -482,8 +482,9 @@ export async function addInfoType(fd: FormData) {
       const r = run("INSERT INTO info_types(code, name, category, conf, integ, avail, custom) VALUES (?,?,?,?,?,?,1)", s(fd, "custom_code") || "Custom", s(fd, "custom_name"), "Organization-defined", s(fd, "conf") || "Low", s(fd, "integ") || "Low", s(fd, "avail") || "Low");
       typeId = Number(r.lastInsertRowid);
     }
-    const t = get<{ conf: string; integ: string; avail: string; name: string }>("SELECT * FROM info_types WHERE id = ?", typeId);
+    const t = get<{ conf: string; integ: string; avail: string; name: string; retired: number }>("SELECT * FROM info_types WHERE id = ?", typeId);
     if (!t) throw new Error("Choose an information type.");
+    if (t.retired) throw new Error("That information type is no longer offered: it doesn't match SP 800-60. Choose its SP 800-60 type.");
     run("INSERT OR IGNORE INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?,?,?,?,?)", id, typeId, t.conf, t.integ, t.avail);
     recomputeCategorization(id);
     run("UPDATE systems SET categorization_status = 'draft' WHERE id = ?", id);

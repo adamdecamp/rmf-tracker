@@ -4,6 +4,7 @@ import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleI
 import { ensureCatalog } from "./catalog";
 import { cnssiBaseline, overlayControls } from "./zt";
 import { fedrampBaseline } from "./fedramp-baselines";
+import { syncInfoTypes } from "./info-types";
 import type { FedrampLevel } from "./fedramp-baselines-core";
 import { revName, type Rev } from "./rev";
 
@@ -14,6 +15,7 @@ export function ensureReady() {
       for (const [code, name, cat, c, i, a] of INFO_TYPES_SEED) run("INSERT INTO info_types(code, name, category, conf, integ, avail) VALUES (?,?,?,?,?,?)", code, name, cat, c, i, a);
     });
   }
+  syncInfoTypes();
 }
 
 export type System = {
