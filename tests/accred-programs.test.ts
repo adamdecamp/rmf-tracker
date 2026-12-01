@@ -131,3 +131,21 @@ test("JSIG: the decision document, three-year reauthorization, annual assessment
   assert.ok(!stages(evaluate(J, jf(), { decision: S({ decision: "DATO", date: T, terms: "t", duration: "Time driven", expires: T }) }, T)).includes("monitor"));
   assert.match(item(evaluate(J, jf({ implMissing: 4 }), {}, T), "impl")!.check!.detail, /4 selected controls/);
 });
+
+test("JSIG with DoDM 5205.07 Volume 1: IS Owner, self-inspection to the PSO in 30 days, inspections every 2 years and 90-day re-inspection", async () => {
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const jf = (o: Record<string, unknown> = {}) => f({ nss: true, conf: "High", baseline: "cnssi-hhh", scaAppointed: ["S"], soUsers: ["Pat PM"], nonTailorableMissing: [], implMissing: 0, ...o });
+  assert.equal(item(evaluate(J, jf(), {}, T), "owner")!.status, "done");
+  assert.match(item(evaluate(J, jf({ soUsers: [] }), {}, T), "owner")!.check!.detail, /program manager/);
+  const ato = { decision: S({ decision: "ATO", date: "2026-01-01", terms: "t", duration: "Time driven", expires: "2028-12-31" }) };
+  const m = (id: string, v: Record<string, string>) => item(evaluate(J, jf(), { ...ato, [id]: S(v) }, T), id)!;
+  assert.equal(m("selfinspect", { done: "2026-06-01", sent: "2026-06-20" }).status, "done");
+  assert.match(m("selfinspect", { done: "2026-06-01", sent: "2026-07-15" }).check!.detail, /more than 30 days/);
+  assert.match(m("selfinspect", { done: "2025-10-01", sent: "2025-10-05" }).check!.detail, /more than a year/);
+  assert.equal(m("inspection", { report: "2025-03-01", rating: "Satisfactory" }).status, "done");
+  assert.match(m("inspection", { report: "2024-11-01", rating: "Superior" }).check!.detail, /more than 2 years/);
+  assert.match(m("inspection", { report: "2026-10-01", rating: "Marginal" }).check!.detail, /due by 2026-12-30/);
+  assert.match(m("inspection", { report: "2026-06-01", rating: "Unsatisfactory" }).check!.detail, /was due by 2026-08-30/);
+  assert.match(m("inspection", { report: "2026-06-01", rating: "Marginal", reinspected: "2026-09-15" }).check!.detail, /after the 90-day limit/);
+  assert.equal(m("inspection", { report: "2026-06-01", rating: "Marginal", reinspected: "2026-08-15" }).status, "done");
+});

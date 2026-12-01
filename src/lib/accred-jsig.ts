@@ -4,7 +4,9 @@
 // non-tailorable (waivable only by the component's SAP senior authorizing official, reported to the DoD SAPCO and DoD SAP CIO
 // within 30 days), and in its CA overprints sets annual assessment, annual ISA review, and reauthorization at least every three
 // years unless continuous monitoring keeps the authorization current. Steps cite the section, task or control. The cognizant
-// SAP AO decides; RAMP records. Nothing here asks for program names or other SAP information. Pure.
+// SAP AO decides; RAMP records. DoDM 5205.07 Volume 1 (18 June 2015, Change 2 of 30 September 2020) adds who authorizes
+// contractor systems, the program manager as IS Owner, the PSO's role, the workforce standard, and compliance inspections.
+// Nothing here asks for program names or other SAP information. Pure.
 
 import { addMonthsIso, daysBetween, entered, withinMonths, type Program, type Facts, type Check } from "./accred-core.ts";
 
@@ -24,7 +26,7 @@ export const JSIG_PROGRAM: Program = {
   authority: "The cognizant SAP Authorizing Official (or a DAO acting for them)",
   summary: "Authorizing a SAP information system under the JSIG's six RMF steps: categorization with SAP confidentiality rules and overlays, registration and roles, control selection with the non-tailorable controls, implementation, assessment by the SCA, the authorization package and the AO's ATO, IATT or DATO, and continuous monitoring with annual assessment and reauthorization.",
   source: { title: "DoD Joint Special Access Program (SAP) Implementation Guide (JSIG)", url: "", version: "11 April 2016 (NIST SP 800-53 Rev 4, CNSSI 1253 March 2014)",
-    note: "Provided by the user; not bundled. Used with DoDM 5205.07 Volume 1. JSIG templates are on the JAFAN site, restricted to the DoD SAP community." },
+    note: "Provided by the user; not bundled. With DoDM 5205.07 Volume 1, 18 June 2015, Change 2 (30 September 2020), cleared for public release. JSIG templates are on the JAFAN site, restricted to the DoD SAP community." },
   appliesTo: (f) => !!e(f)("scope", "basis"),
   appliesNote: "the scope step recorded",
   outcomes: JSIG_DECISIONS,
@@ -51,6 +53,12 @@ export const JSIG_PROGRAM: Program = {
           if (needs.length && !v("access", "overlays")) return { ok: false, detail: `Record the overlays applied: ${needs.join(", ")}.` };
           return { ok: true, detail: needs.length ? `Overlays: ${v("access", "overlays")}.` : "JSIG baseline (with the Classified Overlay)." };
         } },
+      { id: "authorizer", title: "Who authorizes this system", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 2, 2.c.(2)" }, { id: "DoDM 5205.07-V1 Glossary: carve-out" }, { id: "JSIG 1.5.5" }],
+        help: "DCSA (formerly DSS) authorizes classified contractor SAP systems unless the Secretary or Deputy Secretary of Defense approved a carve-out, in which case the cognizant authority's AO does.",
+        fields: [{ key: "who", label: "Authorized by", kind: "choice", options: ["Government SAP AO (cognizant authority)", "DCSA (contractor system, not carved out)", "Cognizant authority's AO (contractor system, carved out)"] }] },
+      { id: "owner", title: "IS Owner assigned (the Government Program Manager)", kind: "auto", cite: [{ id: "DoDM 5205.07-V1 Encl 3, 1.g" }, { id: "JSIG 1.5.12" }],
+        check: (f) => { const o = arr(f, "soUsers"); return ok(o.length > 0, `System owner: ${o.join(", ")}.`, "No one holds the System Owner role; the program manager serves as IS Owner."); }, link: (f) => sys(f, "/prepare#roles") },
+      { id: "workforce", title: "Cybersecurity personnel meet DoD 8570.01-M (or its DoDD 8140.01 replacement)", kind: "attest", cite: [{ id: "DoDM 5205.07-V1 Encl 2, 5.b" }, { id: "JSIG 2.1 references" }] },
       { id: "isse", title: "ISSE assigned where the AO requires one", kind: "record", cite: [{ id: "JSIG 2.3.1" }, { id: "JSIG 1.5.13" }],
         fields: [{ key: "isse", label: "ISSE", kind: "choice", options: ["Dedicated ISSE appointed in writing", "ISSM/ISSO fills the role (in the appointment letter)", "Not required by the AO"] }] },
       { id: "ao", title: "Authorizing Official assigned (a U.S. citizen and government employee)", kind: "auto", cite: [{ id: "JSIG 1.5.5" }, { id: "JSIG CA-6.a" }],
@@ -97,6 +105,8 @@ export const JSIG_PROGRAM: Program = {
       { id: "sar", title: "Security Assessment Report with a recommended decision", kind: "record", cite: [{ id: "JSIG Task 4-3" }, { id: "JSIG 1.5.7.e" }],
         fields: [{ key: "date", label: "SAR dated", kind: "date" }, { key: "rec", label: "SCA recommendation", kind: "choice", options: ["ATO", "ATO with conditions", "DATO"] }, { key: "sar", label: "SAR", kind: "artifact", required: false }] },
       { id: "reassess", title: "Remediated controls reassessed; SAR updated, original results kept", kind: "attest", cite: [{ id: "JSIG Task 4-4" }] },
+      { id: "pso", title: "Assessment coordinated with the cognizant authority's PSO", kind: "attest", cite: [{ id: "JSIG 1.5.5.h" }, { id: "DoDM 5205.07-V1 Encl 3, 2.e" }],
+        help: "The PSO, appointed by the CA SAPCO, applies risk management to the SAP's security architecture with the counterintelligence activity." },
     ] },
     { id: "authorize", title: "Step 5: Authorize", summary: "POA&M, the package to the AO through the SCA, and the AO's decision.", items: [
       { id: "poam", title: "POA&M initiated from the SAR's findings", kind: "auto", cite: [{ id: "JSIG Task 5-1" }, { id: "JSIG CA-5" }],
@@ -129,7 +139,31 @@ export const JSIG_PROGRAM: Program = {
           if (!xs.length) return { ok: true, detail: "No interconnection agreements are recorded." };
           return ok(!stale.length, `${xs.length} agreement${xs.length === 1 ? "" : "s"} reviewed within the year.`, `Not reviewed within the year: ${stale.map((x) => x.name).join(", ")}.`);
         }, link: (f) => sys(f, "/interconnections") },
-      { id: "changes", title: "Changes analyzed for security impact, SCA notified, documents updated, status reported to the AO", kind: "attest", cite: [{ id: "JSIG Task 6-1" }, { id: "JSIG Task 6-4" }, { id: "JSIG Task 6-5" }] },
+      { id: "changes", title: "Changes analyzed for security impact and approved by the PSO, configuration management followed, SCA notified, documents updated, status reported to the AO", kind: "attest",
+        cite: [{ id: "JSIG Task 6-1" }, { id: "JSIG Task 6-4" }, { id: "JSIG Task 6-5" }, { id: "DoDM 5205.07-V1 Encl 3, 2.f" }, { id: "DoDM 5205.07-V1 Encl 3, 2.g" }] },
+      { id: "selfinspect", title: "Annual self-inspection, results to the PSO within 30 days", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 9, 3" }, { id: "DoDM 5205.07-V1 Encl 9, 3.b" }],
+        help: "By the GSSO or CPSO, on the security compliance inspection template, with a corrective action plan for deficiencies. Tell the PSO at once if it discloses a loss or compromise.",
+        fields: [{ key: "done", label: "Completed on", kind: "date" }, { key: "sent", label: "Sent to the PSO on", kind: "date" }],
+        check: (_f, v, today) => {
+          const d = v("selfinspect", "done"), s = v("selfinspect", "sent");
+          if (!d) return { ok: false, detail: "Record the latest self-inspection." };
+          if (addMonthsIso(d, 12) < today) return { ok: false, detail: `Latest self-inspection ${d}: more than a year ago.` };
+          return ok(!!s && daysBetween(d, s) <= 30 && s >= d, `Completed ${d}, sent to the PSO ${s}.`, s ? `Sent ${s}: more than 30 days after completion.` : "Record when the results went to the PSO.");
+        } },
+      { id: "inspection", title: "Core compliance inspection (cybersecurity included) at least every 2 years", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 9, 2.a.(1)" }, { id: "DoDM 5205.07-V1 Encl 9, 2.a.(3)" }, { id: "DoDM 5205.07-V1 Encl 9, 6" }],
+        help: "Ratings are superior, commendable, satisfactory, marginal and unsatisfactory. A marginal or unsatisfactory area is re-inspected within 90 days of the final report; an unsatisfactory core inspection leads to a full scope inspection.",
+        fields: [{ key: "report", label: "Final report issued", kind: "date" }, { key: "rating", label: "Overall rating", kind: "choice", options: ["Superior", "Commendable", "Satisfactory", "Marginal", "Unsatisfactory"] }, { key: "reinspected", label: "Re-inspected on", kind: "date", required: false }],
+        check: (_f, v, today) => {
+          const d = v("inspection", "report"), r = v("inspection", "rating"), re = v("inspection", "reinspected");
+          if (!d) return { ok: false, detail: "Record the latest core compliance inspection." };
+          if (addMonthsIso(d, 24) < today) return { ok: false, detail: `Latest inspection ${d}: more than 2 years ago.` };
+          if (r === "Marginal" || r === "Unsatisfactory") {
+            const due = new Date(Date.parse(d) + 90 * 86400_000).toISOString().slice(0, 10);
+            if (re) return ok(re <= due, `${r} on ${d}; re-inspected ${re}.`, `${r} on ${d}; re-inspected ${re}, after the 90-day limit (${due}).`);
+            return ok(today <= due, `${r} on ${d}; re-inspection due by ${due}.`, `${r} on ${d}; the re-inspection was due by ${due}.`);
+          }
+          return { ok: true, detail: `${r} on ${d}; next by ${addMonthsIso(d, 24)}.` };
+        } },
       { id: "reauth", title: "Authorization current", kind: "auto", cite: [{ id: "JSIG CA-6.c" }, { id: "JSIG Task 6-6" }],
         check: (f, _v, today) => {
           const d = e(f)("decision", "date"), x = e(f)("decision", "expires");

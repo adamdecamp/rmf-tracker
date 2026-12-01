@@ -32,6 +32,7 @@ export function facts(systemId: number): Facts {
   const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
   f.aoUsers = holders("AO");
   f.scaUsers = holders("SCA");
+  f.soUsers = holders("SO");
   const appointed = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id WHERE ra.system_id = ? AND ra.role = ?", systemId, role).map((x) => x.name);
   f.aoAppointed = appointed("AO");
   f.scaAppointed = appointed("SCA");

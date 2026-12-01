@@ -65,6 +65,8 @@ From the DoD Joint SAP Implementation Guide of 11 April 2016 (NIST SP 800-53 Rev
 - **Authorize:** the POA&M (Task 5-1, CA-5), the package through the SCA (Task 5-2), and the decision document: ATO, IATT or DATO, with terms, conditions and duration. A time-driven authorization runs at most three years unless continuous monitoring keeps it current; an ongoing one needs that monitoring (Task 5-4, CA-6).
 - **Monitor (after an ATO):** annual assessment (CA-2.b), annual ISA review (CA-3.c), change analysis and status reporting (Tasks 6-1 to 6-5), and reauthorization (CA-6.c).
 
+DoDM 5205.07 Volume 1 (18 June 2015, Change 2 of 30 September 2020; cleared for public release) adds: who authorizes the system, since DCSA authorizes classified contractor SAP systems unless the SAP is carved out (Enclosure 2, 2.c.(2)); the Government Program Manager as IS Owner, checked from the System Owner role (Enclosure 3, 1.g); the DoD 8570.01-M workforce standard (Enclosure 2, 5.b); coordinating the assessment with the PSO, and the PSO's approval of changes and check of configuration management (Enclosure 3, 2.e-g); the annual self-inspection, sent to the PSO within 30 days (Enclosure 9, 3); and the core compliance inspection, which covers cybersecurity, at least every 2 years, with marginal or unsatisfactory areas re-inspected within 90 days of the final report (Enclosure 9, 2 and 6). Enclosure 6 itself defers to the JSIG and aligns SAP RMF with ICD 503.
+
 ### Not included
 
 ISO/IEC 27001 and SOC 2 are paid standards, and are not included.
