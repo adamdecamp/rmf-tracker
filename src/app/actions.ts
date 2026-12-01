@@ -26,6 +26,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
+import { openFrVuln, openAllFrVulns, saveFrVuln } from "@/lib/fedramp-ver";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
@@ -4108,6 +4109,28 @@ export async function fillParamsAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillSystemParams(u, id, revFor(id));
     return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+  });
+}
+
+/** FedRAMP vulnerability records (VER): open them from detected findings or by hand, and record the evaluation. */
+export async function frVulnAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), op = s(fd, "op");
+    const page = (vid: number, msg: string) => withParam(`/systems/${id}/fedramp/vulns/${vid}`, "ok", msg);
+    const time = (k: string) => (s(fd, k) ? formTime(s(fd, k)) : null);
+    if (op === "open") return page(openFrVuln(u, id, { source: s(fd, "source") as "scan" | "finding", ref: s(fd, "ref") }), "Record opened. Next: the evaluation.");
+    if (op === "open_all") { const k = openAllFrVulns(u, id); return `${k} record(s) opened from current findings.`; }
+    if (op === "manual") return page(openFrVuln(u, id, { source: "manual", title: s(fd, "title"), detected_at: formTime(s(fd, "detected_at")), detection_source: s(fd, "detection_source") }), "Record opened. Next: the evaluation.");
+    if (op === "save") {
+      const vid = n(fd, "vuln_id");
+      const yn = (k: string) => (s(fd, k) === "yes" ? 1 : s(fd, k) === "no" ? 0 : null);
+      const num = (k: string) => (s(fd, k) === "" ? null : Number(s(fd, k)));
+      saveFrVuln(u, id, vid, { title: s(fd, "title"), detection_source: s(fd, "detection_source"), evaluated_at: time("evaluated_at"), irv: yn("irv"), lev: yn("lev"), pain: num("pain"),
+        next_at: time("next_at") ?? (s(fd, "next_date") ? `${s(fd, "next_date")}T00:00:00.000Z` : null), next_rating: num("next_rating"), accepted: fd.get("accepted") ? 1 : 0, acceptance: s(fd, "acceptance"),
+        disposition: s(fd, "disposition"), disposed_at: time("disposed_at"), impact: s(fd, "impact"), supplementary: s(fd, "supplementary") });
+      return page(vid, "Evaluation saved.");
+    }
+    throw new Error("Unknown action.");
   });
 }
 

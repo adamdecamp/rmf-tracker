@@ -184,6 +184,8 @@ export const PLACES: Place[] = [
   { key: "maintenance_records", label: "Maintenance records", table: "maintenance_records", select: "SELECT id, system_id, description, performed_by, organization, escort, approved_by, tools, removed, checked_by, notes FROM maintenance_records",
     search: ["description", "performed_by", "organization", "escort", "approved_by", "tools", "removed", "checked_by", "notes"],
     redact: { description: REMOVED, performed_by: "", organization: "", escort: "", approved_by: "", tools: "", removed: "", checked_by: "", notes: "" }, link: (r) => sys(r, "/inventory/maintenance") },
+  { key: "fr_vulns", label: "FedRAMP vulnerability records", table: "fr_vulns", select: "SELECT id, system_id, title, acceptance, impact, supplementary, detection_source FROM fr_vulns",
+    search: ["title", "acceptance", "impact", "supplementary", "detection_source"], redact: { title: REMOVED, acceptance: "", impact: "", supplementary: "", detection_source: "" }, link: (r) => sys(r, `/fedramp/vulns/${r.id}`) },
   { key: "fr_ocr_reports", label: "FedRAMP Ongoing Certification Reports", table: "fr_ocr_reports", select: "SELECT id, system_id, entries FROM fr_ocr_reports",
     search: ["entries"], redact: { entries: "{}" }, link: (r) => sys(r, `/reports/ocr?report=${r.id}`) },
   { key: "fr_responses", label: "FedRAMP 2026 responses", table: "fr_responses", idCol: "rowid", select: "SELECT rowid AS id, system_id, item_id, explanation, cycle, verified_by FROM fr_responses",

@@ -1189,6 +1189,22 @@ CREATE TABLE IF NOT EXISTS facilities (
 CREATE INDEX IF NOT EXISTS facilities_system ON facilities(system_id);
 -- How a system handles each FedRAMP 2026 rule (FRR) and Key Security Indicator (KSI), as FedRAMP's default artifacts ask:
 -- the explanation of how it is followed (or the reason and risk if not), and who verified it or accepted the reason.
+-- FedRAMP vulnerability records (VER, VDR-TFR): a grouping of detected findings (a scan plugin across hosts, a connector
+-- finding, or one entered by hand), its evaluation, N-rating reductions, acceptance and final disposition.
+CREATE TABLE IF NOT EXISTS fr_vulns (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  source TEXT NOT NULL DEFAULT 'manual',         -- scan | finding | manual
+  source_ref TEXT NOT NULL DEFAULT '',            -- the scan plugin ID or connector finding ID
+  title TEXT NOT NULL, cves TEXT NOT NULL DEFAULT '[]',
+  detected_at TEXT NOT NULL, detection_source TEXT NOT NULL DEFAULT '', evaluated_at TEXT,
+  irv INTEGER, lev INTEGER, pain INTEGER, reductions TEXT NOT NULL DEFAULT '[]', next_at TEXT, next_rating INTEGER,
+  accepted INTEGER NOT NULL DEFAULT 0, acceptance TEXT NOT NULL DEFAULT '', disposition TEXT NOT NULL DEFAULT '', disposed_at TEXT,
+  impact TEXT NOT NULL DEFAULT '', supplementary TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS fr_vulns_system ON fr_vulns(system_id);
+CREATE UNIQUE INDEX IF NOT EXISTS fr_vulns_source ON fr_vulns(system_id, source, source_ref) WHERE source <> 'manual';
 -- FedRAMP Ongoing Certification Reports (CCM-OCR-AVL): each 3-month period, with what is entered per report as JSON.
 CREATE TABLE IF NOT EXISTS fr_ocr_reports (
   id INTEGER PRIMARY KEY,
@@ -1952,6 +1968,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("111", 111);
   // v112: fr_ocr_reports (created with the schema above): FedRAMP Ongoing Certification Reports
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("112", 112);
+  // v113: fr_vulns (created with the schema above): FedRAMP vulnerability records
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("113", 113);
 }
 
 export function db(): DatabaseSync {

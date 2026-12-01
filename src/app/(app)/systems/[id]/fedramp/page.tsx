@@ -9,6 +9,7 @@ import { frProfile, frRules, frKsis, ksiCoverage, frResponseMap, frResponseFor, 
 import { bareId } from "@/lib/rev";
 import { scnOutstanding } from "@/lib/changes";
 import { ocrPicture } from "@/lib/fedramp-ocr";
+import { verPicture } from "@/lib/fedramp-ver";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "FedRAMP 2026" };
@@ -67,6 +68,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   const canEdit = edit && can(EDITOR_ROLES);
   const notices = scnOutstanding(sys.id);
   const ocr = ocrPicture(sys.id);
+  const ver = verPicture(sys.id);
   const count = (f: string) => all.filter((r) => r.affects.includes("Providers") && r.force.startsWith(f)).length;
   return (
     <>
@@ -126,6 +128,10 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
       {prof && <div className="card">
         <h2>Ongoing Certification Reports</h2>
         <p className="small">{ocr.last ? <>Last sent: {ocr.last.period_from} to {ocr.last.period_to} (sent {ocr.last.sent_at}). Next due by <b>{ocr.due}</b> (CCM-OCR-AVL, every 3 months; CCM-OCR-NRD asks for the date to be published).</> : "None sent yet."} {ocr.overdue && <Chip v="Overdue" tone="bad" />} <Link href={`/systems/${sys.id}/reports/ocr`}>{ocr.list.length ? "Open the reports" : "Start one"}</Link></p>
+      </div>}
+      {prof && <div className="card">
+        <h2>Vulnerabilities (VER)</h2>
+        <p className="small">{ver.open} open record(s), {ver.unevaluated} not evaluated{ver.overdue ? `, ${ver.overdue} overdue` : ""}{ver.mustAccept ? `, ${ver.mustAccept} to be categorized as accepted` : ""}; {ver.accepted} accepted; {ver.candidates} finding(s) without a record. {ver.overdue > 0 && <Chip v="Overdue" tone="bad" />} <Link href={`/systems/${sys.id}/fedramp/vulns`}>Open vulnerabilities</Link></p>
       </div>}
       {notices.length > 0 && <div className="card">
         <h2>Significant change notices</h2>
