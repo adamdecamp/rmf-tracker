@@ -23,7 +23,7 @@ const RISK_SCALE = ["Very Low", "Low", "Moderate", "High", "Very High"];
 export const STATUS_FROM_OSCAL: Record<string, string> = { open: "Open", investigating: "Open", remediating: "Ongoing", "deviation-requested": "Ongoing", "deviation-approved": "Risk Accepted", closed: "Completed" };
 
 export type OscalPoamItem = {
-  uuid: string; title: string; description: string; control: string | null; severity: string | null; status: string | null; statusOrig: string;
+  uuid: string; title: string; description: string; control: string | null; severity: string | null; likelihood?: string | null; impact?: string | null; status: string | null; statusOrig: string;
   deadline: string | null; remediation: string; milestones: { title: string; date: string | null }[]; remarks: string; ownId: number | null;
 };
 export type ParsedPoam = { title: string; oscalVersion: string; items: OscalPoamItem[]; warnings: string[] };
@@ -33,20 +33,40 @@ export function parsePoam(json: unknown): ParsedPoam {
   if (!Object.keys(root).length) throw new Error('Not an OSCAL plan of action and milestones: there is no "plan-of-action-and-milestones" object. XML and YAML need converting to JSON first.');
   const md = obj(root.metadata), warnings: string[] = [];
   const risks = new Map(arr(root.risks).map((r) => [str(r.uuid), r]));
-  let unknownStatus = 0, noSeverity = 0;
+  let unknownStatus = 0, noSeverity = 0, dangling = 0, fromRisk = 0;
+  const oddFacet = new Set<string>();
+  /**
+   * Likelihood, impact, severity and risk facets of a risk's characterizations (NIST's names; FedRAMP uses likelihood,
+   * impact and risk). Values count only when they are RAMP levels; a facet marked state=adjusted (residual) wins.
+   */
+  const facets = (rk: J) => {
+    const out: Record<string, { v: string; adjusted: boolean }> = {};
+    for (const ch of arr(rk.characterizations)) for (const f of arr(ch.facets)) {
+      const name = str(f.name).toLowerCase(); if (!["likelihood", "impact", "severity", "risk"].includes(name)) continue;
+      const raw = str(f.value), v = RISK_SCALE.find((x) => x.toLowerCase() === raw.toLowerCase());
+      if (!v) { if (raw) oddFacet.add(`${name} "${raw}"`); continue; }
+      const adjusted = arr(f.props).some((pp) => str(pp.name) === "state" && str(pp.value) === "adjusted");
+      if (!out[name] || adjusted || !out[name].adjusted) out[name] = { v, adjusted };
+    }
+    return out;
+  };
   const items: OscalPoamItem[] = arr(root["poam-items"]).map((it) => {
-    const rk = arr(it["related-risks"]).map((x) => risks.get(str(x["risk-uuid"]))).find(Boolean) ?? {};
+    const refs = arr(it["related-risks"]).map((x) => str(x["risk-uuid"])).filter(Boolean);
+    if (refs.some((u) => !risks.has(u))) dangling++;
+    const rk = refs.map((u) => risks.get(u)).find(Boolean) ?? {};
+    const fc = facets(rk);
     const st = str(rk.status).toLowerCase();
     const status = st ? STATUS_FROM_OSCAL[st] ?? null : null;
     if (st && !status) unknownStatus++;
     const sevRaw = prop(rk, "severity") || prop(it, "severity");
-    const severity = RISK_SCALE.find((x) => x.toLowerCase() === sevRaw.toLowerCase()) ?? null;
+    let severity = RISK_SCALE.find((x) => x.toLowerCase() === sevRaw.toLowerCase()) ?? fc.severity?.v ?? null;
+    if (!severity && fc.risk) { severity = fc.risk.v; fromRisk++; }
     if (!severity) noSeverity++;
     const rem = arr(rk.remediations)[0] ?? {};
     const own = arr(it.props).find((p) => str(p.name) === "POAM-ID" && str(p.ns) === "https://fedramp.gov/ns/oscal");
     return {
       uuid: str(it.uuid), title: (str(it.title) || str(rk.title)).slice(0, 300), description: str(it.description) || str(rk.description),
-      control: controlFrom(prop(rk, "control-id") || prop(it, "control-id")) || null, severity, status, statusOrig: st,
+      control: controlFrom(prop(rk, "control-id") || prop(it, "control-id")) || null, severity, likelihood: fc.likelihood?.v ?? null, impact: fc.impact?.v ?? null, status, statusOrig: st,
       deadline: day(rk.deadline), remediation: str(rem.description).slice(0, 4000),
       milestones: arr(rem.tasks).filter((t) => !str(t.type) || str(t.type) === "milestone").map((t) => ({ title: str(t.title).slice(0, 500), date: day(obj(obj(t.timing)["on-date"]).date) })).filter((m) => m.title),
       remarks: str(it.remarks), ownId: own && /^\d+$/.test(str(own.value)) ? Number(str(own.value)) : null,
@@ -54,12 +74,15 @@ export function parsePoam(json: unknown): ParsedPoam {
   }).filter((i) => i.uuid && i.title);
   if (!items.length) warnings.push("The file has no POA&M items with a UUID and a title.");
   if (unknownStatus) warnings.push(`${unknownStatus} item(s) have a risk status outside OSCAL's list; their status is left as it is here (new items start Open).`);
+  if (dangling) warnings.push(`${dangling} item(s) point at a risk the file doesn't contain; their status, severity and due date come only from what is there.`);
+  if (fromRisk) warnings.push(`${fromRisk} item(s) have no severity, so their risk rating (the risk's "risk" facet) is used as the severity.`);
+  if (oddFacet.size) warnings.push(`Likelihood, impact or risk ratings that aren't RAMP levels (Very Low to Very High), left out: ${[...oddFacet].slice(0, 8).join(", ")}.`);
   if (noSeverity) warnings.push(`${noSeverity} item(s) have no severity RAMP recognizes (Very Low to Very High); new items start Moderate and existing ones keep theirs.`);
   return { title: str(md.title), oscalVersion: str(md["oscal-version"]), items, warnings };
 }
 
-export type LocalPoam = { id: number; weakness: string; description: string; control_id: string | null; severity: string; status: string; scheduled_completion: string | null; remediation_plan: string; ext_id: string | null };
-export type PoamChange = { field: "weakness" | "description" | "control_id" | "severity" | "scheduled_completion" | "remediation_plan"; from: string; to: string };
+export type LocalPoam = { id: number; weakness: string; description: string; control_id: string | null; severity: string; likelihood?: string | null; impact?: string | null; status: string; scheduled_completion: string | null; remediation_plan: string; ext_id: string | null };
+export type PoamChange = { field: "weakness" | "description" | "control_id" | "severity" | "likelihood" | "impact" | "scheduled_completion" | "remediation_plan"; from: string; to: string };
 export type PoamPlanRow = {
   item: OscalPoamItem; action: "Import" | "Update" | "Same" | "Own"; localId?: number; changes: PoamChange[];
   /** A status the item would move to: applied directly, or as a closure request when RAMP needs one. */
@@ -78,7 +101,7 @@ export function poamPlan(items: OscalPoamItem[], local: LocalPoam[], mode: "fill
     if (item.ownId != null && ids.has(item.ownId) && ownUuid(item.ownId) === item.uuid) return { item, action: "Own", localId: item.ownId, changes: [], reason: "Exported from this system by RAMP" };
     const l = byExt.get(item.uuid);
     if (!l) return { item, action: "Import", changes: [] };
-    const want: [PoamChange["field"], string | null][] = [["weakness", item.title], ["description", item.description], ["control_id", item.control], ["severity", item.severity], ["scheduled_completion", item.deadline], ["remediation_plan", item.remediation]];
+    const want: [PoamChange["field"], string | null | undefined][] = [["weakness", item.title], ["description", item.description], ["control_id", item.control], ["severity", item.severity], ["likelihood", item.likelihood], ["impact", item.impact], ["scheduled_completion", item.deadline], ["remediation_plan", item.remediation]];
     const changes: PoamChange[] = [];
     for (const [field, to] of want) {
       if (!to) continue;

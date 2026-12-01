@@ -31,7 +31,7 @@ function systems() {
   run("INSERT INTO system_controls(system_id, control_id, impl_status, control_type) VALUES (?, 'ac-2.1', 'Planned', 'Hybrid')", full);
   run("INSERT INTO system_controls(system_id, control_id, impl_status, control_type) VALUES (?, 'au-2', 'Not Applicable', 'Common')", full);
   run("INSERT INTO components(system_id, name, kind, vendor, version) VALUES (?, 'Web server', 'Software', 'Example', '2.4')", full);
-  const p = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, severity, status, scheduled_completion, remediation_plan, risk_acceptance) VALUES (?, 'ac-2', 'Stale accounts', 'Three unused accounts.', 'High', 'Ongoing', '2027-02-01', 'Disable them', '')", full).lastInsertRowid);
+  const p = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, severity, likelihood, impact, status, scheduled_completion, remediation_plan, risk_acceptance) VALUES (?, 'ac-2', 'Stale accounts', 'Three unused accounts.', 'High', 'Moderate', 'High', 'Ongoing', '2027-02-01', 'Disable them', '')", full).lastInsertRowid);
   run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?, 'Review list', '2027-01-15')", p);
   run("INSERT INTO poam_items(system_id, weakness, severity, status, risk_acceptance) VALUES (?, 'Legacy cipher', 'Low', 'Risk Accepted', 'AO accepted until refresh.')", full);
   const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, start_date, end_date, control_ids) VALUES (?, 'Annual 2027', 'Annual', 'Complete', '2026-11-01', '2026-11-20', '[\"ac-2\",\"au-2\"]')", full).lastInsertRowid);
@@ -57,4 +57,15 @@ test("OSCAL exports validate against NIST's OSCAL 1.1.2 JSON schemas", async () 
   assert.equal(ssp(oscalSsp(getSystem(bare)!)), false, "an SSP without an implemented requirement is invalid");
   assert.equal(poam(oscalPoam(getSystem(bare)!)), false, "an empty POA&M is invalid");
   assert.equal(ar(oscalAssessmentResults(getSystem(bare)!)), false, "assessment results without a result are invalid");
+});
+
+test("likelihood and impact round-trip through RAMP's OSCAL POA&M as NIST facets", async () => {
+  const { oscalPoam } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const { parsePoam } = await import("../../src/lib/oscal-results-import-core.ts");
+  const sid = system("TEST oscal facets");
+  run("INSERT INTO poam_items(system_id, weakness, severity, likelihood, impact, status) VALUES (?, 'Weak TLS', 'Moderate', 'Low', 'Very High', 'Open')", sid);
+  run("INSERT INTO poam_items(system_id, weakness, severity, status) VALUES (?, 'No ratings', 'Low', 'Open')", sid);
+  const items = parsePoam(oscalPoam(getSystem(sid)!)).items;
+  assert.deepEqual(items.map((i) => [i.title, i.severity, i.likelihood, i.impact]), [["Weak TLS", "Moderate", "Low", "Very High"], ["No ratings", "Low", null, null]]);
 });

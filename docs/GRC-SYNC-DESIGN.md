@@ -199,3 +199,15 @@ A test exports a POA&M from one system and imports it into another: severity, st
   - empty `roles` and `responsible-parties` lists in metadata (now left out when empty);
   - empty `observations` and `findings` for an assessment with no results yet (now left out);
   - an SSP with no selected controls (OSCAL requires an implemented requirement). It now gets the same "nothing to export yet" answer as an empty POA&M, and the package leaves it out with a note.
+
+## 13. Imports tried on NIST's own example documents
+
+RAMP's parsers were run on NIST's official OSCAL examples (usnistgov/oscal-content, \`examples/poam\`, \`examples/ar\`, \`examples/ssp\`; read, not stored).
+
+- **Assessment results and SSP:** both parsed cleanly. The finding, its control (AC-6(1)), the evidence and the full narrative come through.
+- **POA&M:** the example showed two gaps, both now handled:
+  - **Dangling reference:** one item points at a risk the file doesn't contain. It is now reported in the preview instead of passing silently, with status, severity and due date taken only from what is there.
+  - **Likelihood and impact:** risks are rated with NIST "characterization facets" (likelihood, impact, and also risk and severity). RAMP now reads them into the item's likelihood and impact, and uses a severity facet (or, failing that, the risk facet) as the severity.
+    - A rating counts only when it is one of RAMP's five levels, ignoring case. Anything else is reported, not guessed.
+    - Where a risk is rated twice, the "adjusted" (residual) rating wins over the initial one.
+  - **Export:** RAMP's own POA&M export now writes likelihood and impact the same way, so they round-trip. That is checked against NIST's schema and by a round-trip test.

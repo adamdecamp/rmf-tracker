@@ -118,7 +118,7 @@ export function oscalEmpty(s: System, kind: "ssp" | "poam" | "ar"): string | nul
 }
 
 export function oscalPoam(s: System) {
-  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
   const ms = all<{ poam_id: number; id: number; description: string; due_date: string | null; status: string }>("SELECT m.* FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ?", s.id);
   return {
     "plan-of-action-and-milestones": {
@@ -130,6 +130,9 @@ export function oscalPoam(s: System) {
         uuid: uuidFor("risk", p.id), title: p.weakness, description: p.description || p.weakness, statement: p.description || p.weakness,
         props: [{ name: "severity", value: p.severity }, ...(p.control_id ? [{ name: "control-id", value: bareId(p.control_id) }] : [])],
         status: RISK_STATUS[p.status] ?? "open",
+        // Likelihood and impact as NIST facets (what RAMP reads back on import); the organization rated them.
+        ...(p.likelihood || p.impact ? { characterizations: [{ origin: { actors: [{ type: "party", "actor-uuid": uuidFor("org") }] },
+          facets: [...(p.likelihood ? [{ name: "likelihood", system: "http://csrc.nist.gov/ns/oscal", value: p.likelihood }] : []), ...(p.impact ? [{ name: "impact", system: "http://csrc.nist.gov/ns/oscal", value: p.impact }] : [])] }] } : {}),
         ...(p.scheduled_completion ? { deadline: `${p.scheduled_completion}T00:00:00Z` } : {}),
         ...(p.remediation_plan ? { remediations: [{ uuid: uuidFor("rem", p.id), lifecycle: "planned", title: "Remediation plan", description: p.remediation_plan,
           tasks: ms.filter((m) => m.poam_id === p.id).map((m) => ({ uuid: uuidFor("ms", m.id), type: "milestone", title: m.description, ...(m.due_date ? { timing: { "on-date": { date: `${m.due_date}T00:00:00Z` } } } : {}) })) }] } : {}),

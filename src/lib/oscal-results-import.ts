@@ -45,7 +45,7 @@ export const storedAr = (systemId: number, id: number, userId: number) => stored
 
 /* ---------- POA&M ---------- */
 
-const localPoams = (systemId: number) => all<LocalPoam>("SELECT id, weakness, description, control_id, severity, status, scheduled_completion, remediation_plan, ext_id FROM poam_items WHERE system_id = ?", systemId)
+const localPoams = (systemId: number) => all<LocalPoam>("SELECT id, weakness, description, control_id, severity, likelihood, impact, status, scheduled_completion, remediation_plan, ext_id FROM poam_items WHERE system_id = ?", systemId)
   .map((p) => ({ ...p, control_id: p.control_id ? bareId(p.control_id) : null }));
 const CLOSED = new Set(["Completed", "Closed"]);
 
@@ -77,10 +77,10 @@ export function applyPoam(systemId: number, imp: StoredPoam, u: User, mode: "fil
         if (it.status && CLOSED.has(it.status) && !opts.includeClosed) { counts.skippedClosed++; continue; }
         const status = it.status === "Risk Accepted" && !owned ? "Ongoing" : it.status ?? "Open";
         if (it.status === "Risk Accepted" && !owned) counts.notApplied++;
-        const id = Number(run(`INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion, remediation_plan, completed_at, ext_source, ext_id, ext_synced_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`,
+        const id = Number(run(`INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, likelihood, impact, status, scheduled_completion, remediation_plan, completed_at, ext_source, ext_id, ext_synced_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`,
           systemId, it.control ? withRev(s.control_rev, it.control) : null, it.title, [it.description, it.remarks ? `Remarks from ${imp.source}: ${it.remarks}` : ""].filter(Boolean).join("\n\n").slice(0, 8000),
-          imp.source.slice(0, 300), it.severity ?? "Moderate", status, it.deadline, it.remediation, CLOSED.has(status) ? new Date().toISOString().slice(0, 10) : null, imp.source, it.uuid).lastInsertRowid);
+          imp.source.slice(0, 300), it.severity ?? "Moderate", it.likelihood ?? null, it.impact ?? null, status, it.deadline, it.remediation, CLOSED.has(status) ? new Date().toISOString().slice(0, 10) : null, imp.source, it.uuid).lastInsertRowid);
         for (const m of it.milestones) run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?,?,?)", id, m.title, m.date);
         counts.imported++;
         continue;

@@ -9,7 +9,7 @@ import { controlAcronym } from "@/lib/emass-core";
 import { ASSESSMENT_KINDS } from "@/lib/rmf";
 import { Back, Chip, Hidden, Select } from "@/components/ui";
 
-const FIELD: Record<string, string> = { weakness: "weakness", description: "description", control_id: "control", severity: "severity", scheduled_completion: "scheduled", remediation_plan: "remediation" };
+const FIELD: Record<string, string> = { weakness: "weakness", description: "description", control_id: "control", severity: "severity", likelihood: "likelihood", impact: "impact", scheduled_completion: "scheduled", remediation_plan: "remediation" };
 const TONE: Record<string, string> = { Import: "warn", Create: "warn", Update: "info" };
 type ApplyAction = (fd: FormData) => Promise<void>;
 

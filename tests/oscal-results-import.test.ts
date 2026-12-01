@@ -86,3 +86,23 @@ test("OSCAL assessment results plan: create, update an open import, skip a compl
   assert.equal(arPlan(results, [{ id: 9, status: "Complete", ext_id: null }], selected, (id) => (id === 9 ? "res-1" : "z"))[0].action, "Own");
   assert.equal(arPlan(results, [], new Set(["si-2"]), (id) => `x${id}`)[0].action, "Skip");
 });
+
+test("OSCAL POA&M in NIST's example shape: facets for likelihood, impact and risk, adjusted wins, dangling risk references reported", () => {
+  // Patterns from NIST's example POA&M (usnistgov/oscal-content examples/poam): risks characterized by likelihood and
+  // impact facets, and an item whose related risk isn't in the file.
+  const facet = (name: string, value: string, adjusted = false) => ({ name, system: "http://csrc.nist.gov/ns/oscal", value, ...(adjusted ? { props: [{ name: "state", value: "adjusted" }] } : {}) });
+  const p = parsePoam({ "plan-of-action-and-milestones": { metadata: { title: "t" },
+    risks: [
+      { uuid: "r1", title: "t", status: "open", characterizations: [{ facets: [facet("likelihood", "low"), facet("impact", "HIGH")] }, { facets: [facet("likelihood", "moderate", true)] }] },
+      { uuid: "r2", title: "t", status: "open", characterizations: [{ facets: [facet("risk", "High"), facet("impact", "catastrophic")] }] },
+    ],
+    "poam-items": [
+      { uuid: "i1", title: "Facets", "related-risks": [{ "risk-uuid": "r1" }] },
+      { uuid: "i2", title: "Risk as severity", "related-risks": [{ "risk-uuid": "r2" }] },
+      { uuid: "i3", title: "Dangling", "related-risks": [{ "risk-uuid": "missing" }] },
+    ] } });
+  assert.deepEqual(p.items.map((i) => [i.uuid, i.likelihood, i.impact, i.severity, i.status]), [["i1", "Moderate", "High", null, "Open"], ["i2", null, null, "High", "Open"], ["i3", null, null, null, null]]);
+  for (const re of [/1 item\(s\) point at a risk the file doesn't contain/, /1 item\(s\) have no severity, so their risk rating/, /impact "catastrophic"/]) assert.ok(p.warnings.some((w) => re.test(w)), String(re));
+  const plan = poamPlan(p.items, [{ id: 1, weakness: "Facets", description: "", control_id: null, severity: "Moderate", likelihood: null, impact: "Low", status: "Open", scheduled_completion: null, remediation_plan: "", ext_id: "i1" }], "fill", () => "x");
+  assert.deepEqual(plan[0].changes.map((c) => [c.field, c.to]), [["likelihood", "Moderate"]], "fill keeps the impact set here");
+});
