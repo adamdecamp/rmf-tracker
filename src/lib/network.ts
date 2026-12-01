@@ -27,7 +27,7 @@ export async function outboundFetch(url: string, init?: RequestInit) {
 export async function pkiFetch(url: string, init: RequestInit = {}, timeoutMs = 60_000, maxBytes = 100 * 1024 * 1024) {
   if (networkMode() !== "connected") throw new Error("Air-gapped mode is on: outbound network access is disabled. Import files manually instead.");
   const u = new URL(url);
-  const allowed = (getSetting("allowed_hosts") ?? "raw.githubusercontent.com").split(/[s,]+/).filter(Boolean);
+  const allowed = (getSetting("allowed_hosts") ?? "raw.githubusercontent.com").split(/[\s,]+/).filter(Boolean);
   if (!["http:", "https:"].includes(u.protocol) || !allowed.includes(u.hostname)) throw new Error(`Outbound host ${u.hostname} is not on the allow list.`);
   const r = await fetch(u, { ...init, signal: AbortSignal.timeout(timeoutMs), redirect: "error" });
   if (!r.ok) throw new Error(`${u.hostname} returned HTTP ${r.status}`);

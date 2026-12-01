@@ -50,8 +50,11 @@ test("OCSP at sign-in and CRL download work over http, within connected mode and
     setSetting("allowed_hosts", "raw.githubusercontent.com");
     const blocked = await ocspStatus(kim, ca);
     assert.equal(blocked.status, "undetermined"); assert.match((blocked as { why: string }).why, /127\.0\.0\.1 is not on the allow list/);
-    setSetting("allowed_hosts", "127.0.0.1");
+    // The allow list is split on whitespace and commas; a host with an "s" in it (most) once split apart and was refused.
+    setSetting("allowed_hosts", "crls.example.mil\nsomething.test, 127.0.0.1");
     assert.deepEqual(await ocspStatus(kim, ca), { status: "good" });
+    const { pkiFetch } = await import("../../src/lib/network.ts");
+    await assert.rejects(pkiFetch("http://crls.example.mil/a.crl", {}, 2000), (e: Error) => !/allow list/.test(e.message));
 
     // The certificate inventory asks the same responder on a manual recheck.
     const sid = system("TEST inventory OCSP");
