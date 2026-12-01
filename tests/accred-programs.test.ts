@@ -19,7 +19,8 @@ test("ICD 503: applies on JWICS or once scoped; roles, assessor separation and t
   assert.ok(ICD.appliesTo(withEntered(f(), { scope: S({ basis: "Both" }) })));
   assert.equal(item(evaluate(ICD, f(), {}, T), "ao")!.status, "done");
   assert.match(item(evaluate(ICD, f({ aoAppointed: [] }), {}, T), "ao")!.check!.detail, /written designation/);
-  assert.match(item(evaluate(ICD, f({ scaUsers: ["Avery AO"] }), {}, T), "assessor")!.check!.detail, /may not also be/);
+  assert.match(item(evaluate(ICD, f({ scaUsers: ["Avery AO"], aoIds: [7], scaIds: [7] }), {}, T), "assessor")!.check!.detail, /may not also be/);
+  assert.equal(item(evaluate(ICD, f({ aoUsers: ["Sam Lee"], scaUsers: ["Sam Lee"], aoIds: [7], scaIds: [8] }), {}, T), "assessor")!.status, "done", "two people with the same name are two people");
   const dec = (impact: string, by: string) => item(evaluate(ICD, f({ impact, lastAuthorization: { decision: "ATO", decision_date: T, termination_date: null } }), { decision: S({ outcome: "Authorized for operation", by, date: T, rationale: "r" }) }, T), "decision")!;
   assert.equal(dec("Moderate", "DAO").status, "done");
   assert.match(dec("High", "DAO").check!.detail, /DAO may not/);
@@ -278,4 +279,10 @@ test("the recorded decision, not just 'every step done', is what a program's sta
     const field = it.fields!.find((x) => x.key === p.decision.key)!;
     assert.ok(p.decision.granted.every((g) => field.options!.includes(g)), `${p.id}: granted outcomes are options of its decision field`);
   }
+});
+
+test("JSIG: a waiver report dated before the waiver is flagged", async () => {
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const nt = item(evaluate(J, f({ nonTailorableMissing: ["SC-28"] }), { nontailorable: S({ waived: "2026-10-01", reported: "2026-09-20" }) }, T), "nontailorable")!;
+  assert.match(nt.check!.detail, /before the waiver was approved/);
 });

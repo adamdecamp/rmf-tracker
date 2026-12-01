@@ -85,6 +85,7 @@ export const JSIG_PROGRAM: Program = {
           const w = v("nontailorable", "waived"), r = v("nontailorable", "reported");
           if (!w) return { ok: false, detail: `Not on the system: ${miss.join(", ")}. Add them, or record the SAP senior authorizing official's waiver.` };
           if (!r) return { ok: false, detail: `Waived ${w}; record when it went to the DoD SAPCO and DoD SAP CIO (within 30 days).` };
+          if (r < w) return { ok: false, detail: `Reported ${r}, before the waiver was approved (${w}); check the dates.` };
           return ok(daysBetween(w, r) <= 30, `${miss.join(", ")} waived ${w}, reported ${r}.`, `Reported ${r}: more than 30 days after the waiver (${w}).`);
         }, link: (f) => sys(f, "/controls") },
       { id: "conmon", title: "Continuous monitoring strategy documented", kind: "auto", cite: [{ id: "JSIG Task 2-3" }],

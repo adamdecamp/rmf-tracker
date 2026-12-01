@@ -40,10 +40,10 @@ export const ICD503_PROGRAM: Program = {
         help: "AOs and DAOs have inherent governmental authority. The AO should normally be the element's CIO (D.2.b.(4))." },
       { id: "assessor", title: "Security Assessor appointed by the AO, and not an AO or DAO", kind: "auto", cite: [{ id: "ICD 503 D.3.d" }],
         check: (f) => {
-          const s = arr(f, "scaUsers"), a = new Set(arr(f, "aoUsers"));
+          const s = arr(f, "scaUsers"), ao = new Set(arr<number>(f, "aoIds"));
           if (!s.length) return { ok: false, detail: "No one holds the Security Control Assessor role on this system." };
-          const both = s.filter((x) => a.has(x));
-          return ok(!both.length, `Security Assessor: ${s.join(", ")}.`, `${both.join(", ")} holds both the AO and assessor roles; a Security Assessor may not also be the AO or DAO.`);
+          const both = arr<number>(f, "scaIds").filter((id) => ao.has(id)).length;
+          return ok(!both, `Security Assessor: ${s.join(", ")}.`, `${both === 1 ? "One person holds" : `${both} people hold`} both the AO and assessor roles; a Security Assessor may not also be the AO or DAO.`);
         }, link: (f) => sys(f, "/prepare#roles") },
     ] },
     { id: "protect", title: "Required protections", summary: "What the directive requires of every IC element's risk management.", items: [

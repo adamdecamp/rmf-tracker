@@ -104,3 +104,18 @@ test("program sign-offs come from the system's approval workflows", async () => 
   assert.equal(it().status, "done");
   assert.equal((facts(sid).signoffs as Record<string, string | null>).govramp_submit, null);
 });
+
+test("written appointments count only for current role holders and until they end", async () => {
+  const { facts } = await import("../../src/lib/accred.ts");
+  const sid = system("TEST accred appointments"), ao = user(), former = user(), sca = user();
+  role(ao, sid, "AO"); role(sca, sid, "SCA");
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on) VALUES (?, ?, 'AO', '2025-01-01')", sid, former.id);
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on, expires_on) VALUES (?, ?, 'SCA', '2024-01-01', '2025-01-01')", sid, sca.id);
+  let f = facts(sid);
+  assert.deepEqual(f.aoAppointed, [], "a former AO's letter doesn't count");
+  assert.deepEqual(f.scaAppointed, [], "an expired appointment doesn't count");
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on) VALUES (?, ?, 'AO', '2026-01-01')", sid, ao.id);
+  f = facts(sid);
+  assert.deepEqual(f.aoAppointed, [ao.display_name]);
+  assert.deepEqual([f.aoIds, f.scaIds], [[ao.id], [sca.id]]);
+});
