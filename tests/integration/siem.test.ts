@@ -115,12 +115,13 @@ test("QRadar: SEC token, Range paging, the changed-since filter, address and typ
     return json([]);
   };
   assert.match(await testApi(loadConnector(cid)!, fake), /Connected: QRadar accepted the token \(13 offense\(s\)/);
-  assert.equal(seen[0].h.get("range"), "items=0-0"); assert.equal(seen[0].h.get("accept"), "application/json"); assert.equal(seen[0].h.get("version"), null);
+  assert.equal(seen[0].h.get("range"), "items=0-0"); assert.equal(seen[0].h.get("accept"), "application/json"); assert.equal(seen[0].h.get("version"), "29.0");
   seen.length = 0;
   const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
   assert.match(r.message!, /13 new/);
   const offenseCalls = seen.filter((x) => new URL(x.url).pathname === "/api/siem/offenses");
   assert.deepEqual(offenseCalls.map((x) => x.h.get("range")), ["items=0-9", "items=10-19"]);
+  assert.deepEqual([...new Set(seen.map((x) => x.h.get("version")))], ["29.0"], "every call asks for API 29.0 in the Version header");
   assert.match(new URL(offenseCalls[0].url).searchParams.get("filter")!, /^last_updated_time > \d+ and status != CLOSED$/);
   assert.equal(new URL(seen.find((x) => x.url.includes("source_addresses"))!.url).searchParams.get("filter"), "id in (1)");
   assert.equal(count("SELECT * FROM integ_obs WHERE product = 'qradar' AND connector_id = ? AND title LIKE 'Offense 5%'", cid), 13);
@@ -944,4 +945,13 @@ test("Prisma Cloud: login with the access key, x-redlock-auth, relative window w
   assert.deepEqual([q.get("timeType"), q.get("timeAmount"), q.get("timeUnit"), q.get("detailed")], ["relative", "7", "day", "true"]);
   assert.equal(count("SELECT * FROM integ_obs WHERE product = 'prisma_cloud' AND connector_id = ?", cid), 3);
   delete process.env.RMF_INTEG_TEST_PC_A; delete process.env.RMF_INTEG_TEST_PC_S;
+});
+
+test("QRadar API version: the setting pins it; only a major or major.minor number is accepted", async () => {
+  const { qradarVersion } = await import("../../src/lib/integ-connectors.ts");
+  const cfg = (apiVersion?: string) => ({ config: JSON.stringify(apiVersion === undefined ? {} : { apiVersion }) });
+  assert.equal(qradarVersion(cfg() as never), "29.0");
+  assert.equal(qradarVersion(cfg("20") as never), "20");
+  assert.equal(qradarVersion(cfg(" 20.0 ") as never), "20.0");
+  assert.throws(() => qradarVersion(cfg("latest") as never), /a number such as 20\.0/);
 });

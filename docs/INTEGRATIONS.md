@@ -715,7 +715,7 @@ Connector **IBM QRadar offenses API (read-only)**, built from IBM's QRadar REST 
   - `GET /api/siem/offense_types` and `/api/siem/offense_closing_reasons`, for names.
 
   Nothing is written.
-- **Version:** no Version header is sent, so QRadar answers with its latest API version. IBM says unversioned integrations aren't supported, but the reference doesn't name the header; the fields read are those of API 29.0.
+- **Version:** every request sends the `Version` header (IBM's app guidance names it; the API overview says integrations that don't request a version aren't supported, because without one the latest is used and an upgrade can change it). The default is 29.0, the API the fields were read from; set **API version** to pin another, as a major (`20`) or major.minor (`20.0`). A console older than the version asked for answers with its latest.
 - **Mapping:**
   - Each offense is an alert. The asset is its first local destination address, else its first source address.
   - OPEN is open, CLOSED is closed (with the closing reason kept) and HIDDEN is unknown.

@@ -531,6 +531,7 @@ export const IMPLS: Impl[] = [
     { key: "lookbackDays", label: "Days of offenses on the first sync", help: "Default 7; later syncs continue from the latest update time" },
     { key: "includeClosed", label: "Closed offenses", options: ["skip", "include"] },
     { key: "pageSize", label: "Offenses per request", help: "Default 100 (the Range header)" },
+    { key: "apiVersion", label: "API version", help: "Sent in the Version header. Default 29.0, the API this connector was built from; a console older than that answers with its latest version" },
   ], access: { permissions: "An authorized service (token) whose role and security profile let it read offenses on the networks and domains in scope. IBM's API reference doesn't name the capability for this endpoint; read access to offenses is what is used. Nothing is written: no offense is assigned, closed or noted.",
     calls: ["GET /api/siem/offenses with filter (last_updated_time, status) and the Range header", "GET /api/siem/source_addresses and /api/siem/local_destination_addresses with filter id in (...) and fields", "GET /api/siem/offense_types and /api/siem/offense_closing_reasons (names for the IDs)"] } },
   { key: "qradar_json", label: "IBM QRadar offenses (saved GET /api/siem/offenses response JSON)", kind: "file", accept: ".json",
@@ -1292,8 +1293,20 @@ function qradarBase(c: Connector) {
   if (!/^https:\/\//.test(b)) throw new Error("Set the QRadar console URL (https://...).");
   return b;
 }
-/** Headers for every QRadar call: the authorized service token in SEC. No Version header is sent, so QRadar answers with its latest API version (IBM: without one, the latest is used). */
-const qradarHeaders = (c: Connector, range?: string) => ({ SEC: secret(c, "tokenEnv"), Accept: "application/json", ...(range ? { Range: range } : {}) });
+/** The API version to ask for: the setting, or 29.0, the version this connector was built from. Major or major.minor. */
+export const QRADAR_API_VERSION = "29.0";
+export function qradarVersion(c: Pick<Connector, "config">) {
+  const v = (configOf(c as Connector).apiVersion ?? "").trim() || QRADAR_API_VERSION;
+  if (!/^\d{1,3}(\.\d{1,3})?$/.test(v)) throw new Error("The QRadar API version is a number such as 20.0 or 29.0.");
+  return v;
+}
+/**
+ * Headers for every QRadar call: the authorized service token in SEC, and the API version in Version. IBM: integrations
+ * that don't request a version aren't supported, since without one the latest is used and an upgrade can change it
+ * (QRadar API overview; apps "must specify the QRadar API version", by the Version header). A version newer than the
+ * console's latest gets its latest.
+ */
+const qradarHeaders = (c: Connector, range?: string) => ({ SEC: secret(c, "tokenEnv"), Version: qradarVersion(c), Accept: "application/json", ...(range ? { Range: range } : {}) });
 async function qradarGet(f: Fetcher, c: Connector, path: string, params: Record<string, string>, what: string, range?: string) {
   const q = new URLSearchParams(params).toString();
   const r = await request(f, `${qradarBase(c)}/api${path}${q ? `?${q}` : ""}`, { headers: qradarHeaders(c, range) }, what);
