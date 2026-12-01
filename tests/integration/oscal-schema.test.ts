@@ -50,6 +50,10 @@ function systems() {
   run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding) VALUES (?, 'ac-2', 'ac-2_obj.a-1', 'Other Than Satisfied', 'Test', '', 'Types not defined.')", a);
   run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding) VALUES (?, 'au-2', '', 'Not Applicable', '', '', '')", a);
   run("INSERT INTO assessments(system_id, name, control_ids) VALUES (?, 'Whole system', '[]')", full);
+  // Facilities become metadata locations: one with an address, one planned without, and a retired one left out.
+  run("INSERT INTO facilities(system_id, name, location, kind, status, approved_level) VALUES (?, 'Bldg 12, Room 104', '100 Main St, Springfield', 'SCIF', 'In use', 'Secret')", full);
+  run("INSERT INTO facilities(system_id, name, kind, status) VALUES (?, 'Alternate site', 'Data center', 'Planned')", full);
+  run("INSERT INTO facilities(system_id, name, status) VALUES (?, 'Old room', 'Retired')", full);
   infoTypes(full);
   return { full, bare };
 }
@@ -62,6 +66,7 @@ test("OSCAL exports validate against NIST's OSCAL 1.1.2 JSON schemas", async () 
   for (const id of [full, bare]) {
     const s = getSystem(id)!;
     if (!oscalEmpty(s, "ssp")) assert.ok(ssp(oscalSsp(s)), `SSP of ${s.name}:\n${why(ssp)}`);
+    if (id === full) assert.equal(((oscalSsp(s) as any)["system-security-plan"].metadata.locations ?? []).length, 2, "facilities in use or planned are locations");
     if (!oscalEmpty(s, "poam")) assert.ok(poam(oscalPoam(s)), `POA&M of ${s.name}:\n${why(poam)}`);
     if (!oscalEmpty(s, "ar")) assert.ok(ar(oscalAssessmentResults(s)), `Assessment results of ${s.name}:\n${why(ar)}`);
   }
