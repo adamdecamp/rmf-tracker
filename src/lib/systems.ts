@@ -2,7 +2,9 @@ import "server-only";
 import { all, get, run, tx } from "./db";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
-import { cnssiBaseline, overlayControls } from "./zt";
+import { overlayControls } from "./zt";
+import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
+import type { Level as CnssiLevel } from "./cnssi-core";
 import { fedrampBaseline } from "./fedramp-baselines";
 import { syncInfoTypes } from "./info-types";
 import type { FedrampLevel } from "./fedramp-baselines-core";
@@ -47,6 +49,7 @@ export const BASELINES = [
   { id: "rev4-low", name: "NIST SP 800-53 Rev. 4 Low", revs: ["rev4"] },
   { id: "rev4-moderate", name: "NIST SP 800-53 Rev. 4 Moderate", revs: ["rev4"] },
   { id: "rev4-high", name: "NIST SP 800-53 Rev. 4 High", revs: ["rev4"] },
+  { id: "cnssi-cia", name: "CNSSI 1253 by C/I/A (NSS, from the categorization)", revs: ["rev5"] },
   { id: "cnssi-low", name: "CNSSI 1253 Low (NSS)", revs: ["rev5"] },
   { id: "cnssi-moderate", name: "CNSSI 1253 Moderate (NSS)", revs: ["rev5"] },
   { id: "cnssi-high", name: "CNSSI 1253 High (NSS)", revs: ["rev5"] },
@@ -64,13 +67,19 @@ export const OVERLAYS = [
 export const baselineName = (id: string | null) => BASELINES.find((b) => b.id === id)?.name ?? "None selected";
 const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5");
 
-function baselineIds(id: string, rev: Rev): string[] {
+function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string | null; a: string | null }): string[] {
   const b = BASELINES.find((x) => x.id === id);
   if (!b) throw new Error("Unknown baseline.");
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
   if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
   const [src, lvl] = id.split("-");
-  if (src === "cnssi") return cnssiBaseline((lvl[0].toUpperCase() + lvl.slice(1)) as "Low" | "Moderate" | "High");
+  if (src === "cnssi" && lvl === "cia") {
+    // CNSSI 1253 selects per objective: the union of what the system's confidentiality, integrity and availability need.
+    const ok = (v: string | null | undefined): v is CnssiLevel => v === "Low" || v === "Moderate" || v === "High";
+    if (!cia || !ok(cia.c) || !ok(cia.i) || !ok(cia.a)) throw new Error("Categorize the system first: CNSSI 1253 by C/I/A uses its confidentiality, integrity and availability levels.");
+    return cnssiBaselineFor({ c: cia.c, i: cia.i, a: cia.a });
+  }
+  if (src === "cnssi") return cnssiBaselineAt((lvl[0].toUpperCase() + lvl.slice(1)) as CnssiLevel);
   const col = { low: "base_low", moderate: "base_moderate", high: "base_high" }[lvl];
   if (!col) throw new Error("Unknown baseline.");
   return all<{ id: string }>(`SELECT id FROM controls WHERE rev = ? AND ${col} = 1 AND withdrawn = 0`, rev).map((r) => r.id);
@@ -97,7 +106,8 @@ function addControls(systemId: number, ids: string[], origin: string) {
 
 export function applyBaseline(systemId: number, baseline: string) {
   return tx(() => {
-    const ids = baselineIds(baseline, sysRev(systemId));
+    const s = get<{ conf: string | null; integ: string | null; avail: string | null }>("SELECT conf, integ, avail FROM systems WHERE id = ?", systemId);
+    const ids = baselineIds(baseline, sysRev(systemId), s ? { c: s.conf, i: s.integ, a: s.avail } : undefined);
     run("UPDATE systems SET baseline = ?, updated_at = datetime('now') WHERE id = ?", baseline, systemId);
     return addControls(systemId, ids, "baseline");
   });

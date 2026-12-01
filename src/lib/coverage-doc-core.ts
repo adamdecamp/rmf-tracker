@@ -15,7 +15,7 @@ const fromPath: Record<PathStatus, Coverage> = { verified: COVERAGE[0], awaiting
 /** Frameworks and programs built into the app, with what is actually there. */
 export const BUILT_IN: { name: string; role: string; coverage: Coverage; note: string }[] = [
   { name: "NIST SP 800-53 Rev. 5 and Rev. 4 (with SP 800-53B and Rev. 4 baselines)", role: "Control catalog", coverage: COVERAGE[0], note: "Bundled OSCAL catalogs; each system chooses its revision." },
-  { name: "CNSSI 1253 baselines and overlays (privacy, classified, DoD Zero Trust)", role: "Baselines and overlays", coverage: COVERAGE[0], note: "Selectable per system." },
+  { name: "CNSSI 1253 baselines and overlays (privacy, classified, DoD Zero Trust)", role: "Baselines and overlays", coverage: COVERAGE[0], note: "Selectable per system. CNSSI 1253 baselines come from its Appendix D (2022) and can be applied per objective, from the system's C, I and A." },
   { name: "NIST RMF (SP 800-37 Rev. 2)", role: "Process", coverage: COVERAGE[0], note: "The seven steps and their tasks drive each system." },
   { name: "NIST SP 800-171 Rev. 2 and Rev. 3 (with SP 800-171A)", role: "Requirements for CUI", coverage: COVERAGE[0], note: "Bundled with assessment objectives, scoring and SSP." },
   { name: "CMMC Levels 1 to 3 (32 CFR part 170)", role: "Certification program", coverage: COVERAGE[0], note: "Assessment, scoring, affirmations and scoping; the certification itself is issued by a C3PAO or DIBCAC and only recorded." },

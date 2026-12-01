@@ -34,6 +34,16 @@ Not bundled:
 - **SP 800-172A**, which holds the Level 3 assessment objectives. Level 3 is recorded per requirement.
 - **DoD's organization-defined parameters for Rev 3.**
 
+## CNSSI 1253 baselines (national security systems)
+
+The **Select** step offers CNSSI 1253 baselines for Rev. 5 systems. They ship in `data/cnssi/cnssi-1253-2022-baselines.json`, read from Appendix D (Tables D-1 to D-20) of CNSSI No. 1253 as released 2022-08-01 on cnss.gov; the file records the source's SHA-256.
+
+- **By C/I/A:** CNSSI 1253 keeps confidentiality, integrity and availability separate and marks each control, per objective, at the levels whose baseline includes it. **CNSSI 1253 by C/I/A** takes the system's own three levels from the Categorize step and selects the union. For example, Moderate confidentiality with Low integrity and availability adds AC-2(1), which an all-Low system doesn't get. It's the suggested baseline for a categorized national security system.
+- **Low, Moderate and High:** one level for all three objectives. These select the same controls as the DoD ZT dataset's NSS column that RAMP used before; the tests check this level by level.
+- **Marks:** X is in the SP 800-53B baseline for NSS; + is added for NSS (CNSSI gives a justification such as Insider Threat). Controls marked "--" (in a NIST baseline but not the NSS one) aren't selected.
+- **Read by inference:** for SC-18(2) and SC-18(3), the page's column header isn't in the extracted text. Their marks are recorded as integrity at all three levels, like SC-18, SC-18(1) and SC-18(4), and the DoD ZT dataset agrees on the level. The data file names both.
+- **Not bundled:** CNSSI 1253's NSS parameter values and justifications, and the FOUO overlays.
+
 ## FedRAMP baselines (legacy)
 
 The **Select** step offers four FedRAMP baselines for Rev. 5 systems: Low, Tailored LI-SaaS, Moderate and High. They ship in `data/fedramp/fedramp-rev5-legacy-baselines.json`, extracted from FedRAMP's `LEGACY FedRAMP_Security_Controls_Baseline.xlsx` (FedRAMP/docs-legacy, commit `2bc4bdb`, 2026-06-19). The file records the source path, commit and SHA-256.

@@ -210,7 +210,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Framework | Role | Coverage | Note |
 | --- | --- | --- | --- |
 | NIST SP 800-53 Rev. 5 and Rev. 4 (with SP 800-53B and Rev. 4 baselines) | Control catalog | Implemented and verified | Bundled OSCAL catalogs; each system chooses its revision. |
-| CNSSI 1253 baselines and overlays (privacy, classified, DoD Zero Trust) | Baselines and overlays | Implemented and verified | Selectable per system. |
+| CNSSI 1253 baselines and overlays (privacy, classified, DoD Zero Trust) | Baselines and overlays | Implemented and verified | Selectable per system. CNSSI 1253 baselines come from its Appendix D (2022) and can be applied per objective, from the system's C, I and A. |
 | NIST RMF (SP 800-37 Rev. 2) | Process | Implemented and verified | The seven steps and their tasks drive each system. |
 | NIST SP 800-171 Rev. 2 and Rev. 3 (with SP 800-171A) | Requirements for CUI | Implemented and verified | Bundled with assessment objectives, scoring and SSP. |
 | CMMC Levels 1 to 3 (32 CFR part 170) | Certification program | Implemented and verified | Assessment, scoring, affirmations and scoping; the certification itself is issued by a C3PAO or DIBCAC and only recorded. |

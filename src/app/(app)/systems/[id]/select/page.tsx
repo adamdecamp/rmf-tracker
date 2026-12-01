@@ -19,7 +19,7 @@ export default async function Select({ params, searchParams }: { params: Promise
   const rows = systemControls(sys.id);
   const impact = overallImpact(sys);
   const rev = sys.control_rev;
-  const suggested = suggestBaseline(impact, rev, !!registrationPicture(sys.id).reg.nss);
+  const suggested = suggestBaseline(impact, rev, !!registrationPicture(sys.id).reg.nss, { c: sys.conf, i: sys.integ, a: sys.avail });
   const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev));
   const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev));
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
@@ -47,7 +47,7 @@ export default async function Select({ params, searchParams }: { params: Promise
               ))}
               {sys.categorization_status !== "approved" && <label className="chk"><input type="checkbox" name="force" /> Proceed anyway before categorization approval</label>}
               <button className="pri">Apply baseline</button>
-              <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from the ZT Control Compliance Mapper dataset (Table D-1, highest of C/I/A). FedRAMP baselines come from FedRAMP's legacy Security Controls Baseline workbook, which FedRAMP marks as being replaced by the FedRAMP Consolidated Rules for 2026; check current FedRAMP requirements before relying on them. Tailored LI-SaaS adds the Low controls except those tailored FED or NSO.</p>
+              <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from CNSSI 1253 Appendix D (2022): "by C/I/A" selects per objective from the system&apos;s categorization, as CNSSI 1253 does; Low, Moderate and High apply one level to all three. FedRAMP baselines come from FedRAMP's legacy Security Controls Baseline workbook, which FedRAMP marks as being replaced by the FedRAMP Consolidated Rules for 2026; check current FedRAMP requirements before relying on them. Tailored LI-SaaS adds the Low controls except those tailored FED or NSO.</p>
             </form>
           ) : <p>{baselineName(sys.baseline)}</p>}
         </div>
