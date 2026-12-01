@@ -31,6 +31,8 @@ export type Program = {
   source: { title: string; url: string; version: string; note?: string };
   /** Whether the program applies to a system (shown on its page); others can still be started by choice. */
   appliesTo: (f: Facts) => boolean;
+  /** What makes it apply, shown when nothing does yet. */
+  appliesNote: string;
   stages: Stage[];
   /** The outcome field the program's authority sets, recorded in the last stage. */
   outcomes: readonly string[];
@@ -49,9 +51,9 @@ const filled = (it: Item, st: ItemState) => (it.fields ?? []).filter((f) => f.re
  * A record item is done when its required fields are filled and its own check (if any) passes; an attestation when attested;
  * an auto or sign-off item when its check passes.
  */
-export function evaluate(p: Program, f: Facts, states: Record<string, ItemState>, today: string) {
+export function evaluate(p: Program, f0: Facts, states: Record<string, ItemState>, today: string) {
   const empty: ItemState = { values: {}, attested: false, by: null, at: null };
-  const v = (item: string, key: string) => (states[item]?.values[key] ?? "").trim();
+  const f = withEntered(f0, states), v = entered(f);
   const stages: StageResult[] = p.stages.filter((s) => !s.when || s.when(f)).map((stage) => {
     const items = stage.items.filter((it) => !it.when || it.when(f)).map((item): ItemResult => {
       const state = states[item.id] ?? empty;
@@ -68,6 +70,11 @@ export function evaluate(p: Program, f: Facts, states: Record<string, ItemState>
   const current = stages.find((s) => !s.done) ?? null;
   return { stages, current, complete: !current, doneItems: stages.reduce((a, s) => a + s.items.filter((i) => i.status === "done").length, 0), totalItems: stages.reduce((a, s) => a + s.items.length, 0) };
 }
+
+/** Facts plus what was entered in the program's own steps, so a step can depend on an earlier choice (a target status, a path). */
+export const withEntered = (f: Facts, states: Record<string, ItemState>): Facts => ({ ...f, entered: (item: string, key: string) => (states[item]?.values[key] ?? "").trim() });
+/** Reads an entered value from facts made by withEntered (empty when none). */
+export const entered = (f: Facts) => (f.entered as ((item: string, key: string) => string) | undefined) ?? (() => "");
 
 /** Problems with entered values: required fields, date and number formats, and choices from their list. */
 export function valuesProblem(it: Item, values: Values): string | null {

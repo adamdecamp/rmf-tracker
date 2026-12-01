@@ -29,7 +29,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
       <div className="card">
         <h2>{p.name} {st.complete ? <Chip v="Complete" tone="ok" /> : st.current && <Chip v={`Now: ${st.current.stage.title}`} tone="info" />}</h2>
         <p className="small">{p.summary}</p>
-        {!st.applies && <div className="note small">Nothing on this system indicates this program applies (for FedRAMP, a certification profile or a FedRAMP baseline). The workflow is shown so it can be prepared.</div>}
+        {!st.applies && <div className="note small">Nothing on this system indicates this program applies yet ({p.appliesNote}). The workflow is shown so it can be prepared.</div>}
         <ol className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", listStyle: "none", padding: 0, margin: "8px 0 0" }}>
           {st.stages.map((s, i) => <li key={s.stage.id}><a href={`#${s.stage.id}`} className={`btn sm ${s.done ? "" : st.current?.stage.id === s.stage.id ? "pri" : ""}`}>{i + 1}. {s.stage.title} {s.done ? "✓" : `(${s.open})`}</a></li>)}
         </ol>

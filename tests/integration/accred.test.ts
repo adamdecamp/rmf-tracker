@@ -35,3 +35,26 @@ test("FedRAMP Certification workflow: facts from records, steps recorded and che
   assert.equal(pml.status, "done");
   assert.ok(get("SELECT 1 x FROM audit_log WHERE system_id = ? AND action LIKE 'FedRAMP Certification: recorded%'", sid));
 });
+
+test("GovRAMP, TX-RAMP and ICD 503: apply once chosen or indicated; facts for roles, findings and interconnections", async () => {
+  const { programStatus, saveItem, systemPrograms, facts } = await import("../../src/lib/accred.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const sid = system("TEST state programs"), u = user(), ao = user(); role(u, sid, "ISSM"); role(ao, sid, "AO"); role(ao, sid, "SCA");
+  assert.deepEqual(systemPrograms(sid).map((x) => x.program.id), []);
+  saveItem(u, sid, "govramp", "target", { values: { status: "Authorized", impact: "Moderate" } });
+  saveItem(u, sid, "txramp", "scope", { values: { cloud: "Yes", out: "No", confidential: "Yes", agency: "TEST agency" } });
+  assert.deepEqual(systemPrograms(sid).map((x) => x.program.id), ["govramp", "txramp"]);
+  assert.ok(programStatus(sid, "govramp", "2026-12-01")!.stages.some((s) => s.stage.id === "sponsor"), "Authorized needs a sponsor");
+  saveRegistration(u, sid, { ...EMPTY, classification: "Top Secret", networks: ["JWICS"], nss: true });
+  assert.ok(systemPrograms(sid).some((x) => x.program.id === "icd503"));
+  const f = facts(sid);
+  assert.deepEqual([f.aoUsers, f.scaUsers].map((x) => (x as string[]).length), [1, 1]);
+  const icd = programStatus(sid, "icd503", "2026-12-01")!;
+  const it = (id: string) => icd.stages.flatMap((s) => s.items).find((i) => i.item.id === id)!;
+  assert.match(it("assessor").check!.detail, /may not also be/);
+  assert.match(it("ao").check!.detail, /written designation/);
+  run("INSERT INTO interconnections(system_id, name, status) VALUES (?, 'TEST feed', 'Active')", sid);
+  assert.match(programStatus(sid, "icd503", "2026-12-01")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "isa")!.check!.detail, /TEST feed/);
+  assert.throws(() => saveItem(u, sid, "govramp", "target", { values: { status: "Platinum" } }), /choose from the list/);
+});

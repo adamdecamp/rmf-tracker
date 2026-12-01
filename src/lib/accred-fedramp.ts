@@ -26,6 +26,7 @@ export const FEDRAMP_PROGRAM: Program = {
   summary: "Obtaining a FedRAMP Certification for a cloud service offering under the Consolidated Rules for 2026: profile, Marketplace listing, a complete certification package, independent assessment, the agency ATO on the Rev5 Agency path, the application, and FedRAMP's decision.",
   source: { title: "FedRAMP Consolidated Rules for 2026 (FRC, MKT, IVV, CPO, SDR, CCM)", url: "https://github.com/FedRAMP/rules", version: "2026.11.02.01", note: "Bundled with RAMP and checked against its schema." },
   appliesTo: (f) => !!f.frType || !!f.fedrampBaseline,
+  appliesNote: "a FedRAMP certification profile in the registration, or a FedRAMP baseline",
   outcomes: ["Certified", "Returned for corrections", "Not certified", "Withdrawn"],
   stages: [
     { id: "profile", title: "Certification profile", summary: "Choose the target type, path and class and apply the FedRAMP Practices that go with them.", items: [

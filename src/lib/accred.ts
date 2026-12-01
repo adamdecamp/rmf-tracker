@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
-import { getSystem, lastWorkflow } from "./systems";
+import { getSystem, lastWorkflow, overallImpact } from "./systems";
 import { registration } from "./registration";
 import { fr26, frResponses } from "./fedramp26";
 import { frRules, frKsis, frStanding, frResponseMap, frResponseFor, frProfile } from "./fedramp26-core";
@@ -10,19 +10,33 @@ import { frRule } from "./fedramp-ver-core";
 import { cpoFor } from "./fedramp-cpo";
 import { mktProduct } from "./fedramp-mkt";
 import { bareId } from "./rev";
-import { evaluate, valuesProblem, type Program, type Facts, type ItemState, type Values } from "./accred-core";
+import { evaluate, valuesProblem, withEntered, type Program, type Facts, type ItemState, type Values } from "./accred-core";
 import { FEDRAMP_PROGRAM, bslId } from "./accred-fedramp";
+import { ICD503_PROGRAM } from "./accred-icd503";
+import { GOVRAMP_PROGRAM } from "./accred-govramp";
+import { TXRAMP_PROGRAM } from "./accred-txramp";
 export * from "./accred-core";
 
 /** Every program RAMP has a workflow for. */
-export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM];
+export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM, GOVRAMP_PROGRAM, TXRAMP_PROGRAM, ICD503_PROGRAM];
 export const programById = (id: string) => PROGRAMS.find((p) => p.id === id) ?? null;
 
 /** What the programs' automatic checks read about a system. */
 export function facts(systemId: number): Facts {
   const s = getSystem(systemId)!, r = registration(systemId);
   const f: Facts = { systemId, systemName: s.name, baseline: s.baseline, rev: s.control_rev, fedrampBaseline: !!s.baseline?.startsWith("fedramp-"),
-    frType: r.fr_type, frPath: r.fr_path, frClass: r.fr_class, frId: r.fr_id, nss: r.nss, classification: r.classification, cloudModel: r.cloud_model };
+    frType: r.fr_type, frPath: r.fr_path, frClass: r.fr_class, frId: r.fr_id, nss: r.nss, classification: r.classification, cloudModel: r.cloud_model,
+    networks: r.networks, impact: overallImpact(s), conmonStrategy: !!s.conmon_strategy?.trim() };
+  // Roles, privacy, interconnections, findings and continuous monitoring, which several programs check.
+  const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
+  f.aoUsers = holders("AO");
+  f.scaUsers = holders("SCA");
+  f.aoAppointed = all<{ name: string }>("SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id WHERE ra.system_id = ? AND ra.role = 'AO'", systemId).map((x) => x.name);
+  f.privacy = get<{ status: string; collects_pii: string }>("SELECT status, collects_pii FROM privacy_assessments WHERE system_id = ?", systemId) ?? null;
+  f.interconnections = all("SELECT name, agreement_type, expiration_date FROM interconnections WHERE system_id = ? AND status = 'Active'", systemId);
+  f.findings = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND assess_status = 'Other Than Satisfied'", systemId)!.n;
+  f.poamItems = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", systemId)!.n;
+  f.lastConmon = get<{ m: string | null }>("SELECT MAX(month) AS m FROM conmon_reports WHERE system_id = ?", systemId)!.m;
   // FedRAMP: the package's parts, the class's control list, blank parameters, the sign-off and the Marketplace listing.
   if (f.frType || f.fedrampBaseline) {
     const d = fr26(), prof = frProfile(r.fr_type, r.fr_path, r.fr_class), resp = frResponseMap(frResponses(systemId));
@@ -53,8 +67,8 @@ export function itemStates(systemId: number, program: string): Record<string, It
 export function programStatus(systemId: number, programId: string, today = new Date().toISOString().slice(0, 10)) {
   const p = programById(programId);
   if (!p) return null;
-  const f = facts(systemId);
-  return { program: p, facts: f, applies: p.appliesTo(f), ...evaluate(p, f, itemStates(systemId, p.id), today) };
+  const f = facts(systemId), states = itemStates(systemId, p.id);
+  return { program: p, facts: f, applies: p.appliesTo(withEntered(f, states)), ...evaluate(p, f, states, today) };
 }
 
 /** The programs that apply to a system, with where it stands in each. */
