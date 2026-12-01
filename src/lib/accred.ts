@@ -1,0 +1,79 @@
+import "server-only";
+import { all, get, run } from "./db";
+import { audit, hasRole, type User } from "./auth";
+import { EDITOR_ROLES } from "./rmf";
+import { getSystem, lastWorkflow } from "./systems";
+import { registration } from "./registration";
+import { fr26, frResponses } from "./fedramp26";
+import { frRules, frKsis, frStanding, frResponseMap, frResponseFor, frProfile } from "./fedramp26-core";
+import { frRule } from "./fedramp-ver-core";
+import { cpoFor } from "./fedramp-cpo";
+import { mktProduct } from "./fedramp-mkt";
+import { bareId } from "./rev";
+import { evaluate, valuesProblem, type Program, type Facts, type ItemState, type Values } from "./accred-core";
+import { FEDRAMP_PROGRAM, bslId } from "./accred-fedramp";
+export * from "./accred-core";
+
+/** Every program RAMP has a workflow for. */
+export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM];
+export const programById = (id: string) => PROGRAMS.find((p) => p.id === id) ?? null;
+
+/** What the programs' automatic checks read about a system. */
+export function facts(systemId: number): Facts {
+  const s = getSystem(systemId)!, r = registration(systemId);
+  const f: Facts = { systemId, systemName: s.name, baseline: s.baseline, rev: s.control_rev, fedrampBaseline: !!s.baseline?.startsWith("fedramp-"),
+    frType: r.fr_type, frPath: r.fr_path, frClass: r.fr_class, frId: r.fr_id, nss: r.nss, classification: r.classification, cloudModel: r.cloud_model };
+  // FedRAMP: the package's parts, the class's control list, blank parameters, the sign-off and the Marketplace listing.
+  if (f.frType || f.fedrampBaseline) {
+    const d = fr26(), prof = frProfile(r.fr_type, r.fr_path, r.fr_class), resp = frResponseMap(frResponses(systemId));
+    f.cpoGaps = cpoFor(systemId).gaps;
+    f.mustUnanswered = prof ? frStanding(frRules(d, prof), null, resp).mustUnrecorded.length : 0;
+    f.ksisUnanswered = prof?.type === "20x" ? frKsis(d, prof.cls).filter((k) => k.statement && !frResponseFor(resp, "KSI", k.id)?.stance).length : 0;
+    const included = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((x) => bareId(x.control_id)));
+    const bsl = r.fr_class ? frRule(d, "FRC-CSF-BSL")?.varies_by_class?.[r.fr_class.toLowerCase()]?.rev5_controls_list as Record<string, string[]> | undefined : undefined;
+    const ids = bsl ? Object.values(bsl).flat().map(bslId).filter((x): x is string => !!x) : null;
+    f.bslTotal = ids?.length ?? 0;
+    f.bslMissing = ids ? ids.filter((id) => !included.has(id)).map((id) => id.toUpperCase().replace(/\.(\d+)$/, "($1)")) : null;
+    f.blankParams = all<{ param_values: string; params: string }>("SELECT sc.param_values, c.params FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ? AND sc.included = 1 AND c.params <> '[]'", systemId)
+      .reduce((n, x) => { const pv = JSON.parse(x.param_values || "{}") as Record<string, string>; return n + (JSON.parse(x.params) as { id: string }[]).filter((p) => !(pv[p.id] ?? "").trim()).length; }, 0);
+    f.ocrCount = get<{ n: number }>("SELECT COUNT(*) AS n FROM fr_ocr_reports WHERE system_id = ?", systemId)!.n;
+    f.signoff = lastWorkflow(systemId, "fedramp_apply")?.status ?? null;
+    f.marketplaceStatus = r.fr_id ? mktProduct(r.fr_id)?.status ?? null : null;
+  }
+  return f;
+}
+
+type Row = { item_id: string; vals: string; attested: number; by: string | null; updated_at: string | null };
+export function itemStates(systemId: number, program: string): Record<string, ItemState> {
+  return Object.fromEntries(all<Row>("SELECT a.item_id, a.vals, a.attested, u.display_name AS by, a.updated_at FROM accred_items a LEFT JOIN users u ON u.id = a.updated_by WHERE a.system_id = ? AND a.program = ?", systemId, program)
+    .map((x) => [x.item_id, { values: JSON.parse(x.vals || "{}") as Values, attested: !!x.attested, by: x.by, at: x.updated_at }]));
+}
+
+/** Where a system stands in a program. */
+export function programStatus(systemId: number, programId: string, today = new Date().toISOString().slice(0, 10)) {
+  const p = programById(programId);
+  if (!p) return null;
+  const f = facts(systemId);
+  return { program: p, facts: f, applies: p.appliesTo(f), ...evaluate(p, f, itemStates(systemId, p.id), today) };
+}
+
+/** The programs that apply to a system, with where it stands in each. */
+export const systemPrograms = (systemId: number) => PROGRAMS.map((p) => programStatus(systemId, p.id)!).filter((x) => x.applies);
+
+/** Record an item's values or attestation (editors of the system). Artifacts must be the system's own. */
+export function saveItem(u: User, systemId: number, programId: string, itemId: string, x: { values?: Values; attested?: boolean }) {
+  if (!hasRole(u, systemId, EDITOR_ROLES)) throw new Error("You need the SO, ISSM, ISSO, CCP or PO role on this system to record accreditation steps.");
+  const p = programById(programId);
+  const item = p?.stages.flatMap((s) => s.items).find((i) => i.id === itemId);
+  if (!p || !item) throw new Error("Unknown step.");
+  if (item.kind === "auto" || item.kind === "signoff") throw new Error("This step is checked from RAMP's records; there is nothing to enter.");
+  const values: Values = Object.fromEntries((item.fields ?? []).map((f) => [f.key, (x.values?.[f.key] ?? "").trim().slice(0, 2000)]));
+  const prob = valuesProblem(item, values);
+  if (prob) throw new Error(prob);
+  for (const f of item.fields ?? []) if (f.kind === "artifact" && values[f.key] && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", Number(values[f.key]), systemId)) throw new Error(`${f.label}: choose one of this system's artifacts.`);
+  const attested = item.kind === "attest" ? !!x.attested : false;
+  run(`INSERT INTO accred_items(system_id, program, item_id, vals, attested, updated_by, updated_at) VALUES (?,?,?,?,?,?,datetime('now'))
+    ON CONFLICT(system_id, program, item_id) DO UPDATE SET vals = excluded.vals, attested = excluded.attested, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    systemId, p.id, item.id, JSON.stringify(values), attested ? 1 : 0, u.id);
+  audit(u, `${p.name}: recorded "${item.title}"`, { system: systemId, details: { program: p.id, item: item.id, attested: item.kind === "attest" ? attested : undefined, values } });
+}

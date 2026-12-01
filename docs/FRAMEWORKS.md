@@ -34,6 +34,14 @@ Not bundled:
 - **SP 800-172A**, which holds the Level 3 assessment objectives. Level 3 is recorded per requirement.
 - **DoD's organization-defined parameters for Rev 3.**
 
+## Accreditation program workflows
+
+Each system's **Accreditation** tab lists the accreditation programs RAMP has a workflow for, those that apply to the system first. The NIST RMF steps drive every system's authorization; these add the steps of other programs. A workflow is stages of steps, and each step is one of: an automatic check against RAMP's records, a recorded fact (dates, text, choices, artifacts of the system), an attestation, or an internal sign-off routed like the other approvals. Every step cites the requirement it comes from, so the workflow follows the program's own published process. Steps are recorded by the system's editors and audited. The program's authority grants the accreditation; RAMP records the decision.
+
+### FedRAMP Certification
+
+From the bundled Consolidated Rules for 2026 (no other source): certification profile (FRC-CSO-FCP; one Program type, FRC-CSO-POP; for Class A, an alternative framework within 12 months, FRC-CLA-ASF), Marketplace listing before applying (FRC-APP-MLF: listing request, use case, quarterly progress, assessment scheduled within 2 years of listing; MKT-CSO-PML, MKT-IIP-*), the certification package (FRC-CSO-PKG: the Package Overview with nothing missing, every MUST rule answered in the Security Decision Record, every KSI on 20x, the class's FRC-CSF-BSL control list on the system and no blank parameters on Rev5, FRC-CSF-ACP, an Ongoing Certification Report; schema-valid JSON published properly, FRC-CSO-JSN, attested), the independent assessment (FRC-APP-FIA for classes B to D, with the assessor's six-digit FedRAMP ID), the agency ATO on the Rev5 Agency path (FRC-APS-ATO), the application (an ISSM and system-owner sign-off in RAMP, then the form, FRC-APP-AFC, with the package verified within the 7 days before applying, FRC-APP-FCP, and the assessment within the 3 months before, FRC-APP-FIA; applied by the provider, FRC-APP-NTP), and FedRAMP's decision.
+
 ## CNSSI 1253 baselines (national security systems)
 
 The **Select** step offers CNSSI 1253 baselines for Rev. 5 systems. They ship in `data/cnssi/cnssi-1253-2022-baselines.json`, read from Appendix D (Tables D-1 to D-20) of CNSSI No. 1253 as released 2022-08-01 on cnss.gov; the file records the source's SHA-256.

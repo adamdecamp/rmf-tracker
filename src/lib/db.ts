@@ -1205,6 +1205,14 @@ CREATE TABLE IF NOT EXISTS fr_vulns (
 );
 CREATE INDEX IF NOT EXISTS fr_vulns_system ON fr_vulns(system_id);
 CREATE UNIQUE INDEX IF NOT EXISTS fr_vulns_source ON fr_vulns(system_id, source, source_ref) WHERE source <> 'manual';
+-- Accreditation program workflows: what is recorded or attested for each item of a program's stages (values as JSON).
+CREATE TABLE IF NOT EXISTS accred_items (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  program TEXT NOT NULL, item_id TEXT NOT NULL,
+  vals TEXT NOT NULL DEFAULT '{}', attested INTEGER NOT NULL DEFAULT 0,
+  updated_by INTEGER, updated_at TEXT,
+  PRIMARY KEY (system_id, program, item_id)
+);
 -- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY,
@@ -1998,6 +2006,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("116", 116);
   // v117: account_requests (created with the schema above): requests for an account from the sign-in page
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("117", 117);
+  // v118: accred_items (created with the schema above): accreditation program workflows
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("118", 118);
 }
 
 export function db(): DatabaseSync {

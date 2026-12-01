@@ -1,0 +1,99 @@
+// Accreditation programs as workflows: each program is stages of items, and each item is an automatic check against what RAMP
+// already holds, a recorded fact (a date, text, choice or artifact), an attestation, or an internal sign-off. Every item cites
+// the official requirement it comes from, so the workflow follows the program's own process rather than RAMP's idea of it.
+// A program states its source; nothing here decides an accreditation, which the program's authority grants. Pure.
+
+export type Cite = { id: string; text?: string };
+export type FieldKind = "date" | "text" | "choice" | "artifact" | "number";
+export type Field = { key: string; label: string; kind: FieldKind; options?: readonly string[]; required?: boolean; placeholder?: string };
+export type Check = { ok: boolean; detail: string };
+export type Values = Record<string, string>;
+export type ItemState = { values: Values; attested: boolean; by: string | null; at: string | null };
+
+export type Item = {
+  id: string; title: string; cite: Cite[];
+  /** auto: from RAMP's records; record: entered values; attest: someone confirms it; signoff: an approval workflow. */
+  kind: "auto" | "record" | "attest" | "signoff";
+  fields?: Field[];
+  /** A check over the gathered facts and this item's (and others') entered values. Auto items need one; others may add one. */
+  check?: (f: Facts, v: (item: string, key: string) => string, today: string) => Check;
+  /** Shown only when this holds (for example, only on the Agency path). */
+  when?: (f: Facts) => boolean;
+  help?: string;
+  /** For signoff items: the approval workflow kind. */
+  workflow?: string;
+  /** Where in RAMP the work for this item is done. */
+  link?: (f: Facts) => string;
+};
+export type Stage = { id: string; title: string; summary: string; items: Item[]; when?: (f: Facts) => boolean };
+export type Program = {
+  id: string; name: string; authority: string; summary: string;
+  source: { title: string; url: string; version: string; note?: string };
+  /** Whether the program applies to a system (shown on its page); others can still be started by choice. */
+  appliesTo: (f: Facts) => boolean;
+  stages: Stage[];
+  /** The outcome field the program's authority sets, recorded in the last stage. */
+  outcomes: readonly string[];
+};
+
+/** Facts about a system that programs' automatic checks read. Gathered on the server; anything absent is undefined. */
+export type Facts = Record<string, unknown> & { systemId: number };
+
+export type ItemResult = { item: Item; state: ItemState; status: "done" | "open" | "na"; check: Check | null };
+export type StageResult = { stage: Stage; items: ItemResult[]; done: boolean; open: number };
+
+const filled = (it: Item, st: ItemState) => (it.fields ?? []).filter((f) => f.required !== false).every((f) => (st.values[f.key] ?? "").trim());
+
+/**
+ * Where a system stands in a program: each applicable item's status, each stage's, and the current stage (the first not done).
+ * A record item is done when its required fields are filled and its own check (if any) passes; an attestation when attested;
+ * an auto or sign-off item when its check passes.
+ */
+export function evaluate(p: Program, f: Facts, states: Record<string, ItemState>, today: string) {
+  const empty: ItemState = { values: {}, attested: false, by: null, at: null };
+  const v = (item: string, key: string) => (states[item]?.values[key] ?? "").trim();
+  const stages: StageResult[] = p.stages.filter((s) => !s.when || s.when(f)).map((stage) => {
+    const items = stage.items.filter((it) => !it.when || it.when(f)).map((item): ItemResult => {
+      const state = states[item.id] ?? empty;
+      const check = item.check ? item.check(f, v, today) : null;
+      let ok: boolean;
+      if (item.kind === "attest") ok = state.attested && (check?.ok ?? true);
+      else if (item.kind === "record") ok = filled(item, state) && (check?.ok ?? true);
+      else ok = check?.ok ?? false;
+      return { item, state, status: ok ? "done" : "open", check };
+    });
+    const open = items.filter((i) => i.status === "open").length;
+    return { stage, items, done: open === 0, open };
+  });
+  const current = stages.find((s) => !s.done) ?? null;
+  return { stages, current, complete: !current, doneItems: stages.reduce((a, s) => a + s.items.filter((i) => i.status === "done").length, 0), totalItems: stages.reduce((a, s) => a + s.items.length, 0) };
+}
+
+/** Problems with entered values: required fields, date and number formats, and choices from their list. */
+export function valuesProblem(it: Item, values: Values): string | null {
+  for (const f of it.fields ?? []) {
+    const x = (values[f.key] ?? "").trim();
+    if (!x) continue;
+    if (f.kind === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(x)) return `${f.label}: enter a date.`;
+    if (f.kind === "number" && !/^\d+(\.\d+)?$/.test(x)) return `${f.label}: enter a number.`;
+    if (f.kind === "choice" && f.options && !f.options.includes(x)) return `${f.label}: choose from the list.`;
+    if (f.kind === "artifact" && !/^\d+$/.test(x)) return `${f.label}: choose an artifact.`;
+  }
+  return null;
+}
+
+/* ---------- Date helpers the programs share ---------- */
+
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);
+export function addMonthsIso(date: string, months: number) {
+  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+}
+/** Whether `date` falls within `months` before `ref` (inclusive), as a check. */
+export function withinMonths(date: string, ref: string, months: number, what: string): Check {
+  if (!date) return { ok: false, detail: `Record when ${what}.` };
+  const ok = date <= ref && addMonthsIso(date, months) >= ref;
+  return { ok, detail: ok ? `${what} on ${date}, within ${months} months.` : `${what} on ${date}: more than ${months} months before ${ref}.` };
+}

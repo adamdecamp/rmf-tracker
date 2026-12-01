@@ -1,0 +1,37 @@
+// Accreditation workflows against the database: facts gathered from the system's records, steps saved with their checks,
+// artifacts limited to the system's own, and only system editors recording steps.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { run, get } from "../../src/lib/db.ts";
+import { user, system, role } from "./fixtures.ts";
+
+test("FedRAMP Certification workflow: facts from records, steps recorded and checked, permissions", async () => {
+  const { programStatus, saveItem, systemPrograms, facts } = await import("../../src/lib/accred.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const sid = system("TEST accreditation"), u = user(), viewer = user(); role(u, sid, "ISSO"); role(viewer, sid, "VIEW");
+  assert.equal(systemPrograms(sid).length, 0, "nothing indicates FedRAMP yet");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Program", fr_class: "C", fr_id: "FRTEST1" });
+  run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id, params) VALUES ('ac-1', 'rev5', 'ac', 'AC-1', 'TEST', 'ac-1', ?)", JSON.stringify([{ id: "ac-01_odp.01", label: "" }, { id: "ac-01_odp.02", label: "" }]));
+  run("INSERT INTO system_controls(system_id, control_id, param_values) VALUES (?, 'ac-1', '{\"ac-01_odp.01\":\"monthly\"}')", sid);
+  const f = facts(sid);
+  assert.equal(f.blankParams, 1);
+  assert.ok((f.bslMissing as string[]).length > 100 && !(f.bslMissing as string[]).includes("AC-1"), "AC-1 is on the system; the rest of Class C's list isn't");
+  assert.ok((f.mustUnanswered as number) > 50);
+  const st = programStatus(sid, "fedramp", "2026-12-01")!;
+  assert.ok(st.applies);
+  assert.deepEqual(st.stages.map((s) => s.stage.id), ["profile", "marketplace", "package", "assessment", "apply", "decision"], "Program path: no agency stage");
+  assert.equal(st.current!.stage.id, "profile", "the Program path asks to confirm only one type is sought");
+  assert.throws(() => saveItem(viewer, sid, "fedramp", "pop", { attested: true }), /role/);
+  saveItem(u, sid, "fedramp", "pop", { attested: true });
+  assert.equal(programStatus(sid, "fedramp", "2026-12-01")!.current!.stage.id, "marketplace");
+  assert.throws(() => saveItem(u, sid, "fedramp", "pml", { values: { requested: "last week" } }), /a date/);
+  assert.throws(() => saveItem(u, sid, "fedramp", "cpo", { values: {} }), /checked from RAMP's records/);
+  assert.throws(() => saveItem(u, sid, "fedramp", "nope", {}), /Unknown step/);
+  const other = Number(run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256) VALUES (?, 'Elsewhere', 'e.pdf', 'e', 'application/pdf', 1, 'x')", system("TEST other accred")).lastInsertRowid);
+  assert.throws(() => saveItem(u, sid, "fedramp", "fia", { values: { assessor: "A", assessor_id: "123456", completed: "2026-11-01", summary: String(other) } }), /this system's artifacts/);
+  saveItem(u, sid, "fedramp", "pml", { values: { requested: "2026-01-05" } });
+  const pml = programStatus(sid, "fedramp", "2026-12-01")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "pml")!;
+  assert.equal(pml.status, "done");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE system_id = ? AND action LIKE 'FedRAMP Certification: recorded%'", sid));
+});

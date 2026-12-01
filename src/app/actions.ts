@@ -27,6 +27,7 @@ import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
+import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
 import { saveCpo } from "@/lib/fedramp-cpo";
@@ -617,7 +618,7 @@ export async function submitWorkflow(fd: FormData) {
       const wid = Number(r.lastInsertRowid);
       run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", wid, -1, null, "Submitted", u.id, s(fd, "comment"));
       if (kind === "categorization") run("UPDATE systems SET categorization_status = 'in review' WHERE id = ?", id);
-      setTask(id, def.task, "In Progress", u.id);
+      if (TASKS.some((t) => t.id === def.task)) setTask(id, def.task, "In Progress", u.id); // program sign-offs cite a rule, not an RMF task
       return wid;
     });
     audit(u, `Submitted ${def.name} for review`, { system: id, entity: "workflow", id: wid });
@@ -643,7 +644,7 @@ export async function decideWorkflow(fd: FormData) {
         const last = w.stage >= def.stages.length - 1;
         if (last) {
           run("UPDATE workflows SET status = 'Approved', closed_at = datetime('now') WHERE id = ?", w.id);
-          setTask(w.system_id, def.task, "Complete", u.id);
+          if (TASKS.some((t) => t.id === def.task)) setTask(w.system_id, def.task, "Complete", u.id);
           if (w.kind === "categorization") { run("UPDATE systems SET categorization_status = 'approved' WHERE id = ?", w.system_id); setTask(w.system_id, "C-2", "Complete", u.id); }
           if (w.kind === "sap" && w.ref_id) run("UPDATE assessments SET status = CASE WHEN status = 'Planned' THEN 'Planned' ELSE status END WHERE id = ?", w.ref_id);
         } else run("UPDATE workflows SET stage = stage + 1 WHERE id = ?", w.id);
@@ -4214,6 +4215,17 @@ export async function fillParamsAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillSystemParams(u, id, revFor(id));
     return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the organization's values. Review them for this system.` : "Nothing to fill: every parameter the organization has a value for already has one here.";
+  });
+}
+
+/** Accreditation program workflows: record an item's values or attestation. */
+export async function accredAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), program = s(fd, "program"), item = s(fd, "item");
+    const values: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("v_") && typeof v === "string") values[k.slice(2)] = v;
+    saveItem(u, id, program, item, { values, attested: fd.get("attested") === "on" });
+    return "Saved.";
   });
 }
 

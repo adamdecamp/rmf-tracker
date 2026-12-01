@@ -113,11 +113,13 @@ export const POAM_STATUSES = ["Open", "Ongoing", "Risk Accepted", "Completed", "
 export const DECISIONS = ["ATO", "ATO with Conditions", "IATT", "DATO"] as const;
 
 // Approval workflows: each stage is approved by any user holding that system role.
-export const WORKFLOWS: Record<string, { name: string; task: string; stages: RoleId[]; submitRoles: RoleId[] }> = {
+export const WORKFLOWS: Record<string, { name: string; task: string; stages: RoleId[]; submitRoles: RoleId[]; program?: string }> = {
   categorization: { name: "Security Categorization", task: "C-3", stages: ["ISSM", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
   ssp: { name: "System Security & Privacy Plan", task: "S-6", stages: ["ISSM", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
   sap: { name: "Security Assessment Plan", task: "A-2", stages: ["SCA", "AO"], submitRoles: ["SCA", "ISSM", "SO"] },
   authorization: { name: "Authorization Package", task: "R-1", stages: ["ISSM", "SCA", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
+  // Accreditation program sign-offs: "task" cites the program's rule (not an RMF task), and "program" limits where they show.
+  fedramp_apply: { name: "FedRAMP certification application", task: "FRC-APP", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "fedramp" },
 };
 
 // Risk matrix: NIST SP 800-30 Rev. 1 Table I-2 (shared with the risk register and eMASS exports).
