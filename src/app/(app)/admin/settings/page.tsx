@@ -62,7 +62,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                     <tr key={n.host}><td className="mono">{n.host}</td><td>{n.why.join("; ")}{n.refused && <div className="mut">Refused recently.</div>}</td><td>{n.allowed ? <Chip v="Yes" tone="ok" /> : <Chip v="No" tone="warn" />}</td></tr>
                   ))}</tbody>
                 </table></div>
-                <p className="small mut" style={{ marginTop: 4 }}>From what&apos;s turned on, the trusted CAs&apos; and kept certificates&apos; CRL and OCSP addresses, ServiceNow pulls, and hosts refused recently. Users&apos; own certificates may name other OCSP responders.</p>
+                <p className="small mut" style={{ marginTop: 4 }}>From what&apos;s turned on, the trusted CAs&apos; and kept certificates&apos; CRL and OCSP addresses, addresses in enabled connectors&apos; settings and ServiceNow pulls, and hosts refused recently. Users&apos; own certificates may name other OCSP responders.</p>
               </details>
             );
           })()}

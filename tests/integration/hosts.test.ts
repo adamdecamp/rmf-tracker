@@ -21,10 +21,14 @@ test("outbound needs: KEV, the trust store's CRL addresses, and hosts a connecto
   setSetting("crl_auto", "1");
   setSetting("allowed_hosts", "www.cisa.gov");
   run("INSERT INTO integ_connectors(product, impl, name, last_error) VALUES ('tenable_sc', 'tenable_sc_api', 'ACAS', 'Add acas.example.mil to the outbound allow list (Settings & data) before this connector can reach it.')");
+  run("INSERT INTO integ_connectors(product, impl, name, config) VALUES ('splunk_es', 'splunk_search_api', 'Splunk', ?)", JSON.stringify({ baseUrl: "https://splunk.example.mil:8089", search: "x", usernameEnv: "RMF_INTEG_X" }));
+  run("INSERT INTO integ_connectors(product, impl, name, config, enabled) VALUES ('splunk_es', 'splunk_search_api', 'Old', ?, 0)", JSON.stringify({ baseUrl: "https://old.example.mil" }));
   const rows = outboundNeeds();
   const by = new Map(rows.map((r) => [r.host, r]));
   assert.equal(by.get("www.cisa.gov")?.allowed, true);
   assert.match(by.get("crl.test.invalid")?.why.join() ?? "", /CRL download \(a trusted CA's distribution point\)/);
   assert.equal(by.get("acas.example.mil")?.refused, true);
+  assert.deepEqual(by.get("splunk.example.mil")?.why, ["Connector: Splunk"], "from an enabled connector's settings");
+  assert.ok(!by.has("old.example.mil"), "a disabled connector isn't counted");
   assert.equal(rows[rows.length - 1].host, "www.cisa.gov", "allowed hosts last");
 });

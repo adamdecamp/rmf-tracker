@@ -26,6 +26,14 @@ export function outboundNeeds() {
   for (const r of all<{ pem: string }>("SELECT pem FROM certificates WHERE pem <> '' AND status = 'In use'")) {
     try { const [leaf] = parseCertBundle(r.pem); if (leaf) need(ocspUrls(leaf), "OCSP for the certificate inventory"); } catch { /* unreadable copy */ }
   }
+  // Addresses in enabled connectors' settings (base URLs, instances). Fixed vendor hosts that depend on the chosen cloud
+  // show up under "refused recently" after a first run.
+  for (const c of all<{ name: string; config: string }>("SELECT name, config FROM integ_connectors WHERE enabled = 1")) {
+    try {
+      const cfg = JSON.parse(c.config) as Record<string, unknown>;
+      need(Object.values(cfg).filter((v): v is string => typeof v === "string" && /^https?:\/\//i.test(v)), `Connector: ${c.name}`);
+    } catch { /* bad config */ }
+  }
   for (const p of all<{ source: string; config: string }>("SELECT source, config FROM grc_pulls")) {
     try { need([JSON.parse(p.config).instance], `ServiceNow pull (${p.source})`); } catch { /* bad config */ }
   }
