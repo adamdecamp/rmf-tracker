@@ -1894,6 +1894,10 @@ function migrate(db: DatabaseSync) {
   // v103: an uploaded certificate's chain, checked at upload (the file isn't kept): status, what was found, and when
   add("certificates", { chain_status: "TEXT NOT NULL DEFAULT ''", chain_detail: "TEXT NOT NULL DEFAULT ''", chain_checked: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("103", 103);
+  // v104: the uploaded certificate and the CA certificates uploaded with it (public; a file with a private key is refused),
+  // so its chain and revocation are checked again when CRLs or the trust store change
+  add("certificates", { pem: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("104", 104);
 }
 
 export function db(): DatabaseSync {

@@ -99,7 +99,7 @@ import { notifyUsers } from "@/lib/notify";
 import { importCrosswalk, deleteCrosswalk } from "@/lib/crosswalks";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
-import { parseCertFile, chainChecks, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
+import { parseCertFile, chainChecks, recheckChains, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
@@ -4318,9 +4318,9 @@ export async function importCertificates(fd: FormData) {
         for (const o of older) renewals.push(`${o.name}${o.not_after ? ` (expires ${o.not_after})` : ""}`);
         if (get("SELECT 1 AS x FROM certificates WHERE system_id = ? AND sha256 = ?", id, p.sha256)) { known++; continue; }
         const ch = chains.get(p.sha256);
-        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'))`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
-          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000));
+        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked, pem)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'), ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
+          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), [p.x, ...parsed.filter((q) => q.ca && q.sha256 !== p.sha256).map((q) => q.x)].map((x) => x.toString()).join(""));
         if (ch && (ch.status === "Revoked" || ch.status === "Signature invalid")) chainNotes.push(`${p.cn || "a certificate"}: ${ch.status.toLowerCase()}`);
         added++; names.push(p.cn || p.subject || "Certificate");
       }
@@ -4333,6 +4333,16 @@ export async function importCertificates(fd: FormData) {
     if (chainNotes.length) parts.push(`check: ${chainNotes.join("; ")}`);
     const renew = renewals.length ? ` Same subject as ${[...new Set(renewals)].join(", ")}: retire the older certificate once the new one is in place.` : "";
     return `${parts.join("; ")}.${renew}`;
+  });
+}
+
+/** Check every kept certificate's chain and revocation again now. */
+export async function recheckCertificateChains(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "recheck certificate chains");
+    const r = recheckChains(id, u)!;
+    audit(u, "Rechecked certificate chains", { system: id, entity: "certificate", details: r });
+    return `${r.checked} certificate${r.checked === 1 ? "" : "s"} checked; ${r.changed} changed${r.revoked.length ? `; newly revoked: ${r.revoked.join(", ")}` : ""}.`;
   });
 }
 

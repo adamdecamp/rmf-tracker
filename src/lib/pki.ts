@@ -56,8 +56,8 @@ function load(): Cache {
 
 /** The trust store's CA certificates, the loaded CRLs, and the trust store's SHA-256 fingerprints. */
 export function trustMaterial() {
-  const { pool, crls } = load();
-  return { pool, crls, trusted: new Set(pool.map((c) => c.fingerprint256)) };
+  const { pool, crls, key } = load();
+  return { pool, crls, key, trusted: new Set(pool.map((c) => c.fingerprint256)) };
 }
 
 export function trustStore() {

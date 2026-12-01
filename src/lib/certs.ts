@@ -1,11 +1,13 @@
 import "server-only";
 import { X509Certificate } from "node:crypto";
-import { all, get } from "./db";
+import crypto from "node:crypto";
+import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { audit } from "./auth";
 import { checkCert, certSummary, guessIssuerType, type Cert, type CertCheck } from "./certs-core";
 import { registration, isDod } from "./registration";
 import { visibleSystemIds, type User } from "./auth";
 import { trustMaterial } from "./pki";
-import { inventoryChain } from "./pki-core";
+import { inventoryChain, parseCertBundle } from "./pki-core";
 export * from "./certs-core";
 
 export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string; owner_name: string | null };
@@ -55,9 +57,41 @@ export function chainChecks(parsed: ParsedCert[], leaves: ParsedCert[]) {
   return new Map(leaves.map((p) => [p.sha256, inventoryChain(p.x, pool, tm.crls, tm.trusted)]));
 }
 
-export const certificates = (systemId: number) => all<CertRow>(
+/**
+ * Check the kept certificates again against the current trust store and CRLs. Runs when either has changed since the last
+ * check (`systemId` runs it now for that system's certificates only); a certificate newly found revoked is written to the
+ * audit log.
+ */
+export function recheckChains(systemId: number | null = null, u: User | null = null) {
+  const tm = trustMaterial();
+  const key = crypto.createHash("sha256").update(tm.key).digest("hex");
+  if (systemId == null && getSetting("cert_chain_key") === key) return null;
+  const rows = all<{ id: number; system_id: number; name: string; pem: string; chain_status: string; chain_detail: string }>(
+    `SELECT id, system_id, name, pem, chain_status, chain_detail FROM certificates WHERE pem <> '' AND status = 'In use'${systemId == null ? "" : " AND system_id = ?"}`, ...(systemId == null ? [] : [systemId]));
+  let changed = 0;
+  const revoked: { id: number; system_id: number; name: string; detail: string }[] = [];
+  tx(() => {
+    for (const r of rows) {
+      let xs: X509Certificate[];
+      try { xs = parseCertBundle(r.pem); } catch { continue; }
+      if (!xs.length) continue;
+      const ch = inventoryChain(xs[0], [...xs.slice(1).filter((x) => x.ca), ...tm.pool], tm.crls, tm.trusted);
+      const detail = ch.detail.slice(0, 1000);
+      run("UPDATE certificates SET chain_checked = datetime('now') WHERE id = ?", r.id);
+      if (ch.status === r.chain_status && detail === r.chain_detail) continue;
+      run("UPDATE certificates SET chain_status = ?, chain_detail = ? WHERE id = ?", ch.status, detail, r.id);
+      changed++;
+      if (ch.status === "Revoked" && r.chain_status !== "Revoked") revoked.push({ id: r.id, system_id: r.system_id, name: r.name, detail });
+    }
+    if (systemId == null) setSetting("cert_chain_key", key);
+  });
+  for (const x of revoked) audit(u, "Certificate found revoked", { system: x.system_id, entity: "certificate", id: x.id, details: { name: x.name, detail: x.detail } });
+  return { checked: rows.length, changed, revoked: revoked.map((x) => x.name) };
+}
+
+export const certificates = (systemId: number) => (recheckChains(), all<CertRow>(
   `SELECT c.*, k.name AS component_name, o.display_name AS owner_name, o.active AS owner_active FROM certificates c LEFT JOIN components k ON k.id = c.component_id LEFT JOIN users o ON o.id = c.owner_id WHERE c.system_id = ?
-   ORDER BY c.status = 'Retired', c.not_after IS NULL, c.not_after, c.name COLLATE NOCASE`, systemId);
+   ORDER BY c.status = 'Retired', c.not_after IS NULL, c.not_after, c.name COLLATE NOCASE`, systemId));
 
 export const certificate = (systemId: number, id: number) => get<CertRow>("SELECT c.*, NULL AS component_name, NULL AS owner_name FROM certificates c WHERE c.system_id = ? AND c.id = ?", systemId, id);
 
@@ -85,6 +119,7 @@ export function certsAcross(u: User) {
 /** Certificates in use that the user owns and that need attention, for My work. */
 export function myCertificates(u: User) {
   const day = today();
+  recheckChains();
   return all<CertRow & { system: string; acronym: string | null }>(
     `SELECT c.*, NULL AS component_name, NULL AS owner_name, s.name AS system, s.acronym FROM certificates c JOIN systems s ON s.id = c.system_id
      WHERE c.owner_id = ? AND c.status = 'In use' AND s.disposed_at IS NULL`, u.id)

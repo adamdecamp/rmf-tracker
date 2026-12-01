@@ -2,7 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { certPicture, ISSUER_TYPES, CERT_USES, CERT_STATUSES, EXPIRY_WARN_DAYS, EXPIRY_URGENT_DAYS, type CertRow } from "@/lib/certs";
-import { importCertificates, importCertificateSheet, saveCertificate, deleteCertificate, retireCertificate } from "@/app/actions";
+import { importCertificates, importCertificateSheet, saveCertificate, deleteCertificate, retireCertificate, recheckCertificateChains } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 import { assignable, ownerChoices } from "@/lib/assign";
@@ -35,7 +35,7 @@ function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: stri
         <>
           <p className="small mut">These were read from the uploaded file and stay as read. Upload the renewed certificate to add it, then retire this one.</p>
           <div className="tx"><table className="small"><tbody>
-            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["Chain (checked at upload)", c?.chain_status ? `${c.chain_status}${c.chain_checked ? ` on ${c.chain_checked.slice(0, 10)}` : ""}: ${c.chain_detail}` : ""], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
+            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["Chain", c?.chain_status ? `${c.chain_status}${c.chain_checked ? ` on ${c.chain_checked.slice(0, 10)}` : ""}: ${c.chain_detail}` : ""], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
               .filter(([, v]) => v).map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 180 }}>{k}</th><td className="mono" style={{ wordBreak: "break-all" }}>{v}</td></tr>)}
           </tbody></table></div>
         </>
@@ -85,10 +85,16 @@ export default async function Certificates({ params, searchParams }: { params: P
       </div>
 
       {edit && !editing && (
+        <form action={recheckCertificateChains} className="card tight" style={{ padding: 12 }}>
+          <Back to={back} /><Hidden name="system_id" value={sys.id} />
+          <p className="small" style={{ margin: 0 }}>Chains and revocation are checked again automatically when CRLs or the trust store change. <button className="sm">Recheck chains now</button></p>
+        </form>
+      )}
+      {edit && !editing && (
         <form action={importCertificates} className="card">
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
           <h2>Upload certificates</h2>
-          <p className="small mut" style={{ marginTop: 0 }}>A PEM file (one certificate or a chain) or a DER certificate. The app reads the subject, issuer, dates, key and fingerprint, and keeps only those; the file isn&apos;t stored. In a chain, the CA certificates above the end certificate are skipped; a file with a private key is refused.</p>
+          <p className="small mut" style={{ marginTop: 0 }}>A PEM file (one certificate or a chain) or a DER certificate. The app reads the subject, issuer, dates, key and fingerprint, and keeps the certificate and the CA certificates uploaded with it so its chain and revocation can be checked again when CRLs or the trust store change. In a chain, the CA certificates above the end certificate aren&apos;t listed separately; a file with a private key is refused.</p>
           <div className="row">
             <label className="f">Certificate files<input type="file" name="file" multiple required accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert,application/pkix-cert" /></label>
             <label className="f">Use<KeyedSelect name="use" defaultValue="TLS server">{CERT_USES.map((x) => <option key={x} value={x}>{x}</option>)}</KeyedSelect></label>
