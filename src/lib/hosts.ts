@@ -1,0 +1,38 @@
+import "server-only";
+import { all, getSetting } from "./db";
+import { pkiConfig, trustMaterial } from "./pki";
+import { crlUrls, ocspUrls, parseCertBundle } from "./pki-core";
+import { hostNeeds, hostsOf, refusedHosts } from "./hosts-core";
+import { KEV_URL } from "./kev-core";
+
+const allowList = () => (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).filter(Boolean);
+
+/**
+ * The outbound hosts the current configuration needs (from what is turned on, the trust store's certificates, kept
+ * inventory certificates and ServiceNow pulls) plus hosts refused recently (connector errors, scheduled downloads).
+ */
+export function outboundNeeds() {
+  const needs: { host: string; why: string }[] = [];
+  const need = (urls: string[], why: string) => { for (const h of hostsOf(urls)) needs.push({ host: h, why }); };
+  if (getSetting("kev_auto") === "1") need([KEV_URL], "CISA KEV daily download");
+  const pk = pkiConfig();
+  const crlAuto = getSetting("crl_auto") === "1";
+  const { pool } = trustMaterial();
+  if (pk.enabled || crlAuto) {
+    for (const c of pool) need(crlUrls(c), "CRL download (a trusted CA's distribution point)");
+    need((getSetting("crl_urls") ?? "").split(/\s+/).filter(Boolean), "CRL download (extra address)");
+  }
+  if (pk.enabled && pk.revocation === "require") for (const c of pool) need(ocspUrls(c), "OCSP at CAC/PIV sign-in (named in a trusted CA's certificate)");
+  for (const r of all<{ pem: string }>("SELECT pem FROM certificates WHERE pem <> '' AND status = 'In use'")) {
+    try { const [leaf] = parseCertBundle(r.pem); if (leaf) need(ocspUrls(leaf), "OCSP for the certificate inventory"); } catch { /* unreadable copy */ }
+  }
+  for (const p of all<{ source: string; config: string }>("SELECT source, config FROM grc_pulls")) {
+    try { need([JSON.parse(p.config).instance], `ServiceNow pull (${p.source})`); } catch { /* bad config */ }
+  }
+  const refused: { host: string; why: string }[] = [];
+  for (const c of all<{ name: string; last_error: string | null }>("SELECT name, last_error FROM integ_connectors WHERE enabled = 1 AND last_error IS NOT NULL"))
+    for (const h of refusedHosts([c.last_error ?? ""])) refused.push({ host: h, why: `Connector: ${c.name}` });
+  for (const h of refusedHosts([getSetting("crl_auto_result") ?? ""])) refused.push({ host: h, why: "Scheduled CRL download" });
+  for (const h of refusedHosts([getSetting("kev_auto_result") ?? ""])) refused.push({ host: h, why: "CISA KEV daily download" });
+  return hostNeeds(needs, refused, allowList());
+}
