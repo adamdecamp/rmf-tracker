@@ -249,3 +249,33 @@ test("internal sign-offs: GovRAMP and TX-RAMP before submitting, JSIG through th
   assert.equal(item(g, "signoff")!.status, "done");
   assert.equal(item(evaluate(TX, f(), { level: S({ impact: "Low", path: "Corresponding GovRAMP (StateRAMP) status" }) }, T), "signoff"), undefined, "no DIR submission on the external path");
 });
+
+test("TX-RAMP stops applying when the agency determines certification is not required", () => {
+  const applies = (v: Record<string, string>) => TX.appliesTo(withEntered(f(), { scope: S(v) }));
+  assert.ok(applies({ cloud: "Yes", out: "No", confidential: "Yes" }));
+  assert.ok(!applies({ cloud: "No", out: "No", confidential: "Yes" }));
+  assert.ok(!applies({ cloud: "Yes", out: "Yes", confidential: "Yes" }));
+  assert.ok(!applies({ cloud: "Yes", out: "No", confidential: "No" }));
+  assert.ok(!applies({}));
+});
+
+test("the recorded decision, not just 'every step done', is what a program's standing shows", async () => {
+  const { standing } = await import("../src/lib/accred-core.ts");
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const { FEDRAMP_PROGRAM: FR } = await import("../src/lib/accred-fedramp.ts");
+  const tx = (o: string) => evaluate(TX, f(), { level: S({ impact: "Low", path: "DIR assessment" }), decision: S({ outcome: o, date: T }) }, T);
+  assert.deepEqual([tx("Level 1 certified").outcome, tx("Level 1 certified").granted], ["Level 1 certified", true]);
+  assert.deepEqual([tx("Not certified").outcome, tx("Not certified").granted], ["Not certified", false]);
+  assert.deepEqual(standing(tx("Not certified")), { text: "Not certified", tone: "bad" });
+  assert.equal(evaluate(TX, f(), {}, T).outcome, null);
+  assert.match(standing(evaluate(TX, f(), {}, T)).text, /^Now: /);
+  assert.equal(evaluate(J, f(), { decision: S({ decision: "DATO" }) }, T).granted, false);
+  assert.equal(evaluate(ICD, f(), { decision: S({ outcome: "Authorized for operation with conditions" }) }, T).granted, true);
+  assert.equal(evaluate(GOV, f(), { outcome: S({ outcome: "Provisionally Authorized" }) }, T).granted, true);
+  assert.equal(evaluate(FR, f({ frType: "Rev5", frPath: "Agency", frClass: "C" }), { outcome: S({ outcome: "Returned for corrections" }) }, T).granted, false);
+  for (const p of [TX, GOV, ICD, J, FR]) {
+    const it = p.stages.flatMap((s) => s.items).find((i) => i.id === p.decision.item)!;
+    const field = it.fields!.find((x) => x.key === p.decision.key)!;
+    assert.ok(p.decision.granted.every((g) => field.options!.includes(g)), `${p.id}: granted outcomes are options of its decision field`);
+  }
+});

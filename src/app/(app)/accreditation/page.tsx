@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
-import { portfolioAccreditation, PROGRAMS, ACCRED_LEAD_DAYS } from "@/lib/accred";
+import { portfolioAccreditation, PROGRAMS, ACCRED_LEAD_DAYS, standing } from "@/lib/accred";
 import { Bar, Chip, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Accreditation (all systems)" };
@@ -26,8 +26,8 @@ export default async function AccreditationPortfolio({ searchParams }: { searchP
         <button className="sm" style={{ marginBottom: 10 }}>Show</button>
       </form>
       <div className="grid g4">
-        <Kpi l="Programs in progress" v={rows.filter((r) => !r.st.complete).length} h={`${rows.length} applying across ${new Set(rows.map((r) => r.system.id)).size} system(s)`} />
-        <Kpi l="Complete" v={rows.filter((r) => r.st.complete).length} h="Every step done" />
+        <Kpi l="Programs in progress" v={rows.filter((r) => !r.st.outcome && !r.st.complete).length} h={`${rows.length} applying across ${new Set(rows.map((r) => r.system.id)).size} system(s)`} />
+        <Kpi l="Granted" v={rows.filter((r) => r.st.granted).length} h={`${rows.filter((r) => r.st.granted === false).length} refused, returned or withdrawn`} />
         <Kpi l="Overdue steps" v={<span style={{ color: dues.some((d) => d.overdue) ? "var(--bad)" : undefined }}>{dues.filter((d) => d.overdue).length}</span>} h="Expired statuses, late reports or inspections" />
         <Kpi l="Due soon" v={dues.filter((d) => !d.overdue).length} h={`Within ${ACCRED_LEAD_DAYS} days`} />
       </div>
@@ -40,7 +40,7 @@ export default async function AccreditationPortfolio({ searchParams }: { searchP
               <tr key={`${r.system.id}-${r.st.program.id}`}>
                 <td className="small"><Link href={`/systems/${r.system.id}/accreditation`}>{name(r.system)}</Link></td>
                 <td className="small"><Link href={`/systems/${r.system.id}/accreditation/${r.st.program.id}`}>{r.st.program.name}</Link></td>
-                <td className="small">{r.st.complete ? <Chip v="Complete" tone="ok" /> : <>{r.st.current!.stage.title} <span className="mut">({r.st.current!.open} open)</span></>}</td>
+                <td className="small">{r.st.outcome || r.st.complete ? <Chip v={standing(r.st).text} tone={standing(r.st).tone} /> : <>{r.st.current!.stage.title} <span className="mut">({r.st.current!.open} open)</span></>}{r.st.outcome && r.st.current && <div className="mut">{r.st.current.stage.title} ({r.st.current.open} open)</div>}</td>
                 <td className="small" style={{ minWidth: 140 }}>{r.st.doneItems} of {r.st.totalItems}<Bar parts={[{ v: r.st.doneItems, cls: "ok" }, { v: r.st.totalItems - r.st.doneItems }]} /></td>
                 <td className="small">{r.deadlines[0] ? <Chip v={`${r.deadlines[0].overdue ? "Was due" : "Due"} ${r.deadlines[0].due}`} tone={r.deadlines[0].overdue ? "bad" : "warn"} /> : <span className="mut">—</span>}</td>
               </tr>))}</tbody>

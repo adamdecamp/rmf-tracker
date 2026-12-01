@@ -25,6 +25,7 @@ export const GOVRAMP_PROGRAM: Program = {
   appliesTo: (f) => !!target(f),
   appliesNote: "a target status recorded in the first step",
   outcomes: GOVRAMP_OUTCOMES,
+  decision: { item: "outcome", key: "outcome", granted: ["Core", "Ready", "Provisionally Authorized", "Authorized"] },
   stages: [
     { id: "target", title: "Membership and target status", summary: "Become a member, choose the status and, above Core, the impact level.", items: [
       { id: "member", title: "Active GovRAMP member", kind: "record", cite: [{ id: "govramp.org Security Program: Membership" }],

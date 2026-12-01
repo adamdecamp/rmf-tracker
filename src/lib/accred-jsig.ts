@@ -30,6 +30,7 @@ export const JSIG_PROGRAM: Program = {
   appliesTo: (f) => !!e(f)("scope", "basis"),
   appliesNote: "the scope step recorded",
   outcomes: JSIG_DECISIONS,
+  decision: { item: "decision", key: "decision", granted: ["ATO", "IATT"] },
   stages: [
     { id: "categorize", title: "Step 1: Categorize", summary: "Scope, categorization with SAP rules and overlays, the ISSE, and registration with the SAP AO.", items: [
       { id: "scope", title: "SAP information system under the cognizant SAP AO", kind: "record", cite: [{ id: "JSIG 1.2" }, { id: "JSIG Policy" }],

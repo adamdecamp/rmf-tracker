@@ -28,6 +28,7 @@ export const FEDRAMP_PROGRAM: Program = {
   appliesTo: (f) => !!f.frType || !!f.fedrampBaseline,
   appliesNote: "a FedRAMP certification profile in the registration, or a FedRAMP baseline",
   outcomes: ["Certified", "Returned for corrections", "Not certified", "Withdrawn"],
+  decision: { item: "outcome", key: "outcome", granted: ["Certified"] },
   stages: [
     { id: "profile", title: "Certification profile", summary: "Choose the target type, path and class and apply the FedRAMP Practices that go with them.", items: [
       { id: "fcp", title: "Target certification profile identified", kind: "auto", cite: [{ id: "FRC-CSO-FCP" }, { id: "FRD-CPF" }],

@@ -34,7 +34,7 @@ export default async function AccreditationReport({ params, searchParams }: { pa
       <h1>{p.name}</h1>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · as of {today}</p>
       <p className="small">Authority: {p.authority}. Source: {p.source.title}, {p.source.version}.{p.source.note ? ` ${p.source.note}` : ""}</p>
-      <p className="small">{st.complete ? "Every step is done." : `${st.doneItems} of ${st.totalItems} steps done; now at ${st.current!.stage.title} (${st.current!.open} open).`}{!st.applies && ` Nothing on this system indicates this program applies yet (${p.appliesNote}).`} This report records where the system stands; the program&apos;s authority decides. <Link className="noprint" href={`/systems/${sys.id}/accreditation/${p.id}`}>Open the workflow</Link></p>
+      <p className="small">{st.outcome && `Decision recorded: ${st.outcome}${st.granted ? "" : " (not granted)"}. `}{st.complete ? "Every step is done." : `${st.doneItems} of ${st.totalItems} steps done; now at ${st.current!.stage.title} (${st.current!.open} open).`}{!st.applies && ` Nothing on this system indicates this program applies yet (${p.appliesNote}).`} This report records where the system stands; the program&apos;s authority decides. <Link className="noprint" href={`/systems/${sys.id}/accreditation/${p.id}`}>Open the workflow</Link></p>
 
       {st.stages.map((s, i) => (
         <section key={s.stage.id}>

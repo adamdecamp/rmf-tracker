@@ -24,6 +24,7 @@ export const ICD503_PROGRAM: Program = {
   appliesTo: (f) => arr(f, "networks").includes("JWICS") || !!entered(f)("scope", "basis"),
   appliesNote: "JWICS among the registration's networks, or the scope step recorded",
   outcomes: ICD503_DECISIONS,
+  decision: { item: "decision", key: "outcome", granted: ["Authorized for operation", "Authorized for operation with conditions"] },
   stages: [
     { id: "scope", title: "Scope and roles", summary: "Whether the system is in the IC IE, and who decides and who assesses.", items: [
       { id: "scope", title: "The system is in the IC Information Environment", kind: "record", cite: [{ id: "ICD 503 C.2" }, { id: "ICD 121" }],

@@ -148,7 +148,7 @@ type Status = ReturnType<typeof allPrograms>[number];
 /** A program's standing for the API: where it is, how far along, and what is due. */
 export function programSummaryJson(st: Status, today = new Date().toISOString().slice(0, 10)) {
   return {
-    program: st.program.id, name: st.program.name, authority: st.program.authority, applies: st.applies, complete: st.complete,
+    program: st.program.id, name: st.program.name, authority: st.program.authority, applies: st.applies, complete: st.complete, outcome: st.outcome, granted: st.granted,
     current_stage: st.current ? { id: st.current.stage.id, title: st.current.stage.title, open_steps: st.current.open } : null,
     steps_done: st.doneItems, steps_total: st.totalItems,
     due: deadlines(st, today, ACCRED_LEAD_DAYS).map((d) => ({ stage: d.stage.id, step: d.item.id, title: d.item.title, due: d.due, overdue: d.overdue })),

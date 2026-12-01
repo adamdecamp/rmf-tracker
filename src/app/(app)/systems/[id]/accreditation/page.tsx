@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { allPrograms, deadlines, ACCRED_LEAD_DAYS } from "@/lib/accred";
+import { allPrograms, deadlines, ACCRED_LEAD_DAYS, standing } from "@/lib/accred";
 import { Bar, Chip, Flash } from "@/components/ui";
 
 export const metadata = { title: "Accreditation" };
@@ -21,7 +21,7 @@ export default async function Accreditation({ params, searchParams }: { params: 
       </div>
       {all.map((x) => (
         <div key={x.program.id} className="card">
-          <h2><Link href={`/systems/${sys.id}/accreditation/${x.program.id}`}>{x.program.name}</Link> {x.applies ? <Chip v="Applies" tone="info" /> : <Chip v="Not indicated" />} {x.complete && <Chip v="Complete" tone="ok" />}</h2>
+          <h2><Link href={`/systems/${sys.id}/accreditation/${x.program.id}`}>{x.program.name}</Link> {x.applies ? <Chip v="Applies" tone="info" /> : <Chip v="Not indicated" />} {(x.outcome || x.complete) && <Chip v={standing(x).text} tone={standing(x).tone} />}</h2>
           <p className="small">{x.program.summary}</p>
           <p className="small">{x.doneItems} of {x.totalItems} steps done{x.current ? <> · now: <b>{x.current.stage.title}</b> ({x.current.open} open)</> : ""}</p>
           <Bar parts={[{ v: x.doneItems, cls: "ok" }, { v: x.totalItems - x.doneItems }]} />

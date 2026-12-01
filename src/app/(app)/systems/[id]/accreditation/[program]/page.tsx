@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { programStatus, stepHistory, artifactTitles, valuesText } from "@/lib/accred";
+import { programStatus, stepHistory, artifactTitles, valuesText, standing } from "@/lib/accred";
 import { EDITOR_ROLES, WORKFLOWS, roleName } from "@/lib/rmf";
 import { accredAction } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
@@ -30,7 +30,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
       <Flash sp={sp} />
       <p className="small"><Link href={`/systems/${sys.id}/accreditation`}>← Accreditation</Link></p>
       <div className="card">
-        <h2>{p.name} {st.complete ? <Chip v="Complete" tone="ok" /> : st.current && <Chip v={`Now: ${st.current.stage.title}`} tone="info" />}</h2>
+        <h2>{p.name} <Chip v={standing(st).text} tone={standing(st).tone} />{st.outcome && st.current && <> <Chip v={`Now: ${st.current.stage.title}`} tone="info" /></>}</h2>
         <p className="small">{p.summary}</p>
         {!st.applies && <div className="note small">Nothing on this system indicates this program applies yet ({p.appliesNote}). The workflow is shown so it can be prepared.</div>}
         <ol className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", listStyle: "none", padding: 0, margin: "8px 0 0" }}>

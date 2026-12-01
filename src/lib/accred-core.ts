@@ -38,6 +38,8 @@ export type Program = {
   stages: Stage[];
   /** The outcome field the program's authority sets, recorded in the last stage. */
   outcomes: readonly string[];
+  /** Where that decision is recorded, and which outcomes grant the accreditation. */
+  decision: { item: string; key: string; granted: readonly string[] };
 };
 
 /** Facts about a system that programs' automatic checks read. Gathered on the server; anything absent is undefined. */
@@ -71,7 +73,8 @@ export function evaluate(p: Program, f0: Facts, states: Record<string, ItemState
     return { stage, items, done: open === 0, open };
   });
   const current = stages.find((s) => !s.done) ?? null;
-  return { stages, current, complete: !current, doneItems: stages.reduce((a, s) => a + s.items.filter((i) => i.status === "done").length, 0), totalItems: stages.reduce((a, s) => a + s.items.length, 0) };
+  const outcome = v(p.decision.item, p.decision.key) || null;
+  return { outcome, granted: outcome ? p.decision.granted.includes(outcome) : null, stages, current, complete: !current, doneItems: stages.reduce((a, s) => a + s.items.filter((i) => i.status === "done").length, 0), totalItems: stages.reduce((a, s) => a + s.items.length, 0) };
 }
 
 /** Facts plus what was entered in the program's own steps, so a step can depend on an earlier choice (a target status, a path). */
@@ -146,6 +149,12 @@ export const mktSays = (m: MktFact) => `The loaded Marketplace data lists ${m.id
 export function signoffCheck(f: Facts, kind: string): Check {
   const st = ((f.signoffs as Record<string, string | null> | undefined) ?? {})[kind] ?? null;
   return st === "Approved" ? { ok: true, detail: "Approved." } : { ok: false, detail: st === "In Review" ? "In review." : st === "Returned" ? "Returned; correct it and submit again on this page." : "Submit it for internal approval on this page." };
+}
+
+/** How a program's standing reads in one word or phrase: the recorded decision, otherwise Complete or the current stage. */
+export function standing(r: { outcome: string | null; granted: boolean | null; complete: boolean; current: { stage: Stage } | null }): { text: string; tone: "ok" | "bad" | "info" } {
+  if (r.outcome) return { text: r.outcome, tone: r.granted ? "ok" : "bad" };
+  return r.complete ? { text: "Complete", tone: "ok" } : { text: `Now: ${r.current!.stage.title}`, tone: "info" };
 }
 
 /* ---------- Date helpers the programs share ---------- */

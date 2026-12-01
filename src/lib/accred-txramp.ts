@@ -43,9 +43,11 @@ export const TXRAMP_PROGRAM: Program = {
   summary: "TX-RAMP certification for a cloud computing service contracted by a Texas state agency: the agency's scope and level determination, the path (DIR assessment, Fast Track, or a corresponding FedRAMP or GovRAMP status), Provisional Certification, the assessment, DIR's decision, continuous monitoring, and recertification every three years.",
   source: { title: "TX-RAMP Program Manual", url: "https://dir.texas.gov/information-security/texas-risk-and-authorization-management-program-tx-ramp", version: "version 3.0, effective 1 December 2023",
     note: "Under Gov't Code 2054.0593 and 1 TAC 202. The control baselines (Appendix A) and questionnaires are DIR's and are not reproduced." },
-  appliesTo: (f) => !!e(f)("scope", "cloud"),
-  appliesNote: "the scope determination recorded in the first step",
+  // Applies once the agency records the scope step, unless that determination is that certification is not required.
+  appliesTo: (f) => e(f)("scope", "cloud") === "Yes" && e(f)("scope", "out") !== "Yes" && e(f)("scope", "confidential") !== "No",
+  appliesNote: "a scope determination in the first step that TX-RAMP applies",
   outcomes: TXRAMP_OUTCOMES,
+  decision: { item: "decision", key: "outcome", granted: ["Level 1 certified", "Level 2 certified"] },
   stages: [
     { id: "scope", title: "Scope and level (state agency)", summary: "The contracting agency decides whether TX-RAMP applies and the minimum level.", items: [
       { id: "scope", title: "TX-RAMP applies to this service", kind: "record", cite: [{ id: "TX-RAMP 5.1" }, { id: "TX-RAMP 6.1" }, { id: "TX-RAMP 7" }, { id: "TX-RAMP 9" }],
