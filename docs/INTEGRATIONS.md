@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 52 supported through file import, 10 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 46 implemented, awaiting credentials or representative data, 52 supported through file import, 9 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -571,7 +571,7 @@ Totals: 12 implemented and verified, 45 implemented, awaiting credentials or rep
 | Microsoft Purview | Implemented, awaiting credentials or representative data | Microsoft Graph security alerts: implemented, awaiting credentials; saved alerts_v2 response (JSON): file import (data loss prevention alerts); Vendor REST API: planned |
 | Forcepoint DLP | Implemented, awaiting credentials or representative data | Incidents (Forcepoint DLP REST API): implemented, awaiting credentials; saved Get Incidents response (JSON): file import; policy management (read): planned |
 | Trellix DLP | Planned | Vendor REST API: planned |
-| Symantec DLP | Planned | Vendor REST API: planned |
+| Symantec DLP | Implemented, awaiting credentials or representative data | Incidents (Enforce Server REST API v2): implemented, awaiting credentials; saved incident list response (JSON): file import; incident details and Discover scan results: planned |
 
 ### Cloud security
 
@@ -836,6 +836,25 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Symantec DLP incidents
+
+Connector **Symantec DLP incidents (Enforce Server REST API v2, read-only)**, built from Broadcom's DLP API documentation (apidocs.securitycloud.symantec.com: DLP API Overview and the version 16.1 Incident Lists API swagger; the 25.1 and 26.1 definitions have the same request shape). Not yet run against a live Enforce Server.
+
+- **Sign-in:** HTTP Basic with a dedicated API user, as Broadcom recommends. The JSESSIONID cookie the Enforce Server returns is reused for the rest of the sync. The password comes from an `RMF_INTEG_` environment variable, and a refused first request is not retried.
+- **Access:** a role created for an Incident API client that can view incidents only, with no update, delete or remediation privileges. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Calls:** `POST /ProtectManager/webservices/v2/incidents` with selected columns, a `creationDate` GTE filter, ordering by creationDate and incidentId, and `limit` 1,000 (Broadcom caps it at 10,000). Nothing is written: RAMP never calls the incident update or delete APIs.
+- **Paging:**
+  - The swagger doesn't list the values for its pagination type, so RAMP pages by creation date instead. It starts each request at the last creation time it read and skips the incidents it already has at that time.
+  - The saved cursor works the same way, so a sync never reads the same incident twice.
+  - The first sync reads back the chosen days (default 7).
+- **Mapping:**
+  - Each incident is an alert with Symantec's severity (severityId 1 High, 2 Medium, 3 Low, 4 Info), policy, source type, sender, recipient, subject or Discover resource.
+  - New, Escalated and Investigation are open and Resolved is closed (Broadcom's sample statuses).
+  - Dismissed, any custom status, and hidden incidents are kept for review.
+  - Endpoint incidents name the computer, which becomes an asset.
+- **Time zone:** Enforce dates carry none; RAMP reads them as UTC.
+- **File import:** a saved incident list response (JSON).
 
 ## Microsoft Configuration Manager devices and update compliance
 

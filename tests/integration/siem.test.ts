@@ -2,7 +2,7 @@
 // the real one goes through the outbound guard). Checks the requests sent, paging, the saved position and storage.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { get } from "../../src/lib/db.ts";
+import { get, run } from "../../src/lib/db.ts";
 import { connector as loadConnector } from "../../src/lib/integ.ts";
 import { testApi, syncApi } from "../../src/lib/integ-connectors.ts";
 import { user, system, connector, count } from "./fixtures.ts";
@@ -509,6 +509,35 @@ test("Mimecast: client credentials token, SIEM stream per event type, nextPage t
   assert.equal(new URL(seen[3].url).searchParams.get("nextPage"), "tok-impersonation-1", "the saved token is used"); assert.equal(new URL(seen[3].url).searchParams.get("dateRangeStartsAt"), null);
   assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.status = 'Open'", cid), 2);
   delete process.env.RMF_INTEG_TEST_MC;
+});
+
+test("Symantec DLP: Basic then JSESSIONID, pages by creation date without repeats, cursor resumes after the last incident", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SD_PWD = "TEST-PWD";
+  const cid = connector({ impl: "symantec_dlp_api", product: "symantec_dlp", system_id: system("TEST symantec dlp"), config: { baseUrl: "https://enforce.example.test:8443/ProtectManager", username: "rampapi", passwordEnv: "RMF_INTEG_TEST_SD_PWD" } });
+  const all = Array.from({ length: 1001 }, (_, i) => ({ incidentId: i + 1, creationDate: `2026-11-30T10:${String(Math.floor(i / 60) % 60).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`, severityId: 2, incidentStatusName: "New", policyName: "PII" }));
+  const seen: { url: string; h: Headers; body: any }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body)); seen.push({ url, h: new Headers(init.headers), body });
+    const since = body.filter.operandTwoValues[0];
+    const rows = all.filter((r) => r.creationDate >= since).slice(0, body.limit);
+    return new Response(JSON.stringify({ incidents: rows }), { status: 200, headers: { "set-cookie": "JSESSIONID=TEST-SESSION; Path=/ProtectManager; Secure; HttpOnly" } });
+  };
+  const c0 = loadConnector(cid)!;
+  run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: "2026-11-30T00:00:00" }), cid);
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.ok(c0);
+  assert.match(r.message!, /1001 new and 0 updated/);
+  assert.equal(seen[0].url, "https://enforce.example.test:8443/ProtectManager/webservices/v2/incidents");
+  assert.equal(seen[0].h.get("authorization"), `Basic ${Buffer.from("rampapi:TEST-PWD").toString("base64")}`); assert.equal(seen[0].h.get("cookie"), null);
+  assert.equal(seen[1].h.get("cookie"), "JSESSIONID=TEST-SESSION");
+  assert.equal(seen[1].body.filter.operandTwoValues[0], all[999].creationDate, "the next page starts at the last creation time read");
+  const cur = JSON.parse(loadConnector(cid)!.cursor!);
+  assert.equal(cur.since, all[1000].creationDate); assert.deepEqual(cur.ids, ["1001"]);
+  seen.length = 0;
+  const again = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(again.message!, /0 new and 0 updated/, "the last incident is not read twice");
+  delete process.env.RMF_INTEG_TEST_SD_PWD;
 });
 
 test("Forcepoint DLP: header sign-in once, Bearer access token, busy window split, 420 is empty, cursor saved", async () => {
