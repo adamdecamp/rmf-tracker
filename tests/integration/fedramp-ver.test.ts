@@ -65,3 +65,18 @@ test("readiness carries FedRAMP operations for a system with a profile, and none
   assert.equal(c["fedramp-ocr"].status, "warn");
   assert.match(c["fedramp-cpo"].detail, /provider's name/);
 });
+
+test("FedRAMP deadlines reach the reminder digest for a system with a profile", async () => {
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { openFrVuln } = await import("../../src/lib/fedramp-ver.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const sid = system("TEST fedramp reminders"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "D" });
+  const vid = openFrVuln(u, sid, { source: "manual", title: "Unevaluated finding", detected_at: "2026-01-05T00:00:00.000Z", detection_source: "Pen test" });
+  const mine = gatherReminders().filter((r) => r.system_id === sid && r.kind === "FedRAMP");
+  assert.ok(mine.some((r) => r.urgency === "Overdue" && r.path.endsWith(`/fedramp/vulns/${vid}`) && /VER-TFR-EVU/.test(r.title)));
+  assert.ok(mine.some((r) => /No Ongoing Certification Report has been sent/.test(r.title)));
+  const plain = system("TEST fedramp reminders none");
+  assert.equal(gatherReminders().filter((r) => r.system_id === plain && r.kind === "FedRAMP").length, 0);
+});

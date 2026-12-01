@@ -18,6 +18,8 @@ import { registrationPicture } from "@/lib/registration";
 import { schedulePicture } from "@/lib/schedule";
 import { artifactPicture } from "@/lib/artifacts";
 import { systemStandings } from "@/lib/frameworks";
+import { fedrampOpsInput } from "@/lib/fedramp-ver";
+import { fedrampReminders } from "@/lib/fedramp-ops-core";
 import { conditionsFor } from "@/lib/ato-conditions";
 import { conditionSummary } from "@/lib/ato-conditions-core";
 import { revName } from "@/lib/rev";
@@ -111,6 +113,17 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (scan.stale) next.push([`${base}/scans`, `${scan.stale} host(s) not scanned in ${SCAN_MAX_AGE_DAYS} days (RA-5).`]);
   { const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing') AND p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)", sys.id)?.n ?? 0;
     if (n) next.push([`${base}/poam`, `${n} open POA&M item${n === 1 ? " is" : "s are"} for ${n === 1 ? "a control" : "controls"} no longer selected for the system: close ${n === 1 ? "it" : "them"} or tie ${n === 1 ? "it" : "them"} to a selected control.`]); }
+  {
+    // FedRAMP 2026 deadlines; several vulnerability items collapse to one line here (each is in the reminder digest).
+    const fo = fedrampOpsInput(sys.id, sys.name);
+    if (fo) {
+      const rs = fedrampReminders(fo, new Date().toISOString().slice(0, 10));
+      const vr = rs.filter((r) => r.path.includes("/fedramp/vulns/")), other = rs.filter((r) => !r.path.includes("/fedramp/vulns/"));
+      if (vr.length > 3) next.push([`${base}/fedramp/vulns`, `FedRAMP: ${vr.filter((r) => r.urgency === "Overdue").length} vulnerability record(s) overdue and ${vr.filter((r) => r.urgency === "Due soon").length} due soon.`]);
+      else for (const r of vr) next.push([r.path, `FedRAMP: ${r.title}`]);
+      for (const r of other) next.push([r.path, `FedRAMP: ${r.title}`]);
+    }
+  }
   if (st.poamLate) next.push([`${base}/poam`, `${st.poamLate} POA&M items are past their scheduled completion.`]);
   { const cs = conditionSummary(conditionsFor(sys.id), new Date().toISOString().slice(0, 10)); if (cs.overdue) next.push([`${base}/authorize#conditions`, `${cs.overdue} condition(s) of the authorization past due.`]); else if (cs.soon) next.push([`${base}/authorize#conditions`, `${cs.soon} condition(s) of the authorization due within 14 days.`]); }
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);

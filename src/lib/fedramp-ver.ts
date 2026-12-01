@@ -7,6 +7,9 @@ import { fr26, frRelevant } from "./fedramp26";
 import { vulnsByPlugin } from "./scan";
 import { kevMap } from "./kev";
 import { kevMatches } from "./kev-core";
+import { ocrPicture } from "./fedramp-ocr";
+import { scnOutstanding } from "./changes";
+import type { OpsInput } from "./fedramp-ops-core";
 import { vulnStatus, vulnProblem, reduce, vdtReport, aviReport, historyReport, type Vuln, type Cls } from "./fedramp-ver-core";
 
 type Row = Omit<Vuln, "reductions" | "kev_due"> & { system_id: number; source: string; source_ref: string; cves: string; reductions: string };
@@ -95,4 +98,16 @@ export function verPicture(systemId: number) {
   return { total: vs.length, open: vs.filter(({ v }) => !v.disposition && !v.accepted).length, unevaluated: vs.filter(({ v }) => !v.evaluated_at && !v.disposition).length,
     overdue: vs.filter(({ st }) => st.overdue).length, mustAccept: vs.filter(({ st }) => st.mustAccept).length, accepted: vs.filter(({ v }) => !!v.accepted && !v.disposition).length,
     candidates: frVulnCandidates(systemId).length, hasClass: !!clsOf(systemId) };
+}
+
+/** The FedRAMP reminder input for a system with a certification profile, or null without one. */
+export function fedrampOpsInput(systemId: number, name: string, now = new Date().toISOString()): OpsInput | null {
+  if (!frRelevant(systemId).profile) return null;
+  const ocr = ocrPicture(systemId);
+  return {
+    system_id: systemId, system: name,
+    vulns: frVulns(systemId, now).filter(({ v }) => !v.disposition && !v.accepted).map(({ v, st }) => ({ id: v.id, title: v.title, evaluated: !!v.evaluated_at, evaluationDue: st.evaluationDue, mitigationDue: st.mitigationDue, overdue: st.overdue, mustAccept: st.mustAccept, why: st.why })),
+    notices: scnOutstanding(systemId, now.slice(0, 10)).map(({ change, n }) => ({ changeId: change.id, changeTitle: change.title, label: n.label, rule: n.rule, due: n.due, state: n.state })),
+    ocr: { due: ocr.due, overdue: ocr.overdue, none: !ocr.last },
+  };
 }
