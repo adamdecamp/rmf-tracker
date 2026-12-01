@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { checklists, currentFindings, stigSummary, effSeverity, catOf, cciMap } from "@/lib/stig";
 import { withRev, bareId } from "@/lib/rev";
+import { all as dbAll } from "@/lib/db";
 import { importStigs, deleteChecklist, stigPoams, stigToAssessment } from "@/app/actions";
 import { Back, Bar, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
@@ -12,6 +13,8 @@ const STATUS_LABEL: Record<string, string> = { Open: "Open", NotAFinding: "Not a
 
 export default async function Stigs({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, edit, can } = await loadSystem(params);
+  // Controls on the system: a CCI can map to one the baseline doesn't select, and its page would not exist.
+  const onSystem = new Set(dbAll<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ?", sys.id).map((r) => r.control_id));
   const sp = await searchParams;
   const back = `/systems/${sys.id}/stigs`;
   const sum = stigSummary(sys.id);
@@ -120,7 +123,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
                 <td className="nowrap"><Chip v={catOf(s)} tone={SEV_TONE[s]} />{f.severity_override && <div className="small mut" title={f.severity_justification}>overridden from {catOf(f.severity)}</div>}</td>
                 <td><b className="mono small">{f.vuln_id}</b> <span className="mono small mut">{f.rule_ver}</span><div>{f.rule_title}</div><div className="small mut">{f.stig_title}</div></td>
                 <td className="small">{f.host_name}</td>
-                <td className="small">{controls.length ? controls.map((c) => <Link key={c} href={`/systems/${sys.id}/controls/${withRev(sys.control_rev, c)}`} className="mono" style={{ marginRight: 6 }}>{bareId(c).toUpperCase()}</Link>) : <span className="mut">{(JSON.parse(f.ccis) as string[]).join(", ") || "no CCI"}</span>}</td>
+                <td className="small">{controls.length ? controls.map((c) => onSystem.has(withRev(sys.control_rev, c)) ? <Link key={c} href={`/systems/${sys.id}/controls/${withRev(sys.control_rev, c)}`} className="mono" style={{ marginRight: 6 }}>{bareId(c).toUpperCase()}</Link> : <span key={c} className="mono mut" title="Not on this system" style={{ marginRight: 6 }}>{bareId(c).toUpperCase()}</span>) : <span className="mut">{(JSON.parse(f.ccis) as string[]).join(", ") || "no CCI"}</span>}</td>
                 <td className="small" style={{ maxWidth: 380 }}>{f.finding_details && <div style={{ whiteSpace: "pre-wrap" }}>{f.finding_details.slice(0, 400)}</div>}{f.comments && <div className="mut">{f.comments.slice(0, 200)}</div>}</td>
               </tr>
             );

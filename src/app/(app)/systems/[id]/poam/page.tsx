@@ -36,7 +36,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <h2 style={{ margin: 0, flex: 1 }}>Plan of action &amp; milestones</h2>
           {[["open", "Open"], ["closed", "Closed / accepted"], ["all", "All"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}`}>{l}</Link>)}
           <a className="btn sm" href={`/api/systems/${sys.id}/export/poam.csv`}>CSV</a>
-          <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a>
+          {counts.some((c) => c.n > 0) ? <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a> : <span className="small mut" title="OSCAL requires at least one POA&M item">OSCAL: no items yet</span>}
         </div>
         <div className="tw"><table>
           <thead><tr><th scope="col">#</th><th scope="col">Weakness</th><th scope="col">Control</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Scheduled</th><th scope="col">Milestones</th><th scope="col">Owner / POC</th><th scope="col">Source</th></tr></thead>

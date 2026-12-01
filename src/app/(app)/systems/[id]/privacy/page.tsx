@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
+import { all } from "@/lib/db";
+import { withRev } from "@/lib/rev";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { privacyPicture, suggestImpact, controlName, addYears, PIA_REVIEW_YEARS, SUBJECTS, PII_CATEGORIES, SENSITIVE, RECORD_COUNTS, SOURCES, METHODS, SHARING, PAS, IMPACTS, SSN, type Privacy } from "@/lib/privacy";
 import { savePrivacy, privacyWorkflow, privacyToAssessment } from "@/app/actions";
@@ -28,6 +30,8 @@ const Area = ({ name, label, v, hint, rows = 3, max = 4000 }: { name: keyof Priv
 export default async function PrivacyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
+  // Link a requirement's control only when the system has it (Rev 4 systems, or a baseline without it, would 404).
+  const onSystem = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ?", sys.id).map((r) => r.control_id));
   const back = `/systems/${sys.id}/privacy`;
   const { rec, p, obs, det, results, summary, ctx, conflicts } = privacyPicture(sys.id);
   const edit = can([...EDITOR_ROLES, "PO"]);
@@ -82,7 +86,7 @@ export default async function PrivacyPage({ params, searchParams }: { params: Pr
             <tbody>{obs.map((o) => (
               <tr key={o.key}>
                 <td className="small"><b>{o.label}</b><div className="mut">{o.basis}</div>{o.detail && <div>{o.detail}</div>}</td>
-                <td className="small nowrap">{o.control ? <Link href={`/systems/${sys.id}/controls/${o.control}`}>{o.control.toUpperCase()}</Link> : ""}</td>
+                <td className="small nowrap">{o.control ? onSystem.has(withRev(sys.control_rev, o.control)) ? <Link href={`/systems/${sys.id}/controls/${withRev(sys.control_rev, o.control)}`}>{o.control.toUpperCase()}</Link> : <span className="mut" title="Not on this system">{o.control.toUpperCase()}</span> : ""}</td>
                 <td><Chip v={o.state} tone={STATE_TONE[o.state]} /></td>
               </tr>
             ))}</tbody>
