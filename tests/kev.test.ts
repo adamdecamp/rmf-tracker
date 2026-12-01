@@ -40,3 +40,13 @@ test("matching findings and deadlines", () => {
   // Without the catalog nothing changes.
   assert.equal(effectiveDue("2026-11-10", "medium", [], new Map(), ["CVE-2026-2222"]).basis, "CAT window");
 });
+
+test("scheduled KEV download: daily, and at most one try an hour", async () => {
+  const { kevRefreshDue } = await import("../src/lib/kev-core.ts");
+  const now = new Date("2026-12-01T12:00:00Z"), h = (n: number) => new Date(now.getTime() + n * 3_600_000);
+  assert.equal(kevRefreshDue(null, null, now), true);
+  assert.equal(kevRefreshDue(h(-25), h(-25), now), true);
+  assert.equal(kevRefreshDue(h(-3), h(-3), now), false);
+  assert.equal(kevRefreshDue(null, h(-0.5), now), false, "a failed try half an hour ago: wait");
+  assert.equal(kevRefreshDue(h(-30), h(-2), now), true);
+});

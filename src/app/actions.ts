@@ -3421,6 +3421,12 @@ export async function kevAction(fd: FormData) {
     const a = await requireAdmin();
     const op = s(fd, "op");
     if (op === "clear") { clearKev(); audit(a, "Cleared CISA KEV catalog"); return "KEV catalog cleared."; }
+    if (op === "auto") {
+      const on = !!fd.get("kev_auto");
+      setSetting("kev_auto", on ? "1" : "");
+      audit(a, "Updated CISA KEV settings", { details: { scheduled_download: on } });
+      return on ? "The KEV catalog will be downloaded from CISA daily." : "Scheduled KEV download turned off.";
+    }
     let text: string, source: string;
     if (op === "download") {
       const res = await outboundFetch(KEV_URL);

@@ -1254,7 +1254,7 @@ Under **Settings & data → IAVM notices**, an administrator imports the DISA IA
 
 ## CISA Known Exploited Vulnerabilities (BOD 22-01)
 
-Under **Settings & data → CISA Known Exploited Vulnerabilities**, an administrator loads CISA's KEV catalog, as the JSON feed or the CSV. In connected mode a button downloads the current feed from cisa.gov. Air-gapped installations import the file carried over from a connected machine. Each load replaces the catalog, because CISA publishes it whole.
+Under **Settings & data → CISA Known Exploited Vulnerabilities**, an administrator loads CISA's KEV catalog, as the JSON feed or the CSV. In connected mode a button downloads the current feed from cisa.gov, and **Download it from CISA daily** does so on a schedule. With www.cisa.gov on the outbound allow list, the catalog is replaced only when CISA's version changes; a failed attempt waits an hour. The last result shows on the card, and loads and failures are in the audit log. Air-gapped installations import the file carried over from a connected machine. Each load replaces the catalog, because CISA publishes it whole.
 
 Scan findings whose CVEs are in the catalog are then marked as known exploited, with the KEV due date and whether the CVE is known to be used in ransomware.
 - **Deadlines:** a finding falls due on its KEV due date when that is earlier than its CAT window or IAVM date. The earliest of the three always wins, so the catalog never loosens local policy. This deadline drives:

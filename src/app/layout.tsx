@@ -9,6 +9,7 @@ import { ensureAuditArchiver } from "@/lib/audit-archive";
 import { ensureAccountScheduler } from "@/lib/account-review";
 import { ensureConmonSnapshots } from "@/lib/conmon";
 import { ensureCrlScheduler } from "@/lib/pki";
+import { ensureKevScheduler } from "@/lib/kev";
 
 export const metadata: Metadata = { title: { template: "%s · RAMP", default: "RAMP" }, description: "RAMP, the Risk Assessment Management Platform. Mission focused. Assessment ready." };
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   ensureAccountScheduler();
   ensureConmonSnapshots();
   ensureCrlScheduler();
+  ensureKevScheduler();
   return (
     <html lang="en">
       <body>{children}</body>

@@ -1,4 +1,4 @@
-import { kevStatus } from "@/lib/kev";
+import { kevStatus, kevAutoState } from "@/lib/kev";
 import { networkMode } from "@/lib/network";
 import { kevAction } from "@/app/actions";
 import { Back, Hidden } from "@/components/ui";
@@ -21,6 +21,14 @@ export function KevSettings({ back }: { back: string }) {
         {online && <form action={kevAction}><Back to={`${back}#kev`} /><Hidden name="op" value="download" /><button className="sm">Download the latest from CISA</button></form>}
         {st.n > 0 && <form action={kevAction}><Back to={`${back}#kev`} /><Hidden name="op" value="clear" /><button className="sm danger">Clear catalog</button></form>}
       </div>
+      {online && (() => { const au = kevAutoState(); return (
+        <form action={kevAction} style={{ marginTop: 8 }}>
+          <Back to={`${back}#kev`} /><Hidden name="op" value="auto" />
+          <label className="chk"><input type="checkbox" name="kev_auto" defaultChecked={au.enabled} /> Download it from CISA daily (www.cisa.gov must be on the outbound allow list)</label>
+          <button className="sm">Save</button>
+          {au.result && <p className="small mut" style={{ marginTop: 4 }}>Last scheduled download: {au.result}</p>}
+        </form>
+      ); })()}
       {!online && <p className="small mut">Air-gapped: download known_exploited_vulnerabilities.json from cisa.gov on a connected machine and import it here.</p>}
     </div>
   );
