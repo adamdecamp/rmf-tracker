@@ -78,3 +78,33 @@ test("Significant Change Notification export validates against FedRAMP's SCN sch
   saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
   assert.equal(v(scnFor(sid, min)!.json!), false, "the schema requires the Certification Package Overview URI");
 });
+
+test("Incident Reports (Initial, Ongoing, Final) validate against FedRAMP's incident report schema; a Final one needs the resolution", async () => {
+  const { createIncident, saveIec, iecReportFor } = await import("../../src/lib/incidents.ts");
+  const { buildIecReport, EMPTY_IEC } = await import("../../src/lib/fedramp-iec-core.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const F = "fedramp-incident-report-schema-2026-06-24.json";
+  assert.equal(crypto.createHash("sha256").update(read(F)).digest("hex"), "d11a78cba248c1fd32005fe369d09f495bfd101218056924239b6d9ac2c9bc40");
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = ajv.compile(JSON.parse(read(F).toString("utf8")));
+  const sid = system("TEST iec schema"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const iid = createIncident(u, sid, { title: "Credential stuffing", category: 1, impact: "Moderate", pii: false, detected_at: "2026-11-30T14:02:00.000Z", description: "Login abuse", affected: "", affected_controls: "" });
+  const f = { reportable: "yes" as const, evaluatedAt: "2026-11-30T15:00:00.000Z", evaluation: "Customer data at risk", pain: 4, painNotes: "Two agencies", coordinator: "IR lead, ir@example.com",
+    startedAt: "2026-11-30T13:00:00.000Z", detectionSource: "SIEM", functionalImpact: "Confidentiality of account data", recoveryPlan: "Reset credentials", agencies: ["Agency A", "Agency B"],
+    observedActivity: "Automated logins", iocs: ["203.0.113.7"], cves: ["CVE-2026-12345"], responseActivities: "Blocked addresses", resolvedAt: null };
+  saveIec(u, sid, iid, f);
+  saveIec(u, sid, iid, { ...f, pain: 3 });
+  for (const t of ["Initial", "Ongoing"] as const) { const r = iecReportFor(sid, iid, t)!.report!; assert.ok(v(r), `${t}: ${why(v)}`); }
+  saveIec(u, sid, iid, { ...f, pain: 3, resolvedAt: "2026-12-01T08:00:00.000Z" });
+  assert.ok(v(iecReportFor(sid, iid, "Final")!.report!), `Final: ${why(v)}`);
+  const minimal = buildIecReport("Initial", { id: 1, title: "T", description: "", detected_at: "2026-11-30 14:02:00", root_cause: "", closed_at: null, events: [] },
+    { ...EMPTY_IEC, reportable: "yes", evaluation: "x", painHistory: [], agencies: [], iocs: [], cves: [], sent: [] }, "https://example.com/cpo.json");
+  assert.ok(v(minimal), `minimal: ${why(v)}`);
+  const noResolution: Record<string, unknown> = { ...iecReportFor(sid, iid, "Final")!.report! };
+  delete noResolution.resolvedAt;
+  assert.equal(v(noResolution), false, "the schema requires resolvedAt on a Final report");
+});
