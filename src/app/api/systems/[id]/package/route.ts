@@ -5,7 +5,7 @@ import { all, run, getSetting, UPLOAD_DIR } from "@/lib/db";
 import { getSystem } from "@/lib/systems";
 import { revName } from "@/lib/rev";
 import { csvExport, CSV_EXPORTS } from "@/lib/exports";
-import { oscalSsp, oscalPoam, oscalAssessmentResults } from "@/lib/oscal";
+import { oscalSsp, oscalPoam, oscalAssessmentResults, oscalEmpty } from "@/lib/oscal";
 import { emassPoamWorkbook, emassTestWorkbook } from "@/lib/emass";
 import { zip } from "@/lib/zip";
 import { manifest, sha256, sha256sums, safeName, standaloneHtml, indexHtml, MAX_PACKAGE_BYTES, type PkgFile } from "@/lib/package-core";
@@ -66,8 +66,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   for (const f of CSV_EXPORTS) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
   files.push({ path: "oscal/ssp.json", title: "OSCAL system security plan", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalSsp(s), null, 2)) });
-  files.push({ path: "oscal/poam.json", title: "OSCAL plan of action and milestones", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalPoam(s), null, 2)) });
-  files.push({ path: "oscal/assessment-results.json", title: "OSCAL assessment results", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalAssessmentResults(s), null, 2)) });
+  for (const [kind, p, title, fn] of [["poam", "oscal/poam.json", "OSCAL plan of action and milestones", oscalPoam], ["ar", "oscal/assessment-results.json", "OSCAL assessment results", oscalAssessmentResults]] as const) {
+    const empty = oscalEmpty(s, kind);
+    if (empty) notes.push(empty); else files.push({ path: p, title, group: "OSCAL", data: Buffer.from(JSON.stringify(fn(s), null, 2)) });
+  }
   files.push({ path: "emass/poam.xlsx", title: "eMASS POA&M import workbook", group: "eMASS", data: emassPoamWorkbook(s, "navy") });
   files.push({ path: "emass/test-results.xlsx", title: "eMASS control test results workbook", group: "eMASS", data: emassTestWorkbook(s, aid ?? undefined) });
 

@@ -176,3 +176,20 @@ The **Implement** page has a third import card for control implementations, next
 - **Same plan as OSCAL SSP import:** fill or overwrite, controls the tool has that aren't selected here offered separately, and unknown controls listed. One row per control; a repeated control keeps the first row.
 - **Who and audit:** the ISSO or an admin applies it, and the audit entry reads "Imported GRC control implementations" with the source.
 - **Not yet:** controls and assessments have no per-system owner the way POA&Ms do (section 8); RAMP stays their owner and imports are reviewed plans.
+
+## 12. RAMP's OSCAL exports checked against NIST's constraints
+
+GRC tools import RAMP's OSCAL exports, so those were checked against NIST's OSCAL 1.1.2 metaschema (usnistgov/OSCAL at v1.1.2: the SSP, POA&M, assessment-results, assessment-common, implementation-common and metadata modules). Three problems were fixed:
+
+- **SSP users:** every user `role-id` must name a role defined in metadata (`index-metadata-role-id`). A system with no role assignments used to get a placeholder user with role `so`, which no role defined. The placeholder now names no role.
+- **Empty POA&M or results:** a POA&M needs at least one `poam-item`, and assessment results at least one `result`. The download now answers that there is nothing to export (HTTP 409 with the reason) instead of writing an invalid file. The authorization package leaves the file out and says why in its notes.
+- **Assessment scope:** a control selection needs `include-all` or at least one `include-control`. An assessment with no listed scope (all selected controls, in RAMP) now exports `include-all` instead of an empty list.
+
+Also confirmed against the metaschema:
+- an `inherited` entry needs only a UUID and a description;
+- a finding's status reason accepts other values (`not-applicable` is used);
+- observations need methods and a collected time, which RAMP always writes.
+
+A test exports a POA&M from one system and imports it into another: severity, status, due date, plan and milestone carry over. Imported back into the first system, the file is recognized as its own export.
+
+No JSON-schema validator is bundled; adding NIST's schema files and a validator package would be a download, so it waits for approval.

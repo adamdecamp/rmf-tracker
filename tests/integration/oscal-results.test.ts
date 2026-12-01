@@ -217,3 +217,33 @@ test("GRC control implementations: mapped export planned like an OSCAL SSP (fill
   assert.equal(get<{ impl_status: string }>("SELECT impl_status FROM system_controls WHERE system_id = ? AND control_id = 'ac-2'", sid)!.impl_status, "Implemented");
   assert.equal(count("SELECT * FROM audit_log WHERE action = 'Imported GRC control implementations' AND system_id = ?", sid), 1);
 });
+
+test("OSCAL exports keep NIST's constraints: role-ids defined, no empty POA&M or results, include-all scope; RAMP to RAMP round trip", async () => {
+  const { oscalSsp, oscalPoam, oscalAssessmentResults, oscalEmpty } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const a = system("TEST oscal export A"), b = system("TEST oscal export B"), isso = user(); role(isso, b, "ISSO");
+  const ssp = oscalSsp(getSystem(a)!)["system-security-plan"];
+  const roleIds = new Set(ssp.metadata.roles.map((r: { id: string }) => r.id));
+  for (const u of ssp["system-implementation"].users as { "role-ids"?: string[] }[]) for (const r of u["role-ids"] ?? []) assert.ok(roleIds.has(r), `role-id ${r} is defined in metadata`);
+  assert.ok(ssp["system-implementation"].users.length >= 1, "OSCAL requires a user");
+  assert.match(oscalEmpty(getSystem(a)!, "poam")!, /requires at least one/); assert.match(oscalEmpty(getSystem(a)!, "ar")!, /requires at least one result/);
+  assert.equal(oscalEmpty(getSystem(a)!, "ssp"), null);
+
+  run("INSERT INTO assessments(system_id, name, control_ids) VALUES (?, 'Whole system', '[]')", a);
+  assert.deepEqual(oscalAssessmentResults(getSystem(a)!)["assessment-results"].results[0]["reviewed-controls"]["control-selections"], [{ "include-all": {} }]);
+  const pid = Number(run("INSERT INTO poam_items(system_id, weakness, description, severity, status, scheduled_completion, remediation_plan) VALUES (?, 'Stale accounts', 'Three unused accounts.', 'High', 'Ongoing', '2027-02-01', 'Disable them')", a).lastInsertRowid);
+  run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?, 'Review list', '2027-01-15')", pid);
+  assert.equal(oscalEmpty(getSystem(a)!, "poam"), null);
+
+  // Exported from A, imported into B (another RAMP): imported with severity, status, due date, plan and milestone.
+  const file = Buffer.from(JSON.stringify(oscalPoam(getSystem(a)!)));
+  const imp = storedPoam(b, readResultsUpload(b, isso, "poam", "a-poam.json", file, "RAMP A"), isso.id)!;
+  assert.deepEqual(poamPreview(b, imp, "fill").plan.map((r) => r.action), ["Import"]);
+  applyPoam(b, imp, isso, "fill", { includeClosed: false });
+  const it = get<{ id: number; weakness: string; severity: string; status: string; scheduled_completion: string; remediation_plan: string }>("SELECT * FROM poam_items WHERE system_id = ?", b)!;
+  assert.deepEqual([it.weakness, it.severity, it.status, it.scheduled_completion, it.remediation_plan], ["Stale accounts", "High", "Ongoing", "2027-02-01", "Disable them"]);
+  assert.equal(count("SELECT * FROM poam_milestones WHERE poam_id = ?", it.id), 1);
+  // Imported back into A, the same file is recognized as A's own export.
+  const back = storedPoam(a, readResultsUpload(a, user({ admin: true }), "poam", "self.json", file, "RAMP A"), (get<{ id: number }>("SELECT MAX(id) id FROM users")!).id);
+  assert.deepEqual(back && poamPreview(a, back, "fill").plan.map((r) => r.action), ["Own"]);
+});

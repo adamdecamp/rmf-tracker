@@ -72,7 +72,10 @@ export function oscalSsp(s: System) {
         ...(s.ato_date ? { "date-authorized": s.ato_date } : {}),
       },
       "system-implementation": {
-        users: (users.length ? users : [{ user_id: 0, role: "SO" }]).map((u) => ({ uuid: uuidFor("user", s.id, u.user_id, u.role), title: roleName(u.role), "role-ids": [u.role.toLowerCase()] })),
+        // OSCAL requires at least one user, and every role-id must name a role defined in metadata (NIST metaschema,
+        // index-metadata-role-id): with no role assignments there are no roles, so the placeholder user names none.
+        users: users.length ? users.map((u) => ({ uuid: uuidFor("user", s.id, u.user_id, u.role), title: roleName(u.role), "role-ids": [u.role.toLowerCase()] }))
+          : [{ uuid: uuidFor("user", s.id, 0, "none"), title: "No roles assigned in RAMP" }],
         components: [
           { uuid: thisSystem, type: "this-system", title: s.name, description: s.description || s.name, status: { state: "operational" } },
           ...comps.map((c) => ({ uuid: uuidFor("component", s.id, c.id), type: c.kind === "Software" ? "software" : c.kind === "Service" ? "service" : c.kind === "Interconnection" ? "interconnection" : "hardware", title: c.name, description: [c.vendor, c.version, c.notes].filter(Boolean).join(" ") || c.name, status: { state: "operational" } })),
@@ -101,6 +104,16 @@ export function oscalSsp(s: System) {
 }
 
 const RISK_STATUS: Record<string, string> = { Open: "open", Ongoing: "remediating", "Risk Accepted": "deviation-approved", Completed: "closed", Closed: "closed" };
+
+/**
+ * Why an export can't be written, or null. NIST's metaschema requires at least one poam-item in a POA&M and at least one
+ * result in assessment results, so an empty one would be an invalid file.
+ */
+export function oscalEmpty(s: System, kind: "ssp" | "poam" | "ar"): string | null {
+  if (kind === "poam" && !all("SELECT 1 FROM poam_items WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no POA&M items, and OSCAL requires at least one, so there is no OSCAL POA&M to export.";
+  if (kind === "ar" && !all("SELECT 1 FROM assessments WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no assessments, and OSCAL requires at least one result, so there are no OSCAL assessment results to export.";
+  return null;
+}
 
 export function oscalPoam(s: System) {
   const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
@@ -143,7 +156,8 @@ export function oscalAssessmentResults(s: System) {
         return {
           uuid: uuidFor("result", a.id), title: a.name, description: a.summary || `${a.kind} assessment`,
           start: (a.start_date ?? a.created_at.slice(0, 10)) + "T00:00:00Z", ...(a.end_date && a.status === "Complete" ? { end: a.end_date + "T23:59:59Z" } : {}),
-          "reviewed-controls": { "control-selections": [{ "include-controls": (JSON.parse(a.control_ids) as string[]).map((c) => ({ "control-id": bareId(c) })) }] },
+          // An assessment without a listed scope covers every selected control; OSCAL requires include-all or at least one include-control.
+          "reviewed-controls": { "control-selections": [(() => { const ids = JSON.parse(a.control_ids || "[]") as string[]; return ids.length ? { "include-controls": ids.map((c) => ({ "control-id": bareId(c) })) } : { "include-all": {} }; })()] },
           observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })),
           findings: rs.map((r) => ({
             uuid: uuidFor("finding", r.id), title: `${bareId(r.control_id).toUpperCase()}${r.objective_id ? " " + r.objective_id : ""}: ${r.result}`, description: r.finding || r.result,
