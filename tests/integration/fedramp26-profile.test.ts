@@ -167,3 +167,28 @@ test("Ongoing Certification Reports: started for the next period, agencies carri
   const rb = ocrFor(sid, b)!;
   assert.deepEqual([rb.row.period_from, rb.row.period_to, rb.entries.agencies], ["2026-12-01", "2027-02-28", ["Agency A"]]);
 });
+
+test("Certification Package Overview: saved entries, identification from the registration, providers and the next OCR date", async () => {
+  const { saveCpo, cpoFor } = await import("../../src/lib/fedramp-cpo.ts");
+  const { createOcr, markOcrSent } = await import("../../src/lib/fedramp-ocr.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { EMPTY_CPO } = await import("../../src/lib/fedramp-cpo-core.ts");
+  const { run } = await import("../../src/lib/db.ts");
+  const sid = system("TEST fedramp cpo"), u = user(), other = user(); role(u, sid, "ISSO");
+  run("UPDATE systems SET acronym = 'TCPO', description = 'A ticketing service.' WHERE id = ?", sid);
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C", fr_id: "FR1234567890" });
+  run("INSERT INTO external_providers(system_id, name, authorization, fedramp_id) VALUES (?, 'Example IaaS', 'FedRAMP High', 'FR0000000001')", sid);
+  const e = { ...EMPTY_CPO, providerName: "Example Co", website: "https://example.com", logo: "https://example.com/logo.png", deploymentModel: "Public Cloud",
+    contacts: [{ type: "Security", name: "", email: "security@example.com", phone: "" }, { type: "Sales", name: "", email: "sales@example.com", phone: "" }] };
+  assert.throws(() => saveCpo(other, sid, e), /role/);
+  assert.throws(() => saveCpo(u, sid, { ...e, logo: "https://example.com/logo" }), /PNG/);
+  saveCpo(u, sid, e);
+  markOcrSent(u, sid, createOcr(u, sid, "2026-12-01"), "2026-12-01");
+  const r = cpoFor(sid);
+  assert.deepEqual(r.gaps, []);
+  assert.equal(r.json.serviceIdentification.fedRampPackageId, "FR1234567890");
+  assert.equal(r.json.serviceIdentification.serviceAcronym, "TCPO");
+  assert.ok(r.json.serviceProperties.nextOngoingCertificationReportDate);
+  assert.deepEqual(r.json.thirdPartyInformationResources!.certified, [{ fedRampCertifiedThirdPartyInformationResource: "FR0000000001", useCase: "FedRAMP High" }]);
+});

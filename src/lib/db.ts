@@ -1205,6 +1205,11 @@ CREATE TABLE IF NOT EXISTS fr_vulns (
 );
 CREATE INDEX IF NOT EXISTS fr_vulns_system ON fr_vulns(system_id);
 CREATE UNIQUE INDEX IF NOT EXISTS fr_vulns_source ON fr_vulns(system_id, source, source_ref) WHERE source <> 'manual';
+-- FedRAMP Certification Package Overview (FRC-CSO-PKG): what is entered for it, as JSON; the rest comes from the system.
+CREATE TABLE IF NOT EXISTS fr_cpo (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  entries TEXT NOT NULL DEFAULT '{}', updated_by INTEGER, updated_at TEXT
+);
 -- FedRAMP Ongoing Certification Reports (CCM-OCR-AVL): each 3-month period, with what is entered per report as JSON.
 CREATE TABLE IF NOT EXISTS fr_ocr_reports (
   id INTEGER PRIMARY KEY,
@@ -1970,6 +1975,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("112", 112);
   // v113: fr_vulns (created with the schema above): FedRAMP vulnerability records
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("113", 113);
+  // v114: fr_cpo (created with the schema above): the FedRAMP Certification Package Overview's entered fields
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("114", 114);
 }
 
 export function db(): DatabaseSync {

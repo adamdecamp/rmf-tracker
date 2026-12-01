@@ -29,6 +29,7 @@ import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
 import { openFrVuln, openAllFrVulns, saveFrVuln } from "@/lib/fedramp-ver";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
 import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
+import { saveCpo } from "@/lib/fedramp-cpo";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
@@ -3483,6 +3484,28 @@ export async function ocrAction(fd: FormData) {
     }
     if (op === "sent") { let at: string | null; try { at = isoDate(s(fd, "sent_at")); } catch { throw new Error("Sent on: enter a date."); } markOcrSent(u, id, rid, at); return page(rid, at ? "Report recorded as sent." : "Sent date cleared."); }
     throw new Error("Unknown action.");
+  });
+}
+
+/* ---------- FedRAMP Certification Package Overview ---------- */
+
+export async function cpoAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const lines = (k: string) => s(fd, k).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const cells = (k: string) => lines(k).map((l) => l.split("|").map((c) => c.trim()));
+    const repo = (k: string, type: string) => (s(fd, `${k}_url`) ? { types: [type], url: s(fd, `${k}_url`), description: s(fd, `${k}_desc`), auth: !!fd.get(`${k}_auth`), access: s(fd, `${k}_access`) } : null);
+    const providers = all<{ name: string }>("SELECT name FROM external_providers WHERE system_id = ? ORDER BY name", id); // the order the page lists them in
+    saveCpo(u, id, {
+      providerName: s(fd, "provider_name"), uei: s(fd, "uei"), website: s(fd, "website"), logo: s(fd, "logo"), deploymentModel: s(fd, "deployment_model"),
+      categories: fd.getAll("categories").map(String), trustCenter: repo("tc", "Trust Center"), secureConfig: repo("scg", "Secure Configuration Guidance"),
+      repositories: cells("repositories").map(([types, url, description]) => ({ types: (types ?? "").split(",").map((t) => t.trim()).filter(Boolean), url: url ?? "", description: description ?? "", auth: false, access: "" })),
+      contacts: cells("contacts").map(([type, name, email, phone]) => ({ type: type ?? "", name: name ?? "", email: email ?? "", phone: phone ?? "" })),
+      assessorName: s(fd, "assessor_name"), assessorId: s(fd, "assessor_id"), advisors: lines("advisors"),
+      services: cells("services").map(([name, description, available]) => ({ name: name ?? "", description: description ?? "", available: available || null })),
+      thirdPartyUse: Object.fromEntries(providers.map((p, i) => [p.name, s(fd, `use_${i}`)]).filter(([, v]) => v)),
+    });
+    return "Certification Package Overview saved.";
   });
 }
 
