@@ -4,6 +4,7 @@ import { all } from "@/lib/db";
 import { systemStats } from "@/lib/systems";
 import { createAssessment } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
 import { assessorChoices } from "@/lib/assign";
@@ -11,7 +12,7 @@ import { ASSESSMENT_KINDS } from "@/lib/rmf";
 export const metadata = { title: "Assess" };
 
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, can, edit } = await loadSystem(params);
+  const { u, sys, can, edit } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/assess`;
   const st = systemStats(sys.id);
@@ -65,6 +66,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           {scas.length === 0 && <p className="small mut" style={{ marginTop: 8 }}>No SCA is assigned on this system yet. Assign one under Prepare → Roles.</p>}
         </form>
       )}
+      <OscalResultsImport kind="ar" sysId={sys.id} u={u} sp={sp} />
       <TaskList systemId={sys.id} step="assess" back={back} canEdit={edit || can(["SCA", "AO", "AODR"])} />
     </>
   );

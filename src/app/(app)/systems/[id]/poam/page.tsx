@@ -4,13 +4,14 @@ import { all } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { pendingClosuresForSystem } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Chip, Flash, Kpi, fmtDate } from "@/components/ui";
 
 import { controlLinker } from "@/lib/page";
 export const metadata = { title: "POA&M" };
 
 export default async function Poam({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, can } = await loadSystem(params);
+  const { u, sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/poam`;
   const show = sp.show ?? "open";
@@ -55,6 +56,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <div style={{ marginTop: 10 }}><PoamForm sysId={sys.id} back={back} control={sp.control ? bareId(sp.control).toUpperCase().replace(/\.(\d+)/, "($1)") : undefined} canAccept={can(["AO", "AODR"])} /></div>
         </details>
       )}
+      <OscalResultsImport kind="poam" sysId={sys.id} u={u} sp={sp} />
     </>
   );
 }

@@ -40,7 +40,7 @@ export const FORMATS: { name: string; coverage: Coverage; note: string }[] = [
   { name: "SCAP / XCCDF results", coverage: COVERAGE[0], note: "SCC and Evaluate-STIG output." },
   { name: "SARIF 2.1.0", coverage: COVERAGE[0], note: "Application analysis results." },
   { name: "CycloneDX and SPDX 2.x", coverage: COVERAGE[0], note: "SBOMs on a system's Supply chain tab, checked against the NTIA minimum elements." },
-  { name: "OSCAL (catalogs, SSP, POA&M, assessment results)", coverage: COVERAGE[0], note: "Exports; SSP and catalog import." },
+  { name: "OSCAL (catalogs, SSP, POA&M, assessment results)", coverage: COVERAGE[0], note: "Exports; SSP, POA&M, assessment results and catalog import." },
   { name: "STIX 2.1 bundles", coverage: COVERAGE[2], note: "Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed." },
   { name: "TAXII 2.1", coverage: COVERAGE[1], note: "Read-only client for collections (list collections, get objects with added_after and next paging), in connected mode. Verified against a local test server written from the specification, not a vendor's server." },
   { name: "CEF and LEEF event logs", coverage: COVERAGE[2], note: "Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs." },

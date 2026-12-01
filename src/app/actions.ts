@@ -42,6 +42,7 @@ import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushT
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
+import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
@@ -2626,6 +2627,44 @@ export async function applyOscalSsp(fd: FormData) {
     const r = applyOscalSspImport(id, imp, u, mode, { addControls: !!fd.get("add_controls"), profile: !!fd.get("profile") });
     startTask(id, "I-1", u.id);
     return withParam(`/systems/${id}/implement`, "ok", `OSCAL SSP imported from ${imp.filename}: ${r.updated} control(s) updated, ${r.added} selected and filled${r.profile ? `, ${r.profile} system field(s) filled` : ""}.`);
+  });
+}
+
+/* ---------- OSCAL POA&M and assessment results import (docs/GRC-SYNC-DESIGN.md) ---------- */
+
+export async function uploadOscalResults(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const kind = s(fd, "kind") === "ar" ? "ar" : "poam";
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error(kind === "poam" ? "Choose an OSCAL POA&M (.json)." : "Choose OSCAL assessment results (.json).");
+    if (!/\.json$/i.test(f.name)) throw new Error("Choose the file in OSCAL JSON. XML and YAML need converting to JSON first.");
+    if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
+    const fid = readResultsUpload(id, u, kind, f.name, Buffer.from(await f.arrayBuffer()), s(fd, "source"));
+    return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?oimp=${fid}`;
+  });
+}
+
+export async function applyOscalPoam(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const imp = storedOscalPoam(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already imported. Upload the file again.");
+    const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
+    const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
+    const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+    return withParam(`/systems/${id}/poam`, "ok", `OSCAL POA&M from ${imp.source} (${imp.filename}): ${parts.join(", ")}.`);
+  });
+}
+
+export async function applyOscalAr(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); assertOscalImporter(u, id);
+    const imp = storedOscalAr(id, n(fd, "file_id"), u.id);
+    if (!imp) throw new Error("That upload has expired or was already imported. Upload the file again.");
+    const r = applyOscalArPlan(id, imp, u, s(fd, "kind"));
+    return withParam(`/systems/${id}/assess`, "ok", `OSCAL assessment results from ${imp.source} (${imp.filename}): ${r.created} assessment(s) created, ${r.updated} updated, ${r.results} result(s) recorded. They are In Progress: review them, then mark each Complete to update control status.`);
   });
 }
 

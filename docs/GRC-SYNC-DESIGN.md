@@ -90,7 +90,38 @@ The questions as asked:
 
 ## 6. Suggested order of work
 
-1. OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta.
+1. **Done (2026-11-30):** OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta. See section 7.
 2. Ownership flag and external IDs on controls, assessments and POA&Ms, with read-only display for records owned elsewhere.
 3. The mapped GRC export connector, which covers Archer and anything else with an export.
 4. The ServiceNow Table API connector: read first, write only if decision 3 is yes.
+
+## 7. Built: OSCAL POA&M and assessment results import
+
+The **POA&M** and **Assess** pages each have an import card, shown to the system's ISSO and to admins.
+- Upload an OSCAL JSON file and name its source (for example Xacta or ServiceNow). RAMP reads it and shows the plan; nothing is saved until **Import**. The upload is kept for a day.
+- Applying writes one audit entry with the file's name, SHA-256, source and counts.
+
+**POA&M** (`plan-of-action-and-milestones`, `src/lib/oscal-results-import-core.ts`):
+- **Fields read:**
+  - Each `poam-items` entry, with its related risk: title, description, `control-id` and `severity` props, `status`, `deadline`, and the first remediation's description and milestone tasks.
+  - Status is mapped from OSCAL's risk-status values (NIST metaschema): open and investigating are Open; remediating and deviation-requested are Ongoing; deviation-approved is Risk Accepted; closed is Completed.
+- **Matching:**
+  - Items keep the other tool's UUID (`poam_items.ext_id`, `ext_source`). A later file updates them with "fill" (empty fields only) or "overwrite", and never adds a duplicate.
+  - Items RAMP exported itself are recognized by their UUID and POAM-ID and left alone.
+- **Statuses:**
+  - A reported closure goes through closure validation when this system requires it for that severity (by default High and Very High). Otherwise it applies directly.
+  - Risk acceptance is never imported: it is decided in RAMP.
+  - New items the file reports as closed are left out unless you ask to import them as closed records.
+
+**Assessment results** (`assessment-results`):
+- Each result becomes one assessment, In Progress, with the kind you choose. It records one result per finding:
+  - `objective-id` targets keep the objective (`ac-2_obj.a-1`), and `<control>_obj` or a statement is the whole control;
+  - satisfied is Satisfied, not-satisfied is Other Than Satisfied, and the not-applicable reason is Not Applicable;
+  - related observations become the evidence.
+- **Scope:** findings for controls not selected for the system are listed and left out.
+- **Re-imports:**
+  - A re-import updates an assessment that is still open; a Complete one is skipped, with the reason shown.
+  - RAMP's own exports are recognized and left alone.
+- **Control status:** changes only when someone marks the assessment Complete, as for any assessment.
+
+**Not yet:** per-system POA&M ownership with read-only display (step 2), the mapped export connector (step 3), and the read-only ServiceNow Table API connector (step 4).

@@ -261,7 +261,7 @@ Formats carry data; they are not frameworks.
 | SCAP / XCCDF results | Implemented and verified | SCC and Evaluate-STIG output. |
 | SARIF 2.1.0 | Implemented and verified | Application analysis results. |
 | CycloneDX and SPDX 2.x | Implemented and verified | SBOMs on a system's Supply chain tab, checked against the NTIA minimum elements. |
-| OSCAL (catalogs, SSP, POA&M, assessment results) | Implemented and verified | Exports; SSP and catalog import. |
+| OSCAL (catalogs, SSP, POA&M, assessment results) | Implemented and verified | Exports; SSP, POA&M, assessment results and catalog import. |
 | STIX 2.1 bundles | Supported through file import | Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed. |
 | TAXII 2.1 | Implemented, awaiting credentials or representative data | Read-only client for collections (list collections, get objects with added_after and next paging), in connected mode. Verified against a local test server written from the specification, not a vendor's server. |
 | CEF and LEEF event logs | Supported through file import | Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs. |

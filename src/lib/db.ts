@@ -1858,6 +1858,12 @@ function migrate(db: DatabaseSync) {
     PRIMARY KEY (set_id, from_ref, to_ref)
   );`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("97", 97);
+  // v98: records imported from another tool (OSCAL POA&M and assessment results; docs/GRC-SYNC-DESIGN.md) keep that tool's
+  // UUID, so a re-import updates them instead of duplicating them
+  add("poam_items", { ext_source: "TEXT", ext_id: "TEXT", ext_synced_at: "TEXT" });
+  add("assessments", { ext_source: "TEXT", ext_id: "TEXT", ext_synced_at: "TEXT" });
+  db.exec("CREATE INDEX IF NOT EXISTS poam_items_ext ON poam_items(system_id, ext_id) WHERE ext_id IS NOT NULL; CREATE INDEX IF NOT EXISTS assessments_ext ON assessments(system_id, ext_id) WHERE ext_id IS NOT NULL;");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("98", 98);
 }
 
 export function db(): DatabaseSync {
