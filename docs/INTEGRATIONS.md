@@ -560,7 +560,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
 | Okta | Implemented, awaiting credentials or representative data | Accounts and System Log security events (Management API, API token or OAuth 2.0 service app): implemented, awaiting credentials; saved users and System Log responses (JSON): file import |
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts and audit activities (Platform API, worker application): implemented, awaiting credentials; saved users and activities responses (JSON): file import; PingFederate audit: planned |
-| CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
+| CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA or Privilege Cloud REST API): implemented, awaiting credentials; session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
 | Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
 | SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts and certification campaigns (v3 API): implemented, awaiting credentials; saved accounts or campaigns response (JSON): file import; access history and per-reviewer certifications: planned |
@@ -1022,7 +1022,13 @@ Connector **Delinea Secret Server secret health (REST API, read-only)**, built f
 
 ## CyberArk privileged accounts
 
-Connector **CyberArk PAM - Self-Hosted privileged accounts (PVWA REST API, read-only)**, built from CyberArk's PAM - Self-Hosted REST API documentation. Not yet run against a live Vault.
+Connector **CyberArk privileged accounts (PAM - Self-Hosted PVWA or Privilege Cloud, REST API, read-only)**, built from CyberArk's PAM - Self-Hosted REST API documentation and, for Privilege Cloud, CyberArk's "Create an API token" page (api-docs.cyberark.com). Not yet run against a live Vault or tenant.
+
+- **Privilege Cloud:** choose "Privilege Cloud platform token".
+  - Create a service user as CyberArk describes (Manage > Inventory > Identities > Users, with "Is OAuth confidential client" selected) and give it a role with List Accounts on the Safes in scope.
+  - RAMP posts its login name and password (from an `RMF_INTEG_` variable) to `https://<identity-tenant-id>.id.cyberark.cloud/oauth2/platformtoken` (client_credentials) for a bearer token, which CyberArk's example shows lasting 900 seconds. A refused request is not retried.
+  - It then reads the Gen 2 API at `https://<subdomain>.privilegecloud.cyberark.cloud/PasswordVault/API/Accounts` with `Authorization: Bearer`. CyberArk notes the identity tenant ID may differ from the subdomain.
+  - No logoff applies. Everything below about the accounts, secrets and checks is the same.
 
 - **Sign-in:** the 2nd gen Logon (`POST /PasswordVault/API/auth/{Cyberark|LDAP|RADIUS|Windows}/Logon/`), with the password from an `RMF_INTEG_` environment variable. The session token it returns (20 minutes by default) is sent in the Authorization header. The session is logged off at the end of every test and sync (`POST /PasswordVault/API/Auth/Logoff/`), even when a call fails.
 - **Access:** CyberArk requires the List Accounts permission on the Safe for Get accounts. Give the user that on the Safes in scope and nothing more: not Retrieve or Use accounts.

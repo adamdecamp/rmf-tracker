@@ -421,13 +421,15 @@ export const IMPLS: Impl[] = [
     calls: ["POST /oauth2/token (grant_type=password)", "GET /api/v2/secrets?take=500&skip=...&filter.includeInactive=false&filter.permissionRequired=List"] } },
   { key: "delinea_secrets_json", label: "Delinea Secret Server secrets (saved Search Secrets response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "delinea", batch: fromDelineaSecrets(delineaSecretsPage(d).records, f.name) }; }) },
-  { key: "cyberark_accounts_api", label: "CyberArk PAM - Self-Hosted privileged accounts (PVWA REST API, read-only)", kind: "api", fields: [
-    { key: "baseUrl", label: "PVWA URL", help: "https://pvwa.example.mil (RAMP adds /PasswordVault/API/...), without a path", required: true },
-    { key: "method", label: "Authentication method", options: ["Cyberark", "LDAP", "RADIUS", "Windows"], required: true },
-    { key: "username", label: "User name", required: true },
+  { key: "cyberark_accounts_api", label: "CyberArk privileged accounts (PAM - Self-Hosted PVWA or Privilege Cloud, REST API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "PVWA or Privilege Cloud URL", help: "https://pvwa.example.mil, or https://<subdomain>.privilegecloud.cyberark.cloud (RAMP adds /PasswordVault/API/...), without a path", required: true },
+    { key: "method", label: "Authentication method", options: ["Cyberark", "LDAP", "RADIUS", "Windows", "Privilege Cloud platform token"], required: true },
+    { key: "identityTenant", label: "Identity tenant ID (Privilege Cloud)", help: "The <identity-tenant-id> in https://<identity-tenant-id>.id.cyberark.cloud; it may differ from the Privilege Cloud subdomain" },
+    { key: "username", label: "User name (Privilege Cloud: the service user's login name)", required: true },
     { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
-  ], access: { permissions: "A Vault user with the List Accounts permission (CyberArk's requirement for Get accounts) on the Safes in scope and nothing more: not Retrieve or Use accounts. The Get accounts response includes each account's secret field; RAMP drops it on receipt and never stores or shows it, but a user that cannot retrieve passwords is still the right choice. The number of accounts returned is capped by MaxDisplayedRecords in the PVWA configuration. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no password is changed, verified or reconciled.",
-    calls: ["POST /PasswordVault/API/auth/{method}/Logon/ (session token, 20 minutes by default)", "GET /PasswordVault/API/Accounts?offset=...&limit=1000", "POST /PasswordVault/API/Auth/Logoff/"] } },
+  ], validate: (cfg) => { if (cfg.method === "Privilege Cloud platform token" && !/^[a-z0-9-]+$/i.test(cfg.identityTenant ?? "")) throw new Error("Enter the identity tenant ID (letters, digits and hyphens)."); },
+    access: { permissions: "Self-hosted: a Vault user with the List Accounts permission (CyberArk's requirement for Get accounts) on the Safes in scope and nothing more: not Retrieve or Use accounts. Privilege Cloud: a service user created as CyberArk's \"Create an API token\" page describes (Is OAuth confidential client), in a role with the same List Accounts access on the Safes in scope. The Get accounts response includes each account's secret field; RAMP drops it on receipt and never stores or shows it, but a user that cannot retrieve passwords is still the right choice. The number of accounts returned is capped by MaxDisplayedRecords in the PVWA configuration. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no password is changed, verified or reconciled.",
+    calls: ["Self-hosted: POST /PasswordVault/API/auth/{method}/Logon/ (session token, 20 minutes by default)", "Privilege Cloud: POST https://<identity-tenant-id>.id.cyberark.cloud/oauth2/platformtoken (client_credentials; a 15-minute bearer token)", "GET /PasswordVault/API/Accounts?offset=...&limit=1000", "Self-hosted: POST /PasswordVault/API/Auth/Logoff/"] } },
   { key: "sonar_api", label: "SonarQube security issues (Web API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "SonarQube URL", help: "https://sonarcloud.io for SonarQube Cloud, or your SonarQube Server URL, without a trailing path", required: true },
     { key: "organization", label: "Organization key", help: "Required for SonarQube Cloud; leave blank for SonarQube Server" },
@@ -1182,12 +1184,21 @@ async function delineaSession(f: Fetcher, c: Connector) {
 
 /* ---------- CyberArk PAM - Self-Hosted ---------- */
 
-const CYBERARK_METHODS = new Set(["Cyberark", "LDAP", "RADIUS", "Windows"]);
+const CYBERARK_METHODS = new Set(["Cyberark", "LDAP", "RADIUS", "Windows", "Privilege Cloud platform token"]);
 async function cyberarkSession<T>(f: Fetcher, c: Connector, work: (base: string, headers: Record<string, string>) => Promise<T>): Promise<T> {
   const cfg = configOf(c), base = (cfg.baseUrl ?? "").replace(/\/+$/, "").replace(/\/PasswordVault$/i, "");
   if (!/^https:\/\/[^/]+$/.test(base)) throw new Error("Set the PVWA URL (https://host, without a path).");
   if (!CYBERARK_METHODS.has(cfg.method ?? "")) throw new Error("Choose the authentication method.");
   if (!cfg.username) throw new Error("Enter the user name.");
+  if (cfg.method === "Privilege Cloud platform token") {
+    // CyberArk's "Create an API token": a service user (Is OAuth confidential client) exchanges its login and password for a
+    // platform token, sent as Authorization: Bearer to the Privilege Cloud (Gen 2) API. No logoff applies.
+    if (!/^[a-z0-9-]+$/i.test(cfg.identityTenant ?? "")) throw new Error("Enter the identity tenant ID.");
+    const t = await request(f, `https://${cfg.identityTenant}.id.cyberark.cloud/oauth2/platformtoken`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams({ grant_type: "client_credentials", client_id: cfg.username, client_secret: secret(c, "passwordEnv") }) }, "CyberArk platform token", 1);
+    const j = await t.json() as { access_token?: string };
+    if (!j.access_token) throw new Error("CyberArk returned no platform token.");
+    return await work(base, { Authorization: `Bearer ${j.access_token}`, Accept: "application/json" });
+  }
   const r = await request(f, `${base}/PasswordVault/API/auth/${cfg.method}/Logon/`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ username: cfg.username, password: secret(c, "passwordEnv") }) }, "CyberArk logon");
   const token = await r.json() as unknown;
   if (typeof token !== "string" || !token) throw new Error("CyberArk logon returned no session token.");

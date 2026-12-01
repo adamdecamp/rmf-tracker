@@ -665,6 +665,27 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("CyberArk Privilege Cloud: platform token from the identity tenant, Bearer on the Gen 2 API, no logoff, secrets still dropped", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_CA_PC = "TEST-PWD";
+  const cid = connector({ impl: "cyberark_accounts_api", product: "cyberark", system_id: system("TEST cyberark cloud"), config: { baseUrl: "https://example.privilegecloud.cyberark.test", method: "Privilege Cloud platform token", identityTenant: "abc1234", username: "ramp-svc@example.test", passwordEnv: "RMF_INTEG_TEST_CA_PC" } });
+  const seen: { url: string; body: string; auth: string | null }[] = [];
+  const fake = async (url: string, init: RequestInit) => {
+    seen.push({ url, body: String(init.body ?? ""), auth: new Headers(init.headers).get("authorization") });
+    if (url.endsWith("/oauth2/platformtoken")) return new Response(JSON.stringify({ access_token: "TEST-PT", token_type: "Bearer", expires_in: 900 }), { status: 200 });
+    return new Response(JSON.stringify({ value: [{ id: "12_3", name: "Operating System-WinDomain-example-svc_sql", userName: "svc_sql", address: "example.test", safeName: "SQL", platformId: "WinDomain", secret: "MUST-NOT-BE-KEPT", secretManagement: { automaticManagementEnabled: true, status: "success", lastModifiedTime: Math.floor(Date.now() / 1000) } }], count: 1 }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /new and 0 updated/);
+  assert.equal(seen[0].url, "https://abc1234.id.cyberark.cloud/oauth2/platformtoken");
+  const form = new URLSearchParams(seen[0].body);
+  assert.deepEqual([form.get("grant_type"), form.get("client_id"), form.get("client_secret")], ["client_credentials", "ramp-svc@example.test", "TEST-PWD"]);
+  assert.ok(seen[1].url.startsWith("https://example.privilegecloud.cyberark.test/PasswordVault/API/Accounts?")); assert.equal(seen[1].auth, "Bearer TEST-PT");
+  assert.ok(!seen.some((x) => /Logoff/i.test(x.url)), "no logoff for a platform token");
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND raw LIKE '%MUST-NOT-BE-KEPT%'", cid), 0);
+  delete process.env.RMF_INTEG_TEST_CA_PC;
+});
+
 test("SailPoint campaigns: read only when chosen, overdue access review open beside the accounts", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_SP_C = "TEST-SECRET";
