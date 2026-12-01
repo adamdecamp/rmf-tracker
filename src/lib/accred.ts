@@ -143,3 +143,31 @@ export function stepHistory(systemId: number, programId: string, limit = 500): S
 
 /** Titles of a system's artifacts, for showing recorded artifact values. */
 export const artifactTitles = (systemId: number) => new Map(all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ?", systemId).map((a) => [String(a.id), a.title]));
+
+type Status = ReturnType<typeof allPrograms>[number];
+/** A program's standing for the API: where it is, how far along, and what is due. */
+export function programSummaryJson(st: Status, today = new Date().toISOString().slice(0, 10)) {
+  return {
+    program: st.program.id, name: st.program.name, authority: st.program.authority, applies: st.applies, complete: st.complete,
+    current_stage: st.current ? { id: st.current.stage.id, title: st.current.stage.title, open_steps: st.current.open } : null,
+    steps_done: st.doneItems, steps_total: st.totalItems,
+    due: deadlines(st, today, ACCRED_LEAD_DAYS).map((d) => ({ stage: d.stage.id, step: d.item.id, title: d.item.title, due: d.due, overdue: d.overdue })),
+  };
+}
+
+/** Every step of a program for the API: citations, status, the check's finding, recorded values (artifacts named) and due date. */
+export function programStepsJson(systemId: number, st: Status) {
+  const arts = artifactTitles(systemId);
+  return {
+    source: st.program.source,
+    stages: st.stages.map((s) => ({
+      id: s.stage.id, title: s.stage.title, done: s.done, open_steps: s.open,
+      steps: s.items.map((i) => ({
+        id: i.item.id, title: i.item.title, kind: i.item.kind, citations: i.item.cite.map((c) => c.id), status: i.status, detail: i.check?.detail ?? null, due: i.due,
+        values: Object.fromEntries((i.item.fields ?? []).filter((f) => (i.state.values[f.key] ?? "").trim()).map((f) => [f.key,
+          f.kind === "artifact" ? { artifact_id: Number(i.state.values[f.key]), title: arts.get(i.state.values[f.key]) ?? null } : i.state.values[f.key]])),
+        attested: i.item.kind === "attest" ? i.state.attested : undefined, recorded_by: i.state.by, recorded_at: i.state.at, workflow: i.item.workflow,
+      })),
+    })),
+  };
+}

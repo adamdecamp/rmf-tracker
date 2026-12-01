@@ -71,3 +71,37 @@ test("read API: review rules for visible systems, and the review trail on assess
   const det = await call(assessmentRoute, `/api/v1/profiles/assessments/${a.id}`, t, { aid: String(a.id) });
   assert.deepEqual([det.body.review.rule_in_force, det.body.review.completed_under, det.body.review.submitted_by], ["two-person", null, null]);
 });
+
+test("read API: accreditation programs per system, one program's steps, and across systems", async () => {
+  const accSys = await import("../../src/app/api/v1/systems/[id]/accreditation/route.ts");
+  const accProg = await import("../../src/app/api/v1/systems/[id]/accreditation/[program]/route.ts");
+  const accAll = await import("../../src/app/api/v1/accreditation/route.ts");
+  const { saveItem } = await import("../../src/lib/accred.ts");
+  setSetting("api_enabled", "1");
+  const isso = user(), outsider = user();
+  const a = system("TEST API accred A"), b = system("TEST API accred B");
+  role(isso, a, "ISSO"); role(outsider, b, "ISSO");
+  saveItem(isso, a, "txramp", "scope", { values: { cloud: "Yes", out: "No", confidential: "Yes", agency: "TEST agency" } });
+  saveItem(isso, a, "txramp", "level", { values: { impact: "Moderate", path: "DIR assessment" } });
+  saveItem(isso, a, "txramp", "prov", { values: { granted: "2025-01-15" } });
+  const tok = createToken(isso, "TEST accred", "read", 7);
+  const one = await call(accSys, `/api/v1/systems/${a}/accreditation`, tok, { id: String(a) });
+  assert.equal(one.status, 200);
+  assert.deepEqual(one.body.programs.map((p: any) => p.program), ["fedramp", "govramp", "txramp", "icd503", "jsig"]);
+  const tx = one.body.programs.find((p: any) => p.program === "txramp");
+  assert.equal(tx.applies, true);
+  assert.ok(tx.due.some((d: any) => d.step === "prov" && d.overdue));
+  const steps = await call(accProg, `/api/v1/systems/${a}/accreditation/txramp`, tok, { id: String(a), program: "txramp" });
+  assert.equal(steps.status, 200);
+  const level = steps.body.stages[0].steps.find((s: any) => s.id === "level");
+  assert.deepEqual(level.values, { impact: "Moderate", path: "DIR assessment" });
+  assert.ok(level.citations.includes("TX-RAMP 9"));
+  assert.equal(level.recorded_by, isso.display_name);
+  assert.equal((await call(accProg, `/api/v1/systems/${a}/accreditation/nope`, tok, { id: String(a), program: "nope" })).status, 404);
+  assert.equal((await call(accSys, `/api/v1/systems/${b}/accreditation`, tok, { id: String(b) })).status, 404, "not the token owner's system");
+  const across = await call(accAll, "/api/v1/accreditation?program=txramp", tok);
+  assert.equal(across.status, 200);
+  assert.deepEqual(across.body.programs.map((p: any) => p.system.id), [a]);
+  assert.equal((await call(accAll, "/api/v1/accreditation?program=nope", tok)).status, 400);
+  assert.equal((await call(accSys, `/api/v1/systems/${a}/accreditation`, null, { id: String(a) })).status, 401);
+});
