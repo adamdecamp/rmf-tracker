@@ -553,7 +553,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | --- | --- | --- |
 | Active Directory | Supported through file import | Accounts (CSV export with LDAP attribute columns): file import; LDAP or Microsoft Graph access to on-premises directories: planned |
 | Microsoft Entra ID | Implemented, awaiting credentials or representative data | Accounts and sign-in activity (Microsoft Graph): implemented, awaiting credentials; saved users response (JSON): file import; Microsoft Graph security alerts (Entra ID Protection): implemented, awaiting credentials |
-| Okta | Implemented, awaiting credentials or representative data | Accounts (Management API, API token): implemented, awaiting credentials; saved users response (JSON): file import; System Log and OAuth 2.0 access: planned |
+| Okta | Implemented, awaiting credentials or representative data | Accounts and System Log security events (Management API, API token): implemented, awaiting credentials; saved users and System Log responses (JSON): file import; OAuth 2.0 access: planned |
 | Ping Identity | Implemented, awaiting credentials or representative data | PingOne accounts (Platform API, worker application): implemented, awaiting credentials; saved users list response (JSON): file import; PingFederate and PingOne audit activities: planned |
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
@@ -761,6 +761,23 @@ Connector **Microsoft Entra ID accounts (Microsoft Graph, read-only)**, built fr
 - **Identities:** every account goes to the identity inventory: user principal name, on-premises account and domain when synced.
 - **Inactivity check (RAMP's):** each enabled account is checked for inactivity. An account whose latest sign-in is older than "Inactive after" (default 90 days) is an open configuration finding: low for members, medium for guests. An account with no sign-in recorded by Microsoft is judged by when it was created. Microsoft records none for an account that never signed in or last signed in before April 2020. The latest successful sign-in is used when Microsoft records it, else the latest attempt, interactive or not. Disabled accounts are inventoried without the check.
 - **Without a connection:** a saved users response imports as a file. The check runs when the file includes signInActivity.
+
+## Okta System Log security events
+
+Connector **Okta System Log security events (Management API, read-only)**, built from Okta's developer documentation (the "List all System Log events" reference, the System Log query guide, the Event Types catalog) and Okta's published management OpenAPI for the LogEvent fields. Not yet run against a live org.
+
+- **Sign-in:** an Okta API token (SSWS) from an `RMF_INTEG_` environment variable, created by a service account whose admin role can read the System Log and nothing more. Okta recommends scoped OAuth 2.0 (`okta.logs.read`) for services; that needs a private-key JWT client, which RAMP doesn't do yet.
+- **Calls:**
+  - `GET /api/v1/logs?since=...&sortOrder=ASCENDING&limit=1000&filter=...` is a polling request. Okta documents that it always returns a `next` link, even when no new events have arrived.
+  - RAMP follows those links and saves the last one between syncs, as Okta recommends ("always follow the next links" rather than paging by since and until).
+  - A next link on another host is never followed or saved.
+  - Up to 50 pages a sync. The first sync reads back the chosen days (default 7; Okta keeps 90).
+  - Changing the event types starts the polling over.
+- **Event types (RAMP's default set, from Okta's catalog):** threats (security.threat.detected, security.attack.start, security.breached_credential.detected, security.threat.ioc.detect), MFA (user.mfa.attempt_bypass, user.mfa.factor.suspend, user.mfa.factor.deactivate), risk (user.risk.detect), admin privilege (user.account.privilege.grant, group.privilege.grant, app.oauth2.client.privilege.grant, iam.resourceset.bindings.add), API tokens (system.api_token.create, system.api_token.request_outside_allowed_range), lockouts (user.account.lock, user.account.lock.limit), and blocked access (security.request.blocked, application.policy.sign_on.deny_access). You can list your own instead.
+- **Mapping:**
+  - Each event is an alert for review on the user it concerns: the target user where one is named, otherwise the actor when it is a user. The outcome, actor, target and client address and location are in the description.
+  - Severity is RAMP's table: threats and MFA bypass high; privilege, token, MFA and risk changes and lockout limits medium; lockouts and blocked requests low. Types outside the table take Okta's WARN or ERROR as medium.
+- **File import:** a saved System Log response (JSON).
 
 ## Okta accounts
 

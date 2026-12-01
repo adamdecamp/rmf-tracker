@@ -25,6 +25,7 @@ import { fromAdUsers } from "./integ-ad-core";
 import { fromQualys, qualysDetections, qualysKnowledgeBase, type QualysKb } from "./integ-qualys-core";
 import { fromTenableVulns, tenableChunk, tenableExportBodies } from "./integ-tenablevm-core";
 import { fromOktaUsers, oktaUsers, nextLink as oktaNext } from "./integ-okta-core";
+import { fromOktaLog, oktaLogEvents, oktaLogFilter, OKTA_LOG_EVENTS } from "./integ-oktalog-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
 import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
@@ -475,6 +476,16 @@ export const IMPLS: Impl[] = [
       calls: ["POST https://auth.pingone.{region}/{envID}/as/token (client_credentials)", "GET https://api.pingone.{region}/v1/environments/{envID}/users?limit=200, following _links.next.href when PingOne gives one"] } },
   { key: "ping_users_json", label: "PingOne accounts (saved users list response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = pingUsersPage(d); return { product: "ping", batch: fromPingUsers(p.users, f.name, { days: 90 }) }; }) },
+  { key: "okta_logs_api", label: "Okta System Log security events (Management API, read-only)", kind: "api", fields: [
+    { key: "baseUrl", label: "Okta org URL", help: "https://example.okta.com (or your Okta for Government org URL)", required: true },
+    { key: "tokenEnv", label: "API token: environment variable name", help: "RMF_INTEG_..., sent as SSWS", secret: true, required: true },
+    { key: "eventTypes", label: "Event types", help: `Okta event types, separated by commas. Empty: RAMP's default set (${Object.keys(OKTA_LOG_EVENTS).length} security, lockout and privilege events)` },
+    { key: "lookbackDays", label: "First sync reads back (days)", help: "Default 7; Okta keeps 90" },
+  ], validate: (cfg) => { if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 90)) throw new Error("First sync lookback: 1 to 90 days."); if (cfg.eventTypes?.trim()) oktaLogFilter(cfg.eventTypes.split(",").map((x) => x.trim()).filter(Boolean)); },
+    access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account), with an admin role that can read the System Log (a read-only administrator) and nothing more. Okta recommends scoped OAuth 2.0 (okta.logs.read) for service integrations; that needs a private-key JWT client, which RAMP doesn't do yet. Nothing is written.",
+    calls: ["GET /api/v1/logs?since=...&sortOrder=ASCENDING&limit=1000&filter=eventType eq \"...\" or ... (a polling request), then the Link header's rel=\"next\", saved between syncs as Okta recommends"] } },
+  { key: "okta_logs_json", label: "Okta System Log events (saved GET /api/v1/logs response JSON)", kind: "file", accept: ".json",
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "okta", batch: fromOktaLog(oktaLogEvents(d), f.name) }; }) },
   { key: "okta_users_json", label: "Okta accounts (saved GET /api/v1/users response JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "okta", batch: fromOktaUsers(oktaUsers(d), f.name, { days: 90 }) }; }) },
   { key: "entra_users_json", label: "Microsoft Entra ID accounts (saved Graph users response JSON)", kind: "file", accept: ".json",
@@ -1310,6 +1321,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
   if (c.impl === "sailpoint_accounts_api") { const sx = await sailpointSession(f, c); sailpointAccounts(await (await request(f, `${sx.base}/v3/accounts?limit=1`, { headers: sx.headers }, "SailPoint accounts")).json()); return "Connected: SailPoint issued a token and listed accounts."; }
   if (c.impl === "proofpoint_tap_api") { const now = Date.now(); tapResponse(await (await tapGet(f, c, tapIntervals(now - 120_000, now - 60_000, 1)[0].interval)).json()); return "Connected: Proofpoint accepted the service credentials and returned the SIEM events structure."; }
   if (c.impl === "ping_users_api") { const sx = await pingSession(f, c); pingUsersPage(await (await request(f, `${sx.users}?limit=1`, { headers: sx.headers }, "PingOne users")).json()); return "Connected: PingOne issued a token and listed users."; }
+  if (c.impl === "okta_logs_api") { const r = await request(f, `${oktaBase(c)}/api/v1/logs?${new URLSearchParams({ limit: "1", since: new Date(Date.now() - 3600_000).toISOString(), until: new Date().toISOString() })}`, { headers: oktaHeaders(c) }, "Okta System Log"); oktaLogEvents(await r.json()); return "Connected: Okta accepted the token and answered a System Log query."; }
   if (c.impl === "okta_users_api") { const r = await request(f, `${oktaBase(c)}/api/v1/users?limit=1`, { headers: oktaHeaders(c) }, "Okta users"); await r.json(); return "Connected: Okta accepted the token and listed users."; }
   if (c.impl === "entra_users_api") { const t = await graphToken(f, c); const sel = [...ENTRA_SELECT, ...(configOf(c).signIns === "skip" ? [] : ["signInActivity"])].join(","); const r = await request(f, `${t.graph}/v1.0/users?${new URLSearchParams({ $select: sel, $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users"); await r.json(); return `Connected: signed in and read users${configOf(c).signIns === "skip" ? "" : " with sign-in activity"}.`; }
   if (c.impl === "graph_alerts_api") { const t = await graphToken(f, c); const r = await request(f, `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $top: "1" })}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts"); await r.json(); return "Connected: signed in and read the security alerts list."; }
@@ -1928,6 +1940,32 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const runId = startRun(c, "sync", u, undefined, "PingOne Platform API /v1/environments/{envID}/users");
     const msg = finish(c, runId, parsed, url ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");
     return { message: msg, preview: null };
+  }
+  if (c.impl === "okta_logs_api") {
+    const cfg = configOf(c), base = oktaBase(c);
+    const types = cfg.eventTypes?.trim() ? cfg.eventTypes.split(",").map((x) => x.trim()).filter(Boolean) : Object.keys(OKTA_LOG_EVENTS);
+    const filter = oktaLogFilter(types), size = opts.preview ? 50 : 1000;
+    const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { next?: string; filter?: string }; } catch { return {}; } })();
+    const start = `${base}/api/v1/logs?${new URLSearchParams({ since: new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString(), sortOrder: "ASCENDING", limit: String(size), filter })}`;
+    let url: string | null = !opts.preview && cur.next && cur.filter === filter ? sameHostLink(cur.next, base) : null;
+    if (!url) url = start;
+    const got: Record<string, any>[] = [];
+    let next: string | null = url, pages = 0, caughtUp = false;
+    for (; next && pages < (opts.preview ? 1 : 50); pages++) {
+      const r = await request(f, next, { headers: oktaHeaders(c) }, "Okta System Log");
+      const rows = oktaLogEvents(await r.json());
+      got.push(...rows);
+      const nl = sameHostLink(oktaNext(r.headers.get("link")), base);
+      if (nl) next = nl;
+      if (rows.length < size || !nl) { caughtUp = true; break; }
+    }
+    screenRecords(u, c, `${label}: events`, got);
+    const parsed: Parsed = [{ product: "okta", batch: fromOktaLog(got, label) }];
+    if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
+    const runId = startRun(c, "sync", u, undefined, "Okta System Log API /api/v1/logs");
+    const message = finish(c, runId, parsed, caughtUp ? [] : [`Read ${got.length} events (the page limit for one sync); the next sync continues.`], "Synced");
+    if (next) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ next, filter }), c.id);
+    return { message, preview: null };
   }
   if (c.impl === "okta_users_api") {
     const cfg = configOf(c), first = `${oktaBase(c)}/api/v1/users?limit=200`;

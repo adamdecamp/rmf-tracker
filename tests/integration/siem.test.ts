@@ -665,6 +665,33 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("Okta System Log: polling request with the type filter, next link saved and followed, other hosts refused", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_OKTA_LOG = "TEST-TOKEN";
+  const cid = connector({ impl: "okta_logs_api", product: "okta", system_id: system("TEST okta log"), config: { baseUrl: "https://example.okta.test", tokenEnv: "RMF_INTEG_TEST_OKTA_LOG", eventTypes: "user.account.lock, security.threat.detected", lookbackDays: "2" } });
+  const urls: string[] = [], auths: (string | null)[] = [];
+  let n = 0;
+  const fake = async (url: string, init: RequestInit) => {
+    urls.push(url); auths.push(new Headers(init.headers).get("authorization")); n++;
+    const rows = n === 1 ? [{ uuid: "e1", published: new Date().toISOString(), eventType: "user.account.lock", actor: { type: "User", alternateId: "sam@example.test" }, target: [] }] : [];
+    const next = n === 1 ? "https://example.okta.test/api/v1/logs?after=TOKEN1" : "https://evil.example/api/v1/logs?after=X";
+    return new Response(JSON.stringify(rows), { status: 200, headers: { link: `<${url}>; rel="self", <${next}>; rel="next"` } });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  const q = new URL(urls[0]).searchParams;
+  assert.equal(q.get("sortOrder"), "ASCENDING"); assert.equal(q.get("limit"), "1000"); assert.equal(q.get("until"), null, "a polling request");
+  assert.equal(q.get("filter"), 'eventType eq "user.account.lock" or eventType eq "security.threat.detected"');
+  assert.equal(auths[0], "SSWS TEST-TOKEN");
+  assert.equal(urls.length, 1, "a short page means caught up");
+  assert.equal(JSON.parse(loadConnector(cid)!.cursor!).next, "https://example.okta.test/api/v1/logs?after=TOKEN1");
+  await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(urls[1], "https://example.okta.test/api/v1/logs?after=TOKEN1", "the saved next link is followed");
+  assert.equal(JSON.parse(loadConnector(cid)!.cursor!).next, "https://example.okta.test/api/v1/logs?after=TOKEN1", "a next link on another host is not saved");
+  assert.equal(count("SELECT * FROM integ_identities WHERE account = 'sam'"), 1);
+  delete process.env.RMF_INTEG_TEST_OKTA_LOG;
+});
+
 test("Tanium Patch: the applicability sensor is requested only when chosen, missing patches open", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_TANIUM_P = "TEST-TOKEN";
