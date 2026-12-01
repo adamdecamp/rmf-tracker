@@ -316,14 +316,6 @@ Rules:
 - **Complete items for verified findings** (ISSM, ISSO or SO) completes linked items whose finding a person verified closed, and adds the verification note as closure evidence. Where the separation-of-duties setting requires validation, it files a closure request for the ISSM or SCA instead. Items whose finding is only pending verification or is a false positive are listed for a decision; nothing else closes them.
 - The findings CSV includes each finding's POA&M item and its status.
 
-### Splunk Enterprise Security (blocked)
-
-Not built. The official Splunk REST documentation could not be read from this environment, and the connector will not be written from memory. To unblock it, provide one of these, plus a read-only token:
-- the `search/jobs/export` reference for your Splunk version;
-- a sanitized sample export of notable events.
-
-Until then, Splunk findings can come in as analyst entries.
-
 ## Controls from configuration checks
 
 The **Controls** tab rolls configuration checks from every connected tool up to SP 800-53 controls, for one system at a time. These are SCAP/XCCDF results (such as SCC) and STIG checklists, whether uploaded, synced or pushed over the API. The roll-up goes through each check's CCIs and the DISA CCI list, in the system's own revision, using the same rule as the STIGs tab:

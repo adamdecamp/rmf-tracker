@@ -1321,7 +1321,7 @@ RAMP was first called RMF Tracker. Identifiers that other files and tools depend
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
 - No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
 - SP 800-60 information types are a representative subset; add custom types as needed.
-- OSCAL output follows the 1.1 model but has not been run through NIST's validator.
+- OSCAL SSP, POA&M and assessment results exports are validated in the tests against NIST's OSCAL 1.1.2 JSON schemas, and were checked by hand against the metaschema's constraints (docs/GRC-SYNC-DESIGN.md, section 12). They haven't been run through NIST's oscal-cli, which also enforces those constraints.
 - Personnel security records are copied in by hand or from a spreadsheet. The app doesn't connect to DISS or any other system of record, so a record is only as current as its "verified on" date.
 - The certificate inventory checks expiry dates, key size and algorithm, and issuer type. It doesn't check revocation or validate the chain, and it doesn't discover certificates on the network: entries come from uploads, imports or manual entry.
 - Facility approvals are recorded, not verified: the app checks the approved level, review date and linked approval document against the system, but can't confirm them with the approving authority.
