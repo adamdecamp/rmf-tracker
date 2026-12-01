@@ -92,3 +92,15 @@ test("step history: every save is in the audit log under the program and step, n
   assert.ok(get("SELECT 1 x FROM audit_log WHERE system_id = ? AND entity = 'accred_item' AND entity_id = 'jsig/workforce'", sid));
   assert.deepEqual(stepHistory(sid, "txramp"), []);
 });
+
+test("program sign-offs come from the system's approval workflows", async () => {
+  const { facts, programStatus } = await import("../../src/lib/accred.ts");
+  const sid = system("TEST accred signoffs");
+  assert.deepEqual((facts(sid).signoffs as Record<string, string | null>).jsig_package, null);
+  run("INSERT INTO workflows(system_id, kind, status) VALUES (?, 'jsig_package', 'In Review')", sid);
+  const it = () => programStatus(sid, "jsig", "2026-12-01")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "signoff")!;
+  assert.equal(it().check!.detail, "In review.");
+  run("INSERT INTO workflows(system_id, kind, status) VALUES (?, 'jsig_package', 'Approved')", sid);
+  assert.equal(it().status, "done");
+  assert.equal((facts(sid).signoffs as Record<string, string | null>).govramp_submit, null);
+});

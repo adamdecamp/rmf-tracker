@@ -1,7 +1,7 @@
 import "server-only";
 import { all, get, run } from "./db";
 import { audit, hasRole, type User } from "./auth";
-import { EDITOR_ROLES } from "./rmf";
+import { EDITOR_ROLES, WORKFLOWS } from "./rmf";
 import { getSystem, lastWorkflow, overallImpact } from "./systems";
 import { registration } from "./registration";
 import { fr26, frResponses } from "./fedramp26";
@@ -32,6 +32,8 @@ export function facts(systemId: number): Facts {
   // The offering in the loaded FedRAMP Marketplace data, for programs that accept a FedRAMP status.
   const mp = r.fr_id ? mktProduct(r.fr_id) : undefined;
   f.mkt = mp ? { id: mp.id, status: mp.status, impact: mp.impact, authType: mp.authType, asOf: mktStatus().lastChange } : null;
+  // Internal sign-offs of the programs (approval workflows tagged with a program), latest status of each.
+  f.signoffs = Object.fromEntries(Object.keys(WORKFLOWS).filter((k) => WORKFLOWS[k].program).map((k) => [k, lastWorkflow(systemId, k)?.status ?? null]));
   // Roles, privacy, interconnections, findings and continuous monitoring, which several programs check.
   const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
   f.aoUsers = holders("AO");

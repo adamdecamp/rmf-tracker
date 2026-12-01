@@ -230,3 +230,22 @@ test("FedRAMP statuses that TX-RAMP and GovRAMP accept are checked against the l
   assert.match(fast(mkt("FedRAMP Ready", "Moderate"), "Yes: FedRAMP P-ATO").check!.detail, /needs FedRAMP Authorized/);
   assert.equal(fast(null, "Yes: FedRAMP P-ATO").status, "done", "without Marketplace data the choice stands");
 });
+
+test("internal sign-offs: GovRAMP and TX-RAMP before submitting, JSIG through the SCA; each reads its own workflow", async () => {
+  const { signoffCheck } = await import("../src/lib/accred-core.ts");
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const { WORKFLOWS } = await import("../src/lib/rmf.ts");
+  assert.equal(signoffCheck(f({ signoffs: { govramp_submit: "Approved" } }), "govramp_submit").ok, true);
+  assert.match(signoffCheck(f({ signoffs: { govramp_submit: "Returned" } }), "govramp_submit").detail, /Returned/);
+  assert.match(signoffCheck(f({ signoffs: { govramp_submit: "Approved" } }), "jsig_package").detail, /Submit it/, "another program's approval doesn't count");
+  assert.match(signoffCheck(f(), "txramp_submit").detail, /Submit it/);
+  for (const [p, kind] of [[GOV, "govramp_submit"], [TX, "txramp_submit"], [J, "jsig_package"]] as const) {
+    const it = p.stages.flatMap((s) => s.items).find((i) => i.kind === "signoff")!;
+    assert.equal(it.workflow, kind);
+    assert.equal(WORKFLOWS[kind].program, p.id);
+  }
+  assert.deepEqual(WORKFLOWS.jsig_package.stages, ["ISSM", "SCA"]);
+  const g = evaluate(GOV, f({ signoffs: { govramp_submit: "Approved" } }), { target: S({ status: "Core" }) }, T);
+  assert.equal(item(g, "signoff")!.status, "done");
+  assert.equal(item(evaluate(TX, f(), { level: S({ impact: "Low", path: "Corresponding GovRAMP (StateRAMP) status" }) }, T), "signoff"), undefined, "no DIR submission on the external path");
+});

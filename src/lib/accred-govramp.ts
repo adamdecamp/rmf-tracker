@@ -5,7 +5,7 @@
 // Verified statuses last 12 months, renewed by an annual assessment; continuous monitoring is quarterly for Core and monthly
 // above it. GovRAMP decides; RAMP records. Pure.
 
-import { addMonthsIso, entered, mktFact, mktSays, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, entered, mktFact, mktSays, signoffCheck, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -65,6 +65,8 @@ export const GOVRAMP_PROGRAM: Program = {
         link: (f) => sys(f, "/poam") },
     ] },
     { id: "submit", title: "Package and PMO review", summary: "Submit the package to the GovRAMP PMO, which validates it.", items: [
+      { id: "signoff", title: "Package approved for submission (ISSM, then system owner)", kind: "signoff", workflow: "govramp_submit", cite: [{ id: "SAF 1.5.9" }],
+        check: (f) => signoffCheck(f, "govramp_submit"), help: "RAMP's own sign-off before the package leaves the organization; GovRAMP does not require it." },
       { id: "package", title: "Security package submitted to the PMO", kind: "record", cite: [{ id: "SAF 1.5.9" }, { id: "govramp.org Core: step 5" }],
         help: "Ready and Authorized: the GovRAMP SR-SSP, the 3PAO's SR-SAP and SR-RAR (Ready) or SR-SAR (Authorized), and the POA&M. Core: the Core evidence through a Service Request.",
         fields: [{ key: "submitted", label: "Submitted on", kind: "date" }] },

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { programStatus, stepHistory, artifactTitles, valuesText } from "@/lib/accred";
-import { EDITOR_ROLES } from "@/lib/rmf";
+import { EDITOR_ROLES, WORKFLOWS, roleName } from "@/lib/rmf";
 import { accredAction } from "@/app/actions";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
@@ -50,7 +50,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
               {check && <p className="small" style={{ margin: "2px 0", color: status === "done" ? undefined : "var(--warn)" }}>{check.detail}</p>}
               {item.help && <p className="small mut" style={{ margin: "2px 0" }}>{item.help}</p>}
               {state.by && <p className="small mut" style={{ margin: "2px 0" }}>Recorded by {state.by}, {state.at?.slice(0, 16)} UTC.</p>}
-              {item.kind === "signoff" && item.workflow && <WorkflowPanel u={u} systemId={sys.id} kind={item.workflow} back={back} note="Route the package to the ISSM and then the system owner before applying." />}
+              {item.kind === "signoff" && item.workflow && <WorkflowPanel u={u} systemId={sys.id} kind={item.workflow} back={back} note={`Route it for approval: ${WORKFLOWS[item.workflow]?.stages.map(roleName).join(", then ")}.`} />}
               {edit && (item.kind === "record" || item.kind === "attest") && (
                 <form action={accredAction} className="row" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
                   <Back to={`${back}#${s.stage.id}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="program" value={p.id} /><Hidden name="item" value={item.id} />

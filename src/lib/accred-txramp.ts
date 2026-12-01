@@ -6,7 +6,7 @@
 // months), or a corresponding FedRAMP or GovRAMP (StateRAMP) status. Level 1 and 2 certifications last three years. DIR
 // decides; RAMP records. Pure.
 
-import { addMonthsIso, entered, mktFact, mktShort, mktSays, mktLevelOf, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, entered, mktFact, mktShort, mktSays, mktLevelOf, signoffCheck, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -94,6 +94,8 @@ export const TXRAMP_PROGRAM: Program = {
           if (!d) return { ok: false, detail: "Record the report's date." };
           return ok(addMonthsIso(d, 24) >= today, `Dated ${d}, within 24 months.`, `Dated ${d}: more than 24 months old, so it cannot be used.`);
         } },
+      { id: "signoff", title: "Assessment approved for submission to DIR (ISSM, then system owner)", kind: "signoff", workflow: "txramp_submit", cite: [{ id: "TX-RAMP 12.5" }, { id: "TX-RAMP 5.3" }], when: dir,
+        check: (f) => signoffCheck(f, "txramp_submit"), help: "RAMP's own sign-off before the provider submits; DIR does not require it, but it rejects incomplete submissions (12.6) and revokes for false or misleading information (20)." },
       { id: "questionnaire", title: "Assessment questionnaire and Security Plan Workbook submitted", kind: "record", cite: [{ id: "TX-RAMP 12.5" }, { id: "TX-RAMP 15.2" }, { id: "TX-RAMP 15.3" }], when: dir,
         help: "General questions, the boundary and data flow diagrams, and the Security Plan Workbook describing each baseline control's implementation. DIR does not review incomplete submissions and expects answers to its questions within 10 business days (section 17.1).",
         fields: [{ key: "submitted", label: "Submitted on", kind: "date" }, { key: "workbook", label: "Security Plan Workbook", kind: "artifact", required: false }] },

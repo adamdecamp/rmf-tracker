@@ -120,6 +120,9 @@ export const WORKFLOWS: Record<string, { name: string; task: string; stages: Rol
   authorization: { name: "Authorization Package", task: "R-1", stages: ["ISSM", "SCA", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
   // Accreditation program sign-offs: "task" cites the program's rule (not an RMF task), and "program" limits where they show.
   fedramp_apply: { name: "FedRAMP certification application", task: "FRC-APP", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "fedramp" },
+  govramp_submit: { name: "GovRAMP security package submission", task: "SAF 1.5.9", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "govramp" },
+  txramp_submit: { name: "TX-RAMP assessment submission", task: "TX-RAMP 12.5", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "txramp" },
+  jsig_package: { name: "JSIG authorization package to the AO", task: "JSIG Task 5-2", stages: ["ISSM", "SCA"], submitRoles: ["SO", "ISSO", "ISSM"], program: "jsig" },
 };
 
 // Risk matrix: NIST SP 800-30 Rev. 1 Table I-2 (shared with the risk register and eMASS exports).

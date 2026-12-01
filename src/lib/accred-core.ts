@@ -142,6 +142,12 @@ export function mktLevelOf(m: MktFact): "Low" | "Moderate" | "High" | null {
 const of = (m: MktFact) => (m.asOf ? ` (Marketplace data of ${m.asOf.slice(0, 10)})` : "");
 export const mktSays = (m: MktFact) => `The loaded Marketplace data lists ${m.id} as "${m.status}"${m.impact ? ` at ${m.impact}` : ""}${m.authType ? `, ${m.authType}` : ""}${of(m)}.`;
 
+/** A sign-off step's check: the latest internal approval workflow of that kind on the system (facts.signoffs). */
+export function signoffCheck(f: Facts, kind: string): Check {
+  const st = ((f.signoffs as Record<string, string | null> | undefined) ?? {})[kind] ?? null;
+  return st === "Approved" ? { ok: true, detail: "Approved." } : { ok: false, detail: st === "In Review" ? "In review." : st === "Returned" ? "Returned; correct it and submit again on this page." : "Submit it for internal approval on this page." };
+}
+
 /* ---------- Date helpers the programs share ---------- */
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);

@@ -8,7 +8,7 @@
 // contractor systems, the program manager as IS Owner, the PSO's role, the workforce standard, and compliance inspections.
 // Nothing here asks for program names or other SAP information. Pure.
 
-import { addMonthsIso, daysBetween, entered, vsAuthorization, withinMonths, type Program, type Facts, type Check } from "./accred-core.ts";
+import { addMonthsIso, daysBetween, entered, signoffCheck, vsAuthorization, withinMonths, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
 const sys = (f: Facts, p: string) => `/systems/${f.systemId}${p}`;
@@ -114,6 +114,8 @@ export const JSIG_PROGRAM: Program = {
         help: "POA&M entries are required even for weaknesses remediated during the assessment; once authorized, milestones change only in coordination with the AO.",
         check: (f) => { const n = num(f, "findings"), p = num(f, "poamItems"); return ok(n === 0 || p > 0, n ? `${n} control(s) other than satisfied; ${p} POA&M item(s).` : "No controls are recorded as other than satisfied.", `${n} control(s) other than satisfied but no POA&M items.`); },
         link: (f) => sys(f, "/poam") },
+      { id: "signoff", title: "Package routed to the AO through the SCA (ISSM, then SCA)", kind: "signoff", workflow: "jsig_package", cite: [{ id: "JSIG Task 5-2" }, { id: "JSIG 1.5.7.h" }, { id: "JSIG 1.5.12.l" }],
+        check: (f) => signoffCheck(f, "jsig_package"), help: "The ISO submits the package to the AO via the SCA, who submits it to the AO with a recommendation. The SCA's approval here records that hand-off." },
       { id: "package", title: "Security authorization package submitted to the AO through the SCA", kind: "record", cite: [{ id: "JSIG Task 5-2" }, { id: "JSIG 1.5.12.l" }, { id: "JSIG 2.2.3.4" }],
         help: "At minimum the SSP (with the SCTM, continuous monitoring strategy and risk assessment report), the SAR and the POA&M; the IA SOP with the SSP where one is used; common-control packages or references for inherited controls.",
         fields: [{ key: "date", label: "Submitted on", kind: "date" }] },
