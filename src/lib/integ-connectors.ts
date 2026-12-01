@@ -43,7 +43,7 @@ import { fromForescout, fsJson, fsHosts, fsRules, fsPickRules } from "./integ-fo
 import { fromMecm, mecmRows } from "./integ-mecm-core";
 import { fromSymantecDlp, symdlpIncidents, symdlpQuery, symdlpDate } from "./integ-symdlp-core";
 import { fromForcepoint, fpIncidents, fpDate, fpWindows } from "./integ-forcepoint-core";
-import { fromNozomi, nozomiRows, NOZOMI_NODES, NOZOMI_CVES, NOZOMI_NODE_LIMIT, NOZOMI_CVE_LIMIT } from "./integ-nozomi-core";
+import { fromNozomi, nozomiRows, NOZOMI_NODES, NOZOMI_CVES, NOZOMI_NODE_LIMIT, NOZOMI_CVE_LIMIT, fromNozomiAlerts, nozomiAlertsQuery, NOZOMI_ALERT_LIMIT } from "./integ-nozomi-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
 import { fromGraphAlerts, graphAlerts, graphAlertFilter, SERVICE_SOURCES } from "./integ-graphsec-core";
 import { fromQRadarOffenses, qradarOffenses, qradarSince, chunks, noLookups, type QRadarLookups } from "./integ-qradar-core";
@@ -321,17 +321,21 @@ export const IMPLS: Impl[] = [
     calls: ["POST /dlp/rest/v1/auth/refresh-token (username and password headers)", "POST /dlp/rest/v1/auth/access-token (refresh-token header), every 12 minutes", "POST /dlp/rest/v1/incidents { type, from_date, to_date, sort_by: INSERT_DATE } in one-day windows, split while a window holds more than Forcepoint returns"] } },
   { key: "forcepoint_dlp_json", label: "Forcepoint DLP incidents (saved Get Incidents response, JSON)", kind: "file", accept: ".json",
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const p = fpIncidents(d); return { product: "forcepoint_dlp", batch: fromForcepoint(p.incidents, p.incidents.some((i) => "file_path" in i && !("channel" in i)) ? "DISCOVERY" : "INCIDENTS", f.name) }; }) },
-  { key: "nozomi_api", label: "Nozomi Networks Guardian / CMC nodes and vulnerabilities (OpenAPI, read-only)", kind: "api", fields: [
+  { key: "nozomi_api", label: "Nozomi Networks Guardian / CMC nodes, vulnerabilities and alerts (OpenAPI, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Guardian or CMC address", help: "https://guardian.example.mil (the sensor's or CMC's web interface), without a path", required: true },
     { key: "username", label: "OpenAPI user name", required: true },
     { key: "passwordEnv", label: "Password: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
-  ], access: { permissions: "A dedicated Nozomi user, as Nozomi recommends, in a group with the Queries and exports permission and RBAC access to the nodes and node_cves data sources only. Nozomi throttles the OpenAPI to 60 requests a minute; RAMP makes two per sync. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no import, acknowledgement, trace or CLI command.",
-    calls: [`GET /api/open/query/do?query=${NOZOMI_NODES}`, `GET /api/open/query/do?query=${NOZOMI_CVES}`] } },
-  { key: "nozomi_json", label: "Nozomi Networks query results (saved OpenAPI nodes and node_cves responses, JSON)", kind: "file", accept: ".json",
+    { key: "alerts", label: "Alerts", help: "Security alerts leaves out network monitoring alerts", options: ["security alerts", "all alerts", "no"], required: true },
+    { key: "lookbackDays", label: "First sync reads alerts back (days)", help: "Default 7" },
+  ], validate: (cfg) => { if (cfg.lookbackDays?.trim() && !(Number(cfg.lookbackDays) >= 1 && Number(cfg.lookbackDays) <= 365)) throw new Error("Alert lookback: 1 to 365 days."); },
+    access: { permissions: "A dedicated Nozomi user, as Nozomi recommends, in a group with the Queries and exports permission and RBAC access to the nodes, node_cves and (for alerts) alerts data sources only. Nozomi throttles the OpenAPI to 60 requests a minute; RAMP makes two or three per sync. For a DoD or private CA, start RAMP with NODE_EXTRA_CA_CERTS. Nothing is written: no import, acknowledgement, trace or CLI command.",
+    calls: [`GET /api/open/query/do?query=${NOZOMI_NODES}`, `GET /api/open/query/do?query=${NOZOMI_CVES}`, `GET /api/open/query/do?query=${nozomiAlertsQuery(0).replace(/> 0/g, "> <last sync>")}`] } },
+  { key: "nozomi_json", label: "Nozomi Networks query results (saved OpenAPI nodes, node_cves and alerts responses, JSON)", kind: "file", accept: ".json",
     parse: (files) => {
-      const nodes: Record<string, any>[] = [], cves: Record<string, any>[] = [];
-      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const rows = nozomiRows(d); (rows.some((r) => "node_id" in r && "cve" in r) ? cves : nodes).push(...rows); }
-      return [{ product: "nozomi", batch: fromNozomi(nodes, cves, files.map((f) => f.name).join(", "), { complete: false }) }];
+      const nodes: Record<string, any>[] = [], cves: Record<string, any>[] = [], alerts: Record<string, any>[] = [];
+      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const rows = nozomiRows(d); (rows.some((r) => "node_id" in r && "cve" in r) ? cves : rows.some((r) => "type_id" in r && ("closed_time" in r || "risk" in r)) ? alerts : nodes).push(...rows); }
+      const label = files.map((f) => f.name).join(", ");
+      return [{ product: "nozomi", batch: fromNozomi(nodes, cves, label, { complete: false }) }, ...(alerts.length ? [{ product: "nozomi", batch: fromNozomiAlerts(alerts, label, { securityOnly: false, knownNodes: nodes.length ? new Set(nodes.map((n) => String(n.id))) : undefined }) }] : [])];
     } },
   { key: "forescout_api", label: "Forescout eyeSight endpoints and policy-rule matches (Web API Plugin, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "Enterprise Manager address", help: "https://em.example.mil (the Enterprise Manager or standalone appliance running the Web API Plugin), without a path", required: true },
@@ -1616,9 +1620,24 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const complete = !opts.preview && nodes.length < NOZOMI_NODE_LIMIT && cves.length < NOZOMI_CVE_LIMIT;
     screenRecords(u, c, `${label}: nodes`, nodes);
     const parsed: Parsed = [{ product: "nozomi", batch: fromNozomi(nodes, cves, label, { complete }) }];
+    const notes: string[] = complete || opts.preview ? [] : [`Stopped at RAMP's row limit (${NOZOMI_NODE_LIMIT} nodes, ${NOZOMI_CVE_LIMIT} CVE rows).`];
+    const cfg = configOf(c), cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { alertsSince?: number }; } catch { return {}; } })();
+    let alertsSince: number | null = null;
+    const wantAlerts = cfg.alerts === "security alerts" || cfg.alerts === "all alerts";
+    if (wantAlerts) {
+      const since = typeof cur.alertsSince === "number" ? cur.alertsSince : Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000;
+      const started = Date.now();
+      const alerts = await nozomiQuery(f, c, nozomiAlertsQuery(since, opts.preview ? 50 : NOZOMI_ALERT_LIMIT), "Nozomi alerts");
+      screenRecords(u, c, `${label}: alerts`, alerts);
+      parsed.push({ product: "nozomi", batch: fromNozomiAlerts(alerts, label, { securityOnly: cfg.alerts !== "all alerts", knownNodes: new Set(nodes.map((n) => String(n.id))) }) });
+      if (alerts.length >= NOZOMI_ALERT_LIMIT) { alertsSince = Math.max(since, ...alerts.map((a) => Number(a.time) || 0)); notes.push(`Read the first ${NOZOMI_ALERT_LIMIT} alerts; the next sync continues from ${new Date(alertsSince).toISOString()}.`); }
+      else alertsSince = started - 60_000;
+    }
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
-    const runId = startRun(c, "sync", u, undefined, "Nozomi Networks OpenAPI (nodes, node_cves)");
-    return { message: finish(c, runId, parsed, complete ? [] : [`Stopped at RAMP's row limit (${NOZOMI_NODE_LIMIT} nodes, ${NOZOMI_CVE_LIMIT} CVE rows).`], "Synced"), preview: null };
+    const runId = startRun(c, "sync", u, undefined, `Nozomi Networks OpenAPI (nodes, node_cves${wantAlerts ? ", alerts" : ""})`);
+    const message = finish(c, runId, parsed, notes, "Synced");
+    if (alertsSince != null) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ alertsSince }), c.id);
+    return { message, preview: null };
   }
   if (c.impl === "forescout_api") {
     const api = forescoutClient(f, c), hosts = fsHosts(await api.get("/api/hosts", "Forescout hosts"));

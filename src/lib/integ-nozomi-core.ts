@@ -67,3 +67,48 @@ export function fromNozomi(nodes: Record<string, any>[], cves: Record<string, an
   if (!opts.complete) warn.push("A list reached RAMP's row limit, so nothing is marked not detected from this sync.");
   return { assets, identities: [], obs, coverage: opts.complete && assets.length ? [{ assetRefs: assets.map((a) => a.ref), scope: "vuln" }] : [], warnings: warn, sourceLabel: label };
 }
+
+/* ---------- alerts ---------- */
+// The alerts data source (data model reference): id, type_id, name, description, severity ("syslog-like"), risk (0 to 10),
+// ip_src, ip_dst, id_src, id_dst, label_src, label_dst, protocol, time, created_time, closed_time (epoch ms, 0 while open),
+// ack, status, is_security, is_incident, threat_name, zone_src, zone_dst, appliance_host, note. The where command takes
+// numeric comparisons and OR between clauses; sort orders by a field.
+
+export const NOZOMI_ALERT_LIMIT = 5000;
+export const NOZOMI_ALERT_FIELDS = "id type_id name description severity risk ip_src ip_dst id_src id_dst label_src label_dst protocol time created_time closed_time ack status is_security is_incident threat_name zone_src zone_dst appliance_host";
+/** Alerts raised or closed after `since` (epoch ms), oldest first, so a later closure is picked up too. */
+export const nozomiAlertsQuery = (since: number, limit = NOZOMI_ALERT_LIMIT) =>
+  `alerts | where time > ${Math.max(0, Math.floor(since))} OR closed_time > ${Math.max(0, Math.floor(since))} | select ${NOZOMI_ALERT_FIELDS} | sort time asc | head ${limit}`;
+
+/**
+ * Each alert is an alert record: open while closed_time is 0, closed once Nozomi closes it (acknowledging doesn't close).
+ * Severity is RAMP's reading of Nozomi's 0 to 10 risk. The alert is placed on its source node when that node is known,
+ * otherwise its destination. Non-security (network monitoring) alerts are left out unless asked for.
+ */
+export function fromNozomiAlerts(alerts: Record<string, any>[], label: string, opts: { securityOnly: boolean; knownNodes?: Set<string> }): Batch {
+  const obs: Obs[] = [], warn: string[] = [];
+  let skipped = 0, incidents = 0;
+  for (const a of alerts) {
+    const id = s(a.id); if (!id) continue;
+    if (opts.securityOnly && a.is_security === false) { skipped++; continue; }
+    if (a.is_incident === true) incidents++;
+    const risk = num(a.risk), closed = num(a.closed_time);
+    const src = s(a.id_src), dst = s(a.id_dst);
+    const node = src && (!opts.knownNodes || opts.knownNodes.has(src)) ? src : dst && (!opts.knownNodes || opts.knownNodes.has(dst)) ? dst : null;
+    obs.push(emptyObs({
+      type: "alert", assetRef: node ? `nozomi:${node}` : null, sourceId: `alert:${id}`, sourceRef: s(a.type_id),
+      title: `${a.is_incident === true ? "Nozomi incident" : "Nozomi alert"}: ${s(a.name) ?? s(a.type_id) ?? "alert"}`.slice(0, 300),
+      description: [s(a.description) ?? "", `From ${s(a.label_src) ?? s(a.ip_src) ?? "?"}${s(a.zone_src) ? ` (${a.zone_src})` : ""} to ${s(a.label_dst) ?? s(a.ip_dst) ?? "?"}${s(a.zone_dst) ? ` (${a.zone_dst})` : ""}${s(a.protocol) ? ` over ${a.protocol}` : ""}.`,
+        s(a.threat_name) ? `Threat: ${a.threat_name}.` : "", risk != null ? `Nozomi risk ${risk}.` : "", a.ack === true ? "Acknowledged in Nozomi." : "", s(a.appliance_host) ? `Sensor ${a.appliance_host}.` : ""].filter(Boolean).join(" ").slice(0, 4000),
+      severityOrig: risk != null ? `risk ${risk}` : s(a.severity), severity: risk == null ? null : risk >= 9 ? "critical" : risk >= 7 ? "high" : risk >= 4 ? "medium" : risk > 0 ? "low" : "info",
+      statusOrig: [s(a.status), a.ack === true ? "acknowledged" : null, closed ? "closed" : null].filter(Boolean).join(", ") || null,
+      open: closed == null ? null : closed === 0, reviewNeeded: closed == null,
+      detectedAt: ms(a.time), firstSeen: ms(a.created_time) ?? ms(a.time), observedAt: ms(closed) ?? ms(a.time), provenance: "api",
+      raw: { alert_id: id, type_id: s(a.type_id), is_incident: a.is_incident === true, is_security: a.is_security ?? null, ip_src: s(a.ip_src), ip_dst: s(a.ip_dst), node_src: src, node_dst: dst, closed_time: closed },
+    }));
+  }
+  if (skipped) warn.push(`${skipped} network monitoring (non-security) alert(s) left out.`);
+  if (incidents) warn.push(`${incidents} Nozomi incident(s) (correlated alerts) recorded as alerts.`);
+  if (obs.length) warn.push("Alert severity is RAMP's reading of Nozomi's 0 to 10 risk: 9 and up critical, 7 high, 4 medium, above 0 low.");
+  return { assets: [], identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
+}

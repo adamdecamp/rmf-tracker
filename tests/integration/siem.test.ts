@@ -590,6 +590,32 @@ test("Nozomi OpenAPI: Basic auth, nodes then node_cves queries URI-encoded, a CV
   delete process.env.RMF_INTEG_TEST_NZ_PWD;
 });
 
+test("Nozomi alerts: read since the last sync, a later closure closes the alert, cursor saved", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_NZA_PWD = "TEST-PWD";
+  const cid = connector({ impl: "nozomi_api", product: "nozomi", system_id: system("TEST nozomi alerts"), config: { baseUrl: "https://guardian2.example.test", username: "rampreader", passwordEnv: "RMF_INTEG_TEST_NZA_PWD", alerts: "security alerts", lookbackDays: "2" } });
+  const queries: string[] = [];
+  let closed = 0;
+  const fake = async (url: string) => {
+    const q = new URL(url).searchParams.get("query") ?? ""; queries.push(q);
+    if (q.startsWith("nodes")) return new Response(JSON.stringify({ result: [{ id: "n7", label: "hmi-07", ip: "192.0.2.77" }] }), { status: 200 });
+    if (q.startsWith("node_cves")) return new Response(JSON.stringify({ result: [] }), { status: 200 });
+    return new Response(JSON.stringify({ result: [{ id: "al1", type_id: "SIGN:MALWARE-DETECTED", name: "Malware detected", risk: 8, id_src: "n7", time: Date.now() - 3600_000, closed_time: closed, is_security: true }] }), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.equal(queries.length, 3);
+  const since = Number(queries[2].match(/where time > (\d+) OR closed_time > (\d+)/)![1]);
+  assert.ok(Math.abs(since - (Date.now() - 2 * 86400000)) < 120_000, "first sync reads the lookback");
+  const cur = JSON.parse(loadConnector(cid)!.cursor!);
+  assert.ok(cur.alertsSince > Date.now() - 300_000);
+  closed = Date.now();
+  await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.equal(Number(queries[5].match(/where time > (\d+)/)![1]), cur.alertsSince, "the next sync continues from the cursor");
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 0, "closed in Nozomi");
+  delete process.env.RMF_INTEG_TEST_NZA_PWD;
+});
+
 test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in matchRuleId, no longer matching is not detected", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_FS_PWD = "TEST-PWD";

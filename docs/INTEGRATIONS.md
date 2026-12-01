@@ -676,7 +676,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | Product | Best available | Paths |
 | --- | --- | --- |
 | Dragos | Planned | Vendor REST API: planned |
-| Nozomi Networks | Implemented, awaiting credentials or representative data | Nodes and vulnerabilities (N2OS OpenAPI query endpoint): implemented, awaiting credentials; saved query results (JSON): file import; alerts and incidents: planned |
+| Nozomi Networks | Implemented, awaiting credentials or representative data | Nodes, vulnerabilities and alerts (N2OS OpenAPI query endpoint): implemented, awaiting credentials; saved query results (JSON): file import |
 | Claroty | Planned | Vendor REST API: planned |
 | Tenable OT Security | Implemented, awaiting credentials or representative data | Assets and vulnerabilities (GraphQL API, API key): implemented, awaiting credentials; events (policy alerts): planned |
 
@@ -891,12 +891,12 @@ Connector **Forcepoint DLP incidents (REST API, read-only)**, built from Forcepo
   - Status changes made after an incident's window was read are picked up only by a re-read (a saved response, or a new connector with a longer lookback).
 - **File import:** a saved Get Incidents response (JSON).
 
-## Nozomi Networks Guardian / CMC nodes and vulnerabilities
+## Nozomi Networks Guardian / CMC nodes, vulnerabilities and alerts
 
-Connector **Nozomi Networks Guardian / CMC nodes and vulnerabilities (OpenAPI, read-only)**, built from Nozomi's technical documentation (technicaldocs.nozominetworks.com: N2OS SDK OpenAPI Setup and Throttling policy, Data integration best practices, the data model reference for nodes and node_cves, and the Guardian query commands). Not yet run against a live sensor.
+Connector **Nozomi Networks Guardian / CMC nodes, vulnerabilities and alerts (OpenAPI, read-only)**, built from Nozomi's technical documentation (technicaldocs.nozominetworks.com: N2OS SDK OpenAPI Setup and Throttling policy, Data integration best practices, the data model reference for nodes, node_cves and alerts, and the Guardian query commands). Not yet run against a live sensor.
 
 - **Sign-in:** HTTP Basic with a dedicated OpenAPI user, as Nozomi recommends; the password comes from an `RMF_INTEG_` environment variable.
-- **Access:** the user's group needs the Queries and exports permission, with RBAC limited to the nodes and node_cves data sources. Nozomi throttles the OpenAPI to 60 requests a minute (429 with Retry-After, which RAMP honors); a sync makes two requests. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
+- **Access:** the user's group needs the Queries and exports permission, with RBAC limited to the nodes, node_cves and (for alerts) alerts data sources. Nozomi throttles the OpenAPI to 60 requests a minute (429 with Retry-After, which RAMP honors); a sync makes two requests, three with alerts. For a DoD or private CA, start RAMP with `NODE_EXTRA_CA_CERTS`.
 - **Calls:** `GET /api/open/query/do?query=...` (URI-encoded) with
   - `nodes | select id label ip mac_address os firmware_version vendor product_name type zone level is_broadcast is_public is_confirmed last_activity_time | head 20000`
   - `node_cves | select id node_id cve cve_score cve_summary cwe_id cwe_name time likelihood resolved resolution_reason latest_hotfix minimum_hotfix | head 50000`
@@ -908,8 +908,13 @@ Connector **Nozomi Networks Guardian / CMC nodes and vulnerabilities (OpenAPI, r
   - Node CVEs are vulnerabilities with Nozomi's CVSS score (the version isn't given), CWE, and the Windows hotfix to install.
   - A CVE Nozomi reports as resolved by an installed patch is recorded as not open.
   - A CVE with a Nozomi likelihood under 0.5 is kept for review (RAMP's threshold).
+- **Alerts (optional):**
+  - Query: `alerts | where time > <last sync> OR closed_time > <last sync> | select ... | sort time asc | head 5000`, so an alert Nozomi closes after it was read is picked up and closed in RAMP. The first sync reads back the chosen days (default 7).
+  - Each alert is an alert record on its source node (or its destination when only that is a known node), open while Nozomi's closed_time is 0. Acknowledging doesn't close it, and one without a closed_time is kept for review.
+  - Severity is RAMP's reading of Nozomi's 0 to 10 risk: 9 and up critical, 7 high, 4 medium, above 0 low. Nozomi's own severity is described only as "syslog-like".
+  - "Security alerts" leaves out network monitoring alerts (is_security false). Nozomi incidents, which group correlated alerts, are recorded as alerts, not confirmed incidents.
 - **Not detected:** when both lists were read in full, a CVE that stops appearing on a node is marked not detected, pending verification, never closed.
-- **File import:** saved responses to the same two queries (JSON).
+- **File import:** saved responses to the same queries (JSON), alerts included.
 
 ## Forescout eyeSight endpoints and policy-rule matches
 

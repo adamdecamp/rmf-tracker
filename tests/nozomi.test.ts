@@ -29,3 +29,20 @@ test("Nozomi: local nodes as assets, CVEs with CVSS, low likelihood for review, 
   assert.throws(() => nozomiRows([]), /Expecting a Nozomi OpenAPI query response/);
   assert.match(NOZOMI_NODES, /^nodes \| select id .* \| head 20000$/); assert.match(NOZOMI_CVES, /^node_cves \| select id node_id cve /);
 });
+
+test("Nozomi alerts: open until closed_time, risk to severity, placed on a known node, non-security left out, query by time or closure", async () => {
+  const { fromNozomiAlerts, nozomiAlertsQuery } = await import("../src/lib/integ-nozomi-core.ts");
+  const alerts = [
+    { id: "a1", type_id: "SIGN:MALWARE-DETECTED", name: "Malware detected", risk: 9.5, id_src: "n1", id_dst: "n9", ip_src: "192.0.2.21", ip_dst: "192.0.2.99", time: 1796000000000, closed_time: 0, ack: true, is_security: true, threat_name: "ExampleBot" },
+    { id: "a2", type_id: "VI:NEW-NODE", name: "New node", risk: 3, id_src: "zz", id_dst: "n1", time: 1796000001000, closed_time: 1796000500000, is_security: true, is_incident: true },
+    { id: "a3", type_id: "NET:LINK-DOWN", name: "Link down", risk: 0, time: 1796000002000, closed_time: 0, is_security: false },
+    { id: "a4", type_id: "X", name: "No closure field", risk: 5, time: 1796000003000, is_security: true },
+  ];
+  const b = fromNozomiAlerts(alerts, "nz", { securityOnly: true, knownNodes: new Set(["n1"]) });
+  assert.deepEqual(b.obs.map((o) => [o.sourceId, o.open, o.severity, o.assetRef, o.reviewNeeded]), [["alert:a1", true, "critical", "nozomi:n1", false], ["alert:a2", false, "low", "nozomi:n1", false], ["alert:a4", null, "medium", null, true]]);
+  assert.match(b.obs[0].description, /Threat: ExampleBot\. Nozomi risk 9\.5\. Acknowledged in Nozomi\./);
+  assert.equal(b.obs[0].type, "alert"); assert.match(b.obs[1].title, /^Nozomi incident: New node/);
+  assert.ok(b.warnings.some((w) => /1 network monitoring/.test(w)));
+  assert.equal(fromNozomiAlerts(alerts, "nz", { securityOnly: false }).obs.length, 4);
+  assert.match(nozomiAlertsQuery(1796000000000.7, 100), /^alerts \| where time > 1796000000000 OR closed_time > 1796000000000 \| select id type_id .* \| sort time asc \| head 100$/);
+});
