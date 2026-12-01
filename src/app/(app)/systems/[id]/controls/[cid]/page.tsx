@@ -7,6 +7,9 @@ import { systemControls } from "@/lib/systems";
 import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
 import { ztForControl } from "@/lib/zt";
 import { fedrampFor } from "@/lib/fedramp-baselines";
+import { cnssiRow } from "@/lib/cnssi";
+import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
+import { registrationPicture } from "@/lib/registration";
 import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
@@ -80,6 +83,12 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
   const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
+  // CNSSI 1253 Appendix D marks, shown for Rev. 5 national security systems (or ones on a CNSSI baseline).
+  const nssSys = c.rev === "rev5" && (!!sys.baseline?.startsWith("cnssi-") || !!registrationPicture(sys.id).reg.nss);
+  const cn = nssSys ? cnssiRow(cid) : undefined;
+  const lv = (v: string | null): CnssiLevel | null => (v === "Low" || v === "Moderate" || v === "High" ? v : null);
+  const cia = { c: lv(sys.conf), i: lv(sys.integ), a: lv(sys.avail) };
+  const why = nssSys ? cnssiWhy(cn, cia) : [];
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
@@ -174,6 +183,26 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {fr.requirements && <details style={{ marginTop: 8 }}><summary className="small">Additional FedRAMP requirements and guidance</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{fr.requirements}</p></details>}
               {!fr.params && !fr.conmon && !fr.requirements && !fr.tailoring && <p className="small mut">FedRAMP's workbook sets no values or extra requirements for this control.</p>}
               <p className="small mut" style={{ marginTop: 8 }}>From FedRAMP's legacy baseline workbook, which the FedRAMP Consolidated Rules for 2026 replace. Values are numbered by statement part, as in the FedRAMP SSP; enter them in the parameters above where they apply.</p>
+            </div>
+          )}
+
+          {nssSys && (
+            <div className="card">
+              <h2>CNSSI 1253 (Appendix D)</h2>
+              {cn ? <>
+                <table className="small" style={{ width: "auto" }}>
+                  <thead><tr><th scope="col">Objective</th><th scope="col">Low</th><th scope="col">Moderate</th><th scope="col">High</th></tr></thead>
+                  <tbody>{([["c", "Confidentiality"], ["i", "Integrity"], ["a", "Availability"]] as const).map(([k, name]) => (
+                    <tr key={k}><th scope="row">{name}{cia[k] ? <span className="mut"> (system: {cia[k]})</span> : null}</th>{[0, 1, 2].map((n) => {
+                      const m = cn[k][n], here = cia[k] === (["Low", "Moderate", "High"] as const)[n];
+                      return <td key={n} className="mono" style={here ? { fontWeight: 700, outline: "1px solid currentColor" } : undefined}>{m === "-" ? "" : m}</td>;
+                    })}</tr>))}</tbody>
+                </table>
+                {why.length ? <p className="small">Selected at this system&apos;s levels by {why.map((w) => `${w.obj} (${w.level}${w.mark === "+" ? ", added for NSS" : ""})`).join("; ")}.</p>
+                  : cia.c && cia.i && cia.a ? <p className="small">Not selected by CNSSI 1253 at this system&apos;s C/I/A levels.</p>
+                  : <p className="small mut">Categorize the system to see whether CNSSI 1253 selects this control at its levels.</p>}
+              </> : <p className="small mut">Not in any CNSSI 1253 baseline.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>X: in the SP 800-53B baseline for NSS; +: added for NSS. The system&apos;s level is outlined. From CNSSI 1253 Appendix D (2022); its parameter values and justifications aren&apos;t bundled.</p>
             </div>
           )}
 

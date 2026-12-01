@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { cnssiSelect, cnssiUniform, cnssiAdded, type CnssiData } from "../src/lib/cnssi-core.ts";
+import { cnssiSelect, cnssiUniform, cnssiAdded, cnssiWhy, type CnssiData } from "../src/lib/cnssi-core.ts";
 
 const d = JSON.parse(fs.readFileSync("data/cnssi/cnssi-1253-2022-baselines.json", "utf8")) as CnssiData;
 const zt = JSON.parse(fs.readFileSync("data/zt/zt-overlays.json", "utf8")).nss as Record<string, [string]>;
@@ -34,4 +34,20 @@ test("CNSSI 1253 by C/I/A: the union of what each objective needs at its own lev
   assert.equal(d.controls["sc-10"].a, "---", "SC-10 is a confidentiality and integrity control");
   assert.ok(!cnssiSelect(d, { c: "Low", i: "Low", a: "High" }).includes("sc-10.1"));
   assert.ok(cnssiAdded(d, { c: "Low", i: "Low", a: "Low" }).includes("ac-2.5"), "AC-2(5) is added for NSS at Low");
+});
+
+test("CNSSI 1253 why: names the objectives whose level selects a control, with the mark", () => {
+  const ac21 = d.controls["ac-2.1"];
+  assert.ok(ac21);
+  const why = cnssiWhy(ac21, { c: "Moderate", i: "Low", a: "Low" });
+  assert.ok(why.some((w) => w.obj === "Confidentiality" && w.level === "Moderate"));
+  assert.ok(why.every((w) => w.mark === "X" || w.mark === "+"));
+  assert.deepEqual(cnssiWhy(ac21, { c: "Low", i: "Low", a: "Low" }), []);
+  // Uncategorized objectives count as not selecting; unknown controls select nothing.
+  assert.deepEqual(cnssiWhy(ac21, { c: null, i: null, a: null }), []);
+  assert.deepEqual(cnssiWhy(undefined, { c: "High", i: "High", a: "High" }), []);
+  // Agrees with cnssiSelect for every control at a mixed categorization.
+  const cia = { c: "High", i: "Moderate", a: "Low" } as const;
+  const sel = new Set(cnssiSelect(d, cia));
+  for (const [id, r] of Object.entries(d.controls)) assert.equal(cnssiWhy(r, cia).length > 0, sel.has(id), id);
 });

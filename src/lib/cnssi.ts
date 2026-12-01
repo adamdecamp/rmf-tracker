@@ -10,3 +10,4 @@ export const cnssiData = (): CnssiData => (cache ??= JSON.parse(fs.readFileSync(
 
 export const cnssiBaselineAt = (level: Level) => cnssiUniform(cnssiData(), level);
 export const cnssiBaselineFor = (cia: { c: Level; i: Level; a: Level }) => cnssiSelect(cnssiData(), cia);
+export const cnssiRow = (controlId: string) => cnssiData().controls[controlId];
