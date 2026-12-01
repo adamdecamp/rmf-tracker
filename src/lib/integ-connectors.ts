@@ -29,7 +29,7 @@ import { fromOktaLog, oktaLogEvents, oktaLogFilter, OKTA_LOG_EVENTS } from "./in
 import { fromPingActivities, pingActivities, pingLogFilter, PING_LOG_EVENTS } from "./integ-pinglog-core";
 import { fromPingUsers, pingUsersPage, PING_REGIONS } from "./integ-ping-core";
 import { fromTap, tapResponse, tapIntervals } from "./integ-proofpoint-core";
-import { fromSailpointAccounts, sailpointAccounts } from "./integ-sailpoint-core";
+import { fromSailpointAccounts, sailpointAccounts, fromSailpointCampaigns, sailpointCampaigns } from "./integ-sailpoint-core";
 import { fromEpoSystems, epoRows, EPO_SELECT } from "./integ-epo-core";
 import { fromBigfix, bigfixQueries, bigfixResult } from "./integ-bigfix-core";
 import { fromSonarIssues, sonarIssuesPage, sonarProjectKeys } from "./integ-sonar-core";
@@ -452,10 +452,11 @@ export const IMPLS: Impl[] = [
     { key: "baseUrl", label: "Tenant API URL", help: "https://{tenant}.api.identitynow.com (or your vanity domain), without a path", required: true },
     { key: "clientId", label: "Client ID (personal access token or API client)", required: true },
     { key: "clientSecretEnv", label: "Client secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
+    { key: "campaigns", label: "Read certification campaigns (access reviews)", help: "Needs the idn:campaign:read scope (ORG_ADMIN, CERT_ADMIN or REPORT_ADMIN user level)", options: ["no", "yes"] },
   ], access: { permissions: "A personal access token (or API client) with the idn:accounts:read scope. SailPoint's specification lists the user levels that may list accounts as Org Admin, Source Admin, Source Sub-Admin and Helpdesk; SailPoint notes that admin APIs called with an API client's own grant often return 403, so a personal access token of the least of those levels is the usual choice. Nothing is written: no account is disabled, enabled, unlocked or correlated.",
-    calls: ["POST /oauth/token (client_credentials)", "GET /v3/accounts?limit=250&offset=...&count=true, paced under SailPoint's 100 requests per 10 seconds"] } },
+    calls: ["POST /oauth/token (client_credentials)", "GET /v3/campaigns?limit=250&offset=... (when chosen; overdue access reviews are RAMP's check)", "GET /v3/accounts?limit=250&offset=...&count=true, paced under SailPoint's 100 requests per 10 seconds"] } },
   { key: "sailpoint_accounts_json", label: "SailPoint accounts (saved GET /v3/accounts response JSON)", kind: "file", accept: ".json",
-    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "sailpoint", batch: fromSailpointAccounts(sailpointAccounts(d), f.name) }; }) },
+    parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } if (Array.isArray(d) && d.length && d.every((x) => x && typeof x === "object" && "deadline" in x && "status" in x && !("nativeIdentity" in x))) return { product: "sailpoint", batch: fromSailpointCampaigns(sailpointCampaigns(d), f.name) }; return { product: "sailpoint", batch: fromSailpointAccounts(sailpointAccounts(d), f.name) }; }) },
   { key: "proofpoint_tap_api", label: "Proofpoint TAP SIEM API (read-only)", kind: "api", fields: [
     { key: "principalEnv", label: "Service principal: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
     { key: "secretEnv", label: "Service secret: environment variable name", help: "RMF_INTEG_...", secret: true, required: true },
@@ -1911,6 +1912,17 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     }
     screenRecords(u, c, `${label}: accounts`, got);
     const parsed: Parsed = [{ product: "sailpoint", batch: fromSailpointAccounts(got, label, { reportedCount: opts.preview ? null : total }) }];
+    if (configOf(c).campaigns === "yes") {
+      const camps: Record<string, any>[] = [];
+      for (let off = 0, cp = 0; cp < (opts.preview ? 1 : 40); cp++) {
+        const page = sailpointCampaigns(await (await request(f, `${sx.base}/v3/campaigns?${new URLSearchParams({ limit: "250", offset: String(off) })}`, { headers: sx.headers }, "SailPoint campaigns")).json());
+        camps.push(...page); off += page.length;
+        if (page.length < 250) break;
+        await sleep(120);
+      }
+      screenRecords(u, c, `${label}: campaigns`, camps);
+      parsed.push({ product: "sailpoint", batch: fromSailpointCampaigns(camps, label) });
+    }
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "SailPoint Identity Security Cloud API v3 /v3/accounts");
     const msg = finish(c, runId, parsed, more ? [`Stopped at the page limit after ${got.length} accounts; the rest were not read this time.`] : [], "Synced");

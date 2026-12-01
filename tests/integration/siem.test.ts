@@ -665,6 +665,24 @@ test("Forescout Web API: login once, JWT on every call, exact 64-bit rule ID in 
   delete process.env.RMF_INTEG_TEST_FS_PWD;
 });
 
+test("SailPoint campaigns: read only when chosen, overdue access review open beside the accounts", async () => {
+  const admin = user({ admin: true });
+  process.env.RMF_INTEG_TEST_SP_C = "TEST-SECRET";
+  const cid = connector({ impl: "sailpoint_accounts_api", product: "sailpoint", system_id: system("TEST sailpoint campaigns"), config: { baseUrl: "https://test2.api.identitynow.test", clientId: "TEST-CLIENT", clientSecretEnv: "RMF_INTEG_TEST_SP_C", campaigns: "yes" } });
+  const urls: string[] = [];
+  const fake = async (url: string) => {
+    urls.push(url);
+    if (url.endsWith("/oauth/token")) return new Response(JSON.stringify({ access_token: "TEST-AT" }), { status: 200 });
+    if (url.includes("/v3/accounts")) return new Response(JSON.stringify([]), { status: 200, headers: { "x-total-count": "0" } });
+    return new Response(JSON.stringify([{ id: "camp-1", name: "Quarterly manager review", deadline: "2026-01-01T00:00:00Z", type: "MANAGER", status: "ACTIVE", totalCertifications: 4, completedCertifications: 1 }]), { status: 200 });
+  };
+  const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
+  assert.match(r.message!, /1 new and 0 updated/);
+  assert.ok(urls.some((u) => u === "https://test2.api.identitynow.test/v3/campaigns?limit=250&offset=0"));
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", cid), 1);
+  delete process.env.RMF_INTEG_TEST_SP_C;
+});
+
 test("PingOne activities: one action type per query with a recordedAt range, next links followed, too-wide range narrowed, cursor saved", async () => {
   const admin = user({ admin: true });
   process.env.RMF_INTEG_TEST_PING_LOG = "TEST-SECRET";

@@ -558,7 +558,7 @@ Totals: 12 implemented and verified, 46 implemented, awaiting credentials or rep
 | CyberArk | Implemented, awaiting credentials or representative data | Privileged accounts (PAM - Self-Hosted PVWA REST API): implemented, awaiting credentials; Privilege Cloud and session monitoring: planned |
 | BeyondTrust | Implemented, awaiting credentials or representative data | Password Safe managed account rotation (Public API v3): implemented, awaiting credentials; Privileged Remote Access and Endpoint Privilege Management: planned |
 | Delinea | Implemented, awaiting credentials or representative data | Secret Server secret health (REST API): implemented, awaiting credentials; saved Search Secrets response (JSON): file import; privileged sessions and Delinea Platform: planned |
-| SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts (v3 API): implemented, awaiting credentials; saved accounts response (JSON): file import; certification campaigns and access history: planned |
+| SailPoint | Implemented, awaiting credentials or representative data | Identity Security Cloud accounts and certification campaigns (v3 API): implemented, awaiting credentials; saved accounts or campaigns response (JSON): file import; access history and per-reviewer certifications: planned |
 | Saviynt | Planned | Vendor REST API: planned |
 
 ### Email and data protection
@@ -1078,7 +1078,12 @@ Connector **SailPoint Identity Security Cloud accounts (v3 API, read-only)**, bu
   - correlated to an identity SailPoint marks inactive (INACTIVE_SHORT_TERM or INACTIVE_LONG_TERM): a leaver whose access remains.
 
   Disabled accounts and accounts of active identities are recorded as closed, so a fixed account closes on the next sync. Locked accounts and accounts with entitlements are noted on the finding.
-- **Without a connection:** a saved `GET /v3/accounts` response imports as a file.
+- **Certification campaigns (optional):**
+  - `GET /v3/campaigns?limit=250&offset=...`, from SailPoint's specification (getActiveCampaigns). It needs the `idn:campaign:read` scope, which the ORG_ADMIN, CERT_ADMIN or REPORT_ADMIN user levels can hold.
+  - RAMP's access review check gives one finding per campaign. An ACTIVE or COMPLETING campaign past its deadline with certifications left is open, medium. One still within its deadline, and a COMPLETED one, are recorded as not open.
+  - Staged, pending and canceling campaigns aren't recorded, and an ERROR campaign is kept for review.
+  - The description shows the campaign type and how many certifications are complete.
+- **Without a connection:** a saved `GET /v3/accounts` or `GET /v3/campaigns` response imports as a file.
 
 ## Mimecast threat events
 

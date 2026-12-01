@@ -56,3 +56,47 @@ export function fromSailpointAccounts(list: Record<string, any>[], label: string
   if (opts.reportedCount != null && opts.reportedCount > list.length) warn.push(`SailPoint reported ${opts.reportedCount} accounts but ${list.length} were read: the review is incomplete.`);
   return { assets: [], identities: ids, obs, coverage: [], warnings: warn, sourceLabel: label };
 }
+
+/* ---------- certification campaigns ---------- */
+// From sailpoint-oss/api-specs (idn/v3): GET /v3/campaigns (getActiveCampaigns; scope idn:campaign:read, user levels
+// ORG_ADMIN, CERT_ADMIN, REPORT_ADMIN; limit, offset, count; detail SLIM by default) returning SlimCampaign objects: id,
+// name, description, deadline, type (MANAGER, SOURCE_OWNER, SEARCH, ROLE_COMPOSITION, MACHINE_ACCOUNT), status (PENDING,
+// STAGED, CANCELING, ACTIVATING, ACTIVE, COMPLETING, COMPLETED, ERROR, ARCHIVED), created, totalCertifications,
+// completedCertifications.
+
+export function sailpointCampaigns(d: unknown): Record<string, any>[] {
+  if (!Array.isArray(d)) throw new Error("Expecting a SailPoint GET /v3/campaigns response (a JSON array of campaigns).");
+  return d.filter((x) => !!x && typeof x === "object");
+}
+
+/**
+ * RAMP's access review check, one configuration finding per campaign: an active (or completing) campaign past its
+ * deadline with certifications left is open, medium; one still within its deadline is noted as in progress; a completed
+ * campaign is not open. Staged, pending and canceled campaigns aren't recorded; an ERROR campaign is kept for review.
+ */
+export function fromSailpointCampaigns(campaigns: Record<string, any>[], label: string, opts: { now?: Date } = {}): Batch {
+  const now = opts.now ?? new Date(), nowIso = now.toISOString(), obs: Obs[] = [], warn: string[] = [];
+  let overdue = 0, skipped = 0;
+  for (const c of campaigns) {
+    const id = s(c.id), status = s(c.status); if (!id || !status) continue;
+    if (!["ACTIVE", "COMPLETING", "COMPLETED", "ERROR", "ARCHIVED"].includes(status)) { skipped++; continue; }
+    const total = typeof c.totalCertifications === "number" ? c.totalCertifications : null, done = typeof c.completedCertifications === "number" ? c.completedCertifications : null;
+    const deadline = s(c.deadline), dl = deadline ? Date.parse(deadline) : NaN;
+    const left = total != null && done != null ? total - done : null;
+    const late = (status === "ACTIVE" || status === "COMPLETING") && !Number.isNaN(dl) && dl < now.getTime() && (left == null || left > 0);
+    if (late) overdue++;
+    const open: boolean | null = status === "ERROR" ? null : late ? true : false;
+    const progress = total != null && done != null ? `${done} of ${total} certification(s) complete` : "progress not reported";
+    obs.push(emptyObs({
+      type: "configuration", sourceId: `campaign:${id}`, title: `Access review: ${s(c.name) ?? id}`.slice(0, 300),
+      description: [`SailPoint ${s(c.type) ?? ""} certification campaign, ${status}; ${progress}${deadline ? `; deadline ${deadline.slice(0, 10)}` : ""}.`, s(c.description) ?? "", "RAMP's check: an access review is finished by its deadline."].filter(Boolean).join(" ").slice(0, 4000),
+      severity: late ? "medium" : open === null ? null : "info", statusOrig: late ? `overdue, ${left ?? "?"} left` : status, open, reviewNeeded: open === null,
+      detectedAt: nowIso, observedAt: nowIso, firstSeen: iso(c.created),
+      raw: { benchmark: "sailpoint-campaigns", campaign_id: id, type: s(c.type), status, deadline, total, completed: done },
+    }));
+  }
+  if (overdue) warn.push(`${overdue} certification campaign(s) past their deadline with certifications left.`);
+  if (skipped) warn.push(`${skipped} staged, pending or canceling campaign(s) not recorded.`);
+  if (obs.length) warn.push("Severity is RAMP's reading: medium for an access review past its deadline.");
+  return { assets: [], identities: [], obs, coverage: [], warnings: warn, sourceLabel: label };
+}
