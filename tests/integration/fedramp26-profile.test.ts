@@ -124,3 +124,25 @@ test("Significant change evaluation: saved on a change, notices marked sent, lis
   markScnSent(u, sid, cid, "initial", null);
   assert.equal(scnFor(sid, cid, "2099-05-01")!.s.sent.initial, undefined);
 });
+
+test("FedRAMP incident evaluation: saved on an incident with rating history and timeline entries; reports sent; report built", async () => {
+  const { createIncident, saveIec, markIecSent, iecReportFor, incidentEvents } = await import("../../src/lib/incidents.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const sid = system("TEST fedramp iec"), u = user(), other = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "20x", fr_path: "Program", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const iid = createIncident(u, sid, { title: "Credential stuffing", category: 1, impact: "Moderate", pii: false, detected_at: "2026-11-30T14:02:00.000Z", description: "Login abuse", affected: "", affected_controls: "" });
+  const f = { reportable: "yes" as const, evaluatedAt: "2026-11-30T15:00:00.000Z", evaluation: "Customer data at risk", pain: 5, painNotes: "", coordinator: "IR lead", startedAt: null, detectionSource: "SIEM",
+    functionalImpact: "", recoveryPlan: "", agencies: ["Agency A"], observedActivity: "", iocs: [], cves: [], responseActivities: "", resolvedAt: null };
+  assert.throws(() => saveIec(other, sid, iid, f), /system role/);
+  assert.throws(() => markIecSent(u, sid, iid, "Initial", "2026-11-30T16:00:00.000Z"), /Only a FedRAMP Reportable Incident/);
+  saveIec(u, sid, iid, f);
+  saveIec(u, sid, iid, { ...f, pain: 3 });
+  const r = iecReportFor(sid, iid, "Initial")!;
+  assert.deepEqual(r.report!.potentialImpact, { historicalRating: [5], currentRating: 3 });
+  assert.equal(r.report!.certificationPackageOverviewUri, "https://example.com/cpo.json");
+  markIecSent(u, sid, iid, "Initial", "2026-11-30T16:00:00.000Z");
+  assert.deepEqual(iecReportFor(sid, iid, "Initial")!.x.sent, [{ type: "Initial", at: "2026-11-30T16:00:00.000Z" }]);
+  assert.ok(incidentEvents(iid).some((e) => /N3/.test(e.text)) && incidentEvents(iid).some((e) => e.text === "FedRAMP Initial Incident Report sent"));
+  assert.match(iecReportFor(sid, iid, "Final")!.error!, /resolved/);
+});

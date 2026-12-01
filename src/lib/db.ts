@@ -1938,6 +1938,9 @@ function migrate(db: DatabaseSync) {
   add("change_requests", { scn: "TEXT NOT NULL DEFAULT '{}'" });
   add("registrations", { fr_id: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("110", 110);
+  // v111: an incident's FedRAMP evaluation, Potential Agency Impact N-rating and report details (IEC), as JSON
+  add("incidents", { fr: "TEXT NOT NULL DEFAULT '{}'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("111", 111);
 }
 
 export function db(): DatabaseSync {

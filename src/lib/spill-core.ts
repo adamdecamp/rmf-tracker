@@ -49,8 +49,8 @@ export const PLACES: Place[] = [
     note: "An item already sent to eMASS is changed here only; correct the eMASS record through your eMASS procedure.", link: (r) => sys(r, `/poam/${r.id}`) },
   { key: "poam_milestones", label: "POA&M milestones", table: "poam_milestones", select: "SELECT m.id, p.system_id, m.poam_id, m.description FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id",
     search: ["description"], redact: { description: REMOVED }, link: (r) => sys(r, `/poam/${r.poam_id}`) },
-  { key: "incidents", label: "Incidents", table: "incidents", select: "SELECT id, system_id, title, description, affected, root_cause, lessons, report_ref FROM incidents",
-    search: ["title", "description", "affected", "root_cause", "lessons", "report_ref"], redact: { title: REMOVED, description: "", affected: "", root_cause: REMOVED, lessons: REMOVED, report_ref: "" }, link: (r) => sys(r, `/incidents/${r.id}`) },
+  { key: "incidents", label: "Incidents", table: "incidents", select: "SELECT id, system_id, title, description, affected, root_cause, lessons, report_ref, fr FROM incidents",
+    search: ["title", "description", "affected", "root_cause", "lessons", "report_ref", "fr"], redact: { title: REMOVED, description: "", affected: "", root_cause: REMOVED, lessons: REMOVED, report_ref: "", fr: "{}" }, link: (r) => sys(r, `/incidents/${r.id}`) },
   { key: "incident_events", label: "Incident timeline entries", table: "incident_events", select: "SELECT e.id, i.system_id, e.incident_id, e.text FROM incident_events e JOIN incidents i ON i.id = e.incident_id",
     search: ["text"], redact: { text: REMOVED }, link: (r) => sys(r, `/incidents/${r.incident_id}`) },
   // Authored RMF content, where pasted text most often lands.

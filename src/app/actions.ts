@@ -88,7 +88,8 @@ import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PR
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
-import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
+import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
+import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
 import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
@@ -3066,6 +3067,15 @@ export async function incidentAction(fd: FormData) {
     if (op === "report") { recordIncidentReport(u, id, iid, formTime(s(fd, "reported_at")), s(fd, "report_to"), s(fd, "report_ref")); return "External report recorded."; }
     if (op === "note") { addIncidentNote(u, id, iid, s(fd, "note")); return "Note added."; }
     if (op === "poam") return `/systems/${id}/poam/${poamFromIncident(u, id, iid)}`;
+    if (op === "fr") {
+      const t = (k: string) => (s(fd, k) ? formTime(s(fd, k)) : null);
+      saveIec(u, id, iid, { reportable: s(fd, "fr_reportable") as "" | "yes" | "no", evaluatedAt: t("fr_evaluated_at"), evaluation: s(fd, "fr_evaluation"),
+        pain: s(fd, "fr_pain") ? Number(s(fd, "fr_pain")) : null, painNotes: s(fd, "fr_pain_notes"), coordinator: s(fd, "fr_coordinator"), startedAt: t("fr_started_at"),
+        detectionSource: s(fd, "fr_detection_source"), functionalImpact: s(fd, "fr_functional_impact"), recoveryPlan: s(fd, "fr_recovery_plan"), agencies: listOf(s(fd, "fr_agencies")),
+        observedActivity: s(fd, "fr_observed"), iocs: listOf(s(fd, "fr_iocs")), cves: listOf(s(fd, "fr_cves")), responseActivities: s(fd, "fr_response"), resolvedAt: t("fr_resolved_at") });
+      return "FedRAMP incident evaluation saved.";
+    }
+    if (op === "fr_sent") { markIecSent(u, id, iid, s(fd, "type") as IecReport, formTime(s(fd, "at"))); return `FedRAMP ${s(fd, "type")} Incident Report recorded as sent.`; }
     throw new Error("Unknown action.");
   });
 }
