@@ -76,6 +76,7 @@ export const JSIG_PROGRAM: Program = {
         check: (f) => ok(String(f.baseline ?? "").startsWith("cnssi"), "A CNSSI 1253 baseline is selected.", "Select the CNSSI 1253 baseline for the system's categorization (Select step)."), link: (f) => sys(f, "/select") },
       { id: "nontailorable", title: "Non-tailorable controls in place: AC-6(1), SA-22, SC-28", kind: "record", cite: [{ id: "JSIG Summary of Changes" }, { id: "JSIG 1.5.1" }],
         help: "Only the component's SAP senior authorizing official may waive them; the waiver authority cannot be delegated, and waivers go to the DoD SAPCO and DoD SAP CIO within 30 days of approval.",
+        due: (f, v) => { const w = v("nontailorable", "waived"); return arr(f, "nonTailorableMissing").length && w && !v("nontailorable", "reported") ? new Date(Date.parse(w) + 30 * 86400_000).toISOString().slice(0, 10) : null; },
         fields: [{ key: "waived", label: "Waiver approved on", kind: "date", required: false }, { key: "reported", label: "Waiver sent to DoD SAPCO and SAP CIO on", kind: "date", required: false }, { key: "waiver", label: "Waiver", kind: "artifact", required: false }],
         check: (f, v) => {
           const miss = arr(f, "nonTailorableMissing");
@@ -130,6 +131,7 @@ export const JSIG_PROGRAM: Program = {
     { id: "monitor", title: "Step 6: Monitor", summary: "Annual assessment, annual ISA review, change analysis, status reporting, and reauthorization.", when: (f) => e(f)("decision", "decision") === "ATO", items: [
       { id: "annual", title: "Controls assessed at least annually (or per the continuous monitoring program)", kind: "record", cite: [{ id: "JSIG CA-2.b" }, { id: "JSIG Task 6-2" }],
         fields: [{ key: "date", label: "Latest assessment", kind: "date" }],
+        due: (_f, v, today) => (v("annual", "date") ? addMonthsIso(v("annual", "date"), 12) : today),
         check: (_f, v, today) => withinMonths(v("annual", "date"), today, 12, "Assessed") },
       { id: "isa", title: "Interconnection Security Agreements reviewed at least annually", kind: "auto", cite: [{ id: "JSIG CA-3.c" }, { id: "JSIG 2.2.3.1" }],
         help: "Interconnections with systems under a different AO are governed by ISAs; systems under the same AO describe the interface in their SSPs instead.",
@@ -144,6 +146,7 @@ export const JSIG_PROGRAM: Program = {
       { id: "selfinspect", title: "Annual self-inspection, results to the PSO within 30 days", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 9, 3" }, { id: "DoDM 5205.07-V1 Encl 9, 3.b" }],
         help: "By the GSSO or CPSO, on the security compliance inspection template, with a corrective action plan for deficiencies. Tell the PSO at once if it discloses a loss or compromise.",
         fields: [{ key: "done", label: "Completed on", kind: "date" }, { key: "sent", label: "Sent to the PSO on", kind: "date" }],
+        due: (_f, v, today) => (v("selfinspect", "done") ? addMonthsIso(v("selfinspect", "done"), 12) : today),
         check: (_f, v, today) => {
           const d = v("selfinspect", "done"), s = v("selfinspect", "sent");
           if (!d) return { ok: false, detail: "Record the latest self-inspection." };
@@ -153,6 +156,11 @@ export const JSIG_PROGRAM: Program = {
       { id: "inspection", title: "Core compliance inspection (cybersecurity included) at least every 2 years", kind: "record", cite: [{ id: "DoDM 5205.07-V1 Encl 9, 2.a.(1)" }, { id: "DoDM 5205.07-V1 Encl 9, 2.a.(3)" }, { id: "DoDM 5205.07-V1 Encl 9, 6" }],
         help: "Ratings are superior, commendable, satisfactory, marginal and unsatisfactory. A marginal or unsatisfactory area is re-inspected within 90 days of the final report; an unsatisfactory core inspection leads to a full scope inspection.",
         fields: [{ key: "report", label: "Final report issued", kind: "date" }, { key: "rating", label: "Overall rating", kind: "choice", options: ["Superior", "Commendable", "Satisfactory", "Marginal", "Unsatisfactory"] }, { key: "reinspected", label: "Re-inspected on", kind: "date", required: false }],
+        due: (_f, v) => {
+          const d = v("inspection", "report"), r = v("inspection", "rating");
+          if (!d) return null;
+          return (r === "Marginal" || r === "Unsatisfactory") && !v("inspection", "reinspected") ? new Date(Date.parse(d) + 90 * 86400_000).toISOString().slice(0, 10) : addMonthsIso(d, 24);
+        },
         check: (_f, v, today) => {
           const d = v("inspection", "report"), r = v("inspection", "rating"), re = v("inspection", "reinspected");
           if (!d) return { ok: false, detail: "Record the latest core compliance inspection." };
@@ -165,6 +173,7 @@ export const JSIG_PROGRAM: Program = {
           return { ok: true, detail: `${r} on ${d}; next by ${addMonthsIso(d, 24)}.` };
         } },
       { id: "reauth", title: "Authorization current", kind: "auto", cite: [{ id: "JSIG CA-6.c" }, { id: "JSIG Task 6-6" }],
+        due: (f) => { const d = e(f)("decision", "date"), x = e(f)("decision", "expires"); if (e(f)("decision", "duration").startsWith("Ongoing") && f.conmonStrategy) return null; return x || (d ? addMonthsIso(d, 36) : null); },
         check: (f, _v, today) => {
           const d = e(f)("decision", "date"), x = e(f)("decision", "expires");
           if (e(f)("decision", "duration").startsWith("Ongoing") && f.conmonStrategy) return { ok: true, detail: "Ongoing authorization kept current by continuous monitoring; reauthorize after a significant breach or change." };

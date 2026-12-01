@@ -86,6 +86,7 @@ export const GOVRAMP_PROGRAM: Program = {
     { id: "maintain", title: "Continuous monitoring and renewal", summary: "Quarterly continuous monitoring for Core, monthly above it; the status lasts 12 months and is renewed by an annual assessment.",
       when: (f) => ["Core", "Ready", "Provisionally Authorized", "Authorized"].includes(entered(f)("outcome", "outcome")), items: [
       { id: "conmon", title: "Continuous monitoring deliverables current", kind: "auto", cite: [{ id: "SAF 1.5.3" }, { id: "SAF 1.7.1" }, { id: "SAF 1.7.2" }], link: (f) => sys(f, "/conmon"),
+        due: (f, v, today) => { const last = f.lastConmon as string | null | undefined, m = v("outcome", "outcome") === "Core" ? 3 : 1; return last ? addMonthsIso(`${last}-01`, m + 1) : today; },
         help: "Core: quarterly evidence, web application, vulnerability and policy compliance scans and the POA&M. Above Core: a monthly executive summary, POA&M update and vulnerability scans.",
         check: (f, v, today) => {
           const months = v("outcome", "outcome") === "Core" ? 3 : 1, last = f.lastConmon as string | null | undefined;
@@ -96,6 +97,7 @@ export const GOVRAMP_PROGRAM: Program = {
       { id: "annual", title: "Annual assessment before the status expires", kind: "record", cite: [{ id: "SAF 1.5.3" }, { id: "SAF 1.7.1" }],
         help: "Verified statuses are valid for 12 months and extended 12 months by an annual assessment before they expire; above Core, a 3PAO assesses roughly a third of the controls each year.",
         fields: [{ key: "date", label: "Latest annual assessment", kind: "date", required: false }],
+        due: (_f, v) => { const base = [v("annual", "date"), v("outcome", "date")].filter(Boolean).sort().pop(); return base ? addMonthsIso(base, 12) : null; },
         check: (_f, v, today) => {
           const base = [v("annual", "date"), v("outcome", "date")].filter(Boolean).sort().pop();
           if (!base) return { ok: false, detail: "Record the status award date." };

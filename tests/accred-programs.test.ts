@@ -149,3 +149,29 @@ test("JSIG with DoDM 5205.07 Volume 1: IS Owner, self-inspection to the PSO in 3
   assert.match(m("inspection", { report: "2026-06-01", rating: "Marginal", reinspected: "2026-09-15" }).check!.detail, /after the 90-day limit/);
   assert.equal(m("inspection", { report: "2026-06-01", rating: "Marginal", reinspected: "2026-08-15" }).status, "done");
 });
+
+test("due dates: renewals and reports become deadlines within the lead time; CSV rows carry them", async () => {
+  const { deadlines, accredCsvRows } = await import("../src/lib/accred-core.ts");
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const won = { target: S({ status: "Authorized", impact: "Moderate" }), outcome: S({ outcome: "Authorized", date: "2026-01-15" }) };
+  const g = evaluate(GOV, f({ lastConmon: "2026-11" }), won, T);
+  assert.equal(item(g, "annual")!.due, "2027-01-15");
+  assert.equal(item(g, "conmon")!.due, "2027-01-01");
+  assert.deepEqual(deadlines(g, T, 60).map((d) => d.item.id), ["conmon", "annual"]);
+  assert.deepEqual(deadlines(g, T, 30).map((d) => d.item.id), []);
+  const tx = evaluate(TX, f(), { level: S({ impact: "Moderate", path: "DIR assessment" }), prov: S({ granted: "2025-05-01" }) }, T);
+  assert.equal(item(tx, "prov")!.due, "2026-11-01");
+  assert.ok(deadlines(tx, T, 60)[0].overdue);
+  const cert = evaluate(TX, f(), { level: S({ impact: "Moderate", path: "DIR assessment" }), prov: S({ granted: "2025-05-01" }), decision: S({ outcome: "Level 2 certified", date: "2026-03-01" }), vuln: S({ date: "2026-10-01" }) }, T);
+  assert.equal(item(cert, "prov")!.due, null, "provisional no longer matters once certified");
+  assert.equal(item(cert, "vuln")!.due, "2027-01-01");
+  assert.equal(item(cert, "recert")!.due, "2029-03-01");
+  const j = evaluate(J, f({ nss: true, conf: "High", nonTailorableMissing: [] }), { decision: S({ decision: "ATO", date: "2026-01-01", terms: "t", duration: "Time driven", expires: "2028-12-31" }),
+    inspection: S({ report: "2026-11-01", rating: "Marginal" }), selfinspect: S({ done: "2026-01-10", sent: "2026-01-20" }) }, T);
+  assert.equal(item(j, "inspection")!.due, "2027-01-30");
+  assert.equal(item(j, "selfinspect")!.due, "2027-01-10");
+  assert.equal(item(j, "reauth")!.due, "2028-12-31");
+  const rows = accredCsvRows({ program: GOV, applies: true, stages: g.stages });
+  assert.ok(rows.some((r) => r[3] === "Annual assessment before the status expires" && r[8] === "2027-01-15"));
+  assert.equal(rows[0].length, 11);
+});

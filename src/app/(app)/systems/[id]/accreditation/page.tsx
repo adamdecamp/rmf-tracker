@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { PROGRAMS, programStatus } from "@/lib/accred";
+import { PROGRAMS, programStatus, deadlines, ACCRED_LEAD_DAYS } from "@/lib/accred";
 import { Bar, Chip, Flash } from "@/components/ui";
 
 export const metadata = { title: "Accreditation" };
@@ -11,6 +11,7 @@ export default async function Accreditation({ params, searchParams }: { params: 
   const { sys } = await loadSystem(params);
   const sp = await searchParams;
   const all = PROGRAMS.map((p) => programStatus(sys.id, p.id)!).sort((a, b) => Number(b.applies) - Number(a.applies));
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <>
       <Flash sp={sp} />
@@ -24,6 +25,8 @@ export default async function Accreditation({ params, searchParams }: { params: 
           <p className="small">{x.program.summary}</p>
           <p className="small">{x.doneItems} of {x.totalItems} steps done{x.current ? <> · now: <b>{x.current.stage.title}</b> ({x.current.open} open)</> : ""}</p>
           <Bar parts={[{ v: x.doneItems, cls: "ok" }, { v: x.totalItems - x.doneItems }]} />
+          {x.applies && deadlines(x, today, ACCRED_LEAD_DAYS).map((d) => (
+            <p key={d.item.id} className="small" style={{ margin: "4px 0" }}><Chip v={d.overdue ? "Overdue" : "Due soon"} tone={d.overdue ? "bad" : "warn"} /> <Link href={`/systems/${sys.id}/accreditation/${x.program.id}#${d.stage.id}`}>{d.item.title}</Link> · {d.overdue ? "was due" : "due"} {d.due}</p>))}
           <p className="small mut" style={{ marginBottom: 0 }}>Authority: {x.program.authority} · Source: {x.program.source.title} ({x.program.source.version})</p>
         </div>
       ))}

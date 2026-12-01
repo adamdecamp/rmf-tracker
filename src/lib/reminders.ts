@@ -35,6 +35,7 @@ import { directiveReminders, directiveReportReminder, type Directive, type DirRe
 import { iaProducts, iaReminders } from "./niap";
 import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
+import { accredReminders } from "./accred";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
@@ -120,6 +121,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...iaReminders(s, iaProducts(s.id), day));
     const fo = fedrampOpsInput(s.id, s.name);
     if (fo) out.push(...fedrampReminders(fo, day));
+    out.push(...accredReminders(s.id, s.name, day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));

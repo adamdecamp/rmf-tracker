@@ -10,7 +10,8 @@ import { frRule } from "./fedramp-ver-core";
 import { cpoFor } from "./fedramp-cpo";
 import { mktProduct } from "./fedramp-mkt";
 import { bareId } from "./rev";
-import { evaluate, valuesProblem, withEntered, type Program, type Facts, type ItemState, type Values } from "./accred-core";
+import type { Reminder } from "./reminder-core";
+import { evaluate, deadlines, valuesProblem, withEntered, type Program, type Facts, type ItemState, type Values } from "./accred-core";
 import { FEDRAMP_PROGRAM, bslId } from "./accred-fedramp";
 import { ICD503_PROGRAM } from "./accred-icd503";
 import { GOVRAMP_PROGRAM } from "./accred-govramp";
@@ -98,4 +99,24 @@ export function saveItem(u: User, systemId: number, programId: string, itemId: s
     ON CONFLICT(system_id, program, item_id) DO UPDATE SET vals = excluded.vals, attested = excluded.attested, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     systemId, p.id, item.id, JSON.stringify(values), attested ? 1 : 0, u.id);
   audit(u, `${p.name}: recorded "${item.title}"`, { system: systemId, details: { program: p.id, item: item.id, attested: item.kind === "attest" ? attested : undefined, values } });
+}
+
+/** Days ahead that accreditation due dates start reminding. */
+export const ACCRED_LEAD_DAYS = 60;
+
+/** Reminders for the programs that apply to a system: steps whose due date has passed or is within the lead time. */
+export function accredReminders(systemId: number, system: string, today: string): Reminder[] {
+  return systemPrograms(systemId).flatMap((st) => deadlines(st, today, ACCRED_LEAD_DAYS).map((d): Reminder => ({
+    system_id: systemId, system, kind: "Accreditation", urgency: d.overdue ? "Overdue" : "Due soon", due: d.due, roles: ["SO", "ISSM", "ISSO"],
+    path: `/systems/${systemId}/accreditation/${st.program.id}#${d.stage.id}`,
+    title: `${st.program.name}: ${d.item.title} ${d.overdue ? "was due" : "is due"} ${d.due}.`,
+  })));
+}
+
+/** The given systems' applicable programs, for the organization-wide view and My work. */
+export function portfolioAccreditation(systems: { id: number; name: string; acronym: string | null }[], today = new Date().toISOString().slice(0, 10)) {
+  return systems.flatMap((s) => systemPrograms(s.id).map((st) => {
+    const r = programStatus(s.id, st.program.id, today)!;
+    return { system: s, st: r, deadlines: deadlines(r, today, ACCRED_LEAD_DAYS) };
+  }));
 }

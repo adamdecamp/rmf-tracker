@@ -62,6 +62,7 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Security directives (CSV)", `${api}/export/directives.csv`, "Each TASKORD, FRAGORD or CISA directive that applies to this system, with its dates, this system's response and where it stands (SI-5)."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
+    ["Accreditation workflows (CSV)", `${api}/export/accreditation.csv`, "Every step of the accreditation programs that apply (FedRAMP, GovRAMP, TX-RAMP, ICD 503, JSIG): stage, citations, status, the check's detail, due date, and who recorded it."],
     ["FedRAMP 2026 rules (CSV)", `${api}/export/fedramp-rules.csv`, "The FedRAMP Consolidated Rules for 2026 that apply to the recorded certification type, path and class, with force, effective dates and JSON path. A header alone until the profile is recorded."],
     ...fwAssessments(sys.id).slice(0, 6).flatMap((a): [string, string, string][] => [
       [`${a.name}: results (CSV)`, `${api}/frameworks/${a.id}/results.csv`, "Summary for SPRS or the CMMC instance of eMASS, and every requirement's result, points, POA&M and evidence."],

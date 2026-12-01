@@ -57,6 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/metrics">Security metrics</NavLink>
             <NavLink href="/integrations">Integrations</NavLink>
             <NavLink href="/conmon">Continuous monitoring</NavLink>
+            <NavLink href="/accreditation">Accreditation</NavLink>
             <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>

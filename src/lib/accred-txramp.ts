@@ -76,6 +76,7 @@ export const TXRAMP_PROGRAM: Program = {
       { id: "prov", title: "Provisional Certification in force", kind: "record", cite: [{ id: "TX-RAMP 4.3" }, { id: "TX-RAMP 11" }, { id: "TX-RAMP 13" }],
         help: "18 months from DIR's grant. DIR may extend it six months (then six, then three) at its discretion, and extends it six months automatically while it reviews a submitted assessment. A service that lapsed may not apply again.",
         fields: [{ key: "granted", label: "Granted on", kind: "date" }, { key: "extended", label: "Extended to", kind: "date", required: false }],
+        due: (_f, v) => { const g = v("prov", "granted"); return g && !/^Level [12] certified$/.test(v("decision", "outcome")) ? [v("prov", "extended"), addMonthsIso(g, 18)].sort().pop()! : null; },
         check: (_f, v, today) => {
           const g = v("prov", "granted");
           if (!g) return { ok: false, detail: "Record when DIR granted Provisional Certification." };
@@ -127,6 +128,7 @@ export const TXRAMP_PROGRAM: Program = {
       { id: "vuln", title: "Vulnerability report to DIR current", kind: "record", cite: [{ id: "TX-RAMP 18.2" }], when: (f) => !external(f),
         help: "Through the SPECTRIM Vendor Portal: quarterly for Level 2, annually for Level 1, with counts by CVSS severity and remediation or mitigation for high and critical. Not required when certified through FedRAMP or GovRAMP (section 18.1).",
         fields: [{ key: "date", label: "Latest report", kind: "date" }],
+        due: (f, v) => { const d = v("vuln", "date"); return d ? addMonthsIso(d, e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12) : e(f)("decision", "date") || null; },
         check: (f, v, today) => {
           const m = e(f)("decision", "outcome").startsWith("Level 2") ? 3 : 12, d = v("vuln", "date");
           if (!d) return { ok: false, detail: "Record the latest report." };
@@ -136,6 +138,7 @@ export const TXRAMP_PROGRAM: Program = {
       { id: "notices", title: "Breach (48 hours) and significant change (30 days) notification procedures in place", kind: "attest", cite: [{ id: "TX-RAMP 18.3" }, { id: "TX-RAMP 18.4" }, { id: "TX-RAMP 20" }],
         help: "Breaches go to DIR within 48 hours (and, for 250 or more Texans, the Attorney General); significant changes to DIR within 30 days. Missing either is grounds for revocation." },
       { id: "recert", title: "Certification in force (three years)", kind: "auto", cite: [{ id: "TX-RAMP 21" }, { id: "TX-RAMP 13.4" }],
+        due: (f) => (external(f) || !e(f)("decision", "date") ? null : addMonthsIso(e(f)("decision", "date"), 36)),
         check: (f, _v, today) => {
           if (external(f)) return { ok: true, detail: "Valid while the FedRAMP or GovRAMP status is kept; losing it revokes the certification automatically (section 20)." };
           const d = e(f)("decision", "date");

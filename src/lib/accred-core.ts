@@ -24,6 +24,8 @@ export type Item = {
   workflow?: string;
   /** Where in RAMP the work for this item is done. */
   link?: (f: Facts) => string;
+  /** The date this step must next be done or renewed by (an expiry, the next report), for reminders. */
+  due?: (f: Facts, v: (item: string, key: string) => string, today: string) => string | null;
 };
 export type Stage = { id: string; title: string; summary: string; items: Item[]; when?: (f: Facts) => boolean };
 export type Program = {
@@ -41,7 +43,7 @@ export type Program = {
 /** Facts about a system that programs' automatic checks read. Gathered on the server; anything absent is undefined. */
 export type Facts = Record<string, unknown> & { systemId: number };
 
-export type ItemResult = { item: Item; state: ItemState; status: "done" | "open" | "na"; check: Check | null };
+export type ItemResult = { item: Item; state: ItemState; status: "done" | "open" | "na"; check: Check | null; due: string | null };
 export type StageResult = { stage: Stage; items: ItemResult[]; done: boolean; open: number };
 
 const filled = (it: Item, st: ItemState) => (it.fields ?? []).filter((f) => f.required !== false).every((f) => (st.values[f.key] ?? "").trim());
@@ -62,7 +64,8 @@ export function evaluate(p: Program, f0: Facts, states: Record<string, ItemState
       if (item.kind === "attest") ok = state.attested && (check?.ok ?? true);
       else if (item.kind === "record") ok = filled(item, state) && (check?.ok ?? true);
       else ok = check?.ok ?? false;
-      return { item, state, status: ok ? "done" : "open", check };
+      const due = item.due?.(f, v, today) || null;
+      return { item, state, status: ok ? "done" : "open", check, due };
     });
     const open = items.filter((i) => i.status === "open").length;
     return { stage, items, done: open === 0, open };
@@ -87,6 +90,20 @@ export function valuesProblem(it: Item, values: Values): string | null {
     if (f.kind === "artifact" && !/^\d+$/.test(x)) return `${f.label}: choose an artifact.`;
   }
   return null;
+}
+
+/** Steps with a due date that has passed or falls within `leadDays`, soonest first. */
+export function deadlines(r: { stages: StageResult[] }, today: string, leadDays: number) {
+  const horizon = new Date(Date.parse(today) + leadDays * 86400_000).toISOString().slice(0, 10);
+  return r.stages.flatMap((s) => s.items.filter((i) => i.due && i.due <= horizon).map((i) => ({ stage: s.stage, item: i.item, due: i.due!, overdue: i.due! < today, check: i.check })))
+    .sort((a, b) => a.due.localeCompare(b.due));
+}
+
+export const ACCRED_CSV_HEAD = ["Program", "Applies", "Stage", "Step", "Citations", "Kind", "Status", "Detail", "Due", "Recorded by", "Recorded at (UTC)"];
+/** One row per step shown, for the accreditation CSV. */
+export function accredCsvRows(st: { program: Program; applies: boolean; stages: StageResult[] }): string[][] {
+  return st.stages.flatMap((s) => s.items.map((i) => [st.program.name, st.applies ? "Yes" : "No", s.stage.title, i.item.title, i.item.cite.map((c) => c.id).join("; "), i.item.kind,
+    i.status === "done" ? "Done" : "Open", i.check?.detail ?? "", i.due ?? "", i.state.by ?? "", i.state.at?.slice(0, 16) ?? ""]));
 }
 
 /* ---------- Date helpers the programs share ---------- */

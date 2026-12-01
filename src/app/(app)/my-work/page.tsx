@@ -10,6 +10,7 @@ import { APPOINTMENT_LEAD_DAYS } from "@/lib/appointments-core";
 import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
 import { myRequirements } from "@/lib/profile-assess";
+import { portfolioAccreditation } from "@/lib/accred";
 export const metadata = { title: "My work" };
 
 const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
@@ -27,6 +28,9 @@ export default async function MyWork() {
     .filter((a) => a.expires_on <= new Date(Date.now() + APPOINTMENT_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10));
   const today = new Date().toISOString().slice(0, 10);
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
+  // Accreditation steps due on systems where I hold a role that records them.
+  const accSystems = all<{ id: number; name: string; acronym: string | null }>("SELECT DISTINCT s.id, s.name, s.acronym FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? AND r.role IN ('SO','ISSM','ISSO') AND s.disposed_at IS NULL ORDER BY s.name", u.id);
+  const accDue = portfolioAccreditation(accSystems, today).flatMap((r) => r.deadlines.map((d) => ({ ...d, r }))).sort((a, b) => a.due.localeCompare(b.due));
   return (
     <>
       <div className="head"><div><h1>My work</h1><div className="sub">POA&amp;M items, security tool findings and controls you own, and evidence requests assigned to you. Reviews and approvals waiting on your role are under <Link href="/approvals">Approvals</Link>.</div></div></div>
@@ -47,6 +51,18 @@ export default async function MyWork() {
                 <td className="small">{x.r.status}</td>
                 <td><Chip v={x.k.state} tone={x.k.tone || "info"} />{x.k.due && <div className="small mut">{x.k.state === "Not acknowledged" ? "acknowledge by" : "due"} {x.k.due}</div>}</td></tr>
             ))}</tbody>
+          </table>
+        </section>
+      )}
+      {accDue.length > 0 && (
+        <section className="card tight" aria-labelledby="h-acc">
+          <h2 id="h-acc" style={{ padding: "10px 12px 0" }}>Accreditation steps due on my systems</h2>
+          <table>
+            <thead><tr><th scope="col">System</th><th scope="col">Program</th><th scope="col">Step</th><th scope="col">Due</th></tr></thead>
+            <tbody>{accDue.map((d) => (
+              <tr key={`${d.r.system.id}-${d.r.st.program.id}-${d.item.id}`}><td className="small">{d.r.system.acronym || d.r.system.name}</td><td className="small">{d.r.st.program.name}</td>
+                <td className="small"><Link href={`/systems/${d.r.system.id}/accreditation/${d.r.st.program.id}#${d.stage.id}`}>{d.item.title}</Link></td>
+                <td><Chip v={`${d.overdue ? "Was due" : "Due"} ${d.due}`} tone={d.overdue ? "bad" : "warn"} /></td></tr>))}</tbody>
           </table>
         </section>
       )}

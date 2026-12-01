@@ -18,7 +18,7 @@ const INTERNAL = () => `http://127.0.0.1:${process.env.PORT || 3100}`;
 const CSV_TITLES: Record<string, string> = {
   "controls.csv": "Control status (SCTM)", "poam.csv": "POA&M", "stigs.csv": "STIG findings", "scans.csv": "Vulnerability scan findings", "ppsm.csv": "PPSM registry",
   "interconnections.csv": "Interconnections", "crypto.csv": "Cryptographic inventory", "ia-products.csv": "IA products and NIAP evaluation", "sanitization.csv": "Media sanitization log", "maintenance.csv": "Maintenance log", "maintenance-personnel.csv": "Authorized maintenance personnel", "certificates.csv": "PKI certificates", "facilities.csv": "Facilities and their approvals",
-  "directives.csv": "Security directives and this system's responses", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up", "fedramp-rules.csv": "FedRAMP 2026 rules for the certification profile",
+  "directives.csv": "Security directives and this system's responses", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up", "fedramp-rules.csv": "FedRAMP 2026 rules for the certification profile", "accreditation.csv": "Accreditation program workflows",
 };
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {

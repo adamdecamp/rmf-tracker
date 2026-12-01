@@ -22,6 +22,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
   const back = `/systems/${sys.id}/accreditation/${program}`;
   const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
   const p = st.program;
+  const today = new Date().toISOString().slice(0, 10), soon = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
       <Flash sp={sp} />
@@ -39,9 +40,10 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
         <div key={s.stage.id} className="card" id={s.stage.id}>
           <h2>{i + 1}. {s.stage.title} {s.done ? <Chip v="Done" tone="ok" /> : <Chip v={`${s.open} open`} tone={st.current?.stage.id === s.stage.id ? "warn" : ""} />}</h2>
           <p className="small mut">{s.stage.summary}</p>
-          {s.items.map(({ item, state, status, check }) => (
+          {s.items.map(({ item, state, status, check, due }) => (
             <div key={item.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
               <p className="small" style={{ margin: 0 }}><Chip v={status === "done" ? "Done" : "Open"} tone={status === "done" ? "ok" : "warn"} /> <b>{item.title}</b> <span className="mono mut">{item.cite.map((c) => c.id).join(", ")}</span>
+                {due && <> <Chip v={`${due < today ? "Was due" : "Due"} ${due}`} tone={due < today ? "bad" : due <= soon ? "warn" : ""} /></>}
                 {item.link && <> · <Link href={item.link(st.facts)}>Go there</Link></>}</p>
               {check && <p className="small" style={{ margin: "2px 0", color: status === "done" ? undefined : "var(--warn)" }}>{check.detail}</p>}
               {item.help && <p className="small mut" style={{ margin: "2px 0" }}>{item.help}</p>}

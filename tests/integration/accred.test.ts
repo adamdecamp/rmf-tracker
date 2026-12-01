@@ -58,3 +58,21 @@ test("GovRAMP, TX-RAMP and ICD 503: apply once chosen or indicated; facts for ro
   assert.match(programStatus(sid, "icd503", "2026-12-01")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "isa")!.check!.detail, /TEST feed/);
   assert.throws(() => saveItem(u, sid, "govramp", "target", { values: { status: "Platinum" } }), /choose from the list/);
 });
+
+test("accreditation reminders and CSV export from recorded steps", async () => {
+  const { saveItem, accredReminders } = await import("../../src/lib/accred.ts");
+  const { csvExport } = await import("../../src/lib/exports.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const sid = system("TEST accred reminders"), u = user(); role(u, sid, "ISSM");
+  saveItem(u, sid, "txramp", "scope", { values: { cloud: "Yes", out: "No", confidential: "Yes", agency: "TEST agency" } });
+  saveItem(u, sid, "txramp", "level", { values: { impact: "Low", path: "DIR assessment" } });
+  saveItem(u, sid, "txramp", "prov", { values: { granted: "2025-05-01" } });
+  const rs = accredReminders(sid, "TEST", "2026-12-01");
+  assert.equal(rs.length, 1);
+  assert.equal(rs[0].kind, "Accreditation");
+  assert.equal(rs[0].urgency, "Overdue");
+  assert.match(rs[0].path, /accreditation\/txramp#provisional/);
+  const out = csvExport(getSystem(sid)!, "accreditation.csv")!;
+  assert.match(out, /TX-RAMP certification \(Texas\)/);
+  assert.ok(!/GovRAMP verification/.test(out), "only programs that apply");
+});
