@@ -8,6 +8,8 @@ export const metadata = { title: "FedRAMP Incident Report" };
 export const dynamic = "force-dynamic";
 
 const pre = { whiteSpace: "pre-wrap" } as const;
+/** An ISO time for reading: "2026-11-30 14:02 UTC" (the JSON keeps the full time). */
+const when = (t: string) => `${t.slice(0, 16).replace("T", " ")} UTC`;
 
 /** A FedRAMP Initial, Ongoing or Final Incident Report (IEC-CSO-IIR, -OIR, -FIR) in human-readable form; the JSON has the same content. */
 export default async function IecReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -34,9 +36,9 @@ export default async function IecReportPage({ params, searchParams }: { params: 
         {row("Certification Package Overview", x.certificationPackageOverviewUri || <span className="mut">Not recorded (registration profile); the JSON schema requires it</span>)}
         {row("Federal incident response coordinator", x.federalIncidentCoordinator ?? <span className="mut">Not recorded</span>)}
         {row("Description", x.incidentDescription)}
-        {row("Timeline", [x.timeline.startedAt && `Started ${x.timeline.startedAt}`, `Detected ${x.timeline.detectedAt}${x.timeline.detectionSource ? ` by ${x.timeline.detectionSource}` : ""}`,
-          x.timeline.evaluationCompletedAt && `Reportable incident evaluation completed ${x.timeline.evaluationCompletedAt}`,
-          ...(x.timeline.milestones ?? []).map((m) => `${m.occurredAt}: ${m.milestoneDescription}`)].filter(Boolean).join("\n"))}
+        {row("Timeline", [x.timeline.startedAt && `Started ${when(x.timeline.startedAt)}`, `Detected ${when(x.timeline.detectedAt)}${x.timeline.detectionSource ? ` by ${x.timeline.detectionSource}` : ""}`,
+          x.timeline.evaluationCompletedAt && `Reportable incident evaluation completed ${when(x.timeline.evaluationCompletedAt)}`,
+          ...(x.timeline.milestones ?? []).map((m) => `${when(m.occurredAt)}: ${m.milestoneDescription}`)].filter(Boolean).join("\n"))}
         {row("Potential Agency Impact", `N${x.potentialImpact.currentRating}: ${PAIN_TEXT[x.potentialImpact.currentRating]}${x.potentialImpact.historicalRating ? `\nEarlier: ${x.potentialImpact.historicalRating.map((n) => `N${n}`).join(", ")}` : ""}${x.potentialImpact.evaluationNotes ? `\n${x.potentialImpact.evaluationNotes}` : ""}`)}
         {row("Functional impact", x.functionalImpact)}
         {row("Recovery plan", x.recoveryPlan)}
@@ -46,7 +48,7 @@ export default async function IecReportPage({ params, searchParams }: { params: 
         {row("Related CVEs", x.relatedCveIds?.join(", "))}
         {row("Root cause", x.rootCause)}
         {row("Response and recovery", x.responseAndRecoveryActivities)}
-        {row("Resolved", x.resolvedAt)}
+        {row("Resolved", x.resolvedAt && when(x.resolvedAt))}
       </tbody></table>
       <p className="small mut">Times are UTC. The JSON follows FedRAMP&apos;s draft incident report schema (FedRAMP/schemas, 2026-06-24).</p>
     </div>

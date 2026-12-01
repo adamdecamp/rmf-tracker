@@ -9,6 +9,9 @@ import { Back, Flash, Hidden } from "@/components/ui";
 export const metadata = { title: "Ongoing Certification Report" };
 export const dynamic = "force-dynamic";
 
+/** An ISO time for reading: "2026-11-30 14:02 UTC" (the JSON keeps the full time). */
+const when = (t: string) => `${t.slice(0, 16).replace("T", " ")} UTC`;
+
 const List = ({ xs, none }: { xs: string[]; none: string }) => (xs.length ? <ul style={{ paddingLeft: 18, margin: 0 }}>{xs.map((x, i) => <li key={i}>{x}</li>)}</ul> : <span className="mut">{none}</span>);
 
 /** A FedRAMP Ongoing Certification Report (CCM-OCR-AVL), human-readable, with what is entered per report for editors. */
@@ -42,7 +45,7 @@ export default async function Ocr({ params, searchParams }: { params: Promise<{ 
       <h2>Updated recommendations</h2><List xs={x.updatedRecommendations} none="None." />
       <h2>Agencies using the product</h2><List xs={x.activeAgencies} none="None listed." />
       <h2>FedRAMP Reportable Incidents</h2>
-      {x.reportableIncidents.incidents.length ? <ul style={{ paddingLeft: 18 }}>{x.reportableIncidents.incidents.map((i, k) => <li key={k}>{i.summary}: occurred {i.occurredAt}{i.resolvedAt ? `, resolved ${i.resolvedAt}` : ", not yet resolved"}{i.incidentLessonsLearned && <div className="small">Lessons: {i.incidentLessonsLearned.join("; ")}</div>}</li>)}</ul>
+      {x.reportableIncidents.incidents.length ? <ul style={{ paddingLeft: 18 }}>{x.reportableIncidents.incidents.map((i, k) => <li key={k}>{i.summary}: occurred {when(i.occurredAt)}{i.resolvedAt ? `, resolved ${when(i.resolvedAt)}` : ", not yet resolved"}{i.incidentLessonsLearned && <div className="small">Lessons: {i.incidentLessonsLearned.join("; ")}</div>}</li>)}</ul>
         : <p>No FedRAMP Reportable Incidents occurred during this period.</p>}
       {e.feedbackSummary && <><h2>Feedback on the previous report</h2><p style={{ whiteSpace: "pre-wrap" }}>{e.feedbackSummary}</p></>}
       <p className="small mut">Changes, planned changes, transformative changes and incidents are drawn from the change requests and incidents recorded in RAMP; accepted vulnerabilities from POA&amp;M items now marked Risk Accepted. The JSON follows FedRAMP&apos;s draft OCR schema (FedRAMP/schemas, 2026-06-24); it has no field for the feedback summary (CCM-OCR-AFS), which is on this page.</p>

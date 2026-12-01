@@ -42,3 +42,9 @@ test("reports: initial fields only in the Initial report; Ongoing and Final add 
   assert.equal(toIso("2026-11-30T14:02:00Z"), "2026-11-30T14:02:00.000Z");
   assert.equal(parseIec("bad").reportable, "");
 });
+
+test("the entry made when an incident is recorded isn't a milestone: it's dated at entry, and detectedAt has the detection time", () => {
+  const r = buildIecReport("Initial", { ...inc, events: [{ at: "2026-12-01 19:53:00", kind: "Stage", text: "Detected: CAT 1 — Root-level intrusion, Moderate impact." }, ...inc.events] }, x({}), "https://e/x");
+  assert.deepEqual(r.timeline.milestones, [{ occurredAt: "2026-11-30T14:05:00.000Z", milestoneDescription: "Stage: Analyzing" }]);
+  assert.equal(r.timeline.detectedAt, "2026-11-30T14:02:00.000Z");
+});

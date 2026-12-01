@@ -64,7 +64,10 @@ export function buildIecReport(type: IecReport, i: IecIncident, x: Iec, cpoUri: 
   const t = (v: string) => v.trim();
   const later = type !== "Initial";
   const notes = [p.assumed ? "Not yet rated: treated as N5 by default (IEC-CSO-DPR)." : "", t(x.painNotes)].filter(Boolean).join(" ");
-  const milestones = i.events.filter((e) => e.kind === "Stage" || e.kind === "Report").map((e) => ({ occurredAt: toIso(e.at), milestoneDescription: e.text || e.kind }));
+  // Stage changes and reports, but not the entry made when the incident was recorded ("Detected: …"): it's dated when it was
+  // entered in RAMP, while detectedAt carries the actual detection time.
+  const milestones = i.events.filter((e) => (e.kind === "Stage" && !e.text.startsWith("Detected:")) || e.kind === "Report")
+    .map((e) => ({ occurredAt: toIso(e.at), milestoneDescription: e.text || e.kind }));
   return {
     certificationPackageOverviewUri: cpoUri,
     reportType: type,
