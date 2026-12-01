@@ -143,3 +143,37 @@ test("Ongoing Certification Report validates against FedRAMP's OCR schema, with 
   assert.ok(v(full), `full: ${why(v)}`);
   assert.equal(v({ ...full, certificationPackageOverviewUri: "" }), false, "the schema requires the Certification Package Overview URI");
 });
+
+test("vulnerability reports (detail, accepted info, history) validate against FedRAMP's VER schemas", async () => {
+  const { openFrVuln, saveFrVuln, verReports } = await import("../../src/lib/fedramp-ver.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const files: Record<string, string> = {
+    vdt: "fedramp-vulnerability-detail-report-schema-2026-06-24.json", avi: "fedramp-accepted-vulnerability-info-schema-2026-06-24.json", history: "fedramp-historical-ver-activity-schema-2026-06-24.json" };
+  const hashes: Record<string, string> = { vdt: "5e9499e8cb9d0367c888ce41040175270fc9f007ae4f61d0ced34cca81cfe497", avi: "2b0b758205b7cae4695a758a6a1b0a98d128972913aad2afdb9bc2e2207192d0", history: "dbbddb51ee25bfe9568c1dcfe1047ea206539dc91dad1fd2658f1a5accf2a6fb" };
+  const Ajv2020 = require("ajv/dist/2020").default, addFormats = require("ajv-formats").default ?? require("ajv-formats");
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv);
+  ajv.addSchema(JSON.parse(read("fedramp-common-definitions-schema-2026-06-24.json").toString("utf8")));
+  const v = Object.fromEntries(Object.entries(files).map(([k, f]) => {
+    assert.equal(crypto.createHash("sha256").update(read(f)).digest("hex"), hashes[k], f);
+    return [k, ajv.compile(JSON.parse(read(f).toString("utf8")))];
+  }));
+  const sid = system("TEST ver schema"), u = user(); role(u, sid, "ISSO");
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "20x", fr_path: "Program", fr_class: "C", fr_cpo_uri: "https://example.com/cpo.json" });
+  const ev = { title: "", detection_source: "Penetration test", evaluated_at: "2026-11-03T10:00:00.000Z", irv: 1, lev: 1, pain: 4, next_at: null, next_rating: null,
+    accepted: 0, acceptance: "", disposition: "", disposed_at: null, impact: "Disruptive to several agencies", supplementary: "" };
+  const open = openFrVuln(u, sid, { source: "manual", title: "Weak TLS on web tier", detected_at: "2026-11-01T10:00:00.000Z", detection_source: "Penetration test" });
+  saveFrVuln(u, sid, open, { ...ev, title: "Weak TLS on web tier" }, "2026-11-04T00:00:00.000Z");
+  saveFrVuln(u, sid, open, { ...ev, title: "Weak TLS on web tier", pain: 2, next_at: "2026-12-20T00:00:00.000Z", next_rating: 1, supplementary: "WAF rule in place" }, "2026-11-06T00:00:00.000Z");
+  const acc = openFrVuln(u, sid, { source: "manual", title: "Session timeout", detected_at: "2026-11-02T10:00:00.000Z", detection_source: "Bug bounty" });
+  saveFrVuln(u, sid, acc, { ...ev, title: "Session timeout", pain: 2, irv: 0, accepted: 1, acceptance: "Vendor limitation; compensating re-authentication." });
+  const closed = openFrVuln(u, sid, { source: "manual", title: "False alarm", detected_at: "2026-11-03T10:00:00.000Z", detection_source: "Scanner" });
+  saveFrVuln(u, sid, closed, { ...ev, title: "False alarm", pain: 0, disposition: "False Positive", disposed_at: "2026-11-04T00:00:00.000Z" });
+  openFrVuln(u, sid, { source: "manual", title: "Not yet evaluated", detected_at: "2026-11-20T10:00:00.000Z", detection_source: "Disclosure" });
+  const r = verReports(sid, "2026-11-01T00:00:00.000Z", "2026-11-30T23:59:59.999Z", "2026-12-01T00:00:00.000Z");
+  assert.equal(r.vdt.vulnerabilities.length, 3);
+  assert.equal(r.avi.acceptedVulnerabilities.length, 1);
+  for (const k of ["vdt", "avi", "history"] as const) assert.ok(v[k](r[k]), `${k}: ${why(v[k])}`);
+  assert.ok(r.vdt.vulnerabilities.some((x) => x.overdueStatus.isOverdue && x.overdueStatus.explanation), "an overdue record carries its explanation, as the schema requires");
+  assert.equal(v.vdt({ ...r.vdt, certificationPackageOverviewUri: "" }), false);
+});
