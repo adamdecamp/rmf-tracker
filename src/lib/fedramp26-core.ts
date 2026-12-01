@@ -33,6 +33,8 @@ export type FrRule = {
   process: string; processName: string; processStatus: string; effective: FrEffective | null;
   bucket: string; subset: string; subsetName: string; id: string; name: string; statement: string; force: string;
   affects: string[]; timeframe: string; controls: string[]; path: string;
+  /** Artifacts the rule itself lists (shared and for the profile's type), beyond FedRAMP's default ones. */
+  artifacts: string[];
 };
 
 const timeframe = (r: Obj) => r.timeframe_num != null && r.timeframe_type ? `${r.timeframe_num} ${r.timeframe_type}`
@@ -59,7 +61,8 @@ export function frRules(d: FrData, p: FrProfile): FrRule[] {
           out.push({ process: proc, processName: String(info.name ?? proc), processStatus: String(info.status ?? ""), effective: eff, bucket: bk, subset: sub,
             subsetName: String(subsets[sub]?.name ?? sub), id, name: String(r.name ?? ""), statement: String(v.statement), force: String(v.force ?? r.force ?? ""),
             affects: (v.affects ?? r.affects ?? a.affects ?? []) as string[], timeframe: timeframe(v.timeframe_type ? v : r),
-            controls: ((v.controls ?? r.controls ?? []) as string[]).map((c) => c.toLowerCase()), path: `FRR.${proc}.data.${bk}.${sub}.${id}` });
+            controls: ((v.controls ?? r.controls ?? []) as string[]).map((c) => c.toLowerCase()), path: `FRR.${proc}.data.${bk}.${sub}.${id}`,
+            artifacts: (() => { const a: Obj = v.artifacts ?? r.artifacts ?? {}; return [...(a.all ?? []), ...(a[b] ?? [])].map(String); })() });
         }
       }
     }
@@ -126,6 +129,51 @@ export function frParamValues(d: FrData, cls: FrClass | null): Map<string, { val
   return out;
 }
 
-export const FR_RULES_CSV_HEAD = ["Rule", "Name", "Process", "Subset", "Force", "Statement", "Timeframe", "Affects", "Effective", "Obtain by", "Maintain from", "Grace until", "Controls", "Path"];
-export const frRuleCsvRow = (r: FrRule) => [r.id, r.name, `${r.process} ${r.processName}`, `${r.subset} ${r.subsetName}`, r.force, r.statement, r.timeframe, r.affects.join("; "),
-  r.effective?.is ?? "", r.effective?.obtain ?? "", r.effective?.maintain ?? "", r.effective?.grace ? `${r.effective.grace}${r.effective.graceUntilNextAssessment ? " or the next assessment" : ""}` : "", r.controls.join("; "), r.path];
+export const FR_RULES_CSV_HEAD = ["Rule", "Name", "Process", "Subset", "Force", "Statement", "Timeframe", "Affects", "Effective", "Obtain by", "Maintain from", "Grace until", "Controls", "Path", "Response", "Explanation", "Verified or accepted by", "Verified on"];
+export const frRuleCsvRow = (r: FrRule, x?: FrResponse) => [r.id, r.name, `${r.process} ${r.processName}`, `${r.subset} ${r.subsetName}`, r.force, r.statement, r.timeframe, r.affects.join("; "),
+  r.effective?.is ?? "", r.effective?.obtain ?? "", r.effective?.maintain ?? "", r.effective?.grace ? `${r.effective.grace}${r.effective.graceUntilNextAssessment ? " or the next assessment" : ""}` : "", r.controls.join("; "), r.path,
+  x?.stance ?? "", x?.explanation ?? "", x?.verified_by ?? "", x?.verified_on ?? ""];
+
+/* ---------- Responses: how a system handles each rule and KSI ---------- */
+
+export type FrKind = "FRR" | "KSI";
+export const FR_STANCES: Record<FrKind, readonly string[]> = { FRR: ["Followed", "Not followed"], KSI: ["Demonstrated", "Not demonstrated"] };
+export type FrResponse = { kind: FrKind; item_id: string; stance: string; explanation: string; cycle: string; verified_by: string; verified_on: string | null; release: string; updated_at?: string | null };
+
+/** A problem with a response, or null. FedRAMP's default artifacts ask for an explanation either way. */
+export function frResponseProblem(r: Pick<FrResponse, "kind" | "stance" | "explanation" | "verified_by" | "verified_on">): string | null {
+  if (r.kind !== "FRR" && r.kind !== "KSI") return "Unknown kind.";
+  if (r.stance && !FR_STANCES[r.kind].includes(r.stance)) return "Unknown stance.";
+  const pos = r.stance === FR_STANCES[r.kind][0];
+  if (r.stance && !r.explanation.trim()) return pos
+    ? (r.kind === "FRR" ? "Explain how the rule is followed." : "Explain the measures that demonstrate the indicator.")
+    : "Explain the reason and the resulting risk to customers.";
+  if (r.verified_on && !/^\d{4}-\d{2}-\d{2}$/.test(r.verified_on)) return "Verified on: enter a date.";
+  if (r.verified_on && !r.verified_by.trim()) return "Name who verified it or accepted the reason.";
+  if (!r.stance && (r.explanation.trim() || r.verified_by.trim())) return "Choose a stance for this explanation.";
+  return null;
+}
+
+const key = (kind: FrKind, id: string) => `${kind}:${id}`;
+export const frResponseMap = (rs: FrResponse[]) => new Map(rs.map((r) => [key(r.kind, r.item_id), r]));
+export const frResponseFor = (m: Map<string, FrResponse>, kind: FrKind, id: string) => m.get(key(kind, id));
+
+/**
+ * Where the responses stand for the rules that apply to providers (and, for 20x, the KSIs). What is recorded is the system
+ * team's account, not FedRAMP's or an assessor's finding.
+ */
+export function frStanding(rules: FrRule[], ksis: FrKsi[] | null, m: Map<string, FrResponse>) {
+  const prov = rules.filter((r) => r.affects.includes("Providers"));
+  const must = (r: FrRule) => r.force === "MUST" || r.force === "MUST NOT";
+  const rr = (r: FrRule) => frResponseFor(m, "FRR", r.id);
+  const kk = (k: FrKsi) => frResponseFor(m, "KSI", k.id);
+  const ks = (ksis ?? []).filter((k) => k.statement);
+  return {
+    rules: prov.length, rulesRecorded: prov.filter((r) => rr(r)?.stance).length,
+    mustUnrecorded: prov.filter((r) => must(r) && !rr(r)?.stance).map((r) => r.id),
+    mustNotFollowed: prov.filter((r) => must(r) && rr(r)?.stance === "Not followed").map((r) => ({ id: r.id, accepted: !!rr(r)!.verified_by.trim() })),
+    unverified: prov.filter((r) => rr(r)?.stance && !rr(r)!.verified_by.trim()).length,
+    ksis: ks.length, ksisRecorded: ks.filter((k) => kk(k)?.stance).length,
+    ksisNotDemonstrated: ks.filter((k) => kk(k)?.stance === "Not demonstrated").map((k) => k.id),
+  };
+}

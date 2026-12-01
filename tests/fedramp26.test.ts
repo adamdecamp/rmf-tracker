@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, type FrData } from "../src/lib/fedramp26-core.ts";
+import { frProfile, frRules, frKsis, frCtl, ctlToId, ksiCoverage, frParamValues, frRuleCsvRow, FR_RULES_CSV_HEAD, frResponseProblem, frStanding, frResponseMap, type FrData, type FrResponse } from "../src/lib/fedramp26-core.ts";
 
 const require = createRequire(import.meta.url);
 const src = JSON.parse(fs.readFileSync("data/fedramp/fedramp-consolidated-rules-source.json", "utf8"));
@@ -99,4 +99,31 @@ test("parameter values: common ones always, class-only ones only with that class
   for (const cls of ["A", "B", "C", "D"] as const) assert.ok(frParamValues(d, cls).size >= common.size);
   const r = frRules(d, { type: "Rev5", path: "Agency", cls: "C" })[0];
   assert.equal(frRuleCsvRow(r).length, FR_RULES_CSV_HEAD.length);
+});
+
+test("responses: an explanation either way; verification needs a name; stances per kind", () => {
+  const base = { kind: "FRR" as const, stance: "", explanation: "", verified_by: "", verified_on: null };
+  assert.equal(frResponseProblem(base), null, "nothing recorded");
+  assert.match(frResponseProblem({ ...base, stance: "Followed" })!, /how the rule is followed/);
+  assert.match(frResponseProblem({ ...base, stance: "Not followed" })!, /reason and the resulting risk/);
+  assert.match(frResponseProblem({ ...base, kind: "KSI", stance: "Demonstrated" })!, /measures/);
+  assert.match(frResponseProblem({ ...base, stance: "Demonstrated", explanation: "x" })!, /Unknown stance/);
+  assert.match(frResponseProblem({ ...base, stance: "Followed", explanation: "x", verified_on: "2026-12-01" })!, /Name who verified/);
+  assert.match(frResponseProblem({ ...base, explanation: "x" })!, /Choose a stance/);
+  assert.equal(frResponseProblem({ ...base, stance: "Not followed", explanation: "Legacy mail relay; risk is low.", verified_by: "CISO", verified_on: "2026-12-01" }), null);
+});
+
+test("standing: MUST rules for providers without a response, and not followed with or without an accepted reason", () => {
+  const rules = frRules(d, { type: "20x", path: "Program", cls: "C" });
+  const must = rules.filter((r) => r.affects.includes("Providers") && (r.force === "MUST" || r.force === "MUST NOT"));
+  const resp = (id: string, stance: string, verified_by = ""): FrResponse => ({ kind: "FRR", item_id: id, stance, explanation: "x", cycle: "", verified_by, verified_on: null, release: "" });
+  const m = frResponseMap([resp(must[0].id, "Followed", "ISSO"), resp(must[1].id, "Not followed"), resp(must[2].id, "Not followed", "CISO"),
+    { kind: "KSI", item_id: "KSI-CED-RAT", stance: "Not demonstrated", explanation: "x", cycle: "", verified_by: "", verified_on: null, release: "" }]);
+  const st = frStanding(rules, frKsis(d, "C"), m);
+  assert.equal(st.rulesRecorded, 3);
+  assert.equal(st.mustUnrecorded.length, must.length - 3);
+  assert.deepEqual(st.mustNotFollowed, [{ id: must[1].id, accepted: false }, { id: must[2].id, accepted: true }]);
+  assert.equal(st.unverified, 1);
+  assert.deepEqual(st.ksisNotDemonstrated, ["KSI-CED-RAT"]);
+  assert.equal(st.ksis, frKsis(d, "C").filter((k) => k.statement).length);
 });

@@ -4,7 +4,7 @@ import path from "node:path";
 import { APP_ROOT, all, run, tx } from "./db";
 import { audit, type User } from "./auth";
 import { registration } from "./registration";
-import { frParamValues, frProfile, type FrData } from "./fedramp26-core";
+import { frParamValues, frProfile, frRules, frKsis, frResponseProblem, type FrData, type FrResponse } from "./fedramp26-core";
 import { fillControlParams } from "./params-core";
 import type { Param } from "./catalog";
 
@@ -42,4 +42,36 @@ export function fillFrParams(u: User, systemId: number) {
   tx(() => { for (const c of f.controls) run("UPDATE system_controls SET param_values = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?", JSON.stringify(c.next), systemId, c.control_id); });
   if (f.total) audit(u, "Filled SP 800-53 parameters from the FedRAMP Consolidated Rules for 2026", { system: systemId, details: { parameters: f.total, controls: f.controls.length, release: FR26_SOURCE.release } });
   return { parameters: f.total, controls: f.controls.length };
+}
+
+/** The system's recorded responses to the FedRAMP 2026 rules and KSIs. */
+export const frResponses = (systemId: number) => all<FrResponse>(
+  "SELECT kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_at FROM fr_responses WHERE system_id = ?", systemId);
+
+/**
+ * Record (or clear, with no stance and no text) how the system handles a rule or KSI. The rule must apply to its recorded
+ * certification profile; any KSI in the release can be answered.
+ */
+export function saveFrResponse(u: User, systemId: number, r: Omit<FrResponse, "release" | "updated_at">) {
+  const t = (v: string, n: number) => v.trim().slice(0, n);
+  const x = { ...r, explanation: t(r.explanation, 8000), cycle: t(r.cycle, 1000), verified_by: t(r.verified_by, 200), verified_on: r.verified_on || null };
+  const p = frResponseProblem(x);
+  if (p) throw new Error(p);
+  const d = fr26(), rel = frRelevant(systemId);
+  if (x.kind === "FRR") {
+    if (!rel.profile) throw new Error("Record the system's FedRAMP certification type, path and class first.");
+    if (!frRules(d, rel.profile).some((y) => y.id === x.item_id)) throw new Error(`${x.item_id} doesn't apply to this system's certification profile.`);
+  } else if (!frKsis(d, null).some((k) => k.id === x.item_id)) throw new Error(`${x.item_id} isn't a Key Security Indicator in this release.`);
+  if (x.kind !== "KSI") x.cycle = "";
+  if (!x.stance && !x.explanation && !x.verified_by && !x.cycle) {
+    const n = Number(run("DELETE FROM fr_responses WHERE system_id = ? AND kind = ? AND item_id = ?", systemId, x.kind, x.item_id).changes);
+    if (n) audit(u, "Cleared a FedRAMP 2026 response", { system: systemId, details: { kind: x.kind, item: x.item_id } });
+    return n > 0;
+  }
+  run(`INSERT INTO fr_responses(system_id, kind, item_id, stance, explanation, cycle, verified_by, verified_on, release, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
+    ON CONFLICT(system_id, kind, item_id) DO UPDATE SET stance = excluded.stance, explanation = excluded.explanation, cycle = excluded.cycle, verified_by = excluded.verified_by,
+      verified_on = excluded.verified_on, release = excluded.release, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    systemId, x.kind, x.item_id, x.stance, x.explanation, x.cycle, x.verified_by, x.verified_on, d.info.version, u.id);
+  audit(u, "Recorded a FedRAMP 2026 response", { system: systemId, details: { kind: x.kind, item: x.item_id, stance: x.stance, verified: !!x.verified_by } });
+  return true;
 }

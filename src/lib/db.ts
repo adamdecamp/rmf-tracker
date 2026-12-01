@@ -1179,6 +1179,20 @@ CREATE TABLE IF NOT EXISTS facilities (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS facilities_system ON facilities(system_id);
+-- How a system handles each FedRAMP 2026 rule (FRR) and Key Security Indicator (KSI), as FedRAMP's default artifacts ask:
+-- the explanation of how it is followed (or the reason and risk if not), and who verified it or accepted the reason.
+CREATE TABLE IF NOT EXISTS fr_responses (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                          -- FRR | KSI
+  item_id TEXT NOT NULL,                       -- VDR-CSO-DET, KSI-CED-RAT
+  stance TEXT NOT NULL DEFAULT '',             -- FRR: Followed | Not followed; KSI: Demonstrated | Not demonstrated
+  explanation TEXT NOT NULL DEFAULT '',
+  cycle TEXT NOT NULL DEFAULT '',              -- KSI: the cycle of measures implemented persistently
+  verified_by TEXT NOT NULL DEFAULT '', verified_on TEXT,
+  release TEXT NOT NULL DEFAULT '',            -- the rules release the response was recorded against
+  updated_by INTEGER, updated_at TEXT,
+  PRIMARY KEY (system_id, kind, item_id)
+);
 -- PKI certificates a system presents or relies on (SC-12, SC-17). Fields only: the certificate file is not stored.
 CREATE TABLE IF NOT EXISTS certificates (
   id INTEGER PRIMARY KEY,
@@ -1904,6 +1918,8 @@ function migrate(db: DatabaseSync) {
   // v106: the system's FedRAMP certification profile under the Consolidated Rules for 2026 (type, path, class)
   add("registrations", { fr_type: "TEXT NOT NULL DEFAULT ''", fr_path: "TEXT NOT NULL DEFAULT ''", fr_class: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("106", 106);
+  // v107: fr_responses (created with the schema above): each system's responses to the FedRAMP 2026 rules and KSIs
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("107", 107);
 }
 
 export function db(): DatabaseSync {

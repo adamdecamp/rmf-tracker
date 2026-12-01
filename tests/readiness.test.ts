@@ -155,3 +155,12 @@ test("baseline current: missing controls or an unusable baseline warn with what 
   assert.match(err.detail, /Categorize the system first/);
   assert.equal(summary(checks({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: ["AC-2(1)"], extra: 0 } })).ready, true);
 });
+
+test("FedRAMP 2026: MUST rules without a response or with an unaccepted reason warn; never block; n/a without a profile", () => {
+  assert.equal(by(ready).get("fedramp-2026")!.status, "na");
+  assert.equal(by({ ...ready, fedramp2026: { rules: 150, mustUnrecorded: [], notAccepted: [] } }).get("fedramp-2026")!.status, "pass");
+  const c = by({ ...ready, fedramp2026: { rules: 150, mustUnrecorded: ["VDR-CSO-DET"], notAccepted: ["AFC-CSO-INB"] } }).get("fedramp-2026")!;
+  assert.equal(c.status, "warn");
+  assert.match(c.detail, /no response: VDR-CSO-DET\. Recorded as not followed without an accepted reason: AFC-CSO-INB\./);
+  assert.equal(summary(checks({ ...ready, fedramp2026: { rules: 1, mustUnrecorded: ["X"], notAccepted: [] } })).ready, true);
+});

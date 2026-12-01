@@ -47,3 +47,30 @@ test("FedRAMP 2026 parameter fill: blanks only, Rev. 5 only, audited; rules CSV 
   const lines = csvExport(getSystem(sid)!, "fedramp-rules.csv")!;
   assert.match(lines, /VDR-CSO-DET/);
 });
+
+test("FedRAMP 2026 responses: saved against the profile's rules, cleared when emptied, in the CSV and readiness", async () => {
+  const { saveFrResponse, frResponses } = await import("../../src/lib/fedramp26.ts");
+  const { saveRegistration } = await import("../../src/lib/registration.ts");
+  const { EMPTY } = await import("../../src/lib/registration-core.ts");
+  const { csvExport } = await import("../../src/lib/exports.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const { readiness } = await import("../../src/lib/readiness.ts");
+  const sid = system("TEST fedramp 2026 responses"), u = user(); role(u, sid, "ISSO");
+  const R = (o: Record<string, unknown>) => ({ kind: "FRR" as const, item_id: "VDR-CSO-DET", stance: "Followed", explanation: "Weekly authenticated scans and a bug bounty.", cycle: "", verified_by: "", verified_on: null, ...o });
+  assert.throws(() => saveFrResponse(u, sid, R({})), /certification type, path and class first/);
+  saveRegistration(u, sid, { ...EMPTY, cloud_model: "SaaS", fr_type: "Rev5", fr_path: "Agency", fr_class: "C" });
+  assert.throws(() => saveFrResponse(u, sid, R({ item_id: "SDR-CSX-KSI" })), /doesn't apply/, "a 20x-only rule");
+  assert.throws(() => saveFrResponse(u, sid, R({ explanation: " " })), /how the rule is followed/);
+  assert.equal(saveFrResponse(u, sid, R({ verified_by: "ISSM", verified_on: "2026-12-01" })), true);
+  assert.equal(saveFrResponse(u, sid, { ...R({}), kind: "KSI", item_id: "KSI-CED-RAT", stance: "Demonstrated", cycle: "Quarterly" }), true, "KSIs can be answered on any profile");
+  const got = frResponses(sid);
+  assert.equal(got.length, 2);
+  assert.equal(got.find((r) => r.item_id === "VDR-CSO-DET")!.release, "2026.11.02.01");
+  const csv = csvExport(getSystem(sid)!, "fedramp-rules.csv")!;
+  assert.match(csv.split("\n").find((l) => l.startsWith("VDR-CSO-DET"))!, /Followed,Weekly authenticated scans and a bug bounty\.,ISSM,2026-12-01/);
+  const chk = readiness(sid).checks.find((c: { id: string }) => c.id === "fedramp-2026")!;
+  assert.equal(chk.status, "warn");
+  assert.doesNotMatch(chk.detail, /VDR-CSO-DET/, "answered");
+  assert.equal(saveFrResponse(u, sid, R({ stance: "", explanation: "" })), true, "cleared");
+  assert.equal(frResponses(sid).length, 1);
+});

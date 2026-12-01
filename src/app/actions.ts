@@ -25,7 +25,7 @@ import { privacyRecord, privacyPicture, privacyResults, determination, addYears,
 import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/appointments";
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
-import { fillFrParams } from "@/lib/fedramp26";
+import { fillFrParams, saveFrResponse } from "@/lib/fedramp26";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
@@ -4052,6 +4052,17 @@ export async function fillFrParamsAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillFrParams(u, id);
     return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the FedRAMP Consolidated Rules for 2026. Values already set stayed.` : "Nothing to fill: every parameter FedRAMP 2026 gives a value for already has one here.";
+  });
+}
+
+/** Record how a system handles a FedRAMP 2026 rule or KSI (or clear it). */
+export async function frResponseAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "record FedRAMP responses");
+    const kind = s(fd, "kind") === "KSI" ? "KSI" : "FRR", item = s(fd, "item_id");
+    let on: string | null; try { on = isoDate(s(fd, "verified_on")); } catch { throw new Error("Verified on: enter a date."); }
+    const ok = saveFrResponse(u, id, { kind, item_id: item, stance: s(fd, "stance"), explanation: s(fd, "explanation"), cycle: s(fd, "cycle"), verified_by: s(fd, "verified_by"), verified_on: on });
+    return ok ? `${item}: response saved.` : `${item}: nothing to save.`;
   });
 }
 
