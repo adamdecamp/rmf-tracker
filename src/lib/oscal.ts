@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, getSetting } from "./db";
-import { systemControls, overallImpact, effImpl, effAssess, type System } from "./systems";
+import { systemControls, overallImpact, effImpl, effAssess, baselineName, type System } from "./systems";
 import { bareId } from "./rev";
 import { roleName } from "./rmf";
 import { facilities, facilityLocation } from "./facility";
@@ -25,6 +25,18 @@ export const SP80060 = "https://doi.org/10.6028/NIST.SP.800-60v2r1";
 const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
   ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${profileLevel(s.baseline, overallImpact(s))}-baseline_profile.json`
   : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${profileLevel(s.baseline, overallImpact(s))}-baseline_profile.json`;
+
+/**
+ * Remarks on import-profile when the system's baseline isn't NIST's: CNSSI publishes no OSCAL profile, and FedRAMP's are no
+ * longer at a stable published location, so the href stays NIST's profile and these say what actually selected the controls.
+ */
+export const profileRemarks = (s: Pick<System, "baseline" | "control_rev"> & Parameters<typeof overallImpact>[0]) => {
+  const b = s.baseline;
+  if (!b || b.startsWith("nist-") || b.startsWith("rev4-")) return undefined;
+  const lvl = profileLevel(b, overallImpact(s)).toLowerCase();
+  const src = b.startsWith("cnssi-") ? "CNSSI 1253 Appendix D (2022)" : b.startsWith("fedramp-") ? "FedRAMP's legacy Rev. 5 baseline workbook" : "the baseline named";
+  return `Controls were selected with ${baselineName(b)}, from ${src}, not NIST's ${lvl} baseline profile referenced here; the control-implementation lists the controls actually selected and tailored.`;
+};
 
 function metadata(s: System, title: string) {
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
@@ -56,7 +68,7 @@ export function oscalSsp(s: System) {
         const locs = facilities(s.id).filter((f) => f.status !== "Retired").map((f) => facilityLocation(f, uuidFor("location", s.id, f.id)));
         return { ...metadata(s, `${s.name} System Security Plan`), ...(locs.length ? { locations: locs } : {}) };
       })(),
-      "import-profile": { href: PROFILE_HREF(s) },
+      "import-profile": (() => { const r = profileRemarks(s); return { href: PROFILE_HREF(s), ...(r ? { remarks: r } : {}) }; })(),
       "system-characteristics": {
         "system-ids": [{ "identifier-type": "https://ietf.org/rfc/rfc4122", id: uuidFor("system", s.id) }],
         "system-name": s.name, ...(s.acronym ? { "system-name-short": s.acronym } : {}),
@@ -92,7 +104,7 @@ export function oscalSsp(s: System) {
         ],
       },
       "control-implementation": {
-        description: `Controls selected from ${s.control_rev === "rev4" ? "NIST SP 800-53 Rev. 4" : "NIST SP 800-53 Rev. 5"} (${s.baseline ?? "no baseline"}) and tailored for this system.`,
+        description: `Controls selected from ${s.control_rev === "rev4" ? "NIST SP 800-53 Rev. 4" : "NIST SP 800-53 Rev. 5"} (${s.baseline ? baselineName(s.baseline) : "no baseline"}) and tailored for this system.`,
         "implemented-requirements": ctrls.map((r) => {
           const pv: Record<string, string> = JSON.parse(r.param_values);
           return {

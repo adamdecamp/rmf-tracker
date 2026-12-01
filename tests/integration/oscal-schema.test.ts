@@ -107,3 +107,26 @@ test("information types round-trip through RAMP's OSCAL SSP: SP 800-60 codes onl
   assert.deepEqual(got, [["C.2.1.1", "Low", ""], ["C.3.5.8", "High", "Logs hold sensitive mission data. (from ssp.json)"]]);
   assert.equal(profileFills(to, parsed).some((f) => f.field === "info-types"), false, "a system that has information types isn't filled again");
 });
+
+test("SSP import-profile: a CNSSI or FedRAMP baseline is named in remarks, NIST's profile still referenced; valid either way", async () => {
+  const { oscalSsp } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const ssp = validator("oscal_ssp_schema.json");
+  const sid = system("TEST oscal profile remarks");
+  run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES ('ac-2', 'rev5', 'ac', 'AC-2', 'TEST control', 'ac-2')");
+  run("INSERT INTO system_controls(system_id, control_id, impl_status, impl_statement) VALUES (?, 'ac-2', 'Implemented', 'Reviewed.')", sid);
+  run("UPDATE systems SET conf = 'High', integ = 'Moderate', avail = 'Low', baseline = 'cnssi-cia' WHERE id = ?", sid);
+  let doc = oscalSsp(getSystem(sid)!) as any;
+  assert.ok(ssp(doc), why(ssp));
+  let ip = doc["system-security-plan"]["import-profile"];
+  assert.match(ip.href, /NIST_SP-800-53_rev5_HIGH-baseline_profile\.json$/);
+  assert.match(ip.remarks, /CNSSI 1253 by C\/I\/A.*CNSSI 1253 Appendix D \(2022\), not NIST's high baseline profile/);
+  run("UPDATE systems SET baseline = 'fedramp-li-saas' WHERE id = ?", sid);
+  doc = oscalSsp(getSystem(sid)!) as any;
+  assert.ok(ssp(doc), why(ssp));
+  ip = doc["system-security-plan"]["import-profile"];
+  assert.match(ip.href, /rev5_LOW-baseline_profile/);
+  assert.match(ip.remarks, /FedRAMP's legacy Rev\. 5 baseline workbook, not NIST's low baseline profile/);
+  run("UPDATE systems SET baseline = 'nist-moderate' WHERE id = ?", sid);
+  assert.equal(((oscalSsp(getSystem(sid)!) as any)["system-security-plan"]["import-profile"]).remarks, undefined);
+});
