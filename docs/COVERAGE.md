@@ -4,7 +4,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Products
 
-119 products: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 51 supported through file import, 11 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+119 products: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 52 supported through file import, 10 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ### DoD vulnerability and compliance
 
@@ -32,7 +32,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 | Tanium | Implemented, awaiting credentials or representative data |
 | HCL BigFix | Implemented, awaiting credentials or representative data |
 | Forescout | Implemented, awaiting credentials or representative data |
-| Microsoft Configuration Manager | Planned or unsupported |
+| Microsoft Configuration Manager | Supported through file import |
 | Microsoft Intune | Implemented, awaiting credentials or representative data |
 
 ### Security monitoring and automation

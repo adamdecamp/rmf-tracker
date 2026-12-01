@@ -40,6 +40,7 @@ import { fromMimecastEvents, mimecastPage, MIMECAST_TYPES, MIMECAST_GATEWAYS } f
 import { fromBeyondTrust, btSystemsPage, btAccounts } from "./integ-beyondtrust-core";
 import { fromTanium, taniumPage, taniumQuery } from "./integ-tanium-core";
 import { fromForescout, fsJson, fsHosts, fsRules, fsPickRules } from "./integ-forescout-core";
+import { fromMecm, mecmRows } from "./integ-mecm-core";
 import { fromForcepoint, fpIncidents, fpDate, fpWindows } from "./integ-forcepoint-core";
 import { fromNozomi, nozomiRows, NOZOMI_NODES, NOZOMI_CVES, NOZOMI_NODE_LIMIT, NOZOMI_CVE_LIMIT } from "./integ-nozomi-core";
 import { fromEntraUsers, entraUsers, ENTRA_SELECT } from "./integ-entra-core";
@@ -292,6 +293,12 @@ export const IMPLS: Impl[] = [
   ], validate: (cfg) => { if (cfg.inactiveDays?.trim() && !(Number(cfg.inactiveDays) >= 7 && Number(cfg.inactiveDays) <= 3650)) throw new Error("Inactive after: 7 to 3,650 days."); },
     access: { permissions: "An Okta API token, which inherits the privileges of the admin account that creates it (Okta recommends a service account). Use an admin role that can read users and nothing more. Okta recommends scoped OAuth 2.0 (okta.users.read) for service integrations; that needs a private-key JWT client and isn't built here yet. Nothing is written: no user is changed, suspended or deactivated.",
       calls: ["GET /api/v1/users?limit=200 (deprovisioned users are left out by Okta), following the Link header's rel=\"next\""] } },
+  { key: "mecm_json", label: "Configuration Manager devices and update compliance (saved AdminService or PowerShell output, JSON)", kind: "file", accept: ".json",
+    parse: (files) => {
+      const sys: Record<string, any>[] = [], comp: Record<string, any>[] = [], upd: Record<string, any>[] = [];
+      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f).replace(/^\uFEFF/, "")); } catch { throw new Error(`${f.name} is not valid JSON.`); } const r = mecmRows(d); (r.kind === "systems" ? sys : r.kind === "compliance" ? comp : upd).push(...r.rows); }
+      return [{ product: "mecm", batch: fromMecm(sys, comp, upd, files.map((f) => f.name).join(", ")) }];
+    } },
   { key: "forcepoint_dlp_api", label: "Forcepoint DLP incidents (REST API, read-only)", kind: "api", fields: [
     { key: "baseUrl", label: "DLP Manager address", help: "https://dlp.example.mil:9443 (the Forcepoint Security Manager host and port), without a path", required: true },
     { key: "username", label: "Application administrator user name", required: true },

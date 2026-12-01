@@ -127,3 +127,18 @@ test("retention removes only settled, unreferenced findings past the period, and
   assert.equal(count("SELECT * FROM integ_obs WHERE finding_id = ?", ids[0]), 0, "observations go with it");
   assert.throws(() => pruneHistory(admin, 30, false), /90 to 3,650/);
 });
+
+test("Configuration Manager import: three class files together give assets, the client check and missing updates", () => {
+  const admin = user({ admin: true });
+  const c = loadConnector(connector({ impl: "mecm_json", product: "mecm", system_id: system("TEST mecm") }))!;
+  const sys = { value: [{ ResourceID: 4242001, Name: "MECMTEST01", NetbiosName: "MECMTEST01", IPAddresses: ["10.77.0.1"], Client: 1, Active: 1, Obsolete: 0 }] };
+  const comp = [{ CI_ID: 9001, MachineID: 4242001, Status: 2 }];
+  const upd = { value: [{ CI_ID: 9001, ArticleID: "5999001", LocalizedDisplayName: "Test update (KB5999001)", SeverityName: "Important" }] };
+  importFiles(admin, c, [
+    { name: "systems.json", data: Buffer.from("﻿" + JSON.stringify(sys)) },
+    { name: "compliance.json", data: Buffer.from(JSON.stringify(comp)) },
+    { name: "updates.json", data: Buffer.from(JSON.stringify(upd)) },
+  ], { preview: false, force: false });
+  assert.equal(count("SELECT * FROM integ_obs WHERE connector_id = ? AND state = 'open'", c.id), 1, "the required update");
+  assert.equal(count("SELECT * FROM integ_findings f JOIN integ_obs o ON o.finding_id = f.id WHERE o.connector_id = ? AND f.severity = 'high' AND f.title LIKE '%KB5999001%'", c.id), 1);
+});

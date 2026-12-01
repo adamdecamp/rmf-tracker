@@ -490,7 +490,7 @@ For the coverage of every product, framework and format in one place, see [COVER
 
 ## Status matrix
 
-Totals: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 51 supported through file import, 11 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
+Totals: 12 implemented and verified, 45 implemented, awaiting credentials or representative data, 52 supported through file import, 10 planned (119 products). The same totals, with frameworks and formats, are in [COVERAGE.md](COVERAGE.md), generated from the code.
 
 ### DoD vulnerability and compliance
 
@@ -518,7 +518,7 @@ Totals: 12 implemented and verified, 45 implemented, awaiting credentials or rep
 | Tanium | Implemented, awaiting credentials or representative data | Endpoints and Comply findings (Gateway GraphQL API): implemented, awaiting credentials; saved Gateway response (JSON): file import; Asset, Patch and Threat Response data: planned |
 | HCL BigFix | Implemented, awaiting credentials or representative data | Computers and relevant patch Fixlets (REST API, session relevance): implemented, awaiting credentials; compliance (SCM) checklists and saved query output: planned |
 | Forescout | Implemented, awaiting credentials or representative data | Endpoints and policy-rule matches (eyeExtend Web API Plugin): implemented, awaiting credentials; host property details and classification: planned |
-| Microsoft Configuration Manager | Planned | Vendor REST API: planned |
+| Microsoft Configuration Manager | Supported through file import | Devices and software update compliance (saved AdminService or PowerShell output, JSON): file import; administration service API: planned (needs Windows or Entra ID sign-in) |
 | Microsoft Intune | Implemented, awaiting credentials or representative data | Managed devices (Microsoft Graph): implemented, awaiting credentials; saved managedDevices response (JSON): file import |
 
 ### Security monitoring and automation
@@ -836,6 +836,22 @@ Connector **Tenable OT Security assets and vulnerabilities (GraphQL API, read-on
   - Each Low to Critical plugin on an asset is an open vulnerability with Tenable's severity, CVEs, CVSS (v3 when given) and solution. Info plugins are facts about the asset and are left out.
   - When the asset list is read in full, a plugin no longer reported on an asset is marked not detected, pending verification.
 - **Not yet:** Tenable OT events (policy alerts). The portal documents their query, but they aren't read yet.
+
+## Microsoft Configuration Manager devices and update compliance
+
+Import **Configuration Manager devices and update compliance (saved AdminService or PowerShell output, JSON)**, built from Microsoft Learn ("What is the administration service", and the SDK reference for the SMS_R_System, SMS_UpdateComplianceStatus and SMS_SoftwareUpdate classes). Not yet tried with a real site's output.
+
+- **Why a file:** the administration service accepts Windows sign-in, or Microsoft Entra ID through a cloud management gateway. RAMP's connectors don't do either yet, so an administrator saves the output and imports it.
+- **What to save:** three classes, imported together.
+  - Each can come from `https://<SMS Provider>/AdminService/wmi/SMS_R_System`, `.../SMS_UpdateComplianceStatus` and `.../SMS_SoftwareUpdate` (an OData `{ "value": [...] }` response).
+  - Or each can be a PowerShell `Get-CimInstance -Namespace root\SMS\site_<code> -ClassName ... | ConvertTo-Json` array.
+  - RAMP recognizes each file by its properties. WMI, ISO and PowerShell `/Date(...)/` times are all read.
+- **Mapping:**
+  - SMS_R_System records are assets (NetBIOS name, DNS name from ResourceNames, first non-link-local IPv4, first MAC, SMS unique ID, OS). Obsolete and decommissioned records are left out.
+  - RAMP's client check: a system with no Configuration Manager client (Client 0), or one the client health tools mark inactive (Active 0), is an open configuration finding, medium.
+  - Each update a computer requires (Status 2) is an open vulnerability, titled from SMS_SoftwareUpdate and identified by its KB article. Installed (3) is recorded as not open, and not required (1) and unknown (0) are counted only.
+  - Severity comes from SeverityName (Critical, Important, Moderate, Low). Microsoft's class reference doesn't list the values, so this is RAMP's reading.
+- **Not detected:** a file import never marks anything not detected. An update that has since been installed shows as installed in the next compliance file.
 
 ## Forcepoint DLP incidents
 
