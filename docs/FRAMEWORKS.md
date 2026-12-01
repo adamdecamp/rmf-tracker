@@ -54,9 +54,20 @@ From the TX-RAMP Program Manual, version 3.0 (effective 1 December 2023). The co
 
 From ICD 503, Intelligence Community Information Environment Risk Management (signed 25 October 2024; it supersedes the 2015 edition). It applies when JWICS is among the registration's networks or once the scope step is recorded. Scope in the IC IE (C.2); an AO the element head designates in writing, checked from the system's roles and appointments (D.2.b, E.4.c); the AO and any DAO are government employees (D.2.b.(2), D.2.c.(1)); a Security Assessor appointed by the AO who is not the AO or DAO, checked from the roles (D.3.d). ISCM (D.1.b.(4)), Zero Trust (D.1.b.(3)), supply chain risk under ICD 731 (D.1.g), and privacy, from the privacy assessment (D.1.e, D.3.a). The security and privacy assessment (D.3.a-c), reciprocity (D.4.b, c), and Community Shared Resource audit records (D.3.e). An agreement in force for every active interconnection (D.5). The decision: authorized, authorized with conditions, or not authorized, with the rationale and conditions (D.2.b.(7)); a DAO may not decide for a high-impact system (D.2.c.(4)); the IC CIO notice for high or critical residual risk on a high-impact system (D.2.i); and sharing the documentation (D.4.a). The IC CIO's implementing standards are not public and are not reproduced.
 
+### JSIG authorization (DoD Special Access Programs)
+
+From the DoD Joint SAP Implementation Guide of 11 April 2016 (NIST SP 800-53 Rev 4 and CNSSI 1253 of March 2014), used with DoDM 5205.07 Volume 1. The document is not bundled with RAMP; the steps cite and paraphrase it, and the workflow asks for nothing that identifies a program. It applies once the scope step is recorded. The six steps as JSIG tailors them (chapter 2):
+
+- **Categorize:** a national security system with confidentiality moderate or high (1.2, 2.3.1.1); the accessibility scenario and overlays, with confidentiality raised to high when a user lacks the required clearance or citizenship (Tables 2-1 and 2-2); the ISSE (2.3.1); the AO (1.5.5); registration with the SAP AO and the SCA appointed in writing, checked from roles and appointments (Task 1-3, 1.5.7).
+- **Select:** a CNSSI 1253 baseline (Task 2-2); the non-tailorable AC-6(1), SA-22 and SC-28, checked on the system, or the SAP senior authorizing official's waiver, reported to the DoD SAPCO and DoD SAP CIO within 30 days (Summary of Changes, 1.5.1); the continuous monitoring strategy (Task 2-3); SSP approval (Task 2-4).
+- **Implement:** an implementation statement for every selected control that is not inherited (Tasks 3-1, 3-2).
+- **Assess:** the Security Assessment Plan approved by the SCA, IATT and ISA or ATC for testing connections, the SAR with a recommendation, and reassessment of remediated controls (Tasks 4-1 to 4-4).
+- **Authorize:** the POA&M (Task 5-1, CA-5), the package through the SCA (Task 5-2), and the decision document: ATO, IATT or DATO, with terms, conditions and duration. A time-driven authorization runs at most three years unless continuous monitoring keeps it current; an ongoing one needs that monitoring (Task 5-4, CA-6).
+- **Monitor (after an ATO):** annual assessment (CA-2.b), annual ISA review (CA-3.c), change analysis and status reporting (Tasks 6-1 to 6-5), and reauthorization (CA-6.c).
+
 ### Not included
 
-The DoD Joint Special Access Program Implementation Guide (JSIG) has no official public release that RAMP could obtain; the DoD pages that host the SAP program manager handbook and DoDM 5205.07 refuse automated access. RAMP does not invent its steps. A SAP system can still follow the RMF steps with the CNSSI 1253 baseline and its overlays. ISO/IEC 27001 and SOC 2 are paid standards, and are not included.
+ISO/IEC 27001 and SOC 2 are paid standards, and are not included.
 
 ## CNSSI 1253 baselines (national security systems)
 

@@ -94,3 +94,40 @@ test("TX-RAMP: Provisional for 18 months (or as extended), Fast Track reports wi
   assert.match(item(cert(T, "Level 1 certified"), "decision")!.check!.detail, /does not meet/);
   assert.match(item(evaluate(TX, f(), { ...dirPath, decision: S({ outcome: "Level 2 certified", date: "2026-01-01" }), vuln: S({ date: "2026-08-01" }) }, T), "vuln")!.check!.detail, /quarterly report was due 2026-11-01/);
 });
+
+test("JSIG: SAP confidentiality and NSS, overlays, roles, non-tailorable controls and waivers", async () => {
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const jf = (o: Record<string, unknown> = {}) => f({ nss: true, conf: "Moderate", baseline: "cnssi-mmm", scaAppointed: ["Sam Assessor"], nonTailorableMissing: [], implMissing: 0, ...o });
+  assert.ok(!J.appliesTo(withEntered(jf(), {})) && J.appliesTo(withEntered(jf(), { scope: S({ basis: "Processes SAP information", ca: "X" }) })));
+  assert.match(item(evaluate(J, jf({ conf: "Low" }), {}, T), "nss")!.check!.detail, /moderate or high/);
+  assert.match(item(evaluate(J, jf({ nss: false }), {}, T), "nss")!.check!.detail, /national security/);
+  const acc = (v: Record<string, string>, conf = "Moderate") => item(evaluate(J, jf({ conf }), { access: S(v) }, T), "access")!;
+  assert.match(acc({ scenario: "At least one user lacks a formal access approval", lacks: "No", pii: "No" }).check!.detail, /formal access/);
+  assert.match(acc({ scenario: "All users have all clearances, approvals and need to know for all information", lacks: "Yes", pii: "Yes", overlays: "Privacy" }).check!.detail, /goes to high/);
+  assert.equal(acc({ scenario: "All users have all clearances, approvals and need to know for all information", lacks: "Yes", pii: "Yes", overlays: "Privacy" }, "High").status, "done");
+  assert.match(item(evaluate(J, jf({ scaAppointed: [] }), { register: S({ date: T }) }, T), "register")!.check!.detail, /written appointment/);
+  const nt = (v: Record<string, string>) => item(evaluate(J, jf({ nonTailorableMissing: ["SC-28"] }), { nontailorable: S(v) }, T), "nontailorable")!;
+  assert.match(nt({}).check!.detail, /SC-28/);
+  assert.match(nt({ waived: "2026-10-01" }).check!.detail, /DoD SAPCO/);
+  assert.equal(nt({ waived: "2026-10-01", reported: "2026-10-30" }).status, "done");
+  assert.match(nt({ waived: "2026-10-01", reported: "2026-11-15" }).check!.detail, /more than 30 days/);
+  assert.equal(item(evaluate(J, jf(), {}, T), "nontailorable")!.status, "done");
+  assert.match(item(evaluate(J, jf({ baseline: "moderate" }), {}, T), "baseline")!.check!.detail, /CNSSI 1253/);
+});
+
+test("JSIG: the decision document, three-year reauthorization, annual assessment and ISA review", async () => {
+  const { JSIG_PROGRAM: J } = await import("../src/lib/accred-jsig.ts");
+  const jf = (o: Record<string, unknown> = {}) => f({ nss: true, conf: "High", baseline: "cnssi-hhh", scaAppointed: ["S"], nonTailorableMissing: [], implMissing: 0, ...o });
+  const dec = (v: Record<string, string>, o = {}) => item(evaluate(J, jf(o), { decision: S({ decision: "ATO", date: "2026-01-01", terms: "t", ...v }) }, T), "decision")!;
+  assert.match(dec({ duration: "Time driven" }).check!.detail, /expiration date/);
+  assert.match(dec({ duration: "Time driven", expires: "2029-06-01" }).check!.detail, /three years/);
+  assert.equal(dec({ duration: "Time driven", expires: "2028-12-31" }).status, "done");
+  assert.match(dec({ duration: "Ongoing (continuous monitoring)" }, { conmonStrategy: false }).check!.detail, /continuous monitoring plan/);
+  const won = (o = {}, more = {}) => evaluate(J, jf(o), { decision: S({ decision: "ATO", date: "2023-06-01", terms: "t", duration: "Time driven", expires: "2026-06-01" }), ...more }, T);
+  assert.match(item(won(), "reauth")!.check!.detail, /Expired 2026-06-01/);
+  assert.match(item(won(), "annual")!.check!.detail, /Record when/);
+  assert.equal(item(won({}, { annual: S({ date: "2026-03-01" }) }), "annual")!.status, "done");
+  assert.match(item(won({ interconnections: [{ name: "Link 1", agreement_type: "ISA", last_review: "2025-06-01", signed_date: "2024-01-01" }, { name: "Link 2", agreement_type: "ISA", last_review: "2026-06-01", signed_date: null }] }), "isa")!.check!.detail, /Link 1\./);
+  assert.ok(!stages(evaluate(J, jf(), { decision: S({ decision: "DATO", date: T, terms: "t", duration: "Time driven", expires: T }) }, T)).includes("monitor"));
+  assert.match(item(evaluate(J, jf({ implMissing: 4 }), {}, T), "impl")!.check!.detail, /4 selected controls/);
+});

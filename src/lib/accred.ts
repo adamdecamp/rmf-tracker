@@ -15,10 +15,11 @@ import { FEDRAMP_PROGRAM, bslId } from "./accred-fedramp";
 import { ICD503_PROGRAM } from "./accred-icd503";
 import { GOVRAMP_PROGRAM } from "./accred-govramp";
 import { TXRAMP_PROGRAM } from "./accred-txramp";
+import { JSIG_PROGRAM } from "./accred-jsig";
 export * from "./accred-core";
 
 /** Every program RAMP has a workflow for. */
-export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM, GOVRAMP_PROGRAM, TXRAMP_PROGRAM, ICD503_PROGRAM];
+export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM, GOVRAMP_PROGRAM, TXRAMP_PROGRAM, ICD503_PROGRAM, JSIG_PROGRAM];
 export const programById = (id: string) => PROGRAMS.find((p) => p.id === id) ?? null;
 
 /** What the programs' automatic checks read about a system. */
@@ -31,9 +32,15 @@ export function facts(systemId: number): Facts {
   const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
   f.aoUsers = holders("AO");
   f.scaUsers = holders("SCA");
-  f.aoAppointed = all<{ name: string }>("SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id WHERE ra.system_id = ? AND ra.role = 'AO'", systemId).map((x) => x.name);
+  const appointed = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id WHERE ra.system_id = ? AND ra.role = ?", systemId, role).map((x) => x.name);
+  f.aoAppointed = appointed("AO");
+  f.scaAppointed = appointed("SCA");
+  f.conf = s.conf;
+  const onSystem = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((x) => bareId(x.control_id)));
+  f.nonTailorableMissing = [["ac-6.1", "AC-6(1)"], ["sa-22", "SA-22"], ["sc-28", "SC-28"]].filter(([id]) => !onSystem.has(id)).map(([, label]) => label);
+  f.implMissing = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND inherited_from IS NULL AND TRIM(impl_statement) = ''", systemId)!.n;
   f.privacy = get<{ status: string; collects_pii: string }>("SELECT status, collects_pii FROM privacy_assessments WHERE system_id = ?", systemId) ?? null;
-  f.interconnections = all("SELECT name, agreement_type, expiration_date FROM interconnections WHERE system_id = ? AND status = 'Active'", systemId);
+  f.interconnections = all("SELECT name, agreement_type, expiration_date, last_review, signed_date FROM interconnections WHERE system_id = ? AND status = 'Active'", systemId);
   f.findings = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND assess_status = 'Other Than Satisfied'", systemId)!.n;
   f.poamItems = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", systemId)!.n;
   f.lastConmon = get<{ m: string | null }>("SELECT MAX(month) AS m FROM conmon_reports WHERE system_id = ?", systemId)!.m;

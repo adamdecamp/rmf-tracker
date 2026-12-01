@@ -33,7 +33,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
         <ol className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", listStyle: "none", padding: 0, margin: "8px 0 0" }}>
           {st.stages.map((s, i) => <li key={s.stage.id}><a href={`#${s.stage.id}`} className={`btn sm ${s.done ? "" : st.current?.stage.id === s.stage.id ? "pri" : ""}`}>{i + 1}. {s.stage.title} {s.done ? "✓" : `(${s.open})`}</a></li>)}
         </ol>
-        <p className="small mut" style={{ marginBottom: 0 }}>Source: <a href={p.source.url} target="_blank" rel="noreferrer">{p.source.title}</a>, {p.source.version}{p.source.note ? `. ${p.source.note}` : ""} Authority: {p.authority}, which decides; RAMP records.</p>
+        <p className="small mut" style={{ marginBottom: 0 }}>Source: {p.source.url ? <a href={p.source.url} target="_blank" rel="noreferrer">{p.source.title}</a> : p.source.title}, {p.source.version}{p.source.note ? `. ${p.source.note}` : ""} Authority: {p.authority}, which decides; RAMP records.</p>
       </div>
       {st.stages.map((s, i) => (
         <div key={s.stage.id} className="card" id={s.stage.id}>
