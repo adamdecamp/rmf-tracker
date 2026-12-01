@@ -1898,6 +1898,9 @@ function migrate(db: DatabaseSync) {
   // so its chain and revocation are checked again when CRLs or the trust store change
   add("certificates", { pem: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("104", 104);
+  // v105: an inventoried certificate's status from its CA's OCSP responder (connected mode; on upload and manual recheck)
+  add("certificates", { ocsp_status: "TEXT NOT NULL DEFAULT ''", ocsp_detail: "TEXT NOT NULL DEFAULT ''", ocsp_checked: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("105", 105);
 }
 
 export function db(): DatabaseSync {

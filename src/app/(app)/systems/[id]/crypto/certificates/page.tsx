@@ -35,7 +35,7 @@ function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: stri
         <>
           <p className="small mut">These were read from the uploaded file and stay as read. Upload the renewed certificate to add it, then retire this one.</p>
           <div className="tx"><table className="small"><tbody>
-            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["Chain", c?.chain_status ? `${c.chain_status}${c.chain_checked ? ` on ${c.chain_checked.slice(0, 10)}` : ""}: ${c.chain_detail}` : ""], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
+            {([["Subject", c?.subject], ["Issuer", c?.issuer], ["Serial number", c?.serial], ["Valid", `${c?.not_before ?? "?"} to ${c?.not_after ?? "?"}`], ["Key", [c?.key_alg, c?.key_size ? `${c.key_size} bits` : "", c?.curve].filter(Boolean).join(" ")], ["Alternative names", c?.sans], ["OCSP", c?.ocsp_status ? `${c.ocsp_status}${c.ocsp_checked ? ` on ${c.ocsp_checked.slice(0, 10)}` : ""}: ${c.ocsp_detail}` : ""], ["Chain", c?.chain_status ? `${c.chain_status}${c.chain_checked ? ` on ${c.chain_checked.slice(0, 10)}` : ""}: ${c.chain_detail}` : ""], ["SHA-256 fingerprint", c?.sha256]] as [string, string | undefined][])
               .filter(([, v]) => v).map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 180 }}>{k}</th><td className="mono" style={{ wordBreak: "break-all" }}>{v}</td></tr>)}
           </tbody></table></div>
         </>
@@ -87,7 +87,7 @@ export default async function Certificates({ params, searchParams }: { params: P
       {edit && !editing && (
         <form action={recheckCertificateChains} className="card tight" style={{ padding: 12 }}>
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
-          <p className="small" style={{ margin: 0 }}>Chains and revocation are checked again automatically when CRLs or the trust store change. <button className="sm">Recheck chains now</button></p>
+          <p className="small" style={{ margin: 0 }}>Chains and CRL revocation are checked again automatically when CRLs or the trust store change. In connected mode, the recheck and each upload also ask the certificate&apos;s OCSP responder. <button className="sm">Recheck chains now</button></p>
         </form>
       )}
       {edit && !editing && (

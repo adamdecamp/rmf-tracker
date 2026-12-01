@@ -99,7 +99,7 @@ import { notifyUsers } from "@/lib/notify";
 import { importCrosswalk, deleteCrosswalk } from "@/lib/crosswalks";
 import { importPersonnel } from "@/lib/personnel";
 import { facility as facilityRow, parseFacilityRows, FACILITY_KINDS, APPROVED_LEVELS, FACILITY_STATUSES } from "@/lib/facility";
-import { parseCertFile, chainChecks, recheckChains, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
+import { parseCertFile, chainChecks, recheckChainsNow, inventoryOcsp, parseCertRows, certificate, guessIssuerType, ISSUER_TYPES, CERT_USES, CERT_STATUSES as CERTIFICATE_STATUSES } from "@/lib/certs";
 
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
@@ -4311,6 +4311,9 @@ export async function importCertificates(fd: FormData) {
     let added = 0, known = 0, refilled = 0;
     const renewals: string[] = [], names: string[] = [];
     const chains = chainChecks(parsed, leaves);
+    // OCSP needs the network, so it's asked before the transaction.
+    const ocsp = new Map<string, Awaited<ReturnType<typeof inventoryOcsp>>>();
+    for (const p of leaves) ocsp.set(p.sha256, await inventoryOcsp(p.x, chains.get(p.sha256)?.issuer));
     const chainNotes: string[] = [];
     tx(() => {
       for (const p of leaves) {
@@ -4322,12 +4325,16 @@ export async function importCertificates(fd: FormData) {
         if (have) {
           // Listed before certificates were kept: keep this copy now, so its chain is checked again from here on.
           if (!have.pem) { run("UPDATE certificates SET pem = ?, chain_status = ?, chain_detail = ?, chain_checked = datetime('now') WHERE id = ?", pem, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), have.id); refilled++; }
+          const o = ocsp.get(p.sha256);
+          if (o) run("UPDATE certificates SET ocsp_status = ?, ocsp_detail = ?, ocsp_checked = datetime('now') WHERE id = ?", o.status, o.detail.slice(0, 1000), have.id);
           else known++;
           continue;
         }
-        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked, pem)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'), ?)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
-          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), pem);
+        run(`INSERT INTO certificates(system_id, name, use, subject, issuer, issuer_type, serial, not_before, not_after, key_alg, key_size, curve, sans, sha256, source, created_by, component_id, owner_id, chain_status, chain_detail, chain_checked, pem, ocsp_status, ocsp_detail, ocsp_checked)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'Uploaded', ?, ?, ?, ?, ?, datetime('now'), ?, ?, ?, CASE WHEN ? = '' THEN NULL ELSE datetime('now') END)`, id, (p.cn || p.subject || "Certificate").slice(0, 300), use, p.subject, p.issuer, p.issuer_type, p.serial,
+          p.not_before, p.not_after, p.key_alg, p.key_size, p.curve, p.sans, p.sha256, u.id, comp, owner, ch?.status ?? "", (ch?.detail ?? "").slice(0, 1000), pem,
+          ocsp.get(p.sha256)?.status ?? "", (ocsp.get(p.sha256)?.detail ?? "").slice(0, 1000), ocsp.get(p.sha256)?.status ?? "");
+        if (ocsp.get(p.sha256)?.status === "Revoked") chainNotes.push(`${p.cn || "a certificate"}: revoked (OCSP)`);
         if (ch && (ch.status === "Revoked" || ch.status === "Signature invalid")) chainNotes.push(`${p.cn || "a certificate"}: ${ch.status.toLowerCase()}`);
         added++; names.push(p.cn || p.subject || "Certificate");
       }
@@ -4346,11 +4353,11 @@ export async function importCertificates(fd: FormData) {
 
 /** Check every kept certificate's chain and revocation again now. */
 export async function recheckCertificateChains(fd: FormData) {
-  await handle(fd, (u) => {
+  await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "recheck certificate chains");
-    const r = recheckChains(id, u)!;
+    const r = await recheckChainsNow(id, u);
     audit(u, "Rechecked certificate chains", { system: id, entity: "certificate", details: r });
-    return `${r.checked} certificate${r.checked === 1 ? "" : "s"} checked; ${r.changed} changed${r.revoked.length ? `; newly revoked: ${r.revoked.join(", ")}` : ""}.`;
+    return `${r.checked} certificate${r.checked === 1 ? "" : "s"} checked; ${r.changed} changed; ${r.ocspAsked} asked by OCSP${r.revoked.length ? `; newly revoked: ${r.revoked.join(", ")}` : ""}.`;
   });
 }
 

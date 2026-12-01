@@ -145,5 +145,8 @@ test("the chain checked at upload: revoked and bad signatures are problems, an i
   assert.match(checkCert(c({ ...at, chain_status: "Signature invalid", chain_detail: "d" }), today, true).problems.join(), /Signature doesn't verify/);
   const inc = checkCert(c({ ...at, chain_status: "Incomplete", chain_detail: "No CA certificate for \"X\"." }), today, true);
   assert.equal(inc.tone, "warn"); assert.match(inc.warnings.join(), /Chain not validated \(checked 2026-11-20\).*Upload it with its issuing CA certificates/);
+  const oc = checkCert(c({ ocsp_status: "Revoked", ocsp_detail: "Revoked, per its CA's OCSP responder.", ocsp_checked: "2026-11-21 09:00:00" }), today, true);
+  assert.equal(oc.tone, "bad"); assert.match(oc.problems.join(), /^Revoked \(OCSP, checked 2026-11-21\): Revoked, per its CA's OCSP responder\./);
+  for (const s of ["Good", "Undetermined"]) assert.equal(checkCert(c({ ocsp_status: s, ocsp_detail: "d" }), today, true).tone, "ok", `OCSP ${s}`);
   for (const s of ["Trusted", "Chained", ""]) assert.equal(checkCert(c({ ...at, chain_status: s, chain_detail: "d" }), today, true).tone, "ok", s || "not checked");
 });

@@ -6,8 +6,9 @@ import { audit } from "./auth";
 import { checkCert, certSummary, guessIssuerType, type Cert, type CertCheck } from "./certs-core";
 import { registration, isDod } from "./registration";
 import { visibleSystemIds, type User } from "./auth";
-import { trustMaterial } from "./pki";
-import { inventoryChain, parseCertBundle } from "./pki-core";
+import { trustMaterial, ocspStatus } from "./pki";
+import { networkMode } from "./network";
+import { inventoryChain, parseCertBundle, ocspUrls } from "./pki-core";
 export * from "./certs-core";
 
 export type CertRow = Cert & { id: number; system_id: number; component_id: number | null; component_name: string | null; source: string; created_at: string; owner_name: string | null };
@@ -87,6 +88,42 @@ export function recheckChains(systemId: number | null = null, u: User | null = n
   });
   for (const x of revoked) audit(u, "Certificate found revoked", { system: x.system_id, entity: "certificate", id: x.id, details: { name: x.name, detail: x.detail } });
   return { checked: rows.length, changed, revoked: revoked.map((x) => x.name) };
+}
+
+/**
+ * Ask the certificate's OCSP responder (from its AIA), in connected mode with the responder's host on the allow list. Null
+ * when there's nothing to ask: air-gapped, no responder named, or no issuer found to build the request.
+ */
+export async function inventoryOcsp(leaf: X509Certificate, issuer: X509Certificate | undefined): Promise<{ status: "Good" | "Revoked" | "Undetermined"; detail: string } | null> {
+  if (!issuer || networkMode() !== "connected" || !ocspUrls(leaf).length) return null;
+  const o = await ocspStatus(leaf, issuer);
+  if (o.status === "good") return { status: "Good", detail: "Not revoked, per its CA's OCSP responder." };
+  if (o.status === "revoked") return { status: "Revoked", detail: "Revoked, per its CA's OCSP responder." };
+  return { status: "Undetermined", detail: "why" in o ? o.why : "" };
+}
+
+/** A manual recheck for one system: chains and CRLs, then OCSP where it can be asked. Newly revoked ones are audited. */
+export async function recheckChainsNow(systemId: number, u: User | null) {
+  const r = recheckChains(systemId, u)!;
+  const tm = trustMaterial();
+  const rows = all<{ id: number; name: string; pem: string; ocsp_status: string }>("SELECT id, name, pem, ocsp_status FROM certificates WHERE system_id = ? AND pem <> '' AND status = 'In use'", systemId);
+  const ocspRevoked: string[] = [];
+  let asked = 0;
+  for (const row of rows) {
+    let xs: X509Certificate[] = [];
+    try { xs = parseCertBundle(row.pem); } catch { continue; }
+    if (!xs.length) continue;
+    const ch = inventoryChain(xs[0], [...xs.slice(1).filter((x) => x.ca), ...tm.pool], tm.crls, tm.trusted);
+    const o = await inventoryOcsp(xs[0], ch.issuer);
+    if (!o) continue;
+    asked++;
+    run("UPDATE certificates SET ocsp_status = ?, ocsp_detail = ?, ocsp_checked = datetime('now') WHERE id = ?", o.status, o.detail.slice(0, 1000), row.id);
+    if (o.status === "Revoked" && row.ocsp_status !== "Revoked") {
+      ocspRevoked.push(row.name);
+      audit(u, "Certificate found revoked", { system: systemId, entity: "certificate", id: row.id, details: { name: row.name, detail: o.detail } });
+    }
+  }
+  return { ...r, ocspAsked: asked, revoked: [...r.revoked, ...ocspRevoked] };
 }
 
 export const certificates = (systemId: number) => (recheckChains(), all<CertRow>(

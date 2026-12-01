@@ -9,7 +9,8 @@ import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
-import { setSetting } from "../../src/lib/db.ts";
+import { setSetting, get, run } from "../../src/lib/db.ts";
+import { system } from "./fixtures.ts";
 // @ts-expect-error plain .mjs helper
 import { makeTestPki } from "../pki/make-test-pki.mjs";
 
@@ -17,6 +18,7 @@ const haveOpenssl = (() => { try { execFileSync("openssl", ["version"], { stdio:
 
 test("OCSP at sign-in and CRL download work over http, within connected mode and the allow list", { skip: !haveOpenssl && "openssl not installed" }, async () => {
   const { ocspStatus, importTrust, refreshCrls, trustStore } = await import("../../src/lib/pki.ts");
+  const { recheckChainsNow } = await import("../../src/lib/certs.ts");
   const dir = makeTestPki(fs.mkdtempSync(path.join(os.tmpdir(), "rmf-ocsp-int-")));
   const ossl = (...a: string[]) => execFileSync("openssl", a, { cwd: dir, stdio: "ignore" });
 
@@ -51,11 +53,23 @@ test("OCSP at sign-in and CRL download work over http, within connected mode and
     setSetting("allowed_hosts", "127.0.0.1");
     assert.deepEqual(await ocspStatus(kim, ca), { status: "good" });
 
+    // The certificate inventory asks the same responder on a manual recheck.
+    const sid = system("TEST inventory OCSP");
+    const cid = Number(run("INSERT INTO certificates(system_id, name, use, sha256, source, pem) VALUES (?, 'VPN', 'TLS client', ?, 'Uploaded', ?)", sid, kim.fingerprint256, kim.toString() + ca.toString()).lastInsertRowid);
+    const inv = () => get<{ ocsp_status: string; ocsp_checked: string | null }>("SELECT ocsp_status, ocsp_checked FROM certificates WHERE id = ?", cid)!;
+    const first = await recheckChainsNow(sid, null);
+    assert.equal(first.ocspAsked, 1);
+    assert.equal(inv().ocsp_status, "Good"); assert.ok(inv().ocsp_checked);
+
     // Revoked at the CA: a cached good answer stands until it lapses, then the responder says revoked.
     ossl("ca", "-config", "ca.cnf", "-revoke", "kim.pem", "-crl_reason", "keyCompromise");
     assert.deepEqual(await ocspStatus(kim, ca), { status: "good" }, "cached");
     (globalThis as { __ocsp?: Map<string, unknown> }).__ocsp?.clear();
     assert.deepEqual(await ocspStatus(kim, ca), { status: "revoked" });
+    const again = await recheckChainsNow(sid, null);
+    assert.deepEqual(again.revoked, ["VPN"]);
+    assert.equal(inv().ocsp_status, "Revoked");
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Certificate found revoked' AND entity_id = ?", String(cid)));
 
     // CRL download over http (DoD CRL addresses are http), verified against the imported CA.
     importTrust("bundle.pem", fs.readFileSync(path.join(dir, "bundle.pem")));

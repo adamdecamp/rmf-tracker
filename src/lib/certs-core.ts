@@ -19,6 +19,9 @@ export type Cert = {
   chain_status?: string;         // checked at upload: Trusted | Chained | Incomplete | Signature invalid | Self-signed | Revoked
   chain_detail?: string;
   chain_checked?: string | null;
+  ocsp_status?: string;          // from the CA's OCSP responder, connected mode: Good | Revoked | Undetermined
+  ocsp_detail?: string;
+  ocsp_checked?: string | null;
 };
 export type CertCheck = { state: "OK" | "Expiring" | "Expired" | "Attention" | "Retired"; tone: "ok" | "warn" | "bad" | ""; problems: string[]; warnings: string[]; daysLeft: number | null };
 
@@ -63,6 +66,7 @@ export function checkCert(c: Cert, today: string, dod: boolean): CertCheck {
   if (!c.issuer_type) out.warnings.push("Record who issued it.");
   // The chain as checked at upload (pki-core inventoryChain).
   const when = c.chain_checked ? ` (checked ${c.chain_checked.slice(0, 10)})` : "";
+  if (c.ocsp_status === "Revoked" && c.chain_status !== "Revoked") out.problems.push(`Revoked${c.ocsp_checked ? ` (OCSP, checked ${c.ocsp_checked.slice(0, 10)})` : " (OCSP)"}: ${c.ocsp_detail ?? ""} Replace it (SC-17).`);
   if (c.chain_status === "Revoked") out.problems.push(`Revoked${when}: ${c.chain_detail ?? ""} Replace it (SC-17).`);
   else if (c.chain_status === "Signature invalid") out.problems.push(`Signature doesn't verify${when}: ${c.chain_detail ?? ""}`);
   else if (c.chain_status === "Incomplete") out.warnings.push(`Chain not validated${when}: ${c.chain_detail ?? ""} Upload it with its issuing CA certificates, or import them to the trust store.`);
@@ -99,12 +103,13 @@ export function certReminders(s: { id: number; name: string }, rows: Cert[], tod
 }
 
 export const CERT_CSV_HEAD = ["Where Used", "Use", "Status", "Component", "Subject", "Issuer", "Issued By", "Serial", "Valid From", "Expires", "Days Left",
-  "Key", "Subject Alternative Names", "SHA-256 Fingerprint", "Source", "Where It Stands", "Problems", "Warnings", "Notes", "Owner", "Chain at Upload"];
+  "Key", "Subject Alternative Names", "SHA-256 Fingerprint", "Source", "Where It Stands", "Problems", "Warnings", "Notes", "Owner", "Chain at Upload", "OCSP"];
 export function certCsvRow(c: Cert & { component_name: string | null; source: string; owner_name?: string | null }, k: CertCheck): (string | number)[] {
   const key = [c.key_alg, c.key_size ? `${c.key_size} bits` : "", c.curve].filter(Boolean).join(" ");
   return [c.name, c.use, c.status, c.component_name ?? "", c.subject, c.issuer, c.issuer_type, c.serial, c.not_before ?? "", c.not_after ?? "", k.daysLeft ?? "",
     key, c.sans, c.sha256, c.source, k.state, k.problems.join(" "), k.warnings.join(" "), c.notes, c.owner_name ?? "",
-    c.chain_status ? `${c.chain_status}${c.chain_checked ? ` (${c.chain_checked.slice(0, 10)})` : ""}: ${c.chain_detail ?? ""}` : ""];
+    c.chain_status ? `${c.chain_status}${c.chain_checked ? ` (${c.chain_checked.slice(0, 10)})` : ""}: ${c.chain_detail ?? ""}` : "",
+    c.ocsp_status ? `${c.ocsp_status}${c.ocsp_checked ? ` (${c.ocsp_checked.slice(0, 10)})` : ""}: ${c.ocsp_detail ?? ""}` : ""];
 }
 
 export const CERT_CONTROLS = ["sc-12", "sc-17"] as const;

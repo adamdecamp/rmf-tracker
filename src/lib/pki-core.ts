@@ -220,7 +220,7 @@ const cnOf = (dn: string) => dn.split("\n").find((l) => l.startsWith("CN="))?.sl
  * that root is in the app's trust store (`trusted`, by SHA-256 fingerprint), and what a loaded CRL from the issuer says.
  * `pool` holds the CA certificates from the same file and the trust store.
  */
-export function inventoryChain(leaf: X509Certificate, pool: X509Certificate[], crls: Crl[], trusted: Set<string>, now = new Date()): { status: ChainStatus; detail: string } {
+export function inventoryChain(leaf: X509Certificate, pool: X509Certificate[], crls: Crl[], trusted: Set<string>, now = new Date()): { status: ChainStatus; detail: string; issuer?: X509Certificate } {
   if (leaf.checkIssued(leaf)) {
     let ok = false; try { ok = leaf.verify(leaf.publicKey); } catch { /* unsupported key */ }
     return ok ? { status: "Self-signed", detail: "Signed by its own key; nothing above it to check." } : { status: "Signature invalid", detail: "Names itself as issuer, but its own key doesn't verify its signature." };
@@ -230,7 +230,7 @@ export function inventoryChain(leaf: X509Certificate, pool: X509Certificate[], c
     // Candidates by name; the issuer is the one that passes OpenSSL's issuer check (name and key identifiers) and whose
     // key verifies the signature. A same-named CA that fails is reported as such.
     const named = pool.filter((c) => c.ca && c.subject === cur.issuer);
-    if (!named.length) return { status: "Incomplete", detail: `No CA certificate for "${cnOf(cur.issuer)}" was in the file or the trust store, so the chain stops ${chain.length === 1 ? "at this certificate" : `at "${cnOf(cur.subject)}"`}.` };
+    if (!named.length) return { status: "Incomplete", detail: `No CA certificate for "${cnOf(cur.issuer)}" was in the file or the trust store, so the chain stops ${chain.length === 1 ? "at this certificate" : `at "${cnOf(cur.subject)}"`}.`, ...(chain.length > 1 ? { issuer: chain[1] } : {}) };
     const parent = named.find((c) => { try { return cur.checkIssued(c) && cur.verify(c.publicKey); } catch { return false; } });
     if (!parent) return { status: "Signature invalid", detail: `"${cnOf(cur.issuer)}" is named as issuer, but its key doesn't verify ${chain.length === 1 ? "this certificate's" : `"${cnOf(cur.subject)}"'s`} signature.` };
     chain.push(parent);
@@ -245,14 +245,14 @@ export function inventoryChain(leaf: X509Certificate, pool: X509Certificate[], c
   const issuer = chain[1];
   const crl = crls.filter((x) => crlSignedBy(x, issuer)).sort((a, b) => b.thisUpdate.getTime() - a.thisUpdate.getTime())[0];
   const day = (d: Date) => d.toISOString().slice(0, 10);
-  if (crl && crl.revoked.has(normSerial(leaf.serialNumber))) return { status: "Revoked", detail: `Listed as revoked on the CRL from "${cnOf(issuer.subject)}" issued ${day(crl.thisUpdate)}.` };
+  if (crl && crl.revoked.has(normSerial(leaf.serialNumber))) return { status: "Revoked", detail: `Listed as revoked on the CRL from "${cnOf(issuer.subject)}" issued ${day(crl.thisUpdate)}.`, issuer };
   const rev = !crl ? `No CRL from "${cnOf(issuer.subject)}" is loaded, so revocation wasn't checked.`
     : crl.nextUpdate && crl.nextUpdate < now ? `Not on the CRL from "${cnOf(issuer.subject)}", but that CRL expired ${day(crl.nextUpdate)}.`
     : `Not revoked on the CRL from "${cnOf(issuer.subject)}" issued ${day(crl.thisUpdate)}.`;
   const ca = expiredCa ? ` "${cnOf(expiredCa.subject)}" in the chain expired ${day(expiredCa.validToDate)}.` : "";
   return trusted.has(root.fingerprint256)
-    ? { status: "Trusted", detail: `Chains to ${path}, a root in the app's trust store. ${rev}${ca}` }
-    : { status: "Chained", detail: `Chains to ${path}, which isn't in the app's trust store (Settings & data → CAC/PIV), so the root itself wasn't vouched for. ${rev}${ca}` };
+    ? { status: "Trusted", detail: `Chains to ${path}, a root in the app's trust store. ${rev}${ca}`, issuer }
+    : { status: "Chained", detail: `Chains to ${path}, which isn't in the app's trust store (Settings & data → CAC/PIV), so the root itself wasn't vouched for. ${rev}${ca}`, issuer };
 }
 
 /* ---------- OCSP (RFC 6960) ---------- */
