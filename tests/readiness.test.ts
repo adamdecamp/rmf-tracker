@@ -129,3 +129,13 @@ test("no expired certificates in use (recommended)", () => {
   assert.equal(x.detail, "Expired and still in use: Portal TLS.");
   assert.equal(x.path, "crypto/certificates");
 });
+
+test("information types: none recorded, retired ones in use, or adjusted without a rationale warn; never block", () => {
+  assert.equal(by(ready).get("info-types")!.status, "na");
+  assert.equal(by({ ...ready, infoTypes: { total: 3, retired: [], unjustified: [] } }).get("info-types")!.status, "pass");
+  assert.match(by({ ...ready, infoTypes: { total: 0, retired: [], unjustified: [] } }).get("info-types")!.detail, /No information types recorded/);
+  const c = by({ ...ready, infoTypes: { total: 2, retired: ["C.2.8.1 Administrative Management"], unjustified: ["C.3.5.8 System and Network Monitoring"] } }).get("info-types")!;
+  assert.equal(c.status, "warn");
+  assert.match(c.detail, /not in SP 800-60 as named: C\.2\.8\.1 Administrative Management\. Levels adjusted without a rationale: C\.3\.5\.8/);
+  assert.equal(summary(checks({ ...ready, infoTypes: { total: 0, retired: [], unjustified: [] } })).ready, true);
+});

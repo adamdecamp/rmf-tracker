@@ -10,6 +10,9 @@ export type Facts = {
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
   artifactsOverdue?: number;
+  /** Information types (C-1, C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
+   *  those whose levels differ from the provisional ones with no rationale. */
+  infoTypes?: { total: number; retired: string[]; unjustified: string[] };
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
@@ -90,6 +93,11 @@ export function checks(f: Facts): Check[] {
   add("facilities", "PE-3", "Facilities approved for the classification", false, fa && fa.classified ? !fa.problems.length : null,
     fa && fa.classified ? "Every facility in use is approved at the system's level, with a current review." : "The system is not classified.",
     fa?.problems.join(" ") ?? "", "inventory/facilities");
+  const it = f.infoTypes;
+  add("info-types", "C-1, C-2", "Information types documented", false, it ? !!it.total && !it.retired.length && !it.unjustified.length : null,
+    it?.total ? `${it.total} information type(s), each an SP 800-60 or organization-defined type, with a rationale for every adjusted level.` : "Not checked.",
+    !it?.total ? "No information types recorded; the categorization has nothing to rest on (SP 800-60)."
+      : [it.retired.length ? `From RAMP's earlier list, not in SP 800-60 as named: ${list(it.retired)}.` : "", it.unjustified.length ? `Levels adjusted without a rationale: ${list(it.unjustified)}.` : ""].filter(Boolean).join(" "), "categorize");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

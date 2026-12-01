@@ -55,6 +55,11 @@ export function facts(systemId: number): Facts {
       const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed");
       return { open: xs.length, late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").map((x) => x.d.number), notMet: xs.filter((x) => x.k.state === "Not met").map((x) => x.d.number) };
     })(),
+    infoTypes: (() => {
+      const t = all<{ code: string; name: string; retired: number; adjusted: number; justification: string }>(
+        "SELECT t.code, t.name, t.retired, (s.conf <> t.conf OR s.integ <> t.integ OR s.avail <> t.avail) AS adjusted, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", systemId);
+      return { total: t.length, retired: t.filter((x) => x.retired).map((x) => `${x.code} ${x.name}`), unjustified: t.filter((x) => x.adjusted && !x.justification.trim()).map((x) => `${x.code} ${x.name}`) };
+    })(),
     crypto: (() => { const used = cryptoItems(systemId).filter((c) => c.status === "In use"); return { inUse: used.length, failing: used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked")).map((c) => c.name) }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
     certificates: (() => { const p = certPicture(systemId); return { inUse: p.summary.inUse, expired: p.rows.filter(({ k }) => k.state === "Expired").map(({ c }) => c.name) }; })(),

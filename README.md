@@ -902,6 +902,7 @@ The **Authorize** step opens with a readiness check of everything the package to
 - the risk register has entries, and the PTA is done, with the PIA approved when the PTA requires one.
 
 **Recommended:**
+- the categorization rests on information types: at least one is recorded, none is a retired entry from RAMP's earlier list, and every level changed from its provisional value has a rationale (C-1, C-2);
 - no control is still planned, partially implemented or not implemented;
 - POA&M items have milestones and are on schedule;
 - active interconnections have current agreements, and the contingency plan has no gaps;
