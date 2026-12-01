@@ -42,6 +42,7 @@ import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushT
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
+import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
 import { noticesFromRows as iavmNoticesFromRows, saveNotices as saveIavmNotices } from "@/lib/iavm";
 import { runBackup as runBackupNow } from "@/lib/backup";
@@ -813,6 +814,7 @@ export async function savePoam(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "edit POA&M items");
     const pid = n(fd, "poam_id");
+    if (pid) assertPoamEditable(pid);
     // Exact values only: lists treat only Open and Ongoing as open, so any other text would close an item unvalidated (AC-5).
     const status = pickOne(fd, "status", POAM_STATUSES, "Status", "Open") as string;
     if (status === "Risk Accepted") assertRole(u, id, ["AO", "AODR"], "accept risk on a POA&M item");
@@ -850,6 +852,7 @@ export async function saveMilestone(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, EDITOR_ROLES, "edit milestones");
     const p = get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id);
     if (!p) throw new Error("POA&M item not found.");
+    assertPoamEditable(n(fd, "poam_id"));
     if (s(fd, "op") === "add") {
       if (!s(fd, "description")) throw new Error("Describe the milestone.");
       run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?,?,?)", n(fd, "poam_id"), s(fd, "description").slice(0, 2000), optDate(fd, "due_date", "Due"));
@@ -2642,6 +2645,14 @@ export async function uploadOscalResults(fd: FormData) {
     if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
     const fid = readResultsUpload(id, u, kind, f.name, Buffer.from(await f.arrayBuffer()), s(fd, "source"));
     return `/systems/${id}/${kind === "poam" ? "poam" : "assess"}?oimp=${fid}`;
+  });
+}
+
+export async function savePoamOwner(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    setPoamRecordOwner(u, id, s(fd, "owner"));
+    return s(fd, "owner") ? `The POA&M is now owned by ${s(fd, "owner")}: items imported from it are read-only here, and its imports are applied as the record.` : "RAMP owns this system's POA&M.";
   });
 }
 

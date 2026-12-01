@@ -83,3 +83,40 @@ test("OSCAL assessment results import: one In Progress assessment, results per o
   const imp3 = storedAr(sid, readResultsUpload(sid, isso, "ar", "ar3.json", ar("not-satisfied"), "ServiceNow"), isso.id)!;
   assert.equal(arPreview(sid, imp3)[0].action, "Skip");
 });
+
+test("POA&M owner: ISSO or admin names an imported-from tool, its items turn read-only, closures blocked, its imports become the record", async () => {
+  const { setPoamRecordOwner, poamOwner, poamLock, assertPoamEditable, lockReason } = await import("../../src/lib/poam-owner.ts");
+  const { requestClosure, decideClosure } = await import("../../src/lib/sod.ts");
+  const sid = system("TEST poam owner"), isso = user(), sca = user(), issm = user();
+  role(isso, sid, "ISSO"); role(sca, sid, "SCA"); role(issm, sid, "ISSM");
+  applyPoam(sid, storedPoam(sid, readResultsUpload(sid, isso, "poam", "p.json", poamFile("open", "open"), "Xacta"), isso.id)!, isso, "fill", { includeClosed: false });
+  const local = Number(run("INSERT INTO poam_items(system_id, weakness, severity) VALUES (?, 'Made in RAMP', 'High')", sid).lastInsertRowid);
+  const [high, low] = all<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND ext_id IS NOT NULL ORDER BY id", sid).map((r) => r.id);
+  // A closure requested while RAMP owns the POA&M, decided after ownership moves.
+  const pending = requestClosure(isso, { id: high, system_id: sid, severity: "High" }, "Completed", "Fixed.");
+
+  assert.throws(() => setPoamRecordOwner(sca, sid, "Xacta"), /ISSO/);
+  assert.throws(() => setPoamRecordOwner(isso, sid, "ServiceNow"), /imported POA&M items from/);
+  setPoamRecordOwner(isso, sid, "Xacta");
+  assert.equal(poamOwner(sid), "Xacta");
+  assert.match(poamLock(high)!, /owned by Xacta/); assert.equal(poamLock(local), null, "items made in RAMP stay editable");
+  assert.throws(() => assertPoamEditable(low), /change it there and import the update/);
+  assert.throws(() => requestClosure(isso, { id: low, system_id: sid, severity: "Low" }, "Completed", "x"), /owned by Xacta/);
+  assert.throws(() => decideClosure(issm, pending, "approve", ""), /owned by Xacta/);
+  assert.equal(lockReason(null, "Xacta"), null); assert.equal(lockReason("Xacta", "ServiceNow"), null);
+
+  // Xacta now reports the High one closed and the Low one deviation-approved: as owner, both apply as reported.
+  const imp = storedPoam(sid, readResultsUpload(sid, isso, "poam", "p2.json", poamFile("closed", "deviation-approved"), "Xacta"), isso.id)!;
+  const pv = poamPreview(sid, imp, "fill");
+  assert.equal(pv.owned, true); assert.ok(pv.plan.every((r) => !r.status || /Xacta owns/.test(r.route!)));
+  const r = applyPoam(sid, imp, isso, "fill", { includeClosed: false });
+  assert.deepEqual([r.closures, r.notApplied], [0, 0]);
+  assert.equal(get<{ status: string }>("SELECT status FROM poam_items WHERE id = ?", low)!.status, "Risk Accepted");
+  assert.equal(get<{ status: string }>("SELECT status FROM poam_items WHERE id = ?", high)!.status, "Completed");
+  assert.match(get<{ status: string; decision_note: string }>("SELECT status, decision_note FROM poam_closures WHERE id = ?", pending)!.decision_note, /^Superseded: closed by Xacta/);
+  assert.equal(count("SELECT * FROM poam_closures WHERE poam_id = ? AND status = 'Pending'", high), 0, "the moot request is withdrawn");
+
+  setPoamRecordOwner(isso, sid, "");
+  assert.equal(poamOwner(sid), null); assert.equal(poamLock(high), null, "back to RAMP: editable again");
+  assert.equal(count("SELECT * FROM audit_log WHERE action = 'Set POA&M owner' AND system_id = ?", sid), 2);
+});

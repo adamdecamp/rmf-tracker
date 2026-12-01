@@ -91,7 +91,7 @@ The questions as asked:
 ## 6. Suggested order of work
 
 1. **Done (2026-11-30):** OSCAL POA&M import and OSCAL assessment results import, with plan and preview. These are useful on their own and cover Xacta. See section 7.
-2. Ownership flag and external IDs on controls, assessments and POA&Ms, with read-only display for records owned elsewhere.
+2. **Done for POA&Ms (2026-11-30):** ownership flag and external IDs, with read-only display for records owned elsewhere. See section 8. Controls and assessments keep RAMP as owner for now; assessments already carry external IDs.
 3. The mapped GRC export connector, which covers Archer and anything else with an export.
 4. The ServiceNow Table API connector: read first, write only if decision 3 is yes.
 
@@ -124,4 +124,20 @@ The **POA&M** and **Assess** pages each have an import card, shown to the system
   - RAMP's own exports are recognized and left alone.
 - **Control status:** changes only when someone marks the assessment Complete, as for any assessment.
 
-**Not yet:** per-system POA&M ownership with read-only display (step 2), the mapped export connector (step 3), and the read-only ServiceNow Table API connector (step 4).
+**Not yet:** the mapped export connector (step 3) and the read-only ServiceNow Table API connector (step 4).
+
+## 8. Built: POA&M ownership per system
+
+The POA&M page has a **POA&M owner** card once a system has imported POA&M items.
+- **Who chooses:** the system's ISSO or an admin.
+- **Choices:** RAMP (the default), or a tool this system has imported from, named exactly as the import's source.
+- **Audit:** the change is recorded with the before and after owner.
+
+When a tool owns the POA&M:
+- **Read-only items:** items imported from that tool are read-only in RAMP (`src/lib/poam-owner.ts`).
+  - Editing an item or its milestones is refused, with the reason, on the server and in the page.
+  - Requesting or validating a closure is refused too.
+  - Evidence, the person assigned and the discussion can still be added.
+- **Items made in RAMP:** these stay editable. The list labels each imported item "Owned by <tool>" or "Imported".
+- **The owner's imports are the record:** its values replace RAMP's (fill and overwrite don't apply), and its statuses apply as reported, closures and risk acceptances included. A closure request still pending here for an item the owner closes is withdrawn, noting it was superseded.
+- **Switching back to RAMP** makes the items editable again, and later imports from the tool follow RAMP's rules (section 7).

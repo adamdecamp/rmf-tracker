@@ -44,8 +44,9 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: "poam" | "ar"
           <div style={{ marginTop: 10 }}>
             <p className="small"><b>{poam.filename}</b> from {poam.source}: &quot;{poam.data.title}&quot;{poam.data.oscalVersion && ` · OSCAL ${poam.data.oscalVersion}`} · {poam.data.items.length} item(s) · SHA-256 <span className="mono">{poam.sha256.slice(0, 16)}…</span></p>
             {poam.data.warnings.map((w, i) => <p key={i} className="small" style={{ color: "var(--warn)" }}>{w}</p>)}
+            {pv.owned && <p className="small"><Chip v={`${poam.source} owns this POA&M`} tone="info" /> Its values replace RAMP's, and its closures and risk acceptances apply as reported.</p>}
             <div className="actions"><span className="small">{cnt("Import")} new, {cnt("Update")} to update, {cnt("Same")} the same, {cnt("Own")} exported from here.</span>
-              <Link className="btn sm" href={`${back}?oimp=${poam.id}&omode=${omode === "fill" ? "overwrite" : "fill"}`}>{omode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
+              {!pv.owned && <Link className="btn sm" href={`${back}?oimp=${poam.id}&omode=${omode === "fill" ? "overwrite" : "fill"}`}>{omode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link>}</div>
             <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th scope="col">Item</th><th scope="col">Action</th><th scope="col">Changes</th></tr></thead>
               <tbody>{pv.plan.filter((r) => r.action !== "Same").slice(0, 400).map((r) => (
                 <tr key={r.item.uuid}><td>{r.item.title}{r.item.control && <span className="mut"> · {controlAcronym(r.item.control)}</span>}</td><td><Chip v={r.action} tone={TONE[r.action] ?? ""} /></td>
@@ -57,7 +58,7 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: "poam" | "ar"
             <form action={applyOscalPoam} style={{ marginTop: 8 }}>
               <Back to={`${back}?oimp=${poam.id}&omode=${omode}`} /><Hidden name="system_id" value={sysId} /><Hidden name="file_id" value={poam.id} /><Hidden name="mode" value={omode} />
               {pv.closedNew > 0 && <label className="chk"><input type="checkbox" name="include_closed" /> Also import the {pv.closedNew} item(s) the file reports as closed, as closed records</label>}
-              <button className={omode === "overwrite" ? "danger" : "pri"}>{omode === "fill" ? "Import (fill empty fields)" : "Import (replace local values)"}</button>
+              <button className={omode === "overwrite" && !pv.owned ? "danger" : "pri"}>{pv.owned ? `Import (${poam.source} is the record)` : omode === "fill" ? "Import (fill empty fields)" : "Import (replace local values)"}</button>
             </form>
           </div>
         );

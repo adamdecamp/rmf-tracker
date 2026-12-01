@@ -6,6 +6,7 @@ import { getSystem } from "./systems";
 import { bareId, withRev } from "./rev";
 import { uuidFor } from "./oscal";
 import { needsValidation, pendingClosure, requestClosure } from "./sod";
+import { poamOwner } from "./poam-owner";
 import { parsePoam, parseAr, poamPlan, arPlan, type ParsedPoam, type ParsedAr, type LocalPoam } from "./oscal-results-import-core";
 export * from "./oscal-results-import-core";
 
@@ -49,29 +50,33 @@ const localPoams = (systemId: number) => all<LocalPoam>("SELECT id, weakness, de
 const CLOSED = new Set(["Completed", "Closed"]);
 
 export function poamPreview(systemId: number, imp: StoredPoam, mode: "fill" | "overwrite") {
-  const plan = poamPlan(imp.data.items, localPoams(systemId), mode, (id) => uuidFor("poam-item", id));
+  // When the importing tool owns this system's POA&M, its file is the record: its values replace RAMP's, and its
+  // closures and risk acceptances apply as reported.
+  const owned = poamOwner(systemId) === imp.source;
+  const plan = poamPlan(imp.data.items, localPoams(systemId), owned ? "overwrite" : mode, (id) => uuidFor("poam-item", id));
   // How each planned status change would be applied: closures RAMP requires validation for become requests.
   const sevOf = new Map(localPoams(systemId).map((p) => [p.id, p.severity]));
   const statusRoute = (r: (typeof plan)[number]) => !r.status ? null
+    : owned ? `applied: ${imp.source} owns this POA&M`
     : r.status.to === "Risk Accepted" ? "not applied: risk acceptance is decided in RAMP"
     : CLOSED.has(r.status.to) ? (pendingClosure(r.localId!) ? "a closure request is already pending" : needsValidation(sevOf.get(r.localId!)) ? "closure request for validation" : "applied")
     : "applied";
   const closedNew = plan.filter((r) => r.action === "Import" && r.item.status && CLOSED.has(r.item.status)).length;
-  return { plan: plan.map((r) => ({ ...r, route: statusRoute(r) })), closedNew };
+  return { plan: plan.map((r) => ({ ...r, route: statusRoute(r) })), closedNew, owned };
 }
 
 export function applyPoam(systemId: number, imp: StoredPoam, u: User, mode: "fill" | "overwrite", opts: { includeClosed: boolean }) {
   assertImporter(u, systemId);
   const s = getSystem(systemId)!;
-  const { plan } = poamPreview(systemId, imp, mode);
+  const { plan, owned } = poamPreview(systemId, imp, mode);
   const counts = { imported: 0, updated: 0, closures: 0, statusSet: 0, skippedClosed: 0, notApplied: 0 };
   tx(() => {
     for (const r of plan) {
       const it = r.item;
       if (r.action === "Import") {
         if (it.status && CLOSED.has(it.status) && !opts.includeClosed) { counts.skippedClosed++; continue; }
-        const status = it.status === "Risk Accepted" ? "Ongoing" : it.status ?? "Open";
-        if (it.status === "Risk Accepted") counts.notApplied++;
+        const status = it.status === "Risk Accepted" && !owned ? "Ongoing" : it.status ?? "Open";
+        if (it.status === "Risk Accepted" && !owned) counts.notApplied++;
         const id = Number(run(`INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion, remediation_plan, completed_at, ext_source, ext_id, ext_synced_at)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?, datetime('now'))`,
           systemId, it.control ? withRev(s.control_rev, it.control) : null, it.title, [it.description, it.remarks ? `Remarks from ${imp.source}: ${it.remarks}` : ""].filter(Boolean).join("\n\n").slice(0, 8000),
@@ -82,19 +87,23 @@ export function applyPoam(systemId: number, imp: StoredPoam, u: User, mode: "fil
       }
       if (r.action !== "Update" || r.localId == null) continue;
       const sets = r.changes.map((c) => `${c.field} = ?`), vals: string[] = r.changes.map((c) => (c.field === "control_id" ? withRev(s.control_rev, c.to) : c.to));
-      if (r.status && !CLOSED.has(r.status.to) && r.status.to !== "Risk Accepted") { sets.push("status = ?"); vals.push(r.status.to); counts.statusSet++; }
+      if (r.status && !CLOSED.has(r.status.to) && (owned || r.status.to !== "Risk Accepted")) { sets.push("status = ?"); vals.push(r.status.to); counts.statusSet++; }
       if (sets.length) { run(`UPDATE poam_items SET ${sets.join(", ")}, ext_synced_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, r.localId, systemId); counts.updated++; }
       else run("UPDATE poam_items SET ext_synced_at = datetime('now') WHERE id = ?", r.localId);
-      if (r.status && r.status.to === "Risk Accepted") counts.notApplied++;
+      if (r.status && r.status.to === "Risk Accepted" && !owned) counts.notApplied++;
       if (r.status && CLOSED.has(r.status.to) && r.route !== "a closure request is already pending") {
         const p = get<{ id: number; system_id: number; severity: string }>("SELECT id, system_id, severity FROM poam_items WHERE id = ?", r.localId)!;
         if (r.route === "closure request for validation") { requestClosure(u, p, r.status.to, `Reported ${r.item.statusOrig || "closed"} in ${imp.source} (${imp.filename}).${it.remarks ? ` ${it.remarks}` : ""}`); counts.closures++; }
-        else { run("UPDATE poam_items SET status = ?, completed_at = COALESCE(completed_at, date('now')), updated_at = datetime('now') WHERE id = ?", r.status.to, r.localId); counts.statusSet++; }
+        else {
+          run("UPDATE poam_items SET status = ?, completed_at = COALESCE(completed_at, date('now')), updated_at = datetime('now') WHERE id = ?", r.status.to, r.localId); counts.statusSet++;
+          // The owner closed it: a request still waiting here is moot, and is withdrawn with the reason.
+          if (owned) run("UPDATE poam_closures SET status = 'Withdrawn', decided_by = ?, decided_at = datetime('now'), decision_note = ? WHERE poam_id = ? AND status = 'Pending'", u.id, `Superseded: closed by ${imp.source}, which owns this POA&M (${imp.filename}).`, r.localId);
+        }
       }
     }
     run("DELETE FROM emass_file_imports WHERE id = ?", imp.id);
   });
-  audit(u, "Imported OSCAL POA&M", { system: systemId, details: { file: imp.filename, sha256: imp.sha256, source: imp.source, mode, ...counts } });
+  audit(u, "Imported OSCAL POA&M", { system: systemId, details: { file: imp.filename, sha256: imp.sha256, source: imp.source, mode: owned ? "overwrite (owner)" : mode, ...counts } });
   return counts;
 }
 

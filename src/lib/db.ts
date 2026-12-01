@@ -1864,6 +1864,9 @@ function migrate(db: DatabaseSync) {
   add("assessments", { ext_source: "TEXT", ext_id: "TEXT", ext_synced_at: "TEXT" });
   db.exec("CREATE INDEX IF NOT EXISTS poam_items_ext ON poam_items(system_id, ext_id) WHERE ext_id IS NOT NULL; CREATE INDEX IF NOT EXISTS assessments_ext ON assessments(system_id, ext_id) WHERE ext_id IS NOT NULL;");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("98", 98);
+  // v99: which tool owns a system's POA&M (NULL = RAMP); items imported from that tool are read-only here
+  add("systems", { poam_owner: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("99", 99);
 }
 
 export function db(): DatabaseSync {
