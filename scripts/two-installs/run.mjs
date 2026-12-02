@@ -4,10 +4,12 @@
 //   pnpm build                  (once, or after changes)
 //   pnpm check:two-installs     (HQ_PORT and SUB_PORT pick the ports, 3200 and 3300 by default)
 //
-// Covers: targets and passed-on directives pulled down, a repeat pull unchanged, a directive amended and one closed at
+// Covers: signed targets and reports (each side refuses the other's key until it trusts it, then requires signatures),
+// targets and passed-on directives pulled down, a repeat pull unchanged, a directive amended and one closed at
 // headquarters reaching below, the posture report pulled up with directives on no system shown as such, and headquarters
 // seeing the pulls. Everything runs in a temporary directory that is removed afterwards; nothing touches data/runtime.
 import { spawn, execFileSync } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -23,6 +25,9 @@ const pki = makeTestPki(path.join(tmp, "pki"));
 const base = { ...process.env, RMF_APP_ROOT: root, RMF_DISABLE_SCHEDULER: "1", E2E_DIR: tmp, HQ_PORT: String(HQ_PORT), SUB_PORT: String(SUB_PORT), NODE_EXTRA_CA_CERTS: path.join(pki, "bundle.pem") };
 for (const k of Object.keys(base)) if (k.startsWith("RMF_INTEG_")) delete base[k];
 const dataDir = (who) => path.join(tmp, who);
+// Each installation signs what it serves with its own key (ECDSA P-384, as recommended), read from a file as in production.
+const keyFile = (who) => path.join(tmp, `${who}-signing.key`);
+for (const who of ["hq", "sub"]) fs.writeFileSync(keyFile(who), generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ type: "pkcs8", format: "pem" }));
 const servers = [];
 
 function step(who, name) {
@@ -33,7 +38,7 @@ function step(who, name) {
 function serve(who, port) {
   const log = fs.openSync(path.join(tmp, `${who}.log`), "w");
   const child = spawn(process.execPath, [path.join(root, "scripts", "tls-front.mjs")], {
-    env: { ...base, PORT: String(port), RMF_DATA_DIR: dataDir(who), RMF_TLS_CERT: path.join(pki, "server.pem"), RMF_TLS_KEY: path.join(pki, "server.key") }, stdio: ["ignore", log, log] });
+    env: { ...base, PORT: String(port), RMF_DATA_DIR: dataDir(who), RMF_POSTURE_SIGNING_KEY: keyFile(who), RMF_TLS_CERT: path.join(pki, "server.pem"), RMF_TLS_KEY: path.join(pki, "server.key") }, stdio: ["ignore", log, log] });
   servers.push(child);
   return new Promise((ok, no) => {
     const t0 = Date.now();
@@ -59,6 +64,8 @@ try {
   step("hq", "hq-change");
   step("sub", "sub-pull-3");
   step("hq", "hq-pull-2");
+  step("sub", "sub-signed");
+  step("hq", "hq-signed");
   console.log("Two-installation check passed.");
 } catch (e) {
   failed = true;

@@ -85,6 +85,39 @@ switch (step) {
     assert.ok(p && p.targets && p.directives && !p.late, "headquarters sees the pulls");
     break;
   }
+  case "sub-signed": {
+    // Signatures required below: headquarters' key is refused until trusted, then its signed targets pass.
+    process.env.RMF_INTEG_CHECK_HQ = token("hq-token");
+    const { pullUpstreamTargets } = await lib("posture-pull.ts");
+    const { setRequireSigned, trustUpstreamKey, upstreamTargets, signatureState, trustedKeyMap } = await lib("posture-report.ts");
+    assert.equal(signatureState(upstreamTargets(), trustedKeyMap()).state, "Unregistered key", "headquarters signs its targets");
+    setRequireSigned(admin(), true);
+    await assert.rejects(pullUpstreamTargets(admin()), /isn't trusted here/);
+    say("untrusted key refused");
+    trustUpstreamKey(admin());
+    const msg = await pullUpstreamTargets(admin());
+    say(msg);
+    assert.match(msg, /unchanged; directives: 0 new, 0 updated$/);
+    assert.equal(signatureState(upstreamTargets(), trustedKeyMap()).state, "Trusted");
+    break;
+  }
+  case "hq-signed": {
+    // Signatures required at headquarters: the organization's key is refused until trusted, then its signed report passes.
+    process.env.RMF_INTEG_CHECK_SUB = token("sub-token");
+    const { pullPostureSource, postureSources } = await lib("posture-pull.ts");
+    const { setRequireSigned, trustReportKey, latestPostureReports, signatureState, trustedKeyMap } = await lib("posture-report.ts");
+    const latest = latestPostureReports()[0].latest;
+    assert.equal(signatureState(latest.report, trustedKeyMap()).state, "Unregistered key", "the organization signs its report");
+    setRequireSigned(admin(), true);
+    await assert.rejects(pullPostureSource(admin(), postureSources()[0].id), /isn't trusted|not trusted/);
+    say("untrusted key refused");
+    trustReportKey(admin(), latest.id);
+    const msg = await pullPostureSource(admin(), postureSources()[0].id);
+    say(msg);
+    assert.match(msg, /received the report|unchanged/);
+    assert.equal(signatureState(latestPostureReports()[0].latest.report, trustedKeyMap()).state, "Trusted");
+    break;
+  }
   case "hq-change": {
     const { closeDirective } = await lib("directives.ts");
     closeDirective(admin(), get("SELECT id FROM directives WHERE number = 'CHECK 2'").id, true, "Rescinded by CHECK FRAGORD 9");
