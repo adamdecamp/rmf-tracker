@@ -1213,6 +1213,14 @@ CREATE TABLE IF NOT EXISTS accred_items (
   updated_by INTEGER, updated_at TEXT,
   PRIMARY KEY (system_id, program, item_id)
 );
+-- Posture reports received from the organizations this one oversees (one file each, as produced there; checksum verified on import).
+CREATE TABLE IF NOT EXISTS posture_reports (
+  id INTEGER PRIMARY KEY,
+  organization TEXT NOT NULL, unit TEXT, as_of TEXT NOT NULL, sha256 TEXT NOT NULL UNIQUE,
+  data TEXT NOT NULL, filename TEXT NOT NULL DEFAULT '',
+  received_by INTEGER, received_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS posture_reports_org ON posture_reports(organization, unit, as_of);
 -- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY,
@@ -2008,6 +2016,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("117", 117);
   // v118: accred_items (created with the schema above): accreditation program workflows
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("118", 118);
+  // v119: posture_reports (created with the schema above): posture received from overseen organizations
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("119", 119);
 }
 
 export function db(): DatabaseSync {

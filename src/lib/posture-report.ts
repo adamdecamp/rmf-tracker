@@ -1,0 +1,82 @@
+import "server-only";
+import { all, get, getSetting, run } from "./db";
+import { audit, type User } from "./auth";
+import { orgMetrics } from "./metrics";
+import { portfolioRows, flags } from "./portfolio";
+import { systemIdsUnder, unitPath } from "./orgs";
+import { enabledModules } from "./modules";
+import { allPrograms, standing } from "./accred";
+import { sealed, reportProblem, type PostureReport, type PostureSystem } from "./posture-report-core";
+export * from "./posture-report-core";
+
+export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean };
+
+/**
+ * This organization's posture as a report for the organization it answers to: the security metrics for the systems the
+ * user can see (in a unit, or FISMA-reportable only, if chosen), the needs-attention counts, and optionally a summary per
+ * system. Only modules in use are included.
+ */
+export function buildPostureReport(u: User, o: PostureOptions, now = new Date()): PostureReport {
+  const under = o.unit ? systemIdsUnder(o.unit) : null;
+  const rows = portfolioRows(u).filter((r) => !r.disposed && (!under || under.has(r.id)) && (!o.fismaOnly || r.fisma !== false));
+  const fl = new Map(rows.map((r) => [r.id, flags(r)]));
+  const count = (lv: "red" | "amber") => rows.reduce((a, r) => a + fl.get(r.id)!.filter((f) => f.level === lv).length, 0);
+  const systems: PostureSystem[] | undefined = o.systems ? rows.map((r) => ({
+    name: r.name, acronym: r.acronym, impact: r.impact, authorization: r.atoStatus, ato_expires: r.atoExpiration,
+    poam_open: r.poamOpen, poam_late: r.poamLate,
+    attention_red: fl.get(r.id)!.filter((f) => f.level === "red").length, attention_amber: fl.get(r.id)!.filter((f) => f.level === "amber").length,
+    accreditation: allPrograms(r.id).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),
+  })) : undefined;
+  const metrics = orgMetrics(u, o.unit, o.fismaOnly).map((g) => ({ title: g.title, metrics: g.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, ...(m.of !== undefined ? { of: m.of } : {}), ...(m.better ? { better: m.better } : {}) })) }));
+  return sealed({
+    format: "ramp-posture-report", version: 1,
+    organization: getSetting("org_name") || "Organization", unit: o.unit ? unitPath(o.unit) : null, fisma_only: o.fismaOnly,
+    as_of: now.toISOString(), produced_by: u.display_name, classification: getSetting("classification_banner") || "",
+    modules: [...enabledModules()].sort(), systems_count: rows.length,
+    attention: { red: count("red"), amber: count("amber"), systems_red: rows.filter((r) => fl.get(r.id)!.some((f) => f.level === "red")).length },
+    metrics, ...(systems ? { systems } : {}),
+  });
+}
+
+type Row = { id: number; organization: string; unit: string | null; as_of: string; sha256: string; data: string; filename: string; received_at: string; received_by_name: string | null };
+const SELECT = "SELECT p.*, u.display_name AS received_by_name FROM posture_reports p LEFT JOIN users u ON u.id = p.received_by";
+export type Received = Omit<Row, "data"> & { report: PostureReport };
+const toReceived = (r: Row): Received => ({ ...r, report: JSON.parse(r.data) as PostureReport });
+
+/** Import a posture report file from an overseen organization (administrators). The checksum must match; the same file twice is refused. */
+export function importPostureReport(u: User, text: string, filename: string) {
+  if (!u.is_admin) throw new Error("Only administrators import posture reports.");
+  let x: unknown;
+  try { x = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { throw new Error("That file is not valid JSON."); }
+  const prob = reportProblem(x);
+  if (prob) throw new Error(prob);
+  const r = x as PostureReport;
+  if (get("SELECT 1 AS x FROM posture_reports WHERE sha256 = ?", r.sha256)) throw new Error("That report was already imported.");
+  const id = Number(run("INSERT INTO posture_reports(organization, unit, as_of, sha256, data, filename, received_by) VALUES (?,?,?,?,?,?,?)",
+    r.organization.trim().slice(0, 200), r.unit?.slice(0, 300) ?? null, r.as_of, r.sha256, JSON.stringify(r), filename.slice(0, 200), u.id).lastInsertRowid);
+  audit(u, `Imported posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256, systems: r.systems_count } });
+  return { id, organization: r.organization, unit: r.unit, as_of: r.as_of };
+}
+
+/** Each reporting organization's (and unit's) latest report, and the one before it, newest organizations first. */
+export function latestPostureReports(): { latest: Received; previous: Received | null; count: number }[] {
+  const rows = all<Row>(`${SELECT} ORDER BY p.as_of DESC, p.id DESC`).map(toReceived);
+  const by = new Map<string, Received[]>();
+  for (const r of rows) { const k = `${r.organization}\u0000${r.unit ?? ""}`; by.set(k, [...(by.get(k) ?? []), r]); }
+  return [...by.values()].map((xs) => ({ latest: xs[0], previous: xs[1] ?? null, count: xs.length })).sort((a, b) => a.latest.organization.localeCompare(b.latest.organization) || (a.latest.unit ?? "").localeCompare(b.latest.unit ?? ""));
+}
+
+export function postureReport(id: number): Received | null { const r = get<Row>(`${SELECT} WHERE p.id = ?`, id); return r ? toReceived(r) : null; }
+/** Every report from the same organization and unit, newest first. */
+export function postureHistory(r: Pick<Received, "organization" | "unit">): Received[] {
+  return all<Row>(`${SELECT} WHERE p.organization = ? AND COALESCE(p.unit, '') = ? ORDER BY p.as_of DESC, p.id DESC`, r.organization, r.unit ?? "").map(toReceived);
+}
+
+/** Remove one imported report (administrators), as when it was imported by mistake. */
+export function deletePostureReport(u: User, id: number) {
+  if (!u.is_admin) throw new Error("Only administrators remove posture reports.");
+  const r = postureReport(id);
+  if (!r) throw new Error("No such report.");
+  run("DELETE FROM posture_reports WHERE id = ?", id);
+  audit(u, `Removed posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256 } });
+}

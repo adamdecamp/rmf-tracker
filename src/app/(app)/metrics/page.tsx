@@ -26,6 +26,12 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
         <a className="btn" href={`/api/metrics${qs ? `?${qs}` : ""}`}>Download CSV</a>
       </div>
       <Flash sp={sp} />
+      <form method="get" action="/api/posture-report" className="card actions noprint" aria-label="Posture report">
+        {unit && <Hidden name="unit" value={unit} />}{fisma && <Hidden name="fisma" value="1" />}
+        <span className="small" style={{ flex: 3 }}><b>Posture report</b> for the organization this one answers to: these figures as a file their RAMP imports (Reported posture), with a checksum.</span>
+        <label className="chk small"><input type="checkbox" name="systems" value="1" /> Include a summary per system (names, authorization, POA&amp;M, attention, accreditation)</label>
+        <button className="sm">Download posture report</button>
+      </form>
       <form method="get" className="card actions noprint">
         {tree.length > 0 && <label className="small">Unit <KeyedSelect name="unit" defaultValue={unit ?? ""}><option value="">Whole organization</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
         <label className="chk" style={{ margin: 0 }}><input type="checkbox" name="fisma" value="1" defaultChecked={fisma} /> FISMA-reportable systems only</label>

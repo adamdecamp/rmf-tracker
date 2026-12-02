@@ -1,0 +1,99 @@
+// Posture reports: how an organization gives its compliance posture to the larger organization it answers to. The
+// subordinate organization exports a file from its security metrics (and, if it chooses, a summary per system); the
+// headquarters installation imports the files and shows every organization's latest report side by side, combined, with
+// its age and its change since the previous one. Files move by hand where networks are air-gapped. The SHA-256 checksum
+// shows a file was not changed or damaged after it was produced; it is not a signature and proves nothing about who
+// produced it. Pure.
+
+import { createHash } from "node:crypto";
+
+export const POSTURE_FORMAT = "ramp-posture-report";
+export const POSTURE_VERSION = 1;
+/** Days after which a report is old (amber) and stale (red). */
+export const POSTURE_OLD_DAYS = 45, POSTURE_STALE_DAYS = 90;
+
+export type PostureMetric = { key: string; label: string; value: number; of?: number; better?: "up" | "down" };
+export type PostureGroup = { title: string; metrics: PostureMetric[] };
+export type PostureSystem = {
+  name: string; acronym: string | null; impact: string | null; authorization: string; ato_expires: string | null;
+  poam_open: number; poam_late: number; attention_red: number; attention_amber: number;
+  accreditation: { program: string; standing: string }[];
+};
+export type PostureReport = {
+  format: typeof POSTURE_FORMAT; version: number;
+  organization: string; unit: string | null; fisma_only: boolean;
+  as_of: string; produced_by: string; classification: string;
+  modules: string[];
+  systems_count: number;
+  attention: { red: number; amber: number; systems_red: number };
+  metrics: PostureGroup[];
+  /** Present only when the producer chose to include a summary per system. */
+  systems?: PostureSystem[];
+  sha256: string;
+};
+
+/** JSON with object keys sorted at every level, so the checksum doesn't depend on key order. */
+export function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
+/** The checksum over everything in the report except the checksum itself. */
+export const checksum = (r: Omit<PostureReport, "sha256"> | PostureReport) => {
+  const { sha256: _omit, ...rest } = r as PostureReport;
+  void _omit;
+  return createHash("sha256").update(canonical(rest)).digest("hex");
+};
+export const sealed = (r: Omit<PostureReport, "sha256">): PostureReport => ({ ...r, sha256: checksum(r) });
+
+/** Why a file is not a usable posture report, or null. */
+export function reportProblem(x: unknown): string | null {
+  const r = x as Partial<PostureReport> | null;
+  if (!r || typeof r !== "object") return "That file is not a posture report.";
+  if (r.format !== POSTURE_FORMAT) return "That file is not a RAMP posture report.";
+  if (r.version !== POSTURE_VERSION) return `Posture report version ${String(r.version)} is not one this installation reads (it reads version ${POSTURE_VERSION}).`;
+  if (typeof r.organization !== "string" || !r.organization.trim()) return "The report names no organization.";
+  if (typeof r.as_of !== "string" || Number.isNaN(Date.parse(r.as_of))) return "The report has no valid date.";
+  if (!Array.isArray(r.metrics) || r.metrics.some((g) => !g || typeof g.title !== "string" || !Array.isArray(g.metrics) || g.metrics.some((m) => typeof m?.key !== "string" || typeof m.value !== "number"))) return "The report's figures are malformed.";
+  if (typeof r.sha256 !== "string" || r.sha256 !== checksum(r as PostureReport)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
+  return null;
+}
+
+export const ageDays = (asOf: string, today: string) => Math.floor((Date.parse(today.slice(0, 10)) - Date.parse(asOf.slice(0, 10))) / 86400_000);
+export function freshness(asOf: string, today: string): { days: number; state: "Current" | "Old" | "Stale"; tone: "ok" | "warn" | "bad" } {
+  const days = ageDays(asOf, today);
+  return days > POSTURE_STALE_DAYS ? { days, state: "Stale", tone: "bad" } : days > POSTURE_OLD_DAYS ? { days, state: "Old", tone: "warn" } : { days, state: "Current", tone: "ok" };
+}
+
+/** One figure from a report by key (null when that report doesn't have it, as when its module is off there). */
+export const figure = (r: Pick<PostureReport, "metrics">, key: string) => r.metrics.flatMap((g) => g.metrics).find((m) => m.key === key) ?? null;
+
+/**
+ * Every organization's figures added together, group by group in the order first seen. A figure counts only the reports
+ * that have it, and says how many did, since organizations may use different modules.
+ */
+export type CombinedGroup = { title: string; metrics: (PostureMetric & { reports: number })[] };
+export function combine(reports: Pick<PostureReport, "metrics">[]): CombinedGroup[] {
+  const out = new Map<string, Map<string, PostureMetric & { reports: number }>>();
+  for (const r of reports) for (const g of r.metrics) {
+    const grp = out.get(g.title) ?? new Map();
+    out.set(g.title, grp);
+    for (const m of g.metrics) {
+      const c = grp.get(m.key);
+      if (!c) grp.set(m.key, { ...m, reports: 1 });
+      else { c.value += m.value; if (m.of !== undefined) c.of = (c.of ?? 0) + m.of; c.reports++; }
+    }
+  }
+  return [...out].map(([title, ms]) => ({ title, metrics: [...ms.values()] }));
+}
+
+/** A figure's change against the previous report (in points for shares), and whether that is better or worse. */
+export function change(m: PostureMetric, prev: PostureMetric | null): { text: string; tone: "ok" | "bad" | "" } | null {
+  if (!prev) return null;
+  const share = m.of !== undefined && prev.of !== undefined;
+  const now = share ? (m.of ? (m.value / m.of) * 100 : 0) : m.value, was = share ? (prev.of ? (prev.value / prev.of) * 100 : 0) : prev.value;
+  const d = Math.round((now - was) * 10) / 10;
+  if (!d) return { text: "no change", tone: "" };
+  const good = m.better === "up" ? d > 0 : m.better === "down" ? d < 0 : null;
+  return { text: `${d > 0 ? "+" : ""}${d}${share ? " pts" : ""}`, tone: good === null ? "" : good ? "ok" : "bad" };
+}

@@ -1,0 +1,15 @@
+import { audit } from "@/lib/auth";
+import { authenticate, json } from "@/lib/api";
+import { buildPostureReport } from "@/lib/posture-report";
+
+export const dynamic = "force-dynamic";
+
+/** This organization's posture report, as the file the metrics page downloads (?unit=, ?fisma=1, ?systems=1), over the token owner's systems. */
+export async function GET(req: Request) {
+  const c = authenticate(req, "read");
+  if (c instanceof Response) return c;
+  const q = new URL(req.url).searchParams;
+  const r = buildPostureReport(c.user, { unit: Number(q.get("unit")) || null, fismaOnly: q.get("fisma") === "1", systems: q.get("systems") === "1" });
+  audit(c.user, "API: read posture report", { details: { via: c.via, unit: r.unit, systems: !!r.systems, sha256: r.sha256 } });
+  return json(r);
+}

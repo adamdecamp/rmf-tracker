@@ -120,6 +120,7 @@ import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
+import { importPostureReport, deletePostureReport } from "@/lib/posture-report";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
@@ -318,6 +319,19 @@ export async function updateUser(fd: FormData) {
       run("DELETE FROM sessions WHERE user_id = ?", id);
     } else throw new Error("Unknown operation.");
     audit(a, `User ${op}`, { entity: "user", id: target.username });
+  });
+}
+
+/** Posture reports from the organizations this one oversees: import one or more files, or remove one (administrators). */
+export async function postureReportAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "delete") { deletePostureReport(a, Number(s(fd, "id"))); return withParam("/posture-reports", "ok", "Report removed."); }
+    const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+    if (!files.length) throw new Error("Choose one or more posture report files.");
+    const done: string[] = [];
+    for (const f of files) { const r = importPostureReport(a, await f.text(), f.name); done.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""} as of ${r.as_of.slice(0, 10)}`); }
+    return `Imported: ${done.join("; ")}.`;
   });
 }
 

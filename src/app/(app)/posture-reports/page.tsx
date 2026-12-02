@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { requireAdminPage } from "@/lib/auth";
+import { latestPostureReports, combine, figure, freshness, change, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { postureReportAction } from "@/app/actions";
+import { Back, Chip, Flash, Kpi } from "@/components/ui";
+
+export const metadata = { title: "Reported posture" };
+export const dynamic = "force-dynamic";
+
+const share = (m: PostureMetric | null) => (!m ? "—" : m.of !== undefined ? `${m.value} of ${m.of}${m.of ? ` (${Math.round((m.value / m.of) * 100)}%)` : ""}` : String(m.value));
+
+/** Posture received from the organizations this one oversees: each one's latest report, side by side and combined. */
+export default async function ReportedPosture({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await requireAdminPage();
+  const sp = await searchParams;
+  const today = new Date().toISOString().slice(0, 10);
+  const orgs = latestPostureReports();
+  const fresh = orgs.map((o) => freshness(o.latest.as_of, today));
+  const combined = combine(orgs.map((o) => o.latest.report));
+  const KEYS: [string, string][] = [["authorized", "Current authorization"], ["expired", "Expired"], ["poam_late", "Late POA&M"], ["cat1_open", "CAT I open"], ["kev_overdue", "KEV past due"]];
+  return (
+    <>
+      <div className="head"><div><h1>Reported posture</h1>
+        <div className="sub">Posture reports from the organizations this one oversees, each as its organization produced it. Import the files they send (exported from their Security metrics page); every file&apos;s checksum is verified. A report is old after {POSTURE_OLD_DAYS} days and stale after {POSTURE_STALE_DAYS}.</div></div></div>
+      <Flash sp={sp} />
+      <div className="grid g4">
+        <Kpi l="Organizations reporting" v={orgs.length} h={`${orgs.reduce((a, o) => a + o.count, 0)} report(s) kept`} />
+        <Kpi l="Current" v={fresh.filter((f) => f.state === "Current").length} h={`${fresh.filter((f) => f.state === "Old").length} old · ${fresh.filter((f) => f.state === "Stale").length} stale`} />
+        <Kpi l="Systems reported" v={orgs.reduce((a, o) => a + o.latest.report.systems_count, 0)} h="In the latest report of each" />
+        <Kpi l="Needs attention now" v={<span style={{ color: orgs.some((o) => o.latest.report.attention.red) ? "var(--bad)" : undefined }}>{orgs.reduce((a, o) => a + o.latest.report.attention.red, 0)}</span>} h={`Red items, on ${orgs.reduce((a, o) => a + o.latest.report.attention.systems_red, 0)} system(s)`} />
+      </div>
+      <form action={postureReportAction} className="card row" style={{ alignItems: "flex-end" }}>
+        <Back to="/posture-reports" />
+        <label className="f" style={{ flex: 2 }}>Posture report files (.json)<input type="file" name="file" accept=".json,application/json" multiple required /></label>
+        <button className="pri" style={{ marginBottom: 10 }}>Import</button>
+      </form>
+      <section className="card tight" aria-labelledby="h-orgs">
+        <h2 id="h-orgs" style={{ padding: "10px 12px 0" }}>Latest report from each organization</h2>
+        {orgs.length === 0 ? <p className="small" style={{ padding: "0 12px" }}>No reports yet. Each organization downloads its report from Security metrics (Posture report) and sends you the file.</p> : (
+          <div className="tw"><table>
+            <thead><tr><th scope="col">Organization</th><th scope="col">As of</th><th scope="col" className="num">Systems</th>{KEYS.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Needs attention</th></tr></thead>
+            <tbody>{orgs.map((o, i) => (
+              <tr key={o.latest.id}>
+                <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}</td>
+                <td className="small nowrap">{o.latest.as_of.slice(0, 10)} <Chip v={`${fresh[i].state}, ${fresh[i].days} d`} tone={fresh[i].tone} /></td>
+                <td className="num">{o.latest.report.systems_count}</td>
+                {KEYS.map(([k]) => { const m = figure(o.latest.report, k), c = m && o.previous ? change(m, figure(o.previous.report, k)) : null; return (
+                  <td key={k} className="num small">{share(m)}{c && c.text !== "no change" && <div style={{ color: c.tone === "ok" ? "var(--ok)" : c.tone === "bad" ? "var(--bad)" : undefined }}>{c.text}</div>}</td>); })}
+                <td className="num">{o.latest.report.attention.red ? <Chip v={`${o.latest.report.attention.red} red`} tone="bad" /> : <Chip v="None red" tone="ok" />}<div className="small mut">{o.latest.report.attention.amber} amber</div></td>
+              </tr>))}</tbody>
+          </table></div>)}
+      </section>
+      {orgs.length > 0 && (
+        <section className="card tight" aria-labelledby="h-comb">
+          <h2 id="h-comb" style={{ padding: "10px 12px 0" }}>Combined, from each organization&apos;s latest report</h2>
+          <p className="small mut" style={{ padding: "0 12px" }}>Figures are added across organizations; one an organization doesn&apos;t report (its module is off there) counts only the reports that have it.</p>
+          {combined.map((g) => (
+            <div key={g.title} className="tx"><table className="small">
+              <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">Combined</th><th scope="col" className="num">Reports</th></tr></thead>
+              <tbody>{g.metrics.map((m) => <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td><td className="num">{m.reports} of {orgs.length}</td></tr>)}</tbody>
+            </table></div>))}
+        </section>)}
+    </>
+  );
+}

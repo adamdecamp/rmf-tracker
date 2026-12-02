@@ -461,6 +461,16 @@ The figures can be limited to an organization unit or to FISMA-reportable system
 
 The metric names describe what the app measures; they are not the official FISMA CIO metric numbering, so map them to your agency's reporting template.
 
+## Posture reports to the organization above
+
+An organization gives its compliance posture to the larger organization it answers to as a **posture report** file, so the larger organization doesn't need access to its RAMP or its records.
+
+- **Producing one:** on **Security metrics**, *Download posture report* writes the figures shown (for the unit and FISMA selection chosen) to a JSON file. It holds the organization's name and unit, the date, who produced it, the classification banner, the modules in use, the needs-attention counts and every metrics group. A summary per system (name, impact, authorization, POA&M open and late, attention counts and accreditation standings) is included only when chosen. Only modules in use are included. The export is audited.
+- **Checksum:** the file carries a SHA-256 checksum of its contents. It shows the file was not changed or damaged after it was produced; it is not a signature and says nothing about who produced it, so send files through a channel you trust.
+- **Receiving them:** at the larger organization, an administrator imports the files under **Reported posture** (several at once). A file whose checksum doesn't match, that isn't a posture report, or that was already imported is refused. Each import and removal is audited.
+- **Reported posture** shows each organization's (and unit's) latest report: its date, marked old after 45 days and stale after 90, its systems, current authorizations, expired authorizations, late POA&M items, open CAT I and KEV past due, each with its change since that organization's previous report, and its needs-attention counts. Below that, every figure is added across organizations; a figure an organization doesn't report, because its module is off there, counts only the reports that have it. Each report opens to its full figures with their changes, its systems if included, and the organization's earlier reports.
+- **Air-gapped or connected:** files move by whatever means the networks allow. Connected installations can also fetch the same report from `GET /api/v1/posture-report`.
+
 ## Owners and My work
 
 POA&M items and controls can each have a **named owner**, set in the Owner card on the item's or control's page.
@@ -999,6 +1009,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
 | `GET /api/v1/systems/{id}/accreditation` | read | Each accreditation program (FedRAMP, GovRAMP, TX-RAMP, ICD 503, JSIG): whether it applies, the current stage, steps done and steps due within 60 days or overdue |
 | `GET /api/v1/systems/{id}/accreditation/{program}` | read | One program's workflow: every step with its citations, kind, status, the check's finding, recorded values (artifacts by ID and title), attestation, who recorded it and when, and due date |
+| `GET /api/v1/posture-report?unit=…&fisma=1&systems=1` | read | This organization's posture report over the token owner's systems, the same file Security metrics downloads, for the organization it answers to |
 | `GET /api/v1/accreditation?program=…&unit=…` | read | The programs that apply to every system you can see, as the Accreditation page shows them |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
 | `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |

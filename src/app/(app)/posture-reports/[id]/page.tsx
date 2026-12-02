@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/auth";
+import { postureReport, postureHistory, figure, freshness, change, type PostureMetric } from "@/lib/posture-report";
+import { MODULES } from "@/lib/modules-core";
+import { postureReportAction } from "@/app/actions";
+import { Back, Chip, Hidden } from "@/components/ui";
+
+export const metadata = { title: "Posture report" };
+export const dynamic = "force-dynamic";
+
+const share = (m: PostureMetric) => (m.of !== undefined ? `${m.value} of ${m.of}${m.of ? ` (${Math.round((m.value / m.of) * 100)}%)` : ""}` : String(m.value));
+
+/** One organization's posture report as received, with each figure's change since its previous report. */
+export default async function PostureReportPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdminPage();
+  const r = postureReport(Number((await params).id));
+  if (!r) notFound();
+  const rep = r.report, today = new Date().toISOString().slice(0, 10), f = freshness(rep.as_of, today);
+  const hist = postureHistory(r), idx = hist.findIndex((h) => h.id === r.id), prev = hist[idx + 1] ?? null;
+  return (
+    <div style={{ maxWidth: 1100 }}>
+      <p className="small"><Link href="/posture-reports">← Reported posture</Link></p>
+      {rep.classification && <div className="note small"><b>Marked by the producer:</b> {rep.classification}</div>}
+      <div className="head"><div><h1>{rep.organization}{rep.unit && <span className="mut" style={{ fontWeight: 400 }}> · {rep.unit}</span>}</h1>
+        <div className="sub">As of {rep.as_of.slice(0, 16).replace("T", " ")} UTC <Chip v={`${f.state}, ${f.days} days old`} tone={f.tone} /> · produced by {rep.produced_by} · {rep.systems_count} system(s){rep.fisma_only ? ", FISMA-reportable only" : ""} · received {r.received_at.slice(0, 16)} UTC by {r.received_by_name ?? "unknown"}{r.filename && ` (${r.filename})`}</div></div></div>
+      <div className="card small">
+        <p style={{ margin: 0 }}><b>Needs attention:</b> {rep.attention.red} red item(s) on {rep.attention.systems_red} system(s), {rep.attention.amber} amber.{prev ? <> Compared with the report of {prev.as_of.slice(0, 10)}.</> : " The first report from this organization."}</p>
+        <p style={{ margin: "4px 0 0" }}><b>Modules in use there:</b> {rep.modules.map((id) => MODULES.find((m) => m.id === id)?.name ?? id).join(", ") || "only the core"}.</p>
+        <p className="mono mut" style={{ margin: "4px 0 0" }}>SHA-256 {rep.sha256} (verified on import; it shows the file wasn&apos;t changed after it was produced, not who produced it)</p>
+      </div>
+      {rep.metrics.map((g) => (
+        <section key={g.title} className="card tight">
+          <div className="tx"><table className="small">
+            <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">This report</th><th scope="col" className="num">Change</th></tr></thead>
+            <tbody>{g.metrics.map((m) => { const c = change(m, prev ? figure(prev.report, m.key) : null); return (
+              <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td>
+                <td className="num" style={{ color: c?.tone === "ok" ? "var(--ok)" : c?.tone === "bad" ? "var(--bad)" : undefined }}>{c?.text ?? "—"}</td></tr>); })}</tbody>
+          </table></div>
+        </section>))}
+      {rep.systems && (
+        <section className="card tight" aria-labelledby="h-sys">
+          <h2 id="h-sys" style={{ padding: "10px 12px 0" }}>Systems</h2>
+          <div className="tw"><table className="small">
+            <thead><tr><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col" className="num">POA&amp;M open / late</th><th scope="col" className="num">Attention</th><th scope="col">Accreditation</th></tr></thead>
+            <tbody>{rep.systems.map((s, i) => (
+              <tr key={i}><td>{s.name}{s.acronym && <span className="mut"> ({s.acronym})</span>}</td><td>{s.impact ?? "—"}</td><td>{s.authorization}{s.ato_expires && <div className="mut">expires {s.ato_expires}</div>}</td>
+                <td className="num">{s.poam_open} / {s.poam_late}</td><td className="num">{s.attention_red ? <Chip v={`${s.attention_red} red`} tone="bad" /> : ""} {s.attention_amber ? `${s.attention_amber} amber` : ""}</td>
+                <td>{s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; ") || "—"}</td></tr>))}</tbody>
+          </table></div>
+        </section>)}
+      <section className="card tight" aria-labelledby="h-hist">
+        <h2 id="h-hist" style={{ padding: "10px 12px 0" }}>Reports from this organization</h2>
+        <table className="small"><thead><tr><th scope="col">As of</th><th scope="col">Received</th><th scope="col" className="num">Systems</th><th scope="col" className="num">Red items</th></tr></thead>
+          <tbody>{hist.map((h) => <tr key={h.id}><td>{h.id === r.id ? <b>{h.as_of.slice(0, 10)}</b> : <Link href={`/posture-reports/${h.id}`}>{h.as_of.slice(0, 10)}</Link>}</td><td>{h.received_at.slice(0, 10)}</td><td className="num">{h.report.systems_count}</td><td className="num">{h.report.attention.red}</td></tr>)}</tbody>
+        </table>
+      </section>
+      <form action={postureReportAction} className="noprint">
+        <Back to="/posture-reports" /><Hidden name="op" value="delete" /><Hidden name="id" value={r.id} />
+        <button className="sm">Remove this report</button> <span className="small mut">For a file imported by mistake; the removal is audited.</span>
+      </form>
+    </div>
+  );
+}
