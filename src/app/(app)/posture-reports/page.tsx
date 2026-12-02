@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, latestPostureReports, signatureState, trustedKeyMap, combine, figure, freshness, change, postureTargets, targetChecks, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, latestPostureReports, signatureState, trustedKeyMap, combine, figure, freshness, change, postureTargets, targetChecks, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, worseSince, type PostureMetric } from "@/lib/posture-report";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
 import { PostureSources } from "@/components/PostureSources";
@@ -41,6 +41,18 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         <Kpi l="Systems reported" v={orgs.reduce((a, o) => a + o.latest.report.systems_count, 0)} h="In the latest report of each" />
         <Kpi l="Needs attention now" v={<span style={{ color: orgs.some((o) => o.latest.report.attention.red) ? "var(--bad)" : undefined }}>{orgs.reduce((a, o) => a + o.latest.report.attention.red, 0)}</span>} h={`Red items, on ${orgs.reduce((a, o) => a + o.latest.report.attention.systems_red, 0)} system(s)`} />
       </div>
+      {(() => { const ws = worseSince(orgs); return ws.length > 0 && (
+        <section className="card" aria-labelledby="h-worse">
+          <h2 id="h-worse">Worse since the previous report</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>Figures that moved the wrong way, by each figure&apos;s direction, in each organization&apos;s latest report against its previous one; the largest change first.</p>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{ws.slice(0, 12).map((w) => (
+            <li key={w.report_id} style={{ marginBottom: 4 }}>
+              <Link href={`/posture-reports/${w.report_id}`}><b>{w.organization}</b>{w.unit ? ` (${w.unit})` : ""}</Link> <span className="mut">{w.since.slice(0, 10)} to {w.as_of.slice(0, 10)}:</span>{" "}
+              {w.worse.length} worse{w.better ? `, ${w.better} better` : ""}.{" "}
+              {w.worse.slice(0, 4).map((m, i) => <span key={m.key}>{i ? "; " : ""}<Link href={`/posture-reports/figure?key=${m.key}`}>{m.label}</Link> <span style={{ color: "var(--bad)" }}>{m.text}</span></span>)}{w.worse.length > 4 ? "; …" : ""}
+            </li>))}</ul>
+          {ws.length > 12 && <p className="small mut" style={{ marginBottom: 0 }}>And {ws.length - 12} more organization{ws.length - 12 === 1 ? "" : "s"}.</p>}
+        </section>); })()}
       {admin && <form action={postureReportAction} className="card row" style={{ alignItems: "flex-end" }}>
         <Back to="/posture-reports" />
         <label className="f" style={{ flex: 2 }}>Posture report files (.json)<input type="file" name="file" accept=".json,application/json" multiple required /></label>

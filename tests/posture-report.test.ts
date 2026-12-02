@@ -392,3 +392,17 @@ test("a figure's trend over an organization's reports: oldest first, skipping re
   assert.equal(figureTrend([xs[0]], "k", "up").word, null);
   assert.equal(figureTrend([h("2026-11-01", 2), h("2026-10-01", 2)], "k", "down").word, "Steady");
 });
+
+test("what got worse since each organization's previous report, largest change first", async () => {
+  const { worseSince } = await import("../src/lib/posture-report-core.ts");
+  const rep = (ms: object[]) => ({ metrics: [{ title: "G", metrics: ms as never }] });
+  const org = (id: number, organization: string, now: object[], before: object[] | null) => ({ latest: { id, organization, unit: null, as_of: "2026-11-30T00:00:00Z", report: rep(now) }, previous: before ? { as_of: "2026-10-31T00:00:00Z", report: rep(before) } : null });
+  const ws = worseSince([
+    org(1, "TEST A", [{ key: "a", label: "Authorized", value: 2, of: 4, better: "up" }, { key: "p", label: "Late", value: 9, better: "down" }, { key: "x", label: "Count", value: 9 }],
+      [{ key: "a", label: "Authorized", value: 3, of: 4, better: "up" }, { key: "p", label: "Late", value: 3, better: "down" }, { key: "x", label: "Count", value: 1 }]),
+    org(2, "TEST B", [{ key: "p", label: "Late", value: 1, better: "down" }], [{ key: "p", label: "Late", value: 3, better: "down" }]),
+    org(3, "TEST C", [{ key: "p", label: "Late", value: 1, better: "down" }], null),
+    org(4, "TEST D", [{ key: "p", label: "Late", value: 4, better: "down" }, { key: "a", label: "Authorized", value: 4, of: 4, better: "up" }], [{ key: "p", label: "Late", value: 3, better: "down" }, { key: "a", label: "Authorized", value: 3, of: 4, better: "up" }]),
+  ]);
+  assert.deepEqual(ws.map((w) => [w.organization, w.worse.map((m) => `${m.key} ${m.text}`), w.better]), [["TEST A", ["a -25 pts", "p +6"], 0], ["TEST D", ["p +1"], 1]]);
+});

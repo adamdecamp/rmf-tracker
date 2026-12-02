@@ -168,6 +168,31 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
 }
 
 /**
+ * For each organization with an earlier report, the figures that got worse since it (by each figure's direction), the
+ * largest change first, and how many got better; organizations with the most worse first. Organizations where nothing got
+ * worse are left out.
+ */
+export type Mover = { key: string; label: string; group: string; text: string; size: number };
+export function worseSince(orgs: { latest: { id: number; organization: string; unit: string | null; as_of: string; report: Pick<PostureReport, "metrics"> }; previous: { as_of: string; report: Pick<PostureReport, "metrics"> } | null }[]) {
+  const out: { report_id: number; organization: string; unit: string | null; as_of: string; since: string; worse: Mover[]; better: number }[] = [];
+  for (const o of orgs) {
+    if (!o.previous) continue;
+    const worse: Mover[] = [];
+    let better = 0;
+    for (const g of o.latest.report.metrics) for (const m of g.metrics) {
+      const c = change(m, figure(o.previous.report, m.key));
+      if (c?.tone === "ok") better++;
+      if (c?.tone !== "bad") continue;
+      worse.push({ key: m.key, label: m.label, group: g.title, text: c.text, size: Math.abs(parseFloat(c.text)) });
+    }
+    if (!worse.length) continue;
+    worse.sort((a, b) => b.size - a.size || a.label.localeCompare(b.label));
+    out.push({ report_id: o.latest.id, organization: o.latest.organization, unit: o.latest.unit, as_of: o.latest.as_of, since: o.previous.as_of, worse, better });
+  }
+  return out.sort((a, b) => b.worse.length - a.worse.length || a.organization.localeCompare(b.organization));
+}
+
+/**
  * Each organization's latest report as one CSV row: who, when, how fresh, the attention counts, then every figure any of
  * them reports (a share as "value of of"); blank where an organization doesn't report a figure.
  */
