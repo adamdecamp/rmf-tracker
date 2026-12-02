@@ -106,3 +106,7 @@ The failure is written on the source (headquarters) or the *Last pull* line (bel
 | A signature that doesn't verify, or an untrusted key when signed files are required | The file is refused. Check the key under *Signing keys* with the other side. |
 
 Every pull, and every API read on the other side, is audited on both installations.
+
+## Checking it without two servers of your own
+
+After `pnpm build`, `pnpm check:two-installs` runs a headquarters and an organization below on this machine, each a production server with its own temporary data directory behind TLS with a throwaway localhost certificate. They pull from each other through the API as above, and the check confirms what each side ends up with: targets and directives down, a repeat pull unchanged, an amended and a closed directive, the posture report up, and headquarters seeing the pulls. Everything is removed afterwards. `HQ_PORT` and `SUB_PORT` pick the ports (3200 and 3300 by default).
