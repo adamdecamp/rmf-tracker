@@ -3,8 +3,8 @@ import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { networkMode, outboundFetch } from "./network";
 import { kevRefreshDue } from "./kev-core";
-import { storePostureReport, storeUpstreamTargets } from "./posture-report";
-import { sourceProblem, sourceReportUrl, passedOnProblem, type PostureSourceInput } from "./posture-report-core";
+import { storePostureReport, storeUpstreamTargets, requireSigned, trustedKeyMap, signatureState } from "./posture-report";
+import { sourceProblem, sourceReportUrl, passedOnProblem, type PostureSourceInput, type PostureSignature } from "./posture-report-core";
 import { moduleOn } from "./modules";
 import { applyPassedOnDirectives, directiveManagerIds, receivedNotice } from "./directives";
 import { notifyUsers } from "./notify";
@@ -177,7 +177,14 @@ async function pullPassedOnDirectives(actor: User | null, url: string, token: st
     try { body = JSON.parse(text); } catch { throw new Error("the answer isn't JSON"); }
     const prob = passedOnProblem(body);
     if (prob) throw new Error(prob);
-    const b = body as { head: string[]; rows: string[][]; organization?: unknown; closed?: { number: string; closed_at?: string | null; note?: string }[] };
+    const b = body as { head: string[]; rows: string[][]; organization?: unknown; signature?: PostureSignature; closed?: { number: string; closed_at?: string | null; note?: string }[] };
+    if (requireSigned()) {
+      // Nothing is applied unless signed by a key trusted here for the organization above, the same rule as its targets.
+      const org = typeof b.organization === "string" ? b.organization : new URL(url).hostname;
+      const st = signatureState({ organization: org, signature: b.signature }, trustedKeyMap());
+      if (st.state !== "Trusted") throw new Error(st.state === "Unsigned" ? "not signed, and this installation requires signed files"
+        : st.state === "Unregistered key" ? `signed by a key that isn't trusted here (fingerprint ${st.fingerprint})` : `signed by a key trusted for ${st.registeredTo}, not for ${org}`);
+    }
     if (!b.rows.length && !b.closed?.length) return "no directives passed on";
     const res = applyPassedOnDirectives(actor, [b.head, ...b.rows], `pull from ${new URL(url).hostname}`, typeof b.organization === "string" ? b.organization : new URL(url).hostname, b.closed ?? []);
     if (res.added || res.updated || res.closed) {

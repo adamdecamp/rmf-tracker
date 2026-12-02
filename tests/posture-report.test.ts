@@ -443,6 +443,23 @@ test("passedOnProblem accepts column names and rows of text, and nothing else", 
   assert.match(passedOnProblem({ head: ["Number"], rows: Array.from({ length: MAX_DIRECTIVES + 1 }, () => ["x"]) })!, /more than/);
 });
 
+test("passed-on directives: sealed and signed answers verify, and a change after sealing or signing is caught", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { passedOnProblem, sealPassedOn, signPassedOn, signatureState, PASSED_ON_FORMAT } = await import("../src/lib/posture-report-core.ts");
+  const pem = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const f = sealPassedOn({ format: PASSED_ON_FORMAT, version: 1, organization: "TEST HQ", as_of: "2026-12-02T00:00:00.000Z", head: ["Number", "Title"], rows: [["T 1", "One"]], closed: [{ number: "T 0", closed_at: null, note: "" }] });
+  assert.equal(passedOnProblem(f), null);
+  const g = signPassedOn(f, pem);
+  assert.equal(passedOnProblem(g), null);
+  assert.equal(signatureState(g, new Map()).state, "Unregistered key");
+  assert.match(passedOnProblem({ ...f, rows: [["T 1", "Changed"]] })!, /checksum doesn't match/);
+  assert.match(passedOnProblem({ ...g, closed: [] })!, /checksum doesn't match/);
+  const other = signPassedOn(sealPassedOn({ ...f, organization: "TEST Other" }), pem);
+  assert.match(passedOnProblem({ ...g, signature: other.signature })!, /^the signature doesn't verify/, "a signature lifted from another answer");
+  const { sha256: _s, ...unsealed } = g; void _s;
+  assert.match(passedOnProblem(unsealed)!, /signed but has no checksum/);
+});
+
 test("pullers: one row per account, its latest targets and directives reads, late after two days", async () => {
   const { pullers, PULL_LATE_HOURS } = await import("../src/lib/posture-report-core.ts");
   const now = new Date("2026-12-10T12:00:00Z");

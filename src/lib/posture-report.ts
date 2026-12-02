@@ -10,7 +10,7 @@ import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
 import { directiveSummary, type Directive, type DirResponse } from "./directives-core";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported, PULL_ACTIONS, pullers, type PullRead } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported, PULL_ACTIONS, pullers, type PullRead, sealPassedOn, signPassedOn, type PassedOnFile } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; directives?: boolean; includeReceived?: boolean };
@@ -121,6 +121,8 @@ function signingPem(): string | null {
   try { return fs.readFileSync(f, "utf8"); } catch { throw new Error("The posture report signing key file named in RMF_POSTURE_SIGNING_KEY can't be read."); }
 }
 const signIfKeyed = (r: PostureReport) => { const pem = signingPem(); return pem ? signReport(r, pem) : r; };
+/** Passed-on directives sealed, and signed with this installation's key when one is set. */
+export const sealedPassedOn = (x: Omit<PassedOnFile, "sha256" | "signature">): PassedOnFile => { const f = sealPassedOn(x), pem = signingPem(); return pem ? signPassedOn(f, pem) : f; };
 
 /** Whether this installation signs its posture reports, and with which key; or why it can't. */
 export function signingStatus(): { state: "off" } | { state: "on"; fingerprint: string; alg: string } | { state: "error"; error: string } {

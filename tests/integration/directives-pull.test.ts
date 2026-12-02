@@ -83,3 +83,44 @@ test("the targets pull also records and updates the directives the organization 
   clearUpstreamSource(admin); clearUpstreamTargets(admin);
   run("DELETE FROM directives WHERE number LIKE 'TEST PULLED %'");
 });
+
+test("with signed files required, passed-on directives are applied only when signed by a key trusted for the organization above", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } = await import("../../src/lib/posture-pull.ts");
+  const { clearUpstreamTargets, setRequireSigned, trustKey, sealPassedOn, signPassedOn, PASSED_ON_FORMAT, signingKeyInfo } = await import("../../src/lib/posture-report.ts");
+  const { PASS_ON_HEAD } = await import("../../src/lib/directives-core.ts");
+  const admin = user({ admin: true });
+  clearUpstreamTargets(admin);
+  saveUpstreamSource(admin, { url: "https://ramp.hq3.example.test", token_env: "RMF_INTEG_TEST_HQ3" });
+  setSetting("network_mode", "connected"); setSetting("allowed_hosts", "ramp.hq3.example.test");
+  process.env.RMF_INTEG_TEST_HQ3 = "test-token-value";
+  const pem = generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const row = [ "TEST SIGNED 1", "TASKORD", "Signed order", "TEST HQ3", "2026-11-30", "", "2027-01-20", "", "Patch it", "", "SI-2"];
+  const file = sealPassedOn({ format: PASSED_ON_FORMAT, version: 1, organization: "TEST Pull HQ3", as_of: "2026-12-02T00:00:00.000Z", head: PASS_ON_HEAD, rows: [row], closed: [] });
+  let dirs: unknown = file;
+  const realFetch = globalThis.fetch;
+  // No targets set above (409), so only the directives are in play.
+  globalThis.fetch = (async (u: string | URL) => String(u).endsWith("/api/v1/directives/passed-on") ? new Response(JSON.stringify(dirs)) : new Response("{}", { status: 409 })) as typeof fetch;
+  const count = () => get<{ n: number }>("SELECT COUNT(*) n FROM directives WHERE number = 'TEST SIGNED 1'")!.n;
+  setRequireSigned(admin, true);
+  try {
+    assert.match(await pullUpstreamTargets(null), /directives failed: not signed, and this installation requires signed files/);
+    dirs = signPassedOn(file, pem);
+    assert.match(await pullUpstreamTargets(null), /directives failed: signed by a key that isn't trusted here/);
+    trustKey(admin, { organization: "TEST Somebody Else", public_key: signingKeyInfo(pem).public_key, note: "test" });
+    assert.match(await pullUpstreamTargets(null), /directives failed: signed by a key trusted for TEST Somebody Else, not for TEST Pull HQ3/);
+    assert.equal(count(), 0, "nothing applied while refused");
+    run("DELETE FROM posture_keys WHERE organization = 'TEST Somebody Else'");
+    trustKey(admin, { organization: "TEST Pull HQ3", public_key: signingKeyInfo(pem).public_key, note: "test" });
+    assert.match(await pullUpstreamTargets(null), /directives: 1 new, 0 updated/);
+    assert.equal(count(), 1);
+    // Changed on the way: refused by its checksum, whatever the signature.
+    dirs = { ...(signPassedOn(file, pem)), rows: [[...row.slice(0, 2), "Tampered", ...row.slice(3)]] };
+    assert.match(await pullUpstreamTargets(null), /directives failed: the checksum doesn't match/);
+  } finally {
+    globalThis.fetch = realFetch; delete process.env.RMF_INTEG_TEST_HQ3; setSetting("network_mode", "airgapped"); setRequireSigned(admin, false);
+    run("DELETE FROM posture_keys WHERE organization IN ('TEST Pull HQ3', 'TEST Somebody Else')");
+  }
+  clearUpstreamSource(admin); clearUpstreamTargets(admin);
+  run("DELETE FROM directives WHERE number LIKE 'TEST SIGNED %'");
+});

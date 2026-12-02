@@ -83,9 +83,9 @@ With the module off below, only targets are pulled.
 A checksum shows a file wasn't changed. A signature shows which installation produced it.
 
 1. Set `RMF_POSTURE_SIGNING_KEY` on each server to the path of a private key in PEM form (ECDSA P-384 recommended).
-2. Each side then signs what it sends: the organization's reports, and headquarters' targets.
+2. Each side then signs what it sends: the organization's reports, and headquarters' targets and passed-on directives.
 3. Each side trusts the other's key under **Reported posture → Signing keys**, after confirming the fingerprint by phone or in person. Below, the targets card on Security metrics shows headquarters' signature and links there.
-4. Either side can then require signed files.
+4. Either side can then require signed files. Below, that covers the passed-on directives too: unsigned ones, or ones signed by a key not trusted for headquarters, are refused with the targets and nothing is applied.
 
 Leave the key unset until both installations run a version with signing. Older installations refuse a signed report.
 
@@ -109,4 +109,4 @@ Every pull, and every API read on the other side, is audited on both installatio
 
 ## Checking it without two servers of your own
 
-After `pnpm build`, `pnpm check:two-installs` runs a headquarters and an organization below on this machine, each a production server with its own temporary data directory behind TLS with a throwaway localhost certificate. They pull from each other through the API as above, and the check confirms what each side ends up with: signed targets and reports (each side refuses the other's key until it trusts it, then requires signatures), targets and directives down, a repeat pull unchanged, an amended and a closed directive, the posture report up, and headquarters seeing the pulls. Everything is removed afterwards. `HQ_PORT` and `SUB_PORT` pick the ports (3200 and 3300 by default).
+After `pnpm build`, `pnpm check:two-installs` runs a headquarters and an organization below on this machine, each a production server with its own temporary data directory behind TLS with a throwaway localhost certificate. They pull from each other through the API as above, and the check confirms what each side ends up with: signed targets, directives and reports (each side refuses the other's key until it trusts it, then requires signatures), targets and directives down, a repeat pull unchanged, an amended and a closed directive, the posture report up, and headquarters seeing the pulls. Everything is removed afterwards. `HQ_PORT` and `SUB_PORT` pick the ports (3200 and 3300 by default).

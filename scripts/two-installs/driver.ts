@@ -92,12 +92,15 @@ switch (step) {
     const { setRequireSigned, trustUpstreamKey, upstreamTargets, signatureState, trustedKeyMap } = await lib("posture-report.ts");
     assert.equal(signatureState(upstreamTargets(), trustedKeyMap()).state, "Unregistered key", "headquarters signs its targets");
     setRequireSigned(admin(), true);
-    await assert.rejects(pullUpstreamTargets(admin()), /isn't trusted here/);
-    say("untrusted key refused");
+    run("UPDATE directives SET title = 'Changed below' WHERE number = 'CHECK 1'");
+    await assert.rejects(pullUpstreamTargets(admin()), /isn't trusted here.*directives failed: signed by a key that isn't trusted here/);
+    assert.equal(dirs().get("CHECK 1").title, "Changed below", "directives refused with the targets");
+    say("untrusted key refused for targets and directives");
     trustUpstreamKey(admin());
     const msg = await pullUpstreamTargets(admin());
     say(msg);
-    assert.match(msg, /unchanged; directives: 0 new, 0 updated$/);
+    assert.match(msg, /unchanged; directives: 0 new, 1 updated$/, "signed directives taken once the key is trusted");
+    assert.equal(dirs().get("CHECK 1").title, "First order (amended)");
     assert.equal(signatureState(upstreamTargets(), trustedKeyMap()).state, "Trusted");
     break;
   }

@@ -4,7 +4,7 @@
 //   pnpm build                  (once, or after changes)
 //   pnpm check:two-installs     (HQ_PORT and SUB_PORT pick the ports, 3200 and 3300 by default)
 //
-// Covers: signed targets and reports (each side refuses the other's key until it trusts it, then requires signatures),
+// Covers: signed targets, directives and reports (each side refuses the other's key until it trusts it, then requires signatures),
 // targets and passed-on directives pulled down, a repeat pull unchanged, a directive amended and one closed at
 // headquarters reaching below, the posture report pulled up with directives on no system shown as such, and headquarters
 // seeing the pulls. Everything runs in a temporary directory that is removed afterwards; nothing touches data/runtime.

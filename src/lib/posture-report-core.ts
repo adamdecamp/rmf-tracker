@@ -568,6 +568,20 @@ export function pullers(rows: PullRead[], now: Date): Puller[] {
 }
 
 /** Why a passed-on directives answer from the organization above can't be used, or null. */
+/** The passed-on directives as served to the organizations below: sealed with a checksum, and signed when a key is set. */
+export const PASSED_ON_FORMAT = "ramp-passed-on-directives";
+export type PassedOnFile = { format: typeof PASSED_ON_FORMAT; version: 1; organization: string; as_of: string; head: string[]; rows: string[][];
+  closed: { number: string; closed_at: string | null; note: string }[]; sha256: string; signature?: PostureSignature };
+const passedOnChecksum = (x: object) => {
+  const { sha256: _s, signature: _g, ...rest } = x as { sha256?: unknown; signature?: unknown };
+  void _s; void _g;
+  return createHash("sha256").update(canonical(rest)).digest("hex");
+};
+export const sealPassedOn = (x: Omit<PassedOnFile, "sha256" | "signature">): PassedOnFile => ({ ...x, sha256: passedOnChecksum(x) });
+/** The passed-on directives with their signature added (they must already be sealed). */
+export const signPassedOn = (x: PassedOnFile, privatePem: string): PassedOnFile => ({ ...x, signature: makeSignature("ramp-passed-on-directives", x.sha256, privatePem) });
+
+/** Why an answer of passed-on directives can't be used; an older RAMP above sends it unsealed and unsigned. */
 export function passedOnProblem(b: unknown): string | null {
   if (!b || typeof b !== "object") return "the answer isn't an object";
   const x = b as { head?: unknown; rows?: unknown };
@@ -580,6 +594,10 @@ export function passedOnProblem(b: unknown): string | null {
     if (!Array.isArray(cl) || cl.length > MAX_DIRECTIVES) return "the closed directives aren't a list";
     if (!cl.every((c) => c && typeof c === "object" && typeof (c as { number?: unknown }).number === "string" && ["string", "undefined"].includes(typeof (c as { note?: unknown }).note) && ["string", "object", "undefined"].includes(typeof (c as { closed_at?: unknown }).closed_at))) return "a closed directive has no number";
   }
+  const s = b as { sha256?: unknown; signature?: unknown };
+  if (s.sha256 === undefined) return s.signature === undefined ? null : "the answer is signed but has no checksum";
+  if (typeof s.sha256 !== "string" || s.sha256 !== passedOnChecksum(b)) return "the checksum doesn't match: the directives were changed or damaged on the way";
+  if (s.signature !== undefined) { const p = checkSignature("ramp-passed-on-directives", s.sha256, s.signature, "directives"); if (p) return p.replace(/^The /, "the ").replace(/\.$/, ""); }
   return null;
 }
 
@@ -663,7 +681,7 @@ export function figureChoices(reports: Pick<PostureReport, "metrics">[]) {
 /* ---------- Signatures ---------- */
 
 /** What is signed: the checksum, with a prefix naming the kind of file, so a signature can't be taken for one over anything else. */
-type SignedKind = "ramp-posture-report" | "ramp-posture-targets";
+type SignedKind = "ramp-posture-report" | "ramp-posture-targets" | "ramp-passed-on-directives";
 const signedText = (kind: SignedKind, sha256: string) => Buffer.from(`${kind}:${sha256}`, "utf8");
 const ALG: Record<string, { alg: PostureSignature["alg"]; hash: string | null }> = { ec: { alg: "ES384", hash: "sha384" }, rsa: { alg: "RS384", hash: "sha384" }, ed25519: { alg: "Ed25519", hash: null } };
 
