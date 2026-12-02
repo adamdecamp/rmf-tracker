@@ -113,3 +113,22 @@ test("posture viewers: administrators name who else sees reported posture; only 
   setPostureViewer(admin, ciso.id, false);
   assert.equal(canViewPosture(ciso), false);
 });
+
+test("a three-level chain: passed-on reports are kept as their own, marked, and only direct reports are passed on again", async () => {
+  const { storePostureReport, latestPostureReports, buildPostureReport, postureHistory, sealed } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true });
+  const mk = (org: string, extra: Record<string, unknown> = {}) => sealed({ format: "ramp-posture-report", version: 1, organization: org, unit: null, fisma_only: false, as_of: "2026-11-29T00:00:00.000Z", produced_by: "TEST", classification: "", modules: [], systems_count: 2, attention: { red: 1, amber: 0, systems_red: 1 }, metrics: [{ title: "Authorization", metrics: [{ key: "authorized", label: "Authorized", value: 1, of: 2 }] }], ...extra } as never);
+  const company = mk("TEST Chain Company"), battalion = mk("TEST Chain Battalion", { includes: [company] }), brigade = mk("TEST Chain Brigade", { includes: [battalion] });
+  const r = storePostureReport(admin, JSON.stringify(brigade), "brigade.json", "file");
+  assert.equal(r.status, "imported");
+  const all = latestPostureReports().filter((o) => o.latest.organization.startsWith("TEST Chain"));
+  assert.deepEqual(all.map((o) => [o.latest.organization, o.latest.came_through]).sort(), [["TEST Chain Battalion", "TEST Chain Brigade"], ["TEST Chain Brigade", null], ["TEST Chain Company", "TEST Chain Battalion"]]);
+  assert.deepEqual(latestPostureReports(true).filter((o) => o.latest.organization.startsWith("TEST Chain")).map((o) => o.latest.organization), ["TEST Chain Brigade"], "only direct reports");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Imported posture report from TEST Chain Brigade' AND details LIKE '%\"passed_on\":2%'"));
+  // Passing on again: only the direct report goes, carrying its own nested ones, so nothing is duplicated.
+  const division = buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false, includeReceived: true });
+  const names = (division.includes ?? []).map((x) => x.organization);
+  assert.ok(names.includes("TEST Chain Brigade") && !names.includes("TEST Chain Battalion") && !names.includes("TEST Chain Company"));
+  assert.equal(division.includes!.find((x) => x.organization === "TEST Chain Brigade")!.includes![0].organization, "TEST Chain Battalion");
+  assert.equal(postureHistory({ organization: "TEST Chain Company", unit: null }).length, 1);
+});

@@ -29,6 +29,12 @@ export type PostureReport = {
   metrics: PostureGroup[];
   /** Present only when the producer chose to include a summary per system. */
   systems?: PostureSystem[];
+  /**
+   * The latest report this organization received from each organization below it, as received (each with its own
+   * checksum), when the producer chose to pass them on; nested in turn up to MAX_DEPTH levels. Their figures cover their
+   * own systems only, so a receiver keeps each as a report of its own and totals never count a system twice.
+   */
+  includes?: PostureReport[];
   sha256: string;
 };
 
@@ -47,7 +53,14 @@ export const checksum = (r: Omit<PostureReport, "sha256"> | PostureReport) => {
 export const sealed = (r: Omit<PostureReport, "sha256">): PostureReport => ({ ...r, sha256: checksum(r) });
 
 /** Why a file is not a usable posture report, or null. */
-export function reportProblem(x: unknown): string | null {
+export const MAX_DEPTH = 4, MAX_INCLUDED = 500;
+
+/** Every report a report carries, at any depth, with the organization it came through. */
+export function flattenIncludes(r: PostureReport, via: string = r.organization): { report: PostureReport; via: string }[] {
+  return (r.includes ?? []).flatMap((x) => [{ report: x, via }, ...flattenIncludes(x, x.organization)]);
+}
+
+export function reportProblem(x: unknown, depth = 0): string | null {
   const r = x as Partial<PostureReport> | null;
   if (!r || typeof r !== "object") return "That file is not a posture report.";
   if (r.format !== POSTURE_FORMAT) return "That file is not a RAMP posture report.";
@@ -56,6 +69,12 @@ export function reportProblem(x: unknown): string | null {
   if (typeof r.as_of !== "string" || Number.isNaN(Date.parse(r.as_of))) return "The report has no valid date.";
   if (!Array.isArray(r.metrics) || r.metrics.some((g) => !g || typeof g.title !== "string" || !Array.isArray(g.metrics) || g.metrics.some((m) => typeof m?.key !== "string" || typeof m.value !== "number"))) return "The report's figures are malformed.";
   if (typeof r.sha256 !== "string" || r.sha256 !== checksum(r as PostureReport)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
+  if (r.includes !== undefined) {
+    if (!Array.isArray(r.includes)) return "The reports it passes on are malformed.";
+    if (depth >= MAX_DEPTH && r.includes.length) return `Reports are passed on through more than ${MAX_DEPTH} levels.`;
+    if (flattenIncludes(r as PostureReport).length > MAX_INCLUDED) return `It passes on more than ${MAX_INCLUDED} reports.`;
+    for (const inc of r.includes) { const p = reportProblem(inc, depth + 1); if (p) return `A report it passes on, from ${(inc as Partial<PostureReport>)?.organization ?? "an organization"}: ${p}`; }
+  }
   return null;
 }
 
@@ -102,20 +121,20 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
  * Each organization's latest report as one CSV row: who, when, how fresh, the attention counts, then every figure any of
  * them reports (a share as "value of of"); blank where an organization doesn't report a figure.
  */
-export function postureCsvRows(latest: Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256">[], today: string): string[][] {
+export function postureCsvRows(latest: (Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256"> & { came_through?: string | null })[], today: string): string[][] {
   const cols: { key: string; label: string }[] = [];
   for (const r of latest) for (const g of r.metrics) for (const m of g.metrics) if (!cols.some((c) => c.key === m.key)) cols.push({ key: m.key, label: `${g.title}: ${m.label}` });
-  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "SHA-256"];
+  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "Came through", "SHA-256"];
   return [head, ...latest.map((r) => {
     const f = freshness(r.as_of, today);
     return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), String(f.days), f.state, String(r.systems_count), String(r.attention.red), String(r.attention.systems_red), String(r.attention.amber),
-      ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }), r.sha256];
+      ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }), r.came_through ?? "", r.sha256];
   })];
 }
 
 /* ---------- Pulling reports from overseen installations (connected mode) ---------- */
 
-export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean };
+export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean; include?: boolean };
 const TOKEN_ENV = /^RMF_INTEG_[A-Z0-9_]{1,60}$/;
 
 /** Why a reporting source can't be saved, or null. */
@@ -131,8 +150,8 @@ export function sourceProblem(x: PostureSourceInput): string | null {
 }
 
 /** The posture report address at a source: its RAMP address plus the API path and the chosen selection. */
-export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fisma" | "systems">): string {
+export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fisma" | "systems" | "include">): string {
   const base = x.url.replace(/\/+$/, "");
-  const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "" }).filter(([, v]) => v));
+  const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "", include: x.include ? "1" : "" }).filter(([, v]) => v));
   return `${base}/api/v1/posture-report${q.size ? `?${q}` : ""}`;
 }

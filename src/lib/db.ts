@@ -1218,7 +1218,8 @@ CREATE TABLE IF NOT EXISTS posture_reports (
   id INTEGER PRIMARY KEY,
   organization TEXT NOT NULL, unit TEXT, as_of TEXT NOT NULL, sha256 TEXT NOT NULL UNIQUE,
   data TEXT NOT NULL, filename TEXT NOT NULL DEFAULT '',
-  received_by INTEGER, received_at TEXT NOT NULL DEFAULT (datetime('now'))
+  received_by INTEGER, received_at TEXT NOT NULL DEFAULT (datetime('now')),
+  came_through TEXT                            -- v122: the organization whose report passed this one on (null when received directly)
 );
 CREATE INDEX IF NOT EXISTS posture_reports_org ON posture_reports(organization, unit, as_of);
 -- Overseen organizations' RAMP installations whose posture reports are pulled (connected mode). The token is read from an
@@ -2041,6 +2042,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("120", 120);
   // v121: posture_sources (created with the schema above): posture reports pulled from overseen installations
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("121", 121);
+  // v122: posture reports passed on inside another organization's report
+  add("posture_reports", { came_through: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("122", 122);
 }
 
 export function db(): DatabaseSync {

@@ -48,7 +48,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
             <thead><tr><th scope="col">Organization</th><th scope="col">As of</th><th scope="col" className="num">Systems</th>{KEYS.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Needs attention</th></tr></thead>
             <tbody>{orgs.map((o, i) => (
               <tr key={o.latest.id}>
-                <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}</td>
+                <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}{o.latest.came_through && <div className="small mut">through {o.latest.came_through}</div>}</td>
                 <td className="small nowrap">{o.latest.as_of.slice(0, 10)} <Chip v={`${fresh[i].state}, ${fresh[i].days} d`} tone={fresh[i].tone} /></td>
                 <td className="num">{o.latest.report.systems_count}</td>
                 {KEYS.map(([k]) => { const m = figure(o.latest.report, k), c = m && o.previous ? change(m, figure(o.previous.report, k)) : null; return (

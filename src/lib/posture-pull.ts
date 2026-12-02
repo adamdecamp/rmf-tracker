@@ -14,7 +14,7 @@ import { sourceProblem, sourceReportUrl, type PostureSourceInput } from "./postu
  */
 
 export type PostureSource = { id: number; name: string; url: string; token_env: string; query: string; enabled: number; last_try: string | null; last_ok: string | null; last_result: string; created_at: string };
-type Query = { unit: string; fisma: boolean; systems: boolean };
+type Query = { unit: string; fisma: boolean; systems: boolean; include?: boolean };
 export const sourceQuery = (s: Pick<PostureSource, "query">): Query => { try { return { unit: "", fisma: false, systems: false, ...(JSON.parse(s.query || "{}") as Partial<Query>) }; } catch { return { unit: "", fisma: false, systems: false }; } };
 
 export const postureSources = () => all<PostureSource>("SELECT * FROM posture_sources ORDER BY name");
@@ -28,7 +28,7 @@ export function savePostureSource(u: User, x: PostureSourceInput & { id?: number
   const v = { ...x, name: x.name.trim(), url: x.url.trim().replace(/\/+$/, ""), token_env: x.token_env.trim(), unit: x.unit.trim() };
   const prob = sourceProblem(v);
   if (prob) throw new Error(prob);
-  const query = JSON.stringify({ unit: v.unit, fisma: v.fisma, systems: v.systems });
+  const query = JSON.stringify({ unit: v.unit, fisma: v.fisma, systems: v.systems, include: !!v.include });
   if (x.id) {
     if (!one(x.id)) throw new Error("No such source.");
     run("UPDATE posture_sources SET name = ?, url = ?, token_env = ?, query = ? WHERE id = ?", v.name, v.url, v.token_env, query, x.id);

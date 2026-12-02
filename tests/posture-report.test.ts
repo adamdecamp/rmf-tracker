@@ -80,3 +80,24 @@ test("reporting sources: what can be saved, and the report address they're pulle
   assert.equal(sourceReportUrl(ok), "https://ramp.example.test/api/v1/posture-report");
   assert.equal(sourceReportUrl({ ...ok, url: "https://ramp.example.test/ramp/", unit: "4", fisma: true, systems: true }), "https://ramp.example.test/ramp/api/v1/posture-report?unit=4&fisma=1&systems=1");
 });
+
+test("reports passed on: checked at every level, limited in depth, flattened with the organization each came through", async () => {
+  const { flattenIncludes, MAX_DEPTH, postureCsvRows, sourceReportUrl } = await import("../src/lib/posture-report-core.ts");
+  const bn = sealed(base({ organization: "TEST Battalion" })), co = sealed(base({ organization: "TEST Company" }));
+  const bnWithCo = sealed(base({ organization: "TEST Battalion", includes: [co] }));
+  const bde = sealed(base({ organization: "TEST Brigade", includes: [bnWithCo] }));
+  assert.equal(reportProblem(JSON.parse(JSON.stringify(bde))), null);
+  assert.deepEqual(flattenIncludes(bde).map((x) => [x.report.organization, x.via]), [["TEST Battalion", "TEST Brigade"], ["TEST Company", "TEST Battalion"]]);
+  // Changing a passed-on report breaks both its own checksum and the outer one.
+  const bad = JSON.parse(JSON.stringify(bde)); bad.includes[0].systems_count = 99;
+  assert.match(reportProblem(bad)!, /checksum/);
+  const resealedOuter = sealed({ ...bad, sha256: undefined } as never);
+  assert.match(reportProblem(resealedOuter)!, /A report it passes on, from TEST Battalion: The checksum/);
+  let deep = sealed(base({ organization: "L0" }));
+  for (let i = 1; i <= MAX_DEPTH + 1; i++) deep = sealed(base({ organization: `L${i}`, includes: [deep] }));
+  assert.match(reportProblem(deep)!, /more than 4 levels/);
+  assert.equal(reportProblem(sealed(base({ includes: "x" as never })))!.includes("malformed"), true);
+  const rows = postureCsvRows([{ ...bn, came_through: "TEST Brigade" }], "2026-12-01");
+  assert.equal(rows[1][rows[0].indexOf("Came through")], "TEST Brigade");
+  assert.match(sourceReportUrl({ url: "https://r.example.test", unit: "", fisma: false, systems: false, include: true }), /\?include=1$/);
+});

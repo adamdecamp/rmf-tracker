@@ -1,15 +1,15 @@
 import "server-only";
-import { all, get, getSetting, run, setSetting } from "./db";
+import { all, get, getSetting, run, setSetting, tx } from "./db";
 import { audit, type User } from "./auth";
 import { orgMetrics } from "./metrics";
 import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, type PostureReport, type PostureSystem } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, type PostureReport, type PostureSystem } from "./posture-report-core";
 export * from "./posture-report-core";
 
-export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean };
+export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
 
 /**
  * This organization's posture as a report for the organization it answers to: the security metrics for the systems the
@@ -35,10 +35,12 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
     modules: [...enabledModules()].sort(), systems_count: rows.length,
     attention: { red: count("red"), amber: count("amber"), systems_red: rows.filter((r) => fl.get(r.id)!.some((f) => f.level === "red")).length },
     metrics, ...(systems ? { systems } : {}),
+    // Pass on the latest report received directly from each organization below; each carries what it passed on in turn.
+    ...(o.includeReceived ? { includes: latestPostureReports(true).map((x) => x.latest.report) } : {}),
   });
 }
 
-type Row = { id: number; organization: string; unit: string | null; as_of: string; sha256: string; data: string; filename: string; received_at: string; received_by_name: string | null };
+type Row = { id: number; organization: string; unit: string | null; as_of: string; sha256: string; data: string; filename: string; received_at: string; received_by_name: string | null; came_through: string | null };
 const SELECT = "SELECT p.*, u.display_name AS received_by_name FROM posture_reports p LEFT JOIN users u ON u.id = p.received_by";
 export type Received = Omit<Row, "data"> & { report: PostureReport };
 const toReceived = (r: Row): Received => ({ ...r, report: JSON.parse(r.data) as PostureReport });
@@ -55,9 +57,16 @@ export function storePostureReport(actor: User | null, text: string, filename: s
   const r = x as PostureReport;
   const have = get<{ id: number }>("SELECT id FROM posture_reports WHERE sha256 = ?", r.sha256);
   if (have) return { status: "duplicate", id: have.id, organization: r.organization, unit: r.unit, as_of: r.as_of };
-  const id = Number(run("INSERT INTO posture_reports(organization, unit, as_of, sha256, data, filename, received_by) VALUES (?,?,?,?,?,?,?)",
-    r.organization.trim().slice(0, 200), r.unit?.slice(0, 300) ?? null, r.as_of, r.sha256, JSON.stringify(r), filename.slice(0, 200), actor?.id ?? null).lastInsertRowid);
-  audit(actor, `${via === "file" ? "Imported" : "Pulled"} posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256, systems: r.systems_count, via } });
+  const keep = (x: PostureReport, name: string, through: string | null) => Number(run("INSERT INTO posture_reports(organization, unit, as_of, sha256, data, filename, received_by, came_through) VALUES (?,?,?,?,?,?,?,?)",
+    x.organization.trim().slice(0, 200), x.unit?.slice(0, 300) ?? null, x.as_of, x.sha256, JSON.stringify(x), name.slice(0, 200), actor?.id ?? null, through?.slice(0, 200) ?? null).lastInsertRowid);
+  // The report, then each report it passes on (at any depth) not already kept, marked with the organization it came through.
+  const { id, passedOn } = tx(() => {
+    const id = keep(r, filename, null);
+    let passedOn = 0;
+    for (const x of flattenIncludes(r)) if (!get("SELECT 1 AS x FROM posture_reports WHERE sha256 = ?", x.report.sha256)) { keep(x.report, `passed on by ${x.via}`, x.via); passedOn++; }
+    return { id, passedOn };
+  });
+  audit(actor, `${via === "file" ? "Imported" : "Pulled"} posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256, systems: r.systems_count, via, passed_on: passedOn || undefined } });
   return { status: "imported", id, organization: r.organization, unit: r.unit, as_of: r.as_of };
 }
 
@@ -70,8 +79,8 @@ export function importPostureReport(u: User, text: string, filename: string) {
 }
 
 /** Each reporting organization's (and unit's) latest report, and the one before it, newest organizations first. */
-export function latestPostureReports(): { latest: Received; previous: Received | null; count: number }[] {
-  const rows = all<Row>(`${SELECT} ORDER BY p.as_of DESC, p.id DESC`).map(toReceived);
+export function latestPostureReports(directOnly = false): { latest: Received; previous: Received | null; count: number }[] {
+  const rows = all<Row>(`${SELECT}${directOnly ? " WHERE p.came_through IS NULL" : ""} ORDER BY p.as_of DESC, p.id DESC`).map(toReceived);
   const by = new Map<string, Received[]>();
   for (const r of rows) { const k = `${r.organization}\u0000${r.unit ?? ""}`; by.set(k, [...(by.get(k) ?? []), r]); }
   return [...by.values()].map((xs) => ({ latest: xs[0], previous: xs[1] ?? null, count: xs.length })).sort((a, b) => a.latest.organization.localeCompare(b.latest.organization) || (a.latest.unit ?? "").localeCompare(b.latest.unit ?? ""));

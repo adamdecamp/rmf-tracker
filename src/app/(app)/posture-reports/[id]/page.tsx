@@ -24,10 +24,11 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
       <p className="small"><Link href="/posture-reports">← Reported posture</Link></p>
       {rep.classification && <div className="note small"><b>Marked by the producer:</b> {rep.classification}</div>}
       <div className="head"><div><h1>{rep.organization}{rep.unit && <span className="mut" style={{ fontWeight: 400 }}> · {rep.unit}</span>}</h1>
-        <div className="sub">As of {rep.as_of.slice(0, 16).replace("T", " ")} UTC <Chip v={`${f.state}, ${f.days} days old`} tone={f.tone} /> · produced by {rep.produced_by} · {rep.systems_count} system(s){rep.fisma_only ? ", FISMA-reportable only" : ""} · received {r.received_at.slice(0, 16)} UTC by {r.received_by_name ?? "unknown"}{r.filename && ` (${r.filename})`}</div></div></div>
+        <div className="sub">As of {rep.as_of.slice(0, 16).replace("T", " ")} UTC <Chip v={`${f.state}, ${f.days} days old`} tone={f.tone} /> · produced by {rep.produced_by} · {rep.systems_count} system(s){rep.fisma_only ? ", FISMA-reportable only" : ""} · received {r.received_at.slice(0, 16)} UTC by {r.received_by_name ?? "unknown"}{r.filename && ` (${r.filename})`}{r.came_through && <> · <b>passed on by {r.came_through}</b></>}</div></div></div>
       <div className="card small">
         <p style={{ margin: 0 }}><b>Needs attention:</b> {rep.attention.red} red item(s) on {rep.attention.systems_red} system(s), {rep.attention.amber} amber.{prev ? <> Compared with the report of {prev.as_of.slice(0, 10)}.</> : " The first report from this organization."}</p>
         <p style={{ margin: "4px 0 0" }}><b>Modules in use there:</b> {rep.modules.map((id) => MODULES.find((m) => m.id === id)?.name ?? id).join(", ") || "only the core"}.</p>
+        {rep.includes?.length ? <p style={{ margin: "4px 0 0" }}><b>Passes on</b> the latest reports it received from {rep.includes.map((x) => `${x.organization}${x.unit ? ` (${x.unit})` : ""}, ${x.as_of.slice(0, 10)}`).join("; ")}; each is kept as a report of its own.</p> : null}
         <p className="mono mut" style={{ margin: "4px 0 0" }}>SHA-256 {rep.sha256} (verified on import; it shows the file wasn&apos;t changed after it was produced, not who produced it)</p>
       </div>
       {rep.metrics.map((g) => (

@@ -355,7 +355,7 @@ export async function postureSourceAction(fd: FormData) {
     if (op === "delete") { deletePostureSource(a, id!); return "Source removed."; }
     if (op === "pause" || op === "resume") { setPostureSourceEnabled(a, id!, op === "resume"); return op === "resume" ? "Daily pulls resumed." : "Daily pulls paused."; }
     if (op === "pull") return pullPostureSource(a, id!);
-    savePostureSource(a, { id, name: s(fd, "name"), url: s(fd, "url"), token_env: s(fd, "token_env"), unit: s(fd, "unit"), fisma: !!fd.get("fisma"), systems: !!fd.get("systems") });
+    savePostureSource(a, { id, name: s(fd, "name"), url: s(fd, "url"), token_env: s(fd, "token_env"), unit: s(fd, "unit"), fisma: !!fd.get("fisma"), systems: !!fd.get("systems"), include: !!fd.get("include") });
     return id ? "Source saved." : "Source added. Pull now to check it, or wait for the daily pull.";
   });
 }
