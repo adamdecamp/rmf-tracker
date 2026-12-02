@@ -11,6 +11,7 @@ import { cpoFor } from "./fedramp-cpo";
 import { mktProduct, mktStatus } from "./fedramp-mkt";
 import { bareId } from "./rev";
 import type { Reminder } from "./reminder-core";
+import { programOn } from "./modules";
 import { evaluate, deadlines, valuesProblem, withEntered, type Program, type Facts, type ItemState, type Values } from "./accred-core";
 import { FEDRAMP_PROGRAM, bslId } from "./accred-fedramp";
 import { ICD503_PROGRAM } from "./accred-icd503";
@@ -21,7 +22,9 @@ export * from "./accred-core";
 
 /** Every program RAMP has a workflow for. */
 export const PROGRAMS: Program[] = [FEDRAMP_PROGRAM, GOVRAMP_PROGRAM, TXRAMP_PROGRAM, ICD503_PROGRAM, JSIG_PROGRAM];
-export const programById = (id: string) => PROGRAMS.find((p) => p.id === id) ?? null;
+/** The programs whose modules are turned on. */
+export const activePrograms = () => PROGRAMS.filter((p) => programOn(p.id));
+export const programById = (id: string) => activePrograms().find((p) => p.id === id) ?? null;
 
 /** What the programs' automatic checks read about a system. */
 export function facts(systemId: number): Facts {
@@ -91,7 +94,7 @@ export function programStatus(systemId: number, programId: string, today = new D
   return { program: p, facts: f, applies: p.appliesTo(withEntered(f, states)), ...evaluate(p, f, states, today) };
 }
 
-export const allPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => { const f = facts(systemId); return PROGRAMS.map((p) => programStatus(systemId, p.id, today, f)!); };
+export const allPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => { const f = facts(systemId); return activePrograms().map((p) => programStatus(systemId, p.id, today, f)!); };
 /** The programs that apply to a system, with where it stands in each (facts gathered once). */
 export const systemPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => allPrograms(systemId, today).filter((x) => x.applies);
 

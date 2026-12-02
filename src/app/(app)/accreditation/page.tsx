@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
-import { portfolioAccreditation, PROGRAMS, ACCRED_LEAD_DAYS, standing } from "@/lib/accred";
+import { notFound } from "next/navigation";
+import { portfolioAccreditation, activePrograms, ACCRED_LEAD_DAYS, standing } from "@/lib/accred";
 import { Bar, Chip, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Accreditation (all systems)" };
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 /** Every visible system's accreditation programs: where each stands, and the due dates coming up. */
 export default async function AccreditationPortfolio({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
+  const PROGRAMS = activePrograms();
+  if (!PROGRAMS.length) notFound();
   const sp = await searchParams;
   const today = new Date().toISOString().slice(0, 10);
   const prog = PROGRAMS.some((p) => p.id === sp.program) ? sp.program : "";

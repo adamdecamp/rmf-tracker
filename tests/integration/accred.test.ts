@@ -119,3 +119,24 @@ test("written appointments count only for current role holders and until they en
   assert.deepEqual(f.aoAppointed, [ao.display_name]);
   assert.deepEqual([f.aoIds, f.scaIds], [[ao.id], [sca.id]]);
 });
+
+test("modules: turning one off removes its program, sign-off and reminders, keeps its data, and guards its pages", async () => {
+  const { setModules, enabledModules, requireModule, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const { allPrograms, programStatus, saveItem, accredReminders } = await import("../../src/lib/accred.ts");
+  const sid = system("TEST modules"), u = user({ admin: true }); role(u, sid, "ISSM");
+  saveItem(u, sid, "txramp", "scope", { values: { cloud: "Yes", out: "No", confidential: "Yes", agency: "TEST" } });
+  saveItem(u, sid, "txramp", "level", { values: { impact: "Low", path: "DIR assessment" } });
+  saveItem(u, sid, "txramp", "prov", { values: { granted: "2025-01-15" } });
+  assert.equal(accredReminders(sid, "TEST", "2026-12-01").length, 1);
+  const r = setModules(u, MODULE_IDS.filter((x) => x !== "txramp"));
+  assert.deepEqual(r.turnedOff, ["TX-RAMP"]);
+  assert.ok(!enabledModules().has("txramp"));
+  assert.ok(!allPrograms(sid).some((p) => p.program.id === "txramp"));
+  assert.equal(programStatus(sid, "txramp"), null);
+  assert.equal(accredReminders(sid, "TEST", "2026-12-01").length, 0);
+  assert.throws(() => requireModule("txramp"));
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Changed modules'"));
+  setModules(u, [...MODULE_IDS]);
+  assert.equal(programStatus(sid, "txramp")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "prov")!.state.values.granted, "2025-01-15", "data kept");
+  assert.doesNotThrow(() => requireModule("txramp"));
+});

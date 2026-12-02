@@ -3,6 +3,7 @@ import { all } from "@/lib/db";
 import { WORKFLOWS } from "@/lib/rmf";
 import { WorkflowPanel } from "@/components/WorkflowPanel";
 import { systemPrograms } from "@/lib/accred";
+import { workflowOn } from "@/lib/modules";
 import { Chip, Flash, fmtDate } from "@/components/ui";
 
 export const metadata = { title: "Approvals" };
@@ -17,7 +18,7 @@ export default async function Approvals({ params, searchParams }: { params: Prom
   return (
     <>
       <Flash sp={sp} />
-      <div className="grid g2">{Object.keys(WORKFLOWS).filter((k) => !WORKFLOWS[k].program || applies.has(WORKFLOWS[k].program!)).map((k) => <WorkflowPanel key={k} u={u} systemId={sys.id} kind={k} back={back} />)}</div>
+      <div className="grid g2">{Object.keys(WORKFLOWS).filter((k) => workflowOn(k) && (!WORKFLOWS[k].program || applies.has(WORKFLOWS[k].program!))).map((k) => <WorkflowPanel key={k} u={u} systemId={sys.id} kind={k} back={back} />)}</div>
       <div className="card tight">
         <h2>All reviews</h2>
         <table><thead><tr><th scope="col">#</th><th scope="col">Review</th><th scope="col">Submitted by</th><th scope="col">Submitted</th><th scope="col">Closed</th><th scope="col">Status</th></tr></thead>

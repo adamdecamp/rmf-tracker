@@ -3,6 +3,8 @@ import { setupAction } from "@/app/actions";
 import { get } from "@/lib/db";
 import { DOD_BANNER, GENERIC_BANNER } from "@/lib/login-notice-core";
 import { Flash } from "@/components/ui";
+import { ModuleChecklist } from "@/components/ModuleChecklist";
+import { MODULE_IDS } from "@/lib/modules-core";
 
 export const metadata = { title: "Initial setup" };
 
@@ -43,7 +45,12 @@ export default async function Setup({ searchParams }: { searchParams: Promise<Re
             <label className="chk"><input type="radio" name="login_banner_mode" value="dod" /> <span><b>DoD Notice and Consent Banner</b> (for DoD systems). <span className="small mut">{DOD_BANNER.slice(0, 90)}…</span></span></label>
             <p className="small mut" style={{ margin: 0 }}>Everyone agrees to it at sign-in. Custom text can be set later.</p>
           </Step>
-          <Step n={4} title="The first administrator">
+          <Step n={4} title="Modules">
+            <input type="hidden" name="modules_shown" value="1" />
+            <p className="small mut" style={{ marginTop: 0 }}>Keep the parts your organization uses; the rest stay out of menus and reminders. The RMF core is always on. You can change this later under Settings.</p>
+            <ModuleChecklist on={new Set(MODULE_IDS)} />
+          </Step>
+          <Step n={5} title="The first administrator">
             <div className="row">
               <label className="f">Username<input name="username" required autoComplete="username" pattern="[A-Za-z0-9._\-]{3,64}" title="3 to 64 letters, digits, dots, dashes or underscores" /></label>
               <label className="f">Your name<input name="display_name" autoComplete="name" /></label>

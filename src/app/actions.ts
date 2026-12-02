@@ -119,6 +119,7 @@ import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
+import { setModules } from "@/lib/modules";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
@@ -207,6 +208,7 @@ export async function setupAction(fd: FormData) {
   setSetting("account_requests", fd.get("account_requests") ? "1" : "0");
   const u = get<User>("SELECT * FROM users WHERE id = ?", Number(r.lastInsertRowid))!;
   audit(u, "Initial setup", { details: { network_mode: mode, sign_in_notice: notice, classification_banner: banner || undefined, account_requests: !!fd.get("account_requests") } });
+  if (fd.get("modules_shown")) setModules(u, fd.getAll("module").filter((x): x is string => typeof x === "string"));
   await createSession(u.id, "password");
   redirect("/?welcome=1");
 }
@@ -316,6 +318,15 @@ export async function updateUser(fd: FormData) {
       run("DELETE FROM sessions WHERE user_id = ?", id);
     } else throw new Error("Unknown operation.");
     audit(a, `User ${op}`, { entity: "user", id: target.username });
+  });
+}
+
+/** Which optional modules this organization uses (administrators). */
+export async function saveModules(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = setModules(a, fd.getAll("module").filter((x): x is string => typeof x === "string"));
+    return r.turnedOn.length || r.turnedOff.length ? `Modules saved${r.turnedOn.length ? `; on: ${r.turnedOn.join(", ")}` : ""}${r.turnedOff.length ? `; off: ${r.turnedOff.join(", ")}` : ""}.` : "No change.";
   });
 }
 

@@ -15,6 +15,8 @@ import { libraryWaitingOn } from "@/lib/lib-evidence";
 import { assessmentsToReview } from "@/lib/profile-assess";
 import { RobGate } from "@/components/RobGate";
 import { myWork } from "@/lib/assign";
+import { enabledModules, pathOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 
 import mark from "@/assets/ramp-mark-white.png";
 export const dynamic = "force-dynamic";
@@ -25,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const ev = evidenceWaitingOn(u);
   const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })() + (() => { const l = libraryWaitingOn(u); return l.mappings.length + l.evidence.length; })() + assessmentsToReview(u).length;
   const mine = myWork(u).attention;
+  const mods = enabledModules(), navOn = (href: string) => !pathOff(href, mods, "nav");
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
@@ -49,29 +52,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/systems">Systems</NavLink>
             <NavLink href="/portfolio">Portfolio report</NavLink>
             <NavLink href="/poam">POA&amp;M (all systems)</NavLink>
-            <NavLink href="/compliance">Frameworks (all systems)</NavLink>
-            <NavLink href="/directives">Security directives</NavLink>
-            <NavLink href="/packages">Software packages</NavLink>
-            <NavLink href="/certificates">PKI certificates</NavLink>
-            <NavLink href="/facilities">Facilities</NavLink>
+            {navOn("/compliance") && <NavLink href="/compliance">Frameworks (all systems)</NavLink>}
+            {navOn("/directives") && <NavLink href="/directives">Security directives</NavLink>}
+            {navOn("/packages") && <NavLink href="/packages">Software packages</NavLink>}
+            {navOn("/certificates") && <NavLink href="/certificates">PKI certificates</NavLink>}
+            {navOn("/facilities") && <NavLink href="/facilities">Facilities</NavLink>}
             <NavLink href="/metrics">Security metrics</NavLink>
-            <NavLink href="/integrations">Integrations</NavLink>
+            {navOn("/integrations") && <NavLink href="/integrations">Integrations</NavLink>}
             <NavLink href="/conmon">Continuous monitoring</NavLink>
-            <NavLink href="/accreditation">Accreditation</NavLink>
+            {activePrograms().length > 0 && <NavLink href="/accreditation">Accreditation</NavLink>}
             <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>
             <NavLink href="/catalog">800-53 catalog</NavLink>
-            <NavLink href="/frameworks">800-171 and CMMC</NavLink>
-            <NavLink href="/frameworks/profiles">Framework profiles</NavLink>
-            <NavLink href="/control-library">Control library</NavLink>
-            <NavLink href="/evidence-library">Evidence library</NavLink>
-            <NavLink href="/zero-trust">Zero Trust reference</NavLink>
+            {navOn("/frameworks") && <NavLink href="/frameworks">800-171 and CMMC</NavLink>}
+            {navOn("/frameworks/profiles") && <NavLink href="/frameworks/profiles">Framework profiles</NavLink>}
+            {navOn("/control-library") && <NavLink href="/control-library">Control library</NavLink>}
+            {navOn("/evidence-library") && <NavLink href="/evidence-library">Evidence library</NavLink>}
+            {navOn("/zero-trust") && <NavLink href="/zero-trust">Zero Trust reference</NavLink>}
             {!!u.is_admin && (
               <>
                 <div className="sec">Administration</div>
                 <NavLink href="/admin/users">Users</NavLink>
-                <NavLink href="/admin/personnel">Personnel security</NavLink>
+                {navOn("/admin/personnel") && <NavLink href="/admin/personnel">Personnel security</NavLink>}
                 <NavLink href="/admin/settings">Settings &amp; data</NavLink>
                 <NavLink href="/admin/audit">Audit log</NavLink>
               </>

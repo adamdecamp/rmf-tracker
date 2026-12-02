@@ -400,6 +400,21 @@ Administrators manage the library. Everyone signed in can read it and download t
 
 Every save, review, deletion and download is audited.
 
+## Modules
+
+Each organization turns on only the parts of RAMP it uses, at first-time setup or later under **Settings → Modules**. A module that is off disappears from the sidebar and the system tabs, its pages answer "not found", its accreditation programs and sign-offs leave the Accreditation and Approvals tabs, and it sends no reminders. Its data is kept: turning it back on brings everything back. Changes are audited. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.
+
+The core is always on: systems and the seven RMF steps, controls, POA&M, risks, reviews, approvals, evidence requests, artifacts, reports and exports, interconnections, continuous monitoring, the portfolio report, security metrics, users and the audit log. The optional modules are:
+
+| Group | Modules |
+| --- | --- |
+| Accreditation programs | FedRAMP 2026, GovRAMP, TX-RAMP, ICD 503, JSIG |
+| Frameworks | SP 800-171 and CMMC; framework profiles with the control and evidence libraries; Zero Trust |
+| Integrations | RAPTOR, eMASS, security tool integrations |
+| Security operations | STIG checklists, vulnerability scans, PPSM, incident handling, contingency planning, security directives |
+| Assets | cryptographic inventory, PKI certificates, inventory and maintenance, software packages, supply chain |
+| Physical and personnel | facilities, personnel security, privacy (PTA and PIA) |
+
 ## Organization hierarchy
 
 For enterprise use, **Organization → Organization units** arranges systems in a tree, for example Component › Command › Program Office.

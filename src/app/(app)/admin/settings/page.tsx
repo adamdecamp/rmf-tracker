@@ -25,6 +25,7 @@ import { MarketplaceSettings } from "@/components/MarketplaceSettings";
 import { FedrampRulesSettings } from "@/components/FedrampRulesSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
 import { ApiSettings } from "@/components/ApiSettings";
+import { ModuleSettings } from "@/components/ModuleSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -72,6 +73,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <button className="pri">Save settings</button>
       </form>
 
+      <ModuleSettings back={back} />
       <SsoSettings back={back} />
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />

@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/modules";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { bundle, reqs } from "@/lib/frameworks";
@@ -18,6 +19,7 @@ const ABOUT: Record<SetId, string> = {
 
 export default async function Frameworks({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireUser();
+  requireModule("frameworks");
   const sp = await searchParams;
   const set: SetId = SETS.includes(sp.set as SetId) ? (sp.set as SetId) : "l2";
   const b = bundle();

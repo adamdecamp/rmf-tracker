@@ -36,6 +36,7 @@ import { iaProducts, iaReminders } from "./niap";
 import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
 import { accredReminders } from "./accred";
+import { enabledModules, reminderOn, workflowOn } from "./modules";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
@@ -172,9 +173,11 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];
-    if (role && live.has(w.system_id)) out.push(approvalReminder({ system_id: w.system_id, system: w.system, name: def.name, role, submitted_at: w.submitted_at }, day));
+    if (role && live.has(w.system_id) && workflowOn(w.kind)) out.push(approvalReminder({ system_id: w.system_id, system: w.system, name: def.name, role, submitted_at: w.submitted_at }, day));
   }
-  return out;
+  // Turned-off modules send no reminders.
+  const on = enabledModules();
+  return out.filter((r) => reminderOn(r.kind, on));
 }
 
 /** Active users with an email address who have not opted out, and their system roles. */

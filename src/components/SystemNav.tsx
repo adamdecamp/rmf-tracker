@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 type Step = { id: string; name: string; short: string; done: number; total: number };
 
-export function SystemNav({ id, steps, current }: { id: number; steps: Step[]; current: string }) {
+export function SystemNav({ id, steps, current, hidden = [] }: { id: number; steps: Step[]; current: string; hidden?: string[] }) {
   const p = usePathname();
   const base = `/systems/${id}`;
   const tabs: [string, string][] = [["", "Overview"], ["/schedule", "Schedule"], ["/controls", "Controls"], ["/frameworks", "Frameworks"], ["/accreditation", "Accreditation"], ["/fedramp", "FedRAMP 2026"], ["/poam", "POA&M"], ["/risks", "Risks"], ["/reviews", "Reviews"], ["/conmon", "ConMon"], ["/incidents", "Incidents"], ["/contingency", "Contingency"], ["/supply-chain", "Supply chain"], ["/evidence", "Evidence requests"], ["/artifacts", "Artifacts"], ["/inventory", "Inventory"], ["/crypto", "Cryptography"], ["/privacy", "Privacy"], ["/interconnections", "Interconnections"], ["/stigs", "STIGs"], ["/scans", "Scans"], ["/ppsm", "PPSM"], ["/zero-trust", "Zero Trust"], ["/raptor", "RAPTOR"], ["/approvals", "Approvals"], ["/reports", "Reports & export"], ["/emass", "eMASS"], ["/audit", "History"]];
@@ -24,7 +24,7 @@ export function SystemNav({ id, steps, current }: { id: number; steps: Step[]; c
         })}
       </div>
       <div className="tabs">
-        {tabs.map(([t, l]) => {
+        {tabs.filter(([t]) => !hidden.includes(t)).map(([t, l]) => {
           const href = base + t;
           const on = t === "" ? p === base : p.startsWith(href);
           return <Link key={t} href={href} className={on ? "on" : undefined}>{l}</Link>;

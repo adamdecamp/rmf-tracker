@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
+import { notFound } from "next/navigation";
 import { allPrograms, deadlines, ACCRED_LEAD_DAYS, standing } from "@/lib/accred";
 import { Bar, Chip, Flash } from "@/components/ui";
 
@@ -11,6 +12,7 @@ export default async function Accreditation({ params, searchParams }: { params: 
   const { sys } = await loadSystem(params);
   const sp = await searchParams;
   const all = allPrograms(sys.id).sort((a, b) => Number(b.applies) - Number(a.applies));
+  if (!all.length) notFound();
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
