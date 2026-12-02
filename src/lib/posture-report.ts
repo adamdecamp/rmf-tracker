@@ -25,25 +25,25 @@ export const CLOSED_DIRECTIVE_DAYS = 365;
 export function postureDirectives(systemIds: Set<number>, now = new Date()): PostureDirective[] {
   if (!enabledModules().has("directives") || !systemIds.size) return [];
   const day = now.toISOString().slice(0, 10), since = new Date(now.getTime() - CLOSED_DIRECTIVE_DAYS * 86400_000).toISOString().slice(0, 10);
-  const responses = new Map<number, DirResponse[]>();
+  const responses = new Map<number, DirResponse[]>(), onAny = new Set<number>();
   for (const r of all<DirResponse>("SELECT r.* FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE s.disposed_at IS NULL")) {
+    onAny.add(r.directive_id);
     if (!systemIds.has(r.system_id)) continue;
     responses.set(r.directive_id, [...(responses.get(r.directive_id) ?? []), r]);
   }
   return all<Directive & { closed_at: string | null }>("SELECT * FROM directives WHERE status <> 'Closed' OR substr(COALESCE(closed_at, ''), 1, 10) >= ? ORDER BY COALESCE(comply_due, '9999'), number", since)
     .flatMap((d) => {
       const rs = responses.get(d.id);
-      if (!rs?.length) return [];
+      // Recorded and open, but not yet applied to any system: reported as such ("No systems"), so the organization above
+      // doesn't take it for missing. One applied only to systems outside this report's selection is left out.
+      if (!rs?.length) return d.status === "Closed" || onAny.has(d.id) ? [] : [{ number: d.number, kind: d.kind, title: d.title, issuer: d.issuer, issued_on: d.issued_on, comply_due: d.comply_due, closed: false,
+        systems: 0, done: 0, not_met: 0, open: 0, overdue: 0, not_acknowledged: 0, reported_on: d.reported_on }];
       const s = directiveSummary(d, rs, day);
       return [{ number: d.number, kind: d.kind, title: d.title, issuer: d.issuer, issued_on: d.issued_on, comply_due: d.comply_due, closed: d.status === "Closed",
         systems: s.systems, done: s.done, not_met: s.notMet, open: s.open, overdue: s.overdue, not_acknowledged: s.notAcknowledged, reported_on: d.reported_on }];
     });
 }
 
-/**
- * This organization's open directives that it passed on to the organizations below, which each of them that reports its
- * directives is expected to have recorded. Directives for this organization's own systems only are not expected.
- */
 /** Accounts that pulled targets or directives from here through the API, from the audit log (as far back as it is kept). */
 export function pullsFromHere(now = new Date()) {
   const acts = Object.keys(PULL_ACTIONS);
@@ -51,6 +51,10 @@ export function pullsFromHere(now = new Date()) {
     FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.action IN (${acts.map(() => "?").join(",")}) GROUP BY a.user_id, a.username, a.action`, ...acts), now);
 }
 
+/**
+ * This organization's open directives that it passed on to the organizations below, which each of them that reports its
+ * directives is expected to have recorded. Directives for this organization's own systems only are not expected.
+ */
 export function ourOpenDirectives(): DirectiveHead[] {
   if (!enabledModules().has("directives")) return [];
   return all<DirectiveHead>("SELECT number, title, kind, issuer, comply_due FROM directives WHERE status <> 'Closed' AND passed_on_at IS NOT NULL ORDER BY number");
@@ -424,11 +428,14 @@ export function setPostureRemark(u: User, key: string, text: string) {
 /* ---------- Targets passed down, and targets received from above ---------- */
 
 /** This organization's targets as a file for the organizations it oversees to import (administrators and posture viewers). */
-export function buildTargetsFile(u: User, now = new Date()): TargetsFile {
+export function buildTargetsFile(u: User, now = new Date(), viaApi = false): TargetsFile {
   if (!canViewPosture(u)) throw new Error("Only administrators and posture viewers download posture targets.");
   const t = postureTargets();
   if (!Object.keys(t).length) throw new Error("No targets are set.");
-  const f = sealTargets({ format: TARGETS_FORMAT, version: 1, organization: getSetting("org_name") || "Unnamed organization", issued_at: now.toISOString(), issued_by: u.display_name, targets: t });
+  // Pulled through the API, the token's account is the organization below's own: name who set the targets here, and date
+  // the file when they were set, so an unchanged set pulls again with the same checksum (and the pull says "unchanged").
+  const setBy = viaApi ? get<{ name: string | null; username: string | null; at: string }>("SELECT u.display_name AS name, a.username, a.at FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.action LIKE 'Changed posture targets%' ORDER BY a.id DESC LIMIT 1") : null;
+  const f = sealTargets({ format: TARGETS_FORMAT, version: 1, organization: getSetting("org_name") || "Unnamed organization", issued_at: setBy?.at ? `${setBy.at.replace(" ", "T")}.000Z` : now.toISOString(), issued_by: viaApi ? (setBy?.name || setBy?.username || getSetting("org_name") || "Unnamed organization") : u.display_name, targets: t });
   const pem = signingPem();
   return pem ? signTargets(f, pem) : f;
 }
@@ -466,7 +473,10 @@ export function storeUpstreamTargets(actor: User | null, text: string, via: stri
       : st.state === "Unregistered key" ? `The targets from ${t.organization} are signed by a key that isn't trusted here (fingerprint ${st.fingerprint}). Confirm the fingerprint with them and trust the key first.`
       : `The targets from ${t.organization} are signed by a key trusted for ${st.registeredTo}, not for ${t.organization}.`);
   }
-  if (was && was.sha256 === t.sha256) return { status: "unchanged", file: t };
+  // The same targets from the same organization, signed the same way, are unchanged whatever the file's date (older
+  // installations dated each pull). A file newly signed, or signed with another key, is kept, so its signature counts.
+  const same = (p: PostureTargets, q: PostureTargets) => Object.keys(p).length === Object.keys(q).length && Object.entries(p).every(([k, v]) => q[k] === v);
+  if (was && (was.sha256 === t.sha256 || (was.organization === t.organization && same(was.targets, t.targets) && (was.signature?.fingerprint ?? null) === (t.signature?.fingerprint ?? null)))) return { status: "unchanged", file: t };
   if (was && was.issued_at > t.issued_at && was.organization === t.organization) throw new Error(`These targets (${t.issued_at.slice(0, 10)}) are older than the ones in use (${was.issued_at.slice(0, 10)}).`);
   setSetting("upstream_targets", JSON.stringify({ ...t, imported_at: now.toISOString(), imported_by: actor?.display_name ?? `RAMP (${via})` }));
   audit(actor, `Imported posture targets from ${t.organization}`, { details: { via, issued_at: t.issued_at, targets: Object.keys(t.targets).length, sha256: t.sha256 } });

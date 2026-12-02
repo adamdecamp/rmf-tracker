@@ -176,7 +176,7 @@ test("targets: administrators set them, changes are audited, and the figures off
 });
 
 test("targets passed down: the file from above is checked, kept, judged against and replaced only by newer targets", async () => {
-  const { setPostureTargets, buildTargetsFile, importUpstreamTargets, upstreamTargets, clearUpstreamTargets, checkTarget, sealTargets } = await import("../../src/lib/posture-report.ts");
+  const { setPostureTargets, buildTargetsFile, importUpstreamTargets, upstreamTargets, clearUpstreamTargets, checkTarget, sealTargets, storeUpstreamTargets } = await import("../../src/lib/posture-report.ts");
   const admin = user({ admin: true }), plain = user();
   setSetting("org_name", "TEST Headquarters");
   assert.throws(() => buildTargetsFile(plain), /administrators and posture viewers/);
@@ -194,7 +194,8 @@ test("targets passed down: the file from above is checked, kept, judged against 
   assert.equal(up.organization, "TEST Headquarters");
   assert.equal(checkTarget({ key: "authorized", label: "Authorized", value: 9, of: 10, better: "up" }, up.targets)!.met, false, "90% misses 95%");
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Imported posture targets from TEST Headquarters'"));
-  const older = sealTargets({ ...file, issued_at: "2026-11-01T00:00:00.000Z", sha256: undefined } as never);
+  const older = sealTargets({ ...file, issued_at: "2026-11-01T00:00:00.000Z", targets: { authorized: 80 }, sha256: undefined } as never);
+  assert.equal(storeUpstreamTargets(admin, JSON.stringify(sealTargets({ ...file, issued_at: "2026-11-01T00:00:00.000Z", sha256: undefined } as never)), "file").status, "unchanged", "the same targets with another date are unchanged, not refused");
   assert.throws(() => importUpstreamTargets(admin, JSON.stringify(older)), /older than the ones in use/);
   const newer = sealTargets({ ...file, issued_at: "2026-12-15T00:00:00.000Z", targets: { authorized: 90 }, sha256: undefined } as never);
   importUpstreamTargets(admin, JSON.stringify(newer));
@@ -404,14 +405,15 @@ test("signed targets: the organization above signs them; below, the key is trust
     assert.throws(() => storeUpstreamTargets(admin, JSON.stringify(unsigned), "file"), /aren't signed, and this installation requires signed files/);
     assert.throws(() => storeUpstreamTargets(admin, JSON.stringify(signed), "file"), /isn't trusted here/);
     setRequireSigned(admin, false);
-    storeUpstreamTargets(admin, JSON.stringify(signed), "file");
+    storeUpstreamTargets(admin, JSON.stringify(unsigned), "file");
+    assert.equal(storeUpstreamTargets(admin, JSON.stringify(signed), "file").status, "imported", "the same targets newly signed are kept, so the signature counts");
     assert.equal(signatureState(upstreamTargets()!, trustedKeyMap()).state, "Unregistered key");
     trustUpstreamKey(admin);
     assert.equal(signatureState(upstreamTargets()!, trustedKeyMap()).state, "Trusted");
     assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Trusted a posture report signing key for TEST Targets HQ'"));
     setRequireSigned(admin, true);
     const newer = buildTargetsFile(admin, new Date("2026-12-03T00:00:00Z"));
-    assert.equal(storeUpstreamTargets(admin, JSON.stringify(newer), "file").status, "imported", "signed by the trusted key");
+    assert.equal(storeUpstreamTargets(admin, JSON.stringify(newer), "file").status, "unchanged", "signed by the trusted key, with the same targets and key");
     untrustKey(admin, signed.signature!.fingerprint);
   } finally {
     if (was === undefined) delete process.env.RMF_POSTURE_SIGNING_KEY; else process.env.RMF_POSTURE_SIGNING_KEY = was;

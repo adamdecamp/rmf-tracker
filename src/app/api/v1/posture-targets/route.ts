@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (c instanceof Response) return c;
   if (!canViewPosture(c.user)) return json({ error: "The token's owner doesn't see reported posture." }, 403);
   let t;
-  try { t = buildTargetsFile(c.user); } catch (e) { return json({ error: e instanceof Error ? e.message : String(e) }, 409); }
+  try { t = buildTargetsFile(c.user, new Date(), true); } catch (e) { return json({ error: e instanceof Error ? e.message : String(e) }, 409); }
   audit(c.user, "API: read posture targets", { details: { via: c.via, targets: Object.keys(t.targets).length, sha256: t.sha256 } });
   return json(t);
 }

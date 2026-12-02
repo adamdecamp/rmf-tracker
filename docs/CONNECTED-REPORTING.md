@@ -43,6 +43,8 @@ Both addresses must be `https://`. RAMP follows no redirects.
 3. Choose **Pull now**. The source shows the result. A good pull lists the report under *Latest report from each organization*.
 4. Optional: add the organization under **Expected reports**, so a late report shows on the dashboard and in reminders.
 
+With *Include directives*, the report lists each open directive the organization recorded. One not yet applied to any of its systems shows at headquarters as **No systems**, not as missing.
+
 From then on, RAMP pulls each enabled source once a day, and retries no more than hourly after a failure. The organization below sees each pull under **Since your last posture report** on Security metrics, marked "pulled through the API".
 
 ## 2. The organization pulls headquarters' targets and directives
@@ -61,7 +63,7 @@ From then on, RAMP pulls each enabled source once a day, and retries no more tha
 1. On the server, put the token in an environment variable, for example `RMF_INTEG_RAMP_HQ`, and restart RAMP.
 2. **Security metrics → Targets from the organization above → Pull them daily from their RAMP:**
    - Enter headquarters' address and the variable's name, and save.
-3. Choose **Pull now**. *Last pull* shows the result. For example: "received 5 target(s) of 2026-12-01 from Headquarters; directives: 2 new, 0 updated".
+3. Choose **Pull now**. *Last pull* shows the result. For example: "received 5 target(s) of 2026-12-01 from Headquarters; directives: 2 new, 0 updated". The date is when headquarters last set its targets, and the file names who set them. Later pulls of the same targets say "unchanged".
 
 The pull runs daily. With the **Security directives** module on below, each pull:
 
