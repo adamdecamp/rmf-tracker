@@ -438,10 +438,11 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Maintenance** (when any system keeps a maintenance log): systems keeping one, records needing attention, and nonlocal sessions in the last 90 days without multifactor authentication.
 - **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
 - **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
+- **Security controls** (shown once any system has selected controls): systems with selected controls, controls selected, controls implemented (or not applicable), assessed Satisfied (or not applicable), Other Than Satisfied, never assessed, and overdue for reassessment, and systems with every control implemented. Tailored-out controls don't count; an inherited control counts with its provider's status.
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
 - **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
 - **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
-- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, and systems with CMMC scoping gaps.
+- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, systems with CMMC scoping gaps, and (once any has been assessed) the requirements MET or N/A in the latest assessment of each.
 - **Cryptography** (shown once any system has a cryptographic inventory). These count uses in service:
   - systems with an inventory;
   - uses with FIPS-validated or NSA-approved cryptography;

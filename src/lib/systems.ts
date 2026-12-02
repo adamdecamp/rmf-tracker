@@ -183,7 +183,7 @@ export function systemStats(systemId: number) {
     `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
        SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
   return {
-    total: rows.length, impl, assess, implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
+    total: rows.length, impl, assess, implemented: done, satisfiedNa: (assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0), implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
     satisfied: assess["Satisfied"] ?? 0, ots: assess["Other Than Satisfied"] ?? 0, notAssessed: assess["Not Assessed"] ?? 0,
     assessPct: rows.length ? Math.round((((assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0)) / rows.length) * 100) : 0,
     overdueAssessments: overdue, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,

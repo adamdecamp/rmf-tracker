@@ -15,6 +15,12 @@ export type SysFacts = {
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
   fw?: FwFacts;
+  /**
+   * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
+   * (or alternative, or not applicable), assessed Satisfied (or not applicable), Other Than Satisfied, never assessed, and
+   * overdue for reassessment.
+   */
+  ctl?: { total: number; implemented: number; satisfied: number; ots: number; notAssessed: number; overdue: number };
   crypto?: CryptoFacts;
   dir?: DirectiveFacts;
   /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
@@ -40,7 +46,11 @@ export type DirectiveFacts = { open: number; done: number; late: number; notMet:
 export type CryptoFacts = { uses: number; validated: number; cui: number; cuiNotValidated: number; lapsed: number; vulnerable: number; vulnerablePlanned: number };
 
 /** Per-system figures for the frameworks it must meet besides its RMF baseline (SP 800-171, CMMC). */
-export type FwFacts = { required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number };
+export type FwFacts = {
+  required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number;
+  /** Requirements MET or N/A, and requirements in all, in the latest assessment of each required framework that has one. */
+  reqMet?: number; reqTotal?: number;
+};
 
 /** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
 export type IntegFacts = {
@@ -93,6 +103,23 @@ function fwGroup(xs: SysFacts[]): Group {
     { key: "fw_affirm_due", label: "CMMC affirmations due", value: ys.reduce((a, f) => a + f.affirmDue, 0), better: "down" },
     { key: "fw_plans_current", label: "SP 800-171 system security plans current", value: plans.filter((f) => f.planCurrent).length, of: plans.length, better: "up" },
     { key: "fw_scope_gaps", label: "Systems with CMMC scoping gaps", value: cmmc.filter((f) => f.scopeGaps > 0).length, of: cmmc.length, better: "down" },
+    ...(ys.some((f) => f.reqTotal) ? [{ key: "fw_req_met", label: "Requirements MET or N/A in the latest assessments", value: ys.reduce((a, f) => a + (f.reqMet ?? 0), 0), of: ys.reduce((a, f) => a + (f.reqTotal ?? 0), 0), better: "up" as const }] : []),
+  ] };
+}
+
+/** Security controls in the systems' baselines (SP 800-53 or CNSSI 1253), over the systems that have selected controls. */
+function controlsGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.ctl?.total).map((s) => s.ctl!), total = ys.reduce((a, c) => a + c.total, 0);
+  const add = (f: (c: NonNullable<SysFacts["ctl"]>) => number) => ys.reduce((a, c) => a + f(c), 0);
+  return { title: "Security controls", metrics: [
+    { key: "ctl_systems", label: "Systems with selected controls", value: ys.length, of: xs.length, better: "up" },
+    { key: "ctl_total", label: "Controls selected", value: total },
+    { key: "ctl_implemented", label: "Controls implemented (or not applicable)", value: add((c) => c.implemented), of: total, better: "up" },
+    { key: "ctl_satisfied", label: "Controls assessed Satisfied (or not applicable)", value: add((c) => c.satisfied), of: total, better: "up" },
+    { key: "ctl_ots", label: "Controls Other Than Satisfied", value: add((c) => c.ots), of: total, better: "down" },
+    { key: "ctl_not_assessed", label: "Controls never assessed", value: add((c) => c.notAssessed), of: total, better: "down" },
+    { key: "ctl_overdue", label: "Controls overdue for reassessment", value: add((c) => c.overdue), of: total, better: "down" },
+    { key: "ctl_systems_implemented", label: "Systems with every control implemented", value: ys.filter((c) => c.implemented === c.total).length, of: ys.length, better: "up" },
   ] };
 }
 
@@ -189,6 +216,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "scans_current", label: "Every host scanned within 30 days", value: count(scanned, (s) => s.scansCurrent), of: scanned.length, better: "up" },
       { key: "not_scanned", label: "No vulnerability scans imported", value: n - scanned.length, of: n, better: "down" },
     ] },
+    ...(xs.some((s) => s.ctl?.total) ? [controlsGroup(xs)] : []),
     { title: "Privacy, contingency and interconnections", metrics: [
       { key: "pia_approved", label: "PIA approved where required", value: count(pia, (s) => s.piaApproved), of: pia.length, better: "up" },
       { key: "cp_tested", label: "Contingency plan tested within 12 months", value: count(xs, (s) => s.cpTestedWithinYear), of: n, better: "up" },

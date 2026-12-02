@@ -45,6 +45,8 @@ export function fwFacts(systemId: number, today = new Date().toISOString().slice
     conditional: req.filter((r) => r.standing.state === "Conditional").length, cmmc, affirmDue,
     planNeeded: needs.length > 0, planCurrent: needs.length > 0 && sspDue(latestSsp(systemId, rev), today).state !== "Overdue" && !!latestSsp(systemId, rev),
     scopeGaps: cmmc ? (() => { const sc = scopePicture(systemId); return sc.gaps.length + sc.espProblems; })() : 0,
+    reqMet: req.reduce((a, r) => a + (r.standing.via ? r.standing.via.met + r.standing.via.na : 0), 0),
+    reqTotal: req.reduce((a, r) => a + (r.standing.via?.total ?? 0), 0),
   };
 }
 export * from "./metrics-core";
@@ -85,6 +87,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
     fw: fwFacts(s.id),
+    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments },
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
     certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),
     classified: (() => {

@@ -194,3 +194,33 @@ test("account evidence from A.U.D.I.T.: only systems with a snapshot, active use
   assert.ok(!forModules(gs, without).some((g) => g.title.startsWith("Account evidence")), "hidden when the A.U.D.I.T. module is off");
   assert.ok(forModules(gs, new Set([...without, "audit"])).some((g) => g.title.startsWith("Account evidence")));
 });
+
+test("security controls appear once a system has selected controls, after assessment", () => {
+  assert.ok(!metrics(xs).some((g) => g.title === "Security controls"));
+  const gs = metrics([
+    s({ ctl: { total: 100, implemented: 90, satisfied: 70, ots: 5, notAssessed: 25, overdue: 10 } }),
+    s({ ctl: { total: 50, implemented: 50, satisfied: 50, ots: 0, notAssessed: 0, overdue: 0 } }),
+    s({ ctl: { total: 0, implemented: 0, satisfied: 0, ots: 0, notAssessed: 0, overdue: 0 } }),
+    s({}),
+  ]);
+  const titles = gs.map((g) => g.title);
+  assert.equal(titles.indexOf("Security controls"), titles.indexOf("Assessment and continuous monitoring") + 1);
+  const m = flat(gs);
+  assert.deepEqual([m.get("ctl_systems")!.value, m.get("ctl_systems")!.of], [2, 4]);
+  assert.equal(m.get("ctl_total")!.value, 150);
+  assert.deepEqual([m.get("ctl_implemented")!.value, m.get("ctl_implemented")!.of], [140, 150]);
+  assert.deepEqual([m.get("ctl_satisfied")!.value, m.get("ctl_satisfied")!.of], [120, 150]);
+  assert.equal(m.get("ctl_ots")!.value, 5);
+  assert.equal(m.get("ctl_not_assessed")!.value, 25);
+  assert.equal(m.get("ctl_overdue")!.value, 10);
+  assert.deepEqual([m.get("ctl_systems_implemented")!.value, m.get("ctl_systems_implemented")!.of], [1, 2]);
+  assert.equal(m.get("ctl_ots")!.better, "down");
+  assert.equal(m.get("ctl_satisfied")!.better, "up");
+});
+
+test("requirements met in the latest framework assessments, only where an assessment exists", () => {
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 1, met: 1, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  assert.ok(!flat(metrics([s({ fw: fw({}) })])).has("fw_req_met"), "no assessment, no figure");
+  const m = flat(metrics([s({ fw: fw({ reqMet: 100, reqTotal: 110 }) }), s({ fw: fw({ reqMet: 0, reqTotal: 0 }) }), s({ fw: fw({ reqMet: 15, reqTotal: 15 }) })]));
+  assert.deepEqual([m.get("fw_req_met")!.value, m.get("fw_req_met")!.of], [115, 125]);
+});
