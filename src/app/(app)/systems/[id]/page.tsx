@@ -34,6 +34,7 @@ import { inheritanceProblems } from "@/lib/crm";
 import { systemPersonnel, eligibilityNeeded, disabledRoleHolders } from "@/lib/personnel";
 import { facilityPicture } from "@/lib/facility";
 import { certPicture, EXPIRY_URGENT_DAYS } from "@/lib/certs";
+import { enabledModules, pathOff, workflowOn } from "@/lib/modules";
 export default async function Overview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
   const sp = await searchParams;
@@ -54,6 +55,9 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const d = daysUntil(sys.ato_expiration);
   const recent = all<{ at: string; username: string; action: string }>("SELECT at, username, action FROM audit_log WHERE system_id = ? ORDER BY id DESC LIMIT 8", sys.id);
   const base = `/systems/${sys.id}`;
+  // Links into turned-off modules (their tabs or pages) are left out of next actions.
+  const mods = enabledModules();
+  const linkOn = (h: string) => { const path = h.split(/[?#]/)[0]; return path.startsWith(`${base}/`) ? !pathOff(path.slice(base.length), mods, "tabs") : !pathOff(path, mods, "nav"); };
   const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
   for (const p of inheritanceProblems(sys.id)) next.push([`${base}/select`, `Inheritance: ${p}`]);
@@ -142,7 +146,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
         <div>
           <div className="card">
             <h2>Next actions</h2>
-            {next.length ? <ul style={{ margin: 0, paddingLeft: 18 }}>{next.map(([h, t]) => <li key={t}><Link href={h}>{t}</Link></li>)}</ul> : <p className="mut">Nothing outstanding.</p>}
+            {next.some(([h]) => linkOn(h)) ? <ul style={{ margin: 0, paddingLeft: 18 }}>{next.filter(([h]) => linkOn(h)).map(([h, t]) => <li key={t}><Link href={h}>{t}</Link></li>)}</ul> : <p className="mut">Nothing outstanding.</p>}
           </div>
           <div className="card">
             <h2>RMF progress</h2>
@@ -169,22 +173,22 @@ export default async function Overview({ params, searchParams }: { params: Promi
           </div>
           <div className="card">
             <h2>Reviews</h2>
-            <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).map(([k, w]) => {
+            <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).filter(([k]) => workflowOn(k)).map(([k, w]) => {
               const l = lastWorkflow(sys.id, k);
               return <tr key={k}><td>{w.name}</td><td>{l ? <Chip v={l.status} /> : <span className="mut small">Not submitted</span>}</td></tr>;
             })}</tbody></table>
           </div>
           <div className="card">
             <h2>Integrations</h2>
-            <p className="small"><b>Zero Trust:</b> {zt ? <>Target {zt.levels["Target"]?.ready ?? 0}% · Advanced {zt.levels["Advanced"]?.ready ?? 0}% <Link href={`${base}/zero-trust`}>details</Link></> : "Select controls first."}</p>
-            <p className="small"><b>STIGs:</b> {stig.checklists ? <>{stig.cat1} CAT I · {stig.cat2} CAT II · {stig.cat3} CAT III open on {stig.hosts} host(s){stig.compliance != null && <>, {stig.compliance}% compliant</>} <Link href={`${base}/stigs`}>details</Link></> : <>No checklists. <Link href={`${base}/stigs`}>Import</Link></>}</p>
-            <p className="small"><b>ACAS scans:</b> {scan.hosts ? <>{scan.cat1} CAT I · {scan.cat2} CAT II · {scan.cat3} CAT III on {scan.hosts} host(s), {scan.overdue} past due{scan.credentialed < scan.hosts && <>, {scan.hosts - scan.credentialed} uncredentialed</>} <Link href={`${base}/scans`}>details</Link></> : <>No scans. <Link href={`${base}/scans`}>Import</Link></>}</p>
-            <p className="small"><b>Privacy:</b> {priv.summary.started ? <>{priv.det.headline} · {priv.summary.status}{priv.summary.nextReview ? `, review ${priv.summary.nextReview}` : ""}{priv.summary.open ? `, ${priv.summary.open} open obligation(s)` : ""} <Link href={`${base}/privacy`}>details</Link></> : <>No PTA yet. <Link href={`${base}/privacy`}>Start the PTA</Link></>}</p>
+            {mods.has("zerotrust") && <p className="small"><b>Zero Trust:</b> {zt ? <>Target {zt.levels["Target"]?.ready ?? 0}% · Advanced {zt.levels["Advanced"]?.ready ?? 0}% <Link href={`${base}/zero-trust`}>details</Link></> : "Select controls first."}</p>}
+            {mods.has("stigs") && <p className="small"><b>STIGs:</b> {stig.checklists ? <>{stig.cat1} CAT I · {stig.cat2} CAT II · {stig.cat3} CAT III open on {stig.hosts} host(s){stig.compliance != null && <>, {stig.compliance}% compliant</>} <Link href={`${base}/stigs`}>details</Link></> : <>No checklists. <Link href={`${base}/stigs`}>Import</Link></>}</p>}
+            {mods.has("scans") && <p className="small"><b>ACAS scans:</b> {scan.hosts ? <>{scan.cat1} CAT I · {scan.cat2} CAT II · {scan.cat3} CAT III on {scan.hosts} host(s), {scan.overdue} past due{scan.credentialed < scan.hosts && <>, {scan.hosts - scan.credentialed} uncredentialed</>} <Link href={`${base}/scans`}>details</Link></> : <>No scans. <Link href={`${base}/scans`}>Import</Link></>}</p>}
+            {mods.has("privacy") && <p className="small"><b>Privacy:</b> {priv.summary.started ? <>{priv.det.headline} · {priv.summary.status}{priv.summary.nextReview ? `, review ${priv.summary.nextReview}` : ""}{priv.summary.open ? `, ${priv.summary.open} open obligation(s)` : ""} <Link href={`${base}/privacy`}>details</Link></> : <>No PTA yet. <Link href={`${base}/privacy`}>Start the PTA</Link></>}</p>}
             <p className="small"><b>Recurring reviews:</b> {rv.total ? <>{rv.total} tracked, {rv.overdue} overdue, {rv.soon} due within 30 days <Link href={`${base}/reviews`}>details</Link></> : <>None tracked. <Link href={`${base}/reviews`}>Set up</Link></>}</p>
             <p className="small"><b>Interconnections:</b> {ic.total ? <>{ic.active} active, {ic.planned} planned; {ic.current} with a current agreement{ic.noAgreement + ic.expired ? `, ${ic.noAgreement + ic.expired} without` : ""} <Link href={`${base}/interconnections`}>details</Link></> : <>None recorded. <Link href={`${base}/interconnections`}>Add</Link></>}</p>
-            <p className="small"><b>Inventory:</b> {inv.hw + inv.sw ? <>{inv.hw} hardware · {inv.sw} software, {inv.unsupported} past end of support{inv.soon ? `, ${inv.soon} ending within a year` : ""} <Link href={`${base}/inventory`}>details</Link></> : <>Empty. <Link href={`${base}/inventory`}>Add components</Link></>}</p>
-            <p className="small"><b>PPSM:</b> {pps.active ? <>{pps.active} registered{pps.pending ? `, ${pps.pending} pending review` : ""}{pps.scanned ? `, ${pps.undeclared} unregistered listening port(s)` : ""} <Link href={`${base}/ppsm`}>details</Link></> : <>No ports, protocols or services registered. <Link href={`${base}/ppsm`}>Register</Link></>}</p>
-            <p className="small"><b>RAPTOR:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/raptor`}>details</Link></> : <>No snapshots. <Link href={`${base}/raptor`}>Import one</Link></>}</p>
+            {mods.has("inventory") && <p className="small"><b>Inventory:</b> {inv.hw + inv.sw ? <>{inv.hw} hardware · {inv.sw} software, {inv.unsupported} past end of support{inv.soon ? `, ${inv.soon} ending within a year` : ""} <Link href={`${base}/inventory`}>details</Link></> : <>Empty. <Link href={`${base}/inventory`}>Add components</Link></>}</p>}
+            {mods.has("ppsm") && <p className="small"><b>PPSM:</b> {pps.active ? <>{pps.active} registered{pps.pending ? `, ${pps.pending} pending review` : ""}{pps.scanned ? `, ${pps.undeclared} unregistered listening port(s)` : ""} <Link href={`${base}/ppsm`}>details</Link></> : <>No ports, protocols or services registered. <Link href={`${base}/ppsm`}>Register</Link></>}</p>}
+            {mods.has("raptor") && <p className="small"><b>RAPTOR:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/raptor`}>details</Link></> : <>No snapshots. <Link href={`${base}/raptor`}>Import one</Link></>}</p>}
           </div>
           <div className="card">
             <h2>Recent activity</h2>
