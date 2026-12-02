@@ -333,3 +333,48 @@ test("signed targets files: verified like reports; a report's signature can't be
   assert.match(targetsFileProblem({ ...t, signature: asReport.signature })!, /doesn't verify/);
   assert.equal(signatureState(st, new Map([[st.signature!.fingerprint, "TEST HQ"]])).state, "Trusted");
 });
+
+test("directives in a report: made safe, each organization's standing, and the roll-up across organizations", async () => {
+  const { safeDirective, dirOrgState, reportedDirectives, filterDirectives, directivesCsvRows, directiveKey, sourceReportUrl } = await import("../src/lib/posture-report-core.ts");
+  assert.equal(safeDirective({ title: "no number" }), null);
+  const d = safeDirective({ number: " TASKORD 26-0042 ", title: "Patch it", systems: 3, done: "2", not_met: -1, comply_due: "2026-12-15T00:00", closed: "yes" })!;
+  assert.deepEqual([d.number, d.systems, d.done, d.not_met, d.comply_due, d.closed], ["TASKORD 26-0042", 3, 0, 0, "2026-12-15", false]);
+  assert.equal(directiveKey("TASKORD  26-0042"), directiveKey("taskord 26-0042"));
+  const mk = (o: object) => ({ number: "T-1", kind: "TASKORD", title: "", issuer: "", issued_on: null, comply_due: null, closed: false, systems: 2, done: 0, not_met: 0, open: 2, overdue: 0, not_acknowledged: 0, reported_on: null, ...o });
+  assert.equal(dirOrgState(null).state, "Not recorded");
+  assert.equal(dirOrgState(mk({ systems: 0, open: 0 })).state, "No systems");
+  assert.equal(dirOrgState(mk({ not_met: 1, open: 1 })).state, "Not met");
+  assert.equal(dirOrgState(mk({ overdue: 1 })).state, "Overdue");
+  assert.equal(dirOrgState(mk({ not_acknowledged: 1 })).state, "Not acknowledged");
+  assert.equal(dirOrgState(mk({})).state, "Open");
+  assert.equal(dirOrgState(mk({ done: 2, open: 0 })).state, "Done");
+  assert.equal(dirOrgState(mk({ closed: true, done: 1, open: 1 })).state, "Closed");
+  const rep = (id: number, organization: string, directives?: object[]) => ({ id, organization, unit: null, as_of: "2026-11-30T00:00:00Z", came_through: null, report: { directives: directives as never } });
+  const { directives, without } = reportedDirectives([
+    rep(1, "TEST A", [mk({ number: "T-1", done: 2, open: 0 }), mk({ number: "T-2", title: "Second", overdue: 1 }), mk({ number: "t-2" }), { junk: true }]),
+    rep(2, "TEST B", [mk({ number: "T-1 ", not_met: 1, done: 1, open: 0 })]),
+    rep(3, "TEST C"),
+  ], [{ number: "T-3", title: "Ours", kind: "CTO", issuer: "HQ", comply_due: "2026-12-01" }]);
+  assert.deepEqual(without, ["TEST C"]);
+  assert.deepEqual(directives.map((x) => [x.number, x.behind, x.orgs.map((o) => `${o.organization}:${o.st.state}`).join(",")]), [
+    ["T-3", 2, "TEST A:Not recorded,TEST B:Not recorded"],
+    ["T-1", 1, "TEST B:Not met,TEST A:Done"],
+    ["T-2", 1, "TEST A:Overdue"],
+  ]);
+  const t1 = directives.find((x) => x.number === "T-1")!;
+  assert.deepEqual(t1.totals, { systems: 4, done: 3, not_met: 1, open: 0, overdue: 0 });
+  assert.ok(directives[0].ours && !t1.ours);
+  assert.deepEqual(filterDirectives(directives, "ours").map((x) => x.number), ["T-3"]);
+  assert.deepEqual(filterDirectives(directives, "all", "second").map((x) => x.number), ["T-2"]);
+  assert.equal(filterDirectives(directives, "behind", "TEST B").length, 2);
+  const rows = directivesCsvRows(directives);
+  assert.equal(rows.length, 1 + 5);
+  assert.equal(rows[0].length, rows[1].length);
+  assert.match(sourceReportUrl({ url: "https://r.example.test", unit: "", fisma: false, systems: false, directives: true }), /\?directives=1$/);
+});
+
+test("a report whose directives are not a list is refused", () => {
+  const r = sealed(base({ directives: "nope" as never }));
+  assert.match(reportProblem(r)!, /directives/);
+  assert.equal(reportProblem(sealed(base({ directives: [] }))), null);
+});

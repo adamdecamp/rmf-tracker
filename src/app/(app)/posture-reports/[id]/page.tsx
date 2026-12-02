@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, remarkOn, signatureState, trustedKeyMap, fingerprintText, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, remarkOn, signatureState, trustedKeyMap, fingerprintText, safeDirective, dirOrgState, type PostureMetric, type PostureDirective } from "@/lib/posture-report";
 import { MODULES } from "@/lib/modules-core";
 import { postureReportAction, postureKeyAction } from "@/app/actions";
 import { Back, Chip, Hidden } from "@/components/ui";
@@ -68,6 +68,16 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
                 <td>{s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; ") || "—"}</td></tr>))}</tbody>
           </table></div>
         </section>)}
+      {rep.directives && (() => { const ds = rep.directives.map(safeDirective).filter((d): d is PostureDirective => !!d); return (
+        <section className="card tight" aria-labelledby="h-dir">
+          <h2 id="h-dir" style={{ padding: "10px 12px 0" }}>Security directives</h2>
+          {!ds.length ? <p className="small mut" style={{ padding: "0 12px" }}>None of its systems has an open directive, or one closed in the past year.</p> : <div className="tw"><table className="small">
+            <thead><tr><th scope="col">Directive</th><th scope="col">Compliance date</th><th scope="col">Standing</th><th scope="col" className="num">Systems</th><th scope="col" className="num">Done</th><th scope="col" className="num">Not met</th><th scope="col" className="num">Open / overdue</th><th scope="col">Reported to issuer</th></tr></thead>
+            <tbody>{ds.map((d, i) => { const st = dirOrgState(d); return (
+              <tr key={i}><td><b>{d.number}</b> {d.title}<div className="mut">{[d.kind, d.issuer].filter(Boolean).join(", ")}</div></td><td className="nowrap">{d.comply_due ?? "—"}</td><td><Chip v={st.state} tone={st.tone} /></td>
+                <td className="num">{d.systems}</td><td className="num">{d.done}</td><td className="num">{d.not_met}</td><td className="num">{d.open} / {d.overdue}{d.not_acknowledged ? <div className="mut">{d.not_acknowledged} not acknowledged</div> : null}</td><td className="nowrap">{d.reported_on ?? "—"}</td></tr>); })}</tbody>
+          </table></div>}
+        </section>); })()}
       <section className="card tight" aria-labelledby="h-hist">
         <h2 id="h-hist" style={{ padding: "10px 12px 0" }}>Reports from this organization</h2>
         <p className="small mut" style={{ padding: "0 12px" }}>Newest first, with the key figures of each, so the trend shows; shares as a percentage of the systems or items counted.</p>

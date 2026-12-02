@@ -23,6 +23,19 @@ export type PostureSystem = {
   /** Frameworks the system must meet besides its baseline (SP 800-171, CMMC), where each stands, and the latest score where scored. */
   frameworks?: { framework: string; state: string; score?: number; max?: number }[];
 };
+/**
+ * Where an organization's systems stand on one security directive (a TASKORD, a CISA directive), counted over the systems
+ * the report covers: done (compliant, mitigated or not applicable), reported not met, and still open, of which overdue or
+ * not acknowledged past the acknowledge-by date.
+ */
+export type PostureDirective = {
+  number: string; kind: string; title: string; issuer: string; issued_on: string | null; comply_due: string | null;
+  closed: boolean; systems: number; done: number; not_met: number; open: number; overdue: number; not_acknowledged: number;
+  /** When the organization sent its compliance report to the issuer, if it recorded one. */
+  reported_on: string | null;
+};
+export const MAX_DIRECTIVES = 2000;
+
 export type PostureReport = {
   format: typeof POSTURE_FORMAT; version: number;
   organization: string; unit: string | null; fisma_only: boolean;
@@ -33,6 +46,8 @@ export type PostureReport = {
   metrics: PostureGroup[];
   /** Present only when the producer chose to include a summary per system. */
   systems?: PostureSystem[];
+  /** Present only when the producer chose to include where its systems stand on each security directive (SI-5). */
+  directives?: PostureDirective[];
   /**
    * The latest report this organization received from each organization below it, as received (each with its own
    * checksum), when the producer chose to pass them on; nested in turn up to MAX_DEPTH levels. Their figures cover their
@@ -101,6 +116,7 @@ export function reportProblem(x: unknown, depth = 0): string | null {
   if (typeof r.as_of !== "string" || Number.isNaN(Date.parse(r.as_of))) return "The report has no valid date.";
   if (!Array.isArray(r.metrics) || r.metrics.some((g) => !g || typeof g.title !== "string" || !Array.isArray(g.metrics) || g.metrics.some((m) => typeof m?.key !== "string" || typeof m.value !== "number"))) return "The report's figures are malformed.";
   if (r.remarks !== undefined) { const p = remarksProblem(r.remarks); if (p) return p; }
+  if (r.directives !== undefined && (!Array.isArray(r.directives) || r.directives.length > MAX_DIRECTIVES)) return `The report's directives are not a list of at most ${MAX_DIRECTIVES}.`;
   if (r.signature !== undefined) { const p = signatureProblem(r as PostureReport); if (p) return p; }
   if (typeof r.sha256 !== "string" || r.sha256 !== checksum(r as PostureReport)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
   if (r.includes !== undefined) {
@@ -237,7 +253,7 @@ export function targetsFileProblem(x: unknown): string | null {
 
 /* ---------- Pulling reports from overseen installations (connected mode) ---------- */
 
-export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean; include?: boolean };
+export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean; include?: boolean; directives?: boolean };
 const TOKEN_ENV = /^RMF_INTEG_[A-Z0-9_]{1,60}$/;
 
 /** Why a reporting source can't be saved, or null. */
@@ -253,9 +269,9 @@ export function sourceProblem(x: PostureSourceInput): string | null {
 }
 
 /** The posture report address at a source: its RAMP address plus the API path and the chosen selection. */
-export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fisma" | "systems" | "include">): string {
+export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fisma" | "systems" | "include" | "directives">): string {
   const base = x.url.replace(/\/+$/, "");
-  const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "", include: x.include ? "1" : "" }).filter(([, v]) => v));
+  const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "", directives: x.directives ? "1" : "", include: x.include ? "1" : "" }).filter(([, v]) => v));
   return `${base}/api/v1/posture-report${q.size ? `?${q}` : ""}`;
 }
 
@@ -403,6 +419,113 @@ export function systemsCsvRows(rows: ReportedSystemRow[]): string[][] {
     s.controls ? String(s.controls.total) : "", s.controls ? String(s.controls.implemented_pct) : "", s.controls ? String(s.controls.assessed_pct) : "", s.controls ? String(s.controls.overdue) : "",
     (s.frameworks ?? []).map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; "),
     s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; "), r.flags.map((f) => f.text).join("; ")]; })];
+}
+
+/* ---------- Security directives across every organization ---------- */
+
+const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(str(v)) ? str(v).slice(0, 10) : null);
+const count = (v: unknown) => Math.max(0, Math.floor(num(v)));
+
+/** One directive from a received report, made safe to show; null without a number. */
+export function safeDirective(x: unknown): PostureDirective | null {
+  const d = x as Partial<PostureDirective> | null;
+  if (!d || typeof d !== "object" || typeof d.number !== "string" || !d.number.trim()) return null;
+  return {
+    number: d.number.trim().slice(0, 100), kind: str(d.kind).slice(0, 60), title: str(d.title).slice(0, 300), issuer: str(d.issuer).slice(0, 200),
+    issued_on: day(d.issued_on), comply_due: day(d.comply_due), closed: d.closed === true,
+    systems: count(d.systems), done: count(d.done), not_met: count(d.not_met), open: count(d.open), overdue: count(d.overdue), not_acknowledged: count(d.not_acknowledged),
+    reported_on: day(d.reported_on),
+  };
+}
+
+/** The same directive recorded by different organizations: its number, case and spacing aside. */
+export const directiveKey = (number: string) => number.trim().toLowerCase().replace(/\s+/g, " ");
+
+export type DirOrgState = { state: "Not met" | "Overdue" | "Not acknowledged" | "Open" | "Done" | "Closed" | "Not recorded" | "No systems"; tone: "ok" | "warn" | "bad" | "" };
+/** Where one organization stands on a directive (null: its report has directives, but not this one). */
+export function dirOrgState(d: PostureDirective | null): DirOrgState {
+  if (!d) return { state: "Not recorded", tone: "warn" };
+  if (!d.systems) return { state: "No systems", tone: "" };
+  if (d.not_met) return { state: "Not met", tone: "bad" };
+  if (d.closed) return { state: d.open ? "Closed" : "Done", tone: d.open ? "" : "ok" };
+  if (d.overdue) return { state: "Overdue", tone: "bad" };
+  if (d.not_acknowledged) return { state: "Not acknowledged", tone: "bad" };
+  if (d.open) return { state: "Open", tone: "" };
+  return { state: "Done", tone: "ok" };
+}
+const RANK: Record<DirOrgState["state"], number> = { "Not met": 0, Overdue: 1, "Not acknowledged": 2, "Not recorded": 3, Open: 4, Closed: 5, "No systems": 6, Done: 7 };
+
+export type DirOrgRow = { report_id: number; organization: string; unit: string | null; as_of: string; came_through: string | null; d: PostureDirective | null; st: DirOrgState };
+export type DirectiveHead = Pick<PostureDirective, "number" | "title" | "kind" | "issuer" | "comply_due">;
+export type ReportedDirective = DirectiveHead & {
+  key: string;
+  /** Recorded here too (an open directive of this organization's), so each organization reporting directives is expected to have it. */
+  ours: boolean;
+  orgs: DirOrgRow[];
+  totals: { systems: number; done: number; not_met: number; open: number; overdue: number };
+  /** Organizations not done: not met, overdue, not acknowledged, or not recorded. */
+  behind: number;
+};
+
+/**
+ * Every directive in the latest report of each organization that included its directives, with each organization's
+ * standing, worst first. An open directive recorded here (`ours`) also lists the reporting organizations that never
+ * recorded it. `without` names the organizations whose latest report has no directives.
+ */
+export function reportedDirectives(
+  latest: { id: number; organization: string; unit: string | null; as_of: string; came_through: string | null; report: Pick<PostureReport, "directives"> }[],
+  ours: DirectiveHead[] = [],
+): { directives: ReportedDirective[]; without: string[] } {
+  const by = new Map<string, ReportedDirective>(), without: string[] = [], reporting: typeof latest = [];
+  const entry = (d: DirectiveHead) => {
+    const k = directiveKey(d.number);
+    let e = by.get(k);
+    if (!e) { e = { key: k, number: d.number, title: d.title, kind: d.kind, issuer: d.issuer, comply_due: d.comply_due, ours: false, orgs: [], totals: { systems: 0, done: 0, not_met: 0, open: 0, overdue: 0 }, behind: 0 }; by.set(k, e); }
+    return e;
+  };
+  for (const r of latest) {
+    if (!Array.isArray(r.report.directives)) { without.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""}`); continue; }
+    reporting.push(r);
+    const seen = new Set<string>();
+    for (const x of r.report.directives) {
+      const d = safeDirective(x);
+      if (!d || seen.has(directiveKey(d.number))) continue;
+      seen.add(directiveKey(d.number));
+      const e = entry(d);
+      if (!e.title && d.title) e.title = d.title;
+      e.orgs.push({ report_id: r.id, organization: r.organization, unit: r.unit, as_of: r.as_of, came_through: r.came_through, d, st: dirOrgState(d) });
+    }
+  }
+  for (const o of ours) {
+    const e = entry(o);
+    // This organization's own record names it best.
+    Object.assign(e, { ours: true, number: o.number, title: o.title || e.title, kind: o.kind || e.kind, issuer: o.issuer || e.issuer, comply_due: o.comply_due ?? e.comply_due });
+    const have = new Set(e.orgs.map((x) => x.report_id));
+    for (const r of reporting) if (!have.has(r.id)) e.orgs.push({ report_id: r.id, organization: r.organization, unit: r.unit, as_of: r.as_of, came_through: r.came_through, d: null, st: dirOrgState(null) });
+  }
+  const out = [...by.values()];
+  for (const e of out) {
+    e.orgs.sort((a, b) => RANK[a.st.state] - RANK[b.st.state] || a.organization.localeCompare(b.organization));
+    for (const o of e.orgs) if (o.d) for (const k of ["systems", "done", "not_met", "open", "overdue"] as const) e.totals[k] += o.d[k];
+    e.behind = e.orgs.filter((o) => RANK[o.st.state] <= RANK["Not recorded"]).length;
+  }
+  out.sort((a, b) => b.behind - a.behind || (a.comply_due ?? "9999").localeCompare(b.comply_due ?? "9999") || a.number.localeCompare(b.number));
+  return { directives: out, without };
+}
+
+export const DIRECTIVE_SHOWS = [["all", "All directives"], ["behind", "An organization behind"], ["ours", "Recorded here"]] as const;
+export type DirectiveShow = (typeof DIRECTIVE_SHOWS)[number][0];
+/** The directives a filter and a search (number, title, issuer or organization) leave. */
+export function filterDirectives(xs: ReportedDirective[], show: DirectiveShow, q = ""): ReportedDirective[] {
+  const k = q.trim().toLowerCase();
+  return xs.filter((x) => (show === "all" || (show === "behind" ? x.behind > 0 : x.ours))
+    && (!k || [x.number, x.title, x.issuer, ...x.orgs.map((o) => o.organization)].some((v) => v.toLowerCase().includes(k))));
+}
+
+export function directivesCsvRows(xs: ReportedDirective[]): string[][] {
+  return [["Directive", "Kind", "Title", "Issuer", "Compliance date", "Recorded here", "Organization", "Unit", "Report as of", "Came through", "Standing", "Systems", "Done", "Not met", "Open", "Overdue", "Not acknowledged", "Reported to issuer"],
+    ...xs.flatMap((x) => x.orgs.map((o) => [x.number, x.kind, x.title, x.issuer, x.comply_due ?? "", x.ours ? "Yes" : "No", o.organization, o.unit ?? "", o.as_of.slice(0, 10), o.came_through ?? "", o.st.state,
+      ...(o.d ? [o.d.systems, o.d.done, o.d.not_met, o.d.open, o.d.overdue, o.d.not_acknowledged].map(String) : ["", "", "", "", "", ""]), o.d?.reported_on ?? ""]))];
 }
 
 /* ---------- One figure across every organization ---------- */

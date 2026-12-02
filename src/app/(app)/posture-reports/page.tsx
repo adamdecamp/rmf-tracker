@@ -33,7 +33,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
     <>
       <div className="head"><div><h1>Reported posture</h1>
         <div className="sub">Posture reports from the organizations this one oversees, each as its organization produced it. Import the files they send (exported from their Security metrics page); every file&apos;s checksum is verified. A report is old after {POSTURE_OLD_DAYS} days and stale after {POSTURE_STALE_DAYS}.</div></div>
-        <div className="actions"><Link className="btn" href="/posture-reports/systems">Reported systems</Link>{orgs.length > 0 && <Link className="btn" href="/posture-reports/figure">Compare a figure</Link>}<Link className="btn" href="/posture-reports/brief">Briefing (print)</Link>{orgs.length > 0 && <a className="btn" href="/api/posture-reports/csv">Download CSV</a>}</div></div>
+        <div className="actions"><Link className="btn" href="/posture-reports/systems">Reported systems</Link><Link className="btn" href="/posture-reports/directives">Reported directives</Link>{orgs.length > 0 && <Link className="btn" href="/posture-reports/figure">Compare a figure</Link>}<Link className="btn" href="/posture-reports/brief">Briefing (print)</Link>{orgs.length > 0 && <a className="btn" href="/api/posture-reports/csv">Download CSV</a>}</div></div>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Organizations reporting" v={orgs.length} h={`${orgs.reduce((a, o) => a + o.count, 0)} report(s) kept`} />

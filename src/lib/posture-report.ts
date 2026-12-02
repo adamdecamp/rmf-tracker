@@ -9,10 +9,42 @@ import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { directiveSummary, type Directive, type DirResponse } from "./directives-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
-export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
+export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; directives?: boolean; includeReceived?: boolean };
+
+/** Days a closed directive stays in reports, so the organization above sees how it ended. */
+export const CLOSED_DIRECTIVE_DAYS = 365;
+
+/**
+ * Where the given systems stand on each security directive that applies to at least one of them: open directives, and
+ * those closed within CLOSED_DIRECTIVE_DAYS. Empty when the directives module is off.
+ */
+export function postureDirectives(systemIds: Set<number>, now = new Date()): PostureDirective[] {
+  if (!enabledModules().has("directives") || !systemIds.size) return [];
+  const day = now.toISOString().slice(0, 10), since = new Date(now.getTime() - CLOSED_DIRECTIVE_DAYS * 86400_000).toISOString().slice(0, 10);
+  const responses = new Map<number, DirResponse[]>();
+  for (const r of all<DirResponse>("SELECT r.* FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE s.disposed_at IS NULL")) {
+    if (!systemIds.has(r.system_id)) continue;
+    responses.set(r.directive_id, [...(responses.get(r.directive_id) ?? []), r]);
+  }
+  return all<Directive & { closed_at: string | null }>("SELECT * FROM directives WHERE status <> 'Closed' OR substr(COALESCE(closed_at, ''), 1, 10) >= ? ORDER BY COALESCE(comply_due, '9999'), number", since)
+    .flatMap((d) => {
+      const rs = responses.get(d.id);
+      if (!rs?.length) return [];
+      const s = directiveSummary(d, rs, day);
+      return [{ number: d.number, kind: d.kind, title: d.title, issuer: d.issuer, issued_on: d.issued_on, comply_due: d.comply_due, closed: d.status === "Closed",
+        systems: s.systems, done: s.done, not_met: s.notMet, open: s.open, overdue: s.overdue, not_acknowledged: s.notAcknowledged, reported_on: d.reported_on }];
+    });
+}
+
+/** This organization's open directives, which each organization below that reports its directives is expected to have recorded. */
+export function ourOpenDirectives(): DirectiveHead[] {
+  if (!enabledModules().has("directives")) return [];
+  return all<DirectiveHead>("SELECT number, title, kind, issuer, comply_due FROM directives WHERE status <> 'Closed' ORDER BY number");
+}
 
 /**
  * This organization's posture as a report for the organization it answers to: the security metrics for the systems the
@@ -37,13 +69,14 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
   })) : undefined;
   const metrics = orgMetrics(u, o.unit, o.fismaOnly).map((g) => ({ title: g.title, metrics: g.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, ...(m.of !== undefined ? { of: m.of } : {}), ...(m.better ? { better: m.better } : {}) })) }));
   const remarks = remarksFor(new Set(metrics.flatMap((g) => g.metrics.map((m) => m.key))));
+  const directives = o.directives && enabledModules().has("directives") ? postureDirectives(new Set(rows.map((r) => r.id)), now) : undefined;
   return signIfKeyed(sealed({
     format: "ramp-posture-report", version: 1,
     organization: getSetting("org_name") || "Organization", unit: o.unit ? unitPath(o.unit) : null, fisma_only: o.fismaOnly,
     as_of: now.toISOString(), produced_by: u.display_name, classification: getSetting("classification_banner") || "",
     modules: [...enabledModules()].sort(), systems_count: rows.length,
     attention: { red: count("red"), amber: count("amber"), systems_red: rows.filter((r) => fl.get(r.id)!.some((f) => f.level === "red")).length },
-    metrics, ...(systems ? { systems } : {}), ...(remarks ? { remarks } : {}),
+    metrics, ...(systems ? { systems } : {}), ...(directives ? { directives } : {}), ...(remarks ? { remarks } : {}),
     // Pass on the latest report received directly from each organization below; each carries what it passed on in turn.
     ...(o.includeReceived ? { includes: latestPostureReports(true).map((x) => x.latest.report) } : {}),
   }));

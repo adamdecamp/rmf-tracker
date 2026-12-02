@@ -19,7 +19,7 @@ export function PostureSources({ back }: { back: string }) {
             <tr key={x.id}>
               <td><b>{x.name}</b>{!x.enabled && <> <Chip v="Paused" /></>}</td>
               <td className="mono">{x.url}</td><td className="mono">{x.token_env}</td>
-              <td>{[q.unit ? `unit ${q.unit}` : "whole organization", q.fisma && "FISMA only", q.systems && "with systems", q.include && "with reports they received"].filter(Boolean).join(", ")}</td>
+              <td>{[q.unit ? `unit ${q.unit}` : "whole organization", q.fisma && "FISMA only", q.systems && "with systems", q.directives && "with directives", q.include && "with reports they received"].filter(Boolean).join(", ")}</td>
               <td style={{ color: failed ? "var(--bad)" : undefined, maxWidth: 320 }}>{x.last_result || <span className="mut">never</span>}</td>
               <td className="nowrap">
                 {(["pull", x.enabled ? "pause" : "resume", "delete"] as const).map((op) => (
@@ -39,6 +39,7 @@ export function PostureSources({ back }: { back: string }) {
         <label className="f" style={{ maxWidth: 150 }}>Unit number (optional)<input name="unit" inputMode="numeric" pattern="[0-9]*" /></label>
         <label className="chk small"><input type="checkbox" name="fisma" /> FISMA-reportable only</label>
         <label className="chk small"><input type="checkbox" name="systems" /> Include systems</label>
+        <label className="chk small"><input type="checkbox" name="directives" /> Include directives</label>
         <label className="chk small"><input type="checkbox" name="include" /> With the reports they received</label>
         <button className="sm" style={{ marginBottom: 10 }}>Add source</button>
       </form>
