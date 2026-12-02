@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { bannerCsv } from "@/lib/table-core";
@@ -5,6 +6,8 @@ import { assessmentById } from "@/lib/profile-assess";
 import { resultsCsv } from "@/lib/profile-package";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ aid: string }> }) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const a = assessmentById(u, Number((await params).aid));

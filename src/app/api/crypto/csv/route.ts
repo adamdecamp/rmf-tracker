@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
  * keeps only uses that rely on quantum-vulnerable public-key algorithms (the inventory NSM-10 and OMB M-23-02 ask for).
  */
 export async function GET(req: Request) {
+  const off = moduleGate("crypto");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;

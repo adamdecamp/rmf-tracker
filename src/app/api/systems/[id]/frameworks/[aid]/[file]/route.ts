@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { getSystem } from "@/lib/systems";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** An 800-171 or CMMC assessment as CSV: results, objective results, or the evidence artifact hash list. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; aid: string; file: string }> }) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id, aid, file } = await params;

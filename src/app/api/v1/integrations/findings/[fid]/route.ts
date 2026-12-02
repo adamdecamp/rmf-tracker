@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { finding, observations } from "@/lib/integ";
 import { apiFinding, apiObservation } from "@/lib/integ-api";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** One finding with every source observation. Add ?raw=1 for each source's original record. */
 export async function GET(req: Request, { params }: { params: Promise<{ fid: string }> }) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const f = finding(c.user, Number((await params).fid));

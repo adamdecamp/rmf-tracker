@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { verReports } from "@/lib/fedramp-ver";
@@ -8,6 +9,8 @@ const KINDS = { vdt: "detail report", avi: "accepted vulnerability info", histor
 
 /** FedRAMP vulnerability reports as JSON (FedRAMP's draft VER schemas): kind=vdt|avi with from and to dates, or kind=history. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id } = await params;

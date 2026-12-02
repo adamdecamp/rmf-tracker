@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
@@ -5,6 +6,8 @@ import { allEvidence, stateOf, EVIDENCE_KINDS } from "@/lib/lib-evidence";
 
 /** The evidence library with the page's filters; evidence on systems the user can't see is left out. */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams, kind = (EVIDENCE_KINDS as readonly string[]).includes(q.get("kind") ?? "") ? q.get("kind")! : "", state = q.get("state") ?? "";

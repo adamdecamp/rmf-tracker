@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** A software package search across the systems the user can see, as CSV: one row per SBOM package or inventory item. */
 export async function GET(req: Request) {
+  const off = moduleGate("packages");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const p = new URL(req.url).searchParams;

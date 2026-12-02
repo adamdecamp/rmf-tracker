@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser } from "@/lib/auth";
 import { assessmentById } from "@/lib/profile-assess";
 import { assessmentPackage } from "@/lib/profile-package";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The assessment evidence package (ZIP), for anyone who can see the assessment. */
 export async function GET(_req: Request, { params }: { params: Promise<{ aid: string }> }) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const a = assessmentById(u, Number((await params).aid));

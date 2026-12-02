@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { profiles, profileCoverage } from "@/lib/profiles";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 /** Framework profile editions loaded in the app, with mapping coverage (accepted mappings only; not assessment results). */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const family = new URL(req.url).searchParams.get("family");

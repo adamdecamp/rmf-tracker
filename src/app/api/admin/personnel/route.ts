@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { bannerCsv } from "@/lib/table-core";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Every account's personnel security record, in the columns the import reads (administrators only: the records are PII). */
 export async function GET() {
+  const off = moduleGate("personnel");
+  if (off) return off;
   const u = await currentUser();
   if (!u || !u.is_admin) return new Response("Not found", { status: 404 });
   const banner = getSetting("classification_banner") || "";

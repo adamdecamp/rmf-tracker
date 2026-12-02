@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound } from "@/lib/api";
 import { facilityPicture, facilityState } from "@/lib/facility";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The facilities a system runs in, each with its approval for classified processing and where it stands (PE-3). */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("facilities");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);

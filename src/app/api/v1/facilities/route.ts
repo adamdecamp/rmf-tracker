@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { systemIdsUnder } from "@/lib/orgs";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Facilities in use on every active system the token's user can see; ?show= attention (default), review or all; ?unit= narrows to an organization unit. */
 export async function GET(req: Request) {
+  const off = moduleGate("facilities");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const q = new URL(req.url).searchParams;

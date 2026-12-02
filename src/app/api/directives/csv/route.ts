@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
  * can see. The compliance report an issuer asks for: who is done, who is late, and the degree of noncompliance.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("directives");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const id = Number(new URL(req.url).searchParams.get("id")) || null;

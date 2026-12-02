@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { profile, profileReqs, profileMappings } from "@/lib/profiles";
 import { profileReferences } from "@/lib/map-suggest";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** One profile edition: its requirements and the mappings to library controls (each with its review state). */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const p = profile(Number((await params).id));

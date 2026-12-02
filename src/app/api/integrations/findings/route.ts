@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -10,6 +11,8 @@ const utc = (t: string | null) => !t ? "" : /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.t
 
 /** Findings as CSV, with the same filters as the page, scoped to the systems the user can see. */
 export async function GET(req: Request) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;

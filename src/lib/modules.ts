@@ -34,3 +34,10 @@ export function setModules(u: User | null, on: string[]) {
   if (u && (turnedOn.length || turnedOff.length)) audit(u, "Changed modules", { details: { on: turnedOn, off: turnedOff } });
   return { turnedOn, turnedOff };
 }
+
+/** For API routes of a module: a 404 response while it is turned off, otherwise null. */
+export function moduleGate(id: ModuleId): Response | null {
+  if (moduleOn(id)) return null;
+  const name = MODULES.find((m) => m.id === id)?.name ?? id;
+  return new Response(JSON.stringify({ error: `The ${name} module is turned off on this installation.` }, null, 2), { status: 404, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}

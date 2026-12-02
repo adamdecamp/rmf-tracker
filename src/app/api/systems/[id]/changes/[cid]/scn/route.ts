@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { scnFor } from "@/lib/changes";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** A change's FedRAMP Significant Change Notification as JSON (FedRAMP's draft SCN schema). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; cid: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id, cid } = await params;

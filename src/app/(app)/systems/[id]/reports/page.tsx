@@ -7,11 +7,15 @@ import { sspVersions } from "@/lib/ssp171";
 import { target as fwTarget } from "@/lib/frameworks-core";
 
 import { KeyedSelect } from "@/components/ui";
+import { enabledModules, linkOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 export const metadata = { title: "Reports & export" };
 
 export default async function Reports({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const b = `/systems/${sys.id}/reports`, api = `/api/systems/${sys.id}`;
+  const mods = enabledModules(), anyProgram = activePrograms().length > 0;
+  const shown = (h: string) => !linkOff(h, mods) && (anyProgram || !/\/(reports|export)\/accreditation/.test(h));
   const assessments = all<{ id: number; name: string; status: string }>("SELECT id, name, status FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const packages = all<{ id: number; at: string; sha256: string; bytes: number; files: number; artifacts: number; assessment_id: number | null; display_name: string | null }>(
     "SELECT p.*, u.display_name FROM package_log p LEFT JOIN users u ON u.id = p.user_id WHERE p.system_id = ? ORDER BY p.id DESC LIMIT 10", sys.id);
@@ -88,8 +92,8 @@ export default async function Reports({ params }: { params: Promise<{ id: string
         )}
       </div>
       <div className="grid g2">
-        <div className="card"><h2>Reports (print to PDF)</h2>{items.map(([t, h, d]) => <p key={h}><Link href={h}><b>{t}</b></Link><br /><span className="small mut">{d}</span></p>)}</div>
-        <div className="card"><h2>Data exports</h2>{data.map(([t, h, d]) => <p key={t}>{h ? <a href={h}><b>{t}</b></a> : <b>{t}</b>}<br /><span className="small mut">{d}</span></p>)}
+        <div className="card"><h2>Reports (print to PDF)</h2>{items.filter(([, h]) => shown(h)).map(([t, h, d]) => <p key={h}><Link href={h}><b>{t}</b></Link><br /><span className="small mut">{d}</span></p>)}</div>
+        <div className="card"><h2>Data exports</h2>{data.filter(([, h]) => !h || shown(h)).map(([t, h, d]) => <p key={t}>{h ? <a href={h}><b>{t}</b></a> : <b>{t}</b>}<br /><span className="small mut">{d}</span></p>)}
           <p className="small mut">Exports carry the system&apos;s data; handle them at its sensitivity. Every export is recorded in the history.</p></div>
       </div>
       <div className="card">

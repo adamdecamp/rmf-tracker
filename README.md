@@ -402,7 +402,7 @@ Every save, review, deletion and download is audited.
 
 ## Modules
 
-Each organization turns on only the parts of RAMP it uses, at first-time setup or later under **Settings → Modules**. A module that is off disappears from the sidebar and the system tabs, its pages answer "not found", its accreditation programs and sign-offs leave the Accreditation and Approvals tabs, and it sends no reminders. Its data is kept: turning it back on brings everything back. Changes are audited. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.
+Each organization turns on only the parts of RAMP it uses, at first-time setup or later under **Settings → Modules**. A module that is off disappears from the sidebar and the system tabs, its pages answer "not found", its accreditation programs and sign-offs leave the Accreditation and Approvals tabs, it sends no reminders, its API routes answer 404 saying the module is turned off, and its reports and CSV exports leave the Reports tab and the package. Its data is kept: turning it back on brings everything back. Changes are audited. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.
 
 The core is always on: systems and the seven RMF steps, controls, POA&M, risks, reviews, approvals, evidence requests, artifacts, reports and exports, interconnections, continuous monitoring, the portfolio report, security metrics, users and the audit log. The optional modules are:
 

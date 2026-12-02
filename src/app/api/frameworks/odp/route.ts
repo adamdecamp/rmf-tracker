@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser } from "@/lib/auth";
 import { csv } from "@/lib/oscal";
 import { allOdps, orgOdps } from "@/lib/ssp171";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 /** The organization's values for every SP 800-171 Rev 3 parameter, as CSV in the shape the import reads. */
 export async function GET() {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const org = orgOdps();

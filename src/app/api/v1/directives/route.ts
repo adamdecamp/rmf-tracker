@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { directiveList, responseState } from "@/lib/directives";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
  * POA&M item. Query: status=open (default), closed or all. Systems the user can't see are counted, not named.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("directives");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const want = new URL(req.url).searchParams.get("status") ?? "open";

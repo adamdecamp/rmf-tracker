@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
@@ -6,6 +7,8 @@ import { matrix, matrixCsvRows } from "@/lib/lib-evidence";
 
 /** The cross-framework coverage matrix (mapping coverage, not assessment results). */
 export async function GET() {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const cell = matrix(all<{ control_id: number; profile_id: number; relation: string; review: string }>("SELECT control_id, profile_id, relation, review FROM lib_mappings"));

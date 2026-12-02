@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
@@ -5,6 +6,8 @@ import { identities } from "@/lib/integ";
 
 /** The identity inventory with the page's filters; counts cover only findings on systems the user can see. */
 export async function GET(req: Request) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;

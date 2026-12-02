@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
@@ -5,6 +6,8 @@ import { postureMatrix } from "@/lib/posture";
 
 /** Framework posture: one row per scope and profile family, with the decision in force and the latest assessment. */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const fam = new URL(req.url).searchParams.get("family") ?? "";

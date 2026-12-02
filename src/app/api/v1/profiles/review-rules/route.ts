@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { reviewRules } from "@/lib/profile-assess";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 /** The assessment completion rule for organization-wide assessments and each system the token owner can see. */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   return json({

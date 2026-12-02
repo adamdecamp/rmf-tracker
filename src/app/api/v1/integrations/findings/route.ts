@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { findings, findingFilter } from "@/lib/integ";
 import { apiFinding, page } from "@/lib/integ-api";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
  * Paging: limit (1 to 1000, default 200) and offset.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const q = new URL(req.url).searchParams;

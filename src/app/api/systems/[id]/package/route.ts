@@ -5,6 +5,8 @@ import { all, run, getSetting, UPLOAD_DIR } from "@/lib/db";
 import { getSystem } from "@/lib/systems";
 import { revName } from "@/lib/rev";
 import { csvExport, CSV_EXPORTS } from "@/lib/exports";
+import { enabledModules, linkOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 import { oscalSsp, oscalPoam, oscalAssessmentResults, oscalEmpty } from "@/lib/oscal";
 import { emassPoamWorkbook, emassTestWorkbook } from "@/lib/emass";
 import { zip } from "@/lib/zip";
@@ -53,7 +55,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Security impact analyses of significant changes (flagged for reauthorization or High impact), not rejected (CM-4).
   for (const ch of all<{ id: number; title: string }>("SELECT id, title FROM change_requests WHERE system_id = ? AND (reauth_required = 1 OR security_impact = 'High') AND status <> 'Rejected' ORDER BY id", s.id))
     docs.push([`documents/changes/${ch.id}-${safeName(ch.title)}.html`, `/systems/${s.id}/reports/sia?change=${ch.id}`, `Security Impact Analysis: change #${ch.id}, ${ch.title}`]);
-  for (const [p, url, title] of docs) {
+  // Turned-off modules' documents and exports stay out of the package.
+  const mods = enabledModules();
+  for (const [p, url, title] of docs.filter(([, url]) => !linkOff(url, mods))) {
     try {
       const r = await fetch(INTERNAL() + url, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(120_000) });
       if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
@@ -64,7 +68,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     } catch (e) { notes.push(`${title} could not be rendered (${e instanceof Error ? e.message : e}); open it in RAMP under Reports.`); }
   }
 
-  for (const f of CSV_EXPORTS) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
+  for (const f of CSV_EXPORTS.filter((f) => !linkOff(`/export/${f}`, mods) && (f !== "accreditation.csv" || activePrograms().length > 0))) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
   for (const [kind, p, title, fn] of [["ssp", "oscal/ssp.json", "OSCAL system security plan", oscalSsp], ["poam", "oscal/poam.json", "OSCAL plan of action and milestones", oscalPoam], ["ar", "oscal/assessment-results.json", "OSCAL assessment results", oscalAssessmentResults]] as const) {
     const empty = oscalEmpty(s, kind);
     if (empty) notes.push(empty); else files.push({ path: p, title, group: "OSCAL", data: Buffer.from(JSON.stringify(fn(s), null, 2)) });

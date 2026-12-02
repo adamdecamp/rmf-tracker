@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import path from "node:path";
 import { audit, hasRole } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound, badRequest } from "@/lib/api";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** A system's cryptographic inventory: each use with its checks and quantum exposure, the summary, and the SC-13 suggestion. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("crypto");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);
@@ -37,6 +40,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
  * the import scope and an editor role on the system.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("crypto");
+  if (off) return off;
   const c = authenticate(req, "import");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { sdrFor } from "@/lib/fedramp26";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The system's FedRAMP Security Decision Record as JSON (FedRAMP's draft SDR schema), for the provider to review and submit. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id } = await params;

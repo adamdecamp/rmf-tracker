@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** Facilities in use on every active system the user can see, under the page's filter (`?show=`), as CSV. */
 export async function GET(req: Request) {
+  const off = moduleGate("facilities");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const show = facilityFilterOf(new URL(req.url).searchParams.get("show"));

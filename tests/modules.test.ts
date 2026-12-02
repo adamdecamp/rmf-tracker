@@ -53,3 +53,34 @@ test("every module's pages are guarded: a layout or a page that calls requireMod
     for (const n of m.nav ?? []) assert.ok(guarded(path.join(app, n), m.id), `${m.id}: page ${n} guarded`);
   }
 });
+
+test("exports and reports: each listed one exists, and links of turned-off modules are dropped", async () => {
+  const { CSV_MODULE, REPORT_MODULE, linkOff } = await import("../src/lib/modules-core.ts");
+  const ex = fs.readFileSync(path.join(SRC, "lib", "exports.ts"), "utf8");
+  const list: string[] = JSON.parse(/export const CSV_EXPORTS = (\[[^\]]+\])/.exec(ex)![1]);
+  for (const f of Object.keys(CSV_MODULE)) assert.ok(list.includes(f), `${f} is an export`);
+  for (const r of Object.keys(REPORT_MODULE)) assert.ok(fs.existsSync(path.join(SRC, "app", "(app)", "systems", "[id]", "reports", r, "page.tsx")), `report ${r}`);
+  const off = enabledFrom(["fedramp", "inventory", "frameworks", "emass", "privacy"]);
+  assert.ok(linkOff("/api/systems/1/export/fedramp-rules.csv", off));
+  assert.ok(linkOff("/api/systems/1/export/hardware.csv?x=1", off));
+  assert.ok(!linkOff("/api/systems/1/export/poam.csv", off), "core exports stay");
+  assert.ok(linkOff("/systems/1/reports/sdr", off) && linkOff("/systems/1/reports/pia", off));
+  assert.ok(!linkOff("/systems/1/reports/ssp", off) && !linkOff("/systems/1/reports/sar?assessment=2", off));
+  assert.ok(linkOff("/systems/1/frameworks/4/report", off) && linkOff("/systems/1/emass", off));
+  assert.ok(!linkOff("/systems/1/reports/sdr", enabledFrom([])));
+});
+
+test("API routes of a module carry its gate", () => {
+  const api = path.join(SRC, "app", "api");
+  const gate = (rel: string) => /moduleGate\("([a-z]+)"\)/.exec(fs.readFileSync(path.join(api, rel, "route.ts"), "utf8"))?.[1];
+  assert.equal(gate("v1/systems/[id]/crypto"), "crypto");
+  assert.equal(gate("v1/systems/[id]/sanitization"), "inventory");
+  assert.equal(gate("v1/profiles/posture"), "profiles");
+  assert.equal(gate("systems/[id]/fedramp/sdr"), "fedramp");
+  assert.equal(gate("integrations/findings"), "integrations");
+  assert.equal(gate("v1/systems/[id]/poam"), undefined, "core routes have none");
+  for (const m of MODULES) for (const n of m.nav ?? []) {
+    const d = path.join(api, n.replace(/^\//, ""));
+    if (fs.existsSync(d)) for (const f of fs.readdirSync(d, { recursive: true }) as string[]) if (f.endsWith("route.ts")) assert.match(fs.readFileSync(path.join(d, f), "utf8"), /moduleGate\(/, `${n}/${f}`);
+  }
+});

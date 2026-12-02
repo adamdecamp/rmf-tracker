@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { assets } from "@/lib/integ";
 import { page } from "@/lib/integ-api";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** Correlated assets on systems the token owner can see. Filters: system, q (name or address), review=1. Paging: limit and offset. */
 export async function GET(req: Request) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const q = new URL(req.url).searchParams;

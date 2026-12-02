@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound } from "@/lib/api";
 import { fwAssessments, fwView, systemStandings } from "@/lib/frameworks";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** A system's required frameworks, its 800-171 / CMMC assessments, its published system security plans and its CMMC scope. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);

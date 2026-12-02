@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { libControls, controlMappings } from "@/lib/profiles";
 import { controlEvidence, stateOf } from "@/lib/lib-evidence";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
  * awaiting review; only from systems the token owner can see) and its linked tool findings, counted from visible systems.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const all = new URL(req.url).searchParams.get("status") === "all";

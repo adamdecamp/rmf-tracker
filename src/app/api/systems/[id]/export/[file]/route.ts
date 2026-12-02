@@ -1,6 +1,8 @@
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { csvExport } from "@/lib/exports";
+import { enabledModules, linkOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 import type { ZtMode } from "@/lib/zt";
 
 import { bannerCsv } from "@/lib/table-core";
@@ -11,6 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id, file } = await params;
   const s = getSystem(Number(id));
   if (!s || !canView(u, s.id)) return new Response("Not found", { status: 404 });
+  if (linkOff(`/export/${file}`, enabledModules()) || (file === "accreditation.csv" && !activePrograms().length)) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const mode = (["standard", "strict", "threshold"].includes(q.get("mode") ?? "") ? q.get("mode") : "standard") as ZtMode;
   const body = csvExport(s, file, { mode, t: Number(q.get("t")) || 80 });

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { ocrFor } from "@/lib/fedramp-ocr";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** A FedRAMP Ongoing Certification Report as JSON (FedRAMP's draft OCR schema). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string; rid: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id, rid } = await params;

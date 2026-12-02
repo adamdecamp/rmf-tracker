@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { orgFrameworkRows } from "@/lib/compliance";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** Every framework each system the token's owner can see must meet, with where it stands. ?unit= limits to an organization unit. */
 export async function GET(req: Request) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const today = new Date().toISOString().slice(0, 10);

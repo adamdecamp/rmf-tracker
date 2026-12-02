@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { cpoFor } from "@/lib/fedramp-cpo";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** The FedRAMP Certification Package Overview as JSON (FedRAMP's draft FRC-CSO-PKG schema), for the provider to publish. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id } = await params;

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound } from "@/lib/api";
 import { fwAssessment, fwView } from "@/lib/frameworks";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** One 800-171 / CMMC assessment: its result and every requirement's result, objectives, notes and POA&M item. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; aid: string }> }) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const p = await params;

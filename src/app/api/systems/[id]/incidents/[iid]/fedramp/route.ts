@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { iecReportFor } from "@/lib/incidents";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** An incident's FedRAMP Initial, Ongoing or Final Incident Report as JSON (FedRAMP's draft incident report schema). */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; iid: string }> }) {
+  const off = moduleGate("fedramp");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id, iid } = await params;

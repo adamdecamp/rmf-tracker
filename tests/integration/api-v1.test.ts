@@ -105,3 +105,18 @@ test("read API: accreditation programs per system, one program's steps, and acro
   assert.equal((await call(accAll, "/api/v1/accreditation?program=nope", tok)).status, 400);
   assert.equal((await call(accSys, `/api/v1/systems/${a}/accreditation`, null, { id: String(a) })).status, 401);
 });
+
+test("read API: a turned-off module's routes answer 404, and come back when it is turned on", async () => {
+  const cryptoRoute = await import("../../src/app/api/v1/systems/[id]/crypto/route.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  setSetting("api_enabled", "1");
+  const isso = user(), a = system("TEST API modules"); role(isso, a, "ISSO");
+  const tok = createToken(isso, "TEST modules", "read", 7);
+  assert.equal((await call(cryptoRoute, `/api/v1/systems/${a}/crypto`, tok, { id: String(a) })).status, 200);
+  setModules(null, MODULE_IDS.filter((x) => x !== "crypto"));
+  const off = await call(cryptoRoute, `/api/v1/systems/${a}/crypto`, tok, { id: String(a) });
+  assert.equal(off.status, 404);
+  assert.match(off.body.error, /Cryptographic inventory module is turned off/);
+  setModules(null, [...MODULE_IDS]);
+  assert.equal((await call(cryptoRoute, `/api/v1/systems/${a}/crypto`, tok, { id: String(a) })).status, 200);
+});

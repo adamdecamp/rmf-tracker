@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { identities } from "@/lib/integ";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 /** The identity inventory. A non-administrator's token sees an account only through findings on systems they can see. Filters: q, env. */
 export async function GET(req: Request) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const q = new URL(req.url).searchParams;

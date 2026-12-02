@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { postureMatrix } from "@/lib/posture";
 
@@ -5,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 /** Framework posture: for the organization and each system the token owner can see, per profile family, the decision in force, the latest assessment and the readiness trend. Filter: family. */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const family = (new URL(req.url).searchParams.get("family") ?? "").slice(0, 100);

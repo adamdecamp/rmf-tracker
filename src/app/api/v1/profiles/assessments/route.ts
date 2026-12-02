@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { profiles } from "@/lib/profiles";
 import { assessmentsFor, scoreOf, packageStanding, reviewRule } from "@/lib/profile-assess";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** Profile assessments the token owner can see (organization ones, and those of systems they have a role on). Filter: profile. */
 export async function GET(req: Request) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const only = Number(new URL(req.url).searchParams.get("profile")) || null;

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
@@ -6,6 +7,8 @@ import { profileReferences } from "@/lib/map-suggest";
 
 /** NIST's CSF 2.0 informative references for one profile edition, one row per reference (identifiers only). */
 export async function GET(_req: Request, { params }: { params: Promise<{ pid: string }> }) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const p = profile(Number((await params).pid));

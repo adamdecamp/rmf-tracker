@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { authenticate, json } from "@/lib/api";
 import { audit } from "@/lib/auth";
 import { profileReqs } from "@/lib/profiles";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** One profile assessment: every requirement's result and statuses, owner, POA&M item, the three coverages and the gaps. */
 export async function GET(req: Request, { params }: { params: Promise<{ aid: string }> }) {
+  const off = moduleGate("profiles");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const a = assessmentById(c.user, Number((await params).aid));

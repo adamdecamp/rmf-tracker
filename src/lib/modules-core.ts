@@ -75,3 +75,24 @@ export function pathOff(path: string, on: Set<ModuleId>, where: "nav" | "tabs"):
 export const moduleOfProgram = (program: string) => MODULES.find((m) => m.programs?.includes(program))?.id ?? null;
 export const moduleOfWorkflow = (kind: string) => MODULES.find((m) => m.workflows?.includes(kind))?.id ?? null;
 export const moduleOfReminder = (kind: string) => MODULES.find((m) => m.reminders?.includes(kind))?.id ?? null;
+
+/** Which module a system's CSV export belongs to (core exports aren't listed). */
+export const CSV_MODULE: Record<string, ModuleId> = {
+  "stigs.csv": "stigs", "scans.csv": "scans", "ppsm.csv": "ppsm", "crypto.csv": "crypto", "certificates.csv": "pki", "facilities.csv": "facilities", "directives.csv": "directives",
+  "ia-products.csv": "inventory", "sanitization.csv": "inventory", "maintenance.csv": "inventory", "maintenance-personnel.csv": "inventory", "hardware.csv": "inventory", "software.csv": "inventory",
+  "zt.csv": "zerotrust", "fedramp-rules.csv": "fedramp",
+};
+/** Which module a system's printable report belongs to, by its path after /reports/ (core reports aren't listed). */
+export const REPORT_MODULE: Record<string, ModuleId> = { cpo: "fedramp", ocr: "fedramp", iec: "fedramp", scn: "fedramp", sdr: "fedramp", cp: "contingency", pia: "privacy" };
+
+/** Whether a link to a system report, export, framework page or eMASS belongs to a turned-off module. */
+export function linkOff(href: string, on: Set<ModuleId>): boolean {
+  const own = (id: ModuleId | undefined) => !!id && !on.has(id);
+  const csv = /\/export\/([\w.-]+\.csv)/.exec(href);
+  if (csv) return own(CSV_MODULE[csv[1]]);
+  const rep = /\/reports\/([a-z]+)(?:[/?#]|$)/.exec(href);
+  if (rep) return own(REPORT_MODULE[rep[1]]);
+  if (/\/systems\/\d+\/frameworks(?:[/?#]|$)/.test(href)) return own("frameworks");
+  if (/\/emass(?:[/?#]|$)/.test(href)) return own("emass");
+  return false;
+}
