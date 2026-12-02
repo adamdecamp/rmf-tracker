@@ -120,7 +120,7 @@ import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
-import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter } from "@/lib/posture-report";
+import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -333,6 +333,21 @@ export async function postureReportAction(fd: FormData) {
     const done: string[] = [];
     for (const f of files) { const r = importPostureReport(a, await f.text(), f.name); done.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""} as of ${r.as_of.slice(0, 10)}`); }
     return `Imported: ${done.join("; ")}.`;
+  });
+}
+
+/** Targets for received posture figures (administrators): one field per figure, blank for none. */
+export async function postureTargetsAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const t: Record<string, number> = {}, shares = new Set<string>();
+    for (const [k, v] of fd.entries()) {
+      if (typeof v !== "string") continue;
+      if (k.startsWith("share_")) shares.add(k.slice(6));
+      if (k.startsWith("t_") && v.trim() !== "") { const n = Number(v); if (!Number.isFinite(n)) throw new Error("Targets are numbers."); t[k.slice(2)] = n; }
+    }
+    const n = setPostureTargets(a, t, shares);
+    return n ? `Targets saved (${n} changed).` : "No targets changed.";
   });
 }
 

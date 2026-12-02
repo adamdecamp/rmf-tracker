@@ -157,3 +157,20 @@ test("expected reporters: administrators keep the list; late and missing reports
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'No longer expecting posture reports from TEST Expected Never'"));
   setPostureViewer(admin, viewer.id, false);
 });
+
+test("targets: administrators set them, changes are audited, and the figures offered come from the latest reports", async () => {
+  const { setPostureTargets, postureTargets, targetableFigures, storePostureReport, sealed } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), viewer = user();
+  storePostureReport(admin, JSON.stringify(sealed({ format: "ramp-posture-report", version: 1, organization: "TEST Targets Org", unit: null, fisma_only: false, as_of: "2026-11-29T00:00:00.000Z", produced_by: "TEST", classification: "", modules: [], systems_count: 2, attention: { red: 0, amber: 0, systems_red: 0 }, metrics: [{ title: "Authorization", metrics: [{ key: "authorized", label: "Authorized", value: 1, of: 2, better: "up" }, { key: "plain", label: "No direction", value: 3 }] }] } as never)), "t.json", "file");
+  const figs = targetableFigures();
+  assert.ok(figs.some((f) => f.key === "authorized" && f.group === "Authorization"));
+  assert.ok(!figs.some((f) => f.key === "plain"), "figures with no direction take no target");
+  assert.throws(() => setPostureTargets(viewer, { authorized: 90 }, new Set(["authorized"])), /administrators/);
+  assert.throws(() => setPostureTargets(admin, { authorized: 190 }, new Set(["authorized"])), /at most 100/);
+  assert.equal(setPostureTargets(admin, { authorized: 90 }, new Set(["authorized"])), 1);
+  assert.deepEqual(postureTargets(), { authorized: 90 });
+  assert.equal(setPostureTargets(admin, { authorized: 90 }, new Set(["authorized"])), 0, "nothing changed, nothing audited");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Changed posture targets (1)' AND details LIKE '%\"to\":90%'"));
+  setPostureTargets(admin, {}, new Set());
+  assert.deepEqual(postureTargets(), {});
+});

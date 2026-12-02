@@ -6,7 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -155,4 +155,34 @@ export function deleteExpectedReporter(u: User, id: number) {
 export function expectedPicture(today = new Date().toISOString().slice(0, 10)) {
   const exp = expectedReporters(), reports = all<Reported>("SELECT id, organization, unit, as_of FROM posture_reports");
   return { rows: expectedStatus(exp, reports, today), unexpected: unexpectedReporters(exp, reports) };
+}
+
+/* ---------- Targets ---------- */
+
+/** The targets set for received posture, by figure key. */
+export function postureTargets(): PostureTargets {
+  try {
+    const v = JSON.parse(getSetting("posture_targets") || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, n]) => typeof n === "number" && Number.isFinite(n))) as PostureTargets : {};
+  } catch { return {}; }
+}
+
+/** Every figure the latest reports carry that can take a target (it has a direction), in the order first seen, with its group. */
+export function targetableFigures() {
+  const out = new Map<string, PostureMetric & { group: string }>();
+  for (const o of latestPostureReports()) for (const g of o.latest.report.metrics) for (const m of g.metrics) if (m.better && !out.has(m.key)) out.set(m.key, { ...m, group: g.title });
+  return [...out.values()];
+}
+
+/** Replace the targets (administrators); figures left blank have none. Audited with what changed. */
+export function setPostureTargets(u: User, t: PostureTargets, shares: Set<string>) {
+  if (!u.is_admin) throw new Error("Only administrators set posture targets.");
+  const prob = targetsProblem(t, shares);
+  if (prob) throw new Error(prob);
+  const was = postureTargets();
+  const changed = [...new Set([...Object.keys(was), ...Object.keys(t)])].filter((k) => was[k] !== t[k]);
+  if (!changed.length) return 0;
+  setSetting("posture_targets", JSON.stringify(t));
+  audit(u, `Changed posture targets (${changed.length})`, { details: Object.fromEntries(changed.map((k) => [k, { from: was[k] ?? null, to: t[k] ?? null }])) });
+  return changed.length;
 }

@@ -132,3 +132,30 @@ test("expected reporters: due after the newest report, due soon a week before, n
   assert.match(rem.find((r) => r.title.startsWith("TEST Delta"))!.title, /hasn't sent one yet/);
   assert.deepEqual(postureReminders([{ organization: "X", unit: null, every_days: 30, state: "Overdue", due: "2026-01-01", last: "2025-12-01" }], []), [], "no one to tell");
 });
+
+test("targets: floors for figures where higher is better, ceilings where lower is, percentages for shares", async () => {
+  const { checkTarget, targetChecks, targetsProblem, targetText, postureCsvRows } = await import("../src/lib/posture-report-core.ts");
+  const r = sealed(base({ metrics: [{ title: "Authorization", metrics: [
+    { key: "authorized", label: "Current authorization", value: 19, of: 20, better: "up" },
+    { key: "expired", label: "Expired", value: 1, of: 20, better: "down" },
+    { key: "kev_overdue", label: "KEV past due", value: 0, better: "down" },
+    { key: "authorized_hva", label: "HVA authorized", value: 0, of: 0, better: "up" },
+    { key: "systems", label: "Systems", value: 20 },
+  ] }] }));
+  const t = { authorized: 95, expired: 0, kev_overdue: 0, authorized_hva: 100, systems: 10 };
+  const { checks, missed } = targetChecks(r, t);
+  assert.deepEqual(checks.map((c) => [c.key, c.actual, c.met]), [["authorized", 95, true], ["expired", 5, false], ["kev_overdue", 0, true]], "a share with nothing to count, and a figure with no direction, aren't judged");
+  assert.deepEqual(missed.map((c) => c.key), ["expired"]);
+  assert.equal(targetText({ of: 1, better: "up" }, 95), "at least 95%");
+  assert.equal(targetText({ better: "down" }, 0), "at most 0");
+  assert.equal(checkTarget({ key: "x", label: "X", value: 3, better: "up" }, {}), null, "no target");
+  assert.match(targetsProblem({ authorized: 120 }, new Set(["authorized"]))!, /at most 100/);
+  assert.match(targetsProblem({ kev_overdue: -1 }, new Set())!, /zero or more/);
+  assert.match(targetsProblem({ "Bad Key": 1 }, new Set())!, /isn't a figure/);
+  assert.equal(targetsProblem({ kev_overdue: 250 }, new Set()), null, "a count may exceed 100");
+  const rows = postureCsvRows([r], "2026-12-01", t);
+  const col = rows[0].indexOf("Targets missed");
+  assert.ok(col > 0);
+  assert.equal(rows[1][col], "Expired (5%, target at most 0%)");
+  assert.equal(postureCsvRows([r], "2026-12-01")[1][col], "", "no targets, nothing missed");
+});

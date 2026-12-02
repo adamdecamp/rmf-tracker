@@ -2,7 +2,7 @@ import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
 import { bannerCsv } from "@/lib/table-core";
-import { canViewPosture, latestPostureReports, postureCsvRows } from "@/lib/posture-report";
+import { canViewPosture, latestPostureReports, postureCsvRows, postureTargets } from "@/lib/posture-report";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,6 @@ export async function GET() {
   const today = new Date().toISOString().slice(0, 10);
   const latest = latestPostureReports().map((o) => ({ ...o.latest.report, came_through: o.latest.came_through }));
   audit(u, "Exported reported posture", { details: { organizations: latest.length } });
-  return new Response(bannerCsv(getSetting("classification_banner") || "", csv(postureCsvRows(latest, today))), {
+  return new Response(bannerCsv(getSetting("classification_banner") || "", csv(postureCsvRows(latest, today, postureTargets()))), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="reported-posture-${today}.csv"`, "Cache-Control": "private, no-store" } });
 }

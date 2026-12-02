@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, latestPostureReports, combine, figure, freshness, change, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, latestPostureReports, combine, figure, freshness, change, postureTargets, targetChecks, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
 import { PostureSources } from "@/components/PostureSources";
 import { PostureViewers } from "@/components/PostureViewers";
 import { PostureExpected } from "@/components/PostureExpected";
+import { PostureTargetsCard } from "@/components/PostureTargetsCard";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
   const orgs = latestPostureReports();
   const fresh = orgs.map((o) => freshness(o.latest.as_of, today));
   const combined = combine(orgs.map((o) => o.latest.report));
+  const targets = postureTargets(), hasTargets = Object.keys(targets).length > 0;
+  const judged = orgs.map((o) => targetChecks(o.latest.report, targets));
   const KEYS: [string, string][] = [["authorized", "Current authorization"], ["expired", "Expired"], ["poam_late", "Late POA&M"], ["cat1_open", "CAT I open"], ["kev_overdue", "KEV past due"]];
   return (
     <>
@@ -47,7 +50,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         <h2 id="h-orgs" style={{ padding: "10px 12px 0" }}>Latest report from each organization</h2>
         {orgs.length === 0 ? <p className="small" style={{ padding: "0 12px" }}>No reports yet. Each organization downloads its report from Security metrics (Posture report) and sends you the file.</p> : (
           <div className="tw"><table>
-            <thead><tr><th scope="col">Organization</th><th scope="col">As of</th><th scope="col" className="num">Systems</th>{KEYS.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Needs attention</th></tr></thead>
+            <thead><tr><th scope="col">Organization</th><th scope="col">As of</th><th scope="col" className="num">Systems</th>{KEYS.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Needs attention</th>{hasTargets && <th scope="col">Targets</th>}</tr></thead>
             <tbody>{orgs.map((o, i) => (
               <tr key={o.latest.id}>
                 <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}{o.latest.came_through && <div className="small mut">through {o.latest.came_through}</div>}</td>
@@ -56,6 +59,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
                 {KEYS.map(([k]) => { const m = figure(o.latest.report, k), c = m && o.previous ? change(m, figure(o.previous.report, k)) : null; return (
                   <td key={k} className="num small">{share(m)}{c && c.text !== "no change" && <div style={{ color: c.tone === "ok" ? "var(--ok)" : c.tone === "bad" ? "var(--bad)" : undefined }}>{c.text}</div>}</td>); })}
                 <td className="num">{o.latest.report.attention.red ? <Chip v={`${o.latest.report.attention.red} red`} tone="bad" /> : <Chip v="None red" tone="ok" />}<div className="small mut">{o.latest.report.attention.amber} amber</div></td>
+                {hasTargets && <td className="small">{!judged[i].checks.length ? <span className="mut">none apply</span> : judged[i].missed.length ? <><Chip v={`${judged[i].missed.length} of ${judged[i].checks.length} missed`} tone="bad" /><div className="mut">{judged[i].missed.slice(0, 3).map((c) => c.label).join("; ")}{judged[i].missed.length > 3 ? "; …" : ""}</div></> : <Chip v={`All ${judged[i].checks.length} met`} tone="ok" />}</td>}
               </tr>))}</tbody>
           </table></div>)}
       </section>
@@ -69,6 +73,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
               <tbody>{g.metrics.map((m) => <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td><td className="num">{m.reports} of {orgs.length}</td></tr>)}</tbody>
             </table></div>))}
         </section>)}
+      {orgs.length > 0 && <PostureTargetsCard back="/posture-reports" admin={admin} />}
       {admin && <PostureViewers back="/posture-reports" />}
     </>
   );

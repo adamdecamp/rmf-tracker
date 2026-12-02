@@ -121,15 +121,56 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
  * Each organization's latest report as one CSV row: who, when, how fresh, the attention counts, then every figure any of
  * them reports (a share as "value of of"); blank where an organization doesn't report a figure.
  */
-export function postureCsvRows(latest: (Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256"> & { came_through?: string | null })[], today: string): string[][] {
+export function postureCsvRows(latest: (Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256"> & { came_through?: string | null })[], today: string, targets: PostureTargets = {}): string[][] {
   const cols: { key: string; label: string }[] = [];
   for (const r of latest) for (const g of r.metrics) for (const m of g.metrics) if (!cols.some((c) => c.key === m.key)) cols.push({ key: m.key, label: `${g.title}: ${m.label}` });
-  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "Came through", "SHA-256"];
+  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "Targets missed", "Came through", "SHA-256"];
   return [head, ...latest.map((r) => {
     const f = freshness(r.as_of, today);
     return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), String(f.days), f.state, String(r.systems_count), String(r.attention.red), String(r.attention.systems_red), String(r.attention.amber),
-      ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }), r.came_through ?? "", r.sha256];
+      ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }),
+      targetChecks(r, targets).missed.map((c) => `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})`).join("; "), r.came_through ?? "", r.sha256];
   })];
+}
+
+/* ---------- Targets the larger organization sets ---------- */
+
+/**
+ * Targets for figures, by key: a percentage for a share ("at least 95% authorized"), a count otherwise ("at most 0 KEV past
+ * due"). Whether a target is a floor or a ceiling follows the figure's own direction (better up or down); figures with
+ * no direction take no target.
+ */
+export type PostureTargets = Record<string, number>;
+export type TargetCheck = { key: string; label: string; target: number; actual: number; share: boolean; met: boolean; text: string };
+
+/** "at least 95%" or "at most 0", for a figure's target. */
+export const targetText = (m: Pick<PostureMetric, "of" | "better">, target: number) => `${m.better === "down" ? "at most" : "at least"} ${target}${m.of !== undefined ? "%" : ""}`;
+
+/** A figure against its target; null when there's no target, the figure has no direction, or a share has nothing to count. */
+export function checkTarget(m: PostureMetric, targets: PostureTargets): TargetCheck | null {
+  const target = targets[m.key];
+  if (target === undefined || !m.better) return null;
+  const share = m.of !== undefined;
+  if (share && !m.of) return null;
+  const actual = share ? Math.round((m.value / m.of!) * 1000) / 10 : m.value;
+  const met = m.better === "down" ? actual <= target : actual >= target;
+  return { key: m.key, label: m.label, target, actual, share, met, text: targetText(m, target) };
+}
+
+/** Every target a report can be judged on, and which it misses. */
+export function targetChecks(r: Pick<PostureReport, "metrics">, targets: PostureTargets): { checks: TargetCheck[]; missed: TargetCheck[] } {
+  const checks = r.metrics.flatMap((g) => g.metrics).map((m) => checkTarget(m, targets)).filter((c): c is TargetCheck => !!c);
+  return { checks, missed: checks.filter((c) => !c.met) };
+}
+
+/** What's wrong with a set of targets, if anything: keys as figures use them, numbers not negative, shares at most 100. */
+export function targetsProblem(t: PostureTargets, shares: Set<string>): string | null {
+  for (const [k, v] of Object.entries(t)) {
+    if (!/^[a-z0-9_]{1,60}$/.test(k)) return `"${k}" isn't a figure.`;
+    if (!Number.isFinite(v) || v < 0) return "Targets are numbers, zero or more.";
+    if (shares.has(k) && v > 100) return "A target for a share is a percentage, at most 100.";
+  }
+  return null;
 }
 
 /* ---------- Pulling reports from overseen installations (connected mode) ---------- */

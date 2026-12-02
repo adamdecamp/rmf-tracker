@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, postureReport, postureHistory, figure, freshness, change, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, type PostureMetric } from "@/lib/posture-report";
 import { MODULES } from "@/lib/modules-core";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Hidden } from "@/components/ui";
@@ -18,6 +18,7 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
   const r = postureReport(Number((await params).id));
   if (!r) notFound();
   const rep = r.report, today = new Date().toISOString().slice(0, 10), f = freshness(rep.as_of, today);
+  const targets = postureTargets(), hasTargets = Object.keys(targets).length > 0;
   const hist = postureHistory(r), idx = hist.findIndex((h) => h.id === r.id), prev = hist[idx + 1] ?? null;
   return (
     <div style={{ maxWidth: 1100 }}>
@@ -34,10 +35,11 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
       {rep.metrics.map((g) => (
         <section key={g.title} className="card tight">
           <div className="tx"><table className="small">
-            <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">This report</th><th scope="col" className="num">Change</th></tr></thead>
+            <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">This report</th><th scope="col" className="num">Change</th>{hasTargets && <th scope="col">Target</th>}</tr></thead>
             <tbody>{g.metrics.map((m) => { const c = change(m, prev ? figure(prev.report, m.key) : null); return (
               <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td>
-                <td className="num" style={{ color: c?.tone === "ok" ? "var(--ok)" : c?.tone === "bad" ? "var(--bad)" : undefined }}>{c?.text ?? "—"}</td></tr>); })}</tbody>
+                <td className="num" style={{ color: c?.tone === "ok" ? "var(--ok)" : c?.tone === "bad" ? "var(--bad)" : undefined }}>{c?.text ?? "—"}</td>
+                {hasTargets && (() => { const k = checkTarget(m, targets); return <td>{k ? <Chip v={`${k.met ? "Met" : "Missed"}: ${k.text}`} tone={k.met ? "ok" : "bad"} /> : ""}</td>; })()}</tr>); })}</tbody>
           </table></div>
         </section>))}
       {rep.systems && (
