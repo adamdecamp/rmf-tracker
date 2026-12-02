@@ -326,3 +326,57 @@ test("the per-system summary carries each system's controls and its required fra
   assert.equal(sb.frameworks, undefined);
   assert.equal(buildPostureReport(admin, { unit: u, fismaOnly: false, systems: false }).systems, undefined);
 });
+
+test("signed reports: the key file signs; the organization above trusts the key and can refuse anything else", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const fsm = await import("node:fs"), os = await import("node:os"), pathm = await import("node:path");
+  const { buildPostureReport, storePostureReport, signingStatus, trustReportKey, trustKey, untrustKey, trustedKeys, setRequireSigned, postureReport, signatureState, trustedKeyMap, sealed } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), plain = user();
+  setSetting("org_name", "TEST Signing Org");
+  const dir = fsm.mkdtempSync(pathm.join(os.tmpdir(), "ramp-sign-")), keyFile = pathm.join(dir, "posture.key");
+  fsm.writeFileSync(keyFile, generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ type: "pkcs8", format: "pem" }));
+  const was = process.env.RMF_POSTURE_SIGNING_KEY;
+  try {
+    delete process.env.RMF_POSTURE_SIGNING_KEY;
+    assert.deepEqual(signingStatus(), { state: "off" });
+    assert.equal(buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }).signature, undefined);
+    process.env.RMF_POSTURE_SIGNING_KEY = pathm.join(dir, "missing.key");
+    assert.equal(signingStatus().state, "error");
+    assert.throws(() => buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }), /can't be read/, "never silently unsigned");
+    process.env.RMF_POSTURE_SIGNING_KEY = keyFile;
+    const st = signingStatus();
+    assert.equal(st.state, "on");
+    const r = buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }, new Date("2026-12-01T00:00:00Z"));
+    assert.equal(r.signature!.alg, "ES384");
+    assert.equal(r.signature!.fingerprint, (st as { fingerprint: string }).fingerprint);
+    const kept = storePostureReport(admin, JSON.stringify(r), "signed.json", "file");
+    assert.equal(signatureState(postureReport(kept.id)!.report, trustedKeyMap()).state, "Unregistered key");
+    assert.throws(() => trustReportKey(plain, kept.id), /administrators/);
+    trustReportKey(admin, kept.id);
+    assert.equal(signatureState(postureReport(kept.id)!.report, trustedKeyMap()).state, "Trusted");
+    assert.ok(trustedKeys().some((k) => k.organization === "TEST Signing Org"));
+    assert.throws(() => trustKey(admin, { organization: "TEST Other", public_key: r.signature!.public_key, note: "" }), /already trusted for TEST Signing Org/);
+    assert.throws(() => trustKey(admin, { organization: "TEST Other", public_key: "junk", note: "" }), /isn't a public key/);
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Trusted a posture report signing key for TEST Signing Org'"));
+    // Required: an unsigned report, or one signed by a key not trusted for that organization, is refused.
+    setRequireSigned(admin, true);
+    delete process.env.RMF_POSTURE_SIGNING_KEY;
+    const unsigned = buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }, new Date("2026-12-02T00:00:00Z"));
+    assert.throws(() => storePostureReport(admin, JSON.stringify(unsigned), "u.json", "file"), /isn't signed, and this installation requires signed reports/);
+    process.env.RMF_POSTURE_SIGNING_KEY = keyFile;
+    const r3 = buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }, new Date("2026-12-03T00:00:00Z"));
+    assert.equal(storePostureReport(admin, JSON.stringify(r3), "r3.json", "file").status, "imported", "signed by the trusted key");
+    const { signature: _s, sha256: _h, ...body } = r3; void _s; void _h;
+    const impostor = { ...sealed({ ...body, organization: "TEST Impostor", as_of: "2026-12-04T00:00:00.000Z" } as never) };
+    const { signReport } = await import("../../src/lib/posture-report-core.ts");
+    const signedImpostor = signReport(impostor, fsm.readFileSync(keyFile, "utf8"));
+    assert.throws(() => storePostureReport(admin, JSON.stringify(signedImpostor), "i.json", "file"), /trusted for TEST Signing Org, not for TEST Impostor/);
+    setRequireSigned(admin, false);
+    untrustKey(admin, r.signature!.fingerprint);
+    assert.ok(!trustedKeys().some((k) => k.organization === "TEST Signing Org"));
+  } finally {
+    if (was === undefined) delete process.env.RMF_POSTURE_SIGNING_KEY; else process.env.RMF_POSTURE_SIGNING_KEY = was;
+    setRequireSigned(admin, false);
+    fsm.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, remarkOn, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, remarkOn, signatureState, trustedKeyMap, fingerprintText, type PostureMetric } from "@/lib/posture-report";
 import { MODULES } from "@/lib/modules-core";
-import { postureReportAction } from "@/app/actions";
+import { postureReportAction, postureKeyAction } from "@/app/actions";
 import { Back, Chip, Hidden } from "@/components/ui";
 
 export const metadata = { title: "Posture report" };
@@ -21,6 +21,7 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
   if (!r) notFound();
   const rep = r.report, today = new Date().toISOString().slice(0, 10), f = freshness(rep.as_of, today);
   const targets = postureTargets(), hasTargets = Object.keys(targets).length > 0;
+  const sig = signatureState(rep, trustedKeyMap());
   const hasCtl = !!rep.systems?.some((x) => x.controls), hasFw = !!rep.systems?.some((x) => x.frameworks?.length);
   const hist = postureHistory(r), idx = hist.findIndex((h) => h.id === r.id), prev = hist[idx + 1] ?? null;
   return (
@@ -34,6 +35,13 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
         <p style={{ margin: "4px 0 0" }}><b>Modules in use there:</b> {rep.modules.map((id) => MODULES.find((m) => m.id === id)?.name ?? id).join(", ") || "only the core"}.</p>
         {rep.includes?.length ? <p style={{ margin: "4px 0 0" }}><b>Passes on</b> the latest reports it received from {rep.includes.map((x) => `${x.organization}${x.unit ? ` (${x.unit})` : ""}, ${x.as_of.slice(0, 10)}`).join("; ")}; each is kept as a report of its own.</p> : null}
         {rep.remarks?.figures && <p style={{ margin: "4px 0 0" }}><b>Remarks</b> on {Object.keys(rep.remarks.figures).length} figure(s), shown beside them below.</p>}
+        <div style={{ margin: "4px 0 0" }}><b>Signature:</b> <Chip v={sig.state === "Trusted" ? `Signed by a key trusted for ${sig.registeredTo}` : sig.state === "Unsigned" ? "Unsigned" : sig.state === "Unregistered key" ? "Signed by a key not trusted here" : `Signed by the key trusted for ${sig.registeredTo}, not ${rep.organization}`} tone={sig.tone} />
+          {sig.fingerprint && <> <span className="mono">{fingerprintText(sig.fingerprint)}</span> ({rep.signature!.alg}; verified on import)</>}
+          {sig.state === "Unsigned" && <span className="mut"> Only the checksum vouches for this file: it shows the file wasn&apos;t changed, not who produced it.</span>}
+          {sig.state === "Unregistered key" && !!u.is_admin && <form action={postureKeyAction} className="actions noprint" style={{ marginTop: 4 }}>
+            <Back to={`/posture-reports/${r.id}`} /><Hidden name="op" value="trust_report" /><Hidden name="id" value={r.id} />
+            <span className="small">Confirm this fingerprint with {rep.organization} by phone or in person first.</span><button className="sm">Trust this key for {rep.organization}</button>
+          </form>}</div>
         <p className="mono mut" style={{ margin: "4px 0 0" }}>SHA-256 {rep.sha256} (verified on import; it shows the file wasn&apos;t changed after it was produced, not who produced it)</p>
       </div>
       {rep.remarks?.statement && <section className="card" aria-labelledby="h-stmt"><h2 id="h-stmt">Statement from {rep.organization}</h2><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{rep.remarks.statement}</p></section>}

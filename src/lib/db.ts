@@ -1236,6 +1236,12 @@ CREATE TABLE IF NOT EXISTS posture_expected (
   organization TEXT NOT NULL, unit TEXT, every_days INTEGER NOT NULL DEFAULT 30, note TEXT NOT NULL DEFAULT '',
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Public keys trusted to sign posture reports, each registered to an organization (v125). Fingerprint: SHA-256 of the DER SPKI.
+CREATE TABLE IF NOT EXISTS posture_keys (
+  fingerprint TEXT PRIMARY KEY,
+  organization TEXT NOT NULL, public_key TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+  added_by INTEGER, added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY,
@@ -2056,6 +2062,8 @@ function migrate(db: DatabaseSync) {
   // v124: find the latest audit entry of a kind (such as the last posture report produced) without reading the whole log
   db.exec("CREATE INDEX IF NOT EXISTS audit_action ON audit_log(action, id)");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("124", 124);
+  // v125: posture_keys (created with the schema above): public keys trusted to sign posture reports
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("125", 125);
 }
 
 export function db(): DatabaseSync {

@@ -5,7 +5,7 @@ import { unitTree } from "@/lib/orgs";
 import { metricsAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 import { UpstreamTargets } from "@/components/UpstreamTargets";
-import { upstreamTargets, checkTarget, postureRemarks } from "@/lib/posture-report";
+import { upstreamTargets, checkTarget, postureRemarks, signingStatus, fingerprintText } from "@/lib/posture-report";
 import { PostureRemarksCard } from "@/components/PostureRemarksCard";
 import { ReportingDuty } from "@/components/ReportingDuty";
 
@@ -24,7 +24,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
   const back = `/metrics${qs ? `?${qs}` : ""}`;
   const today = new Date().toISOString().slice(0, 10);
   const up = upstreamTargets(), upT = up?.targets ?? {}, hasUp = Object.keys(upT).length > 0;
-  const remarks = postureRemarks().figures;
+  const remarks = postureRemarks().figures, signing = signingStatus();
   return (
     <>
       <div className="head">
@@ -37,7 +37,10 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
         <span className="small" style={{ flex: 3 }}><b>Posture report</b> for the organization this one answers to: these figures as a file their RAMP imports (Reported posture), with your remarks and a checksum.</span>
         <label className="chk small"><input type="checkbox" name="systems" value="1" /> Include a summary per system (names, authorization, POA&amp;M, attention, controls, frameworks, accreditation)</label>
         <label className="chk small"><input type="checkbox" name="include" value="1" /> Pass on the latest report received from each organization below (Reported posture)</label>
-        <button className="sm">Download posture report</button>
+        <button className="sm" disabled={signing.state === "error"}>Download posture report</button>
+        <span className="small" style={{ flexBasis: "100%" }}>{signing.state === "on" ? <>Signed with this installation&apos;s key ({signing.alg}), fingerprint <span className="mono">{fingerprintText(signing.fingerprint)}</span>. <a href="/api/posture-signing-key">Public key</a> for the organization above to trust; confirm the fingerprint with them by phone or in person.</>
+          : signing.state === "error" ? <span style={{ color: "var(--bad)" }}>{signing.error} Fix it, or unset RMF_POSTURE_SIGNING_KEY, to produce reports.</span>
+          : <span className="mut">Not signed. To sign reports, set RMF_POSTURE_SIGNING_KEY on the server to a private key file (ECDSA P-384 recommended).</span>}</span>
       </form>
       <ReportingDuty back={back} admin={!!u.is_admin} />
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />

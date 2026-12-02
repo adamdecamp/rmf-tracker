@@ -1,4 +1,6 @@
 import "server-only";
+import fs from "node:fs";
+import { createPublicKey } from "node:crypto";
 import { all, get, getSetting, run, setSetting, tx } from "./db";
 import { audit, type User } from "./auth";
 import { orgMetrics } from "./metrics";
@@ -7,7 +9,7 @@ import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -35,7 +37,7 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
   })) : undefined;
   const metrics = orgMetrics(u, o.unit, o.fismaOnly).map((g) => ({ title: g.title, metrics: g.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, ...(m.of !== undefined ? { of: m.of } : {}), ...(m.better ? { better: m.better } : {}) })) }));
   const remarks = remarksFor(new Set(metrics.flatMap((g) => g.metrics.map((m) => m.key))));
-  return sealed({
+  return signIfKeyed(sealed({
     format: "ramp-posture-report", version: 1,
     organization: getSetting("org_name") || "Organization", unit: o.unit ? unitPath(o.unit) : null, fisma_only: o.fismaOnly,
     as_of: now.toISOString(), produced_by: u.display_name, classification: getSetting("classification_banner") || "",
@@ -44,7 +46,69 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
     metrics, ...(systems ? { systems } : {}), ...(remarks ? { remarks } : {}),
     // Pass on the latest report received directly from each organization below; each carries what it passed on in turn.
     ...(o.includeReceived ? { includes: latestPostureReports(true).map((x) => x.latest.report) } : {}),
-  });
+  }));
+}
+
+/* ---------- Signing this organization's reports, and the keys trusted to sign those received ---------- */
+
+/** The private key file named by RMF_POSTURE_SIGNING_KEY (never stored), or null when none is set. */
+function signingPem(): string | null {
+  const f = process.env.RMF_POSTURE_SIGNING_KEY?.trim();
+  if (!f) return null;
+  try { return fs.readFileSync(f, "utf8"); } catch { throw new Error("The posture report signing key file named in RMF_POSTURE_SIGNING_KEY can't be read."); }
+}
+const signIfKeyed = (r: PostureReport) => { const pem = signingPem(); return pem ? signReport(r, pem) : r; };
+
+/** Whether this installation signs its posture reports, and with which key; or why it can't. */
+export function signingStatus(): { state: "off" } | { state: "on"; fingerprint: string; alg: string } | { state: "error"; error: string } {
+  try {
+    const pem = signingPem();
+    if (!pem) return { state: "off" };
+    const i = signingKeyInfo(pem);
+    return { state: "on", fingerprint: i.fingerprint, alg: i.alg.alg };
+  } catch (e) { return { state: "error", error: e instanceof Error ? e.message : String(e) }; }
+}
+
+export type TrustedKey = { fingerprint: string; organization: string; public_key: string; note: string; added_at: string; added_by_name: string | null };
+export const trustedKeys = () => all<TrustedKey>("SELECT k.*, u.display_name AS added_by_name FROM posture_keys k LEFT JOIN users u ON u.id = k.added_by ORDER BY k.organization, k.added_at");
+export const trustedKeyMap = () => new Map(all<{ fingerprint: string; organization: string }>("SELECT fingerprint, organization FROM posture_keys").map((k) => [k.fingerprint, k.organization]));
+export const requireSigned = () => getSetting("posture_require_signed") === "1";
+
+/** Trust a public key (PEM) to sign the reports of one organization (administrators). Audited. */
+export function trustKey(u: User, x: { organization: string; public_key: string; note: string }) {
+  if (!u.is_admin) throw new Error("Only administrators trust signing keys.");
+  const org = x.organization.trim();
+  if (!org || org.length > 200) throw new Error("Name the organization whose reports this key signs.");
+  let fp: string, pem: string;
+  try { const k = createPublicKey(x.public_key.trim()); fp = keyFingerprint(k); pem = k.export({ type: "spki", format: "pem" }).toString(); } catch { throw new Error("That isn't a public key in PEM form."); }
+  const was = get<{ organization: string }>("SELECT organization FROM posture_keys WHERE fingerprint = ?", fp);
+  if (was) throw new Error(`That key is already trusted for ${was.organization}.`);
+  run("INSERT INTO posture_keys(fingerprint, organization, public_key, note, added_by) VALUES (?,?,?,?,?)", fp, org, pem, x.note.trim().slice(0, 500), u.id);
+  audit(u, `Trusted a posture report signing key for ${org}`, { entity: "posture_key", id: fp, details: { fingerprint: fp, note: x.note.trim() || undefined } });
+  return fp;
+}
+
+/** Trust the key that signed a received report, for that report's organization. */
+export function trustReportKey(u: User, reportId: number, note = "") {
+  const r = postureReport(reportId);
+  if (!r?.report.signature) throw new Error("That report isn't signed.");
+  return trustKey(u, { organization: r.report.organization, public_key: r.report.signature.public_key, note: note || `From the report of ${r.report.as_of.slice(0, 10)}; fingerprint confirmed with them.` });
+}
+
+export function untrustKey(u: User, fingerprint: string) {
+  if (!u.is_admin) throw new Error("Only administrators remove trusted signing keys.");
+  const k = get<{ organization: string }>("SELECT organization FROM posture_keys WHERE fingerprint = ?", fingerprint);
+  if (!k) throw new Error("That key isn't trusted.");
+  run("DELETE FROM posture_keys WHERE fingerprint = ?", fingerprint);
+  audit(u, `Stopped trusting a posture report signing key for ${k.organization}`, { entity: "posture_key", id: fingerprint });
+}
+
+/** Refuse reports not signed by a key trusted for their organization (administrators). Audited. */
+export function setRequireSigned(u: User, on: boolean) {
+  if (!u.is_admin) throw new Error("Only administrators change this.");
+  if (requireSigned() === on) return;
+  setSetting("posture_require_signed", on ? "1" : "");
+  audit(u, on ? "Required posture reports to be signed by a trusted key" : "Stopped requiring signed posture reports");
 }
 
 type Row = { id: number; organization: string; unit: string | null; as_of: string; sha256: string; data: string; filename: string; received_at: string; received_by_name: string | null; came_through: string | null };
@@ -62,6 +126,12 @@ export function storePostureReport(actor: User | null, text: string, filename: s
   const prob = reportProblem(x);
   if (prob) throw new Error(prob);
   const r = x as PostureReport;
+  if (requireSigned()) {
+    const st = signatureState(r, trustedKeyMap());
+    if (st.state !== "Trusted") throw new Error(st.state === "Unsigned" ? `The report from ${r.organization} isn't signed, and this installation requires signed reports.`
+      : st.state === "Unregistered key" ? `The report from ${r.organization} is signed by a key that isn't trusted here (fingerprint ${st.fingerprint}). Confirm the fingerprint with them and trust the key first.`
+      : `The report from ${r.organization} is signed by a key trusted for ${st.registeredTo}, not for ${r.organization}.`);
+  }
   const have = get<{ id: number }>("SELECT id FROM posture_reports WHERE sha256 = ?", r.sha256);
   if (have) return { status: "duplicate", id: have.id, organization: r.organization, unit: r.unit, as_of: r.as_of };
   const keep = (x: PostureReport, name: string, through: string | null) => Number(run("INSERT INTO posture_reports(organization, unit, as_of, sha256, data, filename, received_by, came_through) VALUES (?,?,?,?,?,?,?,?)",

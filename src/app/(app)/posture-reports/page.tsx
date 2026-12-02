@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, latestPostureReports, combine, figure, freshness, change, postureTargets, targetChecks, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, latestPostureReports, signatureState, trustedKeyMap, combine, figure, freshness, change, postureTargets, targetChecks, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
 import { PostureSources } from "@/components/PostureSources";
 import { PostureViewers } from "@/components/PostureViewers";
 import { PostureExpected } from "@/components/PostureExpected";
 import { PostureTargetsCard } from "@/components/PostureTargetsCard";
+import { PostureKeys } from "@/components/PostureKeys";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
   const combined = combine(orgs.map((o) => o.latest.report));
   const targets = postureTargets(), hasTargets = Object.keys(targets).length > 0;
   const judged = orgs.map((o) => targetChecks(o.latest.report, targets));
+  const keys = trustedKeyMap(), signed = orgs.map((o) => signatureState(o.latest.report, keys));
   const KEYS: [string, string][] = [["authorized", "Current authorization"], ["expired", "Expired"], ["poam_late", "Late POA&M"], ["cat1_open", "CAT I open"], ["kev_overdue", "KEV past due"]];
   return (
     <>
@@ -53,7 +55,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
             <thead><tr><th scope="col">Organization</th><th scope="col">As of</th><th scope="col" className="num">Systems</th>{KEYS.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Needs attention</th>{hasTargets && <th scope="col">Targets</th>}</tr></thead>
             <tbody>{orgs.map((o, i) => (
               <tr key={o.latest.id}>
-                <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}{o.latest.came_through && <div className="small mut">through {o.latest.came_through}</div>}</td>
+                <td><Link href={`/posture-reports/${o.latest.id}`}><b>{o.latest.organization}</b></Link>{o.latest.unit && <div className="small mut">{o.latest.unit}</div>}{o.latest.came_through && <div className="small mut">through {o.latest.came_through}</div>}<div className="small" style={{ color: signed[i].tone === "ok" ? "var(--ok)" : signed[i].tone === "bad" ? "var(--bad)" : "var(--mut)" }}>{signed[i].state === "Trusted" ? "Signed, trusted key" : signed[i].state === "Unsigned" ? "Unsigned" : signed[i].state === "Unregistered key" ? "Signed, key not trusted yet" : `Signed with ${signed[i].registeredTo}'s key`}</div></td>
                 <td className="small nowrap">{o.latest.as_of.slice(0, 10)} <Chip v={`${fresh[i].state}, ${fresh[i].days} d`} tone={fresh[i].tone} /></td>
                 <td className="num">{o.latest.report.systems_count}</td>
                 {KEYS.map(([k]) => { const m = figure(o.latest.report, k), c = m && o.previous ? change(m, figure(o.previous.report, k)) : null; return (
@@ -74,6 +76,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
             </table></div>))}
         </section>)}
       {orgs.length > 0 && <PostureTargetsCard back="/posture-reports" admin={admin} />}
+      <PostureKeys back="/posture-reports" admin={admin} />
       {admin && <PostureViewers back="/posture-reports" />}
     </>
   );

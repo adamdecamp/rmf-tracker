@@ -5,7 +5,7 @@
 // shows a file was not changed or damaged after it was produced; it is not a signature and proves nothing about who
 // produced it. Pure.
 
-import { createHash } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign as cryptoSign, verify as cryptoVerify, type KeyObject } from "node:crypto";
 
 export const POSTURE_FORMAT = "ramp-posture-report";
 export const POSTURE_VERSION = 1;
@@ -42,7 +42,14 @@ export type PostureReport = {
   /** The producer's own words: a statement on the report as a whole, and remarks on figures (for example why a target is missed, and the plan). */
   remarks?: PostureRemarks;
   sha256: string;
+  /**
+   * The producing installation's signature over the checksum, with its public key, when it has a signing key. Unlike the
+   * checksum, it shows which key produced the report; who holds that key is confirmed out of band, by its fingerprint.
+   */
+  signature?: PostureSignature;
 };
+
+export type PostureSignature = { alg: "ES384" | "RS384" | "Ed25519"; public_key: string; fingerprint: string; value: string };
 
 export type PostureRemarks = { statement?: string; figures?: Record<string, string> };
 export const STATEMENT_MAX = 4000, REMARK_MAX = 1000;
@@ -69,10 +76,10 @@ export function canonical(v: unknown): string {
   if (v && typeof v === "object") return `{${Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(",")}}`;
   return JSON.stringify(v);
 }
-/** The checksum over everything in the report except the checksum itself. */
+/** The checksum over everything in the report except the checksum itself and the signature (which covers the checksum). */
 export const checksum = (r: Omit<PostureReport, "sha256"> | PostureReport) => {
-  const { sha256: _omit, ...rest } = r as PostureReport;
-  void _omit;
+  const { sha256: _omit, signature: _sig, ...rest } = r as PostureReport;
+  void _omit; void _sig;
   return createHash("sha256").update(canonical(rest)).digest("hex");
 };
 export const sealed = (r: Omit<PostureReport, "sha256">): PostureReport => ({ ...r, sha256: checksum(r) });
@@ -94,6 +101,7 @@ export function reportProblem(x: unknown, depth = 0): string | null {
   if (typeof r.as_of !== "string" || Number.isNaN(Date.parse(r.as_of))) return "The report has no valid date.";
   if (!Array.isArray(r.metrics) || r.metrics.some((g) => !g || typeof g.title !== "string" || !Array.isArray(g.metrics) || g.metrics.some((m) => typeof m?.key !== "string" || typeof m.value !== "number"))) return "The report's figures are malformed.";
   if (r.remarks !== undefined) { const p = remarksProblem(r.remarks); if (p) return p; }
+  if (r.signature !== undefined) { const p = signatureProblem(r as PostureReport); if (p) return p; }
   if (typeof r.sha256 !== "string" || r.sha256 !== checksum(r as PostureReport)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
   if (r.includes !== undefined) {
     if (!Array.isArray(r.includes)) return "The reports it passes on are malformed.";
@@ -435,4 +443,58 @@ export function figureChoices(reports: Pick<PostureReport, "metrics">[]) {
     grp.metrics.push({ key: m.key, label: m.label });
   }
   return groups;
+}
+
+
+/* ---------- Signatures ---------- */
+
+/** What is signed: the checksum, with a prefix so the signature can't be taken for one over anything else. */
+const signedText = (sha256: string) => Buffer.from(`ramp-posture-report:${sha256}`, "utf8");
+const ALG: Record<string, { alg: PostureSignature["alg"]; hash: string | null }> = { ec: { alg: "ES384", hash: "sha384" }, rsa: { alg: "RS384", hash: "sha384" }, ed25519: { alg: "Ed25519", hash: null } };
+
+/** SHA-256 of the public key (its DER SubjectPublicKeyInfo), in hex: what is compared when a key is trusted. */
+export const keyFingerprint = (k: KeyObject) => createHash("sha256").update(k.export({ type: "spki", format: "der" })).digest("hex");
+/** A fingerprint for reading aloud or comparing by eye: groups of four. */
+export const fingerprintText = (fp: string) => fp.toUpperCase().match(/.{1,4}/g)?.join(" ") ?? fp;
+
+/** The public key, its fingerprint and the algorithm for a private key given as PEM; throws when the key won't do. */
+export function signingKeyInfo(privatePem: string) {
+  let k: KeyObject;
+  try { k = createPrivateKey(privatePem); } catch { throw new Error("The signing key file isn't a private key in PEM form (an encrypted key isn't supported)."); }
+  const a = ALG[k.asymmetricKeyType ?? ""];
+  if (!a) throw new Error(`A ${k.asymmetricKeyType} key can't sign posture reports; use an ECDSA (P-256, P-384 or P-521), RSA (3072 bits or more) or Ed25519 key.`);
+  if (k.asymmetricKeyType === "rsa" && (k.asymmetricKeyDetails?.modulusLength ?? 0) < 3072) throw new Error("An RSA signing key must be 3072 bits or more.");
+  const pub = createPublicKey(k);
+  return { key: k, pub, alg: a, fingerprint: keyFingerprint(pub), public_key: pub.export({ type: "spki", format: "pem" }).toString() };
+}
+
+/** The report with its signature added (it must already be sealed). */
+export function signReport(r: PostureReport, privatePem: string): PostureReport {
+  const i = signingKeyInfo(privatePem);
+  const value = cryptoSign(i.alg.hash, signedText(r.sha256), i.key).toString("base64");
+  return { ...r, signature: { alg: i.alg.alg, public_key: i.public_key, fingerprint: i.fingerprint, value } };
+}
+
+/** Why a report's signature is unusable, or null when it verifies against the public key it carries. */
+export function signatureProblem(r: PostureReport): string | null {
+  const g = r.signature as Partial<PostureSignature> | null;
+  if (!g || typeof g !== "object" || typeof g.public_key !== "string" || typeof g.value !== "string" || typeof g.fingerprint !== "string" || typeof g.alg !== "string") return "The report's signature is malformed.";
+  let pub: KeyObject;
+  try { pub = createPublicKey(g.public_key); } catch { return "The report's signature carries no usable public key."; }
+  const a = ALG[pub.asymmetricKeyType ?? ""];
+  if (!a || a.alg !== g.alg) return "The report's signature names an algorithm that doesn't fit its key.";
+  if (keyFingerprint(pub) !== g.fingerprint.toLowerCase()) return "The report's signature names a fingerprint that isn't its key's.";
+  let ok = false;
+  try { ok = cryptoVerify(a.hash, signedText(String(r.sha256)), pub, Buffer.from(g.value, "base64")); } catch { ok = false; }
+  return ok ? null : "The signature doesn't verify: the report was changed after it was signed, or wasn't signed with that key.";
+}
+
+/** How far a report's signature can be relied on, given the keys this installation trusts (fingerprint to organization). */
+export type SignatureState = { state: "Trusted" | "Other organization's key" | "Unregistered key" | "Unsigned"; tone: "ok" | "warn" | "bad"; fingerprint: string | null; registeredTo: string | null };
+export function signatureState(r: Pick<PostureReport, "organization" | "signature">, trusted: Map<string, string>): SignatureState {
+  const fp = r.signature?.fingerprint?.toLowerCase() ?? null;
+  if (!fp) return { state: "Unsigned", tone: "warn", fingerprint: null, registeredTo: null };
+  const org = trusted.get(fp) ?? null;
+  if (!org) return { state: "Unregistered key", tone: "warn", fingerprint: fp, registeredTo: null };
+  return nameKey(org) === nameKey(r.organization) ? { state: "Trusted", tone: "ok", fingerprint: fp, registeredTo: org } : { state: "Other organization's key", tone: "bad", fingerprint: fp, registeredTo: org };
 }

@@ -283,3 +283,36 @@ test("comparing a figure: worst first by its direction, change, target, remark; 
   const ch = figureChoices(orgs.map((x) => x.latest.report));
   assert.deepEqual(ch.map((g) => [g.title, g.metrics.map((m) => m.key)]), [["Authorization", ["authorized"]], ["Vulnerabilities", ["cat1_open"]]]);
 });
+
+test("signatures: each supported key signs and verifies; any change, a wrong key or a wrong fingerprint is caught", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { signReport, signatureProblem, signingKeyInfo, signatureState, keyFingerprint, fingerprintText } = await import("../src/lib/posture-report-core.ts");
+  const pem = (k: { privateKey: import("node:crypto").KeyObject }) => k.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const ec = pem(generateKeyPairSync("ec", { namedCurve: "P-384" })), ed = pem(generateKeyPairSync("ed25519")), rsa = pem(generateKeyPairSync("rsa", { modulusLength: 3072 }));
+  const r = sealed(base());
+  for (const [k, alg] of [[ec, "ES384"], [ed, "Ed25519"], [rsa, "RS384"]] as const) {
+    const s = signReport(r, k);
+    assert.equal(s.signature!.alg, alg);
+    assert.equal(s.sha256, r.sha256, "the checksum doesn't cover the signature");
+    assert.equal(reportProblem(JSON.parse(JSON.stringify(s))), null, `${alg} verifies`);
+  }
+  assert.throws(() => signingKeyInfo(pem(generateKeyPairSync("rsa", { modulusLength: 2048 }))), /3072 bits/);
+  assert.throws(() => signingKeyInfo("not a key"), /isn't a private key/);
+  const s = signReport(r, ec);
+  // Re-sealed after a change, the checksum matches again, but the signature no longer does.
+  const changed = { ...sealed({ ...base(), systems_count: 99 }), signature: s.signature };
+  assert.match(reportProblem(changed)!, /signature doesn't verify/);
+  const other = signReport(r, pem(generateKeyPairSync("ec", { namedCurve: "P-384" })));
+  assert.match(signatureProblem({ ...s, signature: { ...s.signature!, value: other.signature!.value } })!, /doesn't verify/);
+  assert.match(signatureProblem({ ...s, signature: { ...s.signature!, public_key: other.signature!.public_key } })!, /fingerprint that isn't its key's/);
+  assert.match(signatureProblem({ ...s, signature: { ...s.signature!, alg: "Ed25519" } })!, /algorithm/);
+  assert.match(signatureProblem({ ...s, signature: { ...s.signature!, public_key: "x" } })!, /no usable public key/);
+  assert.match(reportProblem({ ...s, signature: "x" })!, /malformed/);
+  const fp = s.signature!.fingerprint;
+  assert.equal(fp, keyFingerprint((await import("node:crypto")).createPublicKey(s.signature!.public_key)));
+  assert.match(fingerprintText(fp), /^[0-9A-F]{4}( [0-9A-F]{4}){15}$/);
+  assert.equal(signatureState(r, new Map()).state, "Unsigned");
+  assert.equal(signatureState(s, new Map()).state, "Unregistered key");
+  assert.deepEqual(signatureState(s, new Map([[fp, "test org a"]])), { state: "Trusted", tone: "ok", fingerprint: fp, registeredTo: "test org a" }, "organization names match loosely");
+  assert.equal(signatureState(s, new Map([[fp, "TEST Org B"]])).state, "Other organization's key");
+});

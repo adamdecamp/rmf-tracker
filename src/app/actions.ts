@@ -120,7 +120,7 @@ import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
-import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets, setPostureStatement, setPostureRemark, setReportingDuty } from "@/lib/posture-report";
+import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets, setPostureStatement, setPostureRemark, setReportingDuty, trustKey, trustReportKey, untrustKey, setRequireSigned } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource, saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -333,6 +333,21 @@ export async function postureReportAction(fd: FormData) {
     const done: string[] = [];
     for (const f of files) { const r = importPostureReport(a, await f.text(), f.name); done.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""} as of ${r.as_of.slice(0, 10)}`); }
     return `Imported: ${done.join("; ")}.`;
+  });
+}
+
+/** Keys trusted to sign posture reports (administrators): trust one from a received report or a PEM, remove one, or require signatures. */
+export async function postureKeyAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op");
+    if (op === "trust_report") { trustReportKey(a, Number(s(fd, "id"))); return "Key trusted. Reports it signs for this organization now show as signed by a trusted key."; }
+    if (op === "remove") { untrustKey(a, s(fd, "fingerprint")); return "Key no longer trusted."; }
+    if (op === "require") { setRequireSigned(a, s(fd, "on") === "1"); return s(fd, "on") === "1" ? "Reports must now be signed by a key trusted for their organization." : "Unsigned reports are accepted again."; }
+    const f = fd.get("file");
+    const pem = f instanceof File && f.size ? (f.size > 20_000 ? "" : await f.text()) : s(fd, "public_key");
+    trustKey(a, { organization: s(fd, "organization"), public_key: pem, note: s(fd, "note") });
+    return "Key trusted.";
   });
 }
 
