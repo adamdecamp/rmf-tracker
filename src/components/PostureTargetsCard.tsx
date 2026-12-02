@@ -26,6 +26,8 @@ export function PostureTargetsCard({ back, admin }: { back: string; admin: boole
                   </label> : t[f.key] !== undefined ? targetText(f, t[f.key]) : <span className="mut">none</span>}</td></tr>))}</tbody>
             </table></div>))}
           {admin && <button className="pri" style={{ marginTop: 8 }}>Save targets</button>}
+          {Object.keys(t).length > 0 && <a className="btn" style={{ marginTop: 8, marginLeft: 8 }} href="/api/posture-targets">Download targets file</a>}
+          {Object.keys(t).length > 0 && <p className="small mut">Send the targets file to the organizations you oversee: imported on their Security metrics, it shows them which targets they meet before they report.</p>}
         </form>)}
     </section>
   );

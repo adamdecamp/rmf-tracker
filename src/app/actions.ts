@@ -120,7 +120,7 @@ import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
-import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets } from "@/lib/posture-report";
+import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -348,6 +348,19 @@ export async function postureTargetsAction(fd: FormData) {
     }
     const n = setPostureTargets(a, t, shares);
     return n ? `Targets saved (${n} changed).` : "No targets changed.";
+  });
+}
+
+/** Targets from the organization above: import its targets file, or remove the targets in use (administrators). */
+export async function upstreamTargetsAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "clear") { clearUpstreamTargets(a); return "Targets from the organization above removed."; }
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the targets file.");
+    if (f.size > 1024 * 1024) throw new Error("A targets file is smaller than 1 MB.");
+    const t = importUpstreamTargets(a, await f.text());
+    return `Imported ${Object.keys(t.targets).length} target(s) from ${t.organization}.`;
   });
 }
 

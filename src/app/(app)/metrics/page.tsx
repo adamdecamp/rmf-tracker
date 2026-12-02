@@ -3,7 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { orgMetrics, snapshots, snapshotData, pct, delta } from "@/lib/metrics";
 import { unitTree } from "@/lib/orgs";
 import { metricsAction } from "@/app/actions";
-import { Back, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
+import { UpstreamTargets } from "@/components/UpstreamTargets";
+import { upstreamTargets, checkTarget } from "@/lib/posture-report";
 
 export const metadata = { title: "Security metrics" };
 
@@ -19,6 +21,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
   const qs = new URLSearchParams(Object.entries({ unit: unit ? String(unit) : "", fisma: fisma ? "1" : "", vs: sp.vs ?? "" }).filter(([, v]) => v)).toString();
   const back = `/metrics${qs ? `?${qs}` : ""}`;
   const today = new Date().toISOString().slice(0, 10);
+  const up = upstreamTargets(), upT = up?.targets ?? {}, hasUp = Object.keys(upT).length > 0;
   return (
     <>
       <div className="head">
@@ -33,6 +36,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
         <label className="chk small"><input type="checkbox" name="include" value="1" /> Pass on the latest report received from each organization below (Reported posture)</label>
         <button className="sm">Download posture report</button>
       </form>
+      <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">
         {tree.length > 0 && <label className="small">Unit <KeyedSelect name="unit" defaultValue={unit ?? ""}><option value="">Whole organization</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
         <label className="chk" style={{ margin: 0 }}><input type="checkbox" name="fisma" value="1" defaultChecked={fisma} /> FISMA-reportable systems only</label>
@@ -44,7 +48,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           <section key={g.title} className="card tight" aria-labelledby={`m-${g.title}`}>
             <h2 id={`m-${g.title}`} style={{ padding: "10px 12px 0" }}>{g.title}</h2>
             <table className="small">
-              <thead><tr><th scope="col">Measure</th><th scope="col" className="num">Count</th><th scope="col" className="num">Percent</th>{prev && <th scope="col" className="num">Change</th>}</tr></thead>
+              <thead><tr><th scope="col">Measure</th><th scope="col" className="num">Count</th><th scope="col" className="num">Percent</th>{prev && <th scope="col" className="num">Change</th>}{hasUp && g.metrics.some((m) => checkTarget(m, upT)) && <th scope="col">Target</th>}</tr></thead>
               <tbody>{g.metrics.map((m) => {
                 const p = pct(m), d = prev ? delta(m, prev[m.key]) : null;
                 return (
@@ -53,6 +57,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
                     <td className="num nowrap">{m.value}{m.of !== undefined && <span className="mut"> of {m.of}</span>}</td>
                     <td className="num">{p != null ? `${p}%` : m.of === 0 ? <span className="mut">n/a</span> : ""}</td>
                     {prev && <td className="num nowrap" style={{ color: d?.good === true ? "var(--ok)" : d?.good === false ? "var(--bad)" : undefined }}>{d ? `${d.d > 0 ? "+" : ""}${d.d}${d.unit ? ` ${d.unit}` : ""}` : <span className="mut">—</span>}</td>}
+                    {hasUp && g.metrics.some((x) => checkTarget(x, upT)) && <td>{(() => { const k = checkTarget(m, upT); return k ? <><Chip v={k.met ? "Met" : "Missed"} tone={k.met ? "ok" : "bad"} /><div className="mut nowrap">{k.text}</div></> : null; })()}</td>}
                   </tr>
                 );
               })}</tbody>

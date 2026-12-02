@@ -173,6 +173,32 @@ export function targetsProblem(t: PostureTargets, shares: Set<string>): string |
   return null;
 }
 
+/* ---------- Targets passed down to the organizations below ---------- */
+
+export const TARGETS_FORMAT = "ramp-posture-targets";
+/** The targets an organization sets for those it oversees, as a file they import, with a SHA-256 checksum (not a signature). */
+export type TargetsFile = { format: typeof TARGETS_FORMAT; version: 1; organization: string; issued_at: string; issued_by: string; targets: PostureTargets; sha256: string };
+const targetsChecksum = (t: Omit<TargetsFile, "sha256"> | TargetsFile) => {
+  const { sha256: _omit, ...rest } = t as TargetsFile;
+  void _omit;
+  return createHash("sha256").update(canonical(rest)).digest("hex");
+};
+export const sealTargets = (t: Omit<TargetsFile, "sha256">): TargetsFile => ({ ...t, sha256: targetsChecksum(t) });
+
+/** Why a file is not a usable targets file, or null. */
+export function targetsFileProblem(x: unknown): string | null {
+  const t = x as Partial<TargetsFile> | null;
+  if (!t || typeof t !== "object" || t.format !== TARGETS_FORMAT) return "That file is not a RAMP posture targets file.";
+  if (t.version !== 1) return `Targets file version ${String(t.version)} is not one this installation reads (it reads version 1).`;
+  if (typeof t.organization !== "string" || !t.organization.trim()) return "The file names no organization.";
+  if (typeof t.issued_at !== "string" || Number.isNaN(Date.parse(t.issued_at))) return "The file has no valid date.";
+  if (!t.targets || typeof t.targets !== "object" || Array.isArray(t.targets) || Object.values(t.targets).some((v) => typeof v !== "number")) return "The file's targets are malformed.";
+  const prob = targetsProblem(t.targets, new Set());
+  if (prob) return prob;
+  if (typeof t.sha256 !== "string" || t.sha256 !== targetsChecksum(t as TargetsFile)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
+  return null;
+}
+
 /* ---------- Pulling reports from overseen installations (connected mode) ---------- */
 
 export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean; include?: boolean };

@@ -174,3 +174,33 @@ test("targets: administrators set them, changes are audited, and the figures off
   setPostureTargets(admin, {}, new Set());
   assert.deepEqual(postureTargets(), {});
 });
+
+test("targets passed down: the file from above is checked, kept, judged against and replaced only by newer targets", async () => {
+  const { setPostureTargets, buildTargetsFile, importUpstreamTargets, upstreamTargets, clearUpstreamTargets, checkTarget, sealTargets } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), plain = user();
+  setSetting("org_name", "TEST Headquarters");
+  assert.throws(() => buildTargetsFile(plain), /administrators and posture viewers/);
+  setPostureTargets(admin, {}, new Set());
+  assert.throws(() => buildTargetsFile(admin), /No targets/);
+  setPostureTargets(admin, { authorized: 95 }, new Set(["authorized"]));
+  const file = buildTargetsFile(admin, new Date("2026-12-01T00:00:00Z"));
+  assert.equal(file.organization, "TEST Headquarters");
+  assert.deepEqual(file.targets, { authorized: 95 });
+  // At the organization below:
+  assert.throws(() => importUpstreamTargets(plain, JSON.stringify(file)), /administrators/);
+  assert.throws(() => importUpstreamTargets(admin, JSON.stringify({ ...file, targets: { authorized: 50 } })), /checksum/);
+  importUpstreamTargets(admin, "﻿" + JSON.stringify(file));
+  const up = upstreamTargets()!;
+  assert.equal(up.organization, "TEST Headquarters");
+  assert.equal(checkTarget({ key: "authorized", label: "Authorized", value: 9, of: 10, better: "up" }, up.targets)!.met, false, "90% misses 95%");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Imported posture targets from TEST Headquarters'"));
+  const older = sealTargets({ ...file, issued_at: "2026-11-01T00:00:00.000Z", sha256: undefined } as never);
+  assert.throws(() => importUpstreamTargets(admin, JSON.stringify(older)), /older than the ones in use/);
+  const newer = sealTargets({ ...file, issued_at: "2026-12-15T00:00:00.000Z", targets: { authorized: 90 }, sha256: undefined } as never);
+  importUpstreamTargets(admin, JSON.stringify(newer));
+  assert.deepEqual(upstreamTargets()!.targets, { authorized: 90 });
+  clearUpstreamTargets(admin);
+  assert.equal(upstreamTargets(), null);
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Removed posture targets from TEST Headquarters'"));
+  setPostureTargets(admin, {}, new Set());
+});

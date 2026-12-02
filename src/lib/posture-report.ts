@@ -6,7 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, TARGETS_FORMAT, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -185,4 +185,47 @@ export function setPostureTargets(u: User, t: PostureTargets, shares: Set<string
   setSetting("posture_targets", JSON.stringify(t));
   audit(u, `Changed posture targets (${changed.length})`, { details: Object.fromEntries(changed.map((k) => [k, { from: was[k] ?? null, to: t[k] ?? null }])) });
   return changed.length;
+}
+
+/* ---------- Targets passed down, and targets received from above ---------- */
+
+/** This organization's targets as a file for the organizations it oversees to import (administrators and posture viewers). */
+export function buildTargetsFile(u: User, now = new Date()): TargetsFile {
+  if (!canViewPosture(u)) throw new Error("Only administrators and posture viewers download posture targets.");
+  const t = postureTargets();
+  if (!Object.keys(t).length) throw new Error("No targets are set.");
+  return sealTargets({ format: TARGETS_FORMAT, version: 1, organization: getSetting("org_name") || "Unnamed organization", issued_at: now.toISOString(), issued_by: u.display_name, targets: t });
+}
+
+/** The targets the organization above set for this one, as last imported, or null. */
+export function upstreamTargets(): (TargetsFile & { imported_at: string; imported_by: string }) | null {
+  try {
+    const v = JSON.parse(getSetting("upstream_targets") || "null");
+    if (!v) return null;
+    // The file is checked as received; when and by whom it was imported are kept beside it.
+    const { imported_at, imported_by, ...file } = v;
+    return !targetsFileProblem(file) ? { ...(file as TargetsFile), imported_at, imported_by } : null;
+  } catch { return null; }
+}
+
+/** Import the targets file from the organization above, replacing any before it (administrators). */
+export function importUpstreamTargets(u: User, text: string, now = new Date()) {
+  if (!u.is_admin) throw new Error("Only administrators import targets from the organization above.");
+  let x: unknown;
+  try { x = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error("That file is not valid JSON."); }
+  const prob = targetsFileProblem(x);
+  if (prob) throw new Error(prob);
+  const t = x as TargetsFile, was = upstreamTargets();
+  if (was && was.issued_at > t.issued_at && was.organization === t.organization) throw new Error(`These targets (${t.issued_at.slice(0, 10)}) are older than the ones in use (${was.issued_at.slice(0, 10)}).`);
+  setSetting("upstream_targets", JSON.stringify({ ...t, imported_at: now.toISOString(), imported_by: u.display_name }));
+  audit(u, `Imported posture targets from ${t.organization}`, { details: { issued_at: t.issued_at, targets: Object.keys(t.targets).length, sha256: t.sha256 } });
+  return t;
+}
+
+export function clearUpstreamTargets(u: User) {
+  if (!u.is_admin) throw new Error("Only administrators remove targets from the organization above.");
+  const was = upstreamTargets();
+  if (!was) return;
+  setSetting("upstream_targets", "");
+  audit(u, `Removed posture targets from ${was.organization}`, { details: { issued_at: was.issued_at, sha256: was.sha256 } });
 }

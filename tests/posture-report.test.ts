@@ -159,3 +159,16 @@ test("targets: floors for figures where higher is better, ceilings where lower i
   assert.equal(rows[1][col], "Expired (5%, target at most 0%)");
   assert.equal(postureCsvRows([r], "2026-12-01")[1][col], "", "no targets, nothing missed");
 });
+
+test("targets file: sealed with a checksum, and refused when changed, malformed or of another format", async () => {
+  const { sealTargets, targetsFileProblem } = await import("../src/lib/posture-report-core.ts");
+  const t = sealTargets({ format: "ramp-posture-targets", version: 1, organization: "TEST HQ", issued_at: "2026-12-01T00:00:00.000Z", issued_by: "Test", targets: { authorized: 95, kev_overdue: 0 } });
+  assert.equal(targetsFileProblem(t), null);
+  assert.equal(targetsFileProblem(JSON.parse(JSON.stringify(t))), null, "survives a round trip");
+  assert.match(targetsFileProblem({ ...t, targets: { authorized: 90, kev_overdue: 0 } })!, /checksum/);
+  assert.match(targetsFileProblem({ ...t, format: "ramp-posture-report" })!, /not a RAMP posture targets file/);
+  assert.match(targetsFileProblem({ ...t, version: 2 })!, /version 2/);
+  assert.match(targetsFileProblem(sealTargets({ ...t, targets: { authorized: -1 } }))!, /zero or more/);
+  assert.match(targetsFileProblem(sealTargets({ ...t, targets: { "Bad Key": 1 } }))!, /isn't a figure/);
+  assert.match(targetsFileProblem(null)!, /not a RAMP posture targets file/);
+});
