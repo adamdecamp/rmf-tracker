@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
+import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { parseControlId } from "./rev";
@@ -7,7 +8,7 @@ import { findPackages } from "./packages";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import {
-  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
+  DONE, addDays, mergeResponse, directivesFromRows, receivedNotice, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
   type Directive, type DirectiveInput, type DirectiveUpdate, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
@@ -30,7 +31,7 @@ const RFIELDS = ["status", "acknowledged_on", "completed_on", "extension_to", "n
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (r: { system: string; acronym: string | null }) => (r.acronym ? `${r.system} (${r.acronym})` : r.system);
 
-export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
+export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null; received_from: string | null; received_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
 
 /** The responses to a directive from the active systems the user can see, and how many others there are. */
 export function responsesFor(u: User, directiveId: number): { rows: ResponseRow[]; hidden: number } {
@@ -131,16 +132,24 @@ export function importDirectives(u: User, file: { name: string; data: Buffer }, 
  * ones are recorded and open ones brought up to date, closed ones left alone, each change audited. `actor` is the
  * administrator who asked, or null for the daily pull.
  */
-export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string) {
+export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string, from: string) {
   const { items, errors } = directivesFromRows(rows, isoDate);
-  const r = applyDirectives(actor, items, errors, source, true);
-  if (r.added || r.updated || errors.length) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
+  const org = from.trim().slice(0, 200) || "the organization above";
+  const r = applyDirectives(actor, items, errors, source, true, org);
+  if (r.added || r.updated || errors.length) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, from: org, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
+  if (r.added || r.updated) {
+    const m = receivedNotice(org, r.addedNumbers, r.changes);
+    notifyUsers(directiveManagerIds(), m.subject, m.body, "/directives");
+  }
   return r;
 }
 
-function applyDirectives(u: User | null, items: ReturnType<typeof directivesFromRows>["items"], errors: string[], source: string, update: boolean) {
+/** Everyone who records directives: active administrators and ISSMs. */
+export const directiveManagerIds = () => all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND (is_admin = 1 OR id IN (SELECT user_id FROM effective_roles WHERE role = 'ISSM'))").map((r) => r.id);
+
+function applyDirectives(u: User | null, items: ReturnType<typeof directivesFromRows>["items"], errors: string[], source: string, update: boolean, from: string | null = null) {
   let added = 0, skipped = 0, updated = 0;
-  const changes: { number: string; fields: string[] }[] = [];
+  const changes: { number: string; fields: string[] }[] = [], addedNumbers: string[] = [];
   tx(() => {
     const recorded = new Map(all<Directive>("SELECT * FROM directives").map((r) => [r.number.trim().toLowerCase(), r]));
     const have = new Set(recorded.keys()), seen = new Set<string>();
@@ -155,7 +164,7 @@ function applyDirectives(u: User | null, items: ReturnType<typeof directivesFrom
         const next = { ...old, ...ch };
         const p = directiveProblem(next);
         if (p) { errors.push(`${d.number}: not updated: ${p}`); continue; }
-        run(`UPDATE directives SET ${ks.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...ks.map((k) => ch[k] ?? null), old.id);
+        run(`UPDATE directives SET ${ks.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now')${from ? ", received_from = ?, received_at = datetime('now')" : ""} WHERE id = ?`, ...ks.map((k) => ch[k] ?? null), ...(from ? [from] : []), old.id);
         audit(u, "Updated security directive from import", { entity: "directive", id: old.id, details: { number: old.number, file: source,
           changed: Object.fromEntries(ks.map((k) => [k, k === "actions" ? "changed" : { from: old[k], to: ch[k] }])) } });
         changes.push({ number: old.number, fields: ks.map((k) => UPDATABLE[k]) });
@@ -163,11 +172,12 @@ function applyDirectives(u: User | null, items: ReturnType<typeof directivesFrom
         continue;
       }
       have.add(key);
-      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u?.id ?? null);
+      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by, received_from, received_at) VALUES (${FIELDS.map(() => "?").join(",")}, ?, ?, ${from ? "datetime('now')" : "NULL"})`, ...FIELDS.map((k) => d[k]), u?.id ?? null, from);
+      addedNumbers.push(d.title ? `${d.number}: ${d.title}` : d.number);
       added++;
     }
   });
-  return { added, updated, skipped, errors, changes };
+  return { added, updated, skipped, errors, changes, addedNumbers };
 }
 
 export function deleteDirective(u: User, id: number) {

@@ -1335,6 +1335,7 @@ CREATE TABLE IF NOT EXISTS directives (
   closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
   reported_on TEXT, reported_by INTEGER, report_ref TEXT NOT NULL DEFAULT '', -- the compliance report sent to the issuer
   passed_on_at TEXT,                           -- when it was last passed on to the organizations below (v126)
+  received_from TEXT, received_at TEXT,        -- the organization above whose RAMP it was pulled from, and when last (v127)
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS directive_systems (
@@ -2068,6 +2069,9 @@ function migrate(db: DatabaseSync) {
   // v126: when a directive was passed on to the organizations below, so only those are expected back in their reports
   add("directives", { passed_on_at: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("126", 126);
+  // v127: directives pulled from the organization above's RAMP say where they came from
+  add("directives", { received_from: "TEXT", received_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("127", 127);
 }
 
 export function db(): DatabaseSync {

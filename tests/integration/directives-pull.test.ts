@@ -29,6 +29,11 @@ test("the targets pull also records and updates the directives the organization 
     assert.ok(seen.includes("https://ramp.hq2.example.test/api/v1/directives/passed-on"));
     const d1 = get<{ id: number; created_by: number | null }>("SELECT id, created_by FROM directives WHERE number = 'TEST PULLED 1'")!;
     assert.equal(d1.created_by, null, "recorded by the daily pull, not a person");
+    const src1 = get<{ received_from: string; received_at: string | null }>("SELECT received_from, received_at FROM directives WHERE id = ?", d1.id)!;
+    assert.equal(src1.received_from, "TEST Pull HQ2");
+    assert.ok(src1.received_at);
+    const { directiveManagerIds } = await import("../../src/lib/directives.ts");
+    assert.ok(directiveManagerIds().includes(admin.id), "administrators are told");
     assert.equal(getDirective(d1.id)!.comply_due, "2026-12-20");
     const id2 = get<{ id: number }>("SELECT id FROM directives WHERE number = 'TEST PULLED 2'")!.id;
     run("UPDATE directives SET status = 'Closed', closed_at = datetime('now') WHERE id = ?", id2);

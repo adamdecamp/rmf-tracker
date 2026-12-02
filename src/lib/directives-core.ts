@@ -26,8 +26,23 @@ export type Directive = {
   status: string; closed_note: string;
   /** When the compliance report went to the issuer, and its reference (SI-5 d). */
   reported_on: string | null; report_ref: string;
+  /** The organization above whose RAMP it was pulled from, and when it last came or changed (v127). */
+  received_from?: string | null; received_at?: string | null;
 };
-export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref">;
+export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref" | "received_from" | "received_at">;
+
+/** The e-mail to directive managers after the daily pull brought new or changed directives from the organization above. */
+export function receivedNotice(from: string, added: string[], changed: { number: string; fields: string[] }[]) {
+  const n = added.length + changed.length;
+  const subject = added.length && !changed.length ? `${added.length} new security directive${added.length === 1 ? "" : "s"} from ${from}`
+    : !added.length ? `${changed.length} security directive${changed.length === 1 ? "" : "s"} changed by ${from}`
+    : `${n} security directives new or changed from ${from}`;
+  const lines = [
+    ...(added.length ? [`New (add the systems each applies to):`, ...added.slice(0, 20).map((x) => `  ${x}`), ...(added.length > 20 ? [`  and ${added.length - 20} more`] : [])] : []),
+    ...(changed.length ? [`Changed:`, ...changed.slice(0, 20).map((c) => `  ${c.number}: ${c.fields.join(", ")}`), ...(changed.length > 20 ? [`  and ${changed.length - 20} more`] : [])] : []),
+  ];
+  return { subject, body: `${from} passed on security directives, and this installation's daily pull recorded them.\n\n${lines.join("\n")}` };
+}
 export type DirResponse = {
   directive_id: number; system_id: number; status: string;
   acknowledged_on: string | null; completed_on: string | null; extension_to: string | null;

@@ -164,9 +164,9 @@ async function pullPassedOnDirectives(actor: User | null, url: string, token: st
     try { body = JSON.parse(text); } catch { throw new Error("the answer isn't JSON"); }
     const prob = passedOnProblem(body);
     if (prob) throw new Error(prob);
-    const b = body as { head: string[]; rows: string[][] };
+    const b = body as { head: string[]; rows: string[][]; organization?: unknown };
     if (!b.rows.length) return "no directives passed on";
-    const res = applyPassedOnDirectives(actor, [b.head, ...b.rows], `pull from ${new URL(url).hostname}`);
+    const res = applyPassedOnDirectives(actor, [b.head, ...b.rows], `pull from ${new URL(url).hostname}`, typeof b.organization === "string" ? b.organization : new URL(url).hostname);
     return `directives: ${res.added} new, ${res.updated} updated${res.errors.length ? `, ${res.errors.length} not read (${res.errors[0]})` : ""}`;
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);

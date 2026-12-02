@@ -142,3 +142,13 @@ test("a re-imported row changes only what the file gives and differs", async () 
     { comply_due: "2026-12-15", title: "Patch the VPN concentrators (amended)" });
   assert.deepEqual(directiveUpdate(INPUT, { ...INPUT, kind: "FRAGORD" }), { kind: "FRAGORD" });
 });
+
+test("receivedNotice names what the pull added and what changed", async () => {
+  const { receivedNotice } = await import("../src/lib/directives-core.ts");
+  assert.equal(receivedNotice("HQ", ["T 1: One"], []).subject, "1 new security directive from HQ");
+  assert.equal(receivedNotice("HQ", [], [{ number: "T 2", fields: ["title"] }, { number: "T 3", fields: ["compliance date"] }]).subject, "2 security directives changed by HQ");
+  const m = receivedNotice("HQ", ["T 1: One"], [{ number: "T 2", fields: ["title", "compliance date"] }]);
+  assert.equal(m.subject, "2 security directives new or changed from HQ");
+  assert.match(m.body, /New \(add the systems each applies to\):\n  T 1: One\nChanged:\n  T 2: title, compliance date/);
+  assert.match(receivedNotice("HQ", Array.from({ length: 25 }, (_, i) => `T ${i}`), []).body, /and 5 more/);
+});
