@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Getting started | RAMP</title>
+  <meta name="description" content="Run RAMP locally with Node.js and pnpm, complete first-time setup, register a system, and package it for an air-gapped or connected server.">
+  <link rel="icon" type="image/png" href="assets/ramp-mark-white.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/menu.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/ramp-mark-white.png" width="36" height="37" alt="">
+        <span>RAMP<span class="brand-sub">Risk Assessment Management Platform</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+<div class="wrap">
+  <h1 id="page-title">Getting started</h1>
+  <p class="page-intro">Run RAMP on your own machine, complete first-time setup, then package it for a server on an air-gapped or connected network.</p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ul>
+      <li><a href="#requirements">Requirements</a></li>
+      <li><a href="#running">Running it</a></li>
+      <li><a href="#first-launch">First launch</a></li>
+      <li><a href="#register">Registering a system</a></li>
+      <li><a href="#accounts">Accounts</a></li>
+      <li><a href="#deploying">Deploying</a></li>
+      <li><a href="#environment">Environment variables</a></li>
+      <li><a href="#network-modes">Network modes</a></li>
+    </ul>
+  </nav>
+
+  <div class="callout">
+    <p><strong>Host it only on networks accredited for the data you put in it.</strong> Never put classified information, CUI or real system data into a development or trial installation.</p>
+  </div>
+
+  <h2 id="requirements">Requirements</h2>
+  <ul>
+    <li>Node.js 22.13 or later (RAMP uses the built-in <code>node:sqlite</code>).</li>
+    <li>pnpm (the version is pinned in <code>package.json</code>).</li>
+  </ul>
+
+  <h2 id="running">Running it</h2>
+  <p>From the repository root:</p>
+<pre><code>pnpm install
+pnpm dev               # http://localhost:3100, first visit opens first-time setup
+pnpm test              # unit tests
+pnpm test:integration  # database-backed tests against a throwaway database
+pnpm typecheck</code></pre>
+  <p>Development test accounts: after setup, <code>pnpm seed:dev</code> adds local test accounts and three demo systems. Never run it against a real deployment.</p>
+
+  <h2 id="first-launch">First launch</h2>
+  <p>First launch is setup mode. While the database has no accounts, every page leads to a four-step setup:</p>
+  <ol>
+    <li>organization and handling banner;</li>
+    <li>network mode (air-gapped or connected);</li>
+    <li>sign-in notice;</li>
+    <li>the first administrator, with the choice of letting people request accounts.</li>
+  </ol>
+  <p>It ends on the dashboard with a getting-started list for administrators: review settings, add people, register the first system, load reference data. To start over locally, point <code>RMF_DATA_DIR</code> at an empty folder, or move <code>data/runtime</code> aside.</p>
+
+  <h2 id="register">Registering a system</h2>
+  <p>Registering a system is a five-step workflow (Dashboard → Register a system):</p>
+  <ol>
+    <li><strong>The system:</strong> name, type, life cycle phase, description, mission, common control provider.</li>
+    <li><strong>Where it runs:</strong> classification, networks, NSS, cloud model and level, operator, and for administrators the organization unit.</li>
+    <li><strong>People:</strong> your role, and the system owner, ISSM, ISSO and authorizing official if you know them.</li>
+    <li><strong>Controls and FedRAMP:</strong> the SP 800-53 revision, and a FedRAMP certification profile for cloud offerings.</li>
+    <li><strong>Review</strong> of everything before it is saved.</li>
+  </ol>
+  <p>The system then opens on its overview with the next step (categorization, C-2).</p>
+
+  <h2 id="accounts">Accounts</h2>
+  <ul>
+    <li><strong>Requesting an account:</strong> when an administrator allows it, the sign-in page links to a four-step request. An administrator approves or denies each request; roles on systems are then asked for separately, so the supervisor and the system's approver still decide them (AC-2).</li>
+    <li><strong>Bulk provisioning:</strong> administrators can create or update many accounts at once from a CSV or Excel roster. The import only adds; it never removes a role, disables an account or grants administrator rights.</li>
+    <li><strong>Sign-in:</strong> passwords, CAC/PIV certificates, or single sign-on through any OpenID Connect identity provider.</li>
+  </ul>
+
+  <h2 id="deploying">Deploying (air-gapped or connected)</h2>
+<pre><code>pnpm build
+pnpm package      # writes dist/rmf-tracker with SHA256SUMS.txt</code></pre>
+  <p>The output folder keeps the project's original name, RMF Tracker. Copy <code>dist/rmf-tracker</code> to the server and run <code>start.cmd</code> (Windows) or <code>start.sh</code>. The server needs only Node.js; there are no package installs and no network calls.</p>
+  <p>Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set <code>RMF_SECURE_COOKIES=1</code>. Alternatively, the built-in TLS front serves HTTPS directly and enables CAC/PIV sign-in.</p>
+
+  <h3 id="environment">Environment variables</h3>
+  <div class="table-scroll" role="region" aria-labelledby="env-caption" tabindex="0">
+    <table>
+      <caption id="env-caption">Server environment variables</caption>
+      <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>PORT</code> / <code>HOSTNAME</code></th><td><code>3100</code> / <code>0.0.0.0</code></td><td>Listen address</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>DATA_<wbr>DIR</code></th><td><code>./<wbr>data/<wbr>runtime</code></td><td>Database and uploaded artifacts; back this up</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>SECURE_<wbr>COOKIES</code></th><td>unset</td><td>Set to <code>1</code> when served over HTTPS by a proxy (automatic with the built-in TLS front)</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>TLS_<wbr>CERT</code> / <code>RMF_<wbr>TLS_<wbr>KEY</code> or <code>RMF_<wbr>TLS_<wbr>PFX</code></th><td>unset</td><td>Enables the built-in HTTPS front with CAC/PIV</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>CLIENT_<wbr>CERT_<wbr>HEADER</code></th><td>unset</td><td>Header carrying the client certificate from a trusted reverse proxy</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>CRL_<wbr>DIR</code></th><td><code>data/<wbr>runtime/<wbr>pki/<wbr>crls</code></td><td>CRL drop folder</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>IMPORT_<wbr>ROOT</code></th><td>unset</td><td>Folder that integration watched folders must be under; unset turns watched folders off</td></tr>
+        <tr><th scope="row"><code>RMF_<wbr>SYSLOG_<wbr>IN_<wbr>UDP_<wbr>PORT</code> / <code>RMF_<wbr>SYSLOG_<wbr>IN_<wbr>TCP_<wbr>PORT</code></th><td>unset</td><td>Turns on the syslog receiver for CEF and LEEF events</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Secrets such as the single sign-on client secret, the eMASS API key, connector tokens and the backup passphrase are read only from environment variables and are never stored in the database.</p>
+
+  <h3 id="network-modes">Network modes</h3>
+  <ul>
+    <li><strong>Air-gapped (the default):</strong> the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or Zero Trust updates are imported as files under <strong>Settings &amp; data</strong>.</li>
+    <li><strong>Connected:</strong> administrators may also pull NIST catalog updates from allow-listed hosts. Every outbound request goes only to hosts on the allow list, and <strong>Hosts this configuration needs</strong> lists each host the current setup uses and whether it's allowed.</li>
+  </ul>
+  <p>Next.js telemetry is disabled in both modes.</p>
+
+  <h2 id="after">After it's running</h2>
+  <ul>
+    <li><strong>Backups:</strong> download one, write one to a server folder, or schedule them; set <code>RMF_BACKUP_PASSPHRASE</code> to encrypt every backup with AES-256-GCM.</li>
+    <li><strong>Modules:</strong> turn on only what you use under <strong>Settings → Modules</strong>. See <a href="features.html#modules">Modules</a>.</li>
+    <li><strong>Hardening:</strong> see <a href="security.html">Security and accessibility</a>.</li>
+  </ul>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="disclaimer"><strong>Not an official system.</strong> RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.</p>
+      <nav aria-label="Footer">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+      <p>Copyright 2026 The RAMP contributors. Licensed under the <a href="license.html">Apache License, Version 2.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

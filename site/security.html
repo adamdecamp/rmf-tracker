@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Security and accessibility | RAMP</title>
+  <meta name="description" content="How RAMP protects the security plans, findings and POA&amp;Ms it holds, and its Section 508 / WCAG 2.0 AA accessibility status.">
+  <link rel="icon" type="image/png" href="assets/ramp-mark-white.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/menu.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/ramp-mark-white.png" width="36" height="37" alt="">
+        <span>RAMP<span class="brand-sub">Risk Assessment Management Platform</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html" aria-current="page">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+<div class="wrap">
+  <h1 id="page-title">Security and accessibility</h1>
+  <p class="page-intro">RAMP holds security plans, findings, vulnerability scan results and POA&amp;Ms. These are the protections the app builds in, and where it stands on Section 508.</p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ul>
+      <li><a href="#sign-in">Sign-in and sessions</a></li>
+      <li><a href="#authorization">Authorization and separation of duties</a></li>
+      <li><a href="#audit-log">Audit log</a></li>
+      <li><a href="#data-handling">Data handling</a></li>
+      <li><a href="#reporting">Reporting a vulnerability</a></li>
+      <li><a href="#accessibility">Accessibility (Section 508)</a></li>
+      <li><a href="#this-site">This website</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="sign-in">Sign-in and sessions</h2>
+  <ul>
+    <li><strong>CAC/PIV:</strong> certificate sign-in with chain, CRL and key-usage validation. Only imported CAs are trusted; the operating-system store is not used.</li>
+    <li><strong>Single sign-on:</strong> any OpenID Connect identity provider. The client secret is read only from an environment variable.</li>
+    <li><strong>Passwords:</strong> scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies.</li>
+    <li><strong>Sign-in banner (AC-8):</strong> the standard DoD Notice and Consent Banner, a generic notice (the default), or your organization's own text. Every sign-in button reads "I agree", and each sign-in's audit entry records a fingerprint of the banner text accepted.</li>
+    <li><strong>Previous sign-in notice (AC-9):</strong> users see the time, address and method of their previous sign-in, and failed attempts since.</li>
+    <li><strong>Session lock and termination (AC-11, AC-12):</strong> sessions lock after a set idle time (default 15 minutes) with a warning two minutes before, and end at a set limit however active (default 8 hours). The server enforces both limits; the browser only warns.</li>
+    <li><strong>Account management (AC-2):</strong> inactive accounts can be disabled automatically, and periodic account reviews mark every active account Keep or Disable.</li>
+  </ul>
+
+  <h2 id="authorization">Authorization and separation of duties</h2>
+  <ul>
+    <li>Administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every change checks roles on the server.</li>
+    <li>Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.</li>
+    <li>Separation of duties (AC-5) applies to administrators too: the person who submits a review cannot approve or return it, and closing a High or Very High POA&amp;M item needs validation by a second person. Turning a check off needs a recorded reason.</li>
+  </ul>
+
+  <h2 id="audit-log">Audit log</h2>
+  <ul>
+    <li>Every change, export, download and sign-in is written to the audit log.</li>
+    <li><strong>Tamper-evident (AU-9):</strong> each entry stores a SHA-256 hash of its own fields and of the previous entry's hash, and <strong>Verify chain</strong> names the first entry that fails.</li>
+    <li><strong>Forwarding:</strong> the audit log can be sent to a central syslog server or SIEM over TLS, TCP or UDP.</li>
+  </ul>
+
+  <h2 id="data-handling">Data handling</h2>
+  <ul>
+    <li>Uploaded artifacts are always served as downloads with <code>nosniff</code>, never rendered inline.</li>
+    <li>Two people editing at once: the second save is refused with who-saved-when guidance instead of silently overwriting.</li>
+    <li>Error messages (SI-11) explain the app's own checks in plain words; an unexpected failure shows only a reference, with the detail in the server log and audit log.</li>
+    <li>CSV exports neutralize spreadsheet formulas, and every CSV, workbook, OSCAL document and audit export carries the classification banner when one is set.</li>
+    <li>Personnel security records are personal data: only administrators can see, edit, import or export them.</li>
+    <li>Certificate uploads refuse any file that holds a private key.</li>
+    <li>Backups can be encrypted with AES-256-GCM under a passphrase held in the server environment.</li>
+    <li>An optional handling boundary refuses integration data whose marking the instance isn't authorized to hold, and screens uploads, syncs and entries for spillage indicators.</li>
+  </ul>
+  <p>See also <a href="getting-started.html#deploying">Deploying</a> for TLS, cookies and air-gapped operation.</p>
+
+  <h2 id="reporting">Reporting a vulnerability</h2>
+  <div class="callout">
+    <p><strong>Do not open a public issue, discussion or pull request for a security problem.</strong> Report it privately through the repository's <strong>Security</strong> tab, <strong>Report a vulnerability</strong>.</p>
+    <p>Never include classified information, CUI, real system data, real credentials or real scan results in a report. Reproduce with the demo data or synthetic data.</p>
+  </div>
+  <p>The project aims to acknowledge a report within 5 business days and give an initial assessment, with severity, within 10 business days. Security fixes go to the latest release and the <code>main</code> branch.</p>
+
+  <h2 id="accessibility">Accessibility (Section 508)</h2>
+  <p>RAMP targets the Revised Section 508 Standards (WCAG 2.0 Level AA). The project publishes a self-assessed Accessibility Conformance Report (<code>docs/ACCESSIBILITY.md</code> in the repository) in VPAT 2.5 Rev 508 format.</p>
+  <div class="callout note">
+    <p><strong>Self-assessment.</strong> The report is a self-assessment by the project maintainers and has not been independently audited. Agencies should test with their own tools and assistive technology before relying on it.</p>
+  </div>
+  <h3 id="a11y-built-in">Built in</h3>
+  <ul>
+    <li>a skip link and landmarks on every page;</li>
+    <li>labels on every form field, and contextual names on repeated "Edit" and "Delete" actions;</li>
+    <li>header cells on every data table;</li>
+    <li>visible keyboard focus;</li>
+    <li>4.5:1 text contrast in both light and dark themes;</li>
+    <li>errors announced in an alert region;</li>
+    <li>a warned, extendable session timeout.</li>
+  </ul>
+  <h3 id="a11y-tested">How it has been tested</h3>
+  <ul>
+    <li><strong>Automated checks</strong> (<code>scripts/a11y-audit.js</code>) run in the browser on every page an administrator can reach, in both light and dark themes: page language and titles, accessible names, image alternatives, heading structure and landmarks, table headers, focus styles, and contrast against the actual background.</li>
+    <li><strong>200% zoom check:</strong> pages laid out 640 CSS pixels wide, as a 1280-pixel window is at 200% browser zoom, flagging clipped text and content pushed past the right edge.</li>
+    <li><strong>Manual keyboard checks</strong> on a sample of pages.</li>
+  </ul>
+  <h3 id="a11y-not-yet">Not yet done</h3>
+  <ul>
+    <li>testing with screen readers (JAWS, NVDA, VoiceOver);</li>
+    <li>testing with speech input and screen magnifiers, and text-only zoom;</li>
+    <li>assistive-technology testing of the printable reports and their print layout;</li>
+    <li>the 200% zoom check on the most recently added reported-posture pages.</li>
+  </ul>
+  <p>Accessibility problems can be reported as issues in the project repository.</p>
+
+  <h2 id="this-site">This website</h2>
+  <p>This site is plain HTML and CSS with a small script for the menu on narrow screens. It loads nothing from other servers: no web fonts, analytics, trackers or embeds, so it works offline. It has a skip link and landmarks, follows the system's light or dark setting and reduced-motion preference, and is laid out to work at 320 pixels wide and at 200% zoom.</p>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="disclaimer"><strong>Not an official system.</strong> RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.</p>
+      <nav aria-label="Footer">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+      <p>Copyright 2026 The RAMP contributors. Licensed under the <a href="license.html">Apache License, Version 2.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>License and contributing | RAMP</title>
+  <meta name="description" content="RAMP is licensed under the Apache License, Version 2.0. The NOTICE, bundled U.S. Government reference data, and how to contribute.">
+  <link rel="icon" type="image/png" href="assets/ramp-mark-white.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/menu.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/ramp-mark-white.png" width="36" height="37" alt="">
+        <span>RAMP<span class="brand-sub">Risk Assessment Management Platform</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html" aria-current="page">License and contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+<div class="wrap">
+  <h1 id="page-title">License and contributing</h1>
+  <p class="page-intro">RAMP is open source under the Apache License, Version 2.0. Copyright 2026 The RAMP contributors.</p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ul>
+      <li><a href="#license">License</a></li>
+      <li><a href="#notice">NOTICE</a></li>
+      <li><a href="#contributing">Contributing</a></li>
+      <li><a href="#rules">Rules for changes</a></li>
+      <li><a href="#pull-requests">Pull requests</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="license">License</h2>
+  <p>Licensed under the Apache License, Version 2.0. The full text is in the repository's <code>LICENSE</code> file, and a copy is included with this site: <a href="LICENSE.txt">Apache License, Version 2.0 (plain text)</a>.</p>
+  <p>Bundled NIST, DISA and DoD reference data are U.S. Government works; see the NOTICE below. By submitting a contribution you agree it is licensed under the Apache License 2.0, the same as the project (section 5 of the license).</p>
+
+  <h2 id="notice">NOTICE</h2>
+  <p>The repository's <code>NOTICE</code> file reads:</p>
+<pre class="notice"><code>RAMP
+Copyright 2026 The RAMP contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles reference data published by the United States
+Government. Works of the U.S. Government are not subject to copyright
+protection in the United States (17 U.S.C. 105).
+
+  data/oscal/
+    NIST SP 800-53 Rev. 5 (release 5.2.0) and Rev. 4 catalogs, SP 800-53A
+    assessment objectives, and SP 800-53B / Rev. 4 baseline profiles in OSCAL
+    format, from the National Institute of Standards and Technology,
+    https://github.com/usnistgov/oscal-content
+
+  data/cci/cci-map.json
+    Derived from the DISA Control Correlation Identifier (CCI) List
+    (U_CCI_List.xml), Defense Information Systems Agency,
+    https://public.cyber.mil/stigs/cci/
+
+  data/zt/zt-overlays.json
+    Derived from the DoD Zero Trust Overlays (v1.1, June 2024) and the DoD
+    Zero Trust Capabilities and Activities, DoD Chief Information Officer, and
+    the NSA Zero Trust Implementation Guidelines. Sources are listed in the
+    file's "sources" field.
+
+  data/profiles/nist-csf-2.0.csv
+    The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
+    2024), converted to RAMP's profile import format from NIST's Cybersecurity
+    and Privacy Reference Tool export, https://csrc.nist.gov/projects/cprt
+
+  data/profiles/nist-csf-2.0-informative-references.csv
+    The informative references of each CSF 2.0 Subcategory (source document
+    and identifier only), from NIST's CSF 2.0 Informative References download,
+    https://www.nist.gov/cyberframework/informative-references. The referenced
+    documents belong to their publishers; only their identifiers appear.
+
+This product also bundles a third-party work under its own license:
+
+  data/profiles/owasp-asvs-5.0.0.csv
+    OWASP Application Security Verification Standard 5.0.0, Copyright the
+    OWASP Foundation, https://github.com/OWASP/ASVS, licensed under the
+    Creative Commons Attribution-ShareAlike 4.0 International License
+    (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/.
+    Changes: rearranged into RAMP's profile import format (chapters and
+    sections as headings, each requirement titled with its level); the
+    requirement text is unchanged. This file remains under CC BY-SA 4.0.
+
+Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
+the OWASP Foundation or the Department of Defense.</code></pre>
+
+  <h2 id="contributing">Contributing</h2>
+  <p>Contributions are welcome. RAMP is used to manage authorization of government systems, so changes are held to a high bar for correctness, security and plain wording. Everyone taking part is expected to follow the project's code of conduct (<code>CODE_OF_CONDUCT.md</code>).</p>
+  <ul>
+    <li><strong>Security problems</strong> go through private reporting, not issues. See <a href="security.html#reporting">Reporting a vulnerability</a>.</li>
+    <li><strong>Never commit or attach real system data:</strong> no classified information, CUI, real hostnames or IP addresses, real scan results, checklists, SSPs or credentials. Use <code>example.test</code> names, <code>10.0.0.0/8</code> addresses and the demo data.</li>
+    <li>For anything larger than a bug fix, open an issue first so the approach can be agreed before you write it.</li>
+  </ul>
+  <p>To set up, follow <a href="getting-started.html#running">Running it</a>, then <code>pnpm seed:dev</code> for demo systems and local test accounts. Before you open a pull request, run all three:</p>
+<pre><code>pnpm typecheck
+pnpm test
+pnpm build</code></pre>
+  <p>CI runs the same checks on every pull request. The repository's <code>CONTRIBUTING.md</code> explains how the code is organized.</p>
+
+  <h2 id="rules">Rules for changes</h2>
+  <ul>
+    <li><strong>No outbound network access.</strong> The app must run fully air-gapped. Any new connection must be off by default, set up by an administrator, and described in the README.</li>
+    <li><strong>No new runtime dependencies</strong> without discussion. Air-gapped sites have to vet and carry every package.</li>
+    <li><strong>Secrets come from environment variables</strong>, never from the database or the repository.</li>
+    <li><strong>Cite the source</strong> for compliance logic, and say in the UI when a result is a suggestion an assessor should confirm.</li>
+    <li><strong>Keep the UI wording plain and specific.</strong> Say what happened and what to do next.</li>
+    <li>Tests cover the rule, its edge cases and what it rejects, not only the happy path.</li>
+  </ul>
+
+  <h2 id="pull-requests">Pull requests</h2>
+  <ul>
+    <li>Keep each pull request to one change, with a description of what changed and how you tested it. Include screenshots for UI changes, using demo data only.</li>
+    <li>Update the README when behavior, settings or deployment steps change.</li>
+    <li>Never post classified information, CUI or real system data in issues or pull requests.</li>
+  </ul>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="disclaimer"><strong>Not an official system.</strong> RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.</p>
+      <nav aria-label="Footer">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+      <p>Copyright 2026 The RAMP contributors. Licensed under the <a href="license.html">Apache License, Version 2.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
