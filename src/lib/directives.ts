@@ -121,6 +121,24 @@ export function importDirectives(u: User, file: { name: string; data: Buffer }, 
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
   const { items, errors } = directivesFromRows(readTable(file.name, file.data, hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
   if (!items.length) throw new Error(errors[0] ?? "No directives found.");
+  const r = applyDirectives(u, items, errors, file.name, update);
+  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added: r.added, updated: r.updated, skipped: r.skipped, errors: errors.slice(0, 20) } });
+  return r;
+}
+
+/**
+ * Directives passed on from the organization above's RAMP (connected mode), as rows in the pass-on file's columns: new
+ * ones are recorded and open ones brought up to date, closed ones left alone, each change audited. `actor` is the
+ * administrator who asked, or null for the daily pull.
+ */
+export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string) {
+  const { items, errors } = directivesFromRows(rows, isoDate);
+  const r = applyDirectives(actor, items, errors, source, true);
+  if (r.added || r.updated || errors.length) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
+  return r;
+}
+
+function applyDirectives(u: User | null, items: ReturnType<typeof directivesFromRows>["items"], errors: string[], source: string, update: boolean) {
   let added = 0, skipped = 0, updated = 0;
   const changes: { number: string; fields: string[] }[] = [];
   tx(() => {
@@ -138,18 +156,17 @@ export function importDirectives(u: User, file: { name: string; data: Buffer }, 
         const p = directiveProblem(next);
         if (p) { errors.push(`${d.number}: not updated: ${p}`); continue; }
         run(`UPDATE directives SET ${ks.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...ks.map((k) => ch[k] ?? null), old.id);
-        audit(u, "Updated security directive from import", { entity: "directive", id: old.id, details: { number: old.number, file: file.name,
+        audit(u, "Updated security directive from import", { entity: "directive", id: old.id, details: { number: old.number, file: source,
           changed: Object.fromEntries(ks.map((k) => [k, k === "actions" ? "changed" : { from: old[k], to: ch[k] }])) } });
         changes.push({ number: old.number, fields: ks.map((k) => UPDATABLE[k]) });
         updated++;
         continue;
       }
       have.add(key);
-      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u.id);
+      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u?.id ?? null);
       added++;
     }
   });
-  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added, updated, skipped, errors: errors.slice(0, 20) } });
   return { added, updated, skipped, errors, changes };
 }
 

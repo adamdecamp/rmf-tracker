@@ -41,7 +41,7 @@ export function UpstreamTargets({ back, admin, groups }: { back: string; admin: 
       </div>}
       {admin && <details open={!!src} style={{ marginTop: 6 }}>
         <summary className="small"><b>Pull them daily from their RAMP</b> (connected networks){src ? `: ${src.url}` : ""}</summary>
-        <p className="small">Their administrator issues a read token for an account that sees reported posture there; put it in an environment variable on this server whose name starts with <span className="mono">RMF_INTEG_</span>, and add their address to the allowed outbound hosts. Pulled targets are checked and kept exactly like an imported file.</p>
+        <p className="small">Their administrator issues a read token for an account that sees reported posture there; put it in an environment variable on this server whose name starts with <span className="mono">RMF_INTEG_</span>, and add their address to the allowed outbound hosts. Pulled targets are checked and kept exactly like an imported file. When the Security directives module is on here, the directives they passed on come with them: new ones are recorded and open ones updated (closed ones are left alone), each change audited.</p>
         {!connected && <div className="note small">This installation is air-gapped, so nothing is pulled; import the file instead.</div>}
         {src && <p className="small" style={{ color: /failed/.test(src.last_result) ? "var(--bad)" : undefined }}>Last pull: {src.last_result || <span className="mut">never</span>}</p>}
         <form action={upstreamSourceAction} className="row" style={{ alignItems: "flex-end" }}>

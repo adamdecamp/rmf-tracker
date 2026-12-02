@@ -541,6 +541,17 @@ export function reportedDirectives(
   return { directives: out, without };
 }
 
+/** Why a passed-on directives answer from the organization above can't be used, or null. */
+export function passedOnProblem(b: unknown): string | null {
+  if (!b || typeof b !== "object") return "the answer isn't an object";
+  const x = b as { head?: unknown; rows?: unknown };
+  const strs = (a: unknown) => Array.isArray(a) && a.every((v) => typeof v === "string");
+  if (!strs(x.head) || !(x.head as string[]).length) return "the answer has no column names";
+  if (!Array.isArray(x.rows) || !x.rows.every(strs)) return "the answer's rows aren't lists of text";
+  if (x.rows.length > MAX_DIRECTIVES) return `more than ${MAX_DIRECTIVES} directives`;
+  return null;
+}
+
 export const DIRECTIVE_SHOWS = [["all", "All directives"], ["behind", "An organization behind"], ["ours", "Passed on from here"]] as const;
 export type DirectiveShow = (typeof DIRECTIVE_SHOWS)[number][0];
 /** The directives a filter and a search (number, title, issuer or organization) leave. */

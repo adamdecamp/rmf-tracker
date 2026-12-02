@@ -428,3 +428,14 @@ test("figures compared with the last report sent: worse and better by each figur
   const c = compareFigures(now, before);
   assert.deepEqual([c.worse.map((m) => `${m.key} ${m.text}`), c.better.map((m) => `${m.key} ${m.text}`)], [["a -25 pts", "d +1"], ["b -2"]]);
 });
+
+test("passedOnProblem accepts column names and rows of text, and nothing else", async () => {
+  const { passedOnProblem, MAX_DIRECTIVES } = await import("../src/lib/posture-report-core.ts");
+  assert.equal(passedOnProblem({ head: ["Number", "Title"], rows: [["T 1", "One"]] }), null);
+  assert.equal(passedOnProblem({ head: ["Number"], rows: [] }), null);
+  assert.match(passedOnProblem(null)!, /isn't an object/);
+  assert.match(passedOnProblem({ head: [], rows: [] })!, /column names/);
+  assert.match(passedOnProblem({ head: ["Number"], rows: [[1]] })!, /lists of text/);
+  assert.match(passedOnProblem({ head: ["Number"], rows: "x" })!, /lists of text/);
+  assert.match(passedOnProblem({ head: ["Number"], rows: Array.from({ length: MAX_DIRECTIVES + 1 }, () => ["x"]) })!, /more than/);
+});

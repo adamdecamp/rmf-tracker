@@ -4,7 +4,9 @@ import { audit, type User } from "./auth";
 import { networkMode, outboundFetch } from "./network";
 import { kevRefreshDue } from "./kev-core";
 import { storePostureReport, storeUpstreamTargets } from "./posture-report";
-import { sourceProblem, sourceReportUrl, type PostureSourceInput } from "./posture-report-core";
+import { sourceProblem, sourceReportUrl, passedOnProblem, type PostureSourceInput } from "./posture-report-core";
+import { moduleOn } from "./modules";
+import { applyPassedOnDirectives } from "./directives";
 
 /**
  * Posture reports pulled from the RAMP installations of the organizations this one oversees, for connected networks: each
@@ -136,7 +138,8 @@ export async function pullUpstreamTargets(actor: User | null, now = new Date()):
     const text = await r.text();
     if (text.length > 1024 * 1024) throw new Error("The targets file is larger than 1 MB.");
     const res = storeUpstreamTargets(actor, text, `pull from ${new URL(s.url).hostname}`, now);
-    const msg = res.status === "unchanged" ? `${at}: targets of ${res.file.issued_at.slice(0, 10)} unchanged` : `${at}: received ${Object.keys(res.file.targets).length} target(s) of ${res.file.issued_at.slice(0, 10)} from ${res.file.organization}`;
+    let msg = res.status === "unchanged" ? `${at}: targets of ${res.file.issued_at.slice(0, 10)} unchanged` : `${at}: received ${Object.keys(res.file.targets).length} target(s) of ${res.file.issued_at.slice(0, 10)} from ${res.file.organization}`;
+    if (moduleOn("directives")) msg += `; ${await pullPassedOnDirectives(actor, s.url, token)}`;
     keep({ last_ok: now.toISOString(), last_result: msg });
     return msg;
   } catch (e) {
@@ -144,6 +147,32 @@ export async function pullUpstreamTargets(actor: User | null, now = new Date()):
     keep({ last_result: msg });
     audit(actor, "Posture targets pull failed", { details: { url: s.url, error: msg } });
     throw new Error(msg);
+  }
+}
+
+/**
+ * The directives the organization above passed on, pulled alongside its targets: new ones recorded, open ones updated,
+ * closed ones left alone. A failure here is reported in the result without failing the targets pull.
+ */
+async function pullPassedOnDirectives(actor: User | null, url: string, token: string): Promise<string> {
+  try {
+    const r = await outboundFetch(`${url}/api/v1/directives/passed-on`, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
+    const text = await r.text();
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (text.length > 4 * 1024 * 1024) throw new Error("the directives are larger than 4 MB");
+    let body: unknown;
+    try { body = JSON.parse(text); } catch { throw new Error("the answer isn't JSON"); }
+    const prob = passedOnProblem(body);
+    if (prob) throw new Error(prob);
+    const b = body as { head: string[]; rows: string[][] };
+    if (!b.rows.length) return "no directives passed on";
+    const res = applyPassedOnDirectives(actor, [b.head, ...b.rows], `pull from ${new URL(url).hostname}`);
+    return `directives: ${res.added} new, ${res.updated} updated${res.errors.length ? `, ${res.errors.length} not read (${res.errors[0]})` : ""}`;
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    // An older RAMP above, or one with the module off, has no such address.
+    if (/HTTP 404$/.test(m)) return "directives: not offered by the organization above";
+    return `directives failed: ${m}`;
   }
 }
 
