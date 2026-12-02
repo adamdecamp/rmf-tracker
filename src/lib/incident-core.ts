@@ -65,3 +65,27 @@ export const isOpen = (stage: string) => stage !== "Closed";
 
 export const reportTone = (state: string) => (state === "Overdue" || state === "Reported late" ? "bad" as const : state === "Due" ? "warn" as const : state === "Reported on time" ? "ok" as const : undefined);
 export const timeLeft = (m: number | null) => (m == null ? "" : m >= 120 ? ` (${Math.floor(m / 60)} h left)` : ` (${m} min left)`);
+
+/** Days an incident may stay open before it counts as long-open in the metrics. */
+export const LONG_OPEN_DAYS = 30;
+/**
+ * One system's incident figures for the security metrics (and so for posture reports): over incidents detected in the
+ * last 12 months, those that are incidents rather than events (CAT 1, 2, 4, 7), those that may involve PII, the required
+ * external reports made on time out of those settled (made, or overdue); over open ones, incidents and those open more
+ * than LONG_OPEN_DAYS; and over those closed in the last 12 months, the ones closed within LONG_OPEN_DAYS of detection.
+ */
+export type IncidentFacts = { recent: number; incidents: number; pii: number; reportsSettled: number; reportsOnTime: number; openIncidents: number; longOpen: number; closed: number; closedQuickly: number };
+export function incidentFacts(rows: (IncidentTimes & { stage: string; closed_at: string | null })[], hours: Record<number, number>, now: number): IncidentFacts {
+  const yearAgo = now - 365 * 86_400_000, long = LONG_OPEN_DAYS * 86_400_000;
+  const isIncident = (c: number) => CATEGORIES.find((k) => k.cat === c)?.kind === "Incident";
+  const recent = rows.filter((i) => ms(i.detected_at) >= yearAgo);
+  const st = recent.map((i) => reportStatus(i, hours, now).state);
+  const open = rows.filter((i) => isOpen(i.stage));
+  const closed = rows.filter((i) => !isOpen(i.stage) && i.closed_at && ms(i.closed_at) >= yearAgo);
+  return {
+    recent: recent.length, incidents: recent.filter((i) => isIncident(i.category)).length, pii: recent.filter((i) => i.pii).length,
+    reportsSettled: st.filter((s) => s === "Reported on time" || s === "Reported late" || s === "Overdue").length, reportsOnTime: st.filter((s) => s === "Reported on time").length,
+    openIncidents: open.filter((i) => isIncident(i.category)).length, longOpen: open.filter((i) => now - ms(i.detected_at) > long).length,
+    closed: closed.length, closedQuickly: closed.filter((i) => ms(i.closed_at!) - ms(i.detected_at) <= long).length,
+  };
+}

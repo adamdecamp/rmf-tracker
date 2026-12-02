@@ -234,3 +234,22 @@ test("SP 800-171 scores: the lowest, those at 110, and those below the Condition
   assert.deepEqual([m.get("fw_score_full")!.value, m.get("fw_score_full")!.of], [1, 4]);
   assert.deepEqual([m.get("fw_score_below_88")!.value, m.get("fw_score_below_88")!.of], [2, 4]);
 });
+
+test("incident figures: incidents rather than events, PII, reports on time, long-open and quickly closed", async () => {
+  const { incidentFacts, DEFAULT_REPORT_HOURS } = await import("../src/lib/incident-core.ts");
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const i = (o: object) => ({ category: 1, pii: 0, stage: "Closed", detected_at: "2026-11-01T00:00:00Z", reported_at: null, closed_at: null, ...o });
+  const f = incidentFacts([
+    i({ reported_at: "2026-11-01T00:30:00Z", closed_at: "2026-11-10 00:00:00" }), // CAT 1, reported on time, closed in 9 days
+    i({ category: 3, reported_at: "2026-11-03T00:00:00Z", closed_at: "2026-12-01 00:00:00" }), // event, reported late (24 h), closed in 30 days
+    i({ category: 7, pii: 1, stage: "Analyzing", detected_at: "2026-10-01T00:00:00Z" }), // open 61 days, report overdue
+    i({ category: 9, stage: "Detected", detected_at: "2026-11-30T00:00:00Z" }), // event, no report needed, open 1.5 days
+    i({ category: 2, detected_at: "2025-01-01T00:00:00Z", closed_at: "2025-02-01 00:00:00" }), // too old to count
+  ], DEFAULT_REPORT_HOURS, now);
+  assert.deepEqual(f, { recent: 4, incidents: 2, pii: 1, reportsSettled: 3, reportsOnTime: 1, openIncidents: 1, longOpen: 1, closed: 2, closedQuickly: 2 });
+  const g = metrics([{ ...base, inc: f }, base]).find((x) => x.title === "Incidents")!;
+  const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
+  assert.deepEqual([by.incident_reports_on_time.value, by.incident_reports_on_time.of], [1, 3]);
+  assert.equal(by.incidents_open_long.value, 1);
+  assert.equal(metrics([base]).find((x) => x.title === "Incidents")!.metrics.length, 3, "only the counts without incident facts");
+});

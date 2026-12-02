@@ -1,6 +1,8 @@
 // Organization security metrics (FISMA-style): roll per-system facts up into counts and percentages, and compare with a
 // saved snapshot. Pure.
 
+import { LONG_OPEN_DAYS, type IncidentFacts } from "./incident-core.ts";
+
 export type SysFacts = {
   impact: string | null; authorized: boolean; atoDays: number | null; notAuthorized: boolean; hva: boolean; nss: boolean; cloud: boolean; fisma: boolean;
   /** Who operates the system ("" when not recorded). */
@@ -14,6 +16,8 @@ export type SysFacts = {
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
+  /** Incident figures beyond the counts above (incident-core's incidentFacts). */
+  inc?: IncidentFacts;
   fw?: FwFacts;
   /**
    * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
@@ -253,6 +257,14 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },
       { key: "incident_reports_overdue", label: "Incident reports overdue", value: sum(xs, (s) => s.incidentReportsOverdue), better: "down" },
+      ...(xs.some((s) => s.inc) ? (() => { const t = (k: keyof IncidentFacts) => sum(xs, (s) => s.inc?.[k] ?? 0); return [
+        { key: "incidents_cat_12mo", label: "Incidents (CAT 1, 2, 4 or 7, not reportable events) in the last 12 months", value: t("incidents") },
+        { key: "incidents_pii_12mo", label: "Incidents that may involve PII in the last 12 months", value: t("pii") },
+        { key: "incidents_open_cat", label: "Open incidents of CAT 1, 2, 4 or 7", value: t("openIncidents"), better: "down" as const },
+        { key: "incidents_open_long", label: `Incidents open more than ${LONG_OPEN_DAYS} days`, value: t("longOpen"), better: "down" as const },
+        { key: "incident_reports_on_time", label: "Required incident reports made on time (last 12 months)", value: t("reportsOnTime"), of: t("reportsSettled"), better: "up" as const },
+        { key: "incidents_closed_quickly", label: `Incidents closed within ${LONG_OPEN_DAYS} days of detection (closed in the last 12 months)`, value: t("closedQuickly"), of: t("closed"), better: "up" as const },
+      ]; })() : []),
     ] },
   ];
 }
