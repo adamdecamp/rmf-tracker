@@ -112,3 +112,27 @@ export function postureCsvRows(latest: Pick<PostureReport, "organization" | "uni
       ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }), r.sha256];
   })];
 }
+
+/* ---------- Pulling reports from overseen installations (connected mode) ---------- */
+
+export type PostureSourceInput = { name: string; url: string; token_env: string; unit: string; fisma: boolean; systems: boolean };
+const TOKEN_ENV = /^RMF_INTEG_[A-Z0-9_]{1,60}$/;
+
+/** Why a reporting source can't be saved, or null. */
+export function sourceProblem(x: PostureSourceInput): string | null {
+  if (!x.name.trim() || x.name.length > 120) return "Name the organization (up to 120 characters).";
+  let u: URL;
+  try { u = new URL(x.url); } catch { return "Enter the organization's RAMP address, such as https://ramp.example.mil."; }
+  if (u.protocol !== "https:") return "The address must use https.";
+  if (u.username || u.password || u.search || u.hash) return "Enter only the address, without a user name, query or fragment.";
+  if (!TOKEN_ENV.test(x.token_env)) return "Name the environment variable that holds their API token; it must start with RMF_INTEG_ (tokens are never stored in the database).";
+  if (x.unit && !/^\d+$/.test(x.unit)) return "The unit is the number of an organization unit in their RAMP, or blank for the whole organization.";
+  return null;
+}
+
+/** The posture report address at a source: its RAMP address plus the API path and the chosen selection. */
+export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fisma" | "systems">): string {
+  const base = x.url.replace(/\/+$/, "");
+  const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "" }).filter(([, v]) => v));
+  return `${base}/api/v1/posture-report${q.size ? `?${q}` : ""}`;
+}

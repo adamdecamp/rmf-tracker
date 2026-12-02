@@ -121,6 +121,7 @@ import { createAssessment as createProfileAssessment, saveResult as saveProfileR
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
 import { importPostureReport, deletePostureReport } from "@/lib/posture-report";
+import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
@@ -332,6 +333,19 @@ export async function postureReportAction(fd: FormData) {
     const done: string[] = [];
     for (const f of files) { const r = importPostureReport(a, await f.text(), f.name); done.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""} as of ${r.as_of.slice(0, 10)}`); }
     return `Imported: ${done.join("; ")}.`;
+  });
+}
+
+/** Reporting sources: overseen RAMP installations whose posture reports are pulled (administrators; connected mode). */
+export async function postureSourceAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op"), id = Number(s(fd, "id")) || undefined;
+    if (op === "delete") { deletePostureSource(a, id!); return "Source removed."; }
+    if (op === "pause" || op === "resume") { setPostureSourceEnabled(a, id!, op === "resume"); return op === "resume" ? "Daily pulls resumed." : "Daily pulls paused."; }
+    if (op === "pull") return pullPostureSource(a, id!);
+    savePostureSource(a, { id, name: s(fd, "name"), url: s(fd, "url"), token_env: s(fd, "token_env"), unit: s(fd, "unit"), fisma: !!fd.get("fisma"), systems: !!fd.get("systems") });
+    return id ? "Source saved." : "Source added. Pull now to check it, or wait for the daily pull.";
   });
 }
 

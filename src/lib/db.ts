@@ -1221,6 +1221,14 @@ CREATE TABLE IF NOT EXISTS posture_reports (
   received_by INTEGER, received_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS posture_reports_org ON posture_reports(organization, unit, as_of);
+-- Overseen organizations' RAMP installations whose posture reports are pulled (connected mode). The token is read from an
+-- RMF_INTEG_ environment variable named here; it is never stored.
+CREATE TABLE IF NOT EXISTS posture_sources (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL, url TEXT NOT NULL, token_env TEXT NOT NULL, query TEXT NOT NULL DEFAULT '',
+  enabled INTEGER NOT NULL DEFAULT 1, last_try TEXT, last_ok TEXT, last_result TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY,
@@ -2031,6 +2039,8 @@ function migrate(db: DatabaseSync) {
     if (off?.value.includes('"raptor"')) db.prepare("UPDATE settings SET value = ? WHERE key = 'modules_off'").run(off.value.replace('"raptor"', '"audit"'));
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("120", 120);
+  // v121: posture_sources (created with the schema above): posture reports pulled from overseen installations
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("121", 121);
 }
 
 export function db(): DatabaseSync {

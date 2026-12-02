@@ -54,3 +54,44 @@ test("read API: the posture report over the token owner's systems", async () => 
   assert.deepEqual(body.systems.map((x: { name: string }) => x.name), ["TEST posture API"]);
   assert.equal((await route.GET(new Request("https://ramp.example.test/api/v1/posture-report"))).status, 401);
 });
+
+test("reporting sources: pulled reports are checked and kept like files; failures are recorded; daily pulls follow the schedule", async () => {
+  const { savePostureSource, pullPostureSource, postureSources, scheduledPosturePulls, deletePostureSource } = await import("../../src/lib/posture-pull.ts");
+  const { sealed, latestPostureReports } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), plain = user();
+  const input = { name: "TEST Pulled Org", url: "https://ramp.pull.example.test", token_env: "RMF_INTEG_TEST_PULL", unit: "", fisma: false, systems: true };
+  assert.throws(() => savePostureSource(plain, input), /administrators/);
+  assert.throws(() => savePostureSource(admin, { ...input, token_env: "TOKEN" }), /RMF_INTEG_/);
+  savePostureSource(admin, input);
+  const src = postureSources().find((x) => x.name === "TEST Pulled Org")!;
+  setSetting("network_mode", "airgapped");
+  await assert.rejects(pullPostureSource(admin, src.id), /Air-gapped/);
+  setSetting("network_mode", "connected"); setSetting("allowed_hosts", "ramp.pull.example.test");
+  delete process.env.RMF_INTEG_TEST_PULL;
+  await assert.rejects(pullPostureSource(admin, src.id), /isn't set/);
+  process.env.RMF_INTEG_TEST_PULL = "test-token-value";
+  const report = sealed({ format: "ramp-posture-report", version: 1, organization: "TEST Pulled Org", unit: null, fisma_only: false, as_of: "2026-11-30T00:00:00.000Z", produced_by: "TEST", classification: "", modules: [], systems_count: 1, attention: { red: 0, amber: 0, systems_red: 0 }, metrics: [{ title: "Authorization", metrics: [{ key: "authorized", label: "Authorized", value: 1, of: 1 }] }] });
+  const seen: { url: string; auth: string | null }[] = [];
+  const realFetch = globalThis.fetch;
+  let body = JSON.stringify(report);
+  globalThis.fetch = (async (u: string | URL, init?: RequestInit) => { seen.push({ url: String(u), auth: new Headers(init?.headers).get("authorization") }); return new Response(body, { status: 200 }); }) as typeof fetch;
+  try {
+    assert.match(await pullPostureSource(admin, src.id), /received the report of 2026-11-30 from TEST Pulled Org/);
+    assert.deepEqual(seen[0], { url: "https://ramp.pull.example.test/api/v1/posture-report?systems=1", auth: "Bearer test-token-value" });
+    assert.ok(latestPostureReports().some((o) => o.latest.organization === "TEST Pulled Org"));
+    assert.match(await pullPostureSource(admin, src.id), /unchanged/);
+    body = JSON.stringify({ ...report, systems_count: 5 });
+    await assert.rejects(pullPostureSource(admin, src.id), /checksum/);
+    assert.match(postureSources().find((x) => x.id === src.id)!.last_result, /failed: The checksum/);
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Posture report pull from TEST Pulled Org failed'"));
+    // Daily: a source tried within the hour waits; one last good over a day ago and not tried recently is pulled.
+    body = JSON.stringify(report); seen.length = 0;
+    assert.deepEqual(await scheduledPosturePulls(new Date()), [], "tried moments ago");
+    run("UPDATE posture_sources SET last_try = ?, last_ok = ? WHERE id = ?", "2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z", src.id);
+    const r = await scheduledPosturePulls(new Date());
+    assert.equal(seen.length, 1);
+    assert.match(r[0], /unchanged/);
+  } finally { globalThis.fetch = realFetch; delete process.env.RMF_INTEG_TEST_PULL; setSetting("network_mode", "airgapped"); }
+  deletePostureSource(admin, src.id);
+  assert.equal(postureSources().some((x) => x.id === src.id), false);
+});

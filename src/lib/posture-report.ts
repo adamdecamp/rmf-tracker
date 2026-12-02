@@ -43,19 +43,30 @@ const SELECT = "SELECT p.*, u.display_name AS received_by_name FROM posture_repo
 export type Received = Omit<Row, "data"> & { report: PostureReport };
 const toReceived = (r: Row): Received => ({ ...r, report: JSON.parse(r.data) as PostureReport });
 
-/** Import a posture report file from an overseen organization (administrators). The checksum must match; the same file twice is refused. */
-export function importPostureReport(u: User, text: string, filename: string) {
-  if (!u.is_admin) throw new Error("Only administrators import posture reports.");
+/**
+ * Check a posture report's text and keep it. Returns "duplicate" when the same report (by checksum) is already kept.
+ * `actor` is the administrator importing it, or null for a scheduled pull; `via` says how it arrived, for the audit log.
+ */
+export function storePostureReport(actor: User | null, text: string, filename: string, via: string): { status: "imported" | "duplicate"; id: number; organization: string; unit: string | null; as_of: string } {
   let x: unknown;
   try { x = JSON.parse(text.replace(/^\uFEFF/, "")); } catch { throw new Error("That file is not valid JSON."); }
   const prob = reportProblem(x);
   if (prob) throw new Error(prob);
   const r = x as PostureReport;
-  if (get("SELECT 1 AS x FROM posture_reports WHERE sha256 = ?", r.sha256)) throw new Error("That report was already imported.");
+  const have = get<{ id: number }>("SELECT id FROM posture_reports WHERE sha256 = ?", r.sha256);
+  if (have) return { status: "duplicate", id: have.id, organization: r.organization, unit: r.unit, as_of: r.as_of };
   const id = Number(run("INSERT INTO posture_reports(organization, unit, as_of, sha256, data, filename, received_by) VALUES (?,?,?,?,?,?,?)",
-    r.organization.trim().slice(0, 200), r.unit?.slice(0, 300) ?? null, r.as_of, r.sha256, JSON.stringify(r), filename.slice(0, 200), u.id).lastInsertRowid);
-  audit(u, `Imported posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256, systems: r.systems_count } });
-  return { id, organization: r.organization, unit: r.unit, as_of: r.as_of };
+    r.organization.trim().slice(0, 200), r.unit?.slice(0, 300) ?? null, r.as_of, r.sha256, JSON.stringify(r), filename.slice(0, 200), actor?.id ?? null).lastInsertRowid);
+  audit(actor, `${via === "file" ? "Imported" : "Pulled"} posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256, systems: r.systems_count, via } });
+  return { status: "imported", id, organization: r.organization, unit: r.unit, as_of: r.as_of };
+}
+
+/** Import a posture report file from an overseen organization (administrators). The checksum must match; the same file twice is refused. */
+export function importPostureReport(u: User, text: string, filename: string) {
+  if (!u.is_admin) throw new Error("Only administrators import posture reports.");
+  const r = storePostureReport(u, text, filename, "file");
+  if (r.status === "duplicate") throw new Error("That report was already imported.");
+  return { id: r.id, organization: r.organization, unit: r.unit, as_of: r.as_of };
 }
 
 /** Each reporting organization's (and unit's) latest report, and the one before it, newest organizations first. */

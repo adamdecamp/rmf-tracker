@@ -66,3 +66,17 @@ test("CSV: one row per organization, a column for every figure any reports, blan
   assert.deepEqual([col(rows[2], "Unit"), col(rows[2], "Days old"), col(rows[2], "Freshness")], ["East", "1", "Current"]);
   assert.equal(rows[1].at(-1), a.sha256);
 });
+
+test("reporting sources: what can be saved, and the report address they're pulled from", async () => {
+  const { sourceProblem, sourceReportUrl } = await import("../src/lib/posture-report-core.ts");
+  const ok = { name: "TEST Bn", url: "https://ramp.example.test", token_env: "RMF_INTEG_RAMP_BN", unit: "", fisma: false, systems: false };
+  assert.equal(sourceProblem(ok), null);
+  assert.match(sourceProblem({ ...ok, url: "http://ramp.example.test" })!, /https/);
+  assert.match(sourceProblem({ ...ok, url: "https://u:p@ramp.example.test" })!, /without a user name/);
+  assert.match(sourceProblem({ ...ok, url: "nonsense" })!, /address/);
+  assert.match(sourceProblem({ ...ok, token_env: "MY_TOKEN" })!, /RMF_INTEG_/);
+  assert.match(sourceProblem({ ...ok, unit: "east" })!, /number of an organization unit/);
+  assert.match(sourceProblem({ ...ok, name: " " })!, /Name the organization/);
+  assert.equal(sourceReportUrl(ok), "https://ramp.example.test/api/v1/posture-report");
+  assert.equal(sourceReportUrl({ ...ok, url: "https://ramp.example.test/ramp/", unit: "4", fisma: true, systems: true }), "https://ramp.example.test/ramp/api/v1/posture-report?unit=4&fisma=1&systems=1");
+});

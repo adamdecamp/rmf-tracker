@@ -3,6 +3,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { latestPostureReports, combine, figure, freshness, change, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
+import { PostureSources } from "@/components/PostureSources";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         <label className="f" style={{ flex: 2 }}>Posture report files (.json)<input type="file" name="file" accept=".json,application/json" multiple required /></label>
         <button className="pri" style={{ marginBottom: 10 }}>Import</button>
       </form>
+      <PostureSources back="/posture-reports" />
       <section className="card tight" aria-labelledby="h-orgs">
         <h2 id="h-orgs" style={{ padding: "10px 12px 0" }}>Latest report from each organization</h2>
         {orgs.length === 0 ? <p className="small" style={{ padding: "0 12px" }}>No reports yet. Each organization downloads its report from Security metrics (Posture report) and sends you the file.</p> : (

@@ -194,6 +194,8 @@ export const PLACES: Place[] = [
     search: ["entries"], redact: { entries: "{}" }, link: (r) => sys(r, `/reports/ocr?report=${r.id}`) },
   { key: "fr_responses", label: "FedRAMP 2026 responses", table: "fr_responses", idCol: "rowid", select: "SELECT rowid AS id, system_id, item_id, explanation, cycle, verified_by FROM fr_responses",
     search: ["explanation", "cycle", "verified_by"], redact: { explanation: REMOVED, cycle: "", verified_by: "" }, link: (r) => sys(r, "/fedramp") },
+  { key: "posture_sources", label: "Posture reporting sources", table: "posture_sources", select: "SELECT id, NULL AS system_id, name, url, last_result FROM posture_sources",
+    search: ["name", "url", "last_result"], redact: { name: REMOVED, last_result: "" }, link: () => "/posture-reports#sources" },
   { key: "posture_reports", label: "Posture reports received", table: "posture_reports", select: "SELECT id, NULL AS system_id, organization, unit, data FROM posture_reports",
     search: ["organization", "unit", "data"], redact: { data: "{}", unit: "" }, link: () => "/posture-reports" },
   { key: "accred_items", label: "Accreditation workflow steps", table: "accred_items", idCol: "rowid", select: "SELECT rowid AS id, system_id, program, vals FROM accred_items",

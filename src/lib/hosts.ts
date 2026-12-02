@@ -40,6 +40,7 @@ export function outboundNeeds() {
   for (const p of all<{ source: string; config: string }>("SELECT source, config FROM grc_pulls")) {
     try { need([JSON.parse(p.config).instance], `ServiceNow pull (${p.source})`); } catch { /* bad config */ }
   }
+  for (const s of all<{ name: string; url: string; enabled: number }>("SELECT name, url, enabled FROM posture_sources")) if (s.enabled) need([s.url], `Posture report pull: ${s.name}`);
   const refused: { host: string; why: string }[] = [];
   for (const c of all<{ name: string; last_error: string | null }>("SELECT name, last_error FROM integ_connectors WHERE enabled = 1 AND last_error IS NOT NULL"))
     for (const h of refusedHosts([c.last_error ?? ""])) refused.push({ host: h, why: `Connector: ${c.name}` });
@@ -47,5 +48,7 @@ export function outboundNeeds() {
   for (const h of refusedHosts([getSetting("kev_auto_result") ?? ""])) refused.push({ host: h, why: "CISA KEV daily download" });
   for (const h of refusedHosts([getSetting("mkt_auto_result") ?? ""])) refused.push({ host: h, why: "FedRAMP Marketplace daily download" });
   for (const h of refusedHosts([getSetting("fr26_latest_error") ?? ""])) refused.push({ host: h, why: "FedRAMP rules release check" });
+  for (const s of all<{ name: string; last_result: string }>("SELECT name, last_result FROM posture_sources WHERE last_result LIKE '%failed%'"))
+    for (const h of refusedHosts([s.last_result])) refused.push({ host: h, why: `Posture report pull: ${s.name}` });
   return hostNeeds(needs, refused, allowList());
 }
