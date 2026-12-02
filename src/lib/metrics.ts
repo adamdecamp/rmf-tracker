@@ -26,6 +26,7 @@ import { iaPicture } from "./niap";
 import { maintenancePicture } from "./maintenance";
 import { certPicture } from "./certs";
 import { facilityPicture } from "./facility";
+import { auditEvidence } from "./audit-status";
 import { systemPersonnel, eligibilityNeeded } from "./personnel";
 /** A system's required frameworks, as the metrics count them. */
 export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
@@ -91,6 +92,15 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
       if (!eligibilityNeeded(fp.classification)) return undefined;
       const pp = systemPersonnel(s.id);
       return { facilities: fp.rows.filter((r) => r.f.status === "In use").length, facilityProblems: fp.problems.length, holders: pp.rows.length, notCleared: pp.bad };
+    })(),
+    acct: (() => {
+      const ev = auditEvidence(s.id);
+      if (!ev.snaps.length) return undefined;
+      const act = ev.evals.filter((e) => !e.user.disabled), priv = act.filter((e) => e.privileged);
+      const items = act.flatMap((e) => e.required.map((k) => e.status[k]?.status));
+      return { active: act.length, compliant: act.filter((e) => e.compliant).length, privActive: priv.length, privCompliant: priv.filter((e) => e.compliant).length,
+        overdue: items.filter((x) => x === "Overdue").length, missing: items.filter((x) => x === "Missing").length,
+        oldestDays: Math.floor((Date.now() - Date.parse(ev.oldest!)) / 86_400_000) };
     })(),
     ia: (() => { const p = iaPicture(s.id); return { total: p.summary.total, ok: p.summary.ok, evaluated: p.summary.evaluated, required: p.required }; })(),
     dir: (() => {

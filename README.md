@@ -63,7 +63,7 @@ The requirements, objectives and CMMC rules come from the official NIST and eCFR
 | PM-13 | DoDM 8140.03 qualification memo |
 | AT-4 | All of the above (training and access records) |
 
-From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. No changes to A.U.D.I.T. are needed. `tests/audit.test.ts` checks that the copied rule files still match A.U.D.I.T.'s and builds snapshots with A.U.D.I.T.'s own export code to prove compatibility.
+From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. Security metrics (and so posture reports to the organization above) add an *Account evidence (A.U.D.I.T.)* group once any system has a snapshot: systems with one, systems whose snapshots are all within 30 days, active users holding every required item (all, and privileged), and required items overdue or missing for active users, from the newest snapshot of each A.U.D.I.T. organization; it goes when the module is turned off. No changes to A.U.D.I.T. are needed. `tests/audit.test.ts` checks that the copied rule files still match A.U.D.I.T.'s and builds snapshots with A.U.D.I.T.'s own export code to prove compatibility.
 
 A.U.D.I.T. replaced an earlier personnel-snapshot integration; upgrading deletes that integration's stored snapshots and records the deletion in the audit log.
 

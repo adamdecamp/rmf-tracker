@@ -177,3 +177,20 @@ test("certificate and classified-system groups appear only with data, counts onl
   assert.deepEqual(g("PKI certificates (SC-17)"), { cert_systems: [1, 2], cert_in_use: [3, undefined], cert_expired: [1, 3], cert_expiring: [1, 3] });
   assert.deepEqual(g("Classified systems: facilities and personnel"), { cls_systems: [2, 2], cls_facility_ok: [1, 2], cls_cleared: [3, 6] });
 });
+
+test("account evidence from A.U.D.I.T.: only systems with a snapshot, active users, privileged users and stale snapshots", async () => {
+  const { forModules } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!metrics(xs).some((g) => g.title.startsWith("Account evidence")), "no group until a system has a snapshot");
+  const a = (o: Partial<NonNullable<SysFacts["acct"]>>) => ({ active: 10, compliant: 8, privActive: 2, privCompliant: 1, overdue: 3, missing: 1, oldestDays: 5, ...o });
+  const gs = metrics([s({ acct: a({}) }), s({ acct: a({ active: 5, compliant: 5, privActive: 0, privCompliant: 0, overdue: 0, missing: 0, oldestDays: 45 }) }), s({})]);
+  const m = flat(gs);
+  assert.deepEqual([m.get("acct_systems")!.value, m.get("acct_systems")!.of], [2, 3]);
+  assert.deepEqual([m.get("acct_fresh")!.value, m.get("acct_fresh")!.of], [1, 2], "a snapshot over 30 days old isn't fresh");
+  assert.deepEqual([m.get("acct_compliant")!.value, m.get("acct_compliant")!.of], [13, 15]);
+  assert.deepEqual([m.get("acct_priv_compliant")!.value, m.get("acct_priv_compliant")!.of], [1, 2]);
+  assert.equal(m.get("acct_overdue")!.value, 3);
+  assert.equal(m.get("acct_missing")!.value, 1);
+  const without = new Set(["scans", "privacy", "contingency", "facilities", "personnel", "incidents", "integrations", "inventory"]);
+  assert.ok(!forModules(gs, without).some((g) => g.title.startsWith("Account evidence")), "hidden when the A.U.D.I.T. module is off");
+  assert.ok(forModules(gs, new Set([...without, "audit"])).some((g) => g.title.startsWith("Account evidence")));
+});

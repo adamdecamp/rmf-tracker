@@ -19,6 +19,11 @@ export type SysFacts = {
   dir?: DirectiveFacts;
   /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
   ia?: { total: number; ok: number; evaluated: number; required: boolean };
+  /**
+   * A.U.D.I.T. account evidence, from the newest snapshot of each A.U.D.I.T. organization linked to the system: active users
+   * and those compliant (all, and privileged), required items overdue or missing for active users, and the oldest snapshot's age.
+   */
+  acct?: { active: number; compliant: number; privActive: number; privCompliant: number; overdue: number; missing: number; oldestDays: number };
   /** PKI certificates in use, expired, and expiring within 60 days. */
   certs?: { inUse: number; expired: number; expiring: number };
   /** Classified systems only: facilities in use and whether any has a problem; role holders and those not cleared. */
@@ -201,6 +206,7 @@ export function metrics(xs: SysFacts[]): Group[] {
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
+    ...(xs.some((s) => s.acct) ? [acctGroup(xs)] : []),
     ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
     ...(xs.some((s) => s.ia?.total) ? [iaGroup(xs)] : []),
     ...(xs.some((s) => s.certs?.inUse) ? [certGroup(xs)] : []),
@@ -270,6 +276,19 @@ function dodGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** Account evidence from A.U.D.I.T. (AC-2, AT-2, AT-3, PS-6): users holding every required item, as A.U.D.I.T. judges them. */
+function acctGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.acct);
+  return { title: "Account evidence (A.U.D.I.T.)", metrics: [
+    { key: "acct_systems", label: "Systems with an A.U.D.I.T. snapshot", value: ys.length, of: xs.length, better: "up" },
+    { key: "acct_fresh", label: "Systems whose snapshots are all within 30 days", value: ys.filter((s) => s.acct!.oldestDays <= 30).length, of: ys.length, better: "up" },
+    { key: "acct_compliant", label: "Active users holding every required item", value: sum(ys, (s) => s.acct!.compliant), of: sum(ys, (s) => s.acct!.active), better: "up" },
+    { key: "acct_priv_compliant", label: "Active privileged users holding every required item", value: sum(ys, (s) => s.acct!.privCompliant), of: sum(ys, (s) => s.acct!.privActive), better: "up" },
+    { key: "acct_overdue", label: "Required items overdue for active users", value: sum(ys, (s) => s.acct!.overdue), better: "down" },
+    { key: "acct_missing", label: "Required items missing for active users", value: sum(ys, (s) => s.acct!.missing), better: "down" },
+  ] };
+}
+
 /** Maintenance (MA-2, MA-4, MA-5): records needing attention, and remote sessions without multifactor authentication. */
 function maintGroup(xs: SysFacts[]): Group {
   const kept = xs.filter((s) => s.maint?.records);
@@ -282,7 +301,7 @@ function maintGroup(xs: SysFacts[]): Group {
 
 /** Metrics groups that belong wholly to one module, by title prefix; and single figures in shared groups, by key. */
 const GROUP_MODULE: [string, string][] = [["Required frameworks", "frameworks"], ["Cryptography", "crypto"], ["Security directives", "directives"], ["IA products", "inventory"],
-  ["PKI certificates", "pki"], ["Maintenance", "inventory"], ["Security tool findings", "integrations"], ["Incidents", "incidents"]];
+  ["PKI certificates", "pki"], ["Maintenance", "inventory"], ["Security tool findings", "integrations"], ["Incidents", "incidents"], ["Account evidence", "audit"]];
 const METRIC_MODULE: Record<string, string> = { scans_current: "scans", not_scanned: "scans", cat1_open: "scans", kev_overdue: "scans", vuln_overdue_systems: "scans",
   pia_approved: "privacy", cp_tested: "contingency", cls_facility_ok: "facilities", cls_cleared: "personnel" };
 /** The groups and figures of the modules in use; a group left with nothing (or only its count of systems) is dropped. */

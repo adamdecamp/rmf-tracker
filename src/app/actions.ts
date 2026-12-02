@@ -1186,6 +1186,7 @@ export async function deleteAuditImport(fd: FormData) {
     if (!r) throw new Error("Snapshot not found.");
     run("DELETE FROM audit_imports WHERE id = ?", n(fd, "import_id"));
     audit(u, "Removed A.U.D.I.T. snapshot", { system: id, entity: "audit_snapshot", details: r });
+    return `Snapshot from ${r.organization} removed.`;
   });
 }
 
