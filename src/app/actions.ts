@@ -120,7 +120,7 @@ import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
-import { importPostureReport, deletePostureReport } from "@/lib/posture-report";
+import { importPostureReport, deletePostureReport, setPostureViewer } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
@@ -333,6 +333,17 @@ export async function postureReportAction(fd: FormData) {
     const done: string[] = [];
     for (const f of files) { const r = importPostureReport(a, await f.text(), f.name); done.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""} as of ${r.as_of.slice(0, 10)}`); }
     return `Imported: ${done.join("; ")}.`;
+  });
+}
+
+/** Who besides administrators may see reported posture (administrators). */
+export async function postureViewerAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const id = Number(s(fd, "user_id"));
+    if (!id) throw new Error("Choose a person.");
+    setPostureViewer(a, id, s(fd, "op") !== "remove");
+    return s(fd, "op") === "remove" ? "Viewer removed." : "Viewer added.";
   });
 }
 

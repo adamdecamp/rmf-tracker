@@ -95,3 +95,21 @@ test("reporting sources: pulled reports are checked and kept like files; failure
   deletePostureSource(admin, src.id);
   assert.equal(postureSources().some((x) => x.id === src.id), false);
 });
+
+test("posture viewers: administrators name who else sees reported posture; only administrators change it", async () => {
+  const { canViewPosture, setPostureViewer, postureViewers } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), ciso = user(), other = user(), gone = user();
+  run("UPDATE users SET active = 0 WHERE id = ?", gone.id);
+  assert.ok(canViewPosture(admin));
+  assert.equal(canViewPosture(ciso), false);
+  assert.throws(() => setPostureViewer(ciso, ciso.id, true), /administrators/);
+  assert.throws(() => setPostureViewer(admin, gone.id, true), /disabled/);
+  setPostureViewer(admin, ciso.id, true);
+  assert.ok(canViewPosture(ciso));
+  assert.equal(canViewPosture(other), false);
+  assert.ok(postureViewers().some((v) => v.id === ciso.id));
+  assert.equal(canViewPosture({ ...ciso, active: 0 }), false, "a disabled viewer loses access");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action LIKE 'Named % as a posture viewer'"));
+  setPostureViewer(admin, ciso.id, false);
+  assert.equal(canViewPosture(ciso), false);
+});

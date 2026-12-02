@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/auth";
-import { latestPostureReports, combine, figure, freshness, change, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { canViewPosture, latestPostureReports, combine, figure, freshness, change, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
 import { PostureSources } from "@/components/PostureSources";
+import { PostureViewers } from "@/components/PostureViewers";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -12,7 +14,9 @@ const share = (m: PostureMetric | null) => (!m ? "—" : m.of !== undefined ? `$
 
 /** Posture received from the organizations this one oversees: each one's latest report, side by side and combined. */
 export default async function ReportedPosture({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requireAdminPage();
+  const u = await requireUser();
+  if (!canViewPosture(u)) notFound();
+  const admin = !!u.is_admin;
   const sp = await searchParams;
   const today = new Date().toISOString().slice(0, 10);
   const orgs = latestPostureReports();
@@ -31,12 +35,12 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         <Kpi l="Systems reported" v={orgs.reduce((a, o) => a + o.latest.report.systems_count, 0)} h="In the latest report of each" />
         <Kpi l="Needs attention now" v={<span style={{ color: orgs.some((o) => o.latest.report.attention.red) ? "var(--bad)" : undefined }}>{orgs.reduce((a, o) => a + o.latest.report.attention.red, 0)}</span>} h={`Red items, on ${orgs.reduce((a, o) => a + o.latest.report.attention.systems_red, 0)} system(s)`} />
       </div>
-      <form action={postureReportAction} className="card row" style={{ alignItems: "flex-end" }}>
+      {admin && <form action={postureReportAction} className="card row" style={{ alignItems: "flex-end" }}>
         <Back to="/posture-reports" />
         <label className="f" style={{ flex: 2 }}>Posture report files (.json)<input type="file" name="file" accept=".json,application/json" multiple required /></label>
         <button className="pri" style={{ marginBottom: 10 }}>Import</button>
-      </form>
-      <PostureSources back="/posture-reports" />
+      </form>}
+      {admin && <PostureSources back="/posture-reports" />}
       <section className="card tight" aria-labelledby="h-orgs">
         <h2 id="h-orgs" style={{ padding: "10px 12px 0" }}>Latest report from each organization</h2>
         {orgs.length === 0 ? <p className="small" style={{ padding: "0 12px" }}>No reports yet. Each organization downloads its report from Security metrics (Posture report) and sends you the file.</p> : (
@@ -63,6 +67,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
               <tbody>{g.metrics.map((m) => <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td><td className="num">{m.reports} of {orgs.length}</td></tr>)}</tbody>
             </table></div>))}
         </section>)}
+      {admin && <PostureViewers back="/posture-reports" />}
     </>
   );
 }

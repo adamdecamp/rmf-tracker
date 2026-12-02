@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdminPage } from "@/lib/auth";
-import { postureReport, postureHistory, figure, freshness, change, type PostureMetric } from "@/lib/posture-report";
+import { requireUser } from "@/lib/auth";
+import { canViewPosture, postureReport, postureHistory, figure, freshness, change, type PostureMetric } from "@/lib/posture-report";
 import { MODULES } from "@/lib/modules-core";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Hidden } from "@/components/ui";
@@ -13,7 +13,8 @@ const share = (m: PostureMetric) => (m.of !== undefined ? `${m.value} of ${m.of}
 
 /** One organization's posture report as received, with each figure's change since its previous report. */
 export default async function PostureReportPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  const u = await requireUser();
+  if (!canViewPosture(u)) notFound();
   const r = postureReport(Number((await params).id));
   if (!r) notFound();
   const rep = r.report, today = new Date().toISOString().slice(0, 10), f = freshness(rep.as_of, today);
@@ -55,10 +56,10 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
           <tbody>{hist.map((h) => <tr key={h.id}><td>{h.id === r.id ? <b>{h.as_of.slice(0, 10)}</b> : <Link href={`/posture-reports/${h.id}`}>{h.as_of.slice(0, 10)}</Link>}</td><td>{h.received_at.slice(0, 10)}</td><td className="num">{h.report.systems_count}</td><td className="num">{h.report.attention.red}</td></tr>)}</tbody>
         </table>
       </section>
-      <form action={postureReportAction} className="noprint">
+      {!!u.is_admin && <form action={postureReportAction} className="noprint">
         <Back to="/posture-reports" /><Hidden name="op" value="delete" /><Hidden name="id" value={r.id} />
         <button className="sm">Remove this report</button> <span className="small mut">For a file imported by mistake; the removal is audited.</span>
-      </form>
+      </form>}
     </div>
   );
 }

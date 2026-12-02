@@ -1,5 +1,5 @@
 import "server-only";
-import { all, get, getSetting, run } from "./db";
+import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { orgMetrics } from "./metrics";
 import { portfolioRows, flags } from "./portfolio";
@@ -91,3 +91,25 @@ export function deletePostureReport(u: User, id: number) {
   run("DELETE FROM posture_reports WHERE id = ?", id);
   audit(u, `Removed posture report from ${r.organization}${r.unit ? ` (${r.unit})` : ""}`, { entity: "posture_report", id, details: { as_of: r.as_of, sha256: r.sha256 } });
 }
+
+/* ---------- Who may see reported posture ---------- */
+
+/** People an administrator named as posture viewers (user IDs), beyond administrators. */
+export function postureViewerIds(): number[] {
+  try { const v = JSON.parse(getSetting("posture_viewers") || "[]"); return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : []; } catch { return []; }
+}
+/** Administrators, and the active people named as posture viewers, see reported posture; only administrators change it. */
+export const canViewPosture = (u: User) => !!u.is_admin || (!!u.active && postureViewerIds().includes(u.id));
+
+/** Name a person as a posture viewer, or remove one (administrators). */
+export function setPostureViewer(u: User, userId: number, on: boolean) {
+  if (!u.is_admin) throw new Error("Only administrators choose who sees reported posture.");
+  const who = get<{ id: number; display_name: string; active: number }>("SELECT id, display_name, active FROM users WHERE id = ?", userId);
+  if (!who) throw new Error("No such account.");
+  if (on && !who.active) throw new Error("That account is disabled.");
+  const ids = new Set(postureViewerIds());
+  if (on) ids.add(userId); else ids.delete(userId);
+  setSetting("posture_viewers", JSON.stringify([...ids]));
+  audit(u, `${on ? "Named" : "Removed"} ${who.display_name} as a posture viewer`, { entity: "user", id: userId });
+}
+export const postureViewers = () => { const ids = postureViewerIds(); return ids.length ? all<{ id: number; display_name: string; username: string; active: number }>(`SELECT id, display_name, username, active FROM users WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY display_name`, ...ids) : []; };
