@@ -47,6 +47,7 @@ export function fwFacts(systemId: number, today = new Date().toISOString().slice
     scopeGaps: cmmc ? (() => { const sc = scopePicture(systemId); return sc.gaps.length + sc.espProblems; })() : 0,
     reqMet: req.reduce((a, r) => a + (r.standing.via ? r.standing.via.met + r.standing.via.na : 0), 0),
     reqTotal: req.reduce((a, r) => a + (r.standing.via?.total ?? 0), 0),
+    scores110: req.flatMap((r) => (r.standing.via?.max === 110 && r.standing.via.score != null ? [r.standing.via.score] : [])),
   };
 }
 export * from "./metrics-core";

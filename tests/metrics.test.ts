@@ -224,3 +224,13 @@ test("requirements met in the latest framework assessments, only where an assess
   const m = flat(metrics([s({ fw: fw({ reqMet: 100, reqTotal: 110 }) }), s({ fw: fw({ reqMet: 0, reqTotal: 0 }) }), s({ fw: fw({ reqMet: 15, reqTotal: 15 }) })]));
   assert.deepEqual([m.get("fw_req_met")!.value, m.get("fw_req_met")!.of], [115, 125]);
 });
+
+test("SP 800-171 scores: the lowest, those at 110, and those below the Conditional minimum of 88", () => {
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 1, met: 1, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  assert.ok(!flat(metrics([s({ fw: fw({ scores110: [] }) })])).has("fw_score_low"), "no scored assessment, no figures");
+  const m = flat(metrics([s({ fw: fw({ scores110: [110, 87] }) }), s({ fw: fw({ scores110: [88] }) }), s({ fw: fw({ scores110: [-23] }) })]));
+  assert.equal(m.get("fw_score_low")!.value, -23, "scores can be negative");
+  assert.equal(m.get("fw_score_low")!.better, "up");
+  assert.deepEqual([m.get("fw_score_full")!.value, m.get("fw_score_full")!.of], [1, 4]);
+  assert.deepEqual([m.get("fw_score_below_88")!.value, m.get("fw_score_below_88")!.of], [2, 4]);
+});

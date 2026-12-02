@@ -442,7 +442,7 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
 - **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
 - **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
-- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, systems with CMMC scoping gaps, and (once any has been assessed) the requirements MET or N/A in the latest assessment of each.
+- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, systems with CMMC scoping gaps, and (once any has been assessed) the requirements MET or N/A in the latest assessment of each. Where the latest SP 800-171 Rev 2 or CMMC Level 2 assessment is scored (out of 110, the DoD Assessment Methodology score SPRS takes), it also shows the lowest score and how many score 110 or fall below 88, the minimum for Conditional CMMC status. These go in posture reports, so the organization above can set a target such as a lowest score of at least 88.
 - **Cryptography** (shown once any system has a cryptographic inventory). These count uses in service:
   - systems with an inventory;
   - uses with FIPS-validated or NSA-approved cryptography;

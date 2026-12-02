@@ -318,7 +318,11 @@ export const SATISFIED_BY: Record<string, string[]> = {
 };
 
 /** A completed assessment, as the required-framework check sees it. */
-export type Done = { id: number; name: string; target: string; dates: AssessmentDates; affirmed: Affirmed[]; assessed_on: string | null; met: number; na: number; notMet: number; total: number };
+export type Done = {
+  id: number; name: string; target: string; dates: AssessmentDates; affirmed: Affirmed[]; assessed_on: string | null; met: number; na: number; notMet: number; total: number;
+  /** The assessment's score and its maximum (Level 2 and SP 800-171 Rev. 2: out of 110; Level 3: out of 24), where it is scored. */
+  score?: number | null; max?: number | null;
+};
 export type Standing = {
   target: string;
   state: "Met" | "Conditional" | "Not met" | "Expired" | "Not assessed" | "Assessed";

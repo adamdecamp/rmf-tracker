@@ -50,6 +50,8 @@ export type FwFacts = {
   required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number;
   /** Requirements MET or N/A, and requirements in all, in the latest assessment of each required framework that has one. */
   reqMet?: number; reqTotal?: number;
+  /** Scores (out of 110, the DoD Assessment Methodology as SPRS takes it) of the latest SP 800-171 Rev. 2 or CMMC Level 2 assessment of each required framework. */
+  scores110?: number[];
 };
 
 /** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
@@ -103,6 +105,14 @@ function fwGroup(xs: SysFacts[]): Group {
     { key: "fw_affirm_due", label: "CMMC affirmations due", value: ys.reduce((a, f) => a + f.affirmDue, 0), better: "down" },
     { key: "fw_plans_current", label: "SP 800-171 system security plans current", value: plans.filter((f) => f.planCurrent).length, of: plans.length, better: "up" },
     { key: "fw_scope_gaps", label: "Systems with CMMC scoping gaps", value: cmmc.filter((f) => f.scopeGaps > 0).length, of: cmmc.length, better: "down" },
+    ...(() => {
+      const sc = ys.flatMap((f) => f.scores110 ?? []);
+      return sc.length ? [
+        { key: "fw_score_low", label: "Lowest SP 800-171 assessment score (out of 110)", value: Math.min(...sc), better: "up" as const },
+        { key: "fw_score_full", label: "SP 800-171 assessments scoring 110", value: sc.filter((x) => x >= 110).length, of: sc.length, better: "up" as const },
+        { key: "fw_score_below_88", label: "SP 800-171 assessments scoring below 88 (too low for Conditional status)", value: sc.filter((x) => x < 88).length, of: sc.length, better: "down" as const },
+      ] : [];
+    })(),
     ...(ys.some((f) => f.reqTotal) ? [{ key: "fw_req_met", label: "Requirements MET or N/A in the latest assessments", value: ys.reduce((a, f) => a + (f.reqMet ?? 0), 0), of: ys.reduce((a, f) => a + (f.reqTotal ?? 0), 0), better: "up" as const }] : []),
   ] };
 }
