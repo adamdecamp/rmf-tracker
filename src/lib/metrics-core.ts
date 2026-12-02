@@ -25,6 +25,12 @@ export type SysFacts = {
   auth?: { status: string; condOpen: number; condOverdue: number };
   /** Last month's ConMon report to the AO submitted, and acknowledged; evidence requests open past their due date. */
   cm?: { reportedLast: boolean; acknowledgedLast: boolean; evidenceOverdue: number };
+  /**
+   * Contingency plan approved or reviewed within 12 months (CP-2), a backup restoration test within 12 months (CP-9),
+   * the latest contingency test's result ("" when none measured); interconnection agreements expiring soon; and the
+   * privacy documentation's review overdue.
+   */
+  cpx?: { planCurrent: boolean; backupTested: boolean; lastResult: string; icExpiring: number; privacyOverdue: boolean };
   fw?: FwFacts;
   /**
    * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
@@ -254,6 +260,13 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "pia_approved", label: "PIA approved where required", value: count(pia, (s) => s.piaApproved), of: pia.length, better: "up" },
       { key: "cp_tested", label: "Contingency plan tested within 12 months", value: count(xs, (s) => s.cpTestedWithinYear), of: n, better: "up" },
       { key: "ic_current", label: "Active interconnections with a current agreement", value: sum(xs, (s) => s.icCurrent), of: sum(xs, (s) => s.icActive), better: "up" },
+      ...(xs.some((s) => s.cpx) ? [
+        { key: "privacy_review_overdue", label: "Approved privacy documentation past its review date", value: count(xs, (s) => !!s.cpx?.privacyOverdue), of: n, better: "down" as const },
+        { key: "cp_plan_current", label: "Contingency plan approved or reviewed within 12 months", value: count(xs, (s) => !!s.cpx?.planCurrent), of: n, better: "up" as const },
+        { key: "cp_backup_tested", label: "Backup restoration tested within 12 months", value: count(xs, (s) => !!s.cpx?.backupTested), of: n, better: "up" as const },
+        { key: "cp_last_met", label: "Latest contingency test met its recovery objectives", value: count(xs, (s) => s.cpx?.lastResult === "Met"), of: count(xs, (s) => !!s.cpx?.lastResult), better: "up" as const },
+        { key: "ic_expiring", label: "Interconnection agreements expiring within 90 days", value: sum(xs, (s) => s.cpx?.icExpiring ?? 0), better: "down" as const },
+      ] : []),
     ] },
     { title: "Vulnerabilities and POA&M", metrics: [
       { key: "cat1_open", label: "Open CAT I vulnerability instances", value: sum(xs, (s) => s.cat1Open), better: "down" },

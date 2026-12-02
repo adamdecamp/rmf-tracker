@@ -286,3 +286,14 @@ test("continuous monitoring figures: last month's report submitted and acknowled
   const by = g([{ ...base, cm: { reportedLast: true, acknowledgedLast: false, evidenceOverdue: 2 } }, { ...base, cm: { reportedLast: false, acknowledgedLast: false, evidenceOverdue: 1 } }]);
   assert.deepEqual([by.conmon_reported.value, by.conmon_reported.of, by.conmon_acknowledged.value, by.conmon_acknowledged.of, by.evidence_overdue.value], [1, 2, 0, 1, 3]);
 });
+
+test("contingency, privacy review and interconnection figures", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Privacy, contingency and interconnections")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).cp_plan_current, undefined);
+  const by = g([
+    { ...base, cpx: { planCurrent: true, backupTested: false, lastResult: "Met", icExpiring: 1, privacyOverdue: false } },
+    { ...base, cpx: { planCurrent: false, backupTested: true, lastResult: "Partially met", icExpiring: 2, privacyOverdue: true } },
+    { ...base, cpx: { planCurrent: false, backupTested: false, lastResult: "", icExpiring: 0, privacyOverdue: false } },
+  ]);
+  assert.deepEqual([by.cp_plan_current.value, by.cp_backup_tested.value, by.cp_last_met.value, by.cp_last_met.of, by.ic_expiring.value, by.privacy_review_overdue.value], [1, 1, 1, 2, 3, 1]);
+});

@@ -90,6 +90,12 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
+    cpx: (() => {
+      const prof = get<{ plan_approved_on: string | null }>("SELECT plan_approved_on FROM contingency_profiles WHERE system_id = ?", s.id);
+      const bk = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind = 'Backup restoration test'", s.id)?.d;
+      const last = get<{ result: string | null }>("SELECT result FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test' AND result IS NOT NULL ORDER BY test_date DESC, id DESC LIMIT 1", s.id);
+      return { planCurrent: !!prof?.plan_approved_on && prof.plan_approved_on >= yearAgo, backupTested: !!bk && bk >= yearAgo, lastResult: last?.result ?? "", icExpiring: ic.expiring, privacyOverdue: pv.summary.review === "Overdue" };
+    })(),
     cm: (() => {
       const now = new Date(), last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7), today = now.toISOString().slice(0, 10);
       const r = get<{ acknowledged_at: string | null }>("SELECT acknowledged_at FROM conmon_reports WHERE system_id = ? AND month = ? ORDER BY id DESC LIMIT 1", s.id, last);
