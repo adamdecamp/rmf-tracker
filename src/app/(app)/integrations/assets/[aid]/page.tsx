@@ -5,6 +5,7 @@ import { all } from "@/lib/db";
 import { asset, assetIds, findings, assets } from "@/lib/integ";
 import { integAssetAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 import { IntegNav, SEV_TONE, ageText } from "@/components/IntegNav";
 
 export const metadata = { title: "Integration asset" };
@@ -19,7 +20,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const back = `/integrations/assets/${a.id}`;
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
   // Active accounts, plus the current owner if theirs was disabled, so saving the form doesn't drop them unseen.
-  const users = all<{ id: number; display_name: string }>("SELECT id, CASE WHEN active = 1 THEN display_name ELSE display_name || ' (account disabled)' END AS display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", a.owner_id ?? 0);
+  const users = all<{ id: number; display_name: string; username: string }>("SELECT id, username, CASE WHEN active = 1 THEN display_name ELSE display_name || ' (account disabled)' END AS display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", a.owner_id ?? 0);
   const ports = a.ports ? (JSON.parse(a.ports) as { port: number; protocol: string; service: string | null; product: string | null }[]) : [];
   const others = u.is_admin ? assets(u, {}).filter((x) => x.id !== a.id && x.environment === a.environment) : [];
   const obs = u.is_admin ? all<{ id: number; product: string; type: string; title: string; state: string; finding_id: number; connector: string | null }>(
@@ -64,7 +65,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             <h2>Correct</h2>
             <label className="f">System<KeyedSelect name="system_id" defaultValue={a.system_id ?? ""} disabled={!u.is_admin}><option value="">No system</option>{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></label>
             {!u.is_admin && <Hidden name="system_id" value={a.system_id ?? ""} />}
-            <label className="f">Asset owner<KeyedSelect name="owner_id" defaultValue={a.owner_id ?? ""}><option value="">None</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect></label>
+            <PeopleList id="owners" people={users} /><label className="f">Asset owner<PersonPicker name="owner_id" people={users} list="owners" value={a.owner_id} empty="None" /></label>
             {a.review ? <label className="chk"><input type="checkbox" name="reviewed" /> I checked the match; it is correct</label> : null}
             <button className="pri sm">Save</button>
           </form>

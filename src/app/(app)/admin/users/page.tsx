@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
-import { all } from "@/lib/db";
+import { all, get } from "@/lib/db";
 import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction, accountRequestDecision } from "@/app/actions";
 import { pendingAccountRequests, recentAccountRequests, accountRequestsOn } from "@/lib/account-requests";
 import { roleName } from "@/lib/rmf";
@@ -8,13 +8,22 @@ import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, day
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Users" };
+const PAGE = 100;
 
 export default async function Users({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const me = await requireAdminPage();
   const sp = await searchParams;
-  const back = "/admin/users";
+  // The account list is searched and paged, so a large organization's thousands of accounts don't make one huge page.
+  const q = (sp.q ?? "").trim(), pageNo = Math.max(1, Math.floor(Number(sp.page) || 1));
+  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const where = q ? "WHERE (u.username LIKE ? ESCAPE '\\' OR u.display_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR u.cert_edipi LIKE ? ESCAPE '\\')" : "";
+  const args = q ? [like, like, like, like] : [];
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM users u ${where}`, ...args)!.n;
+  const pages = Math.max(1, Math.ceil(total / PAGE)), pg = Math.min(pageNo, pages);
+  const href = (p: number, extra = "") => { const u = new URLSearchParams(); if (q) u.set("q", q); if (p > 1) u.set("page", String(p)); const s = u.toString(); return `/admin/users${s ? `?${s}` : ""}${extra}`; };
+  const back = href(pg);
   const users = all<{ id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; locked_until: string | null; last_login_at: string | null; roles: string | null; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; oidc_sub: string | null; oidc_iss: string | null; admin_source: string | null; org_roles: string | null; disabled_reason: string | null; inactivity_exempt: number; created_at: string; reenabled_at: string | null }>(
-    "SELECT u.*, (SELECT group_concat(r.role || '@' || s.name || CASE WHEN r.source = 'sso' THEN ' (SSO)' ELSE '' END, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles, (SELECT group_concat(r.role || ' for ' || o.name, ', ') FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id WHERE r.user_id = u.id) AS org_roles FROM users u ORDER BY u.display_name");
+    `SELECT u.*, (SELECT group_concat(r.role || '@' || s.name || CASE WHEN r.source = 'sso' THEN ' (SSO)' ELSE '' END, ', ') FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) roles, (SELECT group_concat(r.role || ' for ' || o.name, ', ') FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id WHERE r.user_id = u.id) AS org_roles FROM users u ${where} ORDER BY u.display_name, u.id LIMIT ? OFFSET ?`, ...args, PAGE, (pg - 1) * PAGE);
   const now = new Date().toISOString();
   const cfg = accountSettings();
   const status = reviewStatus();
@@ -43,8 +52,11 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           </div>
           <p className="small mut">Activity is the latest sign-in, account creation or re-enabling, so a re-enabled account gets a fresh period. Accounts marked exempt (for example an emergency account) and the last active administrator are never disabled automatically. Every disable is audited and ends the account&apos;s sessions.</p>
         </form>
-        <details open={sp.review === "1"}>
-          <summary><b>Start an account review</b> ({toReview.length} active account{toReview.length === 1 ? "" : "s"})</summary>
+        {sp.review !== "1" ? (
+          <p id="review"><Link href="/admin/users?review=1#review"><b>Start an account review</b></Link> ({toReview.length} active account{toReview.length === 1 ? "" : "s"})</p>
+        ) : (
+          <div id="review">
+          <h3 style={{ marginBottom: 4 }}>Account review ({toReview.length} active account{toReview.length === 1 ? "" : "s"}) <Link className="small" href={back}>Cancel</Link></h3>
           <form action={submitAccountReview} style={{ marginTop: 8 }}>
             <Back to={back} />
             <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
@@ -66,13 +78,23 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             <label className="f">Review notes<textarea name="review_notes" rows={2} placeholder="Scope, sources checked (for example the personnel roster), follow-ups" /></label>
             <button className="pri sm">Record the review</button>
           </form>
-        </details>
+          </div>
+        )}
         {reviews.length > 0 && (
           <table className="small" style={{ marginTop: 10 }}><thead><tr><th scope="col">Completed (UTC)</th><th scope="col">Reviewer</th><th scope="col" className="num">Accounts</th><th scope="col" className="num">Kept</th><th scope="col" className="num">Disabled</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reviews.map((r) => <tr key={r.id}><td className="nowrap">{r.at.slice(0, 16)}</td><td>{r.reviewer}</td><td className="num">{r.accounts}</td><td className="num">{r.kept}</td><td className="num">{r.disabled}</td><td>{r.notes}</td><td><a href={`/api/admin/account-review?id=${r.id}`}>CSV</a></td></tr>)}</tbody></table>
         )}
       </div>
-      <div className="card tight">
+      <div className="card tight" id="accounts">
+        <form method="get" action="/admin/users#accounts" className="row" role="search" style={{ alignItems: "flex-end", padding: "10px 12px 0" }}>
+          <label className="f">Find an account<input name="q" defaultValue={q} placeholder="Username, name, email or DoD ID" /></label>
+          <button className="auto sm" style={{ marginBottom: 10 }}>Search</button>
+          {q && <Link className="auto small" href="/admin/users#accounts" style={{ marginBottom: 14 }}>Clear</Link>}
+        </form>
+        <p className="small mut" style={{ padding: "0 12px" }}>
+          {total === 0 ? (q ? "No account matches." : "No accounts.") : `${(pg - 1) * PAGE + 1}–${(pg - 1) * PAGE + users.length} of ${total} account${total === 1 ? "" : "s"}${q ? " matching" : ""}`}
+          {pages > 1 && <>{" · "}{pg > 1 && <Link href={href(pg - 1, "#accounts")}>Previous</Link>}{pg > 1 && pg < pages && " · "}{pg < pages && <Link href={href(pg + 1, "#accounts")}>Next</Link>}{` (page ${pg} of ${pages})`}</>}
+        </p>
         <table>
           <thead><tr><th scope="col">User</th><th scope="col">Status</th><th scope="col">System roles · CAC/PIV identity</th><th scope="col">Last sign-in</th><th scope="col">Actions</th></tr></thead>
           <tbody>{users.map((u) => (

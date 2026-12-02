@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 const E = process.env.E2E_DIR!;
 const lib = (m: string) => import(pathToFileURL(path.resolve("src/lib", m)).href);
-const { get, run, setSetting } = await lib("db.ts");
+const { get, run, setSetting, tx } = await lib("db.ts");
 const { saveDirective, assignSystems } = await lib("directives.ts");
 
 setSetting("org_name", "CHECK Pages Organization");
@@ -48,7 +48,14 @@ if (N > 0) {
     big.push(id);
   }
   assignSystems(users.admin, d, big);
-  console.log(`  setup: a large organization of ${N} more systems`);
+  // Three accounts per system, each the ISSO, ISSM or system owner of one, as a large organization's staff would be.
+  tx(() => {
+    for (let k = 0; k < N * 3; k++) {
+      const id = Number(run("INSERT INTO users(username, display_name, password_hash, is_admin, email) VALUES (?,?,?,0,?)", `check-staff-${k + 1}`, `Check Staff ${k + 1}`, "not-a-real-hash", `check-staff-${k + 1}@example.test`).lastInsertRowid);
+      run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", big[k % N], id, ["ISSO", "ISSM", "SO"][Math.floor(k / N) % 3]);
+    }
+  });
+  console.log(`  setup: a large organization of ${N} more systems and ${N * 3} more accounts`);
 }
 
 // A session per account, as a sign-in would make (the cookie carries the token; the database keeps its hash).

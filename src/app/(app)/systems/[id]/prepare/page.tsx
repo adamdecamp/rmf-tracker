@@ -9,6 +9,7 @@ import { TaskList } from "@/components/TaskList";
 import { REVS } from "@/lib/rev";
 import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
 import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
@@ -125,7 +126,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
               <form action={assignRole} style={{ marginTop: 10 }}>
                 <Back to={back} /><Hidden name="system_id" value={sys.id} />
                 <div className="row">
-                  <label className="f">User<Select name="user_id" required options={users.map((x) => ({ v: x.id, l: `${x.display_name} (${x.username})` }))} /></label>
+                  <PeopleList id="role-people" people={users} /><label className="f">User<PersonPicker name="user_id" people={users} list="role-people" /></label>
                   <label className="f">Role<Select name="role" required options={SYSTEM_ROLES.map((r) => ({ v: r.id, l: `${r.id} — ${r.name}` }))} /></label>
                 </div>
                 <button>Assign role</button>

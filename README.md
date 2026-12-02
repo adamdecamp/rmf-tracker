@@ -901,6 +901,7 @@ Answers that apply only to remote sessions or off-site work are cleared when the
   - Evidence comes from the system's artifacts. A **POA&M item** can be opened for what isn't met (source "Security directive", the first related control or SI-5), and is linked to the response.
   - **Several systems at once:** someone who answers for several systems can record the same response for each one ticked. A blank field keeps each system's own value, and each keeps its own evidence. If one system's response would be refused (Not applicable with no reason, say), none is saved and the error names that system.
 - **The report to the issuer (SI-5 d):** when a directive asks for a compliance report by a date, its page shows the report as due, due soon (within three days) or overdue. Administrators and ISSMs record when it was sent and its reference, and the compliance status export (one row per system) is what to send. Overdue reports are counted on the directives list, administrators get a reminder in the digests when a report is due within three days or overdue, and the dashboard names overdue reports to those who record directives.
+- **Many systems:** the systems table shows 100 a page and can show only those still to do; the CSV export has them all.
 - **Where it stands:** Done, Not met, Overdue, Not acknowledged (nothing recorded past the acknowledge-by date), Due soon (within a week) or Open. Closing a directive (finished, rescinded or superseded, with the reason) stops open responses counting as overdue.
 - **Where it shows:**
   - The list shows each directive's progress and what needs attention. The directive's page shows every system you can see, and exports as CSV: the compliance report the issuer asks for.
@@ -1233,6 +1234,8 @@ Certificates must chain to an imported root, be within their validity period, an
 - Authorization: administrators plus per-system roles (AO, AODR, SO, ISSM, ISSO, SCA, CCP, PO, read-only). Every mutation checks roles on the server. Approval stages require the stage's role, risk acceptance requires the AO, and the authorization decision requires the AO after ISSM and SCA review.
 - Every change, export, download and sign-in is written to the audit log, which is hash-chained and can be forwarded to a SIEM (see below).
 - Account management (AC-2), under **Admin → Users**:
+  - **Finding an account:** the account list is searched by username, name, email or DoD ID and shows 100 accounts a page. The account review opens on its own (**Start an account review**), so the page stays small with thousands of accounts.
+  - **Choosing a person in a form** (a unit role, a system role, an owner, a supervisor, a posture viewer): a list for up to 300 active accounts; past that, a box that suggests names as you type. The server takes the username from what was typed and refuses a name that matches no active account.
   - **Inactive accounts (AC-2(3)):** they can be disabled automatically after a set number of days without sign-in, for example 35. The check runs daily after 02:00 server time.
   - **Activity:** an account's activity is its latest sign-in, creation or re-enabling, so a re-enabled account gets a fresh period.
   - **Never disabled automatically:** accounts marked exempt (such as an emergency account) and the last active administrator.

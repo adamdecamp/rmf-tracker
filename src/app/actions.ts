@@ -6,6 +6,7 @@ import path from "node:path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
+import { personFromForm, WHO } from "@/lib/people";
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
 } from "@/lib/auth";
@@ -127,7 +128,8 @@ import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnable
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-const n = (fd: FormData, k: string) => Number(fd.get(k));
+// A person chosen by typing (a PersonPicker past PICKER_SELECT_MAX accounts) arrives as `<k>__who`; it reads as that account's id.
+const n = (fd: FormData, k: string) => (!fd.has(k) && fd.has(k + WHO) ? personFromForm(fd, k) : Number(fd.get(k)));
 const opt = (fd: FormData, k: string) => s(fd, k) || null;
 /** An optional date field: blank is null; anything else must read as a date, stored as YYYY-MM-DD. */
 const optDate = (fd: FormData, k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
@@ -428,7 +430,7 @@ export async function postureExpectedAction(fd: FormData) {
 export async function postureViewerAction(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
-    const id = Number(s(fd, "user_id"));
+    const id = n(fd, "user_id");
     if (!id) throw new Error("Choose a person.");
     setPostureViewer(a, id, s(fd, "op") !== "remove");
     return s(fd, "op") === "remove" ? "Viewer removed." : "Viewer added.";

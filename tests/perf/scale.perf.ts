@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --no-warnings --import ./tests/harness/register.mjs tests/perf/scale.perf.ts [systems] [only these steps, a regular expression]
 // Each system gets the moderate baseline with controls in varied states and fifteen POA&M items, as in
 // `CHECK_SCALE=N pnpm check:pages`, which times the pages themselves.
-import { run } from "../../src/lib/db.ts";
+import { run, tx } from "../../src/lib/db.ts";
 import { applyBaseline } from "../../src/lib/systems.ts";
 import { user, system, unit } from "../integration/fixtures.ts";
 
@@ -41,6 +41,12 @@ const { cciMap } = await import("../../src/lib/stig.ts");
 const { ztData } = await import("../../src/lib/zt.ts");
 const { outboundNeeds } = await import("../../src/lib/hosts.ts");
 const { catalogMetas } = await import("../../src/lib/catalog.ts");
+const { gatherReminders, previewDigests } = await import("../../src/lib/reminders.ts");
+const { buildPostureReport } = await import("../../src/lib/posture-report.ts");
+const { orgPoamItems, readFilter, applyFilter } = await import("../../src/lib/poam-org.ts");
+const { csvRow: portfolioCsvRow } = await import("../../src/lib/portfolio.ts");
+const { search } = await import("../../src/lib/search.ts");
+const { recordSnapshot } = await import("../../src/lib/conmon.ts");
 
 for (const pass of [1, 2]) {
   console.log(`-- pass ${pass}`);
@@ -58,4 +64,13 @@ for (const pass of [1, 2]) {
   t("ztData", () => ztData());
   t("outboundNeeds", () => outboundNeeds());
   t("catalogMetas", () => catalogMetas());
+  // Daily and monthly jobs, reports and exports that read every system.
+  t("gatherReminders (daily job)", () => gatherReminders());
+  t("previewDigests", () => previewDigests());
+  t("buildPostureReport (systems, directives)", () => buildPostureReport(admin, { unit: null, fismaOnly: false, systems: true, directives: true }));
+  t("orgPoamItems + filter (POA&M export)", () => applyFilter(orgPoamItems(admin, null), readFilter({}), new Date().toISOString().slice(0, 10)));
+  t("portfolio CSV rows", () => portfolioRows(admin).map(portfolioCsvRow));
+  t("search 'weakness'", () => search(admin, ["weakness"]));
+  t("search 'CS12'", () => search(admin, ["CS12"]));
+  t(`recordSnapshot x ${N} in one transaction (hourly job)`, () => tx(() => { for (const id of ids) recordSnapshot(id); }));
 }

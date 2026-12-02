@@ -65,7 +65,7 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
     if (!(r.headers.get("content-type") ?? "").includes("html")) return;
     const html = await r.text();
     const ms = performance.now() - t0;
-    times.push([ms, `${who}: ${p}`]);
+    times.push([ms, `${who}: ${p}`, html.length]);
     if (SLOW && ms > SLOW) problems.push(`${who}: ${p} took ${Math.round(ms)} ms (limit ${SLOW})`);
     for (const x of a11y(html)) problems.push(`${who}: ${p}: ${x}`);
     for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
@@ -84,6 +84,7 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
   total += n;
 }
 console.log(`  ${total} pages in all`);
+console.log(`  largest: ${[...times].sort((a, b) => b[2] - a[2]).slice(0, 5).map(([, p, n]) => `${p} ${Math.round(n / 1024)} KB`).join("; ")}`);
 times.sort((a, b) => b[0] - a[0]);
 console.log(`  slowest: ${times.slice(0, Number(process.env.CHECK_SLOWEST || 5)).map(([ms, p]) => `${p} ${Math.round(ms)} ms`).join("; ")}`);
 if (problems.length) { console.error(problems.slice(0, Number(process.env.CHECK_SHOW || 50)).join("\n")); console.error(`  ${problems.length} problem(s)`); process.exit(1); }

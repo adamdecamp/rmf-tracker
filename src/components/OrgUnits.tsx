@@ -3,6 +3,7 @@ import { unitTree, unitRoles, systemsByUnit, descendants, units as allUnits } fr
 import { SYSTEM_ROLES, roleName } from "@/lib/rmf";
 import { orgUnitAction } from "@/app/actions";
 import { Back, Chip, Hidden, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 
 export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
   const tree = unitTree();
@@ -18,6 +19,7 @@ export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
   };
   return (
     <div className="card" id="units">
+      <PeopleList id="unit-people" people={users} />
       <h2>Organization units</h2>
       <p className="small">Group systems by component, command and program office. A role granted on a unit (for example the AO or ISSM for a command) applies to every system in that unit and the units below it, in addition to roles granted on each system. Administrators manage units, unit roles, and which unit each system belongs to (on the system&apos;s Prepare step).</p>
       {tree.length > 0 && (
@@ -38,7 +40,7 @@ export function OrgUnits({ admin, back }: { admin: boolean; back: string }) {
                         <button className="sm">Save</button>
                       </Act>
                       <Act><Hidden name="op" value="grant" /><Hidden name="unit_id" value={u.id} />
-                        <label className="f">Person<KeyedSelect name="user_id" required defaultValue=""><option value="" disabled>Choose…</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name} ({x.username})</option>)}</KeyedSelect></label>
+                        <label className="f">Person<PersonPicker name="user_id" people={users} list="unit-people" /></label>
                         <label className="f">Role<KeyedSelect name="role" required>{SYSTEM_ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</KeyedSelect></label>
                         <button className="sm">Grant role</button>
                       </Act>
