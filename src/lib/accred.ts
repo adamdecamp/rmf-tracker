@@ -72,7 +72,6 @@ export function facts(systemId: number): Facts {
     f.blankParams = all<{ param_values: string; params: string }>("SELECT sc.param_values, c.params FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ? AND sc.included = 1 AND c.params <> '[]'", systemId)
       .reduce((n, x) => { const pv = JSON.parse(x.param_values || "{}") as Record<string, string>; return n + (JSON.parse(x.params) as { id: string }[]).filter((p) => !(pv[p.id] ?? "").trim()).length; }, 0);
     f.ocrCount = get<{ n: number }>("SELECT COUNT(*) AS n FROM fr_ocr_reports WHERE system_id = ?", systemId)!.n;
-    f.signoff = lastWorkflow(systemId, "fedramp_apply")?.status ?? null;
     f.marketplaceStatus = r.fr_id ? mktProduct(r.fr_id)?.status ?? null : null;
   }
   return f;

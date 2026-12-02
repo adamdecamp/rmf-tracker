@@ -286,3 +286,14 @@ test("JSIG: a waiver report dated before the waiver is flagged", async () => {
   const nt = item(evaluate(J, f({ nonTailorableMissing: ["SC-28"] }), { nontailorable: S({ waived: "2026-10-01", reported: "2026-09-20" }) }, T), "nontailorable")!;
   assert.match(nt.check!.detail, /before the waiver was approved/);
 });
+
+test("dates must be real calendar dates; a date after its reference is flagged, not called too old", async () => {
+  const { isDate, valuesProblem, withinMonths } = await import("../src/lib/accred-core.ts");
+  assert.ok(isDate("2026-02-28") && isDate("2028-02-29"));
+  assert.ok(!isDate("2026-02-31") && !isDate("2026-13-01") && !isDate("2027-02-29") && !isDate("26-1-1"));
+  const it = TX.stages.flatMap((s) => s.items).find((i) => i.id === "prov")!;
+  assert.match(valuesProblem(it, { granted: "2026-02-31" })!, /enter a date/);
+  assert.equal(valuesProblem(it, { granted: "2026-02-27" }), null);
+  assert.match(withinMonths("2027-06-01", "2026-12-01", 12, "Completed").detail, /after 2026-12-01; check the date/);
+  assert.equal(withinMonths("2026-06-01", "2026-12-01", 12, "Completed").ok, true);
+});

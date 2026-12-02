@@ -82,12 +82,15 @@ export const withEntered = (f: Facts, states: Record<string, ItemState>): Facts 
 /** Reads an entered value from facts made by withEntered (empty when none). */
 export const entered = (f: Facts) => (f.entered as ((item: string, key: string) => string) | undefined) ?? (() => "");
 
+/** A real calendar date as YYYY-MM-DD (not 2026-02-31 or 2026-13-01). */
+export const isDate = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && new Date(`${x}T00:00:00Z`).toISOString().slice(0, 10) === x;
+
 /** Problems with entered values: required fields, date and number formats, and choices from their list. */
 export function valuesProblem(it: Item, values: Values): string | null {
   for (const f of it.fields ?? []) {
     const x = (values[f.key] ?? "").trim();
     if (!x) continue;
-    if (f.kind === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(x)) return `${f.label}: enter a date.`;
+    if (f.kind === "date" && !isDate(x)) return `${f.label}: enter a date.`;
     if (f.kind === "number" && !/^\d+(\.\d+)?$/.test(x)) return `${f.label}: enter a number.`;
     if (f.kind === "choice" && f.options && !f.options.includes(x)) return `${f.label}: choose from the list.`;
     if (f.kind === "artifact" && !/^\d+$/.test(x)) return `${f.label}: choose an artifact.`;
@@ -169,6 +172,7 @@ export function addMonthsIso(date: string, months: number) {
 /** Whether `date` falls within `months` before `ref` (inclusive), as a check. */
 export function withinMonths(date: string, ref: string, months: number, what: string): Check {
   if (!date) return { ok: false, detail: `Record when ${what}.` };
+  if (date > ref) return { ok: false, detail: `${what} on ${date}: after ${ref}; check the date.` };
   const ok = date <= ref && addMonthsIso(date, months) >= ref;
   return { ok, detail: ok ? `${what} on ${date}, within ${months} months.` : `${what} on ${date}: more than ${months} months before ${ref}.` };
 }

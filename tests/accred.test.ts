@@ -5,7 +5,7 @@ import { evaluate, valuesProblem, withinMonths, addMonthsIso, type Facts, type I
 import { FEDRAMP_PROGRAM as P, bslId } from "../src/lib/accred-fedramp.ts";
 
 const f = (o: Record<string, unknown> = {}): Facts => ({ systemId: 1, frType: "Rev5", frPath: "Agency", frClass: "C", frId: "FR1", cpoGaps: [], mustUnanswered: 0, ksisUnanswered: 0,
-  bslMissing: [], bslTotal: 300, blankParams: 0, ocrCount: 1, signoff: "Approved", marketplaceStatus: null, ...o });
+  bslMissing: [], bslTotal: 300, blankParams: 0, ocrCount: 1, signoffs: { fedramp_apply: "Approved" }, marketplaceStatus: null, ...o });
 const S = (values: Record<string, string>, attested = false): ItemState => ({ values, attested, by: null, at: null });
 const stageIds = (x: ReturnType<typeof evaluate>) => x.stages.map((s) => s.stage.id);
 const item = (x: ReturnType<typeof evaluate>, id: string) => x.stages.flatMap((s) => s.items).find((i) => i.item.id === id);

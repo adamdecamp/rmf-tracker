@@ -3,7 +3,7 @@
 // freshly verified package and, for classes B to D, a fresh independent assessment, then apply; on the Rev5 Agency path, first
 // the agency ATO). FedRAMP decides the certification; RAMP records it. Pure.
 
-import { withinMonths, daysBetween, addMonthsIso, type Program, type Facts, type Check } from "./accred-core.ts";
+import { withinMonths, daysBetween, addMonthsIso, signoffCheck, type Program, type Facts, type Check } from "./accred-core.ts";
 
 const t = (f: Facts) => f.frType as string, path = (f: Facts) => f.frPath as string, cls = (f: Facts) => f.frClass as string;
 const ok = (b: boolean, yes: string, no: string): Check => ({ ok: b, detail: b ? yes : no });
@@ -85,7 +85,7 @@ export const FEDRAMP_PROGRAM: Program = {
     ] },
     { id: "apply", title: "Application", summary: "An internal sign-off, then the provider applies with a freshly verified package.", items: [
       { id: "signoff", title: "Package approved for submission (ISSM, then system owner)", kind: "signoff", workflow: "fedramp_apply", cite: [{ id: "FRC-CSO-MRA" }],
-        check: (f) => ok(f.signoff === "Approved", "Approved.", f.signoff === "In Review" ? "In review." : "Submit it for internal approval on this page."), help: "RAMP's own sign-off; not a FedRAMP requirement by itself, but it records who approved what FRC-CSO-MRA makes the provider accountable for." },
+        check: (f) => signoffCheck(f, "fedramp_apply"), help: "RAMP's own sign-off; not a FedRAMP requirement by itself, but it records who approved what FRC-CSO-MRA makes the provider accountable for." },
       { id: "fcp-fresh", title: "Package verified and validated by the provider", kind: "record", cite: [{ id: "FRC-APP-FCP" }], fields: [{ key: "verified", label: "Verified and validated on", kind: "date" }] },
       { id: "afc", title: "FedRAMP Certification Application Form completed and submitted by the provider", kind: "record", cite: [{ id: "FRC-APP-AFC" }, { id: "FRC-APP-FCP" }, { id: "FRC-APP-FIA" }],
         fields: [{ key: "applied", label: "Applied on", kind: "date" }],
