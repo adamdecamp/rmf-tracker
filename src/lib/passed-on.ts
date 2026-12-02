@@ -3,7 +3,9 @@ import { all, getSetting } from "./db";
 import { type User } from "./auth";
 import { sealedPassedOn, requireSigned, trustedKeyMap, signatureState } from "./posture-report";
 import { passedOnProblem, PASSED_ON_FORMAT, type PassedOnFile, type PostureSignature } from "./posture-report-core";
-import { applyPassedOnDirectives, canManageDirectives, passOnRow, PASS_ON_HEAD, type Directive } from "./directives";
+import { applyPassedOnDirectives, canManageDirectives, directiveManagerIds, passOnRow, PASS_ON_HEAD, type Directive } from "./directives";
+import { receivedNotice } from "./directives-core";
+import { notifyUsers } from "./notify";
 
 /**
  * Directives passed on to the organizations below, as their RAMP reads them: through the API on connected networks, or
@@ -38,7 +40,8 @@ export function isPassedOnFile(name: string, data: Buffer): boolean {
 /**
  * A passed-on directives file carried across from the organization above (air-gapped): checked like a pull (checksum,
  * signature, and a key trusted here when signed files are required), then new directives recorded, open ones brought up
- * to date and those closed above flagged, each change audited. Nothing is applied when the file is refused.
+ * to date and those closed above flagged, each change audited, and the other administrators and ISSMs e-mailed as after a
+ * pull. Nothing is applied when the file is refused.
  */
 export function importPassedOnFile(u: User, file: { name: string; data: Buffer }) {
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
@@ -50,5 +53,10 @@ export function importPassedOnFile(u: User, file: { name: string; data: Buffer }
   const b = x as PassedOnBody, org = passedOnOrg(b, "the organization above");
   const no = passedOnRefusal(b, org);
   if (no) throw new Error(`The directives from ${org} are ${no}.`);
-  return applyPassedOnDirectives(u, [b.head, ...b.rows], file.name, org, b.closed ?? []);
+  const res = applyPassedOnDirectives(u, [b.head, ...b.rows], file.name, org, b.closed ?? []);
+  if (res.added || res.updated || res.closed) {
+    const m = receivedNotice(res.org, res.addedNumbers, res.changes, res.closedList, `${u.display_name}'s import of their file`);
+    notifyUsers(directiveManagerIds().filter((id) => id !== u.id), m.subject, m.body, "/directives");
+  }
+  return res;
 }

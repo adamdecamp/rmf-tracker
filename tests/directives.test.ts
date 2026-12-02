@@ -156,6 +156,8 @@ test("receivedNotice names what the pull added and what changed", async () => {
   assert.match(c.body, /^HQ closed security directives it had passed on/);
   assert.equal(receivedNotice("HQ", ["T 1"], [], [{ number: "T 4", note: "" }]).subject, "2 security directives new, changed or closed from HQ");
   assert.match(receivedNotice("HQ", Array.from({ length: 25 }, (_, i) => `T ${i}`), []).body, /and 5 more/);
+  assert.match(receivedNotice("HQ", ["T 1"], []).body, /^HQ passed on security directives, and this installation's daily pull recorded them\./);
+  assert.match(receivedNotice("HQ", ["T 1"], [], [], "Pat's import of their file").body, /and Pat's import of their file recorded them\./, "a file import says so");
 });
 
 test("closedAboveReminder: due soon within the grace days, then overdue; none once closed here or with no managers", async () => {
