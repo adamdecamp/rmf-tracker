@@ -6,7 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, remarksProblem, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -186,6 +186,45 @@ export function setPostureTargets(u: User, t: PostureTargets, shares: Set<string
   setSetting("posture_targets", JSON.stringify(t));
   audit(u, `Changed posture targets (${changed.length})`, { details: Object.fromEntries(changed.map((k) => [k, { from: was[k] ?? null, to: t[k] ?? null }])) });
   return changed.length;
+}
+
+/* ---------- This organization's own duty to report upward ---------- */
+
+/** How often this organization reports to the organization above, or null when no schedule is set. */
+export function reportingDuty(): ReportingDuty | null {
+  try {
+    const v = JSON.parse(getSetting("posture_duty") || "null") as ReportingDuty | null;
+    return v && Number.isInteger(v.every_days) && v.every_days > 0 ? { every_days: v.every_days, to: String(v.to ?? ""), note: String(v.note ?? "") } : null;
+  } catch { return null; }
+}
+
+/** Set the reporting schedule (administrators); null stops tracking it. Audited. */
+export function setReportingDuty(u: User, x: ReportingDuty | null) {
+  if (!u.is_admin) throw new Error("Only administrators set the posture reporting schedule.");
+  const was = reportingDuty();
+  if (!x) { if (!was) return; setSetting("posture_duty", ""); audit(u, "Stopped tracking the posture reporting schedule", { details: { was } }); return; }
+  const v = { every_days: x.every_days, to: x.to.trim(), note: x.note.trim() };
+  const prob = dutyProblem(v);
+  if (prob) throw new Error(prob);
+  setSetting("posture_duty", JSON.stringify(v));
+  audit(u, "Set the posture reporting schedule", { details: { from: was, to: v } });
+}
+
+/**
+ * The last time this organization's posture report was produced for the organization above: downloaded from Security
+ * metrics, or read through the API (as when the organization above pulls it). Viewing the figures doesn't count.
+ */
+export function lastPostureSent(): { at: string; how: "downloaded" | "pulled through the API"; by: string | null } | null {
+  const r = get<{ at: string; action: string; username: string | null }>("SELECT at, action, username FROM audit_log WHERE action IN ('Exported posture report', 'API: read posture report') ORDER BY id DESC LIMIT 1");
+  return r ? { at: r.at, how: r.action === "Exported posture report" ? "downloaded" : "pulled through the API", by: r.username } : null;
+}
+
+/** The schedule, the last report produced, and when the next is due; null when no schedule is set. */
+export function dutyPicture(today = new Date().toISOString().slice(0, 10)) {
+  const duty = reportingDuty();
+  if (!duty) return null;
+  const last = lastPostureSent();
+  return { duty, last, ...dutyStatus(duty, last?.at.slice(0, 10) ?? null, today) };
 }
 
 /* ---------- Remarks sent with this organization's posture report ---------- */

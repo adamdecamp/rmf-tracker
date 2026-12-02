@@ -7,6 +7,7 @@ import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui
 import { UpstreamTargets } from "@/components/UpstreamTargets";
 import { upstreamTargets, checkTarget, postureRemarks } from "@/lib/posture-report";
 import { PostureRemarksCard } from "@/components/PostureRemarksCard";
+import { ReportingDuty } from "@/components/ReportingDuty";
 
 export const metadata = { title: "Security metrics" };
 
@@ -38,6 +39,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
         <label className="chk small"><input type="checkbox" name="include" value="1" /> Pass on the latest report received from each organization below (Reported posture)</label>
         <button className="sm">Download posture report</button>
       </form>
+      <ReportingDuty back={back} admin={!!u.is_admin} />
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
       <PostureRemarksCard back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">

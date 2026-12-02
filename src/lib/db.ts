@@ -2053,6 +2053,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("122", 122);
   // v123: posture_expected (created with the schema above): organizations expected to report, and how often
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("123", 123);
+  // v124: find the latest audit entry of a kind (such as the last posture report produced) without reading the whole log
+  db.exec("CREATE INDEX IF NOT EXISTS audit_action ON audit_log(action, id)");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("124", 124);
 }
 
 export function db(): DatabaseSync {

@@ -273,3 +273,33 @@ test("remarks: administrators write them, they go in the report for the figures 
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Removed the posture report statement'"));
   assert.equal(buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }).remarks, undefined, "no remarks, no field");
 });
+
+test("reporting schedule: administrators set it; a download or a pull counts as sent; administrators are reminded", async () => {
+  const { setReportingDuty, reportingDuty, dutyPicture, lastPostureSent } = await import("../../src/lib/posture-report.ts");
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { audit } = await import("../../src/lib/auth.ts");
+  const admin = user({ admin: true }), plain = user();
+  assert.throws(() => setReportingDuty(plain, { every_days: 30, to: "TEST HQ", note: "" }), /administrators/);
+  assert.throws(() => setReportingDuty(admin, { every_days: 0, to: "TEST HQ", note: "" }), /1 to 400/);
+  setReportingDuty(admin, { every_days: 30, to: " TEST HQ ", note: "by the 5th" });
+  assert.deepEqual(reportingDuty(), { every_days: 30, to: "TEST HQ", note: "by the 5th" });
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Set the posture reporting schedule' AND details LIKE '%TEST HQ%'"));
+  audit(plain, "API: read posture report", { details: { via: "token" } });
+  const last = lastPostureSent()!;
+  assert.equal(last.how, "pulled through the API");
+  assert.equal(last.by, plain.username);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(dutyPicture(today)!.state, "On time", "a report just pulled");
+  assert.ok(!gatherReminders(today).some((r) => r.kind === "Posture" && r.title.includes("TEST HQ")));
+  // A year on, it is overdue, and the reminder goes to administrators only.
+  const later = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 10);
+  assert.equal(dutyPicture(later)!.state, "Overdue");
+  const rem = gatherReminders(later).find((r) => r.kind === "Posture" && r.title.startsWith("The posture report to TEST HQ was due"))!;
+  assert.ok(rem.users?.includes(admin.id) && !rem.users?.includes(plain.id));
+  audit(admin, "Exported posture report", {});
+  assert.equal(lastPostureSent()!.how, "downloaded");
+  setReportingDuty(admin, null);
+  assert.equal(reportingDuty(), null);
+  assert.equal(dutyPicture(), null);
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Stopped tracking the posture reporting schedule'"));
+});

@@ -295,3 +295,24 @@ export function unexpectedReporters(exp: Pick<ExpectedReporter, "organization" |
   }
   return [...by.values()].sort((a, b) => a.organization.localeCompare(b.organization));
 }
+
+/* ---------- This organization's own duty to report upward ---------- */
+
+/** How often this organization sends its posture report to the organization above, as that organization asked. */
+export type ReportingDuty = { every_days: number; to: string; note: string };
+export type DutyState = "Never sent" | "Overdue" | "Due soon" | "On time";
+
+export function dutyProblem(x: ReportingDuty): string | null {
+  if (!Number.isInteger(x.every_days) || x.every_days < 1 || x.every_days > 400) return "Report every 1 to 400 days.";
+  if (x.to.length > 120) return "Keep the organization's name to 120 characters.";
+  if (x.note.length > 500) return "Keep the note to 500 characters.";
+  return null;
+}
+
+/** When the next report is due: `every_days` after the last one was produced for the organization above (downloaded or pulled). */
+export function dutyStatus(d: Pick<ReportingDuty, "every_days">, lastSent: string | null, today: string): { state: DutyState; due: string | null; tone: "ok" | "warn" | "bad" } {
+  if (!lastSent) return { state: "Never sent", due: null, tone: "bad" };
+  const due = plusDays(lastSent, d.every_days), left = ageDays(today, due);
+  const state: DutyState = left < 0 ? "Overdue" : left <= EXPECT_SOON_DAYS ? "Due soon" : "On time";
+  return { state, due, tone: state === "Overdue" ? "bad" : state === "Due soon" ? "warn" : "ok" };
+}

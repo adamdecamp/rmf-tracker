@@ -193,3 +193,29 @@ test("remarks: the statement and remarks on figures are checked, sealed by the c
   assert.equal(rows[1][rows[0].indexOf("Remarks")], "Authorization: Expired: Renewal package is with the AO.");
   assert.equal(rows[2][rows[0].indexOf("Remarks")], "", "a report without remarks leaves them blank");
 });
+
+test("reporting schedule: when this organization's own report is due, and the reminder", async () => {
+  const { dutyProblem, dutyStatus } = await import("../src/lib/posture-report-core.ts");
+  const { dutyReminder } = await import("../src/lib/reminder-core.ts");
+  assert.equal(dutyProblem({ every_days: 30, to: "TEST HQ", note: "" }), null);
+  assert.match(dutyProblem({ every_days: 0, to: "", note: "" })!, /1 to 400/);
+  assert.match(dutyProblem({ every_days: 1.5, to: "", note: "" })!, /1 to 400/);
+  assert.match(dutyProblem({ every_days: 30, to: "x".repeat(121), note: "" })!, /120/);
+  assert.match(dutyProblem({ every_days: 30, to: "", note: "x".repeat(501) })!, /500/);
+  assert.deepEqual(dutyStatus({ every_days: 30 }, null, "2026-12-01"), { state: "Never sent", due: null, tone: "bad" });
+  assert.deepEqual(dutyStatus({ every_days: 30 }, "2026-11-01", "2026-12-01"), { state: "Due soon", due: "2026-12-01", tone: "warn" });
+  assert.deepEqual(dutyStatus({ every_days: 30 }, "2026-10-01", "2026-12-01"), { state: "Overdue", due: "2026-10-31", tone: "bad" });
+  assert.deepEqual(dutyStatus({ every_days: 30 }, "2026-11-20", "2026-12-01"), { state: "On time", due: "2026-12-20", tone: "ok" });
+  assert.equal(dutyStatus({ every_days: 30 }, "2026-11-08", "2026-12-01").state, "Due soon", "7 days left is due soon");
+  assert.equal(dutyStatus({ every_days: 30 }, "2026-11-09", "2026-12-01").state, "On time", "8 days left is on time");
+  const d = { every_days: 30, to: "TEST HQ" };
+  assert.deepEqual(dutyReminder(d, { state: "On time", due: "2026-12-20" }, [1]), []);
+  assert.deepEqual(dutyReminder(d, { state: "Overdue", due: "2026-10-31" }, []), [], "no one to tell");
+  const [late] = dutyReminder(d, { state: "Overdue", due: "2026-10-31" }, [1, 2]);
+  assert.equal(late.title, "The posture report to TEST HQ was due 2026-10-31.");
+  assert.equal(late.urgency, "Overdue");
+  assert.deepEqual(late.users, [1, 2]);
+  assert.equal(late.path, "/metrics#duty");
+  assert.match(dutyReminder({ every_days: 90, to: "" }, { state: "Never sent", due: null }, [1])[0].title, /to the organization above is expected every 90 days and none/);
+  assert.equal(dutyReminder(d, { state: "Due soon", due: "2026-12-05" }, [1])[0].urgency, "Due soon");
+});

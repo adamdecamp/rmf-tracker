@@ -225,3 +225,15 @@ export function postureReminders(rows: { organization: string; unit: string | nu
     };
   });
 }
+
+/** This organization's own posture report to the organization above, when it is due soon, overdue or was never sent (administrators). */
+export function dutyReminder(d: { every_days: number; to: string }, st: { state: string; due: string | null }, users: number[]): Reminder[] {
+  if (!users.length || st.state === "On time") return [];
+  const to = d.to.trim() || "the organization above";
+  return [{
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/metrics#duty", due: st.due,
+    urgency: st.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+    title: st.state === "Never sent" ? `A posture report to ${to} is expected every ${d.every_days} days and none has been produced yet.`
+      : st.state === "Overdue" ? `The posture report to ${to} was due ${st.due}.` : `The next posture report to ${to} is due ${st.due}.`,
+  }];
+}
