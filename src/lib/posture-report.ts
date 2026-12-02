@@ -82,6 +82,22 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
   }));
 }
 
+/* ---------- The last report produced for the organization above ---------- */
+
+export type LastSent = { as_of: string; unit_id: number | null; fisma_only: boolean; produced_by: string; via: "file" | "api"; metrics: PostureReport["metrics"] };
+/** Keep the figures of a report just produced (downloaded or pulled), so the next one can be compared with what was sent. */
+export function recordSent(r: PostureReport, unitId: number | null, via: "file" | "api") {
+  const x: LastSent = { as_of: r.as_of, unit_id: unitId, fisma_only: r.fisma_only, produced_by: r.produced_by, via, metrics: r.metrics };
+  setSetting("posture_last_sent", JSON.stringify(x));
+}
+/** The figures of the last report produced, when it was for the same selection (unit and FISMA), or null. */
+export function lastSent(unitId: number | null, fismaOnly: boolean): LastSent | null {
+  try {
+    const x = JSON.parse(getSetting("posture_last_sent") || "null") as LastSent | null;
+    return x && Array.isArray(x.metrics) && (x.unit_id ?? null) === unitId && !!x.fisma_only === fismaOnly ? x : null;
+  } catch { return null; }
+}
+
 /* ---------- Signing this organization's reports, and the keys trusted to sign those received ---------- */
 
 /** The private key file named by RMF_POSTURE_SIGNING_KEY (never stored), or null when none is set. */

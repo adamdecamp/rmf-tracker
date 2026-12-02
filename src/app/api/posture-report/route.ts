@@ -1,5 +1,5 @@
 import { currentUser, audit } from "@/lib/auth";
-import { buildPostureReport } from "@/lib/posture-report";
+import { buildPostureReport, recordSent } from "@/lib/posture-report";
 
 export const dynamic = "force-dynamic";
 
@@ -8,8 +8,10 @@ export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;
-  const r = buildPostureReport(u, { unit: Number(q.get("unit")) || null, fismaOnly: q.get("fisma") === "1", systems: q.get("systems") === "1", directives: q.get("directives") === "1", includeReceived: q.get("include") === "1" });
+  const unitId = Number(q.get("unit")) || null;
+  const r = buildPostureReport(u, { unit: unitId, fismaOnly: q.get("fisma") === "1", systems: q.get("systems") === "1", directives: q.get("directives") === "1", includeReceived: q.get("include") === "1" });
   audit(u, "Exported posture report", { details: { unit: r.unit, fisma_only: r.fisma_only, systems: !!r.systems, directives: r.directives?.length, passed_on: r.includes?.length, sha256: r.sha256 } });
+  recordSent(r, unitId, "file");
   const name = `posture-${r.organization.replace(/[^A-Za-z0-9._-]+/g, "_")}${r.unit ? `-${r.unit.replace(/[^A-Za-z0-9._-]+/g, "_")}` : ""}-${r.as_of.slice(0, 10)}.json`;
   return new Response(JSON.stringify(r, null, 2), { headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "private, no-store" } });
 }

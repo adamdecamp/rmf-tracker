@@ -173,21 +173,24 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
  * worse are left out.
  */
 export type Mover = { key: string; label: string; group: string; text: string; size: number };
+/** The figures that got worse and better from one set of figures to another (by each figure's direction), largest change first. */
+export function compareFigures(now: PostureGroup[], before: Pick<PostureReport, "metrics">): { worse: Mover[]; better: Mover[] } {
+  const worse: Mover[] = [], better: Mover[] = [];
+  for (const g of now) for (const m of g.metrics) {
+    const c = change(m, figure(before, m.key));
+    if (c?.tone !== "bad" && c?.tone !== "ok") continue;
+    (c.tone === "bad" ? worse : better).push({ key: m.key, label: m.label, group: g.title, text: c.text, size: Math.abs(parseFloat(c.text)) });
+  }
+  const by = (a: Mover, b: Mover) => b.size - a.size || a.label.localeCompare(b.label);
+  return { worse: worse.sort(by), better: better.sort(by) };
+}
 export function worseSince(orgs: { latest: { id: number; organization: string; unit: string | null; as_of: string; report: Pick<PostureReport, "metrics"> }; previous: { as_of: string; report: Pick<PostureReport, "metrics"> } | null }[]) {
   const out: { report_id: number; organization: string; unit: string | null; as_of: string; since: string; worse: Mover[]; better: number }[] = [];
   for (const o of orgs) {
     if (!o.previous) continue;
-    const worse: Mover[] = [];
-    let better = 0;
-    for (const g of o.latest.report.metrics) for (const m of g.metrics) {
-      const c = change(m, figure(o.previous.report, m.key));
-      if (c?.tone === "ok") better++;
-      if (c?.tone !== "bad") continue;
-      worse.push({ key: m.key, label: m.label, group: g.title, text: c.text, size: Math.abs(parseFloat(c.text)) });
-    }
-    if (!worse.length) continue;
-    worse.sort((a, b) => b.size - a.size || a.label.localeCompare(b.label));
-    out.push({ report_id: o.latest.id, organization: o.latest.organization, unit: o.latest.unit, as_of: o.latest.as_of, since: o.previous.as_of, worse, better });
+    const c = compareFigures(o.latest.report.metrics, o.previous.report);
+    if (!c.worse.length) continue;
+    out.push({ report_id: o.latest.id, organization: o.latest.organization, unit: o.latest.unit, as_of: o.latest.as_of, since: o.previous.as_of, worse: c.worse, better: c.better.length });
   }
   return out.sort((a, b) => b.worse.length - a.worse.length || a.organization.localeCompare(b.organization));
 }

@@ -420,3 +420,11 @@ test("headquarters is reminded of directives on which an organization below is b
     ["Due soon", "T 2: A not recorded.", "/posture-reports/directives?q=T%202", [7]],
   ]);
 });
+
+test("figures compared with the last report sent: worse and better by each figure's direction, largest first", async () => {
+  const { compareFigures } = await import("../src/lib/posture-report-core.ts");
+  const now = [{ title: "G", metrics: [{ key: "a", label: "A", value: 1, of: 4, better: "up" as const }, { key: "b", label: "B", value: 1, better: "down" as const }, { key: "c", label: "C", value: 5 }, { key: "d", label: "D", value: 9, better: "down" as const }] }];
+  const before = { metrics: [{ title: "G", metrics: [{ key: "a", label: "A", value: 2, of: 4 }, { key: "b", label: "B", value: 3 }, { key: "c", label: "C", value: 1 }, { key: "d", label: "D", value: 8 }] }] };
+  const c = compareFigures(now, before);
+  assert.deepEqual([c.worse.map((m) => `${m.key} ${m.text}`), c.better.map((m) => `${m.key} ${m.text}`)], [["a -25 pts", "d +1"], ["b -2"]]);
+});

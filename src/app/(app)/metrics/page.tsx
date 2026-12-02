@@ -8,6 +8,7 @@ import { UpstreamTargets } from "@/components/UpstreamTargets";
 import { upstreamTargets, checkTarget, postureRemarks, signingStatus, fingerprintText } from "@/lib/posture-report";
 import { PostureRemarksCard } from "@/components/PostureRemarksCard";
 import { ReportingDuty } from "@/components/ReportingDuty";
+import { SinceLastSent } from "@/components/SinceLastSent";
 import { moduleOn } from "@/lib/modules";
 
 export const metadata = { title: "Security metrics" };
@@ -45,6 +46,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           : <span className="mut">Not signed. To sign reports, set RMF_POSTURE_SIGNING_KEY on the server to a private key file (ECDSA P-384 recommended).</span>}</span>
       </form>
       <ReportingDuty back={back} admin={!!u.is_admin} />
+      <SinceLastSent unit={unit} fisma={fisma} groups={groups} />
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
       <PostureRemarksCard back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">
