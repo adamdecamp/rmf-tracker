@@ -320,3 +320,78 @@ export function dutyStatus(d: Pick<ReportingDuty, "every_days">, lastSent: strin
   const state: DutyState = left < 0 ? "Overdue" : left <= EXPECT_SOON_DAYS ? "Due soon" : "On time";
   return { state, due, tone: state === "Overdue" ? "bad" : state === "Due soon" ? "warn" : "ok" };
 }
+
+/* ---------- Every system the organizations below reported ---------- */
+
+export type SystemFlagKind = "authorization" | "attention" | "frameworks" | "controls";
+export type SystemFlag = { kind: SystemFlagKind; text: string; tone: "bad" | "warn" };
+export type ReportedSystemRow = {
+  report_id: number; organization: string; unit: string | null; as_of: string; came_through: string | null;
+  system: PostureSystem; flags: SystemFlag[];
+};
+export const SYSTEM_SHOWS = [["all", "All systems"], ["flagged", "Anything flagged"], ["authorization", "Authorization"], ["attention", "Red items or late POA&M"], ["frameworks", "Frameworks not met"], ["controls", "Controls overdue"]] as const;
+export type SystemShow = (typeof SYSTEM_SHOWS)[number][0];
+const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** One system from a received report, with anything missing or of the wrong type made safe to show (reports come from elsewhere). */
+export function safeSystem(x: unknown): PostureSystem | null {
+  const s = x as Partial<PostureSystem> | null;
+  if (!s || typeof s !== "object" || typeof s.name !== "string" || !s.name.trim()) return null;
+  const c = s.controls;
+  return {
+    name: s.name, acronym: str(s.acronym) || null, impact: str(s.impact) || null, authorization: str(s.authorization) || "Unknown",
+    ato_expires: /^\d{4}-\d{2}-\d{2}/.test(str(s.ato_expires)) ? str(s.ato_expires).slice(0, 10) : null,
+    poam_open: num(s.poam_open), poam_late: num(s.poam_late), attention_red: num(s.attention_red), attention_amber: num(s.attention_amber),
+    accreditation: Array.isArray(s.accreditation) ? s.accreditation.filter((a) => a && typeof a === "object").map((a) => ({ program: str(a.program), standing: str(a.standing) })) : [],
+    ...(c && typeof c === "object" ? { controls: { total: num(c.total), implemented_pct: num(c.implemented_pct), assessed_pct: num(c.assessed_pct), overdue: num(c.overdue) } } : {}),
+    ...(Array.isArray(s.frameworks) ? { frameworks: s.frameworks.filter((f) => f && typeof f === "object").map((f) => ({ framework: str(f.framework), state: str(f.state), ...(typeof f.score === "number" && typeof f.max === "number" ? { score: f.score, max: f.max } : {}) })) } : {}),
+  };
+}
+
+/** What needs attention on one reported system, as of today. */
+export function systemFlags(s: PostureSystem, today: string): SystemFlag[] {
+  const out: SystemFlag[] = [];
+  if (AUTHORIZED.includes(s.authorization)) {
+    if (s.ato_expires && s.ato_expires < today) out.push({ kind: "authorization", text: `Authorization expired ${s.ato_expires}`, tone: "bad" });
+    else if (s.ato_expires && ageDays(today, s.ato_expires) <= 90) out.push({ kind: "authorization", text: `Authorization expires ${s.ato_expires}`, tone: "warn" });
+  } else out.push({ kind: "authorization", text: s.authorization === "Unknown" ? "Authorization not reported" : s.authorization, tone: "bad" });
+  if (s.attention_red) out.push({ kind: "attention", text: `${s.attention_red} red item${s.attention_red === 1 ? "" : "s"}`, tone: "bad" });
+  if (s.poam_late) out.push({ kind: "attention", text: `${s.poam_late} late POA&M item${s.poam_late === 1 ? "" : "s"}`, tone: "warn" });
+  for (const f of s.frameworks ?? []) if (f.state !== "Met" && f.state !== "Conditional" && f.state !== "Assessed") out.push({ kind: "frameworks", text: `${f.framework}: ${f.state}`, tone: "bad" });
+  if (s.controls?.overdue) out.push({ kind: "controls", text: `${s.controls.overdue} control${s.controls.overdue === 1 ? "" : "s"} overdue for reassessment`, tone: "warn" });
+  return out;
+}
+
+/**
+ * Every system in the latest report of each organization that included a summary per system, most flagged first.
+ * `without` names the organizations whose latest report has no summary.
+ */
+export function reportedSystems(latest: { id: number; organization: string; unit: string | null; as_of: string; came_through: string | null; report: Pick<PostureReport, "systems"> }[], today: string) {
+  const rows: ReportedSystemRow[] = [], without: string[] = [];
+  for (const r of latest) {
+    if (!Array.isArray(r.report.systems)) { without.push(`${r.organization}${r.unit ? ` (${r.unit})` : ""}`); continue; }
+    for (const x of r.report.systems) { const s = safeSystem(x); if (s) rows.push({ report_id: r.id, organization: r.organization, unit: r.unit, as_of: r.as_of, came_through: r.came_through, system: s, flags: systemFlags(s, today) }); }
+  }
+  const bad = (x: ReportedSystemRow) => x.flags.filter((f) => f.tone === "bad").length;
+  rows.sort((a, b) => bad(b) - bad(a) || b.flags.length - a.flags.length || a.organization.localeCompare(b.organization) || a.system.name.localeCompare(b.system.name));
+  return { rows, without };
+}
+
+/** The rows a filter and a search (system, acronym or organization) leave. */
+export function filterSystems(rows: ReportedSystemRow[], show: SystemShow, q = ""): ReportedSystemRow[] {
+  const k = q.trim().toLowerCase();
+  return rows.filter((r) => (show === "all" || (show === "flagged" ? r.flags.length > 0 : r.flags.some((f) => f.kind === show)))
+    && (!k || [r.system.name, r.system.acronym ?? "", r.organization, r.unit ?? ""].some((v) => v.toLowerCase().includes(k))));
+}
+
+export function systemsCsvRows(rows: ReportedSystemRow[]): string[][] {
+  return [["Organization", "Unit", "Report as of", "Came through", "System", "Acronym", "Impact", "Authorization", "Authorization expires", "POA&M open", "POA&M late", "Red items", "Amber items",
+    "Controls", "Implemented %", "Assessed %", "Controls overdue", "Frameworks", "Accreditation", "Flags"],
+  ...rows.map((r) => { const s = r.system; return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), r.came_through ?? "", s.name, s.acronym ?? "", s.impact ?? "", s.authorization, s.ato_expires ?? "",
+    String(s.poam_open), String(s.poam_late), String(s.attention_red), String(s.attention_amber),
+    s.controls ? String(s.controls.total) : "", s.controls ? String(s.controls.implemented_pct) : "", s.controls ? String(s.controls.assessed_pct) : "", s.controls ? String(s.controls.overdue) : "",
+    (s.frameworks ?? []).map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; "),
+    s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; "), r.flags.map((f) => f.text).join("; ")]; })];
+}

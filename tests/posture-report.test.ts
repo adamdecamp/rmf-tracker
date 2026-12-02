@@ -219,3 +219,37 @@ test("reporting schedule: when this organization's own report is due, and the re
   assert.match(dutyReminder({ every_days: 90, to: "" }, { state: "Never sent", due: null }, [1])[0].title, /to the organization above is expected every 90 days and none/);
   assert.equal(dutyReminder(d, { state: "Due soon", due: "2026-12-05" }, [1])[0].urgency, "Due soon");
 });
+
+test("reported systems: made safe, flagged, ordered most in need first, filtered and exported", async () => {
+  const { safeSystem, systemFlags, reportedSystems, filterSystems, systemsCsvRows } = await import("../src/lib/posture-report-core.ts");
+  const sys = (o: Record<string, unknown>) => ({ name: "TEST Sys", acronym: null, impact: "Moderate", authorization: "ATO", ato_expires: "2028-01-01", poam_open: 1, poam_late: 0, attention_red: 0, attention_amber: 0, accreditation: [], ...o });
+  assert.equal(safeSystem(null), null);
+  assert.equal(safeSystem({ name: " " }), null);
+  const odd = safeSystem({ name: "TEST Odd", poam_open: "7", ato_expires: "soon", accreditation: "x", frameworks: [null, { framework: "F", state: "Met", score: "110" }] })!;
+  assert.deepEqual([odd.poam_open, odd.ato_expires, odd.authorization, odd.accreditation], [0, null, "Unknown", []]);
+  assert.deepEqual(odd.frameworks, [{ framework: "F", state: "Met" }], "a score that isn't a number is dropped");
+  const today = "2026-12-01";
+  assert.deepEqual(systemFlags(safeSystem(sys({}))!, today), []);
+  assert.deepEqual(systemFlags(safeSystem(sys({ ato_expires: "2026-11-30" }))!, today).map((f) => [f.kind, f.tone, f.text]), [["authorization", "bad", "Authorization expired 2026-11-30"]]);
+  assert.equal(systemFlags(safeSystem(sys({ ato_expires: "2027-03-01" }))!, today)[0].tone, "warn", "within 90 days");
+  assert.equal(systemFlags(safeSystem(sys({ ato_expires: "2027-03-02" }))!, today).length, 0, "91 days out");
+  assert.equal(systemFlags(safeSystem(sys({ authorization: "Not Authorized", ato_expires: null }))!, today)[0].text, "Not Authorized");
+  const many = systemFlags(safeSystem(sys({ attention_red: 1, poam_late: 2, controls: { total: 10, implemented_pct: 50, assessed_pct: 20, overdue: 3 }, frameworks: [{ framework: "CMMC Level 2", state: "Not met" }, { framework: "SP 800-171", state: "Met" }] }))!, today);
+  assert.deepEqual(many.map((f) => f.text), ["1 red item", "2 late POA&M items", "CMMC Level 2: Not met", "3 controls overdue for reassessment"]);
+  const latest = [
+    { id: 1, organization: "TEST Org B", unit: null, as_of: "2026-11-30T00:00:00Z", came_through: null, report: { systems: [sys({ name: "Fine" }), sys({ name: "Expired", ato_expires: "2026-01-01" })] } },
+    { id: 2, organization: "TEST Org A", unit: "Ops", as_of: "2026-11-29T00:00:00Z", came_through: "TEST Org B", report: { systems: [sys({ name: "Late", poam_late: 1 }), { name: "" } as never] } },
+    { id: 3, organization: "TEST Org C", unit: null, as_of: "2026-11-28T00:00:00Z", came_through: null, report: {} },
+  ];
+  const { rows, without } = reportedSystems(latest, today);
+  assert.deepEqual(rows.map((r) => r.system.name), ["Expired", "Late", "Fine"], "bad flags first, then any flag, then by organization");
+  assert.deepEqual(without, ["TEST Org C"]);
+  assert.deepEqual(filterSystems(rows, "flagged").map((r) => r.system.name), ["Expired", "Late"]);
+  assert.deepEqual(filterSystems(rows, "authorization").map((r) => r.system.name), ["Expired"]);
+  assert.deepEqual(filterSystems(rows, "attention").map((r) => r.system.name), ["Late"]);
+  assert.deepEqual(filterSystems(rows, "all", "ops").map((r) => r.system.name), ["Late"], "search covers the unit");
+  const csv = systemsCsvRows(rows);
+  assert.equal(csv[0][0], "Organization");
+  assert.equal(csv[1][csv[0].indexOf("Flags")], "Authorization expired 2026-01-01");
+  assert.equal(csv[2][csv[0].indexOf("Came through")], "TEST Org B");
+});
