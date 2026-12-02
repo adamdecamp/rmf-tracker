@@ -1,7 +1,8 @@
 import { all } from "@/lib/db";
 import { postureViewers } from "@/lib/posture-report";
 import { postureViewerAction } from "@/app/actions";
-import { Back, Hidden, KeyedSelect } from "@/components/ui";
+import { Back, Hidden } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 
 /** Who besides administrators may see reported posture, such as a CISO or authorizing official at headquarters. */
 export function PostureViewers({ back }: { back: string }) {
@@ -18,7 +19,7 @@ export function PostureViewers({ back }: { back: string }) {
       {candidates.length > 0 && (
         <form action={postureViewerAction} className="row" style={{ alignItems: "flex-end" }}>
           <Back to={to} /><Hidden name="op" value="add" />
-          <label className="f">Person<KeyedSelect name="user_id" defaultValue=""><option value="">Choose…</option>{candidates.map((c) => <option key={c.id} value={c.id}>{c.display_name} ({c.username})</option>)}</KeyedSelect></label>
+          <PeopleList id="viewer-people" people={candidates} /><label className="f">Person<PersonPicker name="user_id" people={candidates} list="viewer-people" /></label>
           <button className="sm" style={{ marginBottom: 10 }}>Add viewer</button>
         </form>)}
     </section>

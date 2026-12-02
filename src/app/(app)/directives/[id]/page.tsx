@@ -19,6 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: d ? `${d.number} · Security directives` : "Security directive" };
 }
 
+const PAGE = 100;
+
 export default async function DirectivePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
@@ -42,6 +44,13 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const editing = respond ? rows.find((r) => r.system_id === respond && canRespond(u, r.system_id)) : undefined;
   const arts = editing ? artifactChoices(editing.system_id, [editing.artifact_id]) : [];
   const mine = open ? rows.filter((r) => canRespond(u, r.system_id)) : [];
+  // The systems table is paged (a directive can reach hundreds of systems) and can show only those still to do.
+  const show = sp.show === "open" ? "open" : "all";
+  const listed = show === "open" ? rows.filter((r) => !DONE.has(r.status)) : rows;
+  const pages = Math.max(1, Math.ceil(listed.length / PAGE)), pg = Math.min(Math.max(1, Math.floor(Number(sp.page) || 1)), pages);
+  const shown = listed.slice((pg - 1) * PAGE, pg * PAGE);
+  const at = (p: number, s: string = show) => { const q = new URLSearchParams(); if (s !== "all") q.set("show", s); if (p > 1) q.set("page", String(p)); const t = q.toString(); return `${back}${t ? `?${t}` : ""}`; };
+  const rowBack = at(pg);
   const pkgHref = d.pkg_query ? `/packages?${new URLSearchParams({ q: d.pkg_query, versions: d.pkg_versions })}` : null;
   const rep = reportState(d, today);
   const reporter = d.reported_on ? all<{ display_name: string }>("SELECT display_name FROM users WHERE id = (SELECT reported_by FROM directives WHERE id = ?)", id)[0]?.display_name : null;
@@ -118,10 +127,17 @@ export default async function DirectivePage({ params, searchParams }: { params: 
           <h2 style={{ margin: 0, flex: 1 }}>Systems <span className="small mut" style={{ fontWeight: 400 }}>{rows.length}</span></h2>
           {rows.length > 0 && <a className="btn sm" href={`/api/directives/csv?id=${id}`}>Export (CSV)</a>}
         </div>
+        {rows.length > PAGE && (
+          <p className="small" style={{ padding: "0 16px" }}>
+            {show === "open" ? <><b>Still to do</b> · <Link href={at(1, "all")}>All systems</Link></> : <><b>All systems</b> · <Link href={at(1, "open")}>Still to do</Link></>}
+            {" · "}{listed.length ? `${(pg - 1) * PAGE + 1}–${(pg - 1) * PAGE + shown.length} of ${listed.length}` : "none"}
+            {pages > 1 && <>{" · "}{pg > 1 && <Link href={at(pg - 1)}>Previous</Link>}{pg > 1 && pg < pages && " · "}{pg < pages && <Link href={at(pg + 1)}>Next</Link>}{` (page ${pg} of ${pages})`}</>}
+          </p>
+        )}
         {rows.length ? (
           <div className="tw"><table>
             <thead><tr><th scope="col">System</th><th scope="col">Response</th><th scope="col">Where it stands</th><th scope="col">Evidence and POA&amp;M</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>{rows.map((r) => {
+            <tbody>{shown.map((r) => {
               const k = responseState(d, r, today);
               return (
                 <tr key={r.system_id} id={`s${r.system_id}`}>
@@ -132,8 +148,8 @@ export default async function DirectivePage({ params, searchParams }: { params: 
                   <td className="small" style={{ maxWidth: 320, whiteSpace: "pre-wrap" }}>{r.notes || <span className="mut">—</span>}{r.updated_by_name && <div className="mut" style={{ whiteSpace: "normal" }}>{r.updated_by_name}, {r.updated_at.slice(0, 10)}</div>}</td>
                   <td className="nowrap">
                     {canRespond(u, r.system_id) && <Link className="btn sm" href={`${back}?respond=${r.system_id}#respond`} aria-label={`Record the response for ${r.system}`}>Respond</Link>}{" "}
-                    {canRespond(u, r.system_id) && !r.poam_id && !DONE.has(r.status) && <form action={directiveAction} className="inline"><Back to={back} /><Hidden name="op" value="poam" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm" aria-label={`Open a POA&M item for ${r.system}`}>POA&amp;M item</button></form>}{" "}
-                    {canAssign(u, r.system_id) && <form action={directiveAction} className="inline"><Back to={back} /><Hidden name="op" value="unassign" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm danger" aria-label={`Remove ${r.system} from this directive`}>Remove</button></form>}
+                    {canRespond(u, r.system_id) && !r.poam_id && !DONE.has(r.status) && <form action={directiveAction} className="inline"><Back to={rowBack} /><Hidden name="op" value="poam" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm" aria-label={`Open a POA&M item for ${r.system}`}>POA&amp;M item</button></form>}{" "}
+                    {canAssign(u, r.system_id) && <form action={directiveAction} className="inline"><Back to={rowBack} /><Hidden name="op" value="unassign" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm danger" aria-label={`Remove ${r.system} from this directive`}>Remove</button></form>}
                   </td>
                 </tr>
               );

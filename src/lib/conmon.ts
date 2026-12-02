@@ -1,5 +1,5 @@
 import "server-only";
-import { all, get, run } from "./db";
+import { all, get, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { systemStats } from "./systems";
 import { scanSummary } from "./scan";
@@ -158,7 +158,8 @@ export function acknowledgeReport(u: User, systemId: number, month: string, note
 
 function tick() {
   try {
-    for (const s of all<{ id: number }>("SELECT id FROM systems WHERE disposed_at IS NULL")) recordSnapshot(s.id);
+    // One transaction: a commit per system made the hourly refresh hold the server for seconds at a thousand systems.
+    tx(() => { for (const s of all<{ id: number }>("SELECT id FROM systems WHERE disposed_at IS NULL")) recordSnapshot(s.id); });
   } catch (e) {
     console.error("[conmon]", e instanceof Error ? e.message : e);
   }

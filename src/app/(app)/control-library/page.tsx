@@ -5,6 +5,7 @@ import { libControls, awaitingReview } from "@/lib/profiles";
 import { openCounts } from "@/lib/lib-findings";
 import { libControlAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 
 export const metadata = { title: "Control library" };
 
@@ -15,7 +16,7 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
   const origins = [...new Set(allWaiting.map((m) => m.origin))].sort(), eds = [...new Map(allWaiting.map((m) => [m.profile_id, `${m.profile} ${m.edition}`])).entries()];
   const fo = origins.includes(sp.origin) ? sp.origin : "", fp = eds.some(([id]) => id === Number(sp.rp)) ? Number(sp.rp) : 0;
   const waiting = allWaiting.filter((m) => (!fo || m.origin === fo) && (!fp || m.profile_id === fp));
-  const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name");
+  const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
   const back = `/control-library${fo || fp ? `?${new URLSearchParams({ ...(fo ? { origin: fo } : {}), ...(fp ? { rp: String(fp) } : {}) })}` : ""}`;
   return (
     <>
@@ -65,7 +66,7 @@ export default async function ControlLibrary({ searchParams }: { searchParams: P
           <div className="grid g3" style={{ gap: 10 }}>
             <Field label="Control ID" hint="Your own numbering, such as AC-ORG-01"><input name="ref" required maxLength={40} /></Field>
             <Field label="Title"><input name="title" required maxLength={300} /></Field>
-            <Field label="Owner"><KeyedSelect name="owner_id" defaultValue=""><option value="">None</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect></Field>
+            <PeopleList id="owners" people={users} /><Field label="Owner"><PersonPicker name="owner_id" people={users} list="owners" empty="None" /></Field>
           </div>
           <Field label="Control statement" hint="What the organization does"><textarea name="statement" rows={3} maxLength={8000} /></Field>
           <button className="pri">Add control</button>

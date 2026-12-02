@@ -7,6 +7,7 @@ import { libControlAction, libEvidenceAction } from "@/app/actions";
 import { controlEvidence, stateOf, EVIDENCE_KINDS } from "@/lib/lib-evidence";
 import { EvidenceReview } from "@/components/EvidenceReview";
 import { Back, Chip, Field, Flash, Hidden, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 import { MappingReview } from "@/components/MappingReview";
 import { linksForControl, suggestedFindings, STALE_DAYS } from "@/lib/lib-findings";
 import { SEV_TONE } from "@/components/IntegNav";
@@ -23,7 +24,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
   const maps = controlMappings(c.id), profs = profiles().filter((p) => p.status === "Active");
   const pick = profs.find((p) => p.id === Number(sp.p)) ?? null;
   const reqs = pick ? profileReqs(pick.id).filter(assessable) : [];
-  const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", c.owner_id ?? 0);
+  const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 OR id = ? ORDER BY display_name", c.owner_id ?? 0);
   const back = `/control-library/${c.id}`;
   const evidence = controlEvidence(u, c.id);
   const links = linksForControl(u, c.id), sugg = u.is_admin ? suggestedFindings(u, c.id) : [];
@@ -158,7 +159,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
           <div className="grid g3" style={{ gap: 10 }}>
             <Field label="Control ID"><input name="ref" required maxLength={40} defaultValue={c.ref} /></Field>
             <Field label="Title"><input name="title" required maxLength={300} defaultValue={c.title} /></Field>
-            <Field label="Owner"><KeyedSelect name="owner_id" defaultValue={c.owner_id ?? ""}><option value="">None</option>{users.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect></Field>
+            <PeopleList id="owners" people={users} /><Field label="Owner"><PersonPicker name="owner_id" people={users} list="owners" value={c.owner_id} empty="None" /></Field>
             <Field label="Status"><KeyedSelect name="status" defaultValue={c.status}><option>Active</option><option>Retired</option></KeyedSelect></Field>
           </div>
           <Field label="Control statement"><textarea name="statement" rows={3} maxLength={8000} defaultValue={c.statement} /></Field>

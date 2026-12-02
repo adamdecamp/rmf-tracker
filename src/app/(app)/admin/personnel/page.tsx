@@ -4,8 +4,10 @@ import { all, get } from "@/lib/db";
 import { allPersonnel, disabledPersonnel, personRecord, investigationDue, verificationStale, ELIGIBILITY, INVESTIGATIONS } from "@/lib/personnel";
 import { savePersonnel, deletePersonnel, importPersonnelAction, removeAllRolesAction, reassignOwnedAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 
 export const metadata = { title: "Personnel security" };
+const PAGE = 100;
 
 const TONE = { ok: "ok", warn: "warn", bad: "bad" } as const;
 /** "this month", "3 months ago", "2 years ago": how long since a date, for reading at a glance. */
@@ -20,7 +22,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const back = "/admin/personnel";
   const people = allPersonnel();
   const leavers = disabledPersonnel();
-  const activePeople = people.map((p) => ({ id: p.id, display_name: p.display_name }));
+  const activePeople = people.map((p) => ({ id: p.id, display_name: p.display_name, username: p.username }));
   const editing = sp.edit ? people.find((p) => p.id === Number(sp.edit)) ?? leavers.find((p) => p.id === Number(sp.edit)) : undefined;
   const editingHighest = editing && "highest" in editing ? editing.highest : "";
   const rec = editing ? personRecord(editing.id) : undefined;
@@ -38,7 +40,12 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
   const FILTERS = [["all", "All"], ["attention", "Needs attention"], ["classified", "On classified systems"], ["none", "No record"], ["stale", "Verify again"]] as const;
   const show = FILTERS.some(([k]) => k === sp.show) ? sp.show : "all";
   const pick: Record<string, (p: (typeof people)[number]) => boolean> = { all: () => true, attention: (p) => p.check.tone !== "ok", classified: (p) => !!p.highest, none: (p) => !p.rec, stale };
-  const shown = people.filter(pick[show]);
+  // The list is searched and paged, so thousands of accounts don't make one huge page.
+  const q = (sp.q ?? "").trim(), ql = q.toLowerCase();
+  const matching = people.filter(pick[show]).filter((p) => !ql || p.username.toLowerCase().includes(ql) || p.display_name.toLowerCase().includes(ql));
+  const pages = Math.max(1, Math.ceil(matching.length / PAGE)), pg = Math.min(Math.max(1, Math.floor(Number(sp.page) || 1)), pages);
+  const shown = matching.slice((pg - 1) * PAGE, pg * PAGE);
+  const listHref = (o: { show?: string; page?: number }) => { const u = new URLSearchParams(); const sh = o.show ?? show; if (sh !== "all") u.set("show", sh); if (q) u.set("q", q); if ((o.page ?? 1) > 1) u.set("page", String(o.page)); const t = u.toString(); return `${back}${t ? `?${t}` : ""}#accounts`; };
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <>
@@ -99,6 +106,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
 
       {leavers.length > 0 && (
         <div className="card" id="disabled">
+          <PeopleList id="takers" people={activePeople} />
           <h2>Disabled accounts with something left to do <span className="small mut" style={{ fontWeight: 400 }}>{leavers.length}</span></h2>
           <p className="small mut" style={{ marginTop: 0 }}>When a person leaves or no longer needs access (PS-4): remove their roles on each system&apos;s Prepare tab and their unit roles on the Organization page, and record the security debriefing for anyone who signed an SF 312.</p>
           <div className="tx"><table>
@@ -113,7 +121,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
                     <Link className="btn sm" href={`${back}?edit=${p.id}#person-form`}>{p.rec ? "Edit" : "Add record"}</Link>
                     {p.owned > 0 && (
                       <form action={reassignOwnedAction} className="actions"><Back to={`${back}#disabled`} /><Hidden name="user_id" value={p.id} />
-                        <KeyedSelect name="to_id" required defaultValue="" aria-label={`Person to take ${p.display_name}'s owned work`}><option value="" disabled>Reassign owned work to…</option>{activePeople.map((x) => <option key={x.id} value={x.id}>{x.display_name}</option>)}</KeyedSelect>
+                        <PersonPicker name="to_id" people={activePeople} list="takers" label={`Person to take ${p.display_name}'s owned work`} />
                         <button className="sm">Reassign</button>
                       </form>
                     )}
@@ -145,11 +153,18 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
         </div>
       </form>
 
-      <div className="card">
+      <div className="card" id="accounts">
         <h2>Accounts</h2>
         <nav className="actions" aria-label="Show accounts" style={{ marginBottom: 8 }}>{FILTERS.map(([k, label]) => (
-          <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${k}`}>{label} ({people.filter(pick[k]).length})</Link>
+          <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={listHref({ show: k })}>{label} ({people.filter(pick[k]).length})</Link>
         ))}</nav>
+        <form method="get" action={`${back}#accounts`} className="row" role="search" style={{ alignItems: "flex-end" }}>
+          {show !== "all" && <Hidden name="show" value={show} />}
+          <label className="f">Find an account<input name="q" defaultValue={q} placeholder="Username or name" /></label>
+          <button className="auto sm" style={{ marginBottom: 10 }}>Search</button>
+          {q && <Link className="auto small" href={`${back}${show !== "all" ? `?show=${show}` : ""}#accounts`} style={{ marginBottom: 14 }}>Clear</Link>}
+        </form>
+        {matching.length > PAGE && <p className="small mut">{(pg - 1) * PAGE + 1}–{(pg - 1) * PAGE + shown.length} of {matching.length}{" · "}{pg > 1 && <Link href={listHref({ page: pg - 1 })}>Previous</Link>}{pg > 1 && pg < pages && " · "}{pg < pages && <Link href={listHref({ page: pg + 1 })}>Next</Link>}{` (page ${pg} of ${pages})`}</p>}
         <p className="small mut" style={{ marginTop: 0 }}>Each account is checked against the highest classification among the systems it holds a role on, from their registration profiles. A system&apos;s own list is on its Prepare tab.</p>
         <div className="tx"><table>
           <thead><tr><th scope="col">Person</th><th scope="col">Eligibility</th><th scope="col">Investigation</th><th scope="col">SF 312</th><th scope="col">Verified</th><th scope="col">Check</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>

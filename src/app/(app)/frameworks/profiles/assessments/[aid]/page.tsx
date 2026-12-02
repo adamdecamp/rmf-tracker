@@ -15,6 +15,7 @@ import { hasRole as hasSysRole } from "@/lib/auth";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { coverageAndGaps } from "@/lib/profile-package";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
+import { PeopleList, PersonPicker } from "@/components/PersonPicker";
 
 export const metadata = { title: "Profile assessment" };
 const TONE: Record<string, string> = { Satisfied: "ok", "Partially satisfied": "warn", "Not satisfied": "bad", "Not applicable": "", "Not assessed": "warn" };
@@ -71,13 +72,13 @@ export default async function ProfileAssessment({ params, searchParams }: { para
         <Kpi l="Technical coverage" v={cg.coverage.technical} h="tools report on mapped controls; not a result" />
         <Kpi l="Gaps" v={cg.gaps.length} h={<><Link href={`${back}?show=Gaps`}>Gap analysis</Link> · <a href={`/api/profiles/assessments/${a.id}/gaps`}>CSV</a></>} />
       </div>
-      {edit && (() => { const people = all<{ id: number; display_name: string }>(a.system_id
-          ? "SELECT DISTINCT u.id, u.display_name FROM users u WHERE u.active = 1 AND (u.is_admin = 1 OR u.id IN (SELECT user_id FROM effective_roles WHERE system_id = ?)) ORDER BY u.display_name"
-          : "SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name", ...(a.system_id ? [a.system_id] : [])); return (
+      {edit && (() => { const people = all<{ id: number; display_name: string; username: string }>(a.system_id
+          ? "SELECT DISTINCT u.id, u.display_name, u.username FROM users u WHERE u.active = 1 AND (u.is_admin = 1 OR u.id IN (SELECT user_id FROM effective_roles WHERE system_id = ?)) ORDER BY u.display_name"
+          : "SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name", ...(a.system_id ? [a.system_id] : [])); return (
         <form id="assign-form" action={profileAssessmentAction} className="card row" style={{ gap: 8 }}>
           <Back to={`${back}${show !== "all" ? `?show=${encodeURIComponent(show)}` : ""}`} /><Hidden name="assessment_id" value={a.id} />
           <span className="small" style={{ flex: "1 1 220px" }}><b>For the ticked requirements:</b> assign them to someone to assess, with a due date (they see them on My work, and late or nearly due ones in their reminders){a.system_id ? <>{mayRequest ? "; or request evidence from that person" : ""}{org ? "; or inherit the organization-wide results" : ""}</> : null}.</span>
-          <label className="f">Owner<KeyedSelect name="owner_id" defaultValue=""><option value="">No one (clear)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</KeyedSelect></label>
+          <PeopleList id="owners" people={people} /><label className="f">Owner<PersonPicker name="owner_id" people={people} list="owners" empty="No one (clear)" /></label>
           <label className="f">Due<input type="date" name="due_date" /></label>
           {mayRequest && <label className="f">Evidence needed (for a request)<input name="evidence_title" maxLength={250} placeholder="e.g. the latest access review" /></label>}
           <button className="sm auto" name="op" value="assign">Assign</button>
