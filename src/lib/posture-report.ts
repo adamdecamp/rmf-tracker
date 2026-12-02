@@ -40,10 +40,13 @@ export function postureDirectives(systemIds: Set<number>, now = new Date()): Pos
     });
 }
 
-/** This organization's open directives, which each organization below that reports its directives is expected to have recorded. */
+/**
+ * This organization's open directives that it passed on to the organizations below, which each of them that reports its
+ * directives is expected to have recorded. Directives for this organization's own systems only are not expected.
+ */
 export function ourOpenDirectives(): DirectiveHead[] {
   if (!enabledModules().has("directives")) return [];
-  return all<DirectiveHead>("SELECT number, title, kind, issuer, comply_due FROM directives WHERE status <> 'Closed' ORDER BY number");
+  return all<DirectiveHead>("SELECT number, title, kind, issuer, comply_due FROM directives WHERE status <> 'Closed' AND passed_on_at IS NOT NULL ORDER BY number");
 }
 
 /**

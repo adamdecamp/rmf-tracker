@@ -30,7 +30,7 @@ const RFIELDS = ["status", "acknowledged_on", "completed_on", "extension_to", "n
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (r: { system: string; acronym: string | null }) => (r.acronym ? `${r.system} (${r.acronym})` : r.system);
 
-export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
+export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
 
 /** The responses to a directive from the active systems the user can see, and how many others there are. */
 export function responsesFor(u: User, directiveId: number): { rows: ResponseRow[]; hidden: number } {

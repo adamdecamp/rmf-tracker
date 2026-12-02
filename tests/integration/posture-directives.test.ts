@@ -17,7 +17,9 @@ test("a posture report carries where the reported systems stand on each directiv
   };
   const resp = (d: number, s: number, status: string) => run("INSERT INTO directive_systems(directive_id, system_id, status) VALUES (?,?,?)", d, s, status);
   const d1 = dir("TEST TASKORD 1"), d2 = dir("TEST TASKORD 2", { comply_due: "2099-01-01" }), d3 = dir("TEST TASKORD 3", { status: "Closed", closed_at: "2020-01-01 00:00:00" });
-  dir("TEST TASKORD unassigned");
+  const un = dir("TEST TASKORD unassigned");
+  dir("TEST TASKORD ours only");
+  run("UPDATE directives SET passed_on_at = datetime('now') WHERE id = ?", un);
   resp(d1, a, "Compliant"); resp(d1, b, "In progress"); resp(d1, hidden, "Non-compliant");
   resp(d2, a, "Acknowledged");
   resp(d3, a, "Compliant");
@@ -36,6 +38,7 @@ test("a posture report carries where the reported systems stand on each directiv
   const { directives } = reportedDirectives(mine, ourOpenDirectives().filter((x) => x.number.startsWith("TEST ")));
   const by = new Map(directives.map((x) => [x.number, x]));
   assert.equal(by.get("TEST TASKORD 1")!.orgs[0].st.state, "Overdue");
-  assert.equal(by.get("TEST TASKORD unassigned")!.orgs[0].st.state, "Not recorded", "an open directive here that the organization's report doesn't list");
+  assert.equal(by.get("TEST TASKORD unassigned")!.orgs[0].st.state, "Not recorded", "an open directive passed on from here that the organization's report doesn't list");
+  assert.equal(by.get("TEST TASKORD ours only"), undefined, "one never passed on isn't expected from below");
   deletePostureReport(admin, imp.id);
 });

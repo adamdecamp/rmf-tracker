@@ -1334,6 +1334,7 @@ CREATE TABLE IF NOT EXISTS directives (
   status TEXT NOT NULL DEFAULT 'Open',         -- Open | Closed
   closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
   reported_on TEXT, reported_by INTEGER, report_ref TEXT NOT NULL DEFAULT '', -- the compliance report sent to the issuer
+  passed_on_at TEXT,                           -- when it was last passed on to the organizations below (v126)
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS directive_systems (
@@ -2064,6 +2065,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("124", 124);
   // v125: posture_keys (created with the schema above): public keys trusted to sign posture reports
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("125", 125);
+  // v126: when a directive was passed on to the organizations below, so only those are expected back in their reports
+  add("directives", { passed_on_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("126", 126);
 }
 
 export function db(): DatabaseSync {

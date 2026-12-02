@@ -1,6 +1,6 @@
 import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
-import { all, getSetting } from "@/lib/db";
+import { all, getSetting, run } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
 import { getDirective, canManageDirectives, passOnRow, PASS_ON_HEAD, type Directive } from "@/lib/directives";
 
@@ -22,6 +22,8 @@ export async function GET(req: Request) {
   const list = one ? [one] : all<Directive>("SELECT * FROM directives WHERE status <> 'Closed' ORDER BY COALESCE(comply_due, '9999'), number");
   const today = new Date().toISOString().slice(0, 10);
   const slug = one ? `_${one.number.replace(/[^a-z0-9.-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60)}` : "";
+  // Each organization below is now expected to report where it stands on these (Reported directives).
+  for (const d of list) run("UPDATE directives SET passed_on_at = datetime('now') WHERE id = ?", d.id);
   audit(u, "Passed on security directives", { entity: "directive", id: one?.id, details: { directives: list.map((d) => d.number).slice(0, 50) } });
   return new Response(bannerCsv(getSetting("classification_banner") || "", csv([PASS_ON_HEAD, ...list.map(passOnRow)])), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="directives-to-pass-on${slug}_${today}.csv"`, "Cache-Control": "private, no-store" },

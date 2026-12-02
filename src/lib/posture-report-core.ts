@@ -487,7 +487,7 @@ export type DirOrgRow = { report_id: number; organization: string; unit: string 
 export type DirectiveHead = Pick<PostureDirective, "number" | "title" | "kind" | "issuer" | "comply_due">;
 export type ReportedDirective = DirectiveHead & {
   key: string;
-  /** Recorded here too (an open directive of this organization's), so each organization reporting directives is expected to have it. */
+  /** Open here and passed on from here, so each organization reporting directives is expected to have it. */
   ours: boolean;
   orgs: DirOrgRow[];
   totals: { systems: number; done: number; not_met: number; open: number; overdue: number };
@@ -497,8 +497,8 @@ export type ReportedDirective = DirectiveHead & {
 
 /**
  * Every directive in the latest report of each organization that included its directives, with each organization's
- * standing, worst first. An open directive recorded here (`ours`) also lists the reporting organizations that never
- * recorded it. `without` names the organizations whose latest report has no directives.
+ * standing, worst first. An open directive passed on from here (`ours`) also lists the reporting organizations that
+ * never recorded it. `without` names the organizations whose latest report has no directives.
  */
 export function reportedDirectives(
   latest: { id: number; organization: string; unit: string | null; as_of: string; came_through: string | null; report: Pick<PostureReport, "directives"> }[],
@@ -541,7 +541,7 @@ export function reportedDirectives(
   return { directives: out, without };
 }
 
-export const DIRECTIVE_SHOWS = [["all", "All directives"], ["behind", "An organization behind"], ["ours", "Recorded here"]] as const;
+export const DIRECTIVE_SHOWS = [["all", "All directives"], ["behind", "An organization behind"], ["ours", "Passed on from here"]] as const;
 export type DirectiveShow = (typeof DIRECTIVE_SHOWS)[number][0];
 /** The directives a filter and a search (number, title, issuer or organization) leave. */
 export function filterDirectives(xs: ReportedDirective[], show: DirectiveShow, q = ""): ReportedDirective[] {
@@ -551,7 +551,7 @@ export function filterDirectives(xs: ReportedDirective[], show: DirectiveShow, q
 }
 
 export function directivesCsvRows(xs: ReportedDirective[]): string[][] {
-  return [["Directive", "Kind", "Title", "Issuer", "Compliance date", "Recorded here", "Organization", "Unit", "Report as of", "Came through", "Standing", "Systems", "Done", "Not met", "Open", "Overdue", "Not acknowledged", "Reported to issuer"],
+  return [["Directive", "Kind", "Title", "Issuer", "Compliance date", "Passed on from here", "Organization", "Unit", "Report as of", "Came through", "Standing", "Systems", "Done", "Not met", "Open", "Overdue", "Not acknowledged", "Reported to issuer"],
     ...xs.flatMap((x) => x.orgs.map((o) => [x.number, x.kind, x.title, x.issuer, x.comply_due ?? "", x.ours ? "Yes" : "No", o.organization, o.unit ?? "", o.as_of.slice(0, 10), o.came_through ?? "", o.st.state,
       ...(o.d ? [o.d.systems, o.d.done, o.d.not_met, o.d.open, o.d.overdue, o.d.not_acknowledged].map(String) : ["", "", "", "", "", ""]), o.d?.reported_on ?? ""]))];
 }

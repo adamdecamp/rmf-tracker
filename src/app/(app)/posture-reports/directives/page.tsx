@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 /**
  * Every security directive (TASKORD, CISA directive) the organizations below reported, from the latest report of each
  * that included its directives, with where each organization stands, so headquarters sees who is behind on which order.
- * An open directive recorded here also shows the reporting organizations that never recorded it.
+ * An open directive passed on from here also shows the reporting organizations that never recorded it.
  */
 export default async function ReportedDirectives({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
@@ -40,7 +40,7 @@ export default async function ReportedDirectives({ searchParams }: { searchParam
           <section key={x.key} className="card tight" aria-labelledby={`h-d-${x.key.replace(/[^a-z0-9]+/g, "-")}`}>
             <h2 id={`h-d-${x.key.replace(/[^a-z0-9]+/g, "-")}`} style={{ padding: "10px 12px 0" }}>{x.number}{x.title && <span style={{ fontWeight: 400 }}>: {x.title}</span>}</h2>
             <p className="small mut" style={{ padding: "0 12px", margin: 0 }}>
-              {[x.kind, x.issuer && `issued by ${x.issuer}`, x.comply_due && `comply by ${x.comply_due}`].filter(Boolean).join(", ")}{x.ours ? " · recorded here too" : ""}.
+              {[x.kind, x.issuer && `issued by ${x.issuer}`, x.comply_due && `comply by ${x.comply_due}`].filter(Boolean).join(", ")}{x.ours ? " · passed on from here" : ""}.
               {" "}{x.totals.done} of {x.totals.systems} system{x.totals.systems === 1 ? "" : "s"} done{x.totals.not_met ? `, ${x.totals.not_met} not met` : ""}{x.totals.overdue ? `, ${x.totals.overdue} overdue` : ""}.
               {" "}{x.behind ? <Chip v={`${x.behind} of ${x.orgs.length} organization${x.orgs.length === 1 ? "" : "s"} behind`} tone="bad" /> : <Chip v="No organization behind" tone="ok" />}
             </p>
@@ -58,7 +58,7 @@ export default async function ReportedDirectives({ searchParams }: { searchParam
                 </tr>))}</tbody>
             </table></div>
           </section>))}
-      <p className="small mut">Figures are as each organization reported them, over the systems its report covers; their own RAMP holds the responses. Closed directives stay in reports for a year. &ldquo;Not recorded&rdquo; means an open directive recorded here is missing from that organization&apos;s directives.</p>
+      <p className="small mut">Figures are as each organization reported them, over the systems its report covers; their own RAMP holds the responses. Closed directives stay in reports for a year. &ldquo;Not recorded&rdquo; means an open directive passed on from here (Security directives, Pass on) is missing from that organization&apos;s directives.</p>
     </>
   );
 }
