@@ -247,3 +247,29 @@ test("targets pulled from above: checked like a file, unchanged noted, failures 
   assert.equal(upstreamSource(), null);
   clearUpstreamTargets(admin);
 });
+
+test("remarks: administrators write them, they go in the report for the figures it carries, and arrive with it", async () => {
+  const { setPostureStatement, setPostureRemark, postureRemarks, buildPostureReport, storePostureReport, postureReport, remarkOn } = await import("../../src/lib/posture-report.ts");
+  setSetting("org_name", "TEST Remarks Org");
+  const admin = user({ admin: true }), plain = user();
+  system("TEST remarks system");
+  assert.throws(() => setPostureStatement(plain, "x"), /administrators/);
+  assert.throws(() => setPostureRemark(plain, "authorized", "x"), /administrators/);
+  assert.throws(() => setPostureRemark(admin, "Not A Key", "x"), /Choose a figure/);
+  assert.throws(() => setPostureRemark(admin, "authorized", "x".repeat(1001)), /at most 1000/);
+  assert.equal(setPostureStatement(admin, "  Figures exclude the lab enclave.  "), true);
+  assert.equal(setPostureStatement(admin, "Figures exclude the lab enclave."), false, "no change, nothing audited");
+  assert.equal(setPostureRemark(admin, "authorized", "Two ATO decisions are due 2027-01-10."), true);
+  assert.equal(setPostureRemark(admin, "no_such_figure", "Kept, but not sent."), true);
+  assert.deepEqual(Object.keys(postureRemarks().figures).sort(), ["authorized", "no_such_figure"]);
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Set the posture remark on authorized' AND details LIKE '%2027-01-10%'"));
+  const r = buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }, new Date("2026-12-01T00:00:00Z"));
+  assert.equal(r.remarks?.statement, "Figures exclude the lab enclave.");
+  assert.deepEqual(Object.keys(r.remarks?.figures ?? {}), ["authorized"], "only remarks on figures the report carries are sent");
+  const kept = storePostureReport(admin, JSON.stringify(r), "remarks.json", "file");
+  assert.equal(remarkOn(postureReport(kept.id)!.report, "authorized"), "Two ATO decisions are due 2027-01-10.");
+  setPostureRemark(admin, "authorized", ""); setPostureRemark(admin, "no_such_figure", ""); setPostureStatement(admin, "");
+  assert.deepEqual(postureRemarks(), { statement: "", figures: {} });
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Removed the posture report statement'"));
+  assert.equal(buildPostureReport(admin, { unit: null, fismaOnly: false, systems: false }).remarks, undefined, "no remarks, no field");
+});

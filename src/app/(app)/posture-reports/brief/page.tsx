@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
-import { canViewPosture, latestPostureReports, combine, figure, freshness, postureTargets, targetChecks, checkTarget, expectedPicture, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, latestPostureReports, combine, figure, freshness, postureTargets, targetChecks, checkTarget, remarkOn, expectedPicture, POSTURE_OLD_DAYS, POSTURE_STALE_DAYS, type PostureMetric } from "@/lib/posture-report";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip } from "@/components/ui";
 
@@ -64,9 +64,14 @@ export default async function PostureBriefing() {
               <td className="num">{o.latest.report.systems_count}</td>
               {KEYS.map(([k]) => <td key={k} className="num">{share(figure(o.latest.report, k))}</td>)}
               <td className="num">{o.latest.report.attention.red}</td>
-              {hasTargets && <td>{!judged[i].checks.length ? "none apply" : judged[i].missed.length ? judged[i].missed.map((c) => `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})`).join("; ") : `none of ${judged[i].checks.length}`}</td>}
+              {hasTargets && <td>{!judged[i].checks.length ? "none apply" : judged[i].missed.length ? judged[i].missed.map((c) => { const why = remarkOn(o.latest.report, c.key); return `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})${why ? `: "${why}"` : ""}`; }).join("; ") : `none of ${judged[i].checks.length}`}</td>}
             </tr>))}</tbody>
         </table></div>
+
+        {orgs.some((o) => o.latest.report.remarks?.statement) && <>
+          <h2>Statements from the organizations</h2>
+          {orgs.filter((o) => o.latest.report.remarks?.statement).map((o) => <p key={o.latest.id} className="small" style={{ whiteSpace: "pre-wrap" }}><b>{o.latest.organization}{o.latest.unit ? ` (${o.latest.unit})` : ""}:</b> {o.latest.report.remarks!.statement}</p>)}
+        </>}
 
         <h2>Combined figures</h2>
         <p className="small">Added across each organization&apos;s latest report; a figure counts only the reports that carry it.</p>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, type PostureMetric } from "@/lib/posture-report";
+import { canViewPosture, postureReport, postureHistory, figure, freshness, change, postureTargets, checkTarget, remarkOn, type PostureMetric } from "@/lib/posture-report";
 import { MODULES } from "@/lib/modules-core";
 import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Hidden } from "@/components/ui";
@@ -32,14 +32,16 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
         <p style={{ margin: 0 }}><b>Needs attention:</b> {rep.attention.red} red item(s) on {rep.attention.systems_red} system(s), {rep.attention.amber} amber.{prev ? <> Compared with the report of {prev.as_of.slice(0, 10)}.</> : " The first report from this organization."}</p>
         <p style={{ margin: "4px 0 0" }}><b>Modules in use there:</b> {rep.modules.map((id) => MODULES.find((m) => m.id === id)?.name ?? id).join(", ") || "only the core"}.</p>
         {rep.includes?.length ? <p style={{ margin: "4px 0 0" }}><b>Passes on</b> the latest reports it received from {rep.includes.map((x) => `${x.organization}${x.unit ? ` (${x.unit})` : ""}, ${x.as_of.slice(0, 10)}`).join("; ")}; each is kept as a report of its own.</p> : null}
+        {rep.remarks?.figures && <p style={{ margin: "4px 0 0" }}><b>Remarks</b> on {Object.keys(rep.remarks.figures).length} figure(s), shown beside them below.</p>}
         <p className="mono mut" style={{ margin: "4px 0 0" }}>SHA-256 {rep.sha256} (verified on import; it shows the file wasn&apos;t changed after it was produced, not who produced it)</p>
       </div>
+      {rep.remarks?.statement && <section className="card" aria-labelledby="h-stmt"><h2 id="h-stmt">Statement from {rep.organization}</h2><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{rep.remarks.statement}</p></section>}
       {rep.metrics.map((g) => (
         <section key={g.title} className="card tight">
           <div className="tx"><table className="small">
             <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">This report</th><th scope="col" className="num">Change</th>{hasTargets && <th scope="col">Target</th>}</tr></thead>
             <tbody>{g.metrics.map((m) => { const c = change(m, prev ? figure(prev.report, m.key) : null); return (
-              <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td>
+              <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}{remarkOn(rep, m.key) && <div className="mut" style={{ whiteSpace: "pre-wrap" }}><b>Remark:</b> {remarkOn(rep, m.key)}</div>}</th><td className="num">{share(m)}</td>
                 <td className="num" style={{ color: c?.tone === "ok" ? "var(--ok)" : c?.tone === "bad" ? "var(--bad)" : undefined }}>{c?.text ?? "—"}</td>
                 {hasTargets && (() => { const k = checkTarget(m, targets); return <td>{k ? <Chip v={`${k.met ? "Met" : "Missed"}: ${k.text}`} tone={k.met ? "ok" : "bad"} /> : ""}</td>; })()}</tr>); })}</tbody>
           </table></div>

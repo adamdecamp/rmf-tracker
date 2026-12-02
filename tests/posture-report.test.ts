@@ -172,3 +172,24 @@ test("targets file: sealed with a checksum, and refused when changed, malformed 
   assert.match(targetsFileProblem(sealTargets({ ...t, targets: { "Bad Key": 1 } }))!, /isn't a figure/);
   assert.match(targetsFileProblem(null)!, /not a RAMP posture targets file/);
 });
+
+test("remarks: the statement and remarks on figures are checked, sealed by the checksum, and carried to the CSV", async () => {
+  const { remarksProblem, remarkOn, postureCsvRows, REMARK_MAX } = await import("../src/lib/posture-report-core.ts");
+  assert.equal(remarksProblem({}), null);
+  assert.equal(remarksProblem({ statement: "All figures exclude lab systems.", figures: { authorized: "Two ATOs signed next week." } }), null);
+  assert.match(remarksProblem([])!, /malformed/);
+  assert.match(remarksProblem({ statement: 3 })!, /statement/);
+  assert.match(remarksProblem({ figures: { "Bad Key": "x" } })!, /not a figure key/);
+  assert.match(remarksProblem({ figures: { authorized: " " } })!, /remark on authorized/);
+  assert.match(remarksProblem({ figures: { authorized: "x".repeat(REMARK_MAX + 1) } })!, /remark on authorized/);
+  const r = sealed(base({ remarks: { statement: "Lab systems excluded.", figures: { expired: "Renewal package is with the AO." } } }));
+  assert.equal(reportProblem(JSON.parse(JSON.stringify(r))), null);
+  assert.equal(remarkOn(r, "expired"), "Renewal package is with the AO.");
+  assert.equal(remarkOn(r, "authorized"), null);
+  assert.match(reportProblem({ ...r, remarks: { ...r.remarks, statement: "Changed after sealing." } })!, /checksum doesn't match/, "remarks are under the checksum");
+  assert.match(reportProblem(sealed(base({ remarks: { figures: { expired: "" } } })))!, /remark on expired/);
+  const rows = postureCsvRows([r, sealed(base({ organization: "TEST Org B" }))], "2026-12-01");
+  assert.equal(rows[1][rows[0].indexOf("Statement")], "Lab systems excluded.");
+  assert.equal(rows[1][rows[0].indexOf("Remarks")], "Authorization: Expired: Renewal package is with the AO.");
+  assert.equal(rows[2][rows[0].indexOf("Remarks")], "", "a report without remarks leaves them blank");
+});

@@ -5,7 +5,8 @@ import { unitTree } from "@/lib/orgs";
 import { metricsAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 import { UpstreamTargets } from "@/components/UpstreamTargets";
-import { upstreamTargets, checkTarget } from "@/lib/posture-report";
+import { upstreamTargets, checkTarget, postureRemarks } from "@/lib/posture-report";
+import { PostureRemarksCard } from "@/components/PostureRemarksCard";
 
 export const metadata = { title: "Security metrics" };
 
@@ -22,6 +23,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
   const back = `/metrics${qs ? `?${qs}` : ""}`;
   const today = new Date().toISOString().slice(0, 10);
   const up = upstreamTargets(), upT = up?.targets ?? {}, hasUp = Object.keys(upT).length > 0;
+  const remarks = postureRemarks().figures;
   return (
     <>
       <div className="head">
@@ -31,12 +33,13 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <form method="get" action="/api/posture-report" className="card actions noprint" aria-label="Posture report">
         {unit && <Hidden name="unit" value={unit} />}{fisma && <Hidden name="fisma" value="1" />}
-        <span className="small" style={{ flex: 3 }}><b>Posture report</b> for the organization this one answers to: these figures as a file their RAMP imports (Reported posture), with a checksum.</span>
+        <span className="small" style={{ flex: 3 }}><b>Posture report</b> for the organization this one answers to: these figures as a file their RAMP imports (Reported posture), with your remarks and a checksum.</span>
         <label className="chk small"><input type="checkbox" name="systems" value="1" /> Include a summary per system (names, authorization, POA&amp;M, attention, accreditation)</label>
         <label className="chk small"><input type="checkbox" name="include" value="1" /> Pass on the latest report received from each organization below (Reported posture)</label>
         <button className="sm">Download posture report</button>
       </form>
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
+      <PostureRemarksCard back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">
         {tree.length > 0 && <label className="small">Unit <KeyedSelect name="unit" defaultValue={unit ?? ""}><option value="">Whole organization</option>{tree.map((t) => <option key={t.id} value={t.id}>{"  ".repeat(t.depth)}{t.name}</option>)}</KeyedSelect></label>}
         <label className="chk" style={{ margin: 0 }}><input type="checkbox" name="fisma" value="1" defaultChecked={fisma} /> FISMA-reportable systems only</label>
@@ -53,7 +56,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
                 const p = pct(m), d = prev ? delta(m, prev[m.key]) : null;
                 return (
                   <tr key={m.key}>
-                    <td>{m.label}</td>
+                    <td>{m.label}{remarks[m.key] && <div className="mut" style={{ whiteSpace: "pre-wrap" }}><b>Remark:</b> {remarks[m.key]}</div>}</td>
                     <td className="num nowrap">{m.value}{m.of !== undefined && <span className="mut"> of {m.of}</span>}</td>
                     <td className="num">{p != null ? `${p}%` : m.of === 0 ? <span className="mut">n/a</span> : ""}</td>
                     {prev && <td className="num nowrap" style={{ color: d?.good === true ? "var(--ok)" : d?.good === false ? "var(--bad)" : undefined }}>{d ? `${d.d > 0 ? "+" : ""}${d.d}${d.unit ? ` ${d.unit}` : ""}` : <span className="mut">—</span>}</td>}

@@ -35,8 +35,29 @@ export type PostureReport = {
    * own systems only, so a receiver keeps each as a report of its own and totals never count a system twice.
    */
   includes?: PostureReport[];
+  /** The producer's own words: a statement on the report as a whole, and remarks on figures (for example why a target is missed, and the plan). */
+  remarks?: PostureRemarks;
   sha256: string;
 };
+
+export type PostureRemarks = { statement?: string; figures?: Record<string, string> };
+export const STATEMENT_MAX = 4000, REMARK_MAX = 1000;
+/** Why remarks are malformed, or null. */
+export function remarksProblem(x: unknown): string | null {
+  const r = x as PostureRemarks | null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return "The report's remarks are malformed.";
+  if (r.statement !== undefined && (typeof r.statement !== "string" || r.statement.length > STATEMENT_MAX)) return `The report's statement is not text of at most ${STATEMENT_MAX} characters.`;
+  if (r.figures !== undefined) {
+    if (!r.figures || typeof r.figures !== "object" || Array.isArray(r.figures)) return "The report's remarks on figures are malformed.";
+    for (const [k, v] of Object.entries(r.figures)) {
+      if (!/^[a-z0-9_]{1,60}$/.test(k)) return `"${k.slice(0, 60)}" is not a figure key.`;
+      if (typeof v !== "string" || !v.trim() || v.length > REMARK_MAX) return `The remark on ${k} is not text of 1 to ${REMARK_MAX} characters.`;
+    }
+  }
+  return null;
+}
+/** The remark on one figure, or null. */
+export const remarkOn = (r: Pick<PostureReport, "remarks">, key: string) => r.remarks?.figures?.[key] ?? null;
 
 /** JSON with object keys sorted at every level, so the checksum doesn't depend on key order. */
 export function canonical(v: unknown): string {
@@ -68,6 +89,7 @@ export function reportProblem(x: unknown, depth = 0): string | null {
   if (typeof r.organization !== "string" || !r.organization.trim()) return "The report names no organization.";
   if (typeof r.as_of !== "string" || Number.isNaN(Date.parse(r.as_of))) return "The report has no valid date.";
   if (!Array.isArray(r.metrics) || r.metrics.some((g) => !g || typeof g.title !== "string" || !Array.isArray(g.metrics) || g.metrics.some((m) => typeof m?.key !== "string" || typeof m.value !== "number"))) return "The report's figures are malformed.";
+  if (r.remarks !== undefined) { const p = remarksProblem(r.remarks); if (p) return p; }
   if (typeof r.sha256 !== "string" || r.sha256 !== checksum(r as PostureReport)) return "The checksum doesn't match: the file was changed or damaged after it was produced.";
   if (r.includes !== undefined) {
     if (!Array.isArray(r.includes)) return "The reports it passes on are malformed.";
@@ -121,15 +143,16 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
  * Each organization's latest report as one CSV row: who, when, how fresh, the attention counts, then every figure any of
  * them reports (a share as "value of of"); blank where an organization doesn't report a figure.
  */
-export function postureCsvRows(latest: (Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256"> & { came_through?: string | null })[], today: string, targets: PostureTargets = {}): string[][] {
+export function postureCsvRows(latest: (Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256" | "remarks"> & { came_through?: string | null })[], today: string, targets: PostureTargets = {}): string[][] {
   const cols: { key: string; label: string }[] = [];
   for (const r of latest) for (const g of r.metrics) for (const m of g.metrics) if (!cols.some((c) => c.key === m.key)) cols.push({ key: m.key, label: `${g.title}: ${m.label}` });
-  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "Targets missed", "Came through", "SHA-256"];
+  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "Targets missed", "Statement", "Remarks", "Came through", "SHA-256"];
   return [head, ...latest.map((r) => {
     const f = freshness(r.as_of, today);
     return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), String(f.days), f.state, String(r.systems_count), String(r.attention.red), String(r.attention.systems_red), String(r.attention.amber),
       ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }),
-      targetChecks(r, targets).missed.map((c) => `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})`).join("; "), r.came_through ?? "", r.sha256];
+      targetChecks(r, targets).missed.map((c) => `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})`).join("; "),
+      r.remarks?.statement ?? "", Object.entries(r.remarks?.figures ?? {}).map(([k, t]) => `${cols.find((c) => c.key === k)?.label ?? k}: ${t}`).join("; "), r.came_through ?? "", r.sha256];
   })];
 }
 

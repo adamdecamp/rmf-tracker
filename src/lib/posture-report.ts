@@ -6,7 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, TARGETS_FORMAT, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, remarksProblem, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -28,13 +28,14 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
     accreditation: allPrograms(r.id).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),
   })) : undefined;
   const metrics = orgMetrics(u, o.unit, o.fismaOnly).map((g) => ({ title: g.title, metrics: g.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, ...(m.of !== undefined ? { of: m.of } : {}), ...(m.better ? { better: m.better } : {}) })) }));
+  const remarks = remarksFor(new Set(metrics.flatMap((g) => g.metrics.map((m) => m.key))));
   return sealed({
     format: "ramp-posture-report", version: 1,
     organization: getSetting("org_name") || "Organization", unit: o.unit ? unitPath(o.unit) : null, fisma_only: o.fismaOnly,
     as_of: now.toISOString(), produced_by: u.display_name, classification: getSetting("classification_banner") || "",
     modules: [...enabledModules()].sort(), systems_count: rows.length,
     attention: { red: count("red"), amber: count("amber"), systems_red: rows.filter((r) => fl.get(r.id)!.some((f) => f.level === "red")).length },
-    metrics, ...(systems ? { systems } : {}),
+    metrics, ...(systems ? { systems } : {}), ...(remarks ? { remarks } : {}),
     // Pass on the latest report received directly from each organization below; each carries what it passed on in turn.
     ...(o.includeReceived ? { includes: latestPostureReports(true).map((x) => x.latest.report) } : {}),
   });
@@ -185,6 +186,58 @@ export function setPostureTargets(u: User, t: PostureTargets, shares: Set<string
   setSetting("posture_targets", JSON.stringify(t));
   audit(u, `Changed posture targets (${changed.length})`, { details: Object.fromEntries(changed.map((k) => [k, { from: was[k] ?? null, to: t[k] ?? null }])) });
   return changed.length;
+}
+
+/* ---------- Remarks sent with this organization's posture report ---------- */
+
+/** The statement and remarks on figures kept for this organization's posture reports. */
+export function postureRemarks(): { statement: string; figures: Record<string, string> } {
+  try {
+    const v = JSON.parse(getSetting("posture_remarks") || "{}") as PostureRemarks;
+    const figures = v.figures && typeof v.figures === "object" ? Object.fromEntries(Object.entries(v.figures).filter(([k, t]) => /^[a-z0-9_]{1,60}$/.test(k) && typeof t === "string" && t.trim())) : {};
+    return { statement: typeof v.statement === "string" ? v.statement : "", figures };
+  } catch { return { statement: "", figures: {} }; }
+}
+
+/** The remarks a report carries: the statement, and the remarks on figures it has (others stay kept for later), or nothing. */
+function remarksFor(keys: Set<string>): PostureRemarks | null {
+  const r = postureRemarks(), figures = Object.fromEntries(Object.entries(r.figures).filter(([k]) => keys.has(k)));
+  const out: PostureRemarks = { ...(r.statement.trim() ? { statement: r.statement.trim() } : {}), ...(Object.keys(figures).length ? { figures } : {}) };
+  return Object.keys(out).length ? out : null;
+}
+
+const saveRemarks = (r: { statement: string; figures: Record<string, string> }) => {
+  const v: PostureRemarks = { ...(r.statement ? { statement: r.statement } : {}), ...(Object.keys(r.figures).length ? { figures: r.figures } : {}) };
+  const prob = remarksProblem(v);
+  if (prob) throw new Error(prob);
+  setSetting("posture_remarks", JSON.stringify(v));
+};
+
+/** Set the statement sent with posture reports (administrators); blank removes it. */
+export function setPostureStatement(u: User, text: string) {
+  if (!u.is_admin) throw new Error("Only administrators write the posture report statement.");
+  const t = text.trim();
+  if (t.length > STATEMENT_MAX) throw new Error(`The statement can be at most ${STATEMENT_MAX} characters.`);
+  const r = postureRemarks();
+  if (r.statement === t) return false;
+  saveRemarks({ ...r, statement: t });
+  audit(u, t ? "Set the posture report statement" : "Removed the posture report statement", { details: { from: r.statement || null, to: t || null } });
+  return true;
+}
+
+/** Set the remark on one figure sent with posture reports (administrators); blank removes it. */
+export function setPostureRemark(u: User, key: string, text: string) {
+  if (!u.is_admin) throw new Error("Only administrators write remarks on posture figures.");
+  if (!/^[a-z0-9_]{1,60}$/.test(key)) throw new Error("Choose a figure.");
+  const t = text.trim();
+  if (t.length > REMARK_MAX) throw new Error(`A remark can be at most ${REMARK_MAX} characters.`);
+  const r = postureRemarks(), was = r.figures[key] ?? "";
+  if (was === t) return false;
+  const figures = { ...r.figures };
+  if (t) figures[key] = t; else delete figures[key];
+  saveRemarks({ ...r, figures });
+  audit(u, t ? `Set the posture remark on ${key}` : `Removed the posture remark on ${key}`, { details: { from: was || null, to: t || null } });
+  return true;
 }
 
 /* ---------- Targets passed down, and targets received from above ---------- */
