@@ -35,24 +35,33 @@ export function transport(): "front" | "proxy" | "none" {
 
 /* ---------- trust store and CRLs (cached by directory mtime) ---------- */
 
-type Cache = { key: string; pool: X509Certificate[]; crls: (Crl & { file: string })[] };
+type Cache = { key: string; pool: X509Certificate[]; crls: (Crl & { file: string })[]; at: number };
 type G = typeof globalThis & { __pki?: Cache };
 
 function dirKey(d: string) {
   if (!fs.existsSync(d)) return "none";
   return fs.readdirSync(d).map((f) => { const s = fs.statSync(path.join(d, f)); return `${f}:${s.size}:${s.mtimeMs}`; }).join("|");
 }
+/**
+ * The directories are listed again at most every few seconds: pages that check every system's certificates call this
+ * once per system. A change made here (import, removal, a CRL) takes effect at once; a file copied in by hand, within
+ * seconds.
+ */
+const RELIST_MS = 5000;
+const forget = () => { delete (globalThis as G).__pki; };
 function load(): Cache {
+  const was = (globalThis as G).__pki;
+  if (was && Date.now() - was.at < RELIST_MS) return was;
   fs.mkdirSync(TRUST_DIR, { recursive: true });
   fs.mkdirSync(CRL_DIR, { recursive: true });
   const key = dirKey(TRUST_DIR) + "#" + dirKey(CRL_DIR);
   const g = globalThis as G;
-  if (g.__pki?.key === key) return g.__pki;
+  if (g.__pki?.key === key) { g.__pki.at = Date.now(); return g.__pki; }
   const pool: X509Certificate[] = [];
   for (const f of fs.readdirSync(TRUST_DIR)) { try { pool.push(...parseCertBundle(fs.readFileSync(path.join(TRUST_DIR, f)))); } catch { /* skip unreadable */ } }
   const crls: (Crl & { file: string })[] = [];
   for (const f of fs.readdirSync(CRL_DIR)) { try { crls.push({ ...parseCrl(fs.readFileSync(path.join(CRL_DIR, f))), file: f }); } catch { /* skip */ } }
-  g.__pki = { key, pool, crls };
+  g.__pki = { key, pool, crls, at: Date.now() };
   return g.__pki;
 }
 
@@ -80,11 +89,13 @@ export function importTrust(name: string, data: Buffer) {
   if (!cas.length) throw new Error("The file contains no CA certificates.");
   fs.mkdirSync(TRUST_DIR, { recursive: true });
   for (const c of cas) fs.writeFileSync(path.join(TRUST_DIR, `${c.fingerprint256.replace(/:/g, "").slice(0, 32)}.pem`), c.toString());
+  forget();
   return { imported: cas.length, skipped: certs.length - cas.length, name };
 }
 export function removeTrust(fingerprint: string) {
   const f = path.join(TRUST_DIR, `${fingerprint.replace(/:/g, "").slice(0, 32)}.pem`);
   if (fs.existsSync(f)) fs.unlinkSync(f);
+  forget();
 }
 export function importCrl(name: string, data: Buffer) {
   const crl = parseCrl(data);
@@ -93,6 +104,7 @@ export function importCrl(name: string, data: Buffer) {
   fs.mkdirSync(CRL_DIR, { recursive: true });
   const file = `${safe(certIdentity(issuer).cn)}.crl`;
   fs.writeFileSync(path.join(CRL_DIR, file), crl.der);
+  forget();
   return { file, revoked: crl.revoked.size, nextUpdate: crl.nextUpdate };
 }
 

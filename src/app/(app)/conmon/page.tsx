@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
-import { postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
+import { posture, postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
@@ -33,10 +33,12 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   const under = unit ? systemIdsUnder(unit) : null;
   const rows = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => {
     const r = reports.get(s.id);
-    const p: Posture | null = r ? JSON.parse(r.posture) : postureFor(s.id, month, now)?.posture ?? null;
+    // This month's live posture, worked out once: shown unless a report froze it, and the cATO indicators' source.
+    const live = month === thisMonth ? posture(s.id) : null;
+    const p: Posture | null = r ? JSON.parse(r.posture) : live ?? postureFor(s.id, month, now)?.posture ?? null;
     const prev = postureFor(s.id, prevMonth, now)?.posture ?? null;
     // cATO indicators describe the system now, so they show only for the current month.
-    return { s, r, p, prev, cs: p ? concerns(p) : [], cato: month === thisMonth ? catoPicture(s.id).summary : null };
+    return { s, r, p, prev, cs: p ? concerns(p) : [], cato: live ? catoPicture(s.id, live).summary : null };
   });
   const submitted = rows.filter((x) => x.r).length, acked = rows.filter((x) => x.r?.acknowledged_at).length;
   const red = rows.filter((x) => x.cs.some((c) => c.level === "red")).length;

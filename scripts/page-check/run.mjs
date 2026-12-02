@@ -4,6 +4,7 @@
 //
 //   pnpm build                  (once, or after changes)
 //   pnpm check:pages            (CHECK_PORT picks the port, 3400 by default)
+//   pnpm check:scale            (the same with 500 more systems, timed: fails a page slower than two seconds)
 //
 // Everything runs in a temporary directory that is removed afterwards; nothing touches data/runtime.
 import { spawn, execFileSync } from "node:child_process";
@@ -19,7 +20,11 @@ if (!fs.existsSync(path.join(root, ".next", "BUILD_ID"))) { console.error("No pr
 const PORT = Number(process.env.CHECK_PORT || 3400);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ramp-page-check-"));
 const pki = makeTestPki(path.join(tmp, "pki"));
-const base = { ...process.env, RMF_APP_ROOT: root, RMF_DISABLE_SCHEDULER: "1", E2E_DIR: tmp, RMF_DATA_DIR: path.join(tmp, "data"), NODE_EXTRA_CA_CERTS: path.join(pki, "bundle.pem") };
+// --scale N (pnpm check:scale): a large organization of N more systems, crawled as the administrator and an ISSO one
+// page at a time, failing any page slower than CHECK_SLOW_MS (2000 by default). Each setting can still be overridden.
+const scaleAt = process.argv.indexOf("--scale");
+const scale = scaleAt > 0 ? { CHECK_SCALE: process.argv[scaleAt + 1] || "500", CHECK_WHO: "admin,isso", CHECK_WORKERS: "1", CHECK_SLOW_MS: "2000", CHECK_SLOWEST: "8" } : {};
+const base = { ...scale, ...process.env, RMF_APP_ROOT: root, RMF_DISABLE_SCHEDULER: "1", E2E_DIR: tmp, RMF_DATA_DIR: path.join(tmp, "data"), NODE_EXTRA_CA_CERTS: path.join(pki, "bundle.pem") };
 for (const k of Object.keys(base)) if (k.startsWith("RMF_INTEG_") || k === "RMF_POSTURE_SIGNING_KEY") delete base[k];
 let server = null, failed = false;
 try {

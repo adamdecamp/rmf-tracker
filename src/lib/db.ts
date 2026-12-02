@@ -1,5 +1,5 @@
 import "server-only";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { hashEntry, GENESIS, type AuditRow } from "./audit-chain-core";
@@ -1753,14 +1753,17 @@ function migrate(db: DatabaseSync) {
   add("systems", { org_unit_id: "INTEGER" });
   db.exec(`DROP VIEW IF EXISTS effective_roles;
     CREATE VIEW effective_roles AS
-    WITH RECURSIVE up(system_id, unit_id) AS (
-      SELECT id, org_unit_id FROM systems WHERE org_unit_id IS NOT NULL
+    WITH RECURSIVE anc(unit_id, ancestor) AS (
+      -- Each unit with itself and every unit above it: small (units times depth), whatever the number of systems, so a
+      -- lookup for one system reads that system's row by its key instead of walking every system's units.
+      SELECT id, id FROM org_units
       UNION
-      SELECT up.system_id, o.parent_id FROM up JOIN org_units o ON o.id = up.unit_id WHERE o.parent_id IS NOT NULL
+      SELECT anc.unit_id, o.parent_id FROM anc JOIN org_units o ON o.id = anc.ancestor WHERE o.parent_id IS NOT NULL
     )
     SELECT system_id, user_id, role, source, NULL AS via_unit FROM system_roles
     UNION ALL
-    SELECT up.system_id, r.user_id, r.role, 'org' AS source, r.org_unit_id AS via_unit FROM up JOIN org_roles r ON r.org_unit_id = up.unit_id;`);
+    SELECT s.id AS system_id, r.user_id, r.role, 'org' AS source, r.org_unit_id AS via_unit
+      FROM systems s JOIN anc ON anc.unit_id = s.org_unit_id JOIN org_roles r ON r.org_unit_id = anc.ancestor;`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("30", 30);
   // v31: unit roles granted by identity-provider groups
   add("org_roles", { source: "TEXT NOT NULL DEFAULT 'manual'" });
@@ -2076,7 +2079,63 @@ function migrate(db: DatabaseSync) {
   // v128: a directive the organization above closed or rescinded, learned on the daily pull (closed here by a person)
   add("directives", { closed_above_at: "TEXT", closed_above_note: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("128", 128);
+  // v129: indexes on the columns read per system or per parent record. Without them every system's figures scanned
+  // whole tables, so organization-wide pages slowed with the square of the number of systems.
+  db.exec(SCALE_INDEXES.map(([t, c]) => `CREATE INDEX IF NOT EXISTS ix_${t}_${c} ON ${t}(${c});`).join("\n"));
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("129", 129);
 }
+
+/** Table and column of each index added in v129 (tests/integration/db-indexes.test.ts checks every one is used). */
+export const SCALE_INDEXES: [string, string][] = [
+  ["poam_items", "system_id"],
+  ["poam_items", "assessment_id"],
+  ["poam_milestones", "poam_id"],
+  ["poam_closures", "poam_id"],
+  ["assessments", "system_id"],
+  ["evidence_requests", "system_id"],
+  ["access_requests", "system_id"],
+  ["access_requests", "user_id"],
+  ["components", "system_id"],
+  ["artifacts", "system_id"],
+  ["artifacts", "poam_id"],
+  ["workflows", "system_id"],
+  ["authorizations", "system_id"],
+  ["risk_assessments", "system_id"],
+  ["change_requests", "system_id"],
+  ["incidents", "system_id"],
+  ["incident_events", "incident_id"],
+  ["contingency_functions", "system_id"],
+  ["contingency_tests", "system_id"],
+  ["external_providers", "system_id"],
+  ["suppliers", "system_id"],
+  ["integ_connectors", "system_id"],
+  ["integ_runs", "connector_id"],
+  ["integ_assets", "system_id"],
+  ["integ_asset_ids", "asset_id"],
+  ["integ_findings", "system_id"],
+  ["integ_findings", "poam_id"],
+  ["integ_obs", "connector_id"],
+  ["integ_evidence", "system_id"],
+  ["scan_hosts", "import_id"],
+  ["review_events", "review_id"],
+  ["sbom_documents", "component_id"],
+  ["reciprocity", "system_id"],
+  ["contract_systems", "system_id"],
+  ["profile_assessments", "system_id"],
+  ["lib_evidence", "system_id"],
+  ["profile_applicability", "system_id"],
+  ["package_log", "system_id"],
+  ["emass_push_log", "system_id"],
+  ["emass_file_imports", "system_id"],
+  ["account_requests", "system_id"],
+  ["systems", "org_unit_id"],
+  ["system_roles", "user_id"],
+  ["org_roles", "user_id"],
+  ["sessions", "user_id"],
+  ["api_tokens", "user_id"],
+  ["audit_log", "user_id"],
+  ["role_appointments", "user_id"],
+];
 
 export function db(): DatabaseSync {
   const g = globalThis as G;
@@ -2091,14 +2150,46 @@ export function db(): DatabaseSync {
 type Param = string | number | null | bigint | Uint8Array;
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
+/**
+ * Prepared statements, kept per connection and reused: the organization-wide pages run the same few hundred queries
+ * for every system, and preparing each again cost more than running it. Bounded (least recently used goes first), since
+ * some SQL is built with a list of placeholders. SQLite recompiles a kept statement itself after a schema change.
+ */
+const STMT_MAX = 2000;
+const stmts = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+function stmt(sql: string): StatementSync {
+  const d = db();
+  let m = stmts.get(d);
+  if (!m) { m = new Map(); stmts.set(d, m); }
+  let s = m.get(sql);
+  if (s) { m.delete(sql); m.set(sql, s); return s; }
+  s = d.prepare(sql);
+  m.set(sql, s);
+  if (m.size > STMT_MAX) m.delete(m.keys().next().value!);
+  return s;
+}
+
+// RMF_SQL_PROFILE=1 (performance work only): time each statement and print the costliest when the process exits.
+const prof = process.env.RMF_SQL_PROFILE === "1" ? new Map<string, { n: number; ms: number }>() : null;
+if (prof) process.on("exit", () => {
+  const top = [...prof].sort((a, b) => b[1].ms - a[1].ms).slice(0, 25);
+  console.error(top.map(([sql, x]) => `${x.ms.toFixed(0).padStart(7)} ms ${String(x.n).padStart(7)}x  ${sql.replace(/\s+/g, " ").slice(0, 220)}`).join("\n"));
+});
+function timed<R>(sql: string, f: () => R): R {
+  if (!prof) return f();
+  const t = performance.now(), r = f(), x = prof.get(sql) ?? { n: 0, ms: 0 };
+  x.n++; x.ms += performance.now() - t; prof.set(sql, x);
+  return r;
+}
+
 export function all<T = Row>(sql: string, ...params: Param[]): T[] {
-  return db().prepare(sql).all(...params) as T[];
+  return timed(sql, () => stmt(sql).all(...params) as T[]);
 }
 export function get<T = Row>(sql: string, ...params: Param[]): T | undefined {
-  return db().prepare(sql).get(...params) as T | undefined;
+  return timed(sql, () => stmt(sql).get(...params) as T | undefined);
 }
 export function run(sql: string, ...params: Param[]) {
-  return db().prepare(sql).run(...params);
+  return timed(sql, () => stmt(sql).run(...params));
 }
 export function tx<T>(fn: () => T): T {
   const d = db();
