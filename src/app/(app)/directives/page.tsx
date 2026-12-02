@@ -44,6 +44,7 @@ export default async function Directives({ searchParams }: { searchParams: Promi
           <h2>Import from a spreadsheet</h2>
           <p className="small mut" style={{ marginTop: 0 }}>CSV or Excel (.xlsx), such as an existing TASKORD tracker. Each row needs a <b>Number</b> and a <b>Title</b>. <b>Kind</b>, <b>Issuer</b>, <b>Issued</b>, <b>Acknowledge by</b>, <b>Comply by</b> (or <b>Suspense</b>), <b>Report by</b>, <b>Required actions</b>, <b>Reference</b> and <b>Related controls</b> are read when present, and the kind can come from the number (&ldquo;FRAGORD 26-0107&rdquo;, &ldquo;ED 24-01&rdquo;). A number already recorded is skipped. A file the organization above passed on (from its own Security directives) imports as it is.</p>
           <input type="file" name="file" aria-label="Directive spreadsheet (.csv or .xlsx)" accept=".csv,.tsv,.txt,.xlsx" required style={{ marginBottom: 8 }} />
+          <label className="chk small"><input type="checkbox" name="update" value="1" /> Update open directives already recorded with the file&apos;s dates and text, as when the organization above amends an order and passes it on again (a blank cell keeps what is recorded; each change is audited)</label>
           <button>Import</button>
         </form>
       )}

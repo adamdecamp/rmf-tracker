@@ -162,6 +162,23 @@ export const PASS_ON_HEAD = ["Number", "Kind", "Title", "Issuer", "Issued", "Ack
 export const passOnRow = (d: DirectiveInput): string[] =>
   [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.actions, d.reference, d.controls];
 
+/** The fields a re-import may change, and how each is named. */
+export const UPDATABLE = { kind: "kind", title: "title", issuer: "issuer", issued_on: "date issued", ack_due: "acknowledge-by date", comply_due: "compliance date", report_due: "report-by date", actions: "required actions", reference: "reference", controls: "related controls" } as const;
+export type DirectiveUpdate = Partial<Pick<DirectiveInput, keyof typeof UPDATABLE>>;
+/**
+ * What a re-imported row would change on a directive already recorded: each field the file gives (a blank cell keeps
+ * what is recorded) that differs. A kind the file doesn't name (read as "Other") is never a change.
+ */
+export function directiveUpdate(have: DirectiveInput, row: DirectiveInput): DirectiveUpdate {
+  const out: DirectiveUpdate = {};
+  for (const k of Object.keys(UPDATABLE) as (keyof typeof UPDATABLE)[]) {
+    const v = row[k];
+    if (v === null || v === "" || v === have[k] || (k === "kind" && v === "Other")) continue;
+    (out as Record<string, string>)[k] = v;
+  }
+  return out;
+}
+
 /** The kind a tracker's own words or the order's number name ("FRAGORD 26-0107", "ED 24-01", "BOD 22-01"). */
 export function kindOf(kind: string, number: string): string {
   const exact = (KINDS as readonly string[]).find((k) => k.toLowerCase() === kind.trim().toLowerCase());

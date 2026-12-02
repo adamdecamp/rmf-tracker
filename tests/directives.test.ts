@@ -134,3 +134,11 @@ test("directives passed on to the organizations below import there as they are, 
   assert.deepEqual(errors, []);
   assert.deepEqual(items, [a, b]);
 });
+
+test("a re-imported row changes only what the file gives and differs", async () => {
+  const { directiveUpdate } = await import("../src/lib/directives-core.ts");
+  assert.deepEqual(directiveUpdate(INPUT, INPUT), {});
+  assert.deepEqual(directiveUpdate(INPUT, { ...INPUT, comply_due: "2026-12-15", actions: "", reference: "", issued_on: null, kind: "Other", title: "Patch the VPN concentrators (amended)" }),
+    { comply_due: "2026-12-15", title: "Patch the VPN concentrators (amended)" });
+  assert.deepEqual(directiveUpdate(INPUT, { ...INPUT, kind: "FRAGORD" }), { kind: "FRAGORD" });
+});

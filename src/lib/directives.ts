@@ -7,8 +7,8 @@ import { findPackages } from "./packages";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import {
-  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
-  type Directive, type DirectiveInput, type DirResponse, type ResponseInput,
+  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
+  type Directive, type DirectiveInput, type DirectiveUpdate, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
 
@@ -112,23 +112,45 @@ export function recordDirectiveReport(u: User, id: number, on: string, ref: stri
   return d.number;
 }
 
-/** Import directives from a spreadsheet; a number already recorded is skipped. */
-export function importDirectives(u: User, file: { name: string; data: Buffer }) {
+/**
+ * Import directives from a spreadsheet. A number already recorded is skipped, or, with `update`, takes the file's
+ * dates and text where they differ (blank cells keep what is recorded): how an amended order from the organization above,
+ * passed on again, reaches the directive. Closed directives are never changed.
+ */
+export function importDirectives(u: User, file: { name: string; data: Buffer }, update = false) {
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
   const { items, errors } = directivesFromRows(readTable(file.name, file.data, hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
   if (!items.length) throw new Error(errors[0] ?? "No directives found.");
-  let added = 0, skipped = 0;
+  let added = 0, skipped = 0, updated = 0;
+  const changes: { number: string; fields: string[] }[] = [];
   tx(() => {
-    const have = new Set(all<{ number: string }>("SELECT number FROM directives").map((r) => r.number.trim().toLowerCase()));
+    const recorded = new Map(all<Directive>("SELECT * FROM directives").map((r) => [r.number.trim().toLowerCase(), r]));
+    const have = new Set(recorded.keys()), seen = new Set<string>();
     for (const d of items) {
-      if (have.has(d.number.trim().toLowerCase())) { skipped++; continue; }
-      have.add(d.number.trim().toLowerCase());
+      const key = d.number.trim().toLowerCase();
+      if (have.has(key)) {
+        const old = recorded.get(key);
+        if (!update || !old || old.status === "Closed" || seen.has(key)) { skipped++; continue; }
+        seen.add(key);
+        const ch = directiveUpdate(old, d), ks = Object.keys(ch) as (keyof DirectiveUpdate)[];
+        if (!ks.length) { skipped++; continue; }
+        const next = { ...old, ...ch };
+        const p = directiveProblem(next);
+        if (p) { errors.push(`${d.number}: not updated: ${p}`); continue; }
+        run(`UPDATE directives SET ${ks.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`, ...ks.map((k) => ch[k] ?? null), old.id);
+        audit(u, "Updated security directive from import", { entity: "directive", id: old.id, details: { number: old.number, file: file.name,
+          changed: Object.fromEntries(ks.map((k) => [k, k === "actions" ? "changed" : { from: old[k], to: ch[k] }])) } });
+        changes.push({ number: old.number, fields: ks.map((k) => UPDATABLE[k]) });
+        updated++;
+        continue;
+      }
+      have.add(key);
       run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u.id);
       added++;
     }
   });
-  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added, skipped, errors: errors.slice(0, 20) } });
-  return { added, skipped, errors };
+  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added, updated, skipped, errors: errors.slice(0, 20) } });
+  return { added, updated, skipped, errors, changes };
 }
 
 export function deleteDirective(u: User, id: number) {

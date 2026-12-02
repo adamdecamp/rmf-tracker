@@ -15,7 +15,7 @@ import { libraryWaitingOn } from "@/lib/lib-evidence";
 import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/lib/applicability";
 import { hasRole } from "@/lib/auth";
 import { enabledModules } from "@/lib/modules";
-import { canViewPosture, expectedPicture, dutyPicture } from "@/lib/posture-report";
+import { canViewPosture, expectedPicture, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives } from "@/lib/posture-report";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -52,6 +52,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Organizations expected to report posture whose report is late or was never sent: for those who see reported posture.
   const postureLate = canViewPosture(u) ? expectedPicture().rows.filter((r) => r.state === "Overdue" || r.state === "Never reported") : [];
   // This organization's own report to the organization above, when it is due soon, late or never produced: for administrators.
+  // Directives on which an organization below is behind (not met, overdue, not acknowledged, or an open one here it never recorded).
+  const dirBehind = canViewPosture(u) ? reportedDirectives(latestPostureReports().map((o) => o.latest), ourOpenDirectives()).directives.filter((x) => x.behind > 0) : [];
   const duty = u.is_admin ? dutyPicture() : null, dutyDue = duty && duty.state !== "On time" ? duty : null;
   const showFw = mods.has("profiles") && (reassess.length > 0 || fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0);
   return (
@@ -87,11 +89,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {lateReports.length > 0 && (
         <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
       )}
-      {(postureLate.length > 0 || dutyDue) && (
+      {(postureLate.length > 0 || dutyDue || dirBehind.length > 0) && (
         <div className="card">
           <h2>Reported posture</h2>
           {dutyDue && <p className="small" style={{ margin: postureLate.length ? "0 0 6px" : 0 }}><Link href="/metrics#duty">Your posture report to {dutyDue.duty.to || "the organization above"}</Link> {dutyDue.state === "Never sent" ? `is expected every ${dutyDue.duty.every_days} days and none has been produced yet.` : dutyDue.state === "Overdue" ? `was due ${dutyDue.due}.` : `is due ${dutyDue.due}.`}</p>}
           {postureLate.length > 0 && <p className="small" style={{ margin: 0 }}><Link href="/posture-reports#expected">{postureLate.length} expected posture report{postureLate.length === 1 ? "" : "s"}</Link> late or never sent: {postureLate.slice(0, 4).map((r) => `${r.expected.organization}${r.expected.unit ? ` (${r.expected.unit})` : ""}, ${r.state === "Never reported" ? "never sent" : `due ${r.due}`}`).join("; ")}{postureLate.length > 4 ? "; …" : ""}</p>}
+          {dirBehind.length > 0 && <p className="small" style={{ margin: postureLate.length || dutyDue ? "6px 0 0" : 0 }}><Link href="/posture-reports/directives?show=behind">{dirBehind.length} security directive{dirBehind.length === 1 ? "" : "s"}</Link> with an organization below behind: {dirBehind.slice(0, 3).map((x) => `${x.number} (${x.behind} organization${x.behind === 1 ? "" : "s"})`).join("; ")}{dirBehind.length > 3 ? "; …" : ""}</p>}
         </div>
       )}
       {(certsDue.length > 0 || facsDue.length > 0 || psShort > 0 || psLeavers > 0) && (

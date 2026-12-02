@@ -4556,8 +4556,8 @@ export async function directiveAction(fd: FormData) {
       const f = fd.get("file");
       if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
       if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
-      const r = importDirectives(u, { name: f.name, data: Buffer.from(await f.arrayBuffer()) });
-      return `${r.added} directive(s) imported${r.skipped ? `, ${r.skipped} already recorded` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}. Add the systems each applies to.`;
+      const r = importDirectives(u, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }, !!fd.get("update"));
+      return `${r.added} directive(s) imported${r.updated ? `, ${r.updated} updated (${r.changes.slice(0, 3).map((c) => `${c.number}: ${c.fields.join(", ")}`).join("; ")}${r.changes.length > 3 ? "; …" : ""})` : ""}${r.skipped ? `, ${r.skipped} already recorded${fd.get("update") ? " and unchanged, or closed" : ""}` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.${r.added ? " Add the systems each applies to." : ""}`;
     }
     if (op === "save") {
       const nid = saveDirective(u, id, directiveInput(fd));
