@@ -240,6 +240,19 @@ export function directivesBehindReminders(dirs: { number: string; title: string;
   }));
 }
 
+/**
+ * Administrators: an organization below whose RAMP stopped pulling the targets and directives from here (no read for
+ * two days on an active account). Disabling an account that no longer pulls ends it.
+ */
+export function stoppedPullReminders(ps: { name: string; last: string; late: boolean; active: boolean }[], users: number[]): Reminder[] {
+  const late = ps.filter((p) => p.late && p.active);
+  if (!users.length || !late.length) return [];
+  return [{
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/posture-reports#pulls", due: null, urgency: "Overdue" as const,
+    title: `${late.length === 1 ? "An organization below has" : `${late.length} organizations below have`} stopped pulling targets and directives from here: ${late.slice(0, 3).map((p) => `${p.name} (last ${p.last.slice(0, 10)})`).join("; ")}${late.length > 3 ? "; …" : ""}. Check their token and connection, or disable the account if it no longer pulls.`,
+  }];
+}
+
 /** This organization's own posture report to the organization above, when it is due soon, overdue or was never sent (administrators). */
 export function dutyReminder(d: { every_days: number; to: string }, st: { state: string; due: string | null }, users: number[]): Reminder[] {
   if (!users.length || st.state === "On time") return [];

@@ -13,7 +13,7 @@ import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { ownedPoams, poamState } from "./assign";
 import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
-import { ORG, postureReminders, dutyReminder, directivesBehindReminders } from "./reminder-core";
+import { ORG, postureReminders, dutyReminder, directivesBehindReminders, stoppedPullReminders } from "./reminder-core";
 import { pkiConfig, trustStore } from "./pki";
 import { inventoryPicture } from "./inventory";
 import { fwReminderInput } from "./frameworks";
@@ -37,7 +37,7 @@ import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
 import { accredReminders } from "./accred";
 import { enabledModules, reminderOn, workflowOn } from "./modules";
-import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives } from "./posture-report";
+import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
@@ -187,8 +187,10 @@ export function gatherReminders(day = today()): Reminder[] {
       number: x.number, title: x.title, comply_due: x.comply_due,
       behind: x.orgs.filter((o) => BEHIND.includes(o.st.state)).map((o) => ({ who: `${o.organization}${o.unit ? ` (${o.unit})` : ""}`, state: o.st.state })),
     })), to)); }
-  { const d = dutyPicture(day);
-    if (d) out.push(...dutyReminder(d.duty, d, all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND is_admin = 1").map((x) => x.id))); }
+  { const admins = all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND is_admin = 1").map((x) => x.id);
+    const d = dutyPicture(day);
+    if (d) out.push(...dutyReminder(d.duty, d, admins));
+    out.push(...stoppedPullReminders(pullsFromHere(), admins)); }
   // Turned-off modules send no reminders.
   const on = enabledModules();
   return out.filter((r) => reminderOn(r.kind, on));

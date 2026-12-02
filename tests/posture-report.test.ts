@@ -458,3 +458,14 @@ test("pullers: one row per account, its latest targets and directives reads, lat
   assert.deepEqual([ps[0].name, ps[0].targets, ps[0].directives, ps[0].reads, ps[0].late], ["Wing token", "2026-12-10 06:00:00", "2026-12-10 06:00:01", 16, false]);
   assert.deepEqual([ps[1].name, ps[1].active, ps[1].directives, ps[1].late], ["old", false, null, true]);
 });
+
+test("stoppedPullReminders: one overdue item for active late accounts, to administrators", async () => {
+  const { stoppedPullReminders } = await import("../src/lib/reminder-core.ts");
+  const p = (name: string, late: boolean, active = true) => ({ name, last: "2026-12-01 06:00:00", late, active });
+  assert.deepEqual(stoppedPullReminders([p("Wing", false)], [1]), []);
+  assert.deepEqual(stoppedPullReminders([p("Wing", true, false)], [1]), [], "a disabled account no longer pulls on purpose");
+  assert.deepEqual(stoppedPullReminders([p("Wing", true)], []), []);
+  const [r] = stoppedPullReminders([p("Wing", true), p("Group", true), p("Ok", false)], [1, 2]);
+  assert.deepEqual([r.urgency, r.path, r.users, r.kind], ["Overdue", "/posture-reports#pulls", [1, 2], "Posture"]);
+  assert.match(r.title, /^2 organizations below have stopped pulling .*: Wing \(last 2026-12-01\); Group \(last 2026-12-01\)\./);
+});
