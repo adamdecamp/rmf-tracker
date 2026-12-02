@@ -179,11 +179,11 @@ export default async function DirectivePage({ params, searchParams }: { params: 
       )}
 
       {manage && (
-        <div className="card">
+        <div className="card" id="close">
           <h2>{open ? "Close the directive" : "Reopen the directive"}</h2>
           <form action={directiveAction}>
             <Back to={back} /><Hidden name="op" value={open ? "close" : "reopen"} /><Hidden name="directive_id" value={id} />
-            {open && <Field label="Why it is closed" hint="Finished, rescinded, or superseded by another order. Responses still open stop counting as overdue."><textarea name="closed_note" rows={2} maxLength={2000} required /></Field>}
+            {open && <Field label="Why it is closed" hint="Finished, rescinded, or superseded by another order. Responses still open stop counting as overdue."><textarea name="closed_note" rows={2} maxLength={2000} required defaultValue={d.closed_above_at ? `Closed by ${d.received_from || "the organization above"} on ${d.closed_above_at}${d.closed_above_note ? `: ${d.closed_above_note}` : "."}` : undefined} /></Field>}
             <button aria-label={`${open ? "Close" : "Reopen"} ${d.number}`}>{open ? "Close" : "Reopen"}</button>
           </form>
           {!!u.is_admin && (

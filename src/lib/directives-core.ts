@@ -166,11 +166,25 @@ export function directiveReportReminder(d: Directive, today: string): Reminder |
 }
 
 export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "Report Sent", "System", "Response", "State", "Due",
-  "Acknowledged", "Completed", "Extension To", "POA&M", "Notes"];
+  "Acknowledged", "Completed", "Extension To", "POA&M", "Notes", "Received From", "Closed Above"];
+const csvHead = (d: Directive) => [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? ""];
+const csvTail = (d: Directive) => [d.received_from ?? "", d.closed_above_at ?? ""];
 export function directiveCsvRow(d: Directive, r: DirResponse & { system: string }, today: string): string[] {
   const k = responseState(d, r, today);
-  return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? "", r.system, r.status, k.state, k.due ?? "",
-    r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
+  return [...csvHead(d), r.system, r.status, k.state, k.due ?? "",
+    r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes, ...csvTail(d)];
+}
+/** A directive with no systems yet (or none the user can see), as one CSV row with the response columns blank. */
+export const directiveCsvBare = (d: Directive): string[] => [...csvHead(d), ...Array(DIRECTIVE_CSV_HEAD.length - 11).fill(""), ...csvTail(d)];
+
+/** Days a directive may stay open here after the organization above closed it before the reminder says overdue. */
+export const CLOSED_ABOVE_DAYS = 14;
+/** Directive managers: an open directive the organization above closed or rescinded, until someone closes it here. */
+export function closedAboveReminder(d: Directive, users: number[], today: string): Reminder | null {
+  if (d.status === "Closed" || !d.closed_above_at || !users.length) return null;
+  const due = addDays(d.closed_above_at, CLOSED_ABOVE_DAYS);
+  return { ...ORG, kind: "Directive", urgency: due < today ? "Overdue" : "Due soon", due, path: `/directives/${d.id}#close`, roles: [], users,
+    title: `${d.number}: closed by ${d.received_from || "the organization above"} on ${d.closed_above_at}, still open here. Close it once your systems are done, or now if it was rescinded.` };
 }
 
 /**

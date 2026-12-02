@@ -6,7 +6,8 @@ import { kevRefreshDue } from "./kev-core";
 import { storePostureReport, storeUpstreamTargets } from "./posture-report";
 import { sourceProblem, sourceReportUrl, passedOnProblem, type PostureSourceInput } from "./posture-report-core";
 import { moduleOn } from "./modules";
-import { applyPassedOnDirectives } from "./directives";
+import { applyPassedOnDirectives, directiveManagerIds, receivedNotice } from "./directives";
+import { notifyUsers } from "./notify";
 
 /**
  * Posture reports pulled from the RAMP installations of the organizations this one oversees, for connected networks: each
@@ -167,6 +168,10 @@ async function pullPassedOnDirectives(actor: User | null, url: string, token: st
     const b = body as { head: string[]; rows: string[][]; organization?: unknown; closed?: { number: string; closed_at?: string | null; note?: string }[] };
     if (!b.rows.length && !b.closed?.length) return "no directives passed on";
     const res = applyPassedOnDirectives(actor, [b.head, ...b.rows], `pull from ${new URL(url).hostname}`, typeof b.organization === "string" ? b.organization : new URL(url).hostname, b.closed ?? []);
+    if (res.added || res.updated || res.closed) {
+      const m = receivedNotice(res.org, res.addedNumbers, res.changes, res.closedList);
+      notifyUsers(directiveManagerIds(), m.subject, m.body, "/directives");
+    }
     return `directives: ${res.added} new, ${res.updated} updated${res.closed ? `, ${res.closed} closed by them` : ""}${res.errors.length ? `, ${res.errors.length} not read (${res.errors[0]})` : ""}`;
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);

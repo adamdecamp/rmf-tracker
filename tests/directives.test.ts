@@ -68,7 +68,7 @@ test("related controls and the CSV row", () => {
   assert.equal(firstControl("see AC-2 (7) and AU-6"), "AC-2(7)");
   assert.equal(firstControl(""), "si-5");
   assert.deepEqual(directiveCsvRow(D(), { ...R({ status: "Non-compliant", poam_id: 12, notes: "Two appliances wait on a vendor fix." }), system: "DMA" }, "2026-12-01"),
-    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
+    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix.", "", ""]);
 });
 
 test("what a response saves, alone or for several systems at once", () => {
@@ -155,4 +155,28 @@ test("receivedNotice names what the pull added and what changed", async () => {
   assert.match(c.body, /Closed by them .*:\n  T 4: Rescinded/);
   assert.equal(receivedNotice("HQ", ["T 1"], [], [{ number: "T 4", note: "" }]).subject, "2 security directives new, changed or closed from HQ");
   assert.match(receivedNotice("HQ", Array.from({ length: 25 }, (_, i) => `T ${i}`), []).body, /and 5 more/);
+});
+
+test("closedAboveReminder: due soon within the grace days, then overdue; none once closed here or with no managers", async () => {
+  const { closedAboveReminder, CLOSED_ABOVE_DAYS } = await import("../src/lib/directives-core.ts");
+  const d = D({ id: 7, number: "T 9", closed_above_at: "2026-12-01", received_from: "HQ" });
+  const r = closedAboveReminder(d, [1, 2], "2026-12-05")!;
+  assert.deepEqual([r.urgency, r.due, r.path, r.users], ["Due soon", "2026-12-15", "/directives/7#close", [1, 2]]);
+  assert.match(r.title, /T 9: closed by HQ on 2026-12-01, still open here/);
+  assert.equal(CLOSED_ABOVE_DAYS, 14);
+  assert.equal(closedAboveReminder(d, [1], "2026-12-16")!.urgency, "Overdue");
+  assert.equal(closedAboveReminder({ ...d, status: "Closed" }, [1], "2026-12-05"), null);
+  assert.equal(closedAboveReminder({ ...d, closed_above_at: null }, [1], "2026-12-05"), null);
+  assert.equal(closedAboveReminder(d, [], "2026-12-05"), null);
+});
+
+test("directive CSV rows carry where a directive came from and when the organization above closed it", async () => {
+  const { directiveCsvBare, DIRECTIVE_CSV_HEAD } = await import("../src/lib/directives-core.ts");
+  const d = D({ number: "T 9", reported_on: "2026-11-30", received_from: "HQ", closed_above_at: "2026-12-01" });
+  const bare = directiveCsvBare(d);
+  assert.equal(bare.length, DIRECTIVE_CSV_HEAD.length);
+  assert.deepEqual([bare[0], bare[8], bare.at(-2), bare.at(-1)], ["T 9", "2026-11-30", "HQ", "2026-12-01"]);
+  const row = directiveCsvRow(d, { directive_id: 1, system_id: 1, status: "Open", acknowledged_on: null, completed_on: null, extension_to: null, notes: "", artifact_id: null, poam_id: null, system: "Sys" } as unknown as DirResponse & { system: string }, "2026-12-02");
+  assert.equal(row.length, DIRECTIVE_CSV_HEAD.length);
+  assert.deepEqual([row[9], row.at(-2), row.at(-1)], ["Sys", "HQ", "2026-12-01"]);
 });

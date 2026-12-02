@@ -31,7 +31,7 @@ import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
 import { maintenanceRecords, maintenanceReminders, maintenanceRoster } from "./maintenance";
 import { subReminders } from "./contracts-core";
-import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
+import { directiveReminders, directiveReportReminder, closedAboveReminder, directiveManagerIds, type Directive, type DirResponse } from "./directives";
 import { iaProducts, iaReminders } from "./niap";
 import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
@@ -129,7 +129,10 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
+  const dirManagers = directiveManagerIds();
   for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open'")) {
+    const above = closedAboveReminder(d, dirManagers, day);
+    if (above) out.push(above);
     const rs = all<DirResponse & { system: string }>("SELECT r.*, s.name AS system FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND s.disposed_at IS NULL", d.id);
     out.push(...directiveReminders(d, rs, day));
     const rep = directiveReportReminder(d, day);

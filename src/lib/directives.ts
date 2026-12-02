@@ -1,6 +1,5 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
-import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { parseControlId } from "./rev";
@@ -8,7 +7,7 @@ import { findPackages } from "./packages";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import {
-  DONE, addDays, mergeResponse, directivesFromRows, receivedNotice, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
+  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
   type Directive, type DirectiveInput, type DirectiveUpdate, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
@@ -155,11 +154,8 @@ export function applyPassedOnDirectives(actor: User | null, rows: string[][], so
     }
   });
   if (r.added || r.updated || errors.length || closed.length || reopened) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, from: org, added: r.added, updated: r.updated, closed: closed.length, reopened, errors: errors.slice(0, 20) } });
-  if (r.added || r.updated || closed.length) {
-    const m = receivedNotice(org, r.addedNumbers, r.changes, closed);
-    notifyUsers(directiveManagerIds(), m.subject, m.body, "/directives");
-  }
-  return { ...r, closed: closed.length, reopened };
+  // The caller e-mails directive managers (receivedNotice): notify.ts reads reminder settings, which read directives.
+  return { ...r, org, closed: closed.length, closedList: closed, reopened };
 }
 
 /** Everyone who records directives: active administrators and ISSMs. */

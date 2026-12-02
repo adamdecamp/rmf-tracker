@@ -45,6 +45,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // Administrators keep personnel records: counts only.
   const ps = u.is_admin && mods.has("personnel") ? allPersonnel() : [];
   const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
+  // Open here, though the organization above closed or rescinded it: for those who record directives.
+  const closedAbove = canManageDirectives(u) ? allDirs.filter((d) => d.status !== "Closed" && d.closed_above_at) : [];
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   const fwOpen = openAssessmentsFor(u), toReview = assessmentsToReview(u), myLate = myRequirements(u).filter((r) => r.state === "Late" || r.state === "Due soon"), libWait = libraryWaitingOn(u);
   const unassessed = applicability(u).filter((d) => applicabilityStateOf(d).label === "No assessment yet" || applicabilityStateOf(d).label === "Review overdue");
@@ -88,6 +90,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       {lateReports.length > 0 && (
         <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
+      )}
+      {closedAbove.length > 0 && (
+        <div className="flash" role="status">Closed by the organization above, still open here: {closedAbove.slice(0, 5).map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#close`}>{d.number}</Link></span>)}{closedAbove.length > 5 ? ` and ${closedAbove.length - 5} more` : ""}. Close each once your systems are done, or now if it was rescinded.</div>
       )}
       {(postureLate.length > 0 || dutyDue || dirBehind.length > 0) && (
         <div className="card">
