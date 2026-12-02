@@ -35,7 +35,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
       <form method="get" action="/api/posture-report" className="card actions noprint" aria-label="Posture report">
         {unit && <Hidden name="unit" value={unit} />}{fisma && <Hidden name="fisma" value="1" />}
         <span className="small" style={{ flex: 3 }}><b>Posture report</b> for the organization this one answers to: these figures as a file their RAMP imports (Reported posture), with your remarks and a checksum.</span>
-        <label className="chk small"><input type="checkbox" name="systems" value="1" /> Include a summary per system (names, authorization, POA&amp;M, attention, accreditation)</label>
+        <label className="chk small"><input type="checkbox" name="systems" value="1" /> Include a summary per system (names, authorization, POA&amp;M, attention, controls, frameworks, accreditation)</label>
         <label className="chk small"><input type="checkbox" name="include" value="1" /> Pass on the latest report received from each organization below (Reported posture)</label>
         <button className="sm">Download posture report</button>
       </form>

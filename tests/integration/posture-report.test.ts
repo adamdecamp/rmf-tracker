@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { get, run, setSetting } from "../../src/lib/db.ts";
-import { user, system, role } from "./fixtures.ts";
+import { user, system, role, unit } from "./fixtures.ts";
 
 test("a posture report is produced from the records, imported once by an administrator, and grouped by organization", async () => {
   const { buildPostureReport, importPostureReport, latestPostureReports, postureHistory, deletePostureReport, sealed } = await import("../../src/lib/posture-report.ts");
@@ -302,4 +302,27 @@ test("reporting schedule: administrators set it; a download or a pull counts as 
   assert.equal(reportingDuty(), null);
   assert.equal(dutyPicture(), null);
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Stopped tracking the posture reporting schedule'"));
+});
+
+test("the per-system summary carries each system's controls and its required frameworks with their scores", async () => {
+  const { buildPostureReport } = await import("../../src/lib/posture-report.ts");
+  const { reqs, setRequired } = await import("../../src/lib/frameworks.ts");
+  const admin = user({ admin: true }), u = unit("TEST Posture Systems Unit");
+  const a = system("TEST posture controls", u), b = system("TEST posture bare", u);
+  for (const c of ["tp-1", "tp-2", "tp-3", "tp-4"]) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', 'tp', ?, 'TEST control', ?)", c, c.toUpperCase(), c);
+  run("INSERT INTO system_controls(system_id, control_id, impl_status, assess_status) VALUES (?, 'tp-1', 'Implemented', 'Satisfied'), (?, 'tp-2', 'Implemented', 'Not Assessed'), (?, 'tp-3', 'Planned', 'Not Assessed'), (?, 'tp-4', 'Planned', 'Not Assessed')", a, a, a, a);
+  setRequired(admin, a, "nist-171r2", "TEST DFARS 7012");
+  const rq = reqs("r2");
+  const aid = Number(run("INSERT INTO fw_assessments(system_id, target, name, status, assessed_on, created_by) VALUES (?, 'nist-171r2', 'TEST', 'Completed', '2026-11-20', ?)", a, admin.id).lastInsertRowid);
+  const five = rq.find((r) => r.points === 5 && !r.ssp)!;
+  for (const r of rq) run("INSERT INTO fw_results(assessment_id, req_id, result) VALUES (?,?,?)", aid, r.id, r.id === five.id ? "NOT MET" : "MET");
+  const r = buildPostureReport(admin, { unit: u, fismaOnly: false, systems: true });
+  const sa = r.systems!.find((x) => x.name === "TEST posture controls")!, sb = r.systems!.find((x) => x.name === "TEST posture bare")!;
+  assert.deepEqual(sa.controls, { total: 4, implemented_pct: 50, assessed_pct: 25, overdue: 0 });
+  assert.equal(sa.frameworks!.length, 1);
+  assert.equal(sa.frameworks![0].framework, "NIST SP 800-171 Rev 2");
+  assert.deepEqual([sa.frameworks![0].score, sa.frameworks![0].max], [105, 110]);
+  assert.equal(sb.controls, undefined, "no controls, no figures");
+  assert.equal(sb.frameworks, undefined);
+  assert.equal(buildPostureReport(admin, { unit: u, fismaOnly: false, systems: false }).systems, undefined);
 });

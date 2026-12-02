@@ -6,6 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
+import { systemStandings } from "./frameworks";
 import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
@@ -26,6 +27,11 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
     poam_open: r.poamOpen, poam_late: r.poamLate,
     attention_red: fl.get(r.id)!.filter((f) => f.level === "red").length, attention_amber: fl.get(r.id)!.filter((f) => f.level === "amber").length,
     accreditation: allPrograms(r.id).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),
+    ...(r.controls ? { controls: { total: r.controls, implemented_pct: r.implPct, assessed_pct: r.assessPct, overdue: r.overdueAssessments } } : {}),
+    ...(r.frameworks?.length ? { frameworks: (() => {
+      const via = new Map(systemStandings(r.id).map((x) => [x.t.label, x.standing.via]));
+      return r.frameworks!.map((f) => { const v = via.get(f.label); return { framework: f.label, state: f.state, ...(v?.score != null && v.max ? { score: v.score, max: v.max } : {}) }; });
+    })() } : {}),
   })) : undefined;
   const metrics = orgMetrics(u, o.unit, o.fismaOnly).map((g) => ({ title: g.title, metrics: g.metrics.map((m) => ({ key: m.key, label: m.label, value: m.value, ...(m.of !== undefined ? { of: m.of } : {}), ...(m.better ? { better: m.better } : {}) })) }));
   const remarks = remarksFor(new Set(metrics.flatMap((g) => g.metrics.map((m) => m.key))));

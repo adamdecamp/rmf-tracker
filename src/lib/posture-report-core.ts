@@ -18,6 +18,10 @@ export type PostureSystem = {
   name: string; acronym: string | null; impact: string | null; authorization: string; ato_expires: string | null;
   poam_open: number; poam_late: number; attention_red: number; attention_amber: number;
   accreditation: { program: string; standing: string }[];
+  /** Controls in the baseline, the share implemented and the share assessed Satisfied (each counting not applicable), and those overdue for reassessment. */
+  controls?: { total: number; implemented_pct: number; assessed_pct: number; overdue: number };
+  /** Frameworks the system must meet besides its baseline (SP 800-171, CMMC), where each stands, and the latest score where scored. */
+  frameworks?: { framework: string; state: string; score?: number; max?: number }[];
 };
 export type PostureReport = {
   format: typeof POSTURE_FORMAT; version: number;

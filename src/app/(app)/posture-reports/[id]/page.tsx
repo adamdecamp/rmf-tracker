@@ -21,6 +21,7 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
   if (!r) notFound();
   const rep = r.report, today = new Date().toISOString().slice(0, 10), f = freshness(rep.as_of, today);
   const targets = postureTargets(), hasTargets = Object.keys(targets).length > 0;
+  const hasCtl = !!rep.systems?.some((x) => x.controls), hasFw = !!rep.systems?.some((x) => x.frameworks?.length);
   const hist = postureHistory(r), idx = hist.findIndex((h) => h.id === r.id), prev = hist[idx + 1] ?? null;
   return (
     <div style={{ maxWidth: 1100 }}>
@@ -50,10 +51,12 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
         <section className="card tight" aria-labelledby="h-sys">
           <h2 id="h-sys" style={{ padding: "10px 12px 0" }}>Systems</h2>
           <div className="tw"><table className="small">
-            <thead><tr><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col" className="num">POA&amp;M open / late</th><th scope="col" className="num">Attention</th><th scope="col">Accreditation</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col" className="num">POA&amp;M open / late</th><th scope="col" className="num">Attention</th>{hasCtl && <th scope="col" className="num">Controls implemented / assessed</th>}{hasFw && <th scope="col">Frameworks</th>}<th scope="col">Accreditation</th></tr></thead>
             <tbody>{rep.systems.map((s, i) => (
               <tr key={i}><td>{s.name}{s.acronym && <span className="mut"> ({s.acronym})</span>}</td><td>{s.impact ?? "—"}</td><td>{s.authorization}{s.ato_expires && <div className="mut">expires {s.ato_expires}</div>}</td>
                 <td className="num">{s.poam_open} / {s.poam_late}</td><td className="num">{s.attention_red ? <Chip v={`${s.attention_red} red`} tone="bad" /> : ""} {s.attention_amber ? `${s.attention_amber} amber` : ""}</td>
+                {hasCtl && <td className="num nowrap">{s.controls ? <>{s.controls.implemented_pct}% / {s.controls.assessed_pct}%<div className="mut">of {s.controls.total}{s.controls.overdue ? `, ${s.controls.overdue} overdue` : ""}</div></> : "—"}</td>}
+                {hasFw && <td>{s.frameworks?.map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; ") || "—"}</td>}
                 <td>{s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; ") || "—"}</td></tr>))}</tbody>
           </table></div>
         </section>)}
