@@ -380,3 +380,44 @@ test("signed reports: the key file signs; the organization above trusts the key 
     fsm.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("signed targets: the organization above signs them; below, the key is trusted and signed targets can be required", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const fsm = await import("node:fs"), os = await import("node:os"), pathm = await import("node:path");
+  const { setPostureTargets, buildTargetsFile, storeUpstreamTargets, upstreamTargets, trustUpstreamKey, untrustKey, setRequireSigned, clearUpstreamTargets, signatureState, trustedKeyMap } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true });
+  setSetting("org_name", "TEST Targets HQ");
+  const dir = fsm.mkdtempSync(pathm.join(os.tmpdir(), "ramp-tsign-")), keyFile = pathm.join(dir, "k.pem");
+  fsm.writeFileSync(keyFile, generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }));
+  const was = process.env.RMF_POSTURE_SIGNING_KEY;
+  try {
+    setPostureTargets(admin, { authorized: 90 }, new Set(["authorized"]));
+    delete process.env.RMF_POSTURE_SIGNING_KEY;
+    const unsigned = buildTargetsFile(admin, new Date("2026-12-01T00:00:00Z"));
+    assert.equal(unsigned.signature, undefined);
+    process.env.RMF_POSTURE_SIGNING_KEY = keyFile;
+    const signed = buildTargetsFile(admin, new Date("2026-12-02T00:00:00Z"));
+    assert.equal(signed.signature!.alg, "Ed25519");
+    // Below: with signatures required, the unsigned file and the untrusted key are refused until the key is trusted.
+    clearUpstreamTargets(admin);
+    setRequireSigned(admin, true);
+    assert.throws(() => storeUpstreamTargets(admin, JSON.stringify(unsigned), "file"), /aren't signed, and this installation requires signed files/);
+    assert.throws(() => storeUpstreamTargets(admin, JSON.stringify(signed), "file"), /isn't trusted here/);
+    setRequireSigned(admin, false);
+    storeUpstreamTargets(admin, JSON.stringify(signed), "file");
+    assert.equal(signatureState(upstreamTargets()!, trustedKeyMap()).state, "Unregistered key");
+    trustUpstreamKey(admin);
+    assert.equal(signatureState(upstreamTargets()!, trustedKeyMap()).state, "Trusted");
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Trusted a posture report signing key for TEST Targets HQ'"));
+    setRequireSigned(admin, true);
+    const newer = buildTargetsFile(admin, new Date("2026-12-03T00:00:00Z"));
+    assert.equal(storeUpstreamTargets(admin, JSON.stringify(newer), "file").status, "imported", "signed by the trusted key");
+    untrustKey(admin, signed.signature!.fingerprint);
+  } finally {
+    if (was === undefined) delete process.env.RMF_POSTURE_SIGNING_KEY; else process.env.RMF_POSTURE_SIGNING_KEY = was;
+    setRequireSigned(admin, false);
+    clearUpstreamTargets(admin);
+    setPostureTargets(admin, {}, new Set());
+    fsm.rmSync(dir, { recursive: true, force: true });
+  }
+});

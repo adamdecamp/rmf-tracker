@@ -9,7 +9,7 @@ import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -88,6 +88,13 @@ export function trustKey(u: User, x: { organization: string; public_key: string;
   return fp;
 }
 
+/** Trust the key that signed the targets in use, for the organization above that set them. */
+export function trustUpstreamKey(u: User) {
+  const t = upstreamTargets();
+  if (!t?.signature) throw new Error("The targets in use aren't signed.");
+  return trustKey(u, { organization: t.organization, public_key: t.signature.public_key, note: `From their targets of ${t.issued_at.slice(0, 10)}; fingerprint confirmed with them.` });
+}
+
 /** Trust the key that signed a received report, for that report's organization. */
 export function trustReportKey(u: User, reportId: number, note = "") {
   const r = postureReport(reportId);
@@ -108,7 +115,7 @@ export function setRequireSigned(u: User, on: boolean) {
   if (!u.is_admin) throw new Error("Only administrators change this.");
   if (requireSigned() === on) return;
   setSetting("posture_require_signed", on ? "1" : "");
-  audit(u, on ? "Required posture reports to be signed by a trusted key" : "Stopped requiring signed posture reports");
+  audit(u, on ? "Required posture reports and targets to be signed by a trusted key" : "Stopped requiring signed posture reports and targets");
 }
 
 type Row = { id: number; organization: string; unit: string | null; as_of: string; sha256: string; data: string; filename: string; received_at: string; received_by_name: string | null; came_through: string | null };
@@ -362,7 +369,9 @@ export function buildTargetsFile(u: User, now = new Date()): TargetsFile {
   if (!canViewPosture(u)) throw new Error("Only administrators and posture viewers download posture targets.");
   const t = postureTargets();
   if (!Object.keys(t).length) throw new Error("No targets are set.");
-  return sealTargets({ format: TARGETS_FORMAT, version: 1, organization: getSetting("org_name") || "Unnamed organization", issued_at: now.toISOString(), issued_by: u.display_name, targets: t });
+  const f = sealTargets({ format: TARGETS_FORMAT, version: 1, organization: getSetting("org_name") || "Unnamed organization", issued_at: now.toISOString(), issued_by: u.display_name, targets: t });
+  const pem = signingPem();
+  return pem ? signTargets(f, pem) : f;
 }
 
 /** The targets the organization above set for this one, as last imported, or null. */
@@ -392,6 +401,12 @@ export function storeUpstreamTargets(actor: User | null, text: string, via: stri
   const prob = targetsFileProblem(x);
   if (prob) throw new Error(prob);
   const t = x as TargetsFile, was = upstreamTargets();
+  if (requireSigned()) {
+    const st = signatureState(t, trustedKeyMap());
+    if (st.state !== "Trusted") throw new Error(st.state === "Unsigned" ? `The targets from ${t.organization} aren't signed, and this installation requires signed files.`
+      : st.state === "Unregistered key" ? `The targets from ${t.organization} are signed by a key that isn't trusted here (fingerprint ${st.fingerprint}). Confirm the fingerprint with them and trust the key first.`
+      : `The targets from ${t.organization} are signed by a key trusted for ${st.registeredTo}, not for ${t.organization}.`);
+  }
   if (was && was.sha256 === t.sha256) return { status: "unchanged", file: t };
   if (was && was.issued_at > t.issued_at && was.organization === t.organization) throw new Error(`These targets (${t.issued_at.slice(0, 10)}) are older than the ones in use (${was.issued_at.slice(0, 10)}).`);
   setSetting("upstream_targets", JSON.stringify({ ...t, imported_at: now.toISOString(), imported_by: actor?.display_name ?? `RAMP (${via})` }));

@@ -316,3 +316,20 @@ test("signatures: each supported key signs and verifies; any change, a wrong key
   assert.deepEqual(signatureState(s, new Map([[fp, "test org a"]])), { state: "Trusted", tone: "ok", fingerprint: fp, registeredTo: "test org a" }, "organization names match loosely");
   assert.equal(signatureState(s, new Map([[fp, "TEST Org B"]])).state, "Other organization's key");
 });
+
+test("signed targets files: verified like reports; a report's signature can't be passed off as a targets file's", async () => {
+  const { generateKeyPairSync } = await import("node:crypto");
+  const { sealTargets, signTargets, targetsFileProblem, signReport, signatureState, TARGETS_FORMAT } = await import("../src/lib/posture-report-core.ts");
+  const key = generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const t = sealTargets({ format: TARGETS_FORMAT, version: 1, organization: "TEST HQ", issued_at: "2026-12-01T00:00:00.000Z", issued_by: "TEST", targets: { authorized: 95 } });
+  const st = signTargets(t, key);
+  assert.equal(st.sha256, t.sha256, "the checksum doesn't cover the signature");
+  assert.equal(targetsFileProblem(JSON.parse(JSON.stringify(st))), null);
+  assert.equal(targetsFileProblem(t), null, "unsigned files still load");
+  const changed = { ...sealTargets({ ...t, targets: { authorized: 50 } } as never), signature: st.signature };
+  assert.match(targetsFileProblem(changed)!, /signature doesn't verify: the targets file was changed/);
+  // The same key's signature over a report with the same checksum text doesn't verify for a targets file: the kinds are kept apart.
+  const asReport = signReport({ ...sealed(base()), sha256: t.sha256 }, key);
+  assert.match(targetsFileProblem({ ...t, signature: asReport.signature })!, /doesn't verify/);
+  assert.equal(signatureState(st, new Map([[st.signature!.fingerprint, "TEST HQ"]])).state, "Trusted");
+});

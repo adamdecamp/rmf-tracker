@@ -1,6 +1,6 @@
-import { upstreamTargets, targetChecks } from "@/lib/posture-report";
+import { upstreamTargets, targetChecks, signatureState, trustedKeyMap, fingerprintText } from "@/lib/posture-report";
 import type { PostureMetric } from "@/lib/posture-report";
-import { upstreamTargetsAction, upstreamSourceAction } from "@/app/actions";
+import { upstreamTargetsAction, upstreamSourceAction, postureKeyAction } from "@/app/actions";
 import { upstreamSource } from "@/lib/posture-pull";
 import { networkMode } from "@/lib/network";
 import { Back, Chip, Hidden } from "@/components/ui";
@@ -12,12 +12,20 @@ import { Back, Chip, Hidden } from "@/components/ui";
 export function UpstreamTargets({ back, admin, groups }: { back: string; admin: boolean; groups: { metrics: PostureMetric[] }[] }) {
   const up = upstreamTargets(), src = upstreamSource(), connected = networkMode() === "connected";
   if (!up && !admin) return null;
+  const sig = up ? signatureState(up, trustedKeyMap()) : null;
   const j = up ? targetChecks({ metrics: groups.map((g) => ({ title: "", metrics: g.metrics })) }, up.targets) : null;
   return (
     <section className="card noprint" id="upstream" aria-labelledby="h-up">
       <h2 id="h-up">Targets from the organization above</h2>
       {up ? <>
         <p className="small" style={{ marginTop: 0 }}>Set by <b>{up.organization}</b> on {up.issued_at.slice(0, 10)} ({up.issued_by}); imported {up.imported_at.slice(0, 10)} by {up.imported_by}. Checksum verified on import.</p>
+        {sig && <div className="small" style={{ marginBottom: 6 }}><b>Signature:</b> <Chip v={sig.state === "Trusted" ? `Signed by a key trusted for ${sig.registeredTo}` : sig.state === "Unsigned" ? "Unsigned" : sig.state === "Unregistered key" ? "Signed by a key not trusted here" : `Signed by the key trusted for ${sig.registeredTo}, not ${up.organization}`} tone={sig.tone} />
+          {sig.fingerprint && <> <span className="mono">{fingerprintText(sig.fingerprint)}</span></>}
+          {sig.state === "Unregistered key" && admin && <form action={postureKeyAction} className="actions" style={{ marginTop: 4 }}>
+            <Back to={`${back}#upstream`} /><Hidden name="op" value="trust_upstream" />
+            <span>Confirm this fingerprint with {up.organization} by phone or in person first.</span><button className="sm">Trust this key for {up.organization}</button>
+          </form>}
+          {sig.state !== "Unsigned" && <> <a href="/posture-reports#keys">Signing keys</a></>}</div>}
         <p>{!j!.checks.length ? <span className="mut">None of its targets apply to the figures shown here.</span>
           : j!.missed.length ? <><Chip v={`${j!.missed.length} of ${j!.checks.length} missed`} tone="bad" /> {j!.missed.map((c) => `${c.label} (${c.actual}${c.share ? "%" : ""}, target ${c.text})`).join("; ")}</>
           : <Chip v={`All ${j!.checks.length} met`} tone="ok" />}</p>

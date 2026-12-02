@@ -12,7 +12,7 @@ export function PostureKeys({ back, admin }: { back: string; admin: boolean }) {
   return (
     <section className="card" id="keys" aria-labelledby="h-keys">
       <h2 id="h-keys">Signing keys</h2>
-      <p className="small" style={{ marginTop: 0 }}>An organization whose RAMP has a signing key signs each report it produces. Trust its key here, after confirming the fingerprint with them by phone or in person, and its reports show as <b>signed by a trusted key</b>. A signature that doesn&apos;t verify is always refused.{req ? " Reports not signed by a key trusted for their organization are refused." : ""}</p>
+      <p className="small" style={{ marginTop: 0 }}>An organization whose RAMP has a signing key signs each report and targets file it produces: the organizations below sign their reports, the one above signs its targets. Trust its key here, after confirming the fingerprint with them by phone or in person, and its reports show as <b>signed by a trusted key</b>. A signature that doesn&apos;t verify is always refused.{req ? " Reports and targets not signed by a key trusted for their organization are refused." : ""}</p>
       {keys.length > 0 && <div className="tx"><table className="small">
         <thead><tr><th scope="col">Organization</th><th scope="col">Fingerprint (SHA-256)</th><th scope="col">Added</th><th scope="col">Note</th>{admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
         <tbody>{keys.map((k) => (
@@ -22,8 +22,8 @@ export function PostureKeys({ back, admin }: { back: string; admin: boolean }) {
       {admin && <>
         <form action={postureKeyAction} className="actions" style={{ marginTop: 8 }}>
           <Back to={`${back}#keys`} /><Hidden name="op" value="require" /><Hidden name="on" value={req ? "" : "1"} />
-          <span className="small">{req ? "Signed reports are required." : "Unsigned reports are accepted."}</span>
-          <button className="sm">{req ? "Accept unsigned reports" : "Require reports signed by a trusted key"}</button>
+          <span className="small">{req ? "Signed reports and targets are required." : "Unsigned reports and targets are accepted."}</span>
+          <button className="sm">{req ? "Accept unsigned files" : "Require reports and targets signed by a trusted key"}</button>
         </form>
         <details style={{ marginTop: 6 }}>
           <summary className="small">Trust a key before their first report arrives</summary>
