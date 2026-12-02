@@ -4,7 +4,9 @@
 
 **Risk Assessment Management Platform.** Mission focused. Assessment ready.
 
-RAMP is a multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
+RAMP is a local, multi-user compliance platform for organizations that follow the large compliance frameworks (the NIST Risk Management Framework, SP 800-37 Rev. 2, with SP 800-53 and CNSSI 1253; SP 800-171 and CMMC; FedRAMP and the other accreditation programs) and need to show their compliance posture to the larger organizations they answer to. It keeps the organization's own working picture of every system and rolls it up into the posture those organizations ask for.
+
+RAMP does not replace eMASS, Xacta or other accreditation platforms. They remain the systems of record for authorizations; RAMP feeds them (the eMASS API and import workbooks, OSCAL) rather than standing in for them. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
 
 > **Not an official system.** RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
 
