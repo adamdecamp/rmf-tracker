@@ -96,3 +96,11 @@ export function linkOff(href: string, on: Set<ModuleId>): boolean {
   if (/\/emass(?:[/?#]|$)/.test(href)) return own("emass");
   return false;
 }
+
+/** Which module a search source belongs to, by its key (core sources aren't listed). */
+export const SEARCH_MODULE: Record<string, ModuleId> = {
+  incidents: "incidents", vulns: "scans", stigs: "stigs", crypto: "crypto", certificates: "pki", facilities: "facilities", packages: "packages",
+  fw_assessments: "frameworks", fw_results: "frameworks", fw_ssp: "frameworks", fw_ssp_odp: "frameworks", fw_catalog: "frameworks",
+  sanitization: "inventory", maintenance: "inventory", maint_people: "inventory", ia_products: "inventory", directives: "directives", directive_responses: "directives",
+};
+export const searchOn = (key: string, on: Set<ModuleId>) => !SEARCH_MODULE[key] || on.has(SEARCH_MODULE[key]);

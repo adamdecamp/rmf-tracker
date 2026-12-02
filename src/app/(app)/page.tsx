@@ -14,6 +14,7 @@ import { openAssessmentsFor, myRequirements, assessmentsToReview } from "@/lib/p
 import { libraryWaitingOn } from "@/lib/lib-evidence";
 import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/lib/applicability";
 import { hasRole } from "@/lib/auth";
+import { enabledModules } from "@/lib/modules";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -25,6 +26,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     requests: get<{ n: number }>("SELECT COUNT(*) AS n FROM account_requests WHERE status = 'Pending'")!.n, kev: get<{ n: number }>("SELECT COUNT(*) AS n FROM kev_catalog")!.n,
   } : null;
   const showStart = !!start && (sp.welcome === "1" || start.systems === 0 || start.users < 2);
+  // Sections of turned-off modules don't show.
+  const mods = enabledModules();
   const rows = portfolio(u);
   const live = rows.filter((r) => !r.s.disposed_at);
   const queue = myQueue(u.id, !!u.is_admin);
@@ -32,20 +35,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
   const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
   // Open directives where one of the user's systems is overdue, unacknowledged or due within a week (SI-5).
-  const allDirs = directiveList(u);
+  const allDirs = mods.has("directives") ? directiveList(u) : [];
   const dirs = allDirs.filter((d) => d.status !== "Closed" && d.sum.overdue + d.sum.notAcknowledged + d.sum.dueSoon > 0);
   // Compliance reports to issuers that are overdue: for those who record directives.
   // PKI certificates expired or within the urgent window, and facilities needing attention, on the user's systems.
-  const certsDue = certsAcross(u).filter((x) => x.k.daysLeft !== null && x.k.daysLeft <= EXPIRY_URGENT_DAYS);
-  const facsDue = facilitiesAcross(u).filter((x) => x.k.tone !== "ok");
+  const certsDue = !mods.has("pki") ? [] : certsAcross(u).filter((x) => x.k.daysLeft !== null && x.k.daysLeft <= EXPIRY_URGENT_DAYS);
+  const facsDue = !mods.has("facilities") ? [] : facilitiesAcross(u).filter((x) => x.k.tone !== "ok");
   // Administrators keep personnel records: counts only.
-  const ps = u.is_admin ? allPersonnel() : [];
-  const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin ? disabledPersonnel().length : 0;
+  const ps = u.is_admin && mods.has("personnel") ? allPersonnel() : [];
+  const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];
   const fwOpen = openAssessmentsFor(u), toReview = assessmentsToReview(u), myLate = myRequirements(u).filter((r) => r.state === "Late" || r.state === "Due soon"), libWait = libraryWaitingOn(u);
   const unassessed = applicability(u).filter((d) => applicabilityStateOf(d).label === "No assessment yet" || applicabilityStateOf(d).label === "Review overdue");
   const reassess = reassessRows().filter((r) => (r.system_id ? hasRole(u, r.system_id, ["ISSM", "SCA"]) : !!u.is_admin));
-  const showFw = reassess.length > 0 || fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0;
+  const showFw = mods.has("profiles") && (reassess.length > 0 || fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0);
   return (
     <>
       <div className="head">

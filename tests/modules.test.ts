@@ -105,3 +105,11 @@ test("roll-ups follow the modules: metrics groups and figures, and portfolio row
   assert.deepEqual(flags(trimmed), []);
   assert.equal(flags(rowForModules(row, enabledFrom([]))).length, 5, "everything on changes nothing");
 });
+
+test("search: the module-owned sources are real search sources", async () => {
+  const { SEARCH_MODULE, searchOn } = await import("../src/lib/modules-core.ts");
+  const src = fs.readFileSync(path.join(SRC, "lib", "search.ts"), "utf8");
+  const keys = [...src.matchAll(/^  \{ key: "([a-z_]+)"/gm)].map((m) => m[1]).concat("fw_catalog");
+  for (const k of Object.keys(SEARCH_MODULE)) assert.ok(keys.includes(k), `search source ${k}`);
+  assert.ok(!searchOn("stigs", enabledFrom(["stigs"])) && searchOn("poam", enabledFrom(MODULE_IDS)));
+});

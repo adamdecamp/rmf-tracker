@@ -1,3 +1,4 @@
+import { enabledModules, searchOn } from "./modules";
 import "server-only";
 import { all } from "./db";
 import { visibleSystemIds, type User } from "./auth";
@@ -115,8 +116,10 @@ const SOURCES: Source[] = [
 export function search(u: User, terms: string[], only?: string): Group[] {
   const ids = visibleSystemIds(u);
   const out: Group[] = [];
+  const mods = enabledModules();
   for (const src of SOURCES) {
     if (only && src.key !== only) continue;
+    if (!searchOn(src.key, mods)) continue;
     const m = matchClause(src.columns, terms);
     const where = [m.sql, ...(src.where ? [src.where] : [])];
     const args: (string | number)[] = [...m.args];
@@ -129,7 +132,7 @@ export function search(u: User, terms: string[], only?: string): Group[] {
     const rows = all<Record<string, unknown>>(`SELECT ${src.select} FROM ${src.from} WHERE ${where.join(" AND ")} ORDER BY ${src.order} LIMIT ${limit + 1}`, ...args);
     if (rows.length) out.push({ key: src.key, label: src.label, hits: rows.slice(0, limit).map((r) => src.hit(r, terms)), more: rows.length > limit });
   }
-  if (!only || only === FW_CATALOG.key) {
+  if ((!only || only === FW_CATALOG.key) && searchOn(FW_CATALOG.key, mods)) {
     const hits = catalogHits(terms);
     const limit = only ? 200 : PER_GROUP;
     if (hits.length) out.push({ ...FW_CATALOG, hits: hits.slice(0, limit), more: hits.length > limit });
@@ -150,3 +153,5 @@ function catalogHits(terms: string[]): Hit[] {
 }
 
 export const GROUPS = [...SOURCES.map((s) => ({ key: s.key, label: s.label })), FW_CATALOG];
+/** The groups of modules in use, for choosing where to search. */
+export const searchGroups = () => { const mods = enabledModules(); return GROUPS.filter((g) => searchOn(g.key, mods)); };

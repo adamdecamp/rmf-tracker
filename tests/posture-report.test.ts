@@ -52,3 +52,17 @@ test("change since the previous report: points for shares, better or worse by di
   assert.deepEqual(change(m, m), { text: "no change", tone: "" });
   assert.equal(change(m, null), null);
 });
+
+test("CSV: one row per organization, a column for every figure any reports, blank where one doesn't", async () => {
+  const { postureCsvRows } = await import("../src/lib/posture-report-core.ts");
+  const a = sealed(base()), b = sealed(base({ organization: "TEST Org B", unit: "East", metrics: [{ title: "Cryptography", metrics: [{ key: "crypto_uses", label: "Uses", value: 7 }] }] }));
+  const rows = postureCsvRows([a, b], "2026-12-01");
+  assert.deepEqual(rows[0].slice(0, 6), ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems"]);
+  assert.ok(rows[0].includes("Authorization: Current authorization") && rows[0].includes("Cryptography: Uses"));
+  const col = (r: string[], h: string) => r[rows[0].indexOf(h)];
+  assert.equal(col(rows[1], "Authorization: Current authorization"), "2 of 3");
+  assert.equal(col(rows[1], "Cryptography: Uses"), "");
+  assert.equal(col(rows[2], "Cryptography: Uses"), "7");
+  assert.deepEqual([col(rows[2], "Unit"), col(rows[2], "Days old"), col(rows[2], "Freshness")], ["East", "1", "Current"]);
+  assert.equal(rows[1].at(-1), a.sha256);
+});

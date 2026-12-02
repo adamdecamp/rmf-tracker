@@ -97,3 +97,18 @@ export function change(m: PostureMetric, prev: PostureMetric | null): { text: st
   const good = m.better === "up" ? d > 0 : m.better === "down" ? d < 0 : null;
   return { text: `${d > 0 ? "+" : ""}${d}${share ? " pts" : ""}`, tone: good === null ? "" : good ? "ok" : "bad" };
 }
+
+/**
+ * Each organization's latest report as one CSV row: who, when, how fresh, the attention counts, then every figure any of
+ * them reports (a share as "value of of"); blank where an organization doesn't report a figure.
+ */
+export function postureCsvRows(latest: Pick<PostureReport, "organization" | "unit" | "as_of" | "systems_count" | "attention" | "metrics" | "sha256">[], today: string): string[][] {
+  const cols: { key: string; label: string }[] = [];
+  for (const r of latest) for (const g of r.metrics) for (const m of g.metrics) if (!cols.some((c) => c.key === m.key)) cols.push({ key: m.key, label: `${g.title}: ${m.label}` });
+  const head = ["Organization", "Unit", "As of", "Days old", "Freshness", "Systems", "Red items", "Systems with red items", "Amber items", ...cols.map((c) => c.label), "SHA-256"];
+  return [head, ...latest.map((r) => {
+    const f = freshness(r.as_of, today);
+    return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), String(f.days), f.state, String(r.systems_count), String(r.attention.red), String(r.attention.systems_red), String(r.attention.amber),
+      ...cols.map((c) => { const m = figure(r, c.key); return !m ? "" : m.of !== undefined ? `${m.value} of ${m.of}` : String(m.value); }), r.sha256];
+  })];
+}
