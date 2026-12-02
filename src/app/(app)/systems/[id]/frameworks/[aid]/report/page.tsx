@@ -31,7 +31,7 @@ export default async function FwReport({ params }: { params: Promise<{ id: strin
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /><Link className="btn sm" href={`/systems/${sys.id}/frameworks/${a.id}`}>Back to the assessment</Link></div>
-      <h1>{t.level ? "CMMC" : "NIST SP 800-171"} Assessment Report</h1>
+      <h2 className="doc-title">{t.level ? "CMMC" : "NIST SP 800-171"} Assessment Report</h2>
       <p>{getSetting("org_name")} · generated {new Date().toISOString().slice(0, 10)}</p>
       <h2>1. Assessment</h2>
       <table className="small"><tbody>{facts.map(([k, x]) => <tr key={k}><th scope="row" style={{ width: 240 }}>{k}</th><td style={{ whiteSpace: "pre-wrap" }}>{x}</td></tr>)}</tbody></table>

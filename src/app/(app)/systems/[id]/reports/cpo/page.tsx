@@ -32,7 +32,7 @@ export default async function Cpo({ params, searchParams }: { params: Promise<{ 
         <Link className="btn sm" href={`/systems/${sys.id}/prepare`}>Registration profile</Link>
       </div>
       {gaps.length > 0 && <div className="note noprint">Not complete yet: {gaps.join("; ")}.</div>}
-      <h1>Certification Package Overview</h1>
+      <h2 className="doc-title">Certification Package Overview</h2>
       <p><b>{x.serviceIdentification.serviceName}</b> · FRC-CSO-PKG · publish it, and record its address as the Certification Package Overview URI in the registration profile so the other FedRAMP documents point to it.</p>
       <table className="small"><tbody>
         {row("FedRAMP package ID", x.serviceIdentification.fedRampPackageId)}

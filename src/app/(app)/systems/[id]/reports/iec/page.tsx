@@ -30,7 +30,7 @@ export default async function IecReportPage({ params, searchParams }: { params: 
         {IEC_REPORTS.filter((t) => t !== type).map((t) => <Link key={t} className="btn sm" href={`?incident=${r.i.id}&type=${t}`}>{t} report</Link>)}
         <Link className="btn sm" href={`/systems/${sys.id}/incidents/${r.i.id}#fedramp`}>Open the incident</Link>
       </div>
-      <h1>FedRAMP {type} Incident Report</h1>
+      <h2 className="doc-title">FedRAMP {type} Incident Report</h2>
       <p><b>{sys.name}{sys.acronym && ` (${sys.acronym})`}</b> · {x.providerTrackingId} · {type === "Initial" ? "IEC-CSO-IIR" : type === "Ongoing" ? "IEC-CSO-OIR" : "IEC-CSO-FIR"}</p>
       <table className="small"><tbody>
         {row("Certification Package Overview", x.certificationPackageOverviewUri || <span className="mut">Not recorded (registration profile); the JSON schema requires it</span>)}

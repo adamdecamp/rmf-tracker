@@ -33,7 +33,7 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
         <PrintButton />
         {list.length > 1 && <span className="small">Other assessments: {list.filter((x) => x.id !== a.id).map((x) => <Link key={x.id} href={`?a=${x.id}`} style={{ marginRight: 8 }}>{x.name}</Link>)}</span>}
       </div>
-      <h1>Security Assessment Plan</h1>
+      <h2 className="doc-title">Security Assessment Plan</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {a.name} · {a.kind} assessment · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}</p>
 
       <h2>1. Plan approval (RMF task A-2)</h2>

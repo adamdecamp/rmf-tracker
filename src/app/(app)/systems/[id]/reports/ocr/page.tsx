@@ -35,7 +35,7 @@ export default async function Ocr({ params, searchParams }: { params: Promise<{ 
         {start}
         {pic.list.length > 1 && <span className="small">Other reports: {pic.list.filter((y) => y.id !== row.id).slice(0, 8).map((y) => <Link key={y.id} href={`?report=${y.id}`} style={{ marginRight: 8 }}>{y.period_from} to {y.period_to}</Link>)}</span>}
       </div>
-      <h1>Ongoing Certification Report</h1>
+      <h2 className="doc-title">Ongoing Certification Report</h2>
       <p><b>{sys.name}{sys.acronym && ` (${sys.acronym})`}</b> · {x.reportPeriod.from} to {x.reportPeriod.to} · CCM-OCR-AVL{row.sent_at ? ` · sent ${row.sent_at}` : " · not sent yet"}</p>
       {!x.certificationPackageOverviewUri && <div className="note noprint">The Certification Package Overview URI isn&apos;t recorded in the registration profile; the JSON schema requires it.</div>}
       <h2>Changes to certification data</h2><List xs={x.certificationDataChanges} none="None in this period." />

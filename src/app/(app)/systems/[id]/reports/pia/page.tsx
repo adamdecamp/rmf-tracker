@@ -39,7 +39,7 @@ export default async function PiaReport({ params }: { params: Promise<{ id: stri
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Privacy Threshold Analysis{p.collects_pii === "Yes" ? " and Privacy Impact Assessment" : ""}</h1>
+      <h2 className="doc-title">Privacy Threshold Analysis{p.collects_pii === "Yes" ? " and Privacy Impact Assessment" : ""}</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {getSetting("org_name")} · generated {new Date().toISOString().slice(0, 10)}</p>
       <p className="small">Status: <b>{rec ? p.status : "Not started"}</b>{p.approved_at && <> · approved {p.approved_at} by {p.approver_name}</>}{p.next_review && <> · next review {p.next_review}</>}</p>
       <h2>1. Determination</h2>

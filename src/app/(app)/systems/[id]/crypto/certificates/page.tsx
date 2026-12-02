@@ -75,7 +75,7 @@ export default async function Certificates({ params, searchParams }: { params: P
   const people = assignable(sys.id).map((p) => ({ id: p.id, name: p.display_name }));
   return (
     <>
-      <div className="head"><div><h1>PKI certificates</h1><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link> · <a href={`/api/systems/${sys.id}/export/certificates.csv`}>Download CSV</a> · <Link href="/certificates">All systems</Link></div></div></div>
+      <div className="head"><div><h2 className="doc-title">PKI certificates</h2><div className="sub">The certificates the system presents or relies on, and when they expire (SC-12, SC-17). <Link href={`/systems/${sys.id}/crypto`}>Cryptographic inventory</Link> · <a href={`/api/systems/${sys.id}/export/certificates.csv`}>Download CSV</a> · <Link href="/certificates">All systems</Link></div></div></div>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="In use" v={summary.inUse} />

@@ -19,6 +19,8 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: s
 a { color: var(--pri); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1 { font-size: 22px; margin: 0 0 4px; }
+/* A page's own title under a heading it sits within (a report or record inside a system, whose h1 is the system). */
+h2.doc-title { font-size: 22px; margin: 0 0 4px; }
 h2 { font-size: 17px; margin: 0 0 12px; }
 h3 { font-size: 14px; margin: 0 0 8px; }
 p { margin: 0 0 10px; }

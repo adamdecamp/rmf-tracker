@@ -30,7 +30,7 @@ export default async function Sdr({ params }: { params: Promise<{ id: string }> 
         Not complete yet:{!gaps.uri && " the Certification Package Overview URI isn't recorded (registration profile), and the JSON schema requires it;"}
         {gaps.rules.length > 0 && ` ${gaps.rules.length} applicable rule(s) have no response;`}{gaps.ksis.length > 0 && ` ${gaps.ksis.length} KSI(s) have no response;`} those are left out of the record.
       </div>}
-      <h1>Security Decision Record</h1>
+      <h2 className="doc-title">Security Decision Record</h2>
       <p><b>{sys.name}{sys.acronym && ` (${sys.acronym})`}</b> · FedRAMP {profile.type}, {profile.path} path, Class {profile.cls} · SDR-CSO-FRR</p>
       <p className="small">Version {sdr.metadata.version} · last updated {sdr.metadata.lastUpdated} · source: {sdr.metadata.updateSource}{sdr.certificationPackageOverviewUri ? <> · Certification Package Overview: <span className="mono">{sdr.certificationPackageOverviewUri}</span></> : ""}</p>
       <p className="small mut">Drawn from the responses the system team recorded in RAMP; independent assessment statements are not part of it. The JSON follows FedRAMP&apos;s draft schema (FedRAMP/schemas, 2026-06-24).</p>

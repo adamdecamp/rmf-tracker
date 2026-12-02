@@ -31,7 +31,7 @@ export default async function Categorization({ params }: { params: Promise<{ id:
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Security Categorization</h1>
+      <h2 className="doc-title">Security Categorization</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {sys.system_type} · {reg.nss ? "national security system (CNSSI 1253)" : "FIPS 199"}</p>
 
       <h2>1. The system</h2>

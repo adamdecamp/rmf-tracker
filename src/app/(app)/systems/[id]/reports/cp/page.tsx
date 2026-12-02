@@ -24,7 +24,7 @@ export default async function ContingencyPlan({ params }: { params: Promise<{ id
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Information System Contingency Plan Summary</h1>
+      <h2 className="doc-title">Information System Contingency Plan Summary</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · availability impact {sys.avail ?? "not set"} · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}</p>
 
       <h2>1. Plan information</h2>

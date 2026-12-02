@@ -140,6 +140,12 @@ test("every server action writes an audit entry, directly or in a function it ca
   assert.deepEqual(missing, [], "these actions change data without an audit entry");
 });
 
+test("a page inside a system has no h1 of its own: the system's layout heading is the page's one h1 (WCAG 1.3.1)", () => {
+  const dir = path.join(SRC, "app", "(app)", "systems", "[id]");
+  const extra = files(dir).filter((f) => path.basename(f) !== "layout.tsx" && /<h1\b/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f));
+  assert.deepEqual(extra, [], 'use <h2 className="doc-title"> for the page\'s own title');
+});
+
 test("every form control has an accessible name (WCAG 1.3.1, 4.1.2)", () => {
   const bare: string[] = [];
   for (const f of files(SRC).filter((x) => x.endsWith(".tsx") && path.basename(x) !== "ui.tsx")) {

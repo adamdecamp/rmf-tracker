@@ -31,7 +31,7 @@ export default async function Rar({ params }: { params: Promise<{ id: string }> 
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Risk Assessment Report</h1>
+      <h2 className="doc-title">Risk Assessment Report</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · prepared {today} · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}{sys.ato_status ? ` · authorization: ${sys.ato_status}` : ""}</p>
 
       <h2>1. Executive summary</h2>

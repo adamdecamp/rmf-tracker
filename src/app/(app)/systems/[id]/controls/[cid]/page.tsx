@@ -111,7 +111,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
       <p className="small"><Link href={`/systems/${sys.id}/controls`}>← Controls</Link></p>
       <div className="head">
         <div>
-          <h1><span className="mono">{c.label}</span> {c.title}</h1>
+          <h2 className="doc-title"><span className="mono">{c.label}</span> {c.title}</h2>
           <div className="sub actions">
             <Chip v={row.included ? row.control_type : "Tailored out"} tone="info" /><Chip v={row.inherited_status ?? row.impl_status} /><Chip v={row.inherited_assess ?? row.assess_status} />
             <span className="small">Origin: {row.origin}</span>{c.parent_id && <Link className="small" href={`/systems/${sys.id}/controls/${c.parent_id}`}>Base control {c.parent_id.toUpperCase()}</Link>}

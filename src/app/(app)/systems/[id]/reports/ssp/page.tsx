@@ -57,7 +57,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>System Security and Privacy Plan</h1>
+      <h2 className="doc-title">System Security and Privacy Plan</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {getSetting("org_name")} · generated {new Date().toISOString().slice(0, 10)}</p>
       <h2>1. System identification</h2>
       <div className="tx"><table className="small"><tbody>{ident.map(([k, v]) => <tr key={k}><th scope="row" style={{ width: 220 }}>{k}</th><td>{v}</td></tr>)}</tbody></table></div>

@@ -35,7 +35,7 @@ export default async function Sia({ params, searchParams }: { params: Promise<{ 
         <Link className="btn sm" href={`/systems/${sys.id}/monitor?change=${c.id}#change`}>Open the change</Link>
         {list.length > 1 && <span className="small">Other changes: {list.filter((x) => x.id !== c.id).slice(0, 12).map((x) => <Link key={x.id} href={`?change=${x.id}`} style={{ marginRight: 8 }}>#{x.id}</Link>)}</span>}
       </div>
-      <h1>Security Impact Analysis</h1>
+      <h2 className="doc-title">Security Impact Analysis</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · Change #{c.id}: {c.title} · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}</p>
 
       <h2>1. Proposed change</h2>

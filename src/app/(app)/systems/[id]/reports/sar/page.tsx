@@ -25,7 +25,7 @@ export default async function Sar({ params, searchParams }: { params: Promise<{ 
         <PrintButton />
         {list.length > 1 && <span className="small">Other assessments: {list.filter((x) => x.id !== a.id).map((x) => <Link key={x.id} href={`?a=${x.id}`} style={{ marginRight: 8 }}>{x.name}</Link>)}</span>}
       </div>
-      <h1>Security Assessment Report</h1>
+      <h2 className="doc-title">Security Assessment Report</h2>
       <p><b>{sys.name}</b> · {a.name} · {a.kind} · {a.start_date ?? "—"} to {a.end_date ?? "—"} · assessor {a.assessor ?? "—"}{independenceText(a.independent, owningRolesOf(sys.id, a.assessor_id))} · status {a.status}</p>
       <h2>Summary</h2>
       <p>{JSON.parse(a.control_ids).length} controls in scope: {count("Satisfied")} satisfied, {count("Other Than Satisfied")} with findings, {count("Not Applicable")} not applicable.</p>

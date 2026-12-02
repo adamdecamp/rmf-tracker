@@ -33,7 +33,7 @@ export default async function Scn({ params, searchParams }: { params: Promise<{ 
         <Link className="btn sm" href={`/systems/${sys.id}/monitor?change=${c.id}#change`}>Open the change</Link>
         {list.length > 1 && <span className="small">Other changes: {list.filter((x) => x.id !== c.id).slice(0, 12).map((x) => <Link key={x.id} href={`?change=${x.id}`} style={{ marginRight: 8 }}>#{x.id}</Link>)}</span>}
       </div>
-      <h1>Significant Change Notification</h1>
+      <h2 className="doc-title">Significant Change Notification</h2>
       <p><b>{sys.name}{sys.acronym && ` (${sys.acronym})`}</b> · change #{c.id}: {c.title} · SCN-CSO-INF</p>
       <table className="small"><tbody>
         {row("Service offering FedRAMP ID", reg.fr_id || <span className="mut">Not recorded (registration profile)</span>)}

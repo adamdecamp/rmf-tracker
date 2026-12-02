@@ -30,7 +30,7 @@ export default async function SspPrint({ params, searchParams }: { params: Promi
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton />{back}</div>
       {draft && <p className="noprint small" style={{ color: "var(--warn)" }}>This is the current draft, not a published version.</p>}
       {!intact && <p style={{ color: "var(--bad)" }}><b>This version no longer matches its recorded SHA-256.</b> Its stored content has changed since it was published.</p>}
-      <h1>{snap.title}</h1>
+      <h2 className="doc-title">{snap.title}</h2>
       <p><b>{snap.system.name}</b>{snap.system.acronym && ` (${snap.system.acronym})`} · {snap.organization} · {snap.framework}<br />
         Version <b>{snap.version}</b> · {draft ? "draft generated" : "published"} {snap.published_on}{snap.approved_by && ` · approved by ${snap.approved_by}`}{sha && <><br /><span className="small mono">SHA-256 {sha}</span></>}</p>
       <h2>1. System identification and description</h2>
