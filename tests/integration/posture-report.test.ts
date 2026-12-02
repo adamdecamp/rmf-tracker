@@ -132,3 +132,28 @@ test("a three-level chain: passed-on reports are kept as their own, marked, and 
   assert.equal(division.includes!.find((x) => x.organization === "TEST Chain Brigade")!.includes![0].organization, "TEST Chain Battalion");
   assert.equal(postureHistory({ organization: "TEST Chain Company", unit: null }).length, 1);
 });
+
+test("expected reporters: administrators keep the list; late and missing reports reach administrators and posture viewers", async () => {
+  const { saveExpectedReporter, deleteExpectedReporter, expectedPicture, expectedReporters, setPostureViewer } = await import("../../src/lib/posture-report.ts");
+  const { gatherReminders, buildDigests, reminderRoster } = await import("../../src/lib/reminders.ts");
+  const admin = user({ admin: true }), viewer = user(), other = user();
+  assert.throws(() => saveExpectedReporter(viewer, { organization: "TEST Expected Never", unit: "", every_days: 30, note: "" }), /administrators/);
+  saveExpectedReporter(admin, { organization: "TEST Expected Never", unit: "", every_days: 30, note: "monthly" });
+  assert.throws(() => saveExpectedReporter(admin, { organization: "test expected never", unit: "", every_days: 60, note: "" }), /already expected/);
+  assert.throws(() => saveExpectedReporter(admin, { organization: "TEST Expected Bad", unit: "", every_days: 0, note: "" }), /1 to 400/);
+  const row = expectedPicture("2026-12-01").rows.find((r) => r.expected.organization === "TEST Expected Never")!;
+  assert.equal(row.state, "Never reported");
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Added TEST Expected Never as expected to report posture every 30 days'"));
+  setPostureViewer(admin, viewer.id, true);
+  run("UPDATE users SET email = ?, email_reminders = 1 WHERE id IN (?, ?, ?)", "test@example.test", admin.id, viewer.id, other.id);
+  const items = gatherReminders().filter((r) => r.kind === "Posture" && r.title.startsWith("TEST Expected Never"));
+  assert.equal(items.length, 1);
+  const digests = buildDigests(items, reminderRoster());
+  assert.ok(digests.some((d) => d.user_id === admin.id) && digests.some((d) => d.user_id === viewer.id));
+  assert.ok(!digests.some((d) => d.user_id === other.id), "only administrators and posture viewers");
+  const id = expectedReporters().find((e) => e.organization === "TEST Expected Never")!.id;
+  deleteExpectedReporter(admin, id);
+  assert.ok(!expectedReporters().some((e) => e.id === id));
+  assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'No longer expecting posture reports from TEST Expected Never'"));
+  setPostureViewer(admin, viewer.id, false);
+});

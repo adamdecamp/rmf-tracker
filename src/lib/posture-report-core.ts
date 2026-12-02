@@ -155,3 +155,53 @@ export function sourceReportUrl(x: Pick<PostureSourceInput, "url" | "unit" | "fi
   const q = new URLSearchParams(Object.entries({ unit: x.unit, fisma: x.fisma ? "1" : "", systems: x.systems ? "1" : "", include: x.include ? "1" : "" }).filter(([, v]) => v));
   return `${base}/api/v1/posture-report${q.size ? `?${q}` : ""}`;
 }
+
+/* ---------- Expected reporters ---------- */
+
+/** Days before a report falls due when it is marked "Due soon". */
+export const EXPECT_SOON_DAYS = 7;
+export type ExpectedReporter = { id: number; organization: string; unit: string | null; every_days: number; note: string };
+export type ExpectedInput = { organization: string; unit: string; every_days: number; note: string };
+export type ExpectedState = "Never reported" | "Overdue" | "Due soon" | "On time";
+export type Reported = { id: number; organization: string; unit: string | null; as_of: string };
+export type ExpectedRow = { expected: ExpectedReporter; state: ExpectedState; last: Reported | null; due: string | null; tone: "ok" | "warn" | "bad" };
+
+const nameKey = (x: string | null | undefined) => (x ?? "").trim().toLowerCase().replace(/ +/g, " ");
+const plusDays = (d: string, n: number) => new Date(Date.parse(d.slice(0, 10)) + n * 86400_000).toISOString().slice(0, 10);
+const matches = (e: Pick<ExpectedReporter, "organization" | "unit">, r: Pick<Reported, "organization" | "unit">) =>
+  nameKey(r.organization) === nameKey(e.organization) && (!nameKey(e.unit) || nameKey(r.unit) === nameKey(e.unit));
+
+export function expectedProblem(x: ExpectedInput): string | null {
+  if (!x.organization.trim()) return "Name the organization expected to report.";
+  if (x.organization.length > 120 || x.unit.length > 120) return "Keep the organization and unit to 120 characters.";
+  if (!Number.isInteger(x.every_days) || x.every_days < 1 || x.every_days > 400) return "Expect a report every 1 to 400 days.";
+  if (x.note.length > 500) return "Keep the note to 500 characters.";
+  return null;
+}
+
+const ORDER: Record<ExpectedState, number> = { "Never reported": 0, Overdue: 1, "Due soon": 2, "On time": 3 };
+/**
+ * Whether each organization expected to report has sent its latest report in time: the next is due `every_days` after the
+ * newest one received (directly or passed on). An entry without a unit takes the organization's newest report under any unit.
+ */
+export function expectedStatus(exp: ExpectedReporter[], reports: Reported[], today: string): ExpectedRow[] {
+  return exp.map((e): ExpectedRow => {
+    const last = reports.filter((r) => matches(e, r)).sort((a, b) => b.as_of.localeCompare(a.as_of))[0] ?? null;
+    if (!last) return { expected: e, state: "Never reported", last: null, due: null, tone: "bad" };
+    const due = plusDays(last.as_of, e.every_days), left = ageDays(today, due);
+    const state: ExpectedState = left < 0 ? "Overdue" : left <= EXPECT_SOON_DAYS ? "Due soon" : "On time";
+    return { expected: e, state, last, due, tone: state === "Overdue" ? "bad" : state === "Due soon" ? "warn" : "ok" };
+  }).sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.expected.organization.localeCompare(b.expected.organization) || (a.expected.unit ?? "").localeCompare(b.expected.unit ?? ""));
+}
+
+/** Organizations (and units) that report but aren't on the expected list, newest report of each; none while the list is empty. */
+export function unexpectedReporters(exp: Pick<ExpectedReporter, "organization" | "unit">[], reports: Reported[]): Reported[] {
+  if (!exp.length) return [];
+  const by = new Map<string, Reported>();
+  for (const r of reports) {
+    if (exp.some((e) => matches(e, r))) continue;
+    const k = `${nameKey(r.organization)}|${nameKey(r.unit)}`, had = by.get(k);
+    if (!had || r.as_of > had.as_of) by.set(k, r);
+  }
+  return [...by.values()].sort((a, b) => a.organization.localeCompare(b.organization));
+}

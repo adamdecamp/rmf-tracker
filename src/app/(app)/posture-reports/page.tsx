@@ -6,6 +6,7 @@ import { postureReportAction } from "@/app/actions";
 import { Back, Chip, Flash, Kpi } from "@/components/ui";
 import { PostureSources } from "@/components/PostureSources";
 import { PostureViewers } from "@/components/PostureViewers";
+import { PostureExpected } from "@/components/PostureExpected";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         <label className="f" style={{ flex: 2 }}>Posture report files (.json)<input type="file" name="file" accept=".json,application/json" multiple required /></label>
         <button className="pri" style={{ marginBottom: 10 }}>Import</button>
       </form>}
+      <PostureExpected back="/posture-reports" admin={admin} />
       {admin && <PostureSources back="/posture-reports" />}
       <section className="card tight" aria-labelledby="h-orgs">
         <h2 id="h-orgs" style={{ padding: "10px 12px 0" }}>Latest report from each organization</h2>

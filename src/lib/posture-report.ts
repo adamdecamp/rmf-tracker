@@ -6,7 +6,7 @@ import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
-import { sealed, reportProblem, flattenIncludes, type PostureReport, type PostureSystem } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, type PostureReport, type PostureSystem, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; includeReceived?: boolean };
@@ -122,3 +122,37 @@ export function setPostureViewer(u: User, userId: number, on: boolean) {
   audit(u, `${on ? "Named" : "Removed"} ${who.display_name} as a posture viewer`, { entity: "user", id: userId });
 }
 export const postureViewers = () => { const ids = postureViewerIds(); return ids.length ? all<{ id: number; display_name: string; username: string; active: number }>(`SELECT id, display_name, username, active FROM users WHERE id IN (${ids.map(() => "?").join(",")}) ORDER BY display_name`, ...ids) : []; };
+
+/* ---------- Organizations expected to report ---------- */
+
+export const expectedReporters = () => all<ExpectedReporter>("SELECT id, organization, unit, every_days, note FROM posture_expected ORDER BY organization, unit");
+
+/** Add an organization expected to report, or change one (administrators). */
+export function saveExpectedReporter(u: User, x: ExpectedInput & { id?: number }) {
+  if (!u.is_admin) throw new Error("Only administrators choose which organizations are expected to report.");
+  const v = { ...x, organization: x.organization.trim(), unit: x.unit.trim(), note: x.note.trim() };
+  const prob = expectedProblem(v);
+  if (prob) throw new Error(prob);
+  const who = `${v.organization}${v.unit ? ` (${v.unit})` : ""}`;
+  const dup = get<{ id: number }>("SELECT id FROM posture_expected WHERE LOWER(organization) = LOWER(?) AND LOWER(COALESCE(unit, '')) = LOWER(?) AND id <> ?", v.organization, v.unit, x.id ?? 0);
+  if (dup) throw new Error(`${who} is already expected to report.`);
+  if (x.id) {
+    if (!get("SELECT 1 x FROM posture_expected WHERE id = ?", x.id)) throw new Error("No such entry.");
+    run("UPDATE posture_expected SET organization = ?, unit = ?, every_days = ?, note = ? WHERE id = ?", v.organization, v.unit || null, v.every_days, v.note, x.id);
+  } else run("INSERT INTO posture_expected(organization, unit, every_days, note, created_by) VALUES (?,?,?,?,?)", v.organization, v.unit || null, v.every_days, v.note, u.id);
+  audit(u, `${x.id ? "Changed" : "Added"} ${who} as expected to report posture every ${v.every_days} days`, { entity: "posture_expected", id: x.id });
+}
+
+export function deleteExpectedReporter(u: User, id: number) {
+  if (!u.is_admin) throw new Error("Only administrators choose which organizations are expected to report.");
+  const e = get<ExpectedReporter>("SELECT * FROM posture_expected WHERE id = ?", id);
+  if (!e) throw new Error("No such entry.");
+  run("DELETE FROM posture_expected WHERE id = ?", id);
+  audit(u, `No longer expecting posture reports from ${e.organization}${e.unit ? ` (${e.unit})` : ""}`, { entity: "posture_expected", id });
+}
+
+/** Each expected organization's state, and the organizations reporting without being expected. */
+export function expectedPicture(today = new Date().toISOString().slice(0, 10)) {
+  const exp = expectedReporters(), reports = all<Reported>("SELECT id, organization, unit, as_of FROM posture_reports");
+  return { rows: expectedStatus(exp, reports, today), unexpected: unexpectedReporters(exp, reports) };
+}

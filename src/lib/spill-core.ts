@@ -198,6 +198,8 @@ export const PLACES: Place[] = [
     search: ["name", "url", "last_result"], redact: { name: REMOVED, last_result: "" }, link: () => "/posture-reports#sources" },
   { key: "posture_reports", label: "Posture reports received", table: "posture_reports", select: "SELECT id, NULL AS system_id, organization, unit, data FROM posture_reports",
     search: ["organization", "unit", "data"], redact: { data: "{}", unit: "" }, link: () => "/posture-reports" },
+  { key: "posture_expected", label: "Organizations expected to report posture", table: "posture_expected", select: "SELECT id, NULL AS system_id, organization, unit, note FROM posture_expected",
+    search: ["organization", "unit", "note"], redact: { note: "" }, link: () => "/posture-reports#expected" },
   { key: "accred_items", label: "Accreditation workflow steps", table: "accred_items", idCol: "rowid", select: "SELECT rowid AS id, system_id, program, vals FROM accred_items",
     search: ["vals"], redact: { vals: "{}" }, link: (r) => sys(r, `/accreditation/${r.program}`) },
   { key: "facilities", label: "Facilities", table: "facilities", select: "SELECT id, system_id, name, location, approval_ref, approved_by, notes FROM facilities",

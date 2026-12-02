@@ -101,3 +101,34 @@ test("reports passed on: checked at every level, limited in depth, flattened wit
   assert.equal(rows[1][rows[0].indexOf("Came through")], "TEST Brigade");
   assert.match(sourceReportUrl({ url: "https://r.example.test", unit: "", fisma: false, systems: false, include: true }), /\?include=1$/);
 });
+
+test("expected reporters: due after the newest report, due soon a week before, never reported, and those not listed", async () => {
+  const { expectedStatus, expectedProblem, unexpectedReporters } = await import("../src/lib/posture-report-core.ts");
+  const { postureReminders } = await import("../src/lib/reminder-core.ts");
+  const e = (id: number, organization: string, unit: string | null, every_days = 30) => ({ id, organization, unit, every_days, note: "" });
+  const exp = [e(1, "TEST Alpha", null), e(2, "TEST Bravo", "2nd Co"), e(3, "TEST Charlie", null, 90), e(4, "TEST Delta", null)];
+  const reports = [
+    { id: 10, organization: "TEST Alpha", unit: "HQ", as_of: "2026-10-01T00:00:00Z" },
+    { id: 11, organization: "test  alpha", unit: null, as_of: "2026-11-25T00:00:00Z" },
+    { id: 12, organization: "TEST Bravo", unit: "1st Co", as_of: "2026-11-29T00:00:00Z" },
+    { id: 13, organization: "TEST Bravo", unit: "2nd Co", as_of: "2026-10-01T00:00:00Z" },
+    { id: 14, organization: "TEST Charlie", unit: null, as_of: "2026-09-05T00:00:00Z" },
+    { id: 15, organization: "TEST Echo", unit: null, as_of: "2026-11-01T00:00:00Z" },
+  ];
+  const rows = Object.fromEntries(expectedStatus(exp, reports, "2026-12-01").map((r) => [r.expected.id, r]));
+  assert.deepEqual([rows[1].state, rows[1].last!.id, rows[1].due], ["On time", 11, "2026-12-25"], "names match ignoring case and spacing; no unit takes any unit's newest");
+  assert.deepEqual([rows[2].state, rows[2].last!.id, rows[2].due], ["Overdue", 13, "2026-10-31"], "a unit matches only that unit");
+  assert.deepEqual([rows[3].state, rows[3].due], ["Due soon", "2026-12-04"]);
+  assert.equal(rows[4].state, "Never reported");
+  assert.deepEqual(expectedStatus(exp, reports, "2026-12-01").map((r) => r.state), ["Never reported", "Overdue", "Due soon", "On time"], "worst first");
+  assert.deepEqual(unexpectedReporters(exp, reports).map((r) => `${r.organization}|${r.unit}`), ["TEST Bravo|1st Co", "TEST Echo|null"]);
+  assert.deepEqual(unexpectedReporters([], reports), [], "nothing is unexpected until a list exists");
+  assert.match(expectedProblem({ organization: " ", unit: "", every_days: 30, note: "" })!, /Name the organization/);
+  assert.match(expectedProblem({ organization: "X", unit: "", every_days: 0, note: "" })!, /1 to 400/);
+  assert.equal(expectedProblem({ organization: "X", unit: "", every_days: 30, note: "" }), null);
+  const rem = postureReminders(Object.values(rows).map((r) => ({ organization: r.expected.organization, unit: r.expected.unit, every_days: r.expected.every_days, state: r.state, due: r.due, last: r.last?.as_of.slice(0, 10) ?? null })), [7, 9]);
+  assert.equal(rem.length, 3, "on-time organizations aren't reminded");
+  assert.ok(rem.every((r) => r.system_id === 0 && r.kind === "Posture" && r.users!.join() === "7,9"));
+  assert.match(rem.find((r) => r.title.startsWith("TEST Delta"))!.title, /hasn't sent one yet/);
+  assert.deepEqual(postureReminders([{ organization: "X", unit: null, every_days: 30, state: "Overdue", due: "2026-01-01", last: "2025-12-01" }], []), [], "no one to tell");
+});

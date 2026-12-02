@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -160,7 +160,7 @@ const PER_SECTION = 25;
 
 /** Plain-text email for one digest. */
 /** The order of sections in a digest email. */
-export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy"];
+export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy", "Posture"];
 
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
@@ -210,4 +210,18 @@ export function reviewReminders(rows: (ReviewRow & { system_id: number; system: 
     });
   }
   return out;
+}
+
+/** Organizations expected to send a posture report that never have, or whose next report is late or due within a week. */
+export function postureReminders(rows: { organization: string; unit: string | null; state: string; due: string | null; last: string | null; every_days: number }[], users: number[]): Reminder[] {
+  if (!users.length) return [];
+  return rows.filter((r) => r.state !== "On time").map((r) => {
+    const who = `${r.organization}${r.unit ? ` (${r.unit})` : ""}`;
+    return {
+      ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/posture-reports#expected", due: r.due,
+      urgency: r.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+      title: r.state === "Never reported" ? `${who} is expected to send a posture report every ${r.every_days} days and hasn't sent one yet.`
+        : r.state === "Overdue" ? `${who}'s posture report was due ${r.due} (the last was as of ${r.last}).` : `${who}'s next posture report is due ${r.due}.`,
+    };
+  });
 }

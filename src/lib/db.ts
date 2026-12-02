@@ -1230,6 +1230,12 @@ CREATE TABLE IF NOT EXISTS posture_sources (
   enabled INTEGER NOT NULL DEFAULT 1, last_try TEXT, last_ok TEXT, last_result TEXT NOT NULL DEFAULT '',
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Organizations expected to send posture reports, and how often (v123).
+CREATE TABLE IF NOT EXISTS posture_expected (
+  id INTEGER PRIMARY KEY,
+  organization TEXT NOT NULL, unit TEXT, every_days INTEGER NOT NULL DEFAULT 30, note TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
 CREATE TABLE IF NOT EXISTS account_requests (
   id INTEGER PRIMARY KEY,
@@ -2045,6 +2051,8 @@ function migrate(db: DatabaseSync) {
   // v122: posture reports passed on inside another organization's report
   add("posture_reports", { came_through: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("122", 122);
+  // v123: posture_expected (created with the schema above): organizations expected to report, and how often
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("123", 123);
 }
 
 export function db(): DatabaseSync {

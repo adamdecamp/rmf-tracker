@@ -15,6 +15,7 @@ import { libraryWaitingOn } from "@/lib/lib-evidence";
 import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/lib/applicability";
 import { hasRole } from "@/lib/auth";
 import { enabledModules } from "@/lib/modules";
+import { canViewPosture, expectedPicture } from "@/lib/posture-report";
 export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -48,6 +49,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const fwOpen = openAssessmentsFor(u), toReview = assessmentsToReview(u), myLate = myRequirements(u).filter((r) => r.state === "Late" || r.state === "Due soon"), libWait = libraryWaitingOn(u);
   const unassessed = applicability(u).filter((d) => applicabilityStateOf(d).label === "No assessment yet" || applicabilityStateOf(d).label === "Review overdue");
   const reassess = reassessRows().filter((r) => (r.system_id ? hasRole(u, r.system_id, ["ISSM", "SCA"]) : !!u.is_admin));
+  // Organizations expected to report posture whose report is late or was never sent: for those who see reported posture.
+  const postureLate = canViewPosture(u) ? expectedPicture().rows.filter((r) => r.state === "Overdue" || r.state === "Never reported") : [];
   const showFw = mods.has("profiles") && (reassess.length > 0 || fwOpen.length > 0 || toReview.length > 0 || myLate.length > 0 || libWait.mappings.length + libWait.evidence.length > 0 || unassessed.length > 0);
   return (
     <>
@@ -81,6 +84,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       {lateReports.length > 0 && (
         <div className="flash err" role="status">Compliance report{lateReports.length === 1 ? "" : "s"} overdue to the issuer: {lateReports.map((d, i) => <span key={d.id}>{i > 0 && ", "}<Link href={`/directives/${d.id}#report`}>{d.number}</Link></span>)}.</div>
+      )}
+      {postureLate.length > 0 && (
+        <div className="card">
+          <h2>Reported posture</h2>
+          <p className="small" style={{ margin: 0 }}><Link href="/posture-reports#expected">{postureLate.length} expected posture report{postureLate.length === 1 ? "" : "s"}</Link> late or never sent: {postureLate.slice(0, 4).map((r) => `${r.expected.organization}${r.expected.unit ? ` (${r.expected.unit})` : ""}, ${r.state === "Never reported" ? "never sent" : `due ${r.due}`}`).join("; ")}{postureLate.length > 4 ? "; …" : ""}</p>
+        </div>
       )}
       {(certsDue.length > 0 || facsDue.length > 0 || psShort > 0 || psLeavers > 0) && (
         <div className="card">
