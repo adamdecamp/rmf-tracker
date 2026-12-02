@@ -279,3 +279,10 @@ test("authorization figures: expiring within 180 days, with conditions, IATT, an
   ]);
   assert.deepEqual([by.expiring180.value, by.auth_conditions.value, by.auth_iatt.value, by.ato_conditions_open.value, by.ato_conditions_overdue.value, by.ato_conditions_overdue.of], [1, 1, 1, 4, 2, 4]);
 });
+
+test("continuous monitoring figures: last month's report submitted and acknowledged, evidence requests overdue", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Assessment and continuous monitoring")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).conmon_reported, undefined);
+  const by = g([{ ...base, cm: { reportedLast: true, acknowledgedLast: false, evidenceOverdue: 2 } }, { ...base, cm: { reportedLast: false, acknowledgedLast: false, evidenceOverdue: 1 } }]);
+  assert.deepEqual([by.conmon_reported.value, by.conmon_reported.of, by.conmon_acknowledged.value, by.conmon_acknowledged.of, by.evidence_overdue.value], [1, 2, 0, 1, 3]);
+});

@@ -23,6 +23,8 @@ export type SysFacts = {
   poam?: PoamFacts;
   /** The authorization decision as recorded (ATO, ATO with Conditions, IATT, ...), and the AO's conditions still open and overdue. */
   auth?: { status: string; condOpen: number; condOverdue: number };
+  /** Last month's ConMon report to the AO submitted, and acknowledged; evidence requests open past their due date. */
+  cm?: { reportedLast: boolean; acknowledgedLast: boolean; evidenceOverdue: number };
   fw?: FwFacts;
   /**
    * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
@@ -241,6 +243,11 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "reviews_current", label: "Recurring reviews current", value: count(xs, (s) => s.reviewsCurrent), of: n, better: "up" },
       { key: "scans_current", label: "Every host scanned within 30 days", value: count(scanned, (s) => s.scansCurrent), of: scanned.length, better: "up" },
       { key: "not_scanned", label: "No vulnerability scans imported", value: n - scanned.length, of: n, better: "down" },
+      ...(xs.some((s) => s.cm) ? [
+        { key: "conmon_reported", label: "Last month's continuous monitoring report submitted to the AO", value: count(xs, (s) => !!s.cm?.reportedLast), of: n, better: "up" as const },
+        { key: "conmon_acknowledged", label: "Last month's report acknowledged by the AO", value: count(xs, (s) => !!s.cm?.acknowledgedLast), of: count(xs, (s) => !!s.cm?.reportedLast), better: "up" as const },
+        { key: "evidence_overdue", label: "Evidence requests past their due date", value: sum(xs, (s) => s.cm?.evidenceOverdue ?? 0), better: "down" as const },
+      ] : []),
     ] },
     ...(xs.some((s) => s.ctl?.total) ? [controlsGroup(xs)] : []),
     { title: "Privacy, contingency and interconnections", metrics: [
