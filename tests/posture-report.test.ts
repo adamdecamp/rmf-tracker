@@ -437,7 +437,7 @@ test("passedOnProblem accepts column names and rows of text, and nothing else", 
   assert.match(passedOnProblem({ head: [], rows: [] })!, /column names/);
   assert.match(passedOnProblem({ head: ["Number"], rows: [[1]] })!, /lists of text/);
   assert.match(passedOnProblem({ head: ["Number"], rows: "x" })!, /lists of text/);
-  assert.equal(passedOnProblem({ head: ["Number"], rows: [], closed: [{ number: "T 1", closed_at: null, note: "x" }, { number: "T 2", closed_at: "2026-12-01" }] }), null);
+  assert.equal(passedOnProblem({ head: ["Number"], rows: [], closed: [{ number: "T 1", closed_at: null, note: "x" }, { number: "T 2", closed_at: "2026-12-01" }, { number: "T 3" }] }), null);
   assert.match(passedOnProblem({ head: ["Number"], rows: [], closed: "x" })!, /closed directives/);
   assert.match(passedOnProblem({ head: ["Number"], rows: [], closed: [{ closed_at: null }] })!, /no number/);
   assert.match(passedOnProblem({ head: ["Number"], rows: Array.from({ length: MAX_DIRECTIVES + 1 }, () => ["x"]) })!, /more than/);

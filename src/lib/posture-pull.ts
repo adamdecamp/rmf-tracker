@@ -131,20 +131,32 @@ export async function pullUpstreamTargets(actor: User | null, now = new Date()):
   if (!s) throw new Error("No address is set for the organization above.");
   const at = now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
   const keep = (x: Partial<UpstreamSource>) => putUpstream({ ...s, last_try: now.toISOString(), ...x });
+  // Directives come with the targets but don't depend on them: a headquarters may pass on directives and set no targets.
+  let token: string | undefined, dirs = "";
+  const withDirs = async () => { if (token && !dirs && moduleOn("directives")) dirs = `; ${await pullPassedOnDirectives(actor, s.url, token)}`; return dirs; };
   try {
     if (networkMode() !== "connected") throw new Error("Air-gapped mode is on: import the targets file instead.");
-    const token = process.env[s.token_env];
+    token = process.env[s.token_env];
     if (!token) throw new Error(`The environment variable ${s.token_env} isn't set on this server.`);
-    const r = await outboundFetch(`${s.url}/api/v1/posture-targets`, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
+    let r: Response;
+    try { r = await outboundFetch(`${s.url}/api/v1/posture-targets`, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } }); }
+    catch (e) {
+      // 409: the organization above sets no targets. Not a failure; whatever targets are in use stay.
+      if (!/HTTP 409$/.test(e instanceof Error ? e.message : "")) throw e;
+      const msg = `${at}: no targets set by the organization above${await withDirs()}`;
+      keep({ last_ok: now.toISOString(), last_result: msg });
+      return msg;
+    }
     const text = await r.text();
     if (text.length > 1024 * 1024) throw new Error("The targets file is larger than 1 MB.");
     const res = storeUpstreamTargets(actor, text, `pull from ${new URL(s.url).hostname}`, now);
-    let msg = res.status === "unchanged" ? `${at}: targets of ${res.file.issued_at.slice(0, 10)} unchanged` : `${at}: received ${Object.keys(res.file.targets).length} target(s) of ${res.file.issued_at.slice(0, 10)} from ${res.file.organization}`;
-    if (moduleOn("directives")) msg += `; ${await pullPassedOnDirectives(actor, s.url, token)}`;
+    const msg = `${res.status === "unchanged" ? `${at}: targets of ${res.file.issued_at.slice(0, 10)} unchanged` : `${at}: received ${Object.keys(res.file.targets).length} target(s) of ${res.file.issued_at.slice(0, 10)} from ${res.file.organization}`}${await withDirs()}`;
     keep({ last_ok: now.toISOString(), last_result: msg });
     return msg;
   } catch (e) {
-    const msg = `${at}: failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
+    let more = "";
+    try { more = await withDirs(); } catch { /* reported in its own words */ }
+    const msg = `${at}: failed: ${e instanceof Error ? e.message : String(e)}${more}`.slice(0, 500);
     keep({ last_result: msg });
     audit(actor, "Posture targets pull failed", { details: { url: s.url, error: msg } });
     throw new Error(msg);

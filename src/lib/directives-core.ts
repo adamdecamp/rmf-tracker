@@ -45,7 +45,7 @@ export function receivedNotice(from: string, added: string[], changed: { number:
     ...(changed.length ? [`Changed:`, ...changed.slice(0, 20).map((c) => `  ${c.number}: ${c.fields.join(", ")}`), ...(changed.length > 20 ? [`  and ${changed.length - 20} more`] : [])] : []),
     ...(closed.length ? [`Closed by them (close each here once your systems are done, or if it was rescinded):`, ...closed.slice(0, 20).map((c) => `  ${c.number}${c.note ? `: ${c.note.slice(0, 200)}` : ""}`), ...(closed.length > 20 ? [`  and ${closed.length - 20} more`] : [])] : []),
   ];
-  return { subject, body: `${from} passed on security directives, and this installation's daily pull recorded them.\n\n${lines.join("\n")}` };
+  return { subject, body: `${from} ${added.length || changed.length ? "passed on security directives" : "closed security directives it had passed on"}, and this installation's daily pull recorded ${added.length || changed.length ? "them" : "that"}.\n\n${lines.join("\n")}` };
 }
 export type DirResponse = {
   directive_id: number; system_id: number; status: string;

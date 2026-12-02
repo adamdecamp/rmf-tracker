@@ -552,7 +552,7 @@ export function passedOnProblem(b: unknown): string | null {
   const cl = (b as { closed?: unknown }).closed;
   if (cl !== undefined) {
     if (!Array.isArray(cl) || cl.length > MAX_DIRECTIVES) return "the closed directives aren't a list";
-    if (!cl.every((c) => c && typeof c === "object" && typeof (c as { number?: unknown }).number === "string" && ["string", "undefined"].includes(typeof (c as { note?: unknown }).note) && (c as { closed_at?: unknown }).closed_at !== undefined && ["string", "object"].includes(typeof (c as { closed_at?: unknown }).closed_at))) return "a closed directive has no number";
+    if (!cl.every((c) => c && typeof c === "object" && typeof (c as { number?: unknown }).number === "string" && ["string", "undefined"].includes(typeof (c as { note?: unknown }).note) && ["string", "object", "undefined"].includes(typeof (c as { closed_at?: unknown }).closed_at))) return "a closed directive has no number";
   }
   return null;
 }

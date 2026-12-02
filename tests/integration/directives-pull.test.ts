@@ -17,12 +17,12 @@ test("the targets pull also records and updates the directives the organization 
   const targets = JSON.stringify(sealTargets({ format: "ramp-posture-targets", version: 1, organization: "TEST Pull HQ2", issued_at: "2026-12-01T00:00:00.000Z", issued_by: "Test", targets: { authorized: 95 } }));
   const row = (n: string, title: string, comply: string) => [n, "TASKORD", title, "TEST HQ2", "2026-11-30", "", comply, "", "Patch it", "", "SI-2"];
   let dirs: unknown = { organization: "TEST Pull HQ2", as_of: "2026-12-01T00:00:00Z", head: PASS_ON_HEAD, rows: [row("TEST PULLED 1", "First", "2026-12-20"), row("TEST PULLED 2", "Second", "2026-12-21")] };
-  let dirStatus = 200;
+  let dirStatus = 200, tgtStatus = 200;
   const seen: string[] = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (u: string | URL) => {
     const url = String(u); seen.push(url);
-    return url.endsWith("/api/v1/directives/passed-on") ? new Response(JSON.stringify(dirs), { status: dirStatus }) : new Response(targets, { status: 200 });
+    return url.endsWith("/api/v1/directives/passed-on") ? new Response(JSON.stringify(dirs), { status: dirStatus }) : new Response(tgtStatus === 200 ? targets : JSON.stringify({ error: "x" }), { status: tgtStatus });
   }) as typeof fetch;
   try {
     assert.match(await pullUpstreamTargets(null), /received 1 target.*; directives: 2 new, 0 updated/);
@@ -62,6 +62,18 @@ test("the targets pull also records and updates the directives the organization 
     dirs = { head: PASS_ON_HEAD, rows: [row("TEST PULLED 1", "First (amended)", "2027-01-05")] };
     await pullUpstreamTargets(null);
     assert.equal(getDirective(d1.id)!.closed_above_at, null, "reopened above clears the flag");
+    // No targets set above (409): not a failure, and the directives still come.
+    dirs = { head: PASS_ON_HEAD, rows: [row("TEST PULLED 3", "Third", "2027-03-01")] };
+    tgtStatus = 409;
+    assert.match(await pullUpstreamTargets(null), /no targets set by the organization above; directives: 1 new, 0 updated/);
+    const { upstreamSource } = await import("../../src/lib/posture-pull.ts");
+    assert.ok(upstreamSource()!.last_ok, "counted as a good pull");
+    // The targets fail: the pull fails, but the directives are still received and said.
+    dirs = { head: PASS_ON_HEAD, rows: [row("TEST PULLED 3", "Third (amended)", "2027-03-01")] };
+    tgtStatus = 500;
+    await assert.rejects(pullUpstreamTargets(null), /failed: .*HTTP 500; directives: 0 new, 1 updated/);
+    assert.equal(get<{ title: string }>("SELECT title FROM directives WHERE number = 'TEST PULLED 3'")!.title, "Third (amended)");
+    tgtStatus = 200;
     // With the module off here, directives aren't fetched at all.
     seen.length = 0;
     setSetting("modules_off", JSON.stringify(["directives"]));
