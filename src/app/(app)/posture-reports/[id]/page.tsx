@@ -9,6 +9,8 @@ import { Back, Chip, Hidden } from "@/components/ui";
 export const metadata = { title: "Posture report" };
 export const dynamic = "force-dynamic";
 
+const HIST: [string, string][] = [["authorized", "Current authorization"], ["expired", "Expired"], ["poam_late", "Late POA&M"], ["cat1_open", "CAT I open"], ["kev_overdue", "KEV past due"]];
+const short = (m: PostureMetric | null) => (!m ? "—" : m.of !== undefined ? (m.of ? `${Math.round((m.value / m.of) * 100)}%` : "—") : String(m.value));
 const share = (m: PostureMetric) => (m.of !== undefined ? `${m.value} of ${m.of}${m.of ? ` (${Math.round((m.value / m.of) * 100)}%)` : ""}` : String(m.value));
 
 /** One organization's posture report as received, with each figure's change since its previous report. */
@@ -55,9 +57,12 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
         </section>)}
       <section className="card tight" aria-labelledby="h-hist">
         <h2 id="h-hist" style={{ padding: "10px 12px 0" }}>Reports from this organization</h2>
-        <table className="small"><thead><tr><th scope="col">As of</th><th scope="col">Received</th><th scope="col" className="num">Systems</th><th scope="col" className="num">Red items</th></tr></thead>
-          <tbody>{hist.map((h) => <tr key={h.id}><td>{h.id === r.id ? <b>{h.as_of.slice(0, 10)}</b> : <Link href={`/posture-reports/${h.id}`}>{h.as_of.slice(0, 10)}</Link>}</td><td>{h.received_at.slice(0, 10)}</td><td className="num">{h.report.systems_count}</td><td className="num">{h.report.attention.red}</td></tr>)}</tbody>
-        </table>
+        <p className="small mut" style={{ padding: "0 12px" }}>Newest first, with the key figures of each, so the trend shows; shares as a percentage of the systems or items counted.</p>
+        <div className="tw"><table className="small"><thead><tr><th scope="col">As of</th><th scope="col">Received</th><th scope="col" className="num">Systems</th>{HIST.map(([, l]) => <th scope="col" key={l} className="num">{l}</th>)}<th scope="col" className="num">Red items</th></tr></thead>
+          <tbody>{hist.map((h, i) => { const older = hist[i + 1]; return <tr key={h.id}><td className="nowrap">{h.id === r.id ? <b>{h.as_of.slice(0, 10)}</b> : <Link href={`/posture-reports/${h.id}`}>{h.as_of.slice(0, 10)}</Link>}</td><td className="nowrap">{h.received_at.slice(0, 10)}</td><td className="num">{h.report.systems_count}</td>
+            {HIST.map(([k]) => { const m = figure(h.report, k), c = m && older ? change(m, figure(older.report, k)) : null; return <td key={k} className="num" style={{ color: c?.tone === "ok" ? "var(--ok)" : c?.tone === "bad" ? "var(--bad)" : undefined }} title={c && c.text !== "no change" ? `${c.text} since the report before` : undefined}>{short(m)}</td>; })}
+            <td className="num">{h.report.attention.red}</td></tr>; })}</tbody>
+        </table></div>
       </section>
       {!!u.is_admin && <form action={postureReportAction} className="noprint">
         <Back to="/posture-reports" /><Hidden name="op" value="delete" /><Hidden name="id" value={r.id} />
