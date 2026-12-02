@@ -154,6 +154,14 @@ export function directiveCsvRow(d: Directive, r: DirResponse & { system: string 
     r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
 }
 
+/**
+ * Directives to pass on to the organizations below, one row each, in the columns directivesFromRows reads, so their RAMP
+ * imports the file as it is: each then records its systems' responses, and its posture report carries them back up.
+ */
+export const PASS_ON_HEAD = ["Number", "Kind", "Title", "Issuer", "Issued", "Acknowledge by", "Comply by", "Report by", "Required actions", "Reference", "Related controls"];
+export const passOnRow = (d: DirectiveInput): string[] =>
+  [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.actions, d.reference, d.controls];
+
 /** The kind a tracker's own words or the order's number name ("FRAGORD 26-0107", "ED 24-01", "BOD 22-01"). */
 export function kindOf(kind: string, number: string): string {
   const exact = (KINDS as readonly string[]).find((k) => k.toLowerCase() === kind.trim().toLowerCase());

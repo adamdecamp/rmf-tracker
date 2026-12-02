@@ -122,3 +122,15 @@ test("administrators are reminded of a compliance report coming due", () => {
   assert.equal(directiveReportReminder(D(), "2026-12-03")!.urgency, "Overdue");
   assert.equal(directiveReportReminder(D({ reported_on: "2026-12-01" }), "2026-12-03"), null, "sent");
 });
+
+test("directives passed on to the organizations below import there as they are, through the spreadsheet guard and a banner", async () => {
+  const { passOnRow, PASS_ON_HEAD, directivesFromRows } = await import("../src/lib/directives-core.ts");
+  const { csv, bannerCsv, readTable, hasColumns } = await import("../src/lib/table-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const a = { ...INPUT, actions: "- Apply the vendor fix.\n- Report \"done\", with evidence.", reference: "=HYPERLINK(x)", controls: "SI-2, CM-6" };
+  const b = { ...INPUT, number: "FRAGORD 26-0107", kind: "FRAGORD", title: "Change the date", issued_on: null, ack_due: null, report_due: null, actions: "", controls: "" };
+  const file = bannerCsv("CUI", csv([PASS_ON_HEAD, passOnRow(a), passOnRow(b)]));
+  const { items, errors } = directivesFromRows(readTable("x.csv", Buffer.from(file, "utf8"), hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(items, [a, b]);
+});
