@@ -81,3 +81,21 @@ export function bySystem(items: Item[], today: string) {
 
 export const CSV_HEAD = ["System", "Acronym", "POA&M ID", "Control", "Weakness", "Severity", "Status", "Source", "POC", "Scheduled Completion", "Late", "Days Open", "Milestones", "Milestones Done", "Created", "Completed"];
 export const csvRow = (i: Item, today: string) => [i.system, i.acronym ?? "", i.id, i.control ?? "", i.weakness, i.severity, i.status, i.source, i.poc, i.scheduled_completion ?? "", late(i, today) ? "Yes" : "", age(i, today), i.milestones, i.milestones_done, i.created_at.slice(0, 10), i.completed_at?.slice(0, 10) ?? ""];
+
+/**
+ * One system's POA&M figures for the security metrics (and so for posture reports): open items rated High or Very High
+ * and those of them past scheduled completion; open items more than a year old; items risk accepted; and, over items
+ * completed or closed in the last 12 months that had a scheduled completion, those finished by it.
+ */
+export type PoamFacts = { highOpen: number; highLate: number; overYear: number; accepted: number; finished: number; finishedOnTime: number };
+export function poamFacts(rows: { severity: string; status: string; scheduled_completion: string | null; created_at: string; completed_at: string | null }[], today: string): PoamFacts {
+  const yearAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
+  const open = rows.filter((r) => isOpen(r.status)), high = open.filter((r) => r.severity === "High" || r.severity === "Very High");
+  const isLate = (r: { scheduled_completion: string | null }) => !!r.scheduled_completion && r.scheduled_completion < today;
+  const done = rows.filter((r) => (r.status === "Completed" || r.status === "Closed") && r.completed_at && r.completed_at.slice(0, 10) >= yearAgo && r.scheduled_completion);
+  return {
+    highOpen: high.length, highLate: high.filter(isLate).length, overYear: open.filter((r) => r.created_at.slice(0, 10) < yearAgo).length,
+    accepted: rows.filter((r) => r.status === "Risk Accepted").length,
+    finished: done.length, finishedOnTime: done.filter((r) => r.completed_at!.slice(0, 10) <= r.scheduled_completion!).length,
+  };
+}

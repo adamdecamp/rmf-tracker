@@ -253,3 +253,18 @@ test("incident figures: incidents rather than events, PII, reports on time, long
   assert.equal(by.incidents_open_long.value, 1);
   assert.equal(metrics([base]).find((x) => x.title === "Incidents")!.metrics.length, 3, "only the counts without incident facts");
 });
+
+test("POA&M figures: high-severity open and late, over a year old, risk accepted, finished on time", async () => {
+  const { poamFacts } = await import("../src/lib/poam-org-core.ts");
+  const p = (o: object) => ({ severity: "High", status: "Open", scheduled_completion: "2027-01-01", created_at: "2026-10-01 00:00:00", completed_at: null, ...o });
+  const f = poamFacts([
+    p({}), p({ severity: "Very High", scheduled_completion: "2026-11-01" }), p({ severity: "Low", created_at: "2025-06-01 00:00:00", scheduled_completion: null }),
+    p({ status: "Risk Accepted" }),
+    p({ status: "Completed", scheduled_completion: "2026-11-01", completed_at: "2026-10-30 12:00:00" }), p({ status: "Closed", scheduled_completion: "2026-11-01", completed_at: "2026-11-05" }),
+    p({ status: "Completed", scheduled_completion: null, completed_at: "2026-11-05" }), p({ status: "Completed", scheduled_completion: "2025-01-01", completed_at: "2025-01-01" }),
+  ], "2026-12-01");
+  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, finished: 2, finishedOnTime: 1 });
+  const g = metrics([{ ...base, poam: f }, base]).find((x) => x.title === "Vulnerabilities and POA&M")!;
+  const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
+  assert.deepEqual([by.poam_high_late.value, by.poam_high_late.of, by.poam_on_time.value, by.poam_on_time.of], [1, 2, 1, 2]);
+});
