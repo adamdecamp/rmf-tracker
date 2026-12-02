@@ -204,3 +204,46 @@ test("targets passed down: the file from above is checked, kept, judged against 
   assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Removed posture targets from TEST Headquarters'"));
   setPostureTargets(admin, {}, new Set());
 });
+
+test("targets pulled from above: checked like a file, unchanged noted, failures recorded, daily on the schedule", async () => {
+  const { saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets, upstreamSource, scheduledPosturePulls } = await import("../../src/lib/posture-pull.ts");
+  const { upstreamTargets, clearUpstreamTargets, sealTargets } = await import("../../src/lib/posture-report.ts");
+  const admin = user({ admin: true }), plain = user();
+  assert.throws(() => saveUpstreamSource(plain, { url: "https://ramp.hq.example.test", token_env: "RMF_INTEG_TEST_HQ" }), /administrators/);
+  assert.throws(() => saveUpstreamSource(admin, { url: "http://ramp.hq.example.test", token_env: "RMF_INTEG_TEST_HQ" }), /https/);
+  saveUpstreamSource(admin, { url: "https://ramp.hq.example.test/", token_env: "RMF_INTEG_TEST_HQ" });
+  assert.equal(upstreamSource()!.url, "https://ramp.hq.example.test");
+  clearUpstreamTargets(admin);
+  setSetting("network_mode", "airgapped");
+  await assert.rejects(pullUpstreamTargets(admin), /Air-gapped/);
+  setSetting("network_mode", "connected"); setSetting("allowed_hosts", "ramp.hq.example.test");
+  process.env.RMF_INTEG_TEST_HQ = "test-token-value";
+  const file = sealTargets({ format: "ramp-posture-targets", version: 1, organization: "TEST Pull HQ", issued_at: "2026-12-01T00:00:00.000Z", issued_by: "Test", targets: { authorized: 95 } });
+  const seen: { url: string; auth: string | null }[] = [];
+  const realFetch = globalThis.fetch;
+  let body = JSON.stringify(file), status = 200;
+  globalThis.fetch = (async (u: string | URL, init?: RequestInit) => { seen.push({ url: String(u), auth: new Headers(init?.headers).get("authorization") }); return new Response(body, { status }); }) as typeof fetch;
+  try {
+    assert.match(await pullUpstreamTargets(admin), /received 1 target\(s\) of 2026-12-01 from TEST Pull HQ/);
+    assert.deepEqual(seen[0], { url: "https://ramp.hq.example.test/api/v1/posture-targets", auth: "Bearer test-token-value" });
+    assert.deepEqual(upstreamTargets()!.targets, { authorized: 95 });
+    assert.match(await pullUpstreamTargets(admin), /unchanged/);
+    body = JSON.stringify({ ...file, targets: { authorized: 10 } });
+    await assert.rejects(pullUpstreamTargets(admin), /checksum/);
+    assert.match(upstreamSource()!.last_result, /failed: The checksum/);
+    assert.deepEqual(upstreamTargets()!.targets, { authorized: 95 }, "a bad pull leaves the targets in use");
+    status = 403; body = JSON.stringify({ error: "nope" });
+    await assert.rejects(pullUpstreamTargets(admin), /HTTP 403/);
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Posture targets pull failed'"));
+    // Daily: tried moments ago waits; one last good over a day ago and not tried recently is pulled.
+    status = 200; body = JSON.stringify(file); seen.length = 0;
+    const before = await scheduledPosturePulls(new Date());
+    assert.ok(!before.some((x) => /targets/.test(x)), "tried moments ago");
+    setSetting("upstream_targets_source", JSON.stringify({ ...upstreamSource()!, last_try: "2026-01-01T00:00:00.000Z", last_ok: "2026-01-01T00:00:00.000Z" }));
+    const r = await scheduledPosturePulls(new Date());
+    assert.ok(r.some((x) => /targets of 2026-12-01 unchanged/.test(x)));
+  } finally { globalThis.fetch = realFetch; delete process.env.RMF_INTEG_TEST_HQ; setSetting("network_mode", "airgapped"); }
+  clearUpstreamSource(admin);
+  assert.equal(upstreamSource(), null);
+  clearUpstreamTargets(admin);
+});

@@ -121,7 +121,7 @@ import { createAssessment as createProfileAssessment, saveResult as saveProfileR
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
 import { setModules } from "@/lib/modules";
 import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets } from "@/lib/posture-report";
-import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource } from "@/lib/posture-pull";
+import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource, saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 /* ---------- helpers ---------- */
 
@@ -361,6 +361,18 @@ export async function upstreamTargetsAction(fd: FormData) {
     if (f.size > 1024 * 1024) throw new Error("A targets file is smaller than 1 MB.");
     const t = importUpstreamTargets(a, await f.text());
     return `Imported ${Object.keys(t.targets).length} target(s) from ${t.organization}.`;
+  });
+}
+
+/** Pulling targets from the organization above's RAMP (administrators; connected mode): set, pull now, or stop. */
+export async function upstreamSourceAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const op = s(fd, "op");
+    if (op === "clear") { clearUpstreamSource(a); return "No longer pulling targets."; }
+    if (op === "pull") return pullUpstreamTargets(a);
+    saveUpstreamSource(a, { url: s(fd, "url"), token_env: s(fd, "token_env") });
+    return "Saved. Pull now to check it, or wait for the daily pull.";
   });
 }
 

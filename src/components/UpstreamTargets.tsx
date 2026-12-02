@@ -1,6 +1,8 @@
 import { upstreamTargets, targetChecks } from "@/lib/posture-report";
 import type { PostureMetric } from "@/lib/posture-report";
-import { upstreamTargetsAction } from "@/app/actions";
+import { upstreamTargetsAction, upstreamSourceAction } from "@/app/actions";
+import { upstreamSource } from "@/lib/posture-pull";
+import { networkMode } from "@/lib/network";
 import { Back, Chip, Hidden } from "@/components/ui";
 
 /**
@@ -8,7 +10,7 @@ import { Back, Chip, Hidden } from "@/components/ui";
  * a summary here; each figure's own target shows in its table.
  */
 export function UpstreamTargets({ back, admin, groups }: { back: string; admin: boolean; groups: { metrics: PostureMetric[] }[] }) {
-  const up = upstreamTargets();
+  const up = upstreamTargets(), src = upstreamSource(), connected = networkMode() === "connected";
   if (!up && !admin) return null;
   const j = up ? targetChecks({ metrics: groups.map((g) => ({ title: "", metrics: g.metrics })) }, up.targets) : null;
   return (
@@ -29,6 +31,22 @@ export function UpstreamTargets({ back, admin, groups }: { back: string; admin: 
         </form>
         {up && <form action={upstreamTargetsAction} className="auto"><Back to={`${back}#upstream`} /><Hidden name="op" value="clear" /><button className="sm danger" style={{ marginBottom: 10 }}>Remove</button></form>}
       </div>}
+      {admin && <details open={!!src} style={{ marginTop: 6 }}>
+        <summary className="small"><b>Pull them daily from their RAMP</b> (connected networks){src ? `: ${src.url}` : ""}</summary>
+        <p className="small">Their administrator issues a read token for an account that sees reported posture there; put it in an environment variable on this server whose name starts with <span className="mono">RMF_INTEG_</span>, and add their address to the allowed outbound hosts. Pulled targets are checked and kept exactly like an imported file.</p>
+        {!connected && <div className="note small">This installation is air-gapped, so nothing is pulled; import the file instead.</div>}
+        {src && <p className="small" style={{ color: /failed/.test(src.last_result) ? "var(--bad)" : undefined }}>Last pull: {src.last_result || <span className="mut">never</span>}</p>}
+        <form action={upstreamSourceAction} className="row" style={{ alignItems: "flex-end" }}>
+          <Back to={`${back}#upstream`} /><Hidden name="op" value="save" />
+          <label className="f" style={{ flex: 2 }}>Their RAMP address<input name="url" type="url" required defaultValue={src?.url} placeholder="https://ramp.example.mil" /></label>
+          <label className="f">Token variable<input name="token_env" required pattern="RMF_INTEG_[A-Z0-9_]{1,60}" defaultValue={src?.token_env} placeholder="RMF_INTEG_RAMP_HQ" /></label>
+          <button className="sm auto" style={{ marginBottom: 10 }}>Save</button>
+        </form>
+        {src && <div className="actions">
+          <form action={upstreamSourceAction}><Back to={`${back}#upstream`} /><Hidden name="op" value="pull" /><button className="sm" disabled={!connected}>Pull now</button></form>
+          <form action={upstreamSourceAction}><Back to={`${back}#upstream`} /><Hidden name="op" value="clear" /><button className="sm danger">Stop pulling</button></form>
+        </div>}
+      </details>}
     </section>
   );
 }

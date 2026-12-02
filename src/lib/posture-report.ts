@@ -211,15 +211,24 @@ export function upstreamTargets(): (TargetsFile & { imported_at: string; importe
 /** Import the targets file from the organization above, replacing any before it (administrators). */
 export function importUpstreamTargets(u: User, text: string, now = new Date()) {
   if (!u.is_admin) throw new Error("Only administrators import targets from the organization above.");
+  return storeUpstreamTargets(u, text, "file", now).file;
+}
+
+/**
+ * Check and keep a targets file from the organization above: by an administrator's import, or the daily pull (`actor` null).
+ * Older targets from the same organization are refused; the same file again changes nothing.
+ */
+export function storeUpstreamTargets(actor: User | null, text: string, via: string, now = new Date()): { status: "imported" | "unchanged"; file: TargetsFile } {
   let x: unknown;
   try { x = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error("That file is not valid JSON."); }
   const prob = targetsFileProblem(x);
   if (prob) throw new Error(prob);
   const t = x as TargetsFile, was = upstreamTargets();
+  if (was && was.sha256 === t.sha256) return { status: "unchanged", file: t };
   if (was && was.issued_at > t.issued_at && was.organization === t.organization) throw new Error(`These targets (${t.issued_at.slice(0, 10)}) are older than the ones in use (${was.issued_at.slice(0, 10)}).`);
-  setSetting("upstream_targets", JSON.stringify({ ...t, imported_at: now.toISOString(), imported_by: u.display_name }));
-  audit(u, `Imported posture targets from ${t.organization}`, { details: { issued_at: t.issued_at, targets: Object.keys(t.targets).length, sha256: t.sha256 } });
-  return t;
+  setSetting("upstream_targets", JSON.stringify({ ...t, imported_at: now.toISOString(), imported_by: actor?.display_name ?? `RAMP (${via})` }));
+  audit(actor, `Imported posture targets from ${t.organization}`, { details: { via, issued_at: t.issued_at, targets: Object.keys(t.targets).length, sha256: t.sha256 } });
+  return { status: "imported", file: t };
 }
 
 export function clearUpstreamTargets(u: User) {

@@ -1,9 +1,9 @@
 import "server-only";
-import { all, get, run } from "./db";
+import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { networkMode, outboundFetch } from "./network";
 import { kevRefreshDue } from "./kev-core";
-import { storePostureReport } from "./posture-report";
+import { storePostureReport, storeUpstreamTargets } from "./posture-report";
 import { sourceProblem, sourceReportUrl, type PostureSourceInput } from "./posture-report-core";
 
 /**
@@ -85,7 +85,66 @@ export async function scheduledPosturePulls(now = new Date()) {
   for (const s of postureSources().filter((x) => x.enabled && kevRefreshDue(x.last_ok ? new Date(x.last_ok) : null, x.last_try ? new Date(x.last_try) : null, now))) {
     try { done.push(await pullPostureSource(null, s.id, now)); } catch (e) { done.push(e instanceof Error ? e.message : String(e)); }
   }
+  const up = upstreamSource();
+  if (up && kevRefreshDue(up.last_ok ? new Date(up.last_ok) : null, up.last_try ? new Date(up.last_try) : null, now)) {
+    try { done.push(await pullUpstreamTargets(null, now)); } catch (e) { done.push(e instanceof Error ? e.message : String(e)); }
+  }
   return done;
+}
+
+/* ---------- Targets pulled from the organization above (connected mode) ---------- */
+
+export type UpstreamSource = { url: string; token_env: string; last_try: string | null; last_ok: string | null; last_result: string };
+
+/** Where this installation pulls the targets the organization above sets, or null. */
+export function upstreamSource(): UpstreamSource | null {
+  try { const v = JSON.parse(getSetting("upstream_targets_source") || "null"); return v && typeof v.url === "string" ? v : null; } catch { return null; }
+}
+const putUpstream = (v: UpstreamSource | null) => setSetting("upstream_targets_source", v ? JSON.stringify(v) : "");
+
+/** Pull targets daily from the organization above's RAMP (administrators); the token stays in an RMF_INTEG_ environment variable. */
+export function saveUpstreamSource(u: User, x: { url: string; token_env: string }) {
+  if (!u.is_admin) throw new Error("Only administrators set where targets are pulled from.");
+  const v = { url: x.url.trim().replace(/\/+$/, ""), token_env: x.token_env.trim() };
+  const prob = sourceProblem({ name: "above", url: v.url, token_env: v.token_env, unit: "", fisma: false, systems: false });
+  if (prob) throw new Error(prob);
+  const was = upstreamSource();
+  putUpstream({ ...v, last_try: null, last_ok: null, last_result: was && was.url === v.url ? was.last_result : "" });
+  audit(u, "Set where posture targets are pulled from", { details: v });
+}
+
+export function clearUpstreamSource(u: User) {
+  if (!u.is_admin) throw new Error("Only administrators set where targets are pulled from.");
+  const was = upstreamSource();
+  if (!was) return;
+  putUpstream(null);
+  audit(u, "Stopped pulling posture targets", { details: { url: was.url } });
+}
+
+/** Pull the targets now. `actor` is the administrator who asked, or null for the daily pull. Returns what happened, in words. */
+export async function pullUpstreamTargets(actor: User | null, now = new Date()): Promise<string> {
+  if (actor && !actor.is_admin) throw new Error("Only administrators pull targets.");
+  const s = upstreamSource();
+  if (!s) throw new Error("No address is set for the organization above.");
+  const at = now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  const keep = (x: Partial<UpstreamSource>) => putUpstream({ ...s, last_try: now.toISOString(), ...x });
+  try {
+    if (networkMode() !== "connected") throw new Error("Air-gapped mode is on: import the targets file instead.");
+    const token = process.env[s.token_env];
+    if (!token) throw new Error(`The environment variable ${s.token_env} isn't set on this server.`);
+    const r = await outboundFetch(`${s.url}/api/v1/posture-targets`, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
+    const text = await r.text();
+    if (text.length > 1024 * 1024) throw new Error("The targets file is larger than 1 MB.");
+    const res = storeUpstreamTargets(actor, text, `pull from ${new URL(s.url).hostname}`, now);
+    const msg = res.status === "unchanged" ? `${at}: targets of ${res.file.issued_at.slice(0, 10)} unchanged` : `${at}: received ${Object.keys(res.file.targets).length} target(s) of ${res.file.issued_at.slice(0, 10)} from ${res.file.organization}`;
+    keep({ last_ok: now.toISOString(), last_result: msg });
+    return msg;
+  } catch (e) {
+    const msg = `${at}: failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
+    keep({ last_result: msg });
+    audit(actor, "Posture targets pull failed", { details: { url: s.url, error: msg } });
+    throw new Error(msg);
+  }
 }
 
 type G = typeof globalThis & { __rmfPostureTimer?: NodeJS.Timeout };
