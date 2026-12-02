@@ -555,6 +555,26 @@ export function figureRanking(orgs: { latest: { id: number; organization: string
   return { key, label, group, better, share, found: !!group, rows };
 }
 
+/** How many of an organization's reports a trend covers. */
+export const TREND_POINTS = 6;
+export type TrendPoint = { as_of: string; level: number };
+/**
+ * One figure over an organization's latest reports (given newest first), oldest first, skipping reports without it, and
+ * whether it got better or worse from the first point to the last, by the figure's direction.
+ */
+export function figureTrend(history: { as_of: string; report: Pick<PostureReport, "metrics"> }[], key: string, better?: PostureMetric["better"], n = TREND_POINTS) {
+  const points: TrendPoint[] = [];
+  for (const h of history) {
+    if (points.length >= n) break;
+    const l = levelOf(figure(h.report, key));
+    if (l !== null) points.push({ as_of: h.as_of.slice(0, 10), level: l });
+  }
+  points.reverse();
+  const d = points.length > 1 ? points[points.length - 1].level - points[0].level : 0;
+  const word = points.length < 2 ? null : !d ? "Steady" : !better ? (d > 0 ? "Rising" : "Falling") : (d > 0) === (better === "up") ? "Improving" : "Worsening";
+  return { points, word, tone: word === "Improving" ? "ok" as const : word === "Worsening" ? "bad" as const : "" as const };
+}
+
 /** Every figure the latest reports carry, by group in the order first seen, for choosing one to compare. */
 export function figureChoices(reports: Pick<PostureReport, "metrics">[]) {
   const groups: { title: string; metrics: { key: string; label: string }[] }[] = [];

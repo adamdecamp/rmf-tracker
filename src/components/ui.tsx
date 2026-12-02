@@ -74,3 +74,20 @@ export function Kpi({ l, v, h }: { l: string; v: ReactNode; h?: ReactNode }) {
 }
 
 export const fmtDate = (d: string | null | undefined) => (d ? d.slice(0, 10) : "—");
+
+/**
+ * A small line of values over time, for a trend in a table cell. Decorative to assistive technology when `label` is
+ * given as text beside it; otherwise it carries the values as its accessible name.
+ */
+export function Sparkline({ points, label, width = 96, height = 24 }: { points: { as_of: string; level: number }[]; label: string; width?: number; height?: number }) {
+  if (points.length < 2) return null;
+  const lo = Math.min(...points.map((p) => p.level)), hi = Math.max(...points.map((p) => p.level)), span = hi - lo || 1, pad = 3;
+  const xy = points.map((p, i) => [pad + (i * (width - 2 * pad)) / (points.length - 1), height - pad - ((p.level - lo) * (height - 2 * pad)) / span] as const);
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} style={{ verticalAlign: "middle" }}>
+      <title>{label}</title>
+      <polyline points={xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" />
+      <circle cx={xy[xy.length - 1][0]} cy={xy[xy.length - 1][1]} r={2.5} fill="currentColor" />
+    </svg>
+  );
+}

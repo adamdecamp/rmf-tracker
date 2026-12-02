@@ -378,3 +378,17 @@ test("a report whose directives are not a list is refused", () => {
   assert.match(reportProblem(r)!, /directives/);
   assert.equal(reportProblem(sealed(base({ directives: [] }))), null);
 });
+
+test("a figure's trend over an organization's reports: oldest first, skipping reports without it, better or worse by its direction", async () => {
+  const { figureTrend } = await import("../src/lib/posture-report-core.ts");
+  const h = (as_of: string, value: number | null, of?: number) => ({ as_of, report: { metrics: value === null ? [] : [{ title: "A", metrics: [{ key: "k", label: "K", value, ...(of !== undefined ? { of } : {}) }] }] } });
+  const xs = [h("2026-11-01T00:00:00Z", 3, 4), h("2026-10-01T00:00:00Z", null), h("2026-09-01T00:00:00Z", 1, 4), h("2026-08-01T00:00:00Z", 2, 4)];
+  const t1 = figureTrend(xs, "k", "up");
+  assert.deepEqual(t1.points, [{ as_of: "2026-08-01", level: 50 }, { as_of: "2026-09-01", level: 25 }, { as_of: "2026-11-01", level: 75 }]);
+  assert.deepEqual([t1.word, t1.tone], ["Improving", "ok"]);
+  assert.equal(figureTrend(xs, "k", "down").word, "Worsening");
+  assert.equal(figureTrend(xs, "k").word, "Rising");
+  assert.equal(figureTrend(xs, "k", "up", 2).points.length, 2, "only the latest n reports that have it");
+  assert.equal(figureTrend([xs[0]], "k", "up").word, null);
+  assert.equal(figureTrend([h("2026-11-01", 2), h("2026-10-01", 2)], "k", "down").word, "Steady");
+});
