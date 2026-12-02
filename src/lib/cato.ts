@@ -1,20 +1,20 @@
 import "server-only";
 import { get } from "./db";
-import { posture } from "./conmon";
+import { posture, type Posture } from "./conmon";
 import { monthOf } from "./conmon-core";
 import { registrationPicture, isDod } from "./registration";
 import { sboms } from "./scrm";
 import { catoChecks, catoSummary, type CatoFacts } from "./cato-core";
 export * from "./cato-core";
 
-/** The system's cATO indicators, from its live posture and records. */
-export function catoPicture(systemId: number) {
+/** The system's cATO indicators, from its live posture (pass it when already worked out) and records. */
+export function catoPicture(systemId: number, live?: Posture) {
   const sys = get<{ conmon_strategy: string }>("SELECT conmon_strategy FROM systems WHERE id = ?", systemId);
   const last = get<{ month: string; acknowledged_at: string | null }>("SELECT month, acknowledged_at FROM conmon_reports WHERE system_id = ? ORDER BY month DESC LIMIT 1", systemId);
   const rg = registrationPicture(systemId);
   const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 19).replace("T", " ");
   const facts: CatoFacts = {
-    posture: posture(systemId),
+    posture: live ?? posture(systemId),
     strategy: !!sys?.conmon_strategy.trim(),
     lastReport: last ? { month: last.month, acknowledged: !!last.acknowledged_at } : null,
     month: monthOf(new Date()),

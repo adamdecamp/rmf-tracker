@@ -39,12 +39,19 @@ function a11y(html) {
   return out;
 }
 
-const problems = [];
+const problems = [], times = [];
+// A fresh server loads its code on the first request; one warm-up keeps that out of the first page's time.
+await fetch(`${base}/`, { headers: { cookie: `rmf_session=${Object.values(sessions)[0]}` } }).then((r) => r.text()).catch(() => {});
 let total = 0;
-for (const [who, token] of Object.entries(sessions)) {
+// CHECK_WHO limits the accounts (comma-separated); CHECK_WORKERS the pages loaded at once (one gives clean timings);
+// CHECK_SLOW_MS fails a page slower than that, CHECK_SHOW how many problems to list.
+const only = process.env.CHECK_WHO?.split(",").map((x) => x.trim()).filter(Boolean);
+const WORKERS = Math.max(1, Number(process.env.CHECK_WORKERS || 4)), SLOW = Number(process.env.CHECK_SLOW_MS || 0);
+for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.length || only.includes(w))) {
   const seen = new Set(["/"]), from = new Map(), per = new Map([[pat("/"), 1]]), queue = ["/"];
   let n = 0;
   const visit = async (p) => {
+    const t0 = performance.now();
     const r = await fetch(base + p, { headers: { cookie: `rmf_session=${token}` }, redirect: "manual" });
     n++;
     const loc = r.headers.get("location") ?? "";
@@ -57,6 +64,9 @@ for (const [who, token] of Object.entries(sessions)) {
     if (r.status === 404) { problems.push(`${who}: ${p} is linked from ${from.get(p) ?? "?"} but doesn't exist (404)`); return; }
     if (!(r.headers.get("content-type") ?? "").includes("html")) return;
     const html = await r.text();
+    const ms = performance.now() - t0;
+    times.push([ms, `${who}: ${p}`]);
+    if (SLOW && ms > SLOW) problems.push(`${who}: ${p} took ${Math.round(ms)} ms (limit ${SLOW})`);
     for (const x of a11y(html)) problems.push(`${who}: ${p}: ${x}`);
     for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const q = norm(m[1]);
@@ -68,11 +78,12 @@ for (const [who, token] of Object.entries(sessions)) {
       queue.push(q);
     }
   };
-  // Four at a time.
   const worker = async () => { while (queue.length) { const p = queue.shift(); try { await visit(p); } catch (e) { problems.push(`${who}: ${p} failed: ${e.message}`); } } };
-  while (queue.length) await Promise.all([worker(), worker(), worker(), worker()]);
+  while (queue.length) await Promise.all(Array.from({ length: WORKERS }, worker));
   console.log(`  ${who}: ${n} pages`);
   total += n;
 }
 console.log(`  ${total} pages in all`);
-if (problems.length) { console.error(problems.slice(0, 50).join("\n")); process.exit(1); }
+times.sort((a, b) => b[0] - a[0]);
+console.log(`  slowest: ${times.slice(0, Number(process.env.CHECK_SLOWEST || 5)).map(([ms, p]) => `${p} ${Math.round(ms)} ms`).join("; ")}`);
+if (problems.length) { console.error(problems.slice(0, Number(process.env.CHECK_SHOW || 50)).join("\n")); console.error(`  ${problems.length} problem(s)`); process.exit(1); }

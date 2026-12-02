@@ -25,6 +25,32 @@ for (const s of systems) for (const [who, role] of [["admin", "SO"], ["isso", "I
 const d = saveDirective(users.admin, null, { number: "CHECK TASKORD 1", kind: "TASKORD", title: "Check order", issuer: "CHECK JFHQ", issued_on: "2026-12-01", ack_due: "2026-12-05", comply_due: "2027-01-31", report_due: null, actions: "Patch it", reference: "", controls: "SI-2", pkg_query: "", pkg_versions: "" });
 assignSystems(users.admin, d, systems);
 
+// CHECK_SCALE=N: a large organization as well, N more systems in ten units, each with the moderate baseline (about 290
+// controls in varied states), fifteen POA&M items and a place on the directive. The ISSO holds the first twenty.
+const N = Number(process.env.CHECK_SCALE || 0);
+if (N > 0) {
+  const { applyBaseline } = await lib("systems.ts");
+  const units = Array.from({ length: 10 }, (_, i) => Number(run("INSERT INTO org_units(name) VALUES (?)", `CHECK Unit ${i + 1}`).lastInsertRowid));
+  const IMPL = ["Implemented", "Implemented", "Implemented", "Partially Implemented", "Planned", "Not Applicable"], ASSESS = ["Satisfied", "Satisfied", "Other Than Satisfied", "Not Assessed"];
+  const SEV = ["Very Low", "Low", "Moderate", "High", "Very High"], ST = ["Open", "Open", "Ongoing", "Risk Accepted", "Completed"];
+  const big: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const id = Number(run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev, conf, integ, avail, org_unit_id, ato_status, ato_expiration) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+      `CHECK Scale System ${i + 1}`, `CS${i + 1}`, "Check data", "Major Application", 0, "rev5", "Moderate", "Moderate", "Low", units[i % 10],
+      i % 7 === 0 ? "Not Authorized" : "ATO", i % 7 === 0 ? null : `2027-${String((i % 12) + 1).padStart(2, "0")}-15`).lastInsertRowid);
+    applyBaseline(id, "nist-moderate");
+    run(`UPDATE system_controls SET impl_status = CASE (rowid % 6) ${IMPL.map((v, k) => `WHEN ${k} THEN '${v}'`).join(" ")} END,
+      assess_status = CASE (rowid % 4) ${ASSESS.map((v, k) => `WHEN ${k} THEN '${v}'`).join(" ")} END,
+      last_assessed = CASE WHEN rowid % 4 = 3 THEN NULL ELSE date('now', '-' || (rowid % 500) || ' days') END WHERE system_id = ?`, id);
+    for (let k = 0; k < 15; k++) run("INSERT INTO poam_items(system_id, control_id, weakness, severity, status, scheduled_completion) VALUES (?,?,?,?,?,?)",
+      id, ["ac-2", "si-2", "cm-6", "ra-5", "au-6"][k % 5], `Check weakness ${k + 1}`, SEV[(i + k) % 5], ST[(i + k) % 5], `2027-0${(k % 9) + 1}-01`);
+    if (i < 20) run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", id, users.isso.id, "ISSO");
+    big.push(id);
+  }
+  assignSystems(users.admin, d, big);
+  console.log(`  setup: a large organization of ${N} more systems`);
+}
+
 // A session per account, as a sign-in would make (the cookie carries the token; the database keeps its hash).
 const sessions: Record<string, string> = {};
 for (const [who, u] of Object.entries(users)) {
