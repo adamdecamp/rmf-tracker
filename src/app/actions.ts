@@ -33,6 +33,7 @@ import { createOcr, saveOcr, markOcrSent } from "@/lib/fedramp-ocr";
 import { saveCpo } from "@/lib/fedramp-cpo";
 import { sanitizationFromRows, unloggedSanitization } from "@/lib/sanitize-core";
 import { recordDirectiveReport, assignableSystems, importDirectives, directivesNowMatching } from "@/lib/directives";
+import { isPassedOnFile, importPassedOnFile } from "@/lib/passed-on";
 import { saveDirective, closeDirective, deleteDirective, assignSystems, unassignSystem, saveResponse, saveResponses, responsePoam } from "@/lib/directives";
 import { saveIaProduct, removeIaProduct, importIaProducts } from "@/lib/niap";
 import { KINDS as MAINT_KINDS, MODES as MAINT_MODES, DIAG_MEDIA as MAINT_DIAG, OFFSITE_MEDIA as MAINT_OFFSITE, maintFromRows, unloggedMaintenance, type MaintDraft } from "@/lib/maint-core";
@@ -4554,9 +4555,16 @@ export async function directiveAction(fd: FormData) {
     const op = s(fd, "op"), id = n(fd, "directive_id") || null;
     if (op === "import") {
       const f = fd.get("file");
-      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file.");
+      if (!(f instanceof File) || !f.size) throw new Error("Choose a CSV or Excel file, or a file passed on from the organization above's RAMP.");
       if (f.size > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
-      const r = importDirectives(u, { name: f.name, data: Buffer.from(await f.arrayBuffer()) }, !!fd.get("update"));
+      const data = Buffer.from(await f.arrayBuffer());
+      if (isPassedOnFile(f.name, data)) {
+        // From the organization above's RAMP: checked, then applied as a pull is (open ones always brought up to date).
+        const r = importPassedOnFile(u, { name: f.name, data });
+        return `From ${r.org}: ${r.added} directive(s) recorded, ${r.updated} updated${r.closed ? `, ${r.closed} closed by them (flagged; close each here when its work is done)` : ""}${r.skipped ? `, ${r.skipped} unchanged or closed here` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.${r.added ? " Add the systems each applies to." : ""}`;
+      }
+      if (/\.json$/i.test(f.name)) throw new Error("That JSON file isn't directives passed on from another RAMP.");
+      const r = importDirectives(u, { name: f.name, data }, !!fd.get("update"));
       return `${r.added} directive(s) imported${r.updated ? `, ${r.updated} updated (${r.changes.slice(0, 3).map((c) => `${c.number}: ${c.fields.join(", ")}`).join("; ")}${r.changes.length > 3 ? "; …" : ""})` : ""}${r.skipped ? `, ${r.skipped} already recorded${fd.get("update") ? " and unchanged, or closed" : ""}` : ""}${r.errors.length ? `. ${r.errors.length} row(s) skipped: ${r.errors.slice(0, 3).join(" ").replace(/\.$/, "")}` : ""}.${r.added ? " Add the systems each applies to." : ""}`;
     }
     if (op === "save") {

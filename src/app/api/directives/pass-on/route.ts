@@ -3,12 +3,15 @@ import { currentUser, audit } from "@/lib/auth";
 import { all, getSetting, run } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
 import { getDirective, canManageDirectives, passOnRow, PASS_ON_HEAD, type Directive } from "@/lib/directives";
+import { passedOnFile } from "@/lib/passed-on";
 
 export const dynamic = "force-dynamic";
 
 /**
- * The open directives (or one, ?id=) as a file to pass on to the organizations below: one row each, in the columns their
- * RAMP's directive import reads. Administrators and ISSMs, who record directives.
+ * The open directives (or one, ?id=) as a file to pass on to the organizations below. By default the RAMP file (JSON):
+ * sealed, signed with this installation's key when one is set, naming this organization and, for the whole list, carrying
+ * those passed on and closed here in the last year, so their RAMP records where each came from and flags the closed ones.
+ * ?as=csv gives a spreadsheet in the same columns instead, for other tools. Administrators and ISSMs, who record directives.
  */
 export async function GET(req: Request) {
   const off = moduleGate("directives");
@@ -24,7 +27,11 @@ export async function GET(req: Request) {
   const slug = one ? `_${one.number.replace(/[^a-z0-9.-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60)}` : "";
   // Each organization below is now expected to report where it stands on these (Reported directives).
   for (const d of list) run("UPDATE directives SET passed_on_at = datetime('now') WHERE id = ?", d.id);
-  audit(u, "Passed on security directives", { entity: "directive", id: one?.id, details: { directives: list.map((d) => d.number).slice(0, 50) } });
+  const asCsv = new URL(req.url).searchParams.get("as") === "csv";
+  audit(u, "Passed on security directives", { entity: "directive", id: one?.id, details: { directives: list.map((d) => d.number).slice(0, 50), as: asCsv ? "csv" : "ramp" } });
+  if (!asCsv) return new Response(JSON.stringify(passedOnFile(list, !one), null, 1), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="directives-to-pass-on${slug}_${today}.json"`, "Cache-Control": "private, no-store" },
+  });
   return new Response(bannerCsv(getSetting("classification_banner") || "", csv([PASS_ON_HEAD, ...list.map(passOnRow)])), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="directives-to-pass-on${slug}_${today}.csv"`, "Cache-Control": "private, no-store" },
   });

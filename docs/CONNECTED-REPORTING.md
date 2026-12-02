@@ -5,7 +5,7 @@ This guide sets up the connected link between a **headquarters** RAMP and the RA
 - Headquarters pulls the organization's **posture report**.
 - The organization pulls headquarters' **targets** and the **security directives** headquarters passed on, including word when headquarters closes one.
 
-Air-gapped installations get the same results by exchanging files. The organization downloads its posture report on **Security metrics** and sends it up. Headquarters downloads its targets file and the directives pass-on file and sends them down. Everything below is for **connected** networks only.
+Air-gapped installations get the same results by exchanging files. The organization downloads its posture report on **Security metrics** and sends it up. Headquarters downloads its targets file and the directives pass-on file and sends them down. The pass-on file is checked below exactly as a pull is: checksum, signature, a key trusted for headquarters when signed files are required, and closures flagged. Everything below is for **connected** networks only.
 
 Each side issues a read token to the other. A token is never stored in either database: each server reads it from an environment variable whose name starts with `RMF_INTEG_`.
 

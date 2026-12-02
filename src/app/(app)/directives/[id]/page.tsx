@@ -75,7 +75,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
           {pkgHref && <> <b>Package:</b> <Link href={pkgHref}>{d.pkg_query}{d.pkg_versions && `, ${d.pkg_versions}`}</Link>.</>}
         </p>
         {d.received_from && <p className="small" style={{ marginBottom: 0 }}><b>Received from {d.received_from}</b>{d.received_at ? `, last changed by them ${d.received_at.slice(0, 10)}` : ""}: pulled daily from their RAMP with the targets, so their changes to the order&apos;s details reach this page on their own; the systems and responses here stay yours.</p>}
-        {manage && open && <p className="small" style={{ marginBottom: 0 }}>{d.passed_on_at && <><b>Passed on</b> {d.passed_on_at.slice(0, 10)}. </>}<a href={`/api/directives/pass-on?id=${id}`}>{d.passed_on_at ? "Pass it on again" : "Pass it on to the organizations below"}</a>: a file their RAMP imports on its Security directives page. Their posture reports then show where their systems stand on it, under Reported directives.</p>}
+        {manage && open && <p className="small" style={{ marginBottom: 0 }}>{d.passed_on_at && <><b>Passed on</b> {d.passed_on_at.slice(0, 10)}. </>}<a href={`/api/directives/pass-on?id=${id}`}>{d.passed_on_at ? "Pass it on again" : "Pass it on to the organizations below"}</a> (or <a href={`/api/directives/pass-on?id=${id}&as=csv`}>as CSV</a>): a file their RAMP imports on its Security directives page; on connected networks their daily pull brings it. Their posture reports then show where their systems stand on it, under Reported directives.</p>}
         {!open && <p className="small" style={{ marginBottom: 0 }}><b>Closed{d.closed_at ? ` ${d.closed_at.slice(0, 10)}` : ""}:</b> {d.closed_note}</p>}
       </div>
 

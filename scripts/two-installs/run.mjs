@@ -7,7 +7,7 @@
 // Covers: signed targets, directives and reports (each side refuses the other's key until it trusts it, then requires signatures),
 // targets and passed-on directives pulled down, a repeat pull unchanged, a directive amended and one closed at
 // headquarters reaching below, the posture report pulled up with directives on no system shown as such, and headquarters
-// seeing the pulls. Everything runs in a temporary directory that is removed afterwards; nothing touches data/runtime.
+// seeing the pulls, and the directives carried across as a signed file (air-gapped). Everything runs in a temporary directory that is removed afterwards; nothing touches data/runtime.
 import { spawn, execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import fs from "node:fs";
@@ -32,7 +32,7 @@ const servers = [];
 
 function step(who, name) {
   execFileSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--import", pathToFileURL(path.join(root, "scripts", "two-installs", "load.mjs")).href, path.join(root, "scripts", "two-installs", "driver.ts"), name],
-    { env: { ...base, RMF_DATA_DIR: dataDir(who) }, stdio: "inherit" });
+    { env: { ...base, RMF_DATA_DIR: dataDir(who), RMF_POSTURE_SIGNING_KEY: keyFile(who) }, stdio: "inherit" });
 }
 
 function serve(who, port) {
@@ -65,6 +65,8 @@ try {
   step("sub", "sub-pull-3");
   step("hq", "hq-pull-2");
   step("sub", "sub-signed");
+  step("hq", "hq-file");
+  step("sub", "sub-file");
   step("hq", "hq-signed");
   console.log("Two-installation check passed.");
 } catch (e) {

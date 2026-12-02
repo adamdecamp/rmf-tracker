@@ -104,6 +104,25 @@ switch (step) {
     assert.equal(signatureState(upstreamTargets(), trustedKeyMap()).state, "Trusted");
     break;
   }
+  case "hq-file": {
+    // Air-gapped: the passed-on directives as the file an administrator downloads and carries across.
+    const { passedOnFile } = await lib("passed-on.ts");
+    fs.writeFileSync(path.join(E, "passed-on.json"), JSON.stringify(passedOnFile(all("SELECT * FROM directives WHERE status <> 'Closed'"), true)));
+    say("passed-on file written");
+    break;
+  }
+  case "sub-file": {
+    // Below, with signed files required and headquarters' key trusted: the file imports, and nothing new comes of it.
+    const { importPassedOnFile } = await lib("passed-on.ts");
+    const r = importPassedOnFile(admin(), { name: "passed-on.json", data: fs.readFileSync(path.join(E, "passed-on.json")) });
+    say(`from ${r.org}: ${r.added} new, ${r.updated} updated, ${r.closed} closed by them`);
+    assert.deepEqual([r.org, r.added, r.updated, r.closed], ["CHECK Headquarters", 0, 0, 0], "already received by the pull");
+    const t = JSON.parse(fs.readFileSync(path.join(E, "passed-on.json"), "utf8"));
+    t.rows[0][2] = "Tampered";
+    assert.throws(() => importPassedOnFile(admin(), { name: "passed-on.json", data: Buffer.from(JSON.stringify(t)) }), /checksum doesn't match/);
+    say("a changed file refused");
+    break;
+  }
   case "hq-signed": {
     // Signatures required at headquarters: the organization's key is refused until trusted, then its signed report passes.
     process.env.RMF_INTEG_CHECK_SUB = token("sub-token");

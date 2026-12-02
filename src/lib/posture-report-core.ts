@@ -570,7 +570,7 @@ export function pullers(rows: PullRead[], now: Date): Puller[] {
 /** Why a passed-on directives answer from the organization above can't be used, or null. */
 /** The passed-on directives as served to the organizations below: sealed with a checksum, and signed when a key is set. */
 export const PASSED_ON_FORMAT = "ramp-passed-on-directives";
-export type PassedOnFile = { format: typeof PASSED_ON_FORMAT; version: 1; organization: string; as_of: string; head: string[]; rows: string[][];
+export type PassedOnFile = { format: typeof PASSED_ON_FORMAT; version: 1; organization: string; as_of: string; classification?: string; head: string[]; rows: string[][];
   closed: { number: string; closed_at: string | null; note: string }[]; sha256: string; signature?: PostureSignature };
 const passedOnChecksum = (x: object) => {
   const { sha256: _s, signature: _g, ...rest } = x as { sha256?: unknown; signature?: unknown };
