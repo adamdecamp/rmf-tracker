@@ -268,3 +268,14 @@ test("POA&M figures: high-severity open and late, over a year old, risk accepted
   const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
   assert.deepEqual([by.poam_high_late.value, by.poam_high_late.of, by.poam_on_time.value, by.poam_on_time.of], [1, 2, 1, 2]);
 });
+
+test("authorization figures: expiring within 180 days, with conditions, IATT, and the AO's conditions open and overdue", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Authorization")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).expiring180, undefined, "only with authorization facts");
+  const by = g([
+    { ...base, atoDays: 120, auth: { status: "ATO with Conditions", condOpen: 3, condOverdue: 1 } },
+    { ...base, atoDays: 400, auth: { status: "IATT", condOpen: 0, condOverdue: 0 } },
+    { ...base, authorized: false, atoDays: -5, auth: { status: "IATT", condOpen: 1, condOverdue: 1 } },
+  ]);
+  assert.deepEqual([by.expiring180.value, by.auth_conditions.value, by.auth_iatt.value, by.ato_conditions_open.value, by.ato_conditions_overdue.value, by.ato_conditions_overdue.of], [1, 1, 1, 4, 2, 4]);
+});

@@ -21,6 +21,8 @@ export type SysFacts = {
   inc?: IncidentFacts;
   /** POA&M figures beyond the counts above (poam-org-core's poamFacts). */
   poam?: PoamFacts;
+  /** The authorization decision as recorded (ATO, ATO with Conditions, IATT, ...), and the AO's conditions still open and overdue. */
+  auth?: { status: string; condOpen: number; condOverdue: number };
   fw?: FwFacts;
   /**
    * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
@@ -225,6 +227,13 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "expiring90", label: "Authorizations expiring within 90 days", value: count(xs, (s) => s.authorized && s.atoDays != null && s.atoDays <= 90), of: n, better: "down" },
       { key: "expired", label: "Authorizations expired", value: count(xs, (s) => !s.authorized && !s.notAuthorized && s.atoDays != null && s.atoDays < 0), of: n, better: "down" },
       { key: "not_authorized", label: "Never authorized", value: count(xs, (s) => s.notAuthorized), of: n, better: "down" },
+      ...(xs.some((s) => s.auth) ? [
+        { key: "expiring180", label: "Authorizations expiring within 180 days", value: count(xs, (s) => s.authorized && s.atoDays != null && s.atoDays <= 180), of: n, better: "down" as const },
+        { key: "auth_conditions", label: "Authorized with conditions", value: count(xs, (s) => s.authorized && s.auth?.status === "ATO with Conditions"), of: n },
+        { key: "auth_iatt", label: "On an interim authorization to test (IATT)", value: count(xs, (s) => s.authorized && s.auth?.status === "IATT"), of: n },
+        { key: "ato_conditions_open", label: "Conditions of authorization still open", value: sum(xs, (s) => s.auth?.condOpen ?? 0), better: "down" as const },
+        { key: "ato_conditions_overdue", label: "Conditions of authorization past their due date", value: sum(xs, (s) => s.auth?.condOverdue ?? 0), of: sum(xs, (s) => s.auth?.condOpen ?? 0), better: "down" as const },
+      ] : []),
     ] },
     { title: "Assessment and continuous monitoring", metrics: [
       { key: "assessed_year", label: "Assessed within the last 12 months", value: count(xs, (s) => s.assessedWithinYear), of: n, better: "up" },
