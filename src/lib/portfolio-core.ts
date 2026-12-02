@@ -110,3 +110,19 @@ export function csvRow(r: PortfolioRow): (string | number)[] {
     r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "),
     r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", flags(r).map((f) => f.text).join("; ")];
 }
+
+/** A row without what turned-off modules contribute, so flags, totals and the CSV only cover modules in use. */
+export function rowForModules(r: PortfolioRow, on: Set<string>): PortfolioRow {
+  const x: PortfolioRow = { ...r };
+  if (!on.has("scans")) Object.assign(x, { scanHosts: 0, scanCat1: 0, scanOverdue: 0, scanStale: 0, kevOpen: 0, kevOverdue: 0 });
+  if (!on.has("stigs")) x.stigCat1 = 0;
+  if (!on.has("inventory")) { x.unsupported = 0; x.ia = undefined; }
+  if (!on.has("privacy")) Object.assign(x, { privacy: "", privacyAttention: false });
+  if (!on.has("crypto")) x.crypto = undefined;
+  if (!on.has("directives")) x.directives = undefined;
+  if (!on.has("pki")) x.certs = undefined;
+  if (!on.has("facilities")) x.facilityProblems = 0;
+  if (!on.has("personnel")) x.personnel = undefined;
+  if (!on.has("frameworks")) x.frameworks = [];
+  return x;
+}

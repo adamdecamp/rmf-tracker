@@ -11,6 +11,7 @@ import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
 import { myRequirements } from "@/lib/profile-assess";
 import { portfolioAccreditation } from "@/lib/accred";
+import { enabledModules } from "@/lib/modules";
 export const metadata = { title: "My work" };
 
 const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
@@ -19,6 +20,7 @@ const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date
 export default async function MyWork() {
   const u = await requireUser();
   const w = myWork(u);
+  const mods = enabledModules();
   const fw = myFrameworkItems(u);
   const conds = ownedConditions(u.id);
   const reqs = myRequirements(u);
@@ -37,10 +39,10 @@ export default async function MyWork() {
       <div className="grid g4">
         <Kpi l="POA&M items I own" v={w.poams.length} h={`${w.poams.filter((p) => p.state === "Late").length} late · ${w.poams.filter((p) => p.state === "Due soon").length} due within 14 days`} />
         <Kpi l="Controls I own" v={w.ownedControls} h={`${w.controls.length} need attention`} />
-        <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />
+        {mods.has("integrations") && <Kpi l="Security tool findings I own" v={w.findings.length} h={`${w.findings.filter((f) => f.state === "Late").length} late · ${w.findings.filter((f) => f.state === "Exception expiring" || f.state === "Exception expired").length} exception(s) expiring`} />}
         <Kpi l="Needs attention now" v={<span style={{ color: w.attention ? "var(--bad)" : undefined }}>{w.attention}</span>} h={`Late or due-soon items, expiring exceptions, overdue assessments, and certificates or facilities you own that need attention${w.evidence.length ? ` · ${w.evidence.length} evidence request(s) waiting` : ""}`} />
       </div>
-      {w.directives.length > 0 && (
+      {mods.has("directives") && w.directives.length > 0 && (
         <section className="card tight" aria-labelledby="h-dir">
           <h2 id="h-dir" style={{ padding: "10px 12px 0" }}>Security directives awaiting my systems&apos; response</h2>
           <table>
@@ -90,7 +92,7 @@ export default async function MyWork() {
           </table>
         </section>
       )}
-      {fw.length > 0 && (
+      {mods.has("frameworks") && fw.length > 0 && (
         <section className="card tight" aria-labelledby="h-fw">
           <h2 id="h-fw" style={{ padding: "10px 12px 0" }}>Frameworks (SP 800-171, CMMC)</h2>
           <table>
@@ -101,7 +103,7 @@ export default async function MyWork() {
           </table>
         </section>
       )}
-      {reqs.length > 0 && (
+      {mods.has("profiles") && reqs.length > 0 && (
         <section className="card tight" aria-labelledby="h-preq">
           <h2 id="h-preq" style={{ padding: "10px 12px 0" }}>Assessment requirements assigned to me</h2>
           <table>
@@ -124,7 +126,7 @@ export default async function MyWork() {
         </table>
         {!w.poams.length && <div className="empty">You don&apos;t own any open POA&amp;M items.</div>}
       </section>
-      <section className="card tight" aria-labelledby="h-tf">
+      {mods.has("integrations") && <section className="card tight" aria-labelledby="h-tf">
         <h2 id="h-tf" style={{ padding: "10px 12px 0" }}>Security tool findings {w.findings.length > 0 && <Link className="small" style={{ fontWeight: 400 }} href="/integrations/findings?owner=me&status=all">All of them in Findings</Link>}</h2>
         <table>
           <thead><tr><th scope="col">System</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col" className="num">Risk</th><th scope="col">Due</th><th scope="col">State</th></tr></thead>
@@ -140,7 +142,7 @@ export default async function MyWork() {
           ))}</tbody>
         </table>
         {!w.findings.length && <div className="empty">You don&apos;t own any open security tool findings.</div>}
-      </section>
+      </section>}
       <section className="card tight" aria-labelledby="h-ctl">
         <h2 id="h-ctl" style={{ padding: "10px 12px 0" }}>Controls needing attention</h2>
         <table>
@@ -151,7 +153,7 @@ export default async function MyWork() {
         </table>
         {!w.controls.length && <div className="empty">{w.ownedControls ? "Every control you own is implemented and its assessment is current." : "You don't own any controls."}</div>}
       </section>
-      {w.certs.length > 0 && (
+      {mods.has("pki") && w.certs.length > 0 && (
         <section className="card tight" aria-labelledby="h-cert">
           <h2 id="h-cert" style={{ padding: "10px 12px 0" }}>PKI certificates I own</h2>
           <div className="tx"><table>
@@ -164,7 +166,7 @@ export default async function MyWork() {
           </table></div>
         </section>
       )}
-      {w.facs.length > 0 && (
+      {mods.has("facilities") && w.facs.length > 0 && (
         <section className="card tight" aria-labelledby="h-fac">
           <h2 id="h-fac" style={{ padding: "10px 12px 0" }}>Facilities I own</h2>
           <div className="tx"><table>

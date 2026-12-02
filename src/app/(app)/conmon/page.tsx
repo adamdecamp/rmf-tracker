@@ -7,16 +7,21 @@ import { Chip, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
 import { systemIdsUnder } from "@/lib/orgs";
 import { catoPicture } from "@/lib/cato";
+import { enabledModules } from "@/lib/modules";
 
 export const metadata = { title: "Continuous monitoring" };
 
-const COLS: { key: keyof Posture; label: string }[] = [
+// Columns from optional modules show only while the module is on.
+const COL_MODULE: Partial<Record<keyof Posture, string>> = { cat1: "scans", vulnOverdue: "scans", staleHosts: "scans", certExpired: "pki", facilityProblems: "facilities" };
+const ALL_COLS: { key: keyof Posture; label: string }[] = [
   { key: "cat1", label: "CAT I" }, { key: "vulnOverdue", label: "Vulns overdue" }, { key: "poamOpen", label: "Open POA&M" },
   { key: "poamLate", label: "Late POA&M" }, { key: "staleHosts", label: "Stale hosts" }, { key: "overdueAssessments", label: "Reassessments overdue" },
   { key: "certExpired", label: "Certificates expired" }, { key: "facilityProblems", label: "Facility problems" },
 ];
 
 export default async function ConmonPortfolio({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const mods = enabledModules();
+  const COLS = ALL_COLS.filter((c) => !COL_MODULE[c.key] || mods.has(COL_MODULE[c.key] as never));
   const u = await requireUser();
   const sp = await searchParams;
   const now = new Date();

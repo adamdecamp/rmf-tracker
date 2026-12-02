@@ -84,3 +84,24 @@ test("API routes of a module carry its gate", () => {
     if (fs.existsSync(d)) for (const f of fs.readdirSync(d, { recursive: true }) as string[]) if (f.endsWith("route.ts")) assert.match(fs.readFileSync(path.join(d, f), "utf8"), /moduleGate\(/, `${n}/${f}`);
   }
 });
+
+test("roll-ups follow the modules: metrics groups and figures, and portfolio rows", async () => {
+  const { forModules } = await import("../src/lib/metrics-core.ts");
+  const { rowForModules, flags } = await import("../src/lib/portfolio-core.ts");
+  const g = (title: string, keys: string[]) => ({ title, metrics: keys.map((key) => ({ key, label: key, value: 1 })) });
+  const gs = [g("Authorization", ["ato_current"]), g("Assessment and continuous monitoring", ["assessed_year", "scans_current", "not_scanned"]), g("Cryptography (SC-13, post-quantum readiness)", ["crypto_uses"]),
+    g("Privacy, contingency and interconnections", ["pia_approved", "cp_tested", "ic_current"]), g("Incidents", ["incidents_open"]), g("Classified systems: facilities and personnel", ["cls_systems", "cls_facility_ok", "cls_cleared"])];
+  const off = enabledFrom(["scans", "crypto", "privacy", "incidents", "facilities", "personnel"]);
+  const kept = forModules(gs, off);
+  assert.deepEqual(kept.map((x) => x.title), ["Authorization", "Assessment and continuous monitoring", "Privacy, contingency and interconnections"]);
+  assert.deepEqual(kept[1].metrics.map((m) => m.key), ["assessed_year"]);
+  assert.deepEqual(kept[2].metrics.map((m) => m.key), ["cp_tested", "ic_current"]);
+  assert.equal(forModules(gs, enabledFrom([])).length, gs.length);
+  const row = { id: 1, name: "S", acronym: null, disposed: false, impact: "Moderate", ccp: false, atoStatus: "ATO", atoExpiration: null, atoDays: 400, controls: 10, implPct: 100, assessPct: 100, overdueAssessments: 0,
+    poamOpen: 0, poamLate: 0, poamHigh: 0, reviewsTotal: 1, reviewsOverdue: 0, privacy: "PIA not approved", privacyAttention: true, icActive: 0, icNoAgreement: 0, icRenewal: 0,
+    scanHosts: 3, scanCat1: 2, scanOverdue: 1, scanStale: 0, stigCat1: 4, unsupported: 0, crypto: { cui: 1, revoked: 0, lapsed: 0, pqOverdue: 0 }, certs: { expired: 1, expiring: 0 } };
+  assert.equal(flags(row).length, 5, "overdue vulnerabilities and CAT I share one flag");
+  const trimmed = rowForModules(row, enabledFrom(["scans", "stigs", "privacy", "crypto", "pki"]));
+  assert.deepEqual(flags(trimmed), []);
+  assert.equal(flags(rowForModules(row, enabledFrom([]))).length, 5, "everything on changes nothing");
+});

@@ -1,3 +1,4 @@
+import { enabledModules } from "./modules";
 import "server-only";
 import { all, get, run } from "./db";
 import { audit, type User } from "./auth";
@@ -12,7 +13,7 @@ import { privacyPicture } from "./privacy";
 import { incidentPicture } from "./incidents";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
-import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
+import { metrics, forModules, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
 import { systemStandings } from "./frameworks";
 import { latestSsp } from "./ssp171";
 import { sspDue } from "./ssp171-core";
@@ -108,7 +109,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
   const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map(facts).filter((f) => !fismaOnly || f.fisma);
-  return metrics(xs);
+  return forModules(metrics(xs), enabledModules());
 }
 
 export type SnapshotRow = { id: number; unit_id: number | null; fisma_only: number; taken_at: string; label: string; taken_by: string | null; data: string };

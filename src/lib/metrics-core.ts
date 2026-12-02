@@ -279,3 +279,15 @@ function maintGroup(xs: SysFacts[]): Group {
     { key: "maint_no_mfa", label: "Nonlocal maintenance sessions in the last 90 days without multifactor authentication", value: sum(kept, (s) => s.maint!.noMfa90), better: "down" },
   ] };
 }
+
+/** Metrics groups that belong wholly to one module, by title prefix; and single figures in shared groups, by key. */
+const GROUP_MODULE: [string, string][] = [["Required frameworks", "frameworks"], ["Cryptography", "crypto"], ["Security directives", "directives"], ["IA products", "inventory"],
+  ["PKI certificates", "pki"], ["Maintenance", "inventory"], ["Security tool findings", "integrations"], ["Incidents", "incidents"]];
+const METRIC_MODULE: Record<string, string> = { scans_current: "scans", not_scanned: "scans", cat1_open: "scans", kev_overdue: "scans", vuln_overdue_systems: "scans",
+  pia_approved: "privacy", cp_tested: "contingency", cls_facility_ok: "facilities", cls_cleared: "personnel" };
+/** The groups and figures of the modules in use; a group left with nothing (or only its count of systems) is dropped. */
+export function forModules(gs: Group[], on: Set<string>): Group[] {
+  return gs.filter((g) => { const m = GROUP_MODULE.find(([t]) => g.title.startsWith(t)); return !m || on.has(m[1]); })
+    .map((g) => ({ ...g, metrics: g.metrics.filter((m) => !METRIC_MODULE[m.key] || on.has(METRIC_MODULE[m.key])) }))
+    .filter((g) => g.metrics.length > 0 && !(g.title.startsWith("Classified systems") && g.metrics.length === 1));
+}

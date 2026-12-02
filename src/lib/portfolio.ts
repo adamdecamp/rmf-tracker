@@ -1,3 +1,4 @@
+import { enabledModules } from "./modules";
 import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
@@ -36,7 +37,7 @@ import { reviewSummary } from "./reviews";
 import { scanSummary } from "./scan";
 import { stigSummary } from "./stig";
 import { inventoryPicture } from "./inventory";
-import type { PortfolioRow } from "./portfolio-core";
+import { rowForModules, type PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
 import { systemStandings } from "./frameworks";
@@ -89,7 +90,13 @@ function privacyText(systemId: number) {
 }
 
 /** One posture row per system the user can see. */
+/** Every visible system's row, without what turned-off modules contribute. */
 export function portfolioRows(u: User): PortfolioRow[] {
+  const on = enabledModules();
+  return portfolioRowsAll(u).map((r) => rowForModules(r, on));
+}
+
+function portfolioRowsAll(u: User): PortfolioRow[] {
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
     return {
