@@ -541,6 +541,32 @@ export function reportedDirectives(
   return { directives: out, without };
 }
 
+/* ---------- Who pulls from here (the organizations below, through the API) ---------- */
+
+/** The API reads an organization below makes when it pulls from here, by audit action. */
+export const PULL_ACTIONS = { "API: read posture targets": "targets", "API: read passed-on directives": "directives" } as const;
+/** A daily pull is late after this many hours without one (a day, plus slack for the half-hourly schedule and retries). */
+export const PULL_LATE_HOURS = 48;
+export type PullRead = { user_id: number | null; username: string | null; name: string | null; active: number | null; action: string; last: string; n: number };
+export type Puller = { user_id: number | null; name: string; active: boolean; targets: string | null; directives: string | null; reads: number; last: string; late: boolean };
+
+/** One row per account that pulled from here, latest first: when it last read the targets and the directives, and whether it is late. */
+export function pullers(rows: PullRead[], now: Date): Puller[] {
+  const by = new Map<string, Puller>();
+  for (const r of rows) {
+    const kind = PULL_ACTIONS[r.action as keyof typeof PULL_ACTIONS];
+    if (!kind) continue;
+    const k = String(r.user_id ?? r.username ?? "?");
+    const p = by.get(k) ?? { user_id: r.user_id, name: r.name || r.username || "Unknown account", active: r.active !== 0, targets: null, directives: null, reads: 0, last: "", late: false };
+    if (!p[kind] || r.last > p[kind]!) p[kind] = r.last;
+    p.reads += r.n;
+    if (r.last > p.last) p.last = r.last;
+    by.set(k, p);
+  }
+  const cut = new Date(now.getTime() - PULL_LATE_HOURS * 3_600_000).toISOString().slice(0, 19).replace("T", " ");
+  return [...by.values()].map((p) => ({ ...p, late: p.last < cut })).sort((a, b) => b.last.localeCompare(a.last));
+}
+
 /** Why a passed-on directives answer from the organization above can't be used, or null. */
 export function passedOnProblem(b: unknown): string | null {
   if (!b || typeof b !== "object") return "the answer isn't an object";

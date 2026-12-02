@@ -9,6 +9,7 @@ import { PostureViewers } from "@/components/PostureViewers";
 import { PostureExpected } from "@/components/PostureExpected";
 import { PostureTargetsCard } from "@/components/PostureTargetsCard";
 import { PostureKeys } from "@/components/PostureKeys";
+import { PullsFromHere } from "@/components/PullsFromHere";
 
 export const metadata = { title: "Reported posture" };
 export const dynamic = "force-dynamic";
@@ -89,6 +90,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
         </section>)}
       {orgs.length > 0 && <PostureTargetsCard back="/posture-reports" admin={admin} />}
       <PostureKeys back="/posture-reports" admin={admin} />
+      {admin && <PullsFromHere />}
       {admin && <PostureViewers back="/posture-reports" />}
     </>
   );

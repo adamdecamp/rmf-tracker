@@ -10,7 +10,7 @@ import { enabledModules } from "./modules";
 import { allPrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
 import { directiveSummary, type Directive, type DirResponse } from "./directives-core";
-import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported } from "./posture-report-core";
+import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported, PULL_ACTIONS, pullers, type PullRead } from "./posture-report-core";
 export * from "./posture-report-core";
 
 export type PostureOptions = { unit: number | null; fismaOnly: boolean; systems: boolean; directives?: boolean; includeReceived?: boolean };
@@ -44,6 +44,13 @@ export function postureDirectives(systemIds: Set<number>, now = new Date()): Pos
  * This organization's open directives that it passed on to the organizations below, which each of them that reports its
  * directives is expected to have recorded. Directives for this organization's own systems only are not expected.
  */
+/** Accounts that pulled targets or directives from here through the API, from the audit log (as far back as it is kept). */
+export function pullsFromHere(now = new Date()) {
+  const acts = Object.keys(PULL_ACTIONS);
+  return pullers(all<PullRead>(`SELECT a.user_id, a.username, u.display_name AS name, u.active, a.action, MAX(a.at) AS last, COUNT(*) AS n
+    FROM audit_log a LEFT JOIN users u ON u.id = a.user_id WHERE a.action IN (${acts.map(() => "?").join(",")}) GROUP BY a.user_id, a.username, a.action`, ...acts), now);
+}
+
 export function ourOpenDirectives(): DirectiveHead[] {
   if (!enabledModules().has("directives")) return [];
   return all<DirectiveHead>("SELECT number, title, kind, issuer, comply_due FROM directives WHERE status <> 'Closed' AND passed_on_at IS NOT NULL ORDER BY number");

@@ -442,3 +442,19 @@ test("passedOnProblem accepts column names and rows of text, and nothing else", 
   assert.match(passedOnProblem({ head: ["Number"], rows: [], closed: [{ closed_at: null }] })!, /no number/);
   assert.match(passedOnProblem({ head: ["Number"], rows: Array.from({ length: MAX_DIRECTIVES + 1 }, () => ["x"]) })!, /more than/);
 });
+
+test("pullers: one row per account, its latest targets and directives reads, late after two days", async () => {
+  const { pullers, PULL_LATE_HOURS } = await import("../src/lib/posture-report-core.ts");
+  const now = new Date("2026-12-10T12:00:00Z");
+  const rows = [
+    { user_id: 5, username: "dwing", name: "Wing token", active: 1, action: "API: read posture targets", last: "2026-12-10 06:00:00", n: 9 },
+    { user_id: 5, username: "dwing", name: "Wing token", active: 1, action: "API: read passed-on directives", last: "2026-12-10 06:00:01", n: 7 },
+    { user_id: 6, username: "old", name: null, active: 0, action: "API: read posture targets", last: "2026-12-07 06:00:00", n: 3 },
+    { user_id: 7, username: "x", name: "X", active: 1, action: "Something else", last: "2026-12-10 06:00:00", n: 1 },
+  ];
+  const ps = pullers(rows, now);
+  assert.equal(PULL_LATE_HOURS, 48);
+  assert.equal(ps.length, 2, "other actions ignored");
+  assert.deepEqual([ps[0].name, ps[0].targets, ps[0].directives, ps[0].reads, ps[0].late], ["Wing token", "2026-12-10 06:00:00", "2026-12-10 06:00:01", 16, false]);
+  assert.deepEqual([ps[1].name, ps[1].active, ps[1].directives, ps[1].late], ["old", false, null, true]);
+});
