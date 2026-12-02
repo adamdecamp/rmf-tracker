@@ -31,7 +31,7 @@ export default async function Authorize({ params, searchParams }: { params: Prom
     ["Security assessment report", `/systems/${sys.id}/reports/sar`],
     ["Plan of action & milestones", `/systems/${sys.id}/reports/poam`],
     ["Zero Trust readiness", `/systems/${sys.id}/zero-trust`],
-    ["RAPTOR personnel evidence", `/systems/${sys.id}/raptor`],
+    ["A.U.D.I.T. personnel evidence", `/systems/${sys.id}/audit-status`],
     ["OSCAL SSP / POA&M / assessment results", `/systems/${sys.id}/reports`],
   ];
   const defaultEnd = new Date(Date.now() + 3 * 365 * 86400000).toISOString().slice(0, 10);

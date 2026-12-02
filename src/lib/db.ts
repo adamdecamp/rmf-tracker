@@ -634,12 +634,12 @@ CREATE TABLE IF NOT EXISTS change_requests (
   implemented_by INTEGER, implemented_at TEXT, verified_by INTEGER, verified_at TEXT
 );
 
--- R.A.P.T.O.R. organization status snapshots (personnel access/training evidence)
-CREATE TABLE IF NOT EXISTS raptor_imports (
+-- A.U.D.I.T. organization status snapshots (personnel access/training evidence)
+CREATE TABLE IF NOT EXISTS audit_imports (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  raptor_system_id TEXT NOT NULL,
-  raptor_system_name TEXT NOT NULL,
+  audit_system_id TEXT NOT NULL,
+  audit_system_name TEXT NOT NULL,
   organization TEXT NOT NULL,
   generated_at TEXT NOT NULL,
   app_version TEXT NOT NULL DEFAULT '',
@@ -2018,6 +2018,19 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("118", 118);
   // v119: posture_reports (created with the schema above): posture received from overseen organizations
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("119", 119);
+  // v120: A.U.D.I.T. snapshots (audit_imports) replace the retired personnel-snapshot integration. Its stored snapshots are
+  // deleted with their table, as the owner decided; startup writes the removal to the audit log. The module setting follows
+  // the new name.
+  if (db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'raptor_imports'").get()) {
+    const n = (db.prepare("SELECT COUNT(*) AS n FROM raptor_imports").get() as { n: number }).n;
+    db.exec("DROP TABLE raptor_imports");
+    db.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES ('retired_snapshots_removed', ?)").run(String(n));
+  }
+  {
+    const off = db.prepare("SELECT value FROM settings WHERE key = 'modules_off'").get() as { value: string } | undefined;
+    if (off?.value.includes('"raptor"')) db.prepare("UPDATE settings SET value = ? WHERE key = 'modules_off'").run(off.value.replace('"raptor"', '"audit"'));
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("120", 120);
 }
 
 export function db(): DatabaseSync {

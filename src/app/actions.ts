@@ -13,8 +13,8 @@ import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type Role
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
 import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
 import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
-import { parseRaptorSnapshot, evaluateUser, controlEvidence } from "@/lib/raptor";
-import { raptorEvidence } from "@/lib/raptor";
+import { parseAuditSnapshot, evaluateSnapshot, controlEvidence } from "@/lib/audit-status";
+import { auditEvidence } from "@/lib/audit-status";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
@@ -1101,73 +1101,73 @@ export async function disposeSystem(fd: FormData) {
   });
 }
 
-/* ---------- RAPTOR integration ---------- */
+/* ---------- A.U.D.I.T. integration ---------- */
 
-export async function importRaptor(fd: FormData) {
+export async function importAuditStatus(fd: FormData) {
   await handle(fd, async (u) => {
-    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import RAPTOR snapshots");
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import A.U.D.I.T. snapshots");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-    if (!files.length) throw new Error("Choose one or more .raptor-status.json files.");
+    if (!files.length) throw new Error("Choose one or more .audit-status.json files.");
     const pass = String(fd.get("passphrase") ?? "");
     const notes: string[] = [];
     for (const f of files) {
-      const pkg = await parseRaptorSnapshot(await f.text(), pass);
+      const pkg = await parseAuditSnapshot(await f.text(), pass);
       const p = pkg.payload;
-      const evals = p.users.map((x) => evaluateUser(x));
+      const evals = evaluateSnapshot(p);
       const r = run(
-        `INSERT INTO raptor_imports(system_id, raptor_system_id, raptor_system_name, organization, generated_at, app_version, rule_set, sha256, encrypted, users_total, users_active, users_compliant, imported_by, payload)
+        `INSERT INTO audit_imports(system_id, audit_system_id, audit_system_name, organization, generated_at, app_version, rule_set, sha256, encrypted, users_total, users_active, users_compliant, imported_by, payload)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(system_id, sha256) DO NOTHING`,
         id, p.system.id, p.system.name, p.organization, p.generatedAtUtc, p.applicationVersion, p.ruleSetVersion, pkg.contentSha256, pkg.encrypted ? 1 : 0,
         p.users.length, evals.filter((e) => !e.user.disabled).length, evals.filter((e) => e.compliant).length, u.id, JSON.stringify(p),
       );
       notes.push(r.changes ? `${p.organization} (${p.users.length} users)` : `${p.organization}: already imported`);
-      audit(u, "Imported RAPTOR snapshot", { system: id, entity: "raptor", details: { file: f.name, organization: p.organization, raptor_system: p.system.name, generated: p.generatedAtUtc, sha256: pkg.contentSha256, encrypted: pkg.encrypted } });
+      audit(u, "Imported A.U.D.I.T. snapshot", { system: id, entity: "audit_snapshot", details: { file: f.name, organization: p.organization, audit_system: p.system.name, generated: p.generatedAtUtc, sha256: pkg.contentSha256, encrypted: pkg.encrypted } });
     }
     setTask(id, "M-2", "In Progress", u.id);
     return `Imported: ${notes.join("; ")}.`;
   });
 }
 
-export async function deleteRaptorImport(fd: FormData) {
+export async function deleteAuditImport(fd: FormData) {
   await handle(fd, (u) => {
-    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "remove RAPTOR snapshots");
-    const r = get<{ organization: string; sha256: string }>("SELECT organization, sha256 FROM raptor_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
+    const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "remove A.U.D.I.T. snapshots");
+    const r = get<{ organization: string; sha256: string }>("SELECT organization, sha256 FROM audit_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
     if (!r) throw new Error("Snapshot not found.");
-    run("DELETE FROM raptor_imports WHERE id = ?", n(fd, "import_id"));
-    audit(u, "Removed RAPTOR snapshot", { system: id, entity: "raptor", details: r });
+    run("DELETE FROM audit_imports WHERE id = ?", n(fd, "import_id"));
+    audit(u, "Removed A.U.D.I.T. snapshot", { system: id, entity: "audit_snapshot", details: r });
   });
 }
 
-/** Record the latest RAPTOR snapshots as a continuous monitoring assessment (M-2) and optionally open POA&Ms. */
-export async function raptorToAssessment(fd: FormData) {
+/** Record the latest A.U.D.I.T. snapshots as a continuous monitoring assessment (M-2) and optionally open POA&Ms. */
+export async function auditToAssessment(fd: FormData) {
   await handle(fd, (u) => {
-    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record RAPTOR results as an assessment");
-    const ev = raptorEvidence(id);
-    if (!ev.snaps.length) throw new Error("Import a RAPTOR snapshot first.");
+    const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record A.U.D.I.T. results as an assessment");
+    const ev = auditEvidence(id);
+    if (!ev.snaps.length) throw new Error("Import an A.U.D.I.T. snapshot first.");
     const selected = new Set(systemControls(id).filter((r) => r.included).map((r) => r.control_id));
     const threshold = Math.min(100, Math.max(0, n(fd, "threshold") || 100));
     const rev = revFor(id);
     const rows = controlEvidence(ev.evals).map((c) => ({ ...c, control: withRev(rev, c.control) })).filter((c) => selected.has(c.control) && c.applicable > 0);
-    if (!rows.length) throw new Error("None of the RAPTOR-mapped controls (AC-2, AC-2(7), PS-6, PL-4, AT-2, AT-3, AT-4, PM-13) are selected for this system.");
+    if (!rows.length) throw new Error("None of the A.U.D.I.T.-mapped controls (AC-2, AC-2(7), PS-6, PL-4, AT-2, AT-3, AT-4, PM-13) are selected for this system.");
     const aid = tx(() => {
       const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids, summary) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?,?)",
-        id, `RAPTOR personnel evidence review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
+        id, `A.U.D.I.T. personnel evidence review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
         `Organizations: ${ev.snaps.map((x) => `${x.organization} (snapshot ${x.generated_at.slice(0, 10)})`).join(", ")}`,
-        `Automated review of R.A.P.T.O.R. organization status snapshots (rule set ${ev.snaps[0].rule_set}). A control is Satisfied when at least ${threshold}% of applicable active users have current evidence.`,
+        `Automated review of A.U.D.I.T. organization status snapshots (rule set ${ev.snaps[0].rule_set}). A control is Satisfied when at least ${threshold}% of applicable active users have current evidence.`,
         JSON.stringify(rows.map((r) => r.control)), "").lastInsertRowid);
       for (const c of rows) {
         const ok = (c.pct ?? 0) >= threshold;
-        const gapSummary = c.gaps.slice(0, 25).map((g) => `${g.user.last}, ${g.user.first} (${(g as typeof g & { organization?: string }).organization ?? ""}): ${c.kinds.filter((k) => g.required.includes(k)).map((k) => `${k} ${g.status[k].status}`).join(", ")}`).join("\n");
+        const gapSummary = c.gaps.slice(0, 25).map((g) => `${g.user.last}, ${g.user.first} (${(g as typeof g & { organization?: string }).organization ?? ""}): ${c.kinds.filter((k) => g.required.includes(k)).map((k) => `${g.status[k].label} ${g.status[k].status}${g.status[k].exception ? " (exception)" : ""}`).join(", ")}`).join("\n");
         run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
           a, c.control, "", ok ? "Satisfied" : "Other Than Satisfied", "Examine",
-          `RAPTOR: ${c.compliant}/${c.applicable} applicable active users current (${c.pct}%). ${c.rationale}`,
+          `A.U.D.I.T.: ${c.compliant}/${c.applicable} applicable active users current (${c.pct}%). ${c.rationale}`,
           ok ? "" : `${c.applicable - c.compliant} of ${c.applicable} users lack current ${c.kinds.join(" / ")} evidence.\n${gapSummary}${c.gaps.length > 25 ? `\n…and ${c.gaps.length - 25} more` : ""}`,
           ok ? null : (c.pct ?? 0) < 50 ? "High" : (c.pct ?? 0) < 90 ? "Moderate" : "Low", u.id);
       }
       return a;
     });
-    audit(u, "Recorded RAPTOR snapshot as ConMon assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length, threshold } });
-    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("RAPTOR results recorded. Review, then mark the assessment Complete to update control status.")}`;
+    audit(u, "Recorded A.U.D.I.T. snapshot as ConMon assessment", { system: id, entity: "assessment", id: aid, details: { controls: rows.length, threshold } });
+    return `/systems/${id}/assess/${aid}?ok=${encodeURIComponent("A.U.D.I.T. results recorded. Review, then mark the assessment Complete to update control status.")}`;
   });
 }
 

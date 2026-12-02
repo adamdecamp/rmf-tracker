@@ -101,7 +101,7 @@ export default async function Select({ params, searchParams }: { params: Promise
         <form action={updateSystem} className="card">
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
           <h2>Continuous monitoring strategy (S-5)</h2>
-          <textarea name="conmon_strategy" aria-label="Continuous monitoring strategy" defaultValue={sys.conmon_strategy} disabled={!edit} style={{ minHeight: 140 }} placeholder="Monitoring frequency by control type, automated tools (ACAS, HBSS, SIEM), RAPTOR personnel snapshot cadence, reporting to AO…" />
+          <textarea name="conmon_strategy" aria-label="Continuous monitoring strategy" defaultValue={sys.conmon_strategy} disabled={!edit} style={{ minHeight: 140 }} placeholder="Monitoring frequency by control type, automated tools (ACAS, HBSS, SIEM), A.U.D.I.T. personnel snapshot cadence, reporting to AO…" />
           <p className="small mut">Per-control assessment frequency is set on each control page (default 365 days).</p>
           {edit && <button>Save strategy</button>}
         </form>

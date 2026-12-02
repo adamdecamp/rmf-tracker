@@ -5,7 +5,7 @@ import { Back, Hidden, Select } from "./ui";
 
 export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
 
-const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment", "Security directive"];
+const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "A.U.D.I.T. Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment", "Security directive"];
 /** The standard sources plus the item's own (e.g. "eMASS export"), so saving never silently changes where an item came from. */
 const sourceOptions = (cur?: string | null) => (cur && !SOURCES.includes(cur) ? [cur, ...SOURCES] : SOURCES);
 

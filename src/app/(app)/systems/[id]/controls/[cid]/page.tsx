@@ -12,7 +12,7 @@ import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
 import { registrationPicture, registration } from "@/lib/registration";
 import { fr26 } from "@/lib/fedramp26";
 import { frProfile, frCtl, frKsis, frRules } from "@/lib/fedramp26-core";
-import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
+import { auditEvidence, CONTROL_MAP } from "@/lib/audit-status";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
@@ -103,7 +103,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const frHere = (id: string, v: string) => { const h = (frPv[id] ?? "").trim(); return !h ? "(blank here)" : h === v.trim() ? "(same here)" : "(differs here)"; };
   const fr26Rules = frShow && frProf ? frRules(fr26(), frProf).filter((r) => r.controls.includes(bare)) : [];
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
-  const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
+  const rap = rapMap ? auditEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
   return (
     <>
@@ -257,14 +257,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
 
           {rapMap && (
             <div className="card">
-              <h2>RAPTOR personnel evidence</h2>
+              <h2>A.U.D.I.T. personnel evidence</h2>
               <p className="small mut">{rapMap.rationale}</p>
               {rap && rap.applicable ? <>
                 <p><b>{rap.compliant}/{rap.applicable}</b> applicable active users current ({rap.pct}%)</p>
                 {rap.gaps.slice(0, 8).map((g) => <div key={g.user.id} className="small">{g.user.last}, {g.user.first}: {rapMap.kinds.filter((k) => g.required.includes(k)).map((k) => `${k} ${g.status[k].status}`).join(", ")}</div>)}
                 {rap.gaps.length > 8 && <div className="small mut">…and {rap.gaps.length - 8} more</div>}
-              </> : <p className="small mut">No RAPTOR snapshot imported.</p>}
-              <Link className="small" href={`/systems/${sys.id}/raptor`}>RAPTOR snapshots →</Link>
+              </> : <p className="small mut">No A.U.D.I.T. snapshot imported.</p>}
+              <Link className="small" href={`/systems/${sys.id}/audit-status`}>A.U.D.I.T. snapshots →</Link>
             </div>
           )}
 

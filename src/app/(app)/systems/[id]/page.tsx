@@ -4,7 +4,7 @@ import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName }
 import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
 import { all, get } from "@/lib/db";
 import { ztReadiness } from "@/lib/zt";
-import { raptorEvidence } from "@/lib/raptor";
+import { auditEvidence } from "@/lib/audit-status";
 import { stigSummary } from "@/lib/stig";
 import { scanSummary, SCAN_MAX_AGE_DAYS } from "@/lib/scan";
 import { ppsmPicture, ppsEntries } from "@/lib/ppsm";
@@ -41,7 +41,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const st = systemStats(sys.id);
   const prog = stepProgress(sys.id);
   const zt = st.total ? ztReadiness(systemControls(sys.id)) : null;
-  const rap = raptorEvidence(sys.id);
+  const rap = auditEvidence(sys.id);
   const stig = stigSummary(sys.id);
   const scan = scanSummary(sys.id);
   const pps = ppsmPicture(sys.id).summary;
@@ -132,7 +132,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   { const cs = conditionSummary(conditionsFor(sys.id), new Date().toISOString().slice(0, 10)); if (cs.overdue) next.push([`${base}/authorize#conditions`, `${cs.overdue} condition(s) of the authorization past due.`]); else if (cs.soon) next.push([`${base}/authorize#conditions`, `${cs.soon} condition(s) of the authorization due within 14 days.`]); }
   if (d != null && d <= 90) next.push([`${base}/authorize`, d < 0 ? "Authorization has expired." : `Authorization expires in ${d} days.`]);
   for (const r of fws) if (r.standing.tone !== "ok") next.push([`${base}/frameworks`, `${r.t.label} (required): ${r.standing.state}. ${r.standing.detail}`]);
-  if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/raptor`, "RAPTOR personnel snapshot is more than 30 days old."]);
+  if (rap.oldest && Date.now() - Date.parse(rap.oldest) > 30 * 86400000) next.push([`${base}/audit-status`, "A.U.D.I.T. personnel snapshot is more than 30 days old."]);
   return (
     <>
       <Flash sp={sp} />
@@ -188,7 +188,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             <p className="small"><b>Interconnections:</b> {ic.total ? <>{ic.active} active, {ic.planned} planned; {ic.current} with a current agreement{ic.noAgreement + ic.expired ? `, ${ic.noAgreement + ic.expired} without` : ""} <Link href={`${base}/interconnections`}>details</Link></> : <>None recorded. <Link href={`${base}/interconnections`}>Add</Link></>}</p>
             {mods.has("inventory") && <p className="small"><b>Inventory:</b> {inv.hw + inv.sw ? <>{inv.hw} hardware · {inv.sw} software, {inv.unsupported} past end of support{inv.soon ? `, ${inv.soon} ending within a year` : ""} <Link href={`${base}/inventory`}>details</Link></> : <>Empty. <Link href={`${base}/inventory`}>Add components</Link></>}</p>}
             {mods.has("ppsm") && <p className="small"><b>PPSM:</b> {pps.active ? <>{pps.active} registered{pps.pending ? `, ${pps.pending} pending review` : ""}{pps.scanned ? `, ${pps.undeclared} unregistered listening port(s)` : ""} <Link href={`${base}/ppsm`}>details</Link></> : <>No ports, protocols or services registered. <Link href={`${base}/ppsm`}>Register</Link></>}</p>}
-            {mods.has("raptor") && <p className="small"><b>RAPTOR:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/raptor`}>details</Link></> : <>No snapshots. <Link href={`${base}/raptor`}>Import one</Link></>}</p>}
+            {mods.has("audit") && <p className="small"><b>A.U.D.I.T.:</b> {rap.snaps.length ? <>{active.filter((e) => e.compliant).length}/{active.length} active users compliant across {rap.snaps.length} organization(s) <Link href={`${base}/audit-status`}>details</Link></> : <>No snapshots. <Link href={`${base}/audit-status`}>Import one</Link></>}</p>}
           </div>
           <div className="card">
             <h2>Recent activity</h2>

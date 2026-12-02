@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { systemStats, systemControls } from "@/lib/systems";
 import { daysUntil } from "@/lib/rmf";
-import { raptorEvidence } from "@/lib/raptor";
+import { auditEvidence } from "@/lib/audit-status";
 import { changeAction, disposeSystem } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } from "@/lib/changes";
@@ -35,7 +35,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
   const changes = changesFor(sys.id);
   const today = new Date().toISOString().slice(0, 10);
   const aging = all<{ bucket: string; n: number }>(AGING_SQL, sys.id);
-  const rap = raptorEvidence(sys.id);
+  const rap = auditEvidence(sys.id);
   const d = daysUntil(sys.ato_expiration);
   const cur = sp.change ? changeById(sys.id, Number(sp.change)) : null;
   return (
@@ -45,7 +45,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
         <Kpi l="Authorization" v={<Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} />} h={d != null ? `${d} days to termination` : "No termination date"} />
         <Kpi l="Controls due within 60 days" v={due.length} h={`${st.overdueAssessments} already overdue`} />
         <Kpi l="Open POA&M" v={st.poamOpen} h={aging.map((a) => `${a.bucket}: ${a.n}`).join(" · ") || "None"} />
-        <Kpi l="RAPTOR snapshot age" v={rap.oldest ? `${Math.floor((now - Date.parse(rap.oldest)) / 86400000)}d` : "—"} h={rap.snaps.length ? `${rap.snaps.length} organization(s)` : <Link href={`/systems/${sys.id}/raptor`}>Import a snapshot</Link>} />
+        <Kpi l="A.U.D.I.T. snapshot age" v={rap.oldest ? `${Math.floor((now - Date.parse(rap.oldest)) / 86400000)}d` : "—"} h={rap.snaps.length ? `${rap.snaps.length} organization(s)` : <Link href={`/systems/${sys.id}/audit-status`}>Import a snapshot</Link>} />
       </div>
       <div className="grid g2">
         <div className="card tight">

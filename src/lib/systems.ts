@@ -1,7 +1,8 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
+import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
+import { audit } from "./auth";
 import { overlayControls } from "./zt";
 import { baselineDrift } from "./baseline-core";
 import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
@@ -13,6 +14,12 @@ import { revName, type Rev } from "./rev";
 
 export function ensureReady() {
   ensureCatalog();
+  // Record once that the upgrade to A.U.D.I.T. snapshots deleted the retired integration's stored snapshots (schema v120).
+  const retired = getSetting("retired_snapshots_removed");
+  if (retired !== undefined && retired !== "") {
+    setSetting("retired_snapshots_removed", "");
+    audit(null, "Removed stored personnel snapshots of the retired integration on upgrade", { details: { snapshots: Number(retired), replaced_by: "A.U.D.I.T. snapshots (audit_imports)" } });
+  }
   if (!get("SELECT 1 AS x FROM info_types LIMIT 1")) {
     tx(() => {
       for (const [code, name, cat, c, i, a] of INFO_TYPES_SEED) run("INSERT INTO info_types(code, name, category, conf, integ, avail) VALUES (?,?,?,?,?,?)", code, name, cat, c, i, a);

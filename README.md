@@ -52,9 +52,9 @@ The requirements, objectives and CMMC rules come from the official NIST and eCFR
 
 ### Integrations
 
-**R.A.P.T.O.R.** (a separate personnel-readiness tracker; checked out next to this repository as `../usertracking` for its cross-check tests). Import RAPTOR *Organization Status* snapshots (`.raptor-status.json`, plain or AES-256-GCM encrypted) on a system's **RAPTOR** tab. The app checks each file exactly as RAPTOR does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones), evaluates every user with RAPTOR's rule set, and maps the evidence to controls:
+**A.U.D.I.T.** (Automated User Data Integration and Tracking, a separate personnel access and training tracker; checked out next to this repository as `../audit` for its cross-check tests). Import A.U.D.I.T. *Organization Status* snapshots (`.audit-status.json`, plain or AES-256-GCM encrypted) on a system's **A.U.D.I.T.** tab. The app checks each file exactly as A.U.D.I.T. does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones) and judges every user with A.U.D.I.T.'s own rule files, copied unchanged into `src/lib/audit-rules`: the evidence each user needs under the snapshot's information system's own evidence requirements (custom types, renewal periods, the Due Soon window, display names) or the built-in rules, in that system's time zone. As in A.U.D.I.T., a user is compliant when every required item is current; an approved exception is shown beside the item but does not count. The built-in evidence maps to controls:
 
-| Control | RAPTOR evidence |
+| Control | A.U.D.I.T. evidence |
 | --- | --- |
 | AC-2, AC-2(7) | SAAR (privileged SAARs for AC-2(7)) |
 | PS-6, PL-4 | User Agreement |
@@ -63,7 +63,9 @@ The requirements, objectives and CMMC rules come from the official NIST and eCFR
 | PM-13 | DoDM 8140.03 qualification memo |
 | AT-4 | All of the above (training and access records) |
 
-From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. No changes to RAPTOR are needed. `tests/raptor.test.ts` builds snapshots with RAPTOR's own export code to prove compatibility.
+From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. No changes to A.U.D.I.T. are needed. `tests/audit.test.ts` checks that the copied rule files still match A.U.D.I.T.'s and builds snapshots with A.U.D.I.T.'s own export code to prove compatibility.
+
+A.U.D.I.T. replaced an earlier personnel-snapshot integration; upgrading deletes that integration's stored snapshots and records the deletion in the audit log.
 
 **DISA STIG checklists.** On a system's **STIGs** tab, import STIG Viewer 2 `.ckl`, STIG Viewer 3 `.cklb`, or `.zip` archives of them (Evaluate-STIG and SCC output included). Each rule maps to SP 800-53 controls through the DISA CCI list (bundled; admins can install newer `U_CCI_List.xml` releases), using the system's own revision. The tab shows CAT I/II/III open counts, STIG compliance and per-host checklists. A newer checklist for the same host and STIG replaces the previous one in the roll-up, with history kept. From there you can:
 - create POA&M items, one per STIG rule with every affected host listed and due dates of 30/90/180 days for CAT I/II/III; re-running refreshes host lists instead of duplicating items;
@@ -141,7 +143,7 @@ Requires Node.js 22.13 or later (uses the built-in `node:sqlite`) and pnpm.
 ```powershell
 pnpm install
 pnpm dev          # http://localhost:3100, first visit opens first-time setup
-pnpm test         # unit tests (RAPTOR cross-checks run when ../usertracking is present)
+pnpm test         # unit tests (A.U.D.I.T. cross-checks run when ../audit is present)
 pnpm test:integration  # database-backed tests against a throwaway database (see tests/harness)
 
 Timing of the heavy framework computations at a realistic size (345 ASVS requirements, 300 library controls, 60 systems): `pnpm perf`. Not part of CI.
@@ -410,7 +412,7 @@ The core is always on: systems and the seven RMF steps, controls, POA&M, risks, 
 | --- | --- |
 | Accreditation programs | FedRAMP 2026, GovRAMP, TX-RAMP, ICD 503, JSIG |
 | Frameworks | SP 800-171 and CMMC; framework profiles with the control and evidence libraries; Zero Trust |
-| Integrations | RAPTOR, eMASS, security tool integrations |
+| Integrations | A.U.D.I.T., eMASS, security tool integrations |
 | Security operations | STIG checklists, vulnerability scans, PPSM, incident handling, contingency planning, security directives |
 | Assets | cryptographic inventory, PKI certificates, inventory and maintenance, software packages, supply chain |
 | Physical and personnel | facilities, personnel security, privacy (PTA and PIA) |

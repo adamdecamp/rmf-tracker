@@ -6,7 +6,7 @@
 
 export type ModuleId =
   | "fedramp" | "govramp" | "txramp" | "icd503" | "jsig"
-  | "frameworks" | "profiles" | "zerotrust" | "raptor" | "emass" | "stigs" | "scans" | "ppsm" | "crypto"
+  | "frameworks" | "profiles" | "zerotrust" | "audit" | "emass" | "stigs" | "scans" | "ppsm" | "crypto"
   | "pki" | "facilities" | "personnel" | "privacy" | "supply" | "packages" | "incidents" | "contingency"
   | "inventory" | "directives" | "integrations";
 
@@ -36,7 +36,7 @@ export const MODULES: Module[] = [
   { id: "profiles", group: "Frameworks", name: "Framework profiles and libraries", summary: "Other frameworks loaded as profiles, the organization's control library and evidence library, and assessments against them.",
     nav: ["/frameworks/profiles", "/control-library", "/evidence-library"], reminders: ["Evidence"] },
   { id: "zerotrust", group: "Frameworks", name: "Zero Trust", summary: "The DoD Zero Trust overlays: activity roll-ups per system and the reference.", nav: ["/zero-trust"], tabs: ["/zero-trust"] },
-  { id: "raptor", group: "Integrations", name: "RAPTOR", summary: "RAPTOR organization snapshots mapped to each system's controls.", tabs: ["/raptor"] },
+  { id: "audit", group: "Integrations", name: "A.U.D.I.T.", summary: "A.U.D.I.T. organization status snapshots: each user's access and training evidence, mapped to the system's controls.", tabs: ["/audit-status"] },
   { id: "emass", group: "Integrations", name: "eMASS", summary: "Sending POA&M items, milestones and test results to eMASS through its API, and the import workbooks.", tabs: ["/emass"] },
   { id: "integrations", group: "Integrations", name: "Security tool integrations", summary: "Connectors and imports from security tools: assets, findings and identities.", nav: ["/integrations"], reminders: ["Security tools"] },
   { id: "stigs", group: "Security operations", name: "STIG checklists", summary: "DISA STIG checklists (CKL, CKLB) mapped to controls through CCIs.", tabs: ["/stigs"] },
