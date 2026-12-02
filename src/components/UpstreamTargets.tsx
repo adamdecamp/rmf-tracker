@@ -29,7 +29,7 @@ export function UpstreamTargets({ back, admin, groups }: { back: string; admin: 
           <label className="f" style={{ flex: 2 }}>Targets file (.json)<input type="file" name="file" accept=".json,application/json" required /></label>
           <button className="sm auto" style={{ marginBottom: 10 }}>{up ? "Replace" : "Import"}</button>
         </form>
-        {up && <form action={upstreamTargetsAction} className="auto"><Back to={`${back}#upstream`} /><Hidden name="op" value="clear" /><button className="sm danger" style={{ marginBottom: 10 }}>Remove</button></form>}
+        {up && <form action={upstreamTargetsAction} className="auto"><Back to={`${back}#upstream`} /><Hidden name="op" value="clear" /><button className="sm danger" style={{ marginBottom: 10 }} aria-label={`Remove the targets from ${up.organization}`}>Remove</button></form>}
       </div>}
       {admin && <details open={!!src} style={{ marginTop: 6 }}>
         <summary className="small"><b>Pull them daily from their RAMP</b> (connected networks){src ? `: ${src.url}` : ""}</summary>

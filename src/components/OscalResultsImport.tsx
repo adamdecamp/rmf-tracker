@@ -155,7 +155,7 @@ function PullSection({ kind, sysId, back }: { kind: GrcKind; sysId: number; back
         <form key={x.source} action={runGrcPull} className="actions" style={{ marginTop: 6 }}>
           <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="kind" value={kind} /><Hidden name="source" value={x.source} />
           <span><b>{x.source}</b>: table <span className="mono">{x.config.table}</span> on {x.config.instance}{x.config.query && <> where <span className="mono">{x.config.query.slice(0, 80)}</span></>}{x.lastPulledAt ? ` · last pulled ${x.lastPulledAt} UTC (${x.lastCount ?? 0} records)` : ""}</span>
-          <button className="sm pri" name="op" value="pull">Pull now</button><button className="sm" name="op" value="remove">Remove</button>
+          <button className="sm pri" name="op" value="pull" aria-label={`Pull now from ${x.source}`}>Pull now</button><button className="sm" name="op" value="remove" aria-label={`Remove the pull from ${x.source}`}>Remove</button>
         </form>
       ))}
       <p className="mut" style={{ marginTop: 6 }}>RAMP only reads: <span className="mono">GET /api/now/table/&lt;table&gt;</span> with display values, paged. Choose the table and an encoded query that select this system&apos;s {kind === "poam" ? "POA&M items or issues" : kind === "ar" ? "control test results" : "control implementations"}; IRM and CAM table names vary by instance. The user needs roles that can read that table and nothing more; its password comes from an environment variable, and the instance host must be on the outbound allow list. Pulled records go through the column mapping and preview above.</p>
