@@ -84,7 +84,7 @@ export function IdleWatcher() {
 
   if (locked) {
     return (
-      <div role="alert" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#0f1b2d", color: "#e8eef6", display: "grid", placeItems: "center", padding: 24 }}>
+      <div role="alert" style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#031d39", color: "#e8eef6", display: "grid", placeItems: "center", padding: 24 }}>
         <div style={{ maxWidth: 440, textAlign: "center" }}>
           <div style={{ fontSize: 40, marginBottom: 8 }} aria-hidden>🔒</div>
           <h2 style={{ color: "inherit" }}>Session locked</h2>

@@ -1,6 +1,7 @@
 import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
+import { assertPoamEditable } from "./poam-owner";
 import { closureScope, closureNeedsValidation, closureDecisionProblem, reviewActionProblem, VALIDATOR_ROLES, type ClosureScope } from "./sod-core";
 export * from "./sod-core";
 
@@ -29,6 +30,7 @@ export const pendingClosuresForSystem = (systemId: number) => all<Closure>(`${SE
 export function requestClosure(u: User, poam: { id: number; system_id: number; severity: string }, toStatus: string, justification: string) {
   if (!justification.trim()) throw new Error(`Closing a ${poam.severity} item needs validation by the ISSM or SCA: give a closure justification (what was fixed and the evidence).`);
   if (pendingClosure(poam.id)) throw new Error("A closure request for this item is already waiting for validation.");
+  assertPoamEditable(poam.id);
   const id = Number(run("INSERT INTO poam_closures(poam_id, system_id, to_status, justification, requested_by) VALUES (?,?,?,?,?)", poam.id, poam.system_id, toStatus, justification.trim().slice(0, 4000), u.id).lastInsertRowid);
   audit(u, "Requested POA&M closure", { system: poam.system_id, entity: "poam", id: poam.id, details: { request: id, to_status: toStatus, severity: poam.severity } });
   return id;
@@ -40,6 +42,7 @@ export function decideClosure(u: User, requestId: number, decision: "approve" | 
   const p = closureDecisionProblem({ userId: u.id, requestedBy: c.requested_by, hasValidatorRole: hasRole(u, c.system_id, [...VALIDATOR_ROLES]) });
   if (p) throw new Error(p);
   if (decision === "reject" && !note.trim()) throw new Error("Say why the closure is rejected, so the requester knows what is missing.");
+  if (decision === "approve") assertPoamEditable(c.poam_id);
   const today = new Date().toISOString().slice(0, 10);
   tx(() => {
     run("UPDATE poam_closures SET status = ?, decided_by = ?, decided_at = datetime('now'), decision_note = ? WHERE id = ?", decision === "approve" ? "Approved" : "Rejected", u.id, note.trim().slice(0, 2000), c.id);

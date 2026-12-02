@@ -48,3 +48,10 @@ export function parseKev(text: string): Catalog & { skipped: number } {
 export function kevMatches(cves: string[], kev: Map<string, KevEntry>): KevEntry[] {
   return [...new Set(cves.map((c) => normCve(c)).filter((c): c is string => !!c))].map((c) => kev.get(c)).filter((e): e is KevEntry => !!e).sort((a, b) => a.due.localeCompare(b.due));
 }
+
+/** Whether the scheduled KEV download is due: none has succeeded in 24 hours, and no attempt in the last hour. */
+export function kevRefreshDue(lastOk: Date | null, lastTry: Date | null, now = new Date()): boolean {
+  const h = 3_600_000;
+  if (lastTry && now.getTime() - lastTry.getTime() < h) return false;
+  return !lastOk || now.getTime() - lastOk.getTime() >= 24 * h;
+}

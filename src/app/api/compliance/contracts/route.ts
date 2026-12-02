@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -12,6 +13,8 @@ const HEAD = ["Contract", "Title", "Customer", "CMMC Status Required", "Involves
 
 /** The contracts the user can see, one row per subcontractor (or one row for a contract without any), as CSV. */
 export async function GET() {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const today = new Date().toISOString().slice(0, 10);

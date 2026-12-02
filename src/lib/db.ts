@@ -93,7 +93,9 @@ CREATE TABLE IF NOT EXISTS info_types (
   name TEXT NOT NULL,
   category TEXT,
   conf TEXT NOT NULL, integ TEXT NOT NULL, avail TEXT NOT NULL,
-  custom INTEGER NOT NULL DEFAULT 0
+  custom INTEGER NOT NULL DEFAULT 0,
+  retired INTEGER NOT NULL DEFAULT 0,
+  source TEXT
 );
 
 -- Systems (authorization boundaries)
@@ -263,7 +265,7 @@ CREATE TABLE IF NOT EXISTS evidence_requests (
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  entity TEXT NOT NULL,                        -- control | poam | evidence
+  entity TEXT NOT NULL,                        -- control | poam | evidence | assessment (a framework profile assessment)
   ref TEXT NOT NULL,                           -- control ID, POA&M item ID or evidence request ID
   parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,   -- NULL for the first comment of a thread
   author_id INTEGER, body TEXT NOT NULL,
@@ -359,7 +361,7 @@ CREATE TABLE IF NOT EXISTS integ_connectors (
 CREATE TABLE IF NOT EXISTS integ_runs (
   id INTEGER PRIMARY KEY, connector_id INTEGER NOT NULL REFERENCES integ_connectors(id) ON DELETE CASCADE, kind TEXT NOT NULL, status TEXT NOT NULL,
   started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT, label TEXT NOT NULL DEFAULT '', file_name TEXT, file_sha256 TEXT,
-  counts TEXT NOT NULL DEFAULT '{}', messages TEXT NOT NULL DEFAULT '[]', triggered_by INTEGER
+  counts TEXT NOT NULL DEFAULT '{}', messages TEXT NOT NULL DEFAULT '[]', triggered_by INTEGER, format TEXT
 );
 CREATE TABLE IF NOT EXISTS integ_assets (
   id INTEGER PRIMARY KEY, system_id INTEGER, environment TEXT NOT NULL DEFAULT 'default', kind TEXT NOT NULL DEFAULT 'host', name TEXT NOT NULL,
@@ -388,7 +390,7 @@ CREATE TABLE IF NOT EXISTS integ_obs (
   connector_id INTEGER, run_id INTEGER, product TEXT NOT NULL, family TEXT NOT NULL, sources TEXT NOT NULL DEFAULT '[]', source_id TEXT NOT NULL, source_ref TEXT,
   asset_id INTEGER, scope TEXT NOT NULL DEFAULT '', type TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
   severity_orig TEXT, severity TEXT, cvss REAL, cvss_version TEXT, cves TEXT NOT NULL DEFAULT '[]', cwes TEXT NOT NULL DEFAULT '[]',
-  stig_rule TEXT, stig_vuln_id TEXT, ccis TEXT NOT NULL DEFAULT '[]', plugin_id TEXT, port INTEGER, protocol TEXT, exploit INTEGER,
+  stig_rule TEXT, stig_vuln_id TEXT, ccis TEXT NOT NULL DEFAULT '[]', controls TEXT NOT NULL DEFAULT '[]', plugin_id TEXT, port INTEGER, protocol TEXT, exploit INTEGER,
   detected_at TEXT, observed_at TEXT, ingested_at TEXT NOT NULL, first_seen TEXT, last_seen TEXT, status_orig TEXT, state TEXT NOT NULL,
   remediation TEXT, provenance TEXT NOT NULL, confidence TEXT NOT NULL, review INTEGER NOT NULL DEFAULT 0, marking TEXT NOT NULL DEFAULT '', raw TEXT NOT NULL DEFAULT '{}'
 );
@@ -406,6 +408,14 @@ CREATE TABLE IF NOT EXISTS external_providers (
   authorization TEXT NOT NULL DEFAULT '',      -- e.g. FedRAMP High P-ATO; DoD IL5 PA
   crm_filename TEXT NOT NULL DEFAULT '', crm_sha256 TEXT NOT NULL DEFAULT '',
   imported_by INTEGER, imported_at TEXT
+);
+-- FedRAMP Marketplace data (data.json), loaded whole by an administrator or the daily download: certification status of
+-- cloud service offerings, to check the providers systems inherit from.
+CREATE TABLE IF NOT EXISTS fedramp_marketplace (
+  id TEXT PRIMARY KEY,                         -- FedRAMP package ID
+  csp TEXT NOT NULL DEFAULT '', cso TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '', impact TEXT NOT NULL DEFAULT '',
+  auth_type TEXT NOT NULL DEFAULT '', auth_date TEXT, annual_assessment TEXT NOT NULL DEFAULT '', assessor TEXT NOT NULL DEFAULT '',
+  service_models TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS sbom_documents (
   id INTEGER PRIMARY KEY,
@@ -624,12 +634,12 @@ CREATE TABLE IF NOT EXISTS change_requests (
   implemented_by INTEGER, implemented_at TEXT, verified_by INTEGER, verified_at TEXT
 );
 
--- R.A.P.T.O.R. organization status snapshots (personnel access/training evidence)
-CREATE TABLE IF NOT EXISTS raptor_imports (
+-- A.U.D.I.T. organization status snapshots (personnel access/training evidence)
+CREATE TABLE IF NOT EXISTS audit_imports (
   id INTEGER PRIMARY KEY,
   system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
-  raptor_system_id TEXT NOT NULL,
-  raptor_system_name TEXT NOT NULL,
+  audit_system_id TEXT NOT NULL,
+  audit_system_name TEXT NOT NULL,
   organization TEXT NOT NULL,
   generated_at TEXT NOT NULL,
   app_version TEXT NOT NULL DEFAULT '',
@@ -1158,6 +1168,157 @@ CREATE TABLE IF NOT EXISTS maintenance_personnel (
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS maintenance_personnel_system ON maintenance_personnel(system_id);
+-- Facilities a system runs in (PE-2, PE-3, PE-18) and each area's approval for classified processing.
+CREATE TABLE IF NOT EXISTS facilities (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,                          -- "Bldg 12, Room 104"
+  location TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT '',               -- SCIF | Open storage area | Closed area | Controlled area | Data center | Cloud provider | Other
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Planned | Retired
+  approved_level TEXT NOT NULL DEFAULT '',     -- None | Confidential | Secret | Top Secret | Top Secret/SCI
+  approval_ref TEXT NOT NULL DEFAULT '', approved_by TEXT NOT NULL DEFAULT '',
+  approved_on TEXT, review_due TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  owner_id INTEGER,                            -- who keeps the approval current: gets its review reminders, sees it on My work
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL, -- the approval letter or accreditation record
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS facilities_system ON facilities(system_id);
+-- How a system handles each FedRAMP 2026 rule (FRR) and Key Security Indicator (KSI), as FedRAMP's default artifacts ask:
+-- the explanation of how it is followed (or the reason and risk if not), and who verified it or accepted the reason.
+-- FedRAMP vulnerability records (VER, VDR-TFR): a grouping of detected findings (a scan plugin across hosts, a connector
+-- finding, or one entered by hand), its evaluation, N-rating reductions, acceptance and final disposition.
+CREATE TABLE IF NOT EXISTS fr_vulns (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  source TEXT NOT NULL DEFAULT 'manual',         -- scan | finding | manual
+  source_ref TEXT NOT NULL DEFAULT '',            -- the scan plugin ID or connector finding ID
+  title TEXT NOT NULL, cves TEXT NOT NULL DEFAULT '[]',
+  detected_at TEXT NOT NULL, detection_source TEXT NOT NULL DEFAULT '', evaluated_at TEXT,
+  irv INTEGER, lev INTEGER, pain INTEGER, reductions TEXT NOT NULL DEFAULT '[]', next_at TEXT, next_rating INTEGER,
+  accepted INTEGER NOT NULL DEFAULT 0, acceptance TEXT NOT NULL DEFAULT '', disposition TEXT NOT NULL DEFAULT '', disposed_at TEXT,
+  impact TEXT NOT NULL DEFAULT '', supplementary TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS fr_vulns_system ON fr_vulns(system_id);
+CREATE UNIQUE INDEX IF NOT EXISTS fr_vulns_source ON fr_vulns(system_id, source, source_ref) WHERE source <> 'manual';
+-- Accreditation program workflows: what is recorded or attested for each item of a program's stages (values as JSON).
+CREATE TABLE IF NOT EXISTS accred_items (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  program TEXT NOT NULL, item_id TEXT NOT NULL,
+  vals TEXT NOT NULL DEFAULT '{}', attested INTEGER NOT NULL DEFAULT 0,
+  updated_by INTEGER, updated_at TEXT,
+  PRIMARY KEY (system_id, program, item_id)
+);
+-- Posture reports received from the organizations this one oversees (one file each, as produced there; checksum verified on import).
+CREATE TABLE IF NOT EXISTS posture_reports (
+  id INTEGER PRIMARY KEY,
+  organization TEXT NOT NULL, unit TEXT, as_of TEXT NOT NULL, sha256 TEXT NOT NULL UNIQUE,
+  data TEXT NOT NULL, filename TEXT NOT NULL DEFAULT '',
+  received_by INTEGER, received_at TEXT NOT NULL DEFAULT (datetime('now')),
+  came_through TEXT                            -- v122: the organization whose report passed this one on (null when received directly)
+);
+CREATE INDEX IF NOT EXISTS posture_reports_org ON posture_reports(organization, unit, as_of);
+-- Overseen organizations' RAMP installations whose posture reports are pulled (connected mode). The token is read from an
+-- RMF_INTEG_ environment variable named here; it is never stored.
+CREATE TABLE IF NOT EXISTS posture_sources (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL, url TEXT NOT NULL, token_env TEXT NOT NULL, query TEXT NOT NULL DEFAULT '',
+  enabled INTEGER NOT NULL DEFAULT 1, last_try TEXT, last_ok TEXT, last_result TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Organizations expected to send posture reports, and how often (v123).
+CREATE TABLE IF NOT EXISTS posture_expected (
+  id INTEGER PRIMARY KEY,
+  organization TEXT NOT NULL, unit TEXT, every_days INTEGER NOT NULL DEFAULT 30, note TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Public keys trusted to sign posture reports, each registered to an organization (v125). Fingerprint: SHA-256 of the DER SPKI.
+CREATE TABLE IF NOT EXISTS posture_keys (
+  fingerprint TEXT PRIMARY KEY,
+  organization TEXT NOT NULL, public_key TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+  added_by INTEGER, added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Account requests from the sign-in page (AC-2): approved or denied by an administrator; approval creates the account.
+CREATE TABLE IF NOT EXISTS account_requests (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,                    -- the code the requester keeps
+  username TEXT NOT NULL COLLATE NOCASE, display_name TEXT NOT NULL, email TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '', supervisor TEXT NOT NULL DEFAULT '',
+  system_id INTEGER REFERENCES systems(id) ON DELETE SET NULL, role TEXT NOT NULL DEFAULT '', justification TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,                 -- set by the requester, hashed as for any account; cleared once decided
+  rob_version TEXT NOT NULL, rob_ack_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Pending',       -- Pending | Approved | Denied
+  decided_by INTEGER, decided_at TEXT, note TEXT NOT NULL DEFAULT '', user_id INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- FedRAMP Certification Package Overview (FRC-CSO-PKG): what is entered for it, as JSON; the rest comes from the system.
+CREATE TABLE IF NOT EXISTS fr_cpo (
+  system_id INTEGER PRIMARY KEY REFERENCES systems(id) ON DELETE CASCADE,
+  entries TEXT NOT NULL DEFAULT '{}', updated_by INTEGER, updated_at TEXT
+);
+-- FedRAMP Ongoing Certification Reports (CCM-OCR-AVL): each 3-month period, with what is entered per report as JSON.
+CREATE TABLE IF NOT EXISTS fr_ocr_reports (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  period_from TEXT NOT NULL, period_to TEXT NOT NULL,
+  entries TEXT NOT NULL DEFAULT '{}',             -- data changes, recommendations, agencies, accepted summary, feedback summary
+  sent_at TEXT, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS fr_ocr_reports_system ON fr_ocr_reports(system_id);
+CREATE TABLE IF NOT EXISTS fr_responses (
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                          -- FRR | KSI
+  item_id TEXT NOT NULL,                       -- VDR-CSO-DET, KSI-CED-RAT
+  stance TEXT NOT NULL DEFAULT '',             -- FRR: Followed | Not followed; KSI: Demonstrated | Not demonstrated
+  explanation TEXT NOT NULL DEFAULT '',
+  cycle TEXT NOT NULL DEFAULT '',              -- KSI: the cycle of measures implemented persistently
+  verified_by TEXT NOT NULL DEFAULT '', verified_on TEXT,
+  release TEXT NOT NULL DEFAULT '',            -- the rules release the response was recorded against
+  updated_by INTEGER, updated_at TEXT,
+  PRIMARY KEY (system_id, kind, item_id)
+);
+-- PKI certificates a system presents or relies on (SC-12, SC-17). Fields only: the certificate file is not stored.
+CREATE TABLE IF NOT EXISTS certificates (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  component_id INTEGER REFERENCES components(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,                          -- where it is used: "Portal (external TLS)"
+  use TEXT NOT NULL DEFAULT '',                -- TLS server | TLS client | Code signing | ...
+  status TEXT NOT NULL DEFAULT 'In use',       -- In use | Retired
+  subject TEXT NOT NULL DEFAULT '', issuer TEXT NOT NULL DEFAULT '',
+  issuer_type TEXT NOT NULL DEFAULT '',        -- DoD PKI | DoD ECA | Federal PKI | Commercial | Internal CA | Self-signed
+  serial TEXT NOT NULL DEFAULT '',
+  not_before TEXT, not_after TEXT,
+  key_alg TEXT NOT NULL DEFAULT '', key_size INTEGER, curve TEXT NOT NULL DEFAULT '',
+  sans TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL DEFAULT '',             -- fingerprint, for recognizing a certificate uploaded again
+  source TEXT NOT NULL DEFAULT 'Entered',      -- Uploaded (fields read from the file) | Entered
+  owner_id INTEGER,                            -- who renews it: gets its reminders and sees it on My work
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS certificates_system ON certificates(system_id);
+-- Personnel security (PS-3, PS-6): each person's eligibility, investigation and SF 312, kept by administrators.
+CREATE TABLE IF NOT EXISTS personnel_security (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  eligibility TEXT NOT NULL DEFAULT '',        -- None | Confidential | Secret | Top Secret
+  investigation TEXT NOT NULL DEFAULT '',      -- Tier 1 to Tier 5, or Other
+  investigated_on TEXT,                        -- when the investigation closed
+  cv_enrolled INTEGER NOT NULL DEFAULT 0,      -- enrolled in continuous vetting
+  nda_signed_on TEXT,                          -- SF 312, Classified Information Nondisclosure Agreement
+  debriefed_on TEXT,                           -- security debriefing when access ended (PS-4)
+  interim INTEGER NOT NULL DEFAULT 0,          -- the eligibility is an interim determination
+  verified_on TEXT, verified_in TEXT NOT NULL DEFAULT '',   -- last checked against the system of record (for example DISS)
+  notes TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- Security directives (SI-5): TASKORDs, FRAGORDs, CISA directives and agency memos, and each system's response.
 CREATE TABLE IF NOT EXISTS directives (
   id INTEGER PRIMARY KEY,
@@ -1173,6 +1334,9 @@ CREATE TABLE IF NOT EXISTS directives (
   status TEXT NOT NULL DEFAULT 'Open',         -- Open | Closed
   closed_note TEXT NOT NULL DEFAULT '', closed_at TEXT,
   reported_on TEXT, reported_by INTEGER, report_ref TEXT NOT NULL DEFAULT '', -- the compliance report sent to the issuer
+  passed_on_at TEXT,                           -- when it was last passed on to the organizations below (v126)
+  received_from TEXT, received_at TEXT,        -- the organization above whose RAMP it was pulled from, and when last (v127)
+  closed_above_at TEXT, closed_above_note TEXT NOT NULL DEFAULT '', -- the organization above closed or rescinded it (v128)
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS directive_systems (
@@ -1299,6 +1463,176 @@ CREATE TABLE IF NOT EXISTS fw_affirmations (
   contact TEXT NOT NULL,
   recorded_by INTEGER,
   recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Framework profiles beyond 800-53 / 800-171 / CMMC: one row per edition, so editions coexist.
+CREATE TABLE IF NOT EXISTS profiles (
+  id INTEGER PRIMARY KEY,
+  family TEXT NOT NULL,                        -- stable across editions, for example iso-27001
+  title TEXT NOT NULL,
+  publisher TEXT NOT NULL DEFAULT '',
+  edition TEXT NOT NULL,                       -- for example 2022, 4.0.1, or product + benchmark version + profile
+  kind TEXT NOT NULL,                          -- PROFILE_KINDS: a law is never shown as a control catalog
+  content TEXT NOT NULL,                       -- Customer-provided | Openly licensed | Identifiers only
+  source TEXT NOT NULL DEFAULT '',             -- where the content came from
+  license_note TEXT NOT NULL DEFAULT '',
+  effective_from TEXT, effective_to TEXT,
+  status TEXT NOT NULL DEFAULT 'Active',       -- Active | Superseded | Withdrawn
+  file_name TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+  imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(family, edition)
+);
+CREATE TABLE IF NOT EXISTS profile_reqs (
+  id INTEGER PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  ref TEXT NOT NULL, parent_ref TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'Requirement',    -- Domain | Requirement | Control | Safeguard | Objective
+  sort INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(profile_id, ref)
+);
+-- The shared library of internal controls, mapped many-to-many to profile requirements.
+CREATE TABLE IF NOT EXISTS lib_controls (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  statement TEXT NOT NULL DEFAULT '',
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'Active',       -- Active | Retired
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS lib_mappings (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  relation TEXT NOT NULL,                      -- Full | Partial | Supporting
+  rationale TEXT NOT NULL DEFAULT '',
+  limitations TEXT NOT NULL DEFAULT '',        -- what the control does not cover of the requirement
+  confidence TEXT NOT NULL DEFAULT 'Medium',   -- Low | Medium | High
+  origin TEXT NOT NULL DEFAULT 'Manual',       -- Manual | Imported | Suggested (none is coverage until accepted)
+  review TEXT NOT NULL DEFAULT 'Awaiting review', -- Awaiting review | Accepted | Rejected
+  review_note TEXT NOT NULL DEFAULT '',
+  reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, profile_id, req_ref)
+);
+-- Assessments against one profile edition, for the organization (system_id NULL) or one system.
+CREATE TABLE IF NOT EXISTS profile_assessments (
+  id INTEGER PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,                          -- ASSESS_TYPES (SOC 2 Type 1 / Type 2 kept apart)
+  as_of TEXT, period_start TEXT, period_end TEXT,
+  status TEXT NOT NULL DEFAULT 'Planned',      -- Planned | In progress | Completed (completed is read-only)
+  assessor TEXT NOT NULL DEFAULT '',
+  formal_ref TEXT NOT NULL DEFAULT '',         -- a report or certificate reference: recorded, never computed
+  carried_from INTEGER REFERENCES profile_assessments(id) ON DELETE SET NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, completed_at TEXT,
+  reopen_note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS profile_results (
+  assessment_id INTEGER NOT NULL REFERENCES profile_assessments(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  result TEXT NOT NULL DEFAULT 'Not assessed',
+  implementation TEXT NOT NULL DEFAULT 'Not recorded',
+  evidence TEXT NOT NULL DEFAULT 'Not collected',
+  evidence_ref TEXT NOT NULL DEFAULT '', evidence_on TEXT,
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  remediation TEXT NOT NULL DEFAULT 'None',
+  justification TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+  previously TEXT NOT NULL DEFAULT '',          -- the earlier assessment's result, shown as a reference only
+  assessed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, assessed_at TEXT,
+  PRIMARY KEY(assessment_id, req_ref)
+);
+-- Evidence held against a library control and reused through its accepted mappings.
+CREATE TABLE IF NOT EXISTS lib_evidence (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                          -- EVIDENCE_KINDS
+  title TEXT NOT NULL,
+  reference TEXT NOT NULL DEFAULT '',          -- document number, ticket, report or location
+  source_product TEXT NOT NULL DEFAULT '',     -- for tool output: the product and connector it came from
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE, -- set when the evidence is about one system
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  collected_on TEXT, valid_until TEXT,
+  review TEXT NOT NULL DEFAULT 'Awaiting review',
+  review_note TEXT NOT NULL DEFAULT '',
+  reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL, reviewed_at TEXT,
+  added_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Whether a framework profile family applies to a system (or, with no system, to the organization), as decided.
+CREATE TABLE IF NOT EXISTS profile_applicability (
+  id INTEGER PRIMARY KEY,
+  family TEXT NOT NULL,
+  system_id INTEGER REFERENCES systems(id) ON DELETE CASCADE,
+  unit_id INTEGER REFERENCES org_units(id) ON DELETE CASCADE, -- a business unit (with no system); neither: the organization
+  decision TEXT NOT NULL,                      -- Applies | Does not apply | Under review
+  rationale TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '',
+  review_by TEXT,
+  decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Integration findings linked to library controls: live context for assessors, never an assessment result.
+CREATE TABLE IF NOT EXISTS lib_finding_links (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  finding_id INTEGER NOT NULL REFERENCES integ_findings(id) ON DELETE CASCADE,
+  note TEXT NOT NULL DEFAULT '',
+  linked_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  linked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, finding_id)
+);
+CREATE INDEX IF NOT EXISTS lib_finding_links_finding ON lib_finding_links(finding_id);
+-- Mapping suggestions someone dismissed, so they are not offered again (the suggestions themselves are computed).
+CREATE TABLE IF NOT EXISTS lib_suggest_dismissed (
+  id INTEGER PRIMARY KEY,
+  control_id INTEGER NOT NULL REFERENCES lib_controls(id) ON DELETE CASCADE,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  req_ref TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  dismissed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  dismissed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(control_id, profile_id, req_ref)
+);
+-- TAXII 2.1 collections pulled for threat intelligence (read-only). Secrets are environment variable names.
+CREATE TABLE IF NOT EXISTS ti_feeds (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  api_root TEXT NOT NULL, collection_id TEXT NOT NULL,
+  auth TEXT NOT NULL DEFAULT 'none',           -- none | basic | bearer
+  username TEXT NOT NULL DEFAULT '',
+  secret_env TEXT NOT NULL DEFAULT '',         -- RMF_INTEG_... holding the password or token
+  added_after TEXT,                            -- the server's X-TAXII-Date-Added-Last from the last stored page
+  schedule_hours INTEGER,                      -- NULL: manual only
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_attempt_at TEXT, last_success_at TEXT, last_error TEXT, last_result TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(api_root, collection_id)
+);
+-- Threat intelligence from STIX 2.1 bundles: context for findings, never a status or risk input.
+CREATE TABLE IF NOT EXISTS ti_objects (
+  id INTEGER PRIMARY KEY,
+  stix_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL, spec_version TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+  created TEXT, modified TEXT, valid_from TEXT, valid_until TEXT,
+  cves TEXT NOT NULL DEFAULT '[]', attack_ids TEXT NOT NULL DEFAULT '[]',
+  pattern TEXT NOT NULL DEFAULT '',            -- stored as text, never evaluated
+  pattern_type TEXT NOT NULL DEFAULT '',
+  confidence INTEGER, labels TEXT NOT NULL DEFAULT '[]',
+  marking TEXT NOT NULL DEFAULT '',            -- TLP or other marking from the bundle
+  source_file TEXT NOT NULL DEFAULT '', bundle_id TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+  imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `;
 
@@ -1531,6 +1865,217 @@ function migrate(db: DatabaseSync) {
   // v70: who operates the system (agency or contractor), for the FISMA inventory
   add("registrations", { operated_by: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("70", 70);
+  // v71: personnel security records (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("71", 71);
+  // v72: the security debriefing when a person's access ends (PS-4)
+  add("personnel_security", { debriefed_on: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("72", 72);
+  // v73: PKI certificates (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("73", 73);
+  // v74: facilities and their approval for classified processing (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("74", 74);
+  // v75: interim eligibility on a personnel security record
+  add("personnel_security", { interim: "INTEGER NOT NULL DEFAULT 0" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("75", 75);
+  // v76: a certificate's owner
+  add("certificates", { owner_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("76", 76);
+  // v77: a facility's owner
+  add("facilities", { owner_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("77", 77);
+  // v78: a facility's approval document
+  add("facilities", { artifact_id: "INTEGER REFERENCES artifacts(id) ON DELETE SET NULL" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("78", 78);
+  // v79: framework profiles, the shared control library and its mappings (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("79", 79);
+  // v80: assessments against a profile edition and their results (tables in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("80", 80);
+  // v81: evidence on library controls (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("81", 81);
+  // v82: threat intelligence objects from STIX 2.1 bundles (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("82", 82);
+  // v83: dismissed mapping suggestions (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("83", 83);
+  // v84: TAXII 2.1 feeds (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("84", 84);
+  // v85: SP 800-53 controls a source names on an observation (such as Security Hub's related requirements)
+  add("integ_obs", { controls: "TEXT NOT NULL DEFAULT '[]'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("85", 85);
+  // v86: integration findings linked to library controls (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("86", 86);
+  // v87: framework profile applicability per system and for the organization (table in SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("87", 87);
+  // v88: the format and version an import or sync read, kept on its run
+  add("integ_runs", { format: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("88", 88);
+  // v89: applicability for business units; the KEV catalog a finding was enriched from, and when
+  add("profile_applicability", { unit_id: "INTEGER REFERENCES org_units(id) ON DELETE CASCADE" });
+  db.exec("DROP INDEX IF EXISTS profile_applicability_one");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS profile_applicability_scope ON profile_applicability(family, COALESCE(system_id, 0), COALESCE(unit_id, 0))");
+  add("integ_findings", { kev_catalog: "TEXT", kev_at: "TEXT" });
+  add("profiles", { bench_product: "TEXT NOT NULL DEFAULT ''", bench_version: "TEXT NOT NULL DEFAULT ''", bench_profile: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("89", 89);
+  // v90: an owner and due date for each requirement in a profile assessment
+  add("profile_results", { owner_id: "INTEGER REFERENCES users(id) ON DELETE SET NULL", due_date: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("90", 90);
+  // v91: the POA&M item raised for a profile assessment shortfall
+  add("profile_results", { poam_id: "INTEGER REFERENCES poam_items(id) ON DELETE SET NULL" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("91", 91);
+  // v92: completion is submitted for review and approved by someone else
+  add("profile_assessments", { submitted_by: "INTEGER REFERENCES users(id) ON DELETE SET NULL", submitted_at: "TEXT", review_note: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("92", 92);
+  // v93: the assessment completion rule chosen per system, and the rule each completed assessment was completed under
+  add("systems", { profile_review_rule: "TEXT" });
+  add("profile_assessments", { review_rule: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("93", 93);
+  // v94: review rules for business units (systems inherit them), and every review step of an assessment kept
+  add("org_units", { profile_review_rule: "TEXT" });
+  db.exec(`CREATE TABLE IF NOT EXISTS profile_review_log (
+    id INTEGER PRIMARY KEY,
+    assessment_id INTEGER NOT NULL REFERENCES profile_assessments(id) ON DELETE CASCADE,
+    at TEXT NOT NULL DEFAULT (datetime('now')),
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    rule TEXT,
+    note TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS profile_review_log_assessment ON profile_review_log(assessment_id, id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("94", 94);
+  // v95: how often a profile that applies is to be reassessed (months), on the applicability decision
+  add("profile_applicability", { reassess_months: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("95", 95);
+  // v96: an evidence request can be raised for a framework profile assessment's requirement
+  add("evidence_requests", { profile_assessment_id: "INTEGER REFERENCES profile_assessments(id) ON DELETE SET NULL", profile_req_ref: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("96", 96);
+  // v97: crosswalks between two profile editions, supplied by the customer
+  db.exec(`CREATE TABLE IF NOT EXISTS crosswalk_sets (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    from_profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    to_profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    source TEXT NOT NULL DEFAULT '', license_note TEXT NOT NULL DEFAULT '',
+    file_name TEXT NOT NULL DEFAULT '', file_sha256 TEXT NOT NULL DEFAULT '',
+    imported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS crosswalk_pairs (
+    set_id INTEGER NOT NULL REFERENCES crosswalk_sets(id) ON DELETE CASCADE,
+    from_ref TEXT NOT NULL, to_ref TEXT NOT NULL,
+    relation TEXT NOT NULL DEFAULT 'Related',
+    PRIMARY KEY (set_id, from_ref, to_ref)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("97", 97);
+  // v98: records imported from another tool (OSCAL POA&M and assessment results; docs/GRC-SYNC-DESIGN.md) keep that tool's
+  // UUID, so a re-import updates them instead of duplicating them
+  add("poam_items", { ext_source: "TEXT", ext_id: "TEXT", ext_synced_at: "TEXT" });
+  add("assessments", { ext_source: "TEXT", ext_id: "TEXT", ext_synced_at: "TEXT" });
+  db.exec("CREATE INDEX IF NOT EXISTS poam_items_ext ON poam_items(system_id, ext_id) WHERE ext_id IS NOT NULL; CREATE INDEX IF NOT EXISTS assessments_ext ON assessments(system_id, ext_id) WHERE ext_id IS NOT NULL;");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("98", 98);
+  // v99: which tool owns a system's POA&M (NULL = RAMP); items imported from that tool are read-only here
+  add("systems", { poam_owner: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("99", 99);
+  // v100: column mappings for GRC tool exports (CSV, Excel, JSON), one per system, source and kind, reused on later imports
+  db.exec(`CREATE TABLE IF NOT EXISTS grc_mappings (
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    source TEXT NOT NULL, kind TEXT NOT NULL, mapping TEXT NOT NULL,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (system_id, source, kind)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("100", 100);
+  // v101: read-only pulls of a GRC tool's records (ServiceNow Table API), one per system, source and kind; secrets stay in
+  // environment variables, only their names are stored
+  db.exec(`CREATE TABLE IF NOT EXISTS grc_pulls (
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    source TEXT NOT NULL, kind TEXT NOT NULL, config TEXT NOT NULL,
+    last_pulled_at TEXT, last_count INTEGER,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (system_id, source, kind)
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("101", 101);
+  // v102: information types from SP 800-60 Vol. 2 Rev. 1 (data/sp800-60). Earlier built-in rows that don't match it are
+  // retired: kept for the systems that chose them, no longer offered. The data itself is synced at startup.
+  add("info_types", { retired: "INTEGER NOT NULL DEFAULT 0", source: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("102", 102);
+  // v103: an uploaded certificate's chain, checked at upload (the file isn't kept): status, what was found, and when
+  add("certificates", { chain_status: "TEXT NOT NULL DEFAULT ''", chain_detail: "TEXT NOT NULL DEFAULT ''", chain_checked: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("103", 103);
+  // v104: the uploaded certificate and the CA certificates uploaded with it (public; a file with a private key is refused),
+  // so its chain and revocation are checked again when CRLs or the trust store change
+  add("certificates", { pem: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("104", 104);
+  // v105: an inventoried certificate's status from its CA's OCSP responder (connected mode; on upload and manual recheck)
+  add("certificates", { ocsp_status: "TEXT NOT NULL DEFAULT ''", ocsp_detail: "TEXT NOT NULL DEFAULT ''", ocsp_checked: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("105", 105);
+  // v106: the system's FedRAMP certification profile under the Consolidated Rules for 2026 (type, path, class)
+  add("registrations", { fr_type: "TEXT NOT NULL DEFAULT ''", fr_path: "TEXT NOT NULL DEFAULT ''", fr_class: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("106", 106);
+  // v107: fr_responses (created with the schema above): each system's responses to the FedRAMP 2026 rules and KSIs
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("107", 107);
+  // v108: a cloud provider's FedRAMP package ID, checked against the loaded FedRAMP Marketplace data (fedramp_marketplace)
+  add("external_providers", { fedramp_id: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("108", 108);
+  // v109: the provider's Certification Package Overview URI, referenced by the FedRAMP Security Decision Record export
+  add("registrations", { fr_cpo_uri: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("109", 109);
+  // v110: a change's FedRAMP significant change evaluation and notices (SCN), as JSON; the offering's own FedRAMP ID
+  add("change_requests", { scn: "TEXT NOT NULL DEFAULT '{}'" });
+  add("registrations", { fr_id: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("110", 110);
+  // v111: an incident's FedRAMP evaluation, Potential Agency Impact N-rating and report details (IEC), as JSON
+  add("incidents", { fr: "TEXT NOT NULL DEFAULT '{}'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("111", 111);
+  // v112: fr_ocr_reports (created with the schema above): FedRAMP Ongoing Certification Reports
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("112", 112);
+  // v113: fr_vulns (created with the schema above): FedRAMP vulnerability records
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("113", 113);
+  // v114: fr_cpo (created with the schema above): the FedRAMP Certification Package Overview's entered fields
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("114", 114);
+  // v115: a FedRAMP vulnerability record's explicit link to a POA&M item
+  add("fr_vulns", { poam_id: "INTEGER" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("115", 115);
+  // v116: the tests and evidence recorded with a KSI response (for the Security Decision Record), as JSON
+  add("fr_responses", { tests: "TEXT NOT NULL DEFAULT '[]'", evidence: "TEXT NOT NULL DEFAULT '[]'" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("116", 116);
+  // v117: account_requests (created with the schema above): requests for an account from the sign-in page
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("117", 117);
+  // v118: accred_items (created with the schema above): accreditation program workflows
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("118", 118);
+  // v119: posture_reports (created with the schema above): posture received from overseen organizations
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("119", 119);
+  // v120: A.U.D.I.T. snapshots (audit_imports) replace the retired personnel-snapshot integration. Its stored snapshots are
+  // deleted with their table, as the owner decided; startup writes the removal to the audit log. The module setting follows
+  // the new name.
+  if (db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'raptor_imports'").get()) {
+    const n = (db.prepare("SELECT COUNT(*) AS n FROM raptor_imports").get() as { n: number }).n;
+    db.exec("DROP TABLE raptor_imports");
+    db.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES ('retired_snapshots_removed', ?)").run(String(n));
+  }
+  {
+    const off = db.prepare("SELECT value FROM settings WHERE key = 'modules_off'").get() as { value: string } | undefined;
+    if (off?.value.includes('"raptor"')) db.prepare("UPDATE settings SET value = ? WHERE key = 'modules_off'").run(off.value.replace('"raptor"', '"audit"'));
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("120", 120);
+  // v121: posture_sources (created with the schema above): posture reports pulled from overseen installations
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("121", 121);
+  // v122: posture reports passed on inside another organization's report
+  add("posture_reports", { came_through: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("122", 122);
+  // v123: posture_expected (created with the schema above): organizations expected to report, and how often
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("123", 123);
+  // v124: find the latest audit entry of a kind (such as the last posture report produced) without reading the whole log
+  db.exec("CREATE INDEX IF NOT EXISTS audit_action ON audit_log(action, id)");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("124", 124);
+  // v125: posture_keys (created with the schema above): public keys trusted to sign posture reports
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("125", 125);
+  // v126: when a directive was passed on to the organizations below, so only those are expected back in their reports
+  add("directives", { passed_on_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("126", 126);
+  // v127: directives pulled from the organization above's RAMP say where they came from
+  add("directives", { received_from: "TEXT", received_at: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("127", 127);
+  // v128: a directive the organization above closed or rescinded, learned on the daily pull (closed here by a person)
+  add("directives", { closed_above_at: "TEXT", closed_above_note: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("128", 128);
 }
 
 export function db(): DatabaseSync {

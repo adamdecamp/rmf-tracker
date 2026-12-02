@@ -1,0 +1,17 @@
+{
+  "title": "FedRAMP Consolidated Rules for 2026",
+  "publisher": "FedRAMP PMO (GSA)",
+  "repository": "https://github.com/FedRAMP/rules",
+  "release": "2026.11.02.01",
+  "releaseUrl": "https://github.com/FedRAMP/rules/releases/tag/2026.11.02.01",
+  "tagCommit": "64fa769510416fa75fd00a4689466094265b8083",
+  "published": "2026-11-05",
+  "retrieved": "2026-12-01",
+  "asset": { "name": "fedramp-consolidated-rules-2026.11.02.01.zip", "bytes": 1017482, "sha256": "0453bfac1a43d2098ba22268f36c01a1ff07313e850f27bd63f5308fcdd2b345", "note": "Matches the digest GitHub lists for the release asset." },
+  "files": {
+    "rules": { "path": "data/fedramp/fedramp-consolidated-rules-2026.11.02.01.json", "fromZip": "fcr-2026.11.02.01/fedramp-consolidated-rules.json", "bytes": 588800, "sha256": "782faecae3eee4aa2aa9d32cdb0de4c929524f2e41dc1f3d143a94a9ca64c4e3" },
+    "schema": { "path": "data/fedramp/fedramp-consolidated-rules-2026.11.02.01.schema.json", "fromZip": "fcr-2026.11.02.01/fedramp-consolidated-rules.schema.json", "bytes": 28409, "sha256": "2fb59963b5b9161acb1354a2b76fda8b8a832275e1ac1ad93315c031ca350f8d" }
+  },
+  "license": "The repository has no license file. The rules are published by FedRAMP, a GSA program, and are bundled unchanged; RAMP doesn't assert their license status.",
+  "validated": "The rules validate against the bundled schema (JSON Schema 2020-12); a test checks this and the hashes."
+}

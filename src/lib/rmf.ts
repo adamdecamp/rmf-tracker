@@ -104,16 +104,25 @@ export function highWater(...levels: (string | null | undefined)[]): Impact | nu
 export const IMPL_STATUSES = ["Planned", "Implemented", "Partially Implemented", "Not Implemented", "Alternative Implementation", "Not Applicable"] as const;
 export const CONTROL_TYPES = ["System-Specific", "Hybrid", "Common"] as const;
 export const ASSESS_RESULTS = ["Satisfied", "Other Than Satisfied", "Not Applicable"] as const;
+export const SYSTEM_TYPES = ["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"] as const;
+export const LIFECYCLES = ["Initiation", "Development", "Implementation", "Operations & Maintenance", "Disposed"] as const;
+export const ASSESSMENT_KINDS = ["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"] as const;
+export const ASSESSMENT_STATUSES = ["Planned", "In Progress", "Complete"] as const;
 export const SEVERITIES = ["Very Low", "Low", "Moderate", "High", "Very High"] as const;
 export const POAM_STATUSES = ["Open", "Ongoing", "Risk Accepted", "Completed", "Closed"] as const;
 export const DECISIONS = ["ATO", "ATO with Conditions", "IATT", "DATO"] as const;
 
 // Approval workflows: each stage is approved by any user holding that system role.
-export const WORKFLOWS: Record<string, { name: string; task: string; stages: RoleId[]; submitRoles: RoleId[] }> = {
+export const WORKFLOWS: Record<string, { name: string; task: string; stages: RoleId[]; submitRoles: RoleId[]; program?: string }> = {
   categorization: { name: "Security Categorization", task: "C-3", stages: ["ISSM", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
   ssp: { name: "System Security & Privacy Plan", task: "S-6", stages: ["ISSM", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
   sap: { name: "Security Assessment Plan", task: "A-2", stages: ["SCA", "AO"], submitRoles: ["SCA", "ISSM", "SO"] },
   authorization: { name: "Authorization Package", task: "R-1", stages: ["ISSM", "SCA", "AO"], submitRoles: ["SO", "ISSO", "ISSM"] },
+  // Accreditation program sign-offs: "task" cites the program's rule (not an RMF task), and "program" limits where they show.
+  fedramp_apply: { name: "FedRAMP certification application", task: "FRC-APP", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "fedramp" },
+  govramp_submit: { name: "GovRAMP security package submission", task: "SAF 1.5.9", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "govramp" },
+  txramp_submit: { name: "TX-RAMP assessment submission", task: "TX-RAMP 12.5", stages: ["ISSM", "SO"], submitRoles: ["SO", "ISSO", "ISSM"], program: "txramp" },
+  jsig_package: { name: "JSIG authorization package to the AO", task: "JSIG Task 5-2", stages: ["ISSM", "SCA"], submitRoles: ["SO", "ISSO", "ISSM"], program: "jsig" },
 };
 
 // Risk matrix: NIST SP 800-30 Rev. 1 Table I-2 (shared with the risk register and eMASS exports).
@@ -123,39 +132,8 @@ export function riskLevel(likelihood: string, impact: string): string {
 
 // Provisional impact levels from SP 800-60 Vol. II Rev. 1 (subset). Verify against the
 // current publication and adjust per system; custom types can be added in the UI.
+/** Organization-defined starting points. SP 800-60's own types come from data/sp800-60 (see info-types.ts). */
 export const INFO_TYPES_SEED: [string, string, string, string, string, string][] = [
-  ["C.2.8.1", "Administrative Management", "Management of Government Resources", "Low", "Low", "Low"],
-  ["C.2.8.2", "Customer Services", "Services Delivery Support", "Low", "Low", "Low"],
-  ["C.2.8.3", "Official Information Dissemination", "Services Delivery Support", "Low", "Low", "Low"],
-  ["C.2.8.6", "Help Desk Services", "Management of Government Resources", "Low", "Low", "Low"],
-  ["C.2.8.8", "Security Management", "Management of Government Resources", "Moderate", "Moderate", "Low"],
-  ["C.2.8.12", "Records Retention", "Management of Government Resources", "Low", "Low", "Low"],
-  ["C.3.1.1", "Facilities, Fleet, and Equipment Management", "Administrative Management", "Low", "Low", "Low"],
-  ["C.3.1.4", "Help Desk Services", "Administrative Management", "Low", "Low", "Low"],
-  ["C.3.2.1", "Budget Formulation", "Financial Management", "Low", "Low", "Low"],
-  ["C.3.2.3", "Accounting", "Financial Management", "Low", "Moderate", "Low"],
-  ["C.3.2.4", "Payments", "Financial Management", "Low", "Moderate", "Low"],
-  ["C.3.2.5", "Collections and Receivables", "Financial Management", "Low", "Moderate", "Low"],
-  ["C.3.3.1", "HR Strategy", "Human Resource Management", "Low", "Low", "Low"],
-  ["C.3.3.4", "Employee Benefits and Compensation", "Human Resource Management", "Moderate", "Low", "Low"],
-  ["C.3.3.7", "Employee Performance Management", "Human Resource Management", "Moderate", "Low", "Low"],
-  ["C.3.4.1", "Goods Acquisition", "Supply Chain Management", "Low", "Low", "Low"],
-  ["C.3.4.3", "Services Acquisition", "Supply Chain Management", "Low", "Low", "Low"],
-  ["C.3.5.1", "System Development", "Information Management", "Low", "Moderate", "Low"],
-  ["C.3.5.2", "Lifecycle/Change Management", "Information Management", "Low", "Moderate", "Low"],
-  ["C.3.5.3", "System Maintenance", "Information Management", "Low", "Moderate", "Low"],
-  ["C.3.5.4", "IT Infrastructure Maintenance", "Information Management", "Low", "Low", "Low"],
-  ["C.3.5.5", "Information Security", "Information Management", "Low", "Moderate", "Low"],
-  ["C.3.5.6", "Record Retention", "Information Management", "Low", "Low", "Low"],
-  ["C.3.5.7", "Information Management", "Information Management", "Low", "Low", "Low"],
-  ["C.3.5.8", "System and Network Monitoring", "Information Management", "Moderate", "Moderate", "Low"],
-  ["D.1.1", "Strategic National and Theater Defense", "Defense and National Security", "High", "High", "High"],
-  ["D.10.1", "Disaster Monitoring and Prediction", "Disaster Management", "Low", "High", "High"],
-  ["D.13.1", "Health Care Administration", "Health", "Moderate", "Moderate", "Low"],
-  ["D.14.1", "Access to Healthcare", "Health", "Low", "Moderate", "Low"],
-  ["D.16.3", "Criminal Investigation and Surveillance", "Law Enforcement", "Moderate", "Moderate", "Moderate"],
-  ["D.17.1", "Judicial Hearings", "Litigation and Judicial Activities", "Moderate", "Low", "Low"],
-  ["D.20.1", "Elementary, Secondary, and Vocational Education", "Education", "Low", "Low", "Low"],
   ["PII", "Personally Identifiable Information (organization-defined)", "Privacy", "Moderate", "Moderate", "Low"],
   ["CUI", "Controlled Unclassified Information (organization-defined)", "Information Protection", "Moderate", "Moderate", "Low"],
 ];

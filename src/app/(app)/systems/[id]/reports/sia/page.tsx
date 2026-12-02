@@ -35,7 +35,7 @@ export default async function Sia({ params, searchParams }: { params: Promise<{ 
         <Link className="btn sm" href={`/systems/${sys.id}/monitor?change=${c.id}#change`}>Open the change</Link>
         {list.length > 1 && <span className="small">Other changes: {list.filter((x) => x.id !== c.id).slice(0, 12).map((x) => <Link key={x.id} href={`?change=${x.id}`} style={{ marginRight: 8 }}>#{x.id}</Link>)}</span>}
       </div>
-      <h1>Security Impact Analysis</h1>
+      <h2 className="doc-title">Security Impact Analysis</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · Change #{c.id}: {c.title} · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}</p>
 
       <h2>1. Proposed change</h2>
@@ -54,7 +54,7 @@ export default async function Sia({ params, searchParams }: { params: Promise<{ 
         <p style={pre}>{c.analysis}</p>
       </> : <p className="mut">Not analyzed yet. A change needs its security impact analyzed before it is decided.</p>}
       <h3>Controls affected</h3>
-      {controls.length ? <div className="tx"><table className="small"><thead><tr><th>Control</th><th>Title</th></tr></thead>
+      {controls.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Title</th></tr></thead>
         <tbody>{controls.map((x) => <tr key={x.id}><td className="nowrap mono">{controlAcronym(x.id)}</td><td>{x.title}</td></tr>)}</tbody></table></div>
         : <p className="small mut">{c.affected_controls.trim() ? `Recorded as: ${c.affected_controls}` : "None named."}</p>}
       {queued.length > 0 && <p className="small">Queued for reassessment because of this change: {queued.map((q) => q.label).join(", ")}.</p>}
@@ -70,7 +70,7 @@ export default async function Sia({ params, searchParams }: { params: Promise<{ 
       <p>{c.implemented_at ? `Implemented ${fmtDate(c.implemented_at)} by ${c.implementer ?? "unknown"}.` : "Not implemented yet."} {c.verified_at ? `Verified ${fmtDate(c.verified_at)} by ${c.verifier ?? "unknown"}.` : "Not verified yet."}</p>
 
       <h2>6. Record of actions</h2>
-      {trail.length ? <div className="tx"><table className="small"><thead><tr><th>When</th><th>Who</th><th>Action</th></tr></thead>
+      {trail.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th></tr></thead>
         <tbody>{trail.map((t, i) => <tr key={i}><td className="nowrap">{fmtDate(t.at)}</td><td>{t.username ?? "—"}</td><td>{t.action}</td></tr>)}</tbody></table></div>
         : <p className="small mut">No audit entries found for this change.</p>}
 

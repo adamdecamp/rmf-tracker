@@ -79,3 +79,139 @@ test("no source file holds a stray control character", () => {
     [...fs.readFileSync(f, "utf8")].some((ch) => { const c = ch.charCodeAt(0); return c < 32 && c !== 9 && c !== 10 && c !== 13; })).map((f) => path.relative(SRC, f));
   assert.deepEqual(bad, []);
 });
+
+test("every CSV export has a case, a package title and a Reports tab link", () => {
+  // Hand-kept lists drift: the reminder digest once left out two kinds of reminder because its list did.
+  const ex = fs.readFileSync(path.join(SRC, "lib", "exports.ts"), "utf8");
+  const list: string[] = JSON.parse(/export const CSV_EXPORTS = (\[[^\]]+\])/.exec(ex)![1]);
+  const cases = [...ex.matchAll(/case "([\w.-]+\.csv)"/g)].map((m) => m[1]);
+  const pkg = fs.readFileSync(path.join(SRC, "app", "api", "systems", "[id]", "package", "route.ts"), "utf8");
+  const titles = [...pkg.matchAll(/"([\w.-]+\.csv)":/g)].map((m) => m[1]);
+  const rep = fs.readFileSync(path.join(SRC, "app", "(app)", "systems", "[id]", "reports", "page.tsx"), "utf8");
+  const links = [...rep.matchAll(/export\/([\w.-]+\.csv)/g)].map((m) => m[1]);
+  const missing = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
+  assert.deepEqual({ noCase: missing(list, cases), unlisted: missing(cases, list), noTitle: missing(list, titles), noLink: missing(list, links) }, { noCase: [], unlisted: [], noTitle: [], noLink: [] });
+});
+
+test("every /api/v1 route is in the README's API table", () => {
+  const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name === "route.ts" ? [path.join(d, e.name)] : []));
+  const norm = (s: string) => s.replace(/\{[^}]+\}|\[[^\]]+\]/g, "{}");
+  const routes = walk(path.join(SRC, "app", "api", "v1")).flatMap((f) => {
+    const p = "/" + path.relative(path.join(SRC, "app"), path.dirname(f)).split(path.sep).join("/");
+    return [...fs.readFileSync(f, "utf8").matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\b/g)].map((m) => `${m[1]} ${norm(p)}`);
+  });
+  const readme = fs.readFileSync(path.join(SRC, "..", "README.md"), "utf8");
+  const documented = new Set([...readme.matchAll(/\| `(GET|POST|PUT|PATCH|DELETE) (\/api\/v1[^`?\s[]*)/g)].map((m) => `${m[1]} ${norm(m[2])}`));
+  assert.ok(routes.length > 20, `only ${routes.length} routes found`);
+  assert.deepEqual(routes.filter((r) => !documented.has(r)), []);
+});
+
+test("every server action writes an audit entry, directly or in a function it calls (AU-2, AU-12)", () => {
+  // Actions that change nothing worth auditing: hiding the previous sign-in notice for this session.
+  const exempt = new Set(["dismissLoginNotice"]);
+  const t = fs.readFileSync(path.join(SRC, "app", "actions.ts"), "utf8");
+  const alias: Record<string, { name: string; file: string }> = {};
+  for (const m of t.matchAll(/import \{([^}]*)\} from "@\/lib\/([^"]+)"/g))
+    for (const part of m[1].split(",")) { const bits = part.trim().split(/\s+as\s+/); if (!bits[0] || bits[0].startsWith("type ")) continue; alias[(bits[1] ?? bits[0]).trim()] = { name: bits[0].trim(), file: m[2] }; }
+  const lib = (f: string) => { const p = path.join(SRC, "lib", `${f}.ts`); return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : ""; };
+  const bodyOf = (code: string, name: string) => {
+    const i = code.search(new RegExp(`export (async )?function ${name}\\b`)); if (i < 0) return null;
+    const j = code.slice(i + 10).search(/\n(export |function )/);
+    return code.slice(i, j < 0 ? undefined : i + 10 + j);
+  };
+  const localCode = t.replace(/\n(async )?function /g, "\nexport $1function ");
+  // Follow calls a few levels deep: an action may call a helper that calls the function that audits.
+  const audits = (code: string, depth: number, seen: Set<string>): boolean => {
+    if (/\baudit\(/.test(code)) return true;
+    if (!depth) return false;
+    for (const c of new Set([...code.matchAll(/\b([a-zA-Z]+)\(/g)].map((m) => m[1]))) {
+      if (seen.has(c)) continue; seen.add(c);
+      const b = alias[c] ? bodyOf(lib(alias[c].file), alias[c].name) : bodyOf(localCode, c);
+      if (b && audits(b, depth - 1, seen)) return true;
+      // A library function may call others in its own file.
+      if (alias[c] && b) { const file = lib(alias[c].file); for (const d of new Set([...b.matchAll(/\b([a-zA-Z]+)\(/g)].map((m) => m[1]))) { const db = bodyOf(file, d); if (db && /\baudit\(/.test(db)) return true; } }
+    }
+    return false;
+  };
+  const missing = t.split(/\nexport async function /).slice(1)
+    .map((p) => ({ name: p.match(/^(\w+)/)![1], body: p.split(/\n(?:export |\/\* -{5})/)[0] }))
+    .filter((a) => !exempt.has(a.name) && !audits(a.body, 2, new Set()))
+    .map((a) => a.name);
+  assert.deepEqual(missing, [], "these actions change data without an audit entry");
+});
+
+test("a page inside a system has no h1 of its own: the system's layout heading is the page's one h1 (WCAG 1.3.1)", () => {
+  const dir = path.join(SRC, "app", "(app)", "systems", "[id]");
+  const extra = files(dir).filter((f) => path.basename(f) !== "layout.tsx" && /<h1\b/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f));
+  assert.deepEqual(extra, [], 'use <h2 className="doc-title"> for the page\'s own title');
+});
+
+test("every form control has an accessible name (WCAG 1.3.1, 4.1.2)", () => {
+  const bare: string[] = [];
+  for (const f of files(SRC).filter((x) => x.endsWith(".tsx") && path.basename(x) !== "ui.tsx")) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/<(input|select|textarea|KeyedSelect|Select)\b([^>]*?)\/?>/gs)) {
+      const attrs = m[2];
+      if (/type=["'](hidden|submit|button|reset|image)["']/.test(attrs) || /aria-label(ledby)?=|\btitle=/.test(attrs)) continue;
+      // Inside a <label> or <Field> that is still open at this point.
+      const before = t.slice(0, m.index);
+      const open = (before.match(/<label\b|<Field\b/g) ?? []).length, close = (before.match(/<\/label>|<\/Field>/g) ?? []).length;
+      if (open > close) continue;
+      const id = attrs.match(/\bid=["{]([^"}]+)/)?.[1];
+      if (id && t.includes(`htmlFor="${id}"`)) continue;
+      bare.push(`${path.relative(SRC, f)}:${before.split("\n").length} <${m[1]}`);
+    }
+  }
+  assert.deepEqual(bare, [], "give these a <label>, a <Field> or an aria-label");
+});
+
+test("every table header cell has a scope (col in a header row, row at the start of a body row)", () => {
+  const bare: string[] = [];
+  for (const f of files(SRC).filter((x) => x.endsWith(".tsx"))) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/<th(?=[\s>])([^>]*)>/g)) if (!/\bscope=/.test(m[1])) bare.push(`${path.relative(SRC, f)}:${t.slice(0, m.index).split("\n").length}`);
+  }
+  assert.deepEqual(bare, []);
+});
+
+test("every CSV download carries the classification banner", () => {
+  const api = path.join(SRC, "app", "api");
+  const routes: string[] = [];
+  const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name === "route.ts") routes.push(p); } };
+  walk(api);
+  const unmarked = routes.filter((f) => { const t = fs.readFileSync(f, "utf8"); return t.includes("text/csv") && !/bannerCsv\(|classification_banner/.test(t); }).map((f) => path.relative(SRC, f));
+  assert.deepEqual(unmarked, [], "wrap the body in bannerCsv(getSetting(\"classification_banner\") || \"\", …)");
+});
+
+test("no regular expression has lost a backslash (a bare s, d or w where \\s, \\d or \\w was meant)", async () => {
+  // A lost backslash turns /[.\s]+$/ into /[.s]+$/ (which strips a trailing letter "s") and /[\s,]+/ into /[s,]+/ (which splits
+  // host names on "s"); both shipped once. Every regex literal in src and tests is read with TypeScript's own parser.
+  const ts = (await import("typescript")).default;
+  const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const classes = (body: string) => {
+    const out: string[] = [];
+    for (let i = 0; i < body.length; i++) {
+      if (body[i] === "\\") { i++; continue; }
+      if (body[i] !== "[") continue;
+      let j = i + 1, c = "";
+      while (j < body.length && body[j] !== "]") { if (body[j] === "\\") { c += body[j] + body[j + 1]; j += 2; continue; } c += body[j++]; }
+      out.push(c); i = j;
+    }
+    return out;
+  };
+  const loneLetter = (c: string) => /(^|[^a-zA-Z])[sdwSDW]([^a-zA-Z]|$)/.test(c.replace(/\\./g, " ").replace(/[a-zA-Z]-[a-zA-Z]/g, " "));
+  const suspicious = (body: string) => classes(body).some(loneLetter) || /(^|[^\\a-zA-Z])[dsw][+*?{]/.test(body.replace(/\[[^\]]*\]/g, "[]"));
+  const found: string[] = [];
+  for (const f of [...all(SRC), ...all(path.join(SRC, "..", "tests"))]) {
+    const sf = ts.createSourceFile(f, fs.readFileSync(f, "utf8"), ts.ScriptTarget.Latest, true, f.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+    const visit = (n: import("typescript").Node) => {
+      if (n.kind === ts.SyntaxKind.RegularExpressionLiteral) {
+        const t = n.getText(sf), body = t.slice(1, t.lastIndexOf("/"));
+        if (suspicious(body)) found.push(`${path.relative(SRC, f)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1} ${t}`);
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(sf);
+  }
+  assert.deepEqual(found, []);
+});

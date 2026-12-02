@@ -11,7 +11,7 @@ export function BackupSettings({ back }: { back: string }) {
   return (
     <div className="card">
       <h2>Backups</h2>
-      <p className="small">A backup holds a consistent snapshot of the database (taken with SQLite&apos;s VACUUM INTO, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets, with a manifest and SHA-256 sums. It contains everything in RMF Tracker: mark and store it at the highest sensitivity of the systems inside. Restore with <span className="mono">pnpm restore &lt;backup folder, .zip or .rmfbak&gt;</span> while the server is stopped; see the README.</p>
+      <p className="small">A backup holds a consistent snapshot of the database (taken with SQLite&apos;s VACUUM INTO, safe while the app runs), every evidence artifact, the CAC/PIV trust store and CRLs, and any installed CCI or Zero Trust datasets, with a manifest and SHA-256 sums. It contains everything in RAMP: mark and store it at the highest sensitivity of the systems inside. Restore with <span className="mono">pnpm restore &lt;backup folder, .zip or .rmfbak&gt;</span> while the server is stopped; see the README.</p>
       <p className="small">
         Encryption (CP-9(8)): {enc.on ? <><Chip v="On" tone="ok" /> Backups are sealed with AES-256-GCM under a key derived from RMF_BACKUP_PASSPHRASE (scrypt). Keep the passphrase somewhere other than the server: without it a backup cannot be restored.</>
           : enc.problem ? <><Chip v="Not usable" tone="bad" /> RMF_BACKUP_PASSPHRASE is set, but {enc.problem.toLowerCase()} Backups will fail until it is fixed.</>
@@ -34,7 +34,7 @@ export function BackupSettings({ back }: { back: string }) {
       </form>
       <p className="small" style={{ marginTop: 10 }}>Last result: {c.lastResult ? <><Chip v={ok ? "OK" : "Failed"} tone={ok ? "ok" : "bad"} /> {c.lastResult.replace(/^(OK|FAILED) /, "")}</> : <span className="mut">no backup run yet</span>}</p>
       {list.length > 0 && (
-        <table className="small"><thead><tr><th>Backup</th><th>Created (UTC)</th><th className="num">Files</th><th className="num">Size</th><th>Schema</th></tr></thead>
+        <table className="small"><thead><tr><th scope="col">Backup</th><th scope="col">Created (UTC)</th><th scope="col" className="num">Files</th><th scope="col" className="num">Size</th><th scope="col">Schema</th></tr></thead>
           <tbody>{list.map((b) => <tr key={b.name}><td className="mono">{b.name}{b.encrypted && <> <Chip v="Encrypted" tone="ok" /></>}</td><td>{b.created?.slice(0, 16).replace("T", " ") ?? "?"}</td><td className="num">{b.files}</td><td className="num">{(b.bytes / 1048576).toFixed(1)} MB</td><td>{b.schema ?? "?"}</td></tr>)}</tbody></table>
       )}
     </div>

@@ -1,6 +1,6 @@
 # Security policy
 
-RMF Tracker holds security plans, findings, vulnerability scan results and POA&Ms. Treat weaknesses in it seriously, and report them privately.
+RAMP holds security plans, findings, vulnerability scan results and POA&Ms. Treat weaknesses in it seriously, and report them privately.
 
 ## Reporting a vulnerability
 
@@ -26,9 +26,9 @@ Security fixes go to the latest release and the `main` branch. Upgrade to the la
 
 ## Scope
 
-In scope: the application, its server actions and API routes, sign-in (password, CAC/PIV, OpenID Connect), authorization between system roles, file import parsers (STIG checklists, `.nessus`, CSV, OSCAL, RAPTOR snapshots, CCI lists, ZT datasets), exports, the built-in TLS front, the SMTP client and the packaging scripts.
+In scope: the application, its server actions and API routes, sign-in (password, CAC/PIV, OpenID Connect), authorization between system roles, file import parsers (STIG checklists, `.nessus`, CSV, OSCAL, A.U.D.I.T. snapshots, CCI lists, ZT datasets), exports, the built-in TLS front, the SMTP client and the packaging scripts.
 
-Out of scope: weaknesses that need an administrator to configure the server insecurely on purpose (for example turning off TLS verification), denial of service by an administrator, and vulnerabilities in third-party dependencies that this project does not reach (report those upstream; tell us if RMF Tracker is affected).
+Out of scope: weaknesses that need an administrator to configure the server insecurely on purpose (for example turning off TLS verification), denial of service by an administrator, and vulnerabilities in third-party dependencies that this project does not reach (report those upstream; tell us if RAMP is affected).
 
 ## Hardening
 

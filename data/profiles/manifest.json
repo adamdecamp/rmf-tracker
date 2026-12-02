@@ -1,0 +1,47 @@
+{
+  "note": "Framework profiles bundled because their licenses allow redistribution. Each file is RAMP's profile import sheet, converted from the publisher's official file by scripts/convert-profiles.mjs. Loading one is an ordinary profile import (an administrator chooses to load it).",
+  "profiles": [
+    {
+      "file": "nist-csf-2.0.csv",
+      "sha256": "5c57a236ddb750b85cbd7eca0683b6f608763ae6b40b257d736461f9bb27011c",
+      "family": "nist-csf",
+      "title": "NIST Cybersecurity Framework",
+      "publisher": "NIST",
+      "edition": "2.0",
+      "kind": "Control framework",
+      "content": "Openly licensed",
+      "effective_from": "2024-02-26",
+      "requirements": 106,
+      "source": "NIST CPRT export of CSF_2_0_0 (NIST CSWP 29, February 26, 2024), downloaded 2026-11-30; source file SHA-256 de36759d2f3f70a0f28ab9a95505259e568467923295a13d510a068939773e5a. Functions and Categories as headings; 106 Subcategories as requirements; withdrawn CSF 1.1 items and implementation examples left out.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105)."
+    },
+    {
+      "file": "owasp-asvs-5.0.0.csv",
+      "sha256": "41da44948f7da9010c6d0b530fb614afa31cb51c7401feea65d3b468bc76ef9a",
+      "family": "owasp-asvs",
+      "title": "OWASP Application Security Verification Standard",
+      "publisher": "OWASP Foundation",
+      "edition": "5.0.0",
+      "kind": "Verification standard",
+      "content": "Openly licensed",
+      "effective_from": "2025-05-30",
+      "requirements": 345,
+      "source": "OWASP ASVS GitHub release v5.0.0_release (May 30, 2025), OWASP_Application_Security_Verification_Standard_5.0.0_en.csv, downloaded 2026-11-30; source file SHA-256 6124dba176dc563f66363a11ae0c47f9b86b8a4a84c66a793670bd196ed86cd5. Chapters and sections as headings; each requirement titled with its level (1 to 3).",
+      "license_note": "OWASP Application Security Verification Standard 5.0.0, OWASP Foundation, licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/. Converted to RAMP's import format (layout only; requirement text unchanged)."
+    }
+  ],
+  "references": [
+    {
+      "file": "nist-csf-2.0-informative-references.csv",
+      "sha256": "efaefc28d749505d31368851994652420ef3232cd5fc73e92f9a2c79ba52a222",
+      "family": "nist-csf",
+      "edition": "2.0",
+      "references": 6323,
+      "sources": 25,
+      "label": "NIST's CSF 2.0 informative references",
+      "source": "NIST CSF 2.0 Informative References download (\"Download English (xlsx)\" on https://www.nist.gov/cyberframework/informative-references, https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all), downloaded 2026-11-30; source file SHA-256 57fc1b8fd322875191ec4386ac46617b5547916d2719358776bf3d7c7cab2f48. Every informative reference of each Subcategory as listed (source document and identifier only, no text from those documents), one row per reference; converted by scripts/convert-csf-refs.mjs.",
+      "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105). The referenced documents (ISO/IEC 27001, PCI DSS, CIS Controls, CSA CCM and others) belong to their publishers; only their identifiers appear here.",
+      "caveat": "NIST's download describes itself as a user-generated export from the CSF 2.0 Reference Tool, not an official NIST publication. Many references were submitted to NIST's OLIR program by other organizations, and NIST says it does not test those for correctness. Informative references relate the documents; they are not an assessment of any control."
+    }
+  ]
+}

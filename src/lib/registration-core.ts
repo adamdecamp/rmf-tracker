@@ -20,10 +20,17 @@ export type Registration = {
   connection_approval: string; connection_ref: string; connection_expires: string | null;
   operated_by: string;
   dod_component: string; ditpr_id: string; inventory_id: string;
+  /** FedRAMP certification profile under the Consolidated Rules for 2026: type (Rev5 or 20x), path (Program or Agency), class (A to D). */
+  fr_type: string; fr_path: string; fr_class: string;
+  /** Full URI of the provider's Certification Package Overview (FRC-CSO-PKG), which the Security Decision Record points to. */
+  fr_cpo_uri: string;
+  /** This offering's FedRAMP ID (as in the Marketplace), named in Significant Change Notifications (SCN-CSO-INF). */
+  fr_id: string;
 };
 export const EMPTY: Registration = {
   classification: "", networks: [], nss: false, fisma_reportable: true, mission_criticality: "", hva: false, hva_id: "",
   cloud_model: "", cloud_level: "", cloud_provider: "", cssp_provider: "", cssp_signed: null, cssp_expires: null, connection_approval: "", connection_ref: "", connection_expires: null, operated_by: "", dod_component: "", ditpr_id: "", inventory_id: "",
+  fr_type: "", fr_path: "", fr_class: "", fr_cpo_uri: "", fr_id: "",
 };
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
@@ -60,7 +67,7 @@ export function connectionStatus(r: Registration, today: string): { status: "Not
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number; marketplace?: { name: string; state: string; text: string }[] }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -100,10 +107,26 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if (r.nss && sys.baseline && !sys.baseline.startsWith("cnssi")) amber("National security systems use the CNSSI 1253 baseline, not the one selected.");
   if (!r.nss && sys.baseline?.startsWith("cnssi")) amber("The CNSSI 1253 baseline is selected, but the system is not marked NSS.");
 
+  // A baseline below the system's impact (FIPS 200 selects the baseline at the high-water mark). CNSSI 1253 keeps
+  // C, I and A separate, so it isn't compared here.
+  const blLevel = sys.baseline && !sys.baseline.startsWith("cnssi") ? ({ low: 0, "li-saas": 0, moderate: 1, high: 2 } as Record<string, number>)[sys.baseline.split("-").slice(1).join("-")] : undefined;
+  const impRank = sys.impact === "High" ? 2 : sys.impact === "Moderate" ? 1 : sys.impact === "Low" ? 0 : undefined;
+  if (blLevel !== undefined && impRank !== undefined && blLevel < impRank) red(`The system is ${sys.impact} impact, but a lower baseline is selected; FIPS 200 calls for the ${sys.impact} baseline.`);
+  if (sys.baseline?.startsWith("fedramp-") && !r.cloud_model) amber("A FedRAMP baseline is selected, but no cloud service model is recorded; FedRAMP baselines are for cloud services.");
+  if (sys.baseline === "fedramp-li-saas" && r.cloud_model && r.cloud_model !== "SaaS") amber(`FedRAMP Tailored LI-SaaS is for software as a service, but the cloud service model is ${r.cloud_model}.`);
+
   // Cloud: DoD Cloud Computing SRG impact levels and FedRAMP baselines.
   if (r.cloud_model && !r.cloud_level) amber("Cloud-hosted, but no DoD impact level or FedRAMP baseline is recorded.");
   if (r.cloud_model && sys.cloudProviders === 0) amber("Cloud-hosted, but no cloud provider's customer responsibility matrix is recorded, so the controls it provides are not shown as inherited (Implement step).");
   if (r.cloud_level && !r.cloud_model) amber(`A cloud level (${r.cloud_level}) is recorded, but no cloud service model.`);
+  // Cloud providers checked against the loaded FedRAMP Marketplace data (SA-9). Not found is pending verification, not a finding.
+  for (const m of sys.marketplace ?? []) {
+    if (m.state === "Below impact") red(`Cloud provider ${m.name}: ${m.text}`);
+    else if (m.state === "Not authorized" || m.state === "Not found") amber(`Cloud provider ${m.name}: ${m.text}`);
+  }
+  const frSet = [r.fr_type, r.fr_path, r.fr_class].filter(Boolean).length;
+  if (frSet && frSet < 3) amber("The FedRAMP 2026 certification profile is incomplete: record its type, path and class to see the rules that apply.");
+  if (frSet && !r.cloud_model) amber("A FedRAMP certification profile is recorded, but no cloud service model; FedRAMP certifies cloud service offerings.");
   const lvl = r.cloud_level;
   if (/^IL[245]$/.test(lvl) && isClassified(c)) red(`${lvl} is for unclassified data; classified data needs IL6 (Secret) or a classified environment.`);
   if (lvl === "IL6" && c === "Top Secret") red("IL6 covers data up to Secret; Top Secret needs a TS environment.");
@@ -149,6 +172,11 @@ export function inputProblem(r: Registration) {
   if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
   if (r.connection_approval && !(CONNECTION_APPROVALS as readonly string[]).includes(r.connection_approval)) return "Unknown connection approval.";
   if (r.operated_by && !(OPERATORS as readonly string[]).includes(r.operated_by)) return "Unknown operator.";
+  if (r.fr_type && !["Rev5", "20x"].includes(r.fr_type)) return "Unknown FedRAMP certification type.";
+  if (r.fr_path && !["Program", "Agency"].includes(r.fr_path)) return "Unknown FedRAMP certification path.";
+  if (r.fr_class && !["A", "B", "C", "D"].includes(r.fr_class)) return "Unknown FedRAMP certification class.";
+  if (r.fr_id && !/^[A-Za-z0-9_-]{1,40}$/.test(r.fr_id.trim())) return "A FedRAMP ID is letters and digits, such as FR1234567890.";
+  if (r.fr_cpo_uri && !/^https:\/\/[^\s]+$/i.test(r.fr_cpo_uri.trim())) return "The Certification Package Overview address must be a full https:// URI.";
   if (r.connection_expires && !approved(r)) return "An expiration date goes with an ATC or IATC; choose which one the system holds.";
   return null;
 }

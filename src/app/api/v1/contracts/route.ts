@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { contractsFor } from "@/lib/contracts";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
  * each subcontractor's standing against the flow-down of 32 CFR 170.23. Systems the user can't see are counted, not named.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const today = new Date().toISOString().slice(0, 10);

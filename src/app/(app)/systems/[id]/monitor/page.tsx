@@ -3,7 +3,7 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { systemStats, systemControls } from "@/lib/systems";
 import { daysUntil } from "@/lib/rmf";
-import { raptorEvidence } from "@/lib/raptor";
+import { auditEvidence } from "@/lib/audit-status";
 import { changeAction, disposeSystem } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } from "@/lib/changes";
@@ -35,7 +35,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
   const changes = changesFor(sys.id);
   const today = new Date().toISOString().slice(0, 10);
   const aging = all<{ bucket: string; n: number }>(AGING_SQL, sys.id);
-  const rap = raptorEvidence(sys.id);
+  const rap = auditEvidence(sys.id);
   const d = daysUntil(sys.ato_expiration);
   const cur = sp.change ? changeById(sys.id, Number(sp.change)) : null;
   return (
@@ -45,13 +45,13 @@ export default async function Monitor({ params, searchParams }: { params: Promis
         <Kpi l="Authorization" v={<Chip v={d != null && d < 0 ? "Expired" : sys.ato_status} />} h={d != null ? `${d} days to termination` : "No termination date"} />
         <Kpi l="Controls due within 60 days" v={due.length} h={`${st.overdueAssessments} already overdue`} />
         <Kpi l="Open POA&M" v={st.poamOpen} h={aging.map((a) => `${a.bucket}: ${a.n}`).join(" · ") || "None"} />
-        <Kpi l="RAPTOR snapshot age" v={rap.oldest ? `${Math.floor((now - Date.parse(rap.oldest)) / 86400000)}d` : "—"} h={rap.snaps.length ? `${rap.snaps.length} organization(s)` : <Link href={`/systems/${sys.id}/raptor`}>Import a snapshot</Link>} />
+        <Kpi l="A.U.D.I.T. snapshot age" v={rap.oldest ? `${Math.floor((now - Date.parse(rap.oldest)) / 86400000)}d` : "—"} h={rap.snaps.length ? `${rap.snaps.length} organization(s)` : <Link href={`/systems/${sys.id}/audit-status`}>Import a snapshot</Link>} />
       </div>
       <div className="grid g2">
         <div className="card tight">
           <h2>Ongoing assessments due (M-2)</h2>
           <div className="tw" style={{ maxHeight: 380 }}><table>
-            <thead><tr><th>Control</th><th>Last assessed</th><th>Next due</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Last assessed</th><th scope="col">Next due</th></tr></thead>
             <tbody>{due.slice(0, 200).map(({ r, next }) => (
               <tr key={r.control_id}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><span className="mono">{r.label}</span> {r.title}</Link></td>
@@ -77,7 +77,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2>Change log (CM-3)</h2>
         <table>
-          <thead><tr><th>#</th><th>Change</th><th>Impact</th><th>Status</th><th>Next step</th><th>Requested</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Change</th><th scope="col">Impact</th><th scope="col">Status</th><th scope="col">Next step</th><th scope="col">Requested</th></tr></thead>
           <tbody>{changes.map((c) => (
             <tr key={c.id} className={["Verified", "Rejected"].includes(c.status) ? "dim" : undefined}>
               <td>{c.id}</td>
@@ -96,7 +96,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
           <summary>System disposal (M-7)</summary>
           <h3 style={{ marginBottom: 4 }}>Before decommissioning</h3>
           <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>
-            {disposalPicture(sys.id).map((x) => <li key={x.id}><Chip v={x.done ? "Done" : "To do"} tone={x.done ? "ok" : "warn"} /> <Link href={`/systems/${sys.id}/${x.path}`}>{x.title}</Link>: {x.detail}</li>)}
+            {disposalPicture(sys.id).map((x) => <li key={x.id}><Chip v={x.done ? "Done" : "To do"} tone={x.done ? "ok" : "warn"} /> <Link href={x.path.startsWith("/") ? x.path : `/systems/${sys.id}/${x.path}`}>{x.title}</Link>: {x.detail}</li>)}
           </ul>
           <form action={disposeSystem} style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />

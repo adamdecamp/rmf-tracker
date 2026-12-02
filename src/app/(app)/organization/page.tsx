@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, visibleSystemIds } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { TASKS, TASK_STATUSES, SEVERITIES } from "@/lib/rmf";
 import { taskStatuses } from "@/lib/systems";
@@ -18,6 +18,8 @@ export default async function Organization({ searchParams }: { searchParams: Pro
   const back = "/organization";
   const admin = !!u.is_admin;
   const st = taskStatuses(0);
+  // Every CCP is listed (any system may inherit from one); its page opens only for those who can see it.
+  const vis = visibleSystemIds(u), seeAll = vis === "all", seen = new Set(seeAll ? [] : vis);
   const ccps = all<{ id: number; name: string; offered: number }>("SELECT s.id, s.name, (SELECT COUNT(*) FROM system_controls c WHERE c.system_id = s.id AND c.offered_as_common = 1) offered FROM systems s WHERE s.is_ccp = 1 AND s.disposed_at IS NULL ORDER BY s.name");
   const cov = familyCoverage();
   const covered = cov.filter((c) => c.state === "Covered").length;
@@ -33,7 +35,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
       <div className="card tight">
         <h2>Organization-level tasks</h2>
         <table>
-          <thead><tr><th>Task</th><th>Outcome</th><th>Responsibility</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Task</th><th scope="col">Outcome</th><th scope="col">Responsibility</th><th scope="col">Status</th></tr></thead>
           <tbody>{TASKS.filter((t) => t.level === "org").map((t) => {
             const cur = st.get(t.id);
             return (
@@ -80,7 +82,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
       <div className="grid g2">
         <div className="card tight">
           <h2>Common control providers (P-5)</h2>
-          <table><tbody>{ccps.map((c) => <tr key={c.id}><td><Link href={`/systems/${c.id}`}>{c.name}</Link></td><td className="num">{c.offered} controls offered</td></tr>)}</tbody></table>
+          <table><tbody>{ccps.map((c) => <tr key={c.id}><td>{seeAll || seen.has(c.id) ? <Link href={`/systems/${c.id}`}>{c.name}</Link> : c.name}</td><td className="num">{c.offered} controls offered</td></tr>)}</tbody></table>
           {!ccps.length && <div className="empty">No common control providers. Register a system and mark it as a CCP.</div>}
         </div>
         <div className="card tight">

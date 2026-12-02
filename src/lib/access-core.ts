@@ -50,7 +50,7 @@ export function approverProblem(r: Req, userId: number, userRoles: string[], isA
 /** A user's acknowledgement is current when it matches the rules of behavior now in force. */
 export const robCurrent = (ackVersion: string | null, version: string) => !!ackVersion && ackVersion === version;
 
-export const DEFAULT_ROB = `Rules of behavior for the RMF Tracker
+export const DEFAULT_ROB = `Rules of behavior for RAMP
 
 1. I will use this system only for official risk management work I am authorized to do.
 2. I will protect the security information in it (system weaknesses, POA&M items, scan results) and share it only with people who need it for their duties.

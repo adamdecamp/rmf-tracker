@@ -5,6 +5,7 @@ import { sanitizationPicture, checkSanitization, MEDIA_TYPES, METHODS, TECHNIQUE
 import { saveSanitization, deleteSanitization, importSanitizationCsv } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Media sanitization log" };
 
 const METHOD_TONE: Record<string, string> = { Clear: "warn", Purge: "info", Destroy: "ok" };
@@ -52,7 +53,7 @@ export default async function Sanitization({ params, searchParams }: { params: P
   const { list, today, summary: s } = sanitizationPicture(sys.id);
   const editing = edit && sp.edit ? list.find((r) => r.id === Number(sp.edit)) : undefined;
   const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ? AND kind = 'Hardware' ORDER BY name", sys.id);
-  const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const arts = artifactChoices(sys.id, [editing?.artifact_id]);
   // Keyed by record so switching between a new record and an edit remounts the form instead of reusing its inputs.
   const form = (r?: SanitizationRow) => <SanForm key={r?.id ?? "new"} sysId={sys.id} back={back} r={r} comps={comps} arts={arts} today={today} />;
   return (
@@ -90,7 +91,7 @@ export default async function Sanitization({ params, searchParams }: { params: P
           <a className="btn sm" href={`/api/systems/${sys.id}/export/sanitization.csv`}>Export (CSV)</a>
         </div>
         <table>
-          <thead><tr><th>Date</th><th>Media</th><th>Method</th><th>Performed and verified</th><th>Destination</th><th>Attention</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Media</th><th scope="col">Method</th><th scope="col">Performed and verified</th><th scope="col">Destination</th><th scope="col">Attention</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map((r) => {
             const k = checkSanitization(r);
             return (

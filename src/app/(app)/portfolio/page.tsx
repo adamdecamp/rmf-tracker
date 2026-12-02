@@ -46,7 +46,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
       <div className="card tight">
         <h2 style={{ padding: "14px 16px 0" }}>All systems</h2>
         <div className="tw"><table className="small">
-          <thead><tr><th>System</th><th>Impact</th><th>Authorization</th><th className="num">Impl.</th><th className="num">Assessed</th><th className="num">POA&amp;M open / late</th><th className="num">Reviews overdue</th><th>Privacy</th><th className="num">Connections w/o agreement</th><th className="num">Vulns past due</th><th className="num">CAT I STIG</th><th className="num">Unsupported</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col" className="num">Impl.</th><th scope="col" className="num">Assessed</th><th scope="col" className="num">POA&amp;M open / late</th><th scope="col" className="num">Reviews overdue</th><th scope="col">Privacy</th><th scope="col" className="num">Connections w/o agreement</th><th scope="col" className="num">Vulns past due</th><th scope="col" className="num">CAT I STIG</th><th scope="col" className="num">Unsupported</th></tr></thead>
           <tbody>{rows.map((x) => {
             const red = flags(x).some((f) => f.level === "red");
             return (
@@ -68,7 +68,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
         </table></div>
         {!rows.length && <div className="empty">No systems you can see.</div>}
       </div>
-      <p className="small mut">Figures come from each system&apos;s current records in RMF Tracker. Systems you hold no role on are not included unless you are an administrator.</p>
+      <p className="small mut">Figures come from each system&apos;s current records in RAMP. Systems you hold no role on are not included unless you are an administrator.</p>
     </>
   );
 }

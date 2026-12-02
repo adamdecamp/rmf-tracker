@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>RAMP: Risk Assessment Management Platform</title>
+  <meta name="description" content="RAMP is an open-source, local, multi-user compliance platform for organizations that follow NIST RMF, SP 800-171 and CMMC, FedRAMP and other accreditation programs, and report their compliance posture upward.">
+  <link rel="icon" type="image/png" href="assets/ramp-mark-white.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/menu.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/ramp-mark-white.png" width="36" height="37" alt="">
+        <span>RAMP<span class="brand-sub">Risk Assessment Management Platform</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="home">
+<section class="hero" aria-labelledby="page-title">
+  <div class="wrap">
+    <div class="logo-plate">
+      <img src="assets/ramp-defense-logo.png" width="460" height="106" alt="RAMP Defense: Mission focused. Assessment ready.">
+    </div>
+    <h1 id="page-title">RAMP: Risk Assessment Management Platform</h1>
+    <p class="tagline">Mission focused. Assessment ready.</p>
+    <p class="lead">RAMP is a local, multi-user compliance platform for organizations that follow the large compliance frameworks and need to show their compliance posture to the larger organizations they answer to. It keeps the organization's own working picture of every system and rolls it up into the posture those organizations ask for.</p>
+    <div class="button-row">
+      <a class="button" href="getting-started.html">Get started</a>
+      <a class="button secondary" href="features.html">See what it covers</a>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <h2 id="who">Who it is for</h2>
+  <p>Organizations that follow:</p>
+  <ul>
+    <li>the NIST Risk Management Framework (SP 800-37 Rev. 2), with SP 800-53 and CNSSI 1253;</li>
+    <li>NIST SP 800-171 and CMMC;</li>
+    <li>FedRAMP and the other accreditation programs;</li>
+  </ul>
+  <p>and that report their compliance posture to a larger organization above them. Inside the organization, RAMP is used by the people the RMF names: system owners, ISSMs, ISSOs, security control assessors, authorizing officials and administrators, each with their own role on each system.</p>
+
+  <div class="callout note">
+    <h2 id="feeds">It feeds the systems of record; it does not replace them</h2>
+    <p>RAMP does not replace eMASS, Xacta or other accreditation platforms. They remain the systems of record for authorizations; RAMP feeds them (the eMASS API and import workbooks, OSCAL) rather than standing in for them.</p>
+  </div>
+
+  <h2 id="capabilities">Key capabilities</h2>
+  <ul class="cards">
+    <li class="card">
+      <h3>Every RMF step, per system</h3>
+      <p>Prepare, Categorize, Select, Implement, Assess, Authorize and Monitor, with every SP 800-37 task tracked per system. Each system picks SP 800-53 Rev. 4 or Rev. 5.</p>
+    </li>
+    <li class="card">
+      <h3>SP 800-171 and CMMC</h3>
+      <p>Record the frameworks a system must meet, assess per requirement or objective, score with the 32 CFR 170.24 methodology, and see what stands between a system and a CMMC assessment.</p>
+    </li>
+    <li class="card">
+      <h3>Accreditation programs</h3>
+      <p>Workflows for FedRAMP, GovRAMP, TX-RAMP, ICD 503 and JSIG that track progress through another body's process. The program's authority grants the accreditation; RAMP records the decision.</p>
+    </li>
+    <li class="card">
+      <h3>Posture reports upward</h3>
+      <p>Produce a checksummed (and optionally signed) posture report file for the organization above, so it doesn't need access to your RAMP or your records. Receive, compare and brief on reports from the organizations below.</p>
+    </li>
+    <li class="card">
+      <h3>Integrations</h3>
+      <p>A.U.D.I.T. account evidence, DISA STIG checklists, ACAS / Nessus scans, eMASS workbooks and REST API, OSCAL, and security tool connectors and file imports.</p>
+    </li>
+    <li class="card">
+      <h3>Air-gapped or connected</h3>
+      <p>Runs fully offline or connected; administrators choose the mode at first-time setup. Operators turn on only the modules they use.</p>
+    </li>
+  </ul>
+
+  <h2 id="principles">How it works</h2>
+  <ul>
+    <li><strong>Local and multi-user.</strong> One server, a built-in SQLite database, and browser access for everyone with a role.</li>
+    <li><strong>Modular.</strong> Each organization turns on only the parts it uses, at first-time setup or later. Everything ships in one build, so a module is enabled rather than downloaded.</li>
+    <li><strong>Audited.</strong> Every change, export, download and sign-in is written to a hash-chained audit log that can be forwarded to a SIEM.</li>
+    <li><strong>Suggestions, not decisions.</strong> Results the app suggests are aids for assessors and authorizing officials, not authoritative decisions.</li>
+  </ul>
+
+  <h2 id="next">Next steps</h2>
+  <ul>
+    <li><a href="features.html">Features</a>: what RAMP covers, step by step and module by module.</li>
+    <li><a href="getting-started.html">Getting started</a>: run it locally, then package it for an air-gapped or connected server.</li>
+    <li><a href="security.html">Security and accessibility</a>: how the app protects its data, and its Section 508 status.</li>
+    <li><a href="license.html">License and contributing</a>: Apache 2.0, the NOTICE, and how to help.</li>
+  </ul>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="disclaimer"><strong>Not an official system.</strong> RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.</p>
+      <nav aria-label="Footer">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+      <p>Copyright 2026 The RAMP contributors. Licensed under the <a href="license.html">Apache License, Version 2.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

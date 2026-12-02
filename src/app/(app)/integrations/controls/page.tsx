@@ -48,7 +48,7 @@ export default async function IntegControls({ searchParams }: { searchParams: Pr
             Recording creates an In Progress assessment of the selected controls for an SCA or ISSM to review.
           </p>
           <table>
-            <thead><tr><th>Control</th><th>Result</th><th className="num">Checks</th><th>Open checks</th><th>Sources</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Result</th><th scope="col" className="num">Checks</th><th scope="col">Open checks</th><th scope="col">Sources</th></tr></thead>
             <tbody>{r.rows.map((x) => (
               <tr key={x.control}>
                 <td className="nowrap"><Link href={`/systems/${sys.id}/controls`}>{label(x.control)}</Link>{!selected.has(x.control) && <div className="small mut">not selected</div>}</td>

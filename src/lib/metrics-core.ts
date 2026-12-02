@@ -1,6 +1,9 @@
 // Organization security metrics (FISMA-style): roll per-system facts up into counts and percentages, and compare with a
 // saved snapshot. Pure.
 
+import { LONG_OPEN_DAYS, type IncidentFacts } from "./incident-core.ts";
+import type { PoamFacts } from "./poam-org-core.ts";
+
 export type SysFacts = {
   impact: string | null; authorized: boolean; atoDays: number | null; notAuthorized: boolean; hva: boolean; nss: boolean; cloud: boolean; fisma: boolean;
   /** Who operates the system ("" when not recorded). */
@@ -14,11 +17,40 @@ export type SysFacts = {
   cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
+  /** Incident figures beyond the counts above (incident-core's incidentFacts). */
+  inc?: IncidentFacts;
+  /** POA&M figures beyond the counts above (poam-org-core's poamFacts). */
+  poam?: PoamFacts;
+  /** The authorization decision as recorded (ATO, ATO with Conditions, IATT, ...), and the AO's conditions still open and overdue. */
+  auth?: { status: string; condOpen: number; condOverdue: number };
+  /** Last month's ConMon report to the AO submitted, and acknowledged; evidence requests open past their due date. */
+  cm?: { reportedLast: boolean; acknowledgedLast: boolean; evidenceOverdue: number };
+  /**
+   * Contingency plan approved or reviewed within 12 months (CP-2), a backup restoration test within 12 months (CP-9),
+   * the latest contingency test's result ("" when none measured); interconnection agreements expiring soon; and the
+   * privacy documentation's review overdue.
+   */
+  cpx?: { planCurrent: boolean; backupTested: boolean; lastResult: string; icExpiring: number; privacyOverdue: boolean };
   fw?: FwFacts;
+  /**
+   * Controls in the system's baseline (tailored out ones excluded; inherited ones take the provider's status): implemented
+   * (or alternative, or not applicable), assessed Satisfied (or not applicable), Other Than Satisfied, never assessed, and
+   * overdue for reassessment.
+   */
+  ctl?: { total: number; implemented: number; satisfied: number; ots: number; notAssessed: number; overdue: number };
   crypto?: CryptoFacts;
   dir?: DirectiveFacts;
   /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
   ia?: { total: number; ok: number; evaluated: number; required: boolean };
+  /**
+   * A.U.D.I.T. account evidence, from the newest snapshot of each A.U.D.I.T. organization linked to the system: active users
+   * and those compliant (all, and privileged), required items overdue or missing for active users, and the oldest snapshot's age.
+   */
+  acct?: { active: number; compliant: number; privActive: number; privCompliant: number; overdue: number; missing: number; oldestDays: number };
+  /** PKI certificates in use, expired, and expiring within 60 days. */
+  certs?: { inUse: number; expired: number; expiring: number };
+  /** Classified systems only: facilities in use and whether any has a problem; role holders and those not cleared. */
+  classified?: { facilities: number; facilityProblems: number; holders: number; notCleared: number };
 };
 
 /**
@@ -31,7 +63,13 @@ export type DirectiveFacts = { open: number; done: number; late: number; notMet:
 export type CryptoFacts = { uses: number; validated: number; cui: number; cuiNotValidated: number; lapsed: number; vulnerable: number; vulnerablePlanned: number };
 
 /** Per-system figures for the frameworks it must meet besides its RMF baseline (SP 800-171, CMMC). */
-export type FwFacts = { required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number };
+export type FwFacts = {
+  required: number; met: number; conditional: number; cmmc: boolean; affirmDue: number; planNeeded: boolean; planCurrent: boolean; scopeGaps: number;
+  /** Requirements MET or N/A, and requirements in all, in the latest assessment of each required framework that has one. */
+  reqMet?: number; reqTotal?: number;
+  /** Scores (out of 110, the DoD Assessment Methodology as SPRS takes it) of the latest SP 800-171 Rev. 2 or CMMC Level 2 assessment of each required framework. */
+  scores110?: number[];
+};
 
 /** Per-system figures from the integration layer (security tool findings) and inventory reconciliation. */
 export type IntegFacts = {
@@ -84,6 +122,31 @@ function fwGroup(xs: SysFacts[]): Group {
     { key: "fw_affirm_due", label: "CMMC affirmations due", value: ys.reduce((a, f) => a + f.affirmDue, 0), better: "down" },
     { key: "fw_plans_current", label: "SP 800-171 system security plans current", value: plans.filter((f) => f.planCurrent).length, of: plans.length, better: "up" },
     { key: "fw_scope_gaps", label: "Systems with CMMC scoping gaps", value: cmmc.filter((f) => f.scopeGaps > 0).length, of: cmmc.length, better: "down" },
+    ...(() => {
+      const sc = ys.flatMap((f) => f.scores110 ?? []);
+      return sc.length ? [
+        { key: "fw_score_low", label: "Lowest SP 800-171 assessment score (out of 110)", value: Math.min(...sc), better: "up" as const },
+        { key: "fw_score_full", label: "SP 800-171 assessments scoring 110", value: sc.filter((x) => x >= 110).length, of: sc.length, better: "up" as const },
+        { key: "fw_score_below_88", label: "SP 800-171 assessments scoring below 88 (too low for Conditional status)", value: sc.filter((x) => x < 88).length, of: sc.length, better: "down" as const },
+      ] : [];
+    })(),
+    ...(ys.some((f) => f.reqTotal) ? [{ key: "fw_req_met", label: "Requirements MET or N/A in the latest assessments", value: ys.reduce((a, f) => a + (f.reqMet ?? 0), 0), of: ys.reduce((a, f) => a + (f.reqTotal ?? 0), 0), better: "up" as const }] : []),
+  ] };
+}
+
+/** Security controls in the systems' baselines (SP 800-53 or CNSSI 1253), over the systems that have selected controls. */
+function controlsGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.ctl?.total).map((s) => s.ctl!), total = ys.reduce((a, c) => a + c.total, 0);
+  const add = (f: (c: NonNullable<SysFacts["ctl"]>) => number) => ys.reduce((a, c) => a + f(c), 0);
+  return { title: "Security controls", metrics: [
+    { key: "ctl_systems", label: "Systems with selected controls", value: ys.length, of: xs.length, better: "up" },
+    { key: "ctl_total", label: "Controls selected", value: total },
+    { key: "ctl_implemented", label: "Controls implemented (or not applicable)", value: add((c) => c.implemented), of: total, better: "up" },
+    { key: "ctl_satisfied", label: "Controls assessed Satisfied (or not applicable)", value: add((c) => c.satisfied), of: total, better: "up" },
+    { key: "ctl_ots", label: "Controls Other Than Satisfied", value: add((c) => c.ots), of: total, better: "down" },
+    { key: "ctl_not_assessed", label: "Controls never assessed", value: add((c) => c.notAssessed), of: total, better: "down" },
+    { key: "ctl_overdue", label: "Controls overdue for reassessment", value: add((c) => c.overdue), of: total, better: "down" },
+    { key: "ctl_systems_implemented", label: "Systems with every control implemented", value: ys.filter((c) => c.implemented === c.total).length, of: ys.length, better: "up" },
   ] };
 }
 
@@ -127,6 +190,28 @@ function iaGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** PKI certificates (SC-17), over the systems that record any. */
+function certGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.certs).filter((x): x is NonNullable<SysFacts["certs"]> => !!x && x.inUse > 0);
+  const t = (k: "inUse" | "expired" | "expiring") => ys.reduce((a, f) => a + f[k], 0);
+  return { title: "PKI certificates (SC-17)", metrics: [
+    { key: "cert_systems", label: "Systems recording their certificates", value: ys.length, of: xs.length, better: "up" },
+    { key: "cert_in_use", label: "Certificates in use", value: t("inUse") },
+    { key: "cert_expired", label: "Certificates expired and still in use", value: t("expired"), of: t("inUse"), better: "down" },
+    { key: "cert_expiring", label: "Certificates expiring within 60 days", value: t("expiring"), of: t("inUse"), better: "down" },
+  ] };
+}
+
+/** Classified systems: where they run (PE-3) and who holds roles on them (PS-3, PS-6). Counts only. */
+function classifiedGroup(xs: SysFacts[]): Group {
+  const ys = xs.map((s) => s.classified).filter((x): x is NonNullable<SysFacts["classified"]> => !!x);
+  return { title: "Classified systems: facilities and personnel", metrics: [
+    { key: "cls_systems", label: "Classified systems", value: ys.length, of: xs.length },
+    { key: "cls_facility_ok", label: "Classified systems with every facility approved at their level", value: ys.filter((y) => y.facilities > 0 && !y.facilityProblems).length, of: ys.length, better: "up" },
+    { key: "cls_cleared", label: "Role holders cleared for their classified system", value: ys.reduce((a, y) => a + y.holders - y.notCleared, 0), of: ys.reduce((a, y) => a + y.holders, 0), better: "up" },
+  ] };
+}
+
 export function metrics(xs: SysFacts[]): Group[] {
   const n = xs.length, hva = xs.filter((s) => s.hva), high = xs.filter((s) => s.impact === "High"), pia = xs.filter((s) => s.piaRequired), scanned = xs.filter((s) => s.scanned);
   return [
@@ -150,6 +235,13 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "expiring90", label: "Authorizations expiring within 90 days", value: count(xs, (s) => s.authorized && s.atoDays != null && s.atoDays <= 90), of: n, better: "down" },
       { key: "expired", label: "Authorizations expired", value: count(xs, (s) => !s.authorized && !s.notAuthorized && s.atoDays != null && s.atoDays < 0), of: n, better: "down" },
       { key: "not_authorized", label: "Never authorized", value: count(xs, (s) => s.notAuthorized), of: n, better: "down" },
+      ...(xs.some((s) => s.auth) ? [
+        { key: "expiring180", label: "Authorizations expiring within 180 days", value: count(xs, (s) => s.authorized && s.atoDays != null && s.atoDays <= 180), of: n, better: "down" as const },
+        { key: "auth_conditions", label: "Authorized with conditions", value: count(xs, (s) => s.authorized && s.auth?.status === "ATO with Conditions"), of: n },
+        { key: "auth_iatt", label: "On an interim authorization to test (IATT)", value: count(xs, (s) => s.authorized && s.auth?.status === "IATT"), of: n },
+        { key: "ato_conditions_open", label: "Conditions of authorization still open", value: sum(xs, (s) => s.auth?.condOpen ?? 0), better: "down" as const },
+        { key: "ato_conditions_overdue", label: "Conditions of authorization past their due date", value: sum(xs, (s) => s.auth?.condOverdue ?? 0), of: sum(xs, (s) => s.auth?.condOpen ?? 0), better: "down" as const },
+      ] : []),
     ] },
     { title: "Assessment and continuous monitoring", metrics: [
       { key: "assessed_year", label: "Assessed within the last 12 months", value: count(xs, (s) => s.assessedWithinYear), of: n, better: "up" },
@@ -157,11 +249,24 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "reviews_current", label: "Recurring reviews current", value: count(xs, (s) => s.reviewsCurrent), of: n, better: "up" },
       { key: "scans_current", label: "Every host scanned within 30 days", value: count(scanned, (s) => s.scansCurrent), of: scanned.length, better: "up" },
       { key: "not_scanned", label: "No vulnerability scans imported", value: n - scanned.length, of: n, better: "down" },
+      ...(xs.some((s) => s.cm) ? [
+        { key: "conmon_reported", label: "Last month's continuous monitoring report submitted to the AO", value: count(xs, (s) => !!s.cm?.reportedLast), of: n, better: "up" as const },
+        { key: "conmon_acknowledged", label: "Last month's report acknowledged by the AO", value: count(xs, (s) => !!s.cm?.acknowledgedLast), of: count(xs, (s) => !!s.cm?.reportedLast), better: "up" as const },
+        { key: "evidence_overdue", label: "Evidence requests past their due date", value: sum(xs, (s) => s.cm?.evidenceOverdue ?? 0), better: "down" as const },
+      ] : []),
     ] },
+    ...(xs.some((s) => s.ctl?.total) ? [controlsGroup(xs)] : []),
     { title: "Privacy, contingency and interconnections", metrics: [
       { key: "pia_approved", label: "PIA approved where required", value: count(pia, (s) => s.piaApproved), of: pia.length, better: "up" },
       { key: "cp_tested", label: "Contingency plan tested within 12 months", value: count(xs, (s) => s.cpTestedWithinYear), of: n, better: "up" },
       { key: "ic_current", label: "Active interconnections with a current agreement", value: sum(xs, (s) => s.icCurrent), of: sum(xs, (s) => s.icActive), better: "up" },
+      ...(xs.some((s) => s.cpx) ? [
+        { key: "privacy_review_overdue", label: "Approved privacy documentation past its review date", value: count(xs, (s) => !!s.cpx?.privacyOverdue), of: n, better: "down" as const },
+        { key: "cp_plan_current", label: "Contingency plan approved or reviewed within 12 months", value: count(xs, (s) => !!s.cpx?.planCurrent), of: n, better: "up" as const },
+        { key: "cp_backup_tested", label: "Backup restoration tested within 12 months", value: count(xs, (s) => !!s.cpx?.backupTested), of: n, better: "up" as const },
+        { key: "cp_last_met", label: "Latest contingency test met its recovery objectives", value: count(xs, (s) => s.cpx?.lastResult === "Met"), of: count(xs, (s) => !!s.cpx?.lastResult), better: "up" as const },
+        { key: "ic_expiring", label: "Interconnection agreements expiring within 90 days", value: sum(xs, (s) => s.cpx?.icExpiring ?? 0), better: "down" as const },
+      ] : []),
     ] },
     { title: "Vulnerabilities and POA&M", metrics: [
       { key: "cat1_open", label: "Open CAT I vulnerability instances", value: sum(xs, (s) => s.cat1Open), better: "down" },
@@ -169,18 +274,36 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "vuln_overdue_systems", label: "Systems with vulnerabilities past remediation date", value: count(xs, (s) => s.vulnOverdue > 0), of: n, better: "down" },
       { key: "poam_open", label: "Open POA&M items", value: sum(xs, (s) => s.poamOpen), better: "down" },
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
+      ...(xs.some((s) => s.poam) ? (() => { const t = (k: keyof PoamFacts) => sum(xs, (s) => s.poam?.[k] ?? 0); return [
+        { key: "poam_high_open", label: "Open POA&M items rated High or Very High", value: t("highOpen"), better: "down" as const },
+        { key: "poam_high_late", label: "Open High or Very High POA&M items past scheduled completion", value: t("highLate"), of: t("highOpen"), better: "down" as const },
+        { key: "poam_over_year", label: "Open POA&M items more than a year old", value: t("overYear"), better: "down" as const },
+        { key: "poam_risk_accepted", label: "POA&M items risk accepted", value: t("accepted") },
+        { key: "poam_on_time", label: "POA&M items finished by their scheduled completion (last 12 months)", value: t("finishedOnTime"), of: t("finished"), better: "up" as const },
+      ]; })() : []),
     ] },
     ...(xs.some((s) => s.dod) ? [dodGroup(xs)] : []),
     ...(xs.some((s) => s.maint?.records) ? [maintGroup(xs)] : []),
     ...(xs.some((s) => s.integ && (s.integ.connected || s.integ.hardware > 0)) ? [integGroup(xs)] : []),
     ...(xs.some((s) => s.fw?.required) ? [fwGroup(xs)] : []),
     ...(xs.some((s) => s.crypto?.uses) ? [cryptoGroup(xs)] : []),
+    ...(xs.some((s) => s.acct) ? [acctGroup(xs)] : []),
     ...(xs.some((s) => s.dir && (s.dir.open || s.dir.finished)) ? [directiveGroup(xs)] : []),
     ...(xs.some((s) => s.ia?.total) ? [iaGroup(xs)] : []),
+    ...(xs.some((s) => s.certs?.inUse) ? [certGroup(xs)] : []),
+    ...(xs.some((s) => s.classified) ? [classifiedGroup(xs)] : []),
     { title: "Incidents", metrics: [
       { key: "incidents_12mo", label: "Incidents recorded in the last 12 months", value: sum(xs, (s) => s.incidents12mo) },
       { key: "incidents_open", label: "Open incidents", value: sum(xs, (s) => s.incidentsOpen), better: "down" },
       { key: "incident_reports_overdue", label: "Incident reports overdue", value: sum(xs, (s) => s.incidentReportsOverdue), better: "down" },
+      ...(xs.some((s) => s.inc) ? (() => { const t = (k: keyof IncidentFacts) => sum(xs, (s) => s.inc?.[k] ?? 0); return [
+        { key: "incidents_cat_12mo", label: "Incidents (CAT 1, 2, 4 or 7, not reportable events) in the last 12 months", value: t("incidents") },
+        { key: "incidents_pii_12mo", label: "Incidents that may involve PII in the last 12 months", value: t("pii") },
+        { key: "incidents_open_cat", label: "Open incidents of CAT 1, 2, 4 or 7", value: t("openIncidents"), better: "down" as const },
+        { key: "incidents_open_long", label: `Incidents open more than ${LONG_OPEN_DAYS} days`, value: t("longOpen"), better: "down" as const },
+        { key: "incident_reports_on_time", label: "Required incident reports made on time (last 12 months)", value: t("reportsOnTime"), of: t("reportsSettled"), better: "up" as const },
+        { key: "incidents_closed_quickly", label: `Incidents closed within ${LONG_OPEN_DAYS} days of detection (closed in the last 12 months)`, value: t("closedQuickly"), of: t("closed"), better: "up" as const },
+      ]; })() : []),
     ] },
   ];
 }
@@ -242,6 +365,19 @@ function dodGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** Account evidence from A.U.D.I.T. (AC-2, AT-2, AT-3, PS-6): users holding every required item, as A.U.D.I.T. judges them. */
+function acctGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.acct);
+  return { title: "Account evidence (A.U.D.I.T.)", metrics: [
+    { key: "acct_systems", label: "Systems with an A.U.D.I.T. snapshot", value: ys.length, of: xs.length, better: "up" },
+    { key: "acct_fresh", label: "Systems whose snapshots are all within 30 days", value: ys.filter((s) => s.acct!.oldestDays <= 30).length, of: ys.length, better: "up" },
+    { key: "acct_compliant", label: "Active users holding every required item", value: sum(ys, (s) => s.acct!.compliant), of: sum(ys, (s) => s.acct!.active), better: "up" },
+    { key: "acct_priv_compliant", label: "Active privileged users holding every required item", value: sum(ys, (s) => s.acct!.privCompliant), of: sum(ys, (s) => s.acct!.privActive), better: "up" },
+    { key: "acct_overdue", label: "Required items overdue for active users", value: sum(ys, (s) => s.acct!.overdue), better: "down" },
+    { key: "acct_missing", label: "Required items missing for active users", value: sum(ys, (s) => s.acct!.missing), better: "down" },
+  ] };
+}
+
 /** Maintenance (MA-2, MA-4, MA-5): records needing attention, and remote sessions without multifactor authentication. */
 function maintGroup(xs: SysFacts[]): Group {
   const kept = xs.filter((s) => s.maint?.records);
@@ -250,4 +386,16 @@ function maintGroup(xs: SysFacts[]): Group {
     { key: "maint_attention", label: "Maintenance records needing attention", value: sum(kept, (s) => s.maint!.attention), of: sum(kept, (s) => s.maint!.records), better: "down" },
     { key: "maint_no_mfa", label: "Nonlocal maintenance sessions in the last 90 days without multifactor authentication", value: sum(kept, (s) => s.maint!.noMfa90), better: "down" },
   ] };
+}
+
+/** Metrics groups that belong wholly to one module, by title prefix; and single figures in shared groups, by key. */
+const GROUP_MODULE: [string, string][] = [["Required frameworks", "frameworks"], ["Cryptography", "crypto"], ["Security directives", "directives"], ["IA products", "inventory"],
+  ["PKI certificates", "pki"], ["Maintenance", "inventory"], ["Security tool findings", "integrations"], ["Incidents", "incidents"], ["Account evidence", "audit"]];
+const METRIC_MODULE: Record<string, string> = { scans_current: "scans", not_scanned: "scans", cat1_open: "scans", kev_overdue: "scans", vuln_overdue_systems: "scans",
+  pia_approved: "privacy", cp_tested: "contingency", cls_facility_ok: "facilities", cls_cleared: "personnel" };
+/** The groups and figures of the modules in use; a group left with nothing (or only its count of systems) is dropped. */
+export function forModules(gs: Group[], on: Set<string>): Group[] {
+  return gs.filter((g) => { const m = GROUP_MODULE.find(([t]) => g.title.startsWith(t)); return !m || on.has(m[1]); })
+    .map((g) => ({ ...g, metrics: g.metrics.filter((m) => !METRIC_MODULE[m.key] || on.has(METRIC_MODULE[m.key])) }))
+    .filter((g) => g.metrics.length > 0 && !(g.title.startsWith("Classified systems") && g.metrics.length === 1));
 }

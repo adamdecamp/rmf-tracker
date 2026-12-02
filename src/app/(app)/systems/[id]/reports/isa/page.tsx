@@ -33,13 +33,13 @@ export default async function Isa({ params, searchParams }: { params: Promise<{ 
         <Link className="btn sm" href={`/systems/${sys.id}/interconnections?edit=${c.id}`}>Open the interconnection</Link>
         {list.length > 1 && <span className="small">Other interconnections: {list.filter((x) => x.id !== c.id).slice(0, 12).map((x) => <Link key={x.id} href={`?ic=${x.id}`} style={{ marginRight: 8 }}>{x.name}</Link>)}</span>}
       </div>
-      <h1>Interconnection Agreement Summary</h1>
+      <h2 className="doc-title">Interconnection Agreement Summary</h2>
       <p><b>{c.name}</b>: {sys.name}{sys.acronym && ` (${sys.acronym})`} and {c.partner_system || "the partner system"}{c.partner_org && ` of ${c.partner_org}`} · CA-3, NIST SP 800-47 Rev. 1</p>
       <p className="small">This summary is drawn from the interconnection record. {c.agreement_type && c.agreement_type !== "None" ? `The signed ${c.agreement_type}${c.agreement_ref ? ` (${c.agreement_ref})` : ""} remains the authority.` : "No signed agreement is recorded yet; this summary can serve as the draft."}</p>
 
       <h2>1. The systems</h2>
       <div className="tx"><table className="small">
-        <thead><tr><th>Attribute</th><th>{sys.acronym || sys.name}</th><th>{c.partner_system || "Partner system"}</th></tr></thead>
+        <thead><tr><th scope="col">Attribute</th><th scope="col">{sys.acronym || sys.name}</th><th scope="col">{c.partner_system || "Partner system"}</th></tr></thead>
         <tbody>
           <tr><th scope="row">Organization</th><td>{getSetting("org_name") || "Not recorded"}</td><td>{c.partner_org || "Not recorded"}</td></tr>
           <tr><th scope="row">Authorization</th><td>{sys.ato_status}{sys.ato_expiration ? `, until ${sys.ato_expiration}` : ""}</td><td>{c.partner_ato}{c.partner_ato_expiration ? `, until ${c.partner_ato_expiration}` : ""}</td></tr>
@@ -88,7 +88,7 @@ export default async function Isa({ params, searchParams }: { params: Promise<{ 
 
       <h2>7. Signatures</h2>
       <table className="small" style={{ maxWidth: 760 }}>
-        <thead><tr><th>For</th><th>Name and title</th><th>Signature</th><th>Date</th></tr></thead>
+        <thead><tr><th scope="col">For</th><th scope="col">Name and title</th><th scope="col">Signature</th><th scope="col">Date</th></tr></thead>
         <tbody>
           <tr><td>{sys.acronym || sys.name}</td><td>{c.local_signatory || ""}</td><td style={{ height: 36 }} /><td /></tr>
           <tr><td>{c.partner_system || "Partner system"}</td><td>{c.partner_signatory || ""}</td><td style={{ height: 36 }} /><td /></tr>

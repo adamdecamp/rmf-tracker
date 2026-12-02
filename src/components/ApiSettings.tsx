@@ -22,7 +22,7 @@ export function ApiSettings({ back }: { back: string }) {
       <h3 className="small" style={{ margin: "10px 0 4px" }}>Active tokens ({tokens.length})</h3>
       {tokens.length ? (
         <table className="small">
-          <thead><tr><th>Owner</th><th>Name</th><th>Scope</th><th>Expires</th><th>Last used</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Owner</th><th scope="col">Name</th><th scope="col">Scope</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{tokens.map((t) => (
             <tr key={t.id}>
               <td>{t.username}</td><td>{t.name} <span className="mono mut">{t.prefix}…</span></td><td>{t.scope}</td><td className="nowrap">{t.expires_at.slice(0, 10)}</td>

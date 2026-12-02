@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { requireAdminPage } from "@/lib/auth";
 import { all } from "@/lib/db";
-import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction } from "@/app/actions";
+import { createUser, updateUser, setUserCertIds, saveAccountSettings, submitAccountReview, importRosterAction, accountRequestDecision } from "@/app/actions";
+import { pendingAccountRequests, recentAccountRequests, accountRequestsOn } from "@/lib/account-requests";
+import { roleName } from "@/lib/rmf";
 import { accountSettings, accounts, reviewStatus, listReviews, lastActivity, daysSince, REVIEW_MONTHS } from "@/lib/account-review";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
@@ -18,9 +21,10 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
   const reviews = listReviews(10);
   const toReview = accounts().filter((a) => a.active);
   const at = new Date();
+  const reqs = pendingAccountRequests(), decided = recentAccountRequests(), reqOn = accountRequestsOn();
   return (
     <>
-      <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page.</div></div></div>
+      <div className="head"><div><h1>Users</h1><div className="sub">Accounts (AC-2). System roles are assigned on each system's Prepare page; eligibility, investigations and SF 312s are under <Link href="/admin/personnel">Personnel security</Link>.</div></div></div>
       <Flash sp={sp} />
       <div className="card">
         <h2>Account management (AC-2)</h2>
@@ -45,7 +49,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             <Back to={back} />
             <p className="small">Confirm each active account is still needed and its access is right. Accounts marked Disable are disabled when you submit, with your reason recorded. The review is kept as AC-2 evidence and can be exported as CSV.</p>
             <div className="tx"><table className="small">
-              <thead><tr><th>User</th><th>System roles</th><th>Last activity (UTC)</th><th>Decision</th><th>Reason / note</th></tr></thead>
+              <thead><tr><th scope="col">User</th><th scope="col">System roles</th><th scope="col">Last activity (UTC)</th><th scope="col">Decision</th><th scope="col">Reason / note</th></tr></thead>
               <tbody>{toReview.map((a) => {
                 const last = lastActivity(a); const d = daysSince(last, at);
                 return (
@@ -64,17 +68,17 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
           </form>
         </details>
         {reviews.length > 0 && (
-          <table className="small" style={{ marginTop: 10 }}><thead><tr><th>Completed (UTC)</th><th>Reviewer</th><th className="num">Accounts</th><th className="num">Kept</th><th className="num">Disabled</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <table className="small" style={{ marginTop: 10 }}><thead><tr><th scope="col">Completed (UTC)</th><th scope="col">Reviewer</th><th scope="col" className="num">Accounts</th><th scope="col" className="num">Kept</th><th scope="col" className="num">Disabled</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{reviews.map((r) => <tr key={r.id}><td className="nowrap">{r.at.slice(0, 16)}</td><td>{r.reviewer}</td><td className="num">{r.accounts}</td><td className="num">{r.kept}</td><td className="num">{r.disabled}</td><td>{r.notes}</td><td><a href={`/api/admin/account-review?id=${r.id}`}>CSV</a></td></tr>)}</tbody></table>
         )}
       </div>
       <div className="card tight">
         <table>
-          <thead><tr><th>User</th><th>Status</th><th>System roles · CAC/PIV identity</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+          <thead><tr><th scope="col">User</th><th scope="col">Status</th><th scope="col">System roles · CAC/PIV identity</th><th scope="col">Last sign-in</th><th scope="col">Actions</th></tr></thead>
           <tbody>{users.map((u) => (
             <tr key={u.id}>
-              <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div></td>
-              <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!u.active && u.disabled_reason && <div className="small mut">{u.disabled_reason}</div>}{!!u.inactivity_exempt && <> <Chip v="Exempt from inactivity" tone="info" /></>}{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
+              <td><b>{u.display_name}</b><div className="small mut">{u.username}{u.email ? ` · ${u.email}` : ""}</div><Link className="small" href={`/admin/personnel?edit=${u.id}#person-form`}>Personnel security record</Link></td>
+              <td><Chip v={u.active ? "Active" : "Disabled"} tone={u.active ? "ok" : "bad"} />{!u.active && u.disabled_reason && <div className="small mut">{u.disabled_reason}</div>}{!u.active && (u.roles || u.org_roles) && <div><Link className="small" href="/admin/personnel#disabled"><Chip v="Still holds roles" tone="warn" /></Link></div>}{!!u.inactivity_exempt && <> <Chip v="Exempt from inactivity" tone="info" /></>}{!!u.is_admin && <> <Chip v={u.admin_source === "sso" ? "Admin (SSO)" : "Admin"} tone="info" /></>}{u.locked_until && u.locked_until > now && <> <Chip v="Locked" tone="bad" /></>}{u.oidc_sub && <div title={`${u.oidc_iss} · ${u.oidc_sub}`}><Chip v="SSO linked" tone="info" /></div>}</td>
               <td className="small">{u.roles ?? (u.org_roles ? null : <span className="mut">None</span>)}{u.org_roles && <div>Organization: {u.org_roles}</div>}
                 <form action={setUserCertIds} className="actions" style={{ marginTop: 6 }} title={u.cert_subject ?? "CAC/PIV identifiers"}><Back to={back} /><Hidden name="user_id" value={u.id} />
                   <input name="cert_edipi" aria-label={`DoD ID (EDIPI) for ${u.display_name}`} defaultValue={u.cert_edipi ?? ""} placeholder="DoD ID (EDIPI)" inputMode="numeric" style={{ width: 130 }} />
@@ -100,6 +104,24 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
             </tr>
           ))}</tbody>
         </table>
+      </div>
+      <div className="card" id="requests">
+        <h2>Account requests ({reqs.length} waiting)</h2>
+        <form action={accountRequestDecision} className="row" style={{ alignItems: "center" }}><Back to={`${back}#requests`} /><Hidden name="op" value="toggle" />
+          <label className="chk auto"><input type="checkbox" name="on" defaultChecked={reqOn} /> People can request an account from the sign-in page</label><button className="sm auto">Save</button></form>
+        <p className="small mut">A request names the person, their organization and supervisor, why they need an account, and what they&apos;ll work on; they set their own password and acknowledge the rules of behavior. Approving creates the account (not an administrator). Roles on systems are asked for afterward under Request access, so the supervisor and system approver still decide those. Confirm who the person is before approving.</p>
+        {reqs.length === 0 ? <p className="small mut">None waiting.</p> : <div className="tw"><table className="small">
+          <thead><tr><th scope="col">Requested</th><th scope="col">Person</th><th scope="col">Needs</th><th scope="col">Decision</th></tr></thead>
+          <tbody>{reqs.map((r) => (
+            <tr key={r.id}>
+              <td>{r.created_at.slice(0, 16)} UTC<div className="mut mono">{r.ref}</div></td>
+              <td><b>{r.display_name}</b> ({r.username})<div>{r.email}</div><div className="mut">{r.organization} · supervisor: {r.supervisor}</div></td>
+              <td style={{ maxWidth: 340 }}>{r.justification}{(r.system || r.role) && <div className="mut">Wants: {r.role ? `${roleName(r.role)} ` : ""}{r.system ? `on ${r.system}` : ""}</div>}<div className="mut">Rules of behavior {r.rob_version} acknowledged</div></td>
+              <td><form action={accountRequestDecision}><Back to={`${back}#requests`} /><Hidden name="request_id" value={r.id} />
+                <input name="note" placeholder="Note (required to deny)" aria-label={`Note for ${r.username}`} style={{ marginBottom: 4 }} />
+                <div className="actions"><button className="sm pri" name="op" value="approve">Approve</button><button className="sm danger" name="op" value="deny">Deny</button></div></form></td>
+            </tr>))}</tbody></table></div>}
+        {decided.length > 0 && <details><summary className="small">Recently decided ({decided.length})</summary><ul className="small">{decided.map((r) => <li key={r.id}>{r.username}: {r.status} by {r.decider ?? "—"} {r.decided_at?.slice(0, 10)}{r.note ? ` (${r.note})` : ""}</li>)}</ul></details>}
       </div>
       <form action={createUser} className="card" style={{ maxWidth: 760 }}>
         <Back to={back} />

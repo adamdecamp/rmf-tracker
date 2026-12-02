@@ -1,15 +1,17 @@
+/* Brand: the RAMP Defense logo's navy (#031d39) and red (#a90110). */
 :root {
-  --bg: #f5f6f8; --panel: #fff; --ink: #1b2330; --mut: #5d6878; --line: #dde1e7; --line2: #eef0f3;
-  --pri: #1f4f8a; --pri-ink: #fff; --pri-soft: #e7eef8;
+  --brand-navy: #031d39; --brand-red: #a90110;
+  --bg: #f5f6f8; --panel: #fff; --ink: #121c2c; --mut: #5d6878; --line: #dde1e7; --line2: #eef0f3;
+  --pri: #1b4f8f; --pri-ink: #fff; --pri-soft: #e8eef7;
   --ok: #1d7a46; --ok-soft: #e3f3ea; --warn: #9a6200; --warn-soft: #fcf1dc; --bad: #b42318; --bad-soft: #fbe7e5; --info-soft: #eaf0f7;
   --radius: 8px; --gap: 16px; font-size: 14px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11151b; --panel: #192029; --ink: #e5e9ef; --mut: #9aa5b4; --line: #2b3441; --line2: #222a35;
-    --pri: #6ea3e6; --pri-ink: #0d1520; --pri-soft: #1e2f45; --ok: #5fcf8f; --ok-soft: #173326; --warn: #e5b45a; --warn-soft: #3a2e15;
-    --bad: #f08a80; --bad-soft: #3d1d1a; --info-soft: #1c2735; color-scheme: dark;
+    --bg: #070f1d; --panel: #0f1a2c; --ink: #e5e9ef; --mut: #9aa8b8; --line: #23324a; --line2: #19263b;
+    --pri: #8db6ec; --pri-ink: #031d39; --pri-soft: #13284a; --ok: #5fcf8f; --ok-soft: #173326; --warn: #e5b45a; --warn-soft: #3a2e15;
+    --bad: #f08a80; --bad-soft: #3d1d1a; --info-soft: #11263a; color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
@@ -17,22 +19,31 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: s
 a { color: var(--pri); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1 { font-size: 22px; margin: 0 0 4px; }
+/* A page's own title under a heading it sits within (a report or record inside a system, whose h1 is the system). */
+h2.doc-title { font-size: 22px; margin: 0 0 4px; }
 h2 { font-size: 17px; margin: 0 0 12px; }
 h3 { font-size: 14px; margin: 0 0 8px; }
 p { margin: 0 0 10px; }
 code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
 .banner { text-align: center; font-weight: 700; font-size: 12px; letter-spacing: .05em; padding: 2px; background: #2a7a2a; color: #fff; }
 .shell { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
-.side { background: #15253b; color: #cfd8e4; padding: 14px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.side { background: var(--brand-navy); color: #cfd8e4; padding: 14px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .side .brand { color: #fff; font-weight: 700; font-size: 15px; padding: 4px 8px 14px; display: block; }
 .side .brand small { display: block; font-weight: 400; color: #93a3b8; font-size: 11px; }
+.side .brand-row { display: flex; align-items: center; gap: 8px; font-size: 18px; letter-spacing: 0.04em; }
+.side .brand-row img { flex: none; }
+.auth .brand-h1 { margin: 0 0 4px; line-height: 0; }
+.auth .brand-logo { width: 100%; max-width: 340px; height: auto; display: block; }
+.auth .brand-line { margin: 0 0 10px; font-style: italic; color: var(--mut); font-size: 13px; }
+/* The logo is navy on a transparent background: give it a light plate on a dark card. */
+@media (prefers-color-scheme: dark) { .auth .brand-logo { background: #fff; border-radius: 6px; padding: 6px 10px; box-sizing: border-box; } }
 .side nav a { display: flex; justify-content: space-between; color: #cfd8e4; padding: 7px 10px; border-radius: 6px; font-size: 13.5px; }
-.side nav a:hover { background: #1f3551; text-decoration: none; }
-.side nav a.on { background: #2a4a72; color: #fff; }
+.side nav a:hover { background: #0c2a50; text-decoration: none; }
+.side nav a.on { background: var(--brand-red); color: #fff; }
 .side .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #7f91a8; margin: 16px 10px 4px; }
 .side .count { background: #c2410c; color: #fff; border-radius: 9px; padding: 0 7px; font-size: 11px; }
-.side .me { border-top: 1px solid #2a3c55; margin-top: 18px; padding: 12px 10px 0; font-size: 12.5px; }
-.side .me button { background: none; border: 1px solid #3a5272; color: #cfd8e4; border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-top: 6px; }
+.side .me { border-top: 1px solid #152c4c; margin-top: 18px; padding: 12px 10px 0; font-size: 12.5px; }
+.side .me button { background: none; border: 1px solid #2a4566; color: #cfd8e4; border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-top: 6px; }
 .mode { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 9px; margin: 2px 8px 0; }
 .mode.air { background: #3b2f0a; color: #f3d27a; } .mode.con { background: #0f3a28; color: #8be0b4; }
 main { padding: 22px 28px 60px; min-width: 0; }
@@ -81,7 +92,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .steps a { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; color: var(--ink); display: block; position: relative; }
 .steps a:hover { text-decoration: none; border-color: var(--pri); }
 .steps a.on { border-color: var(--pri); box-shadow: inset 0 -3px 0 var(--pri); }
-.steps a.cur::after { content: "current"; position: absolute; bottom: 6px; right: 8px; font-size: 10px; color: var(--pri); font-weight: 700; text-transform: uppercase; }
+.steps a.cur::after { content: "current"; display: block; margin-top: 2px; font-size: 10px; color: var(--pri); font-weight: 700; text-transform: uppercase; } /* its own line: placed in a corner it covered the task count on narrow cards */
 .steps .n { font-size: 11px; color: var(--mut); font-weight: 700; } .steps .t { font-weight: 700; font-size: 13.5px; }
 .bar { height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; margin-top: 6px; display: flex; }
 .bar > span { display: block; height: 100%; background: var(--pri); } .bar > .ok { background: var(--ok); } .bar > .warn { background: var(--warn); } .bar > .bad { background: var(--bad); }
@@ -111,6 +122,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--pri); text-d
 .mention { color: var(--pri); background: var(--pri-soft); border-radius: 4px; padding: 0 3px; font-weight: 600; }
 /* Sidebar search */
 .side-search { margin: 0 4px 10px; }
-.side-search input { width: 100%; background: #0e1b2c; border: 1px solid #2c4058; color: #e5ecf4; border-radius: 6px; padding: 6px 9px; font-size: 13px; }
+.side-search input { width: 100%; background: #071a36; border: 1px solid #1d3556; color: #e5ecf4; border-radius: 6px; padding: 6px 9px; font-size: 13px; }
 .side-search input::placeholder { color: #93a3b8; }
 mark { background: var(--warn-soft); color: inherit; padding: 0 1px; border-radius: 2px; }

@@ -10,7 +10,7 @@ export function TaskList({ systemId, step, back, canEdit }: { systemId: number; 
     <div className="card tight">
       <h2>SP 800-37 Rev. 2 tasks</h2>
       <table>
-        <thead><tr><th>Task</th><th>Outcome</th><th>Primary responsibility</th><th>Status</th></tr></thead>
+        <thead><tr><th scope="col">Task</th><th scope="col">Outcome</th><th scope="col">Primary responsibility</th><th scope="col">Status</th></tr></thead>
         <tbody>{tasks.map((t) => {
           const cur = st.get(t.id);
           return (

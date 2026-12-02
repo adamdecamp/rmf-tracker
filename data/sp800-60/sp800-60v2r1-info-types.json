@@ -1,0 +1,2062 @@
+{
+ "source": {
+  "title": "NIST SP 800-60 Vol. 2 Rev. 1, Guide for Mapping Types of Information and Information Systems to Security Categories: Appendices (August 2008)",
+  "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-60v2r1.pdf",
+  "retrieved": "2026-12-01",
+  "bytes": 1193436,
+  "sha256": "0b4c5128b39a90f1bb1c1004f22bfe1fa34110222da740011f86c050983dc8de",
+  "note": "Recommended provisional security categories from Appendix C (management and support) and Appendix D (mission-based). Footnote markers after levels are dropped. SP 800-60 Rev. 2 is an initial working draft (January 2024) without provisional levels."
+ },
+ "types": [
+  {
+   "code": "C.2.1.1",
+   "name": "Corrective Action",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974 or information that is proprietary to a corporation or other organization. Such information will often be assigned a moderate confidentiality impact level. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Additionally, there are legislative mandates prohibiting unauthorized disclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level."
+   }
+  },
+  {
+   "code": "C.2.1.2",
+   "name": "Program Evaluation",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where a major programs or human safety is at stake, actions taken based on unauthorized disclosure of program evaluation information can pose a threat to human life or a loss of major assets. In such cases, the confidentiality impact is high. Unauthorized disclosure of most program evaluation information often has the potential to seriously affect agency operations. Also, some program evaluation information, particularly in the case of current investigations, includes personal information subject to the Privacy Act of 1974 and/or information that is proprietary to a corporation or other organization. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Additionally, there are legislative mandates prohibiting unauthorized disclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level. If the program evaluation information is moved to the public domain, the confidentiality impact level becomes Not Applicable (NA)."
+   }
+  },
+  {
+   "code": "C.2.1.3",
+   "name": "Program Monitoring",
+   "area": "Services Delivery Support",
+   "line": "Controls and Oversight",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "There are legislative mandates prohibiting unauthorized disclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level. Note that national security information and national security systems are outside the scope of this guideline. Otherwise, where the data being collected belongs to one of the information types described in this guideline, the confidentiality impact assigned the data and system is that of the highest impact information type collected. Unauthorized disclosure of program monitoring information can alert personnel associated with programs being monitored to the focus and implications of monitoring activities. Where a major programs or human safety is at stake, actions taken based on unauthorized disclosure of program monitoring information can pose a threat to human life or a loss of major assets. In such cases, the confidentiality impact is high. If the program monitoring information is moved to the public domain, the confidentiality impact level becomes Not Applicable (NA).",
+    "integ": "The consequences can be particularly serious if the destruction or modification of monitoring information invalidates evaluation results concerning major programs or concerning threats to human safety. The integrity impact resulting from unauthorized modification or deletion of program monitoring information depends in part on the nature of the laws or policies with which compliance is being determined and in part on the criticality of the processes being monitored. For example, in the case of safety regulations affecting manned space flight, the integrity impact level may be high.",
+    "avail": "There are a limited number of compliance monitoring operations for which temporary loss of availability is likely to significantly degrade mission capability, place the agency at a significant disadvantage, result in loss of major assets, or pose a threat to human life. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.2.1",
+   "name": "Policy and Guidance Development",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The effects of loss of confidentiality of guidelines during the formative stage can result in attempts by affected entities and other interested parties to influence and/or impede the policy and guideline development process. Premature public release of formative policies and guidelines before internal coordination and review can result in unnecessary damage to public confidence in the agency. This is particularly likely where the release includes unedited internal commentary and discussion. Delays can impair an agency's mission, but loss of public confidence can do serious and persistent harm to an agency's ability to effectively perform its mission. In such cases, the provisional confidentiality impact level recommended for policy and guidance development information is moderate. When the policy and guidance information is in the public domain, the confidentiality impact level becomes Not Applicable (NA).",
+    "integ": "Some policy and guidance information is time-critical. Unauthorized modification or destruction of information affecting external communications that contain policy and guidance development information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences can be expected to be much more serious in cases of agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.2.2",
+   "name": "Public Comment Tracking",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.2.3",
+   "name": "Regulatory Creation",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Premature public release of draft regulations before internal coordination and review has been conducted can result in unnecessary criticism of the proposed regulation and even damage public confidence in the agency. In such cases, the provisional confidentiality impact level recommended for regulatory creation information is moderate. These consequences are particularly likely where the release includes unedited internal commentary and discussion. Delays can impair an agency's mission, but loss of public confidence can do serious and persistent harm to an agency's ability to effectively perform its mission. If the regulatory information is moved to the public domain, the confidentiality impact level becomes Not Applicable (NA).",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain regulatory information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency. The consequences of a reduction in public confidence will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact level may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.2.4",
+   "name": "Rule Publication",
+   "area": "Services Delivery Support",
+   "line": "Regulatory Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.3.1",
+   "name": "Budget Formulation",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some budget information of is classified national security information and is outside the scope of this guideline. The effects of loss of confidentiality of budget information or of early drafts of budgets can result in attempts by competing interests to influence and/or impede the regulation development process. The consequences to agency programs and even of the ability of an agency to perform its mission can be very serious. Premature public release of draft budgets before internal coordination and review has been conducted can result in unnecessary criticism of the proposed regulation and even damage public confidence in the agency. These consequences are particularly likely where the release includes unedited internal commentary and discussion. Delays that result from confidentiality compromise can imperil specific agency programs, but loss of public confidence can do persistent harm to an agency's ability to effectively perform its mission. In such cases, the confidentiality impact level for budget formulation information is moderate. If the budget formulation information is moved to the public domain, the confidentiality impact level becomes Not Applicable (NA).",
+    "integ": "Some budget formulation information is time-critical. Also, unauthorized modification or destruction of information affecting external\n\ncommunications that contain budget information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.3.2",
+   "name": "Capital Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some of the background information that supports development of capital investment plans can reveal sensitive vulnerabilities, capabilities, or methods of anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some capital investment plans of some Federal agencies contain national security information.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain capital planning information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.3.3",
+   "name": "Enterprise Architecture",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some of the background information that supports development of Federal enterprise architecture can reveal sensitive vulnerabilities, capabilities, or methods of anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some enterprise architecture plans of some Federal agencies are themselves national security information. Finally, important financial decisions and planning information may be included in this category of information.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain enterprise architecture information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.3.4",
+   "name": "Strategic Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some of the background information that supports development of some Federal strategic plans can reveal sensitive vulnerabilities, capabilities, or methods of anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some strategic plans are themselves national security information.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain strategic planning information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.3.5",
+   "name": "Budget Execution",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The effects of loss of confidentiality of budget execution information can violate privacy regulations, reveal information proprietary to private institutions, and reveal procurement-sensitive information. In aggregate, budget execution information can reveal capabilities and methods that some agencies (e.g., law enforcement, homeland security, national defense, intelligence) consider extremely sensitive. In these cases, the potential harm that can result from unauthorized disclosure ranges from moderate to high to national security-related. In the last case, the information is outside the scope of this document. Public release of sensitive budget execution information can result in unnecessary damage to public confidence in the agency. This is particularly likely where the release includes unedited internal commentary and discussion.",
+    "integ": "In the case of agreements or transactions involving large monetary values, asset losses, and damage to agency operations, the potential for serious loss of public confidence is high. The consequent integrity impact level is moderate to high. If the budget execution information is time-critical or very sensitive, the integrity impact level may be moderate or high."
+   }
+  },
+  {
+   "code": "C.2.3.6",
+   "name": "Workforce Planning",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some background information that supports development of Federal workforce plans can reveal sensitive vulnerabilities, tables of organization, capabilities, or methods of anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline)."
+   }
+  },
+  {
+   "code": "C.2.3.7",
+   "name": "Management Improvement",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some background information that supports development of Federal management improvement plans can reveal personnel-sensitive information, including information subject to the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Other background information can reveal sensitive vulnerabilities, capabilities, or methods of anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some strategic plans are themselves national security information.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain management improvement information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences can be expected to be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate. Failure to detect malicious modification of personnel information (mostly background information) can result in disruption of some agency operations and disruptive administrative or legal actions."
+   }
+  },
+  {
+   "code": "C.2.3.8",
+   "name": "Budget and Performance Integration",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The effects of loss of confidentiality of budget and performance integration information can violate privacy regulations, reveal information proprietary to private institutions, and reveal procurement-sensitive information. In aggregate, budget and performance integration information can reveal capabilities and methods that some agencies (e.g., law enforcement, homeland security, national defense, intelligence) consider extremely sensitive. In these cases, the potential harm that can result from unauthorized disclosure ranges from moderate to high to national security-related. In the last case, the information is outside the scope of this document. Public release of sensitive budget and performance integration information can result in unnecessary damage to public confidence in the agency. This is particularly likely where the release includes unedited internal commentary and discussion.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that contain budget and performance integration\n\ninformation (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.3.9",
+   "name": "Tax and Fiscal Policy",
+   "area": "Services Delivery Support",
+   "line": "Planning and Budgeting",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The effects of loss of confidentiality of tax and fiscal policy information can be more critical during the policy development process and may severe impacts to the agency mission and privacy information. Premature or accidental public release of sensitive tax and fiscal policy information can result in unnecessary damage to public confidence in the agency. Additionally, premature release of this information may create unfair economic advantages based on economic projections and fiscal policies. In these cases, the potential harm that can result from unauthorized disclosure ranges from moderate to high depending on the mission impacted.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications that tax and fiscal policy information (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency, but the damage to the mission would usually be limited. Public confidence consequences will be more serious for agencies that have national defense, intelligence, or information security missions. In such cases, the impact may be at least moderate."
+   }
+  },
+  {
+   "code": "C.2.4.1",
+   "name": "Contingency Planning",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "Unauthorized disclosure of background information that supports development of Federal contingency plans can reveal sensitive vulnerabilities, capabilities, intelligence assessments, intelligence sources, or methods employed in anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some contingency plans are themselves national security information. However, the purpose of most contingency planning information is to protect against inadvertent or accidental damaging events rather than against\n\nmalicious attacks. Even so, in the case of Federal government systems, the case of hostile attacks on systems must be considered. The consequences of unauthorized disclosure of extracts from contingency plans are likely to have negligible to limited adverse effects on agency operations. In such cases, the confidentiality impact would be, at most, low. Unauthorized disclosure of the entire plan to malicious entities may have serious effects. As a result, the consequence of loss of confidentiality of comprehensive contingency plans is likely to involve serious harm to government assets, personnel, or missions. In such cases, the confidentiality impact would be, at least, moderate.",
+    "avail": "The contingency planning processes are usually tolerant of delays. In contrast, the contingency plan implementation process is not tolerant of delays. The consequences of disruption of access to contingency planning information depend on both the period of the outage and the criticality of the disrupted processes. The consequent impact level may range from low to high."
+   }
+  },
+  {
+   "code": "C.2.4.2",
+   "name": "Continuity of Operations",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "Unauthorized disclosure of background information that supports development of Federal continuity of operations plans can reveal sensitive vulnerabilities, capabilities, intelligence assessments, intelligence sources, or methods employed in anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Unauthorized disclosure of continuity of operations information for critical infrastructures and key national assets may require a high impact level. However, the purpose of most continuity of operations information is to protect against inadvertent or accidental damaging events rather than against malicious attacks. Even so, in the case of Federal government systems, hostile attacks on systems must be considered.\n\nThe consequences of unauthorized disclosure of extracts from continuity of operations plans are likely to have negligible to limited adverse effects on agency operations. In such cases, the confidentiality impact would be, at most, low. Unauthorized disclosure of continuity of operations information may inform an adversary regarding what facilities and processes are considered to be critical. Such unauthorized disclosure may also equip an adversary with the information necessary to attack a system so that operations are disrupted, and that recovery is impaired. In such cases, the confidentiality impact would be, at least, moderate.",
+    "avail": "The effects of disruption of access to continuity of operations information or information systems depend on the timing of the disruption. If access to continuity of operations information is denied because of a power outage, recovery may be delayed and the work of government agencies disrupted. The continuity of operations planning process is usually tolerant of delays. In contrast, the continuity of operations implementation process is not tolerant of delays. The consequences of disruption of access to continuity of operations information depend on both the period of the outage and the criticality of the disrupted processes. The consequent impact level will range from low to high."
+   }
+  },
+  {
+   "code": "C.2.4.3",
+   "name": "Service Recovery",
+   "area": "Services Delivery Support",
+   "line": "Internal Risk Management and Mitigation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of background information that supports development of Federal service recovery plans can reveal sensitive vulnerabilities, capabilities, intelligence assessments, intelligence sources, or methods employed in anti-terrorism, law enforcement, or national security activities. Depending on the information in question, the confidentiality impact can be moderate, high, or involve national security information (outside the scope of this guideline). Also, some service recovery plans are themselves national security information.",
+    "avail": "Service recovery planning processes are usually tolerant of delay. In contrast, the implementation of recovery plans is not tolerant of delays. For service recovery implementation, the consequences of access disruption depend on the time period of the disruption and the criticality of the disrupted processes. The consequent impact level may range from low to high."
+   }
+  },
+  {
+   "code": "C.2.5.1",
+   "name": "Debt Collection",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will commonly be personal information subject to the Privacy Act of 1974, information that is proprietary to a corporation or other organization, or information that is politically sensitive by a foreign government. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Such information will often be associated with debt collection processes. Where the amount of the debt is significant, and unauthorized knowledge might imperil successful collection, then the\n\nassociated confidentiality impact assigned to debt collection information might be moderate (or even high in the case of extremely high dollar value cases).",
+    "integ": "If the modified or destroyed information is substantive financial data, there is a greater potential for harm to result from actions being taken based on incomplete or false information. This can have serious adverse effects on individual financial actions with consequent loss of revenue from, or other unanticipated consequences regarding the personal property under disposition. The severity of the consequences depends on the type of the debt and of the debtor but would be most likely be moderate."
+   }
+  },
+  {
+   "code": "C.2.5.2",
+   "name": "User Fee Collection",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "Unauthorized modification or destruction of information affecting external communications might have an adverse effect on agency operations, image and reputation. The integrity impact level assigned may be moderate."
+   }
+  },
+  {
+   "code": "C.2.5.3",
+   "name": "Federal Asset Sales",
+   "area": "Services Delivery Support",
+   "line": "Revenue Collection",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where unauthorized knowledge regarding the property being disposed of might lead to unfair advantage (i.e., ability to accurately bid on an auction lot to the detriment of other bidders), then the associated confidentiality impact assigned to Federal asset sales information might be moderate. Such an instance might arise if a disruption of the proper procedures could reasonably cause an adverse effect on future operations of the responsible agency, or if the agency's image, or individual reputations might be damaged."
+   }
+  },
+  {
+   "code": "C.2.6.1",
+   "name": "Customer Services",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some customer service information may include customer-provided information covered by the provisions of the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Unauthorized disclosure of large volumes of information protected under the Privacy Act can be expected to have a serious to severe effect on public confidence in the agency. Actions taken that are intended to establish blame, compensate victims, or repair damage done with the exposed information can cause serious disruption of an agency's mission capability. In such cases, the confidentiality impact can be moderate.",
+    "integ": "An increasing proportion of customer service activities are interactive. Consequently, there is a potential for customer actions being taken based on modified or incomplete information. Similarly, unauthorized modification or deletion of customer-supplied information can result in government mishandling of interactions with customers. If this occurs on a large-scale serious damage to public confidence in the agency may result. In such cases, a moderate integrity may be associated with customer service information.",
+    "avail": "While most outages will result in only limited adverse effects on government operations, repeated outages can have a serious adverse effect on public confidence in the agency. In such cases, the availability impact might be moderate."
+   }
+  },
+  {
+   "code": "C.2.6.2",
+   "name": "Official Information Dissemination",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "integ": "There is a potential for customer actions taken based on modified or incomplete information. In addition, unauthorized modification or destruction of official information dissemination information may result in distribution of false and misleading information (e.g., modified web pages, electronic mail, video). Such events can adversely affect operations or public confidence in the agency. This can significantly degrade the official information dissemination mission capability. In such cases, a moderate integrity\n\nimpact may exist. Also, the more serious integrity impacts become increasingly likely as E-government initiatives progress.",
+    "avail": "While most cases will result in only limited consequences, repeated outages can have a serious adverse effect on public confidence in the agency. This can significantly degrade the official information dissemination mission capability. In such cases, the availability impact might be moderate."
+   }
+  },
+  {
+   "code": "C.2.6.3",
+   "name": "Product Outreach",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "integ": "The unauthorized modification or destruction of product outreach information may result in distribution of false and misleading information. Such events may adversely affect operations or public confidence in the agency and may significantly degrade the product marketing mission capability. In such cases, a moderate integrity impact may exist."
+   }
+  },
+  {
+   "code": "C.2.6.4",
+   "name": "Public Relations",
+   "area": "Services Delivery Support",
+   "line": "Public Affairs",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Internal correspondence associated with development of public relations information can contain information, the unauthorized disclosure of which can have a serious adverse effect on agency operations. This can result in assignment of a moderate impact level to such information.",
+    "integ": "Unauthorized modification or destruction of public relations information may result in distribution of false and misleading information. Such events can be expected to adversely affect operations and/or public confidence in the agency. This can significantly degrade the public relations mission capability. In such cases, a moderate integrity impact may exist."
+   }
+  },
+  {
+   "code": "C.2.7.1",
+   "name": "Legislation Tracking",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, internal correspondence associated with legislation tracking information can contain information, that if improperly disclosed, will have a serious adverse effect on agency relationships with other agencies and with the legislative branch. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.7.2",
+   "name": "Legislation Testimony",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The effects of loss of confidentiality of some information applicable to pending testimony may result in attempts by competing interests to influence and/or impede a specific legislative process. The consequences to agency programs and of the ability of an agency to perform its mission can be very serious. Premature public release of draft testimony before internal coordination and review has been conducted can result in unnecessary criticism of the proposed testimony and damage public confidence in the agency. These consequences are particularly likely where the release includes unedited internal commentary and discussion. The results of unauthorized disclosure of information to the public can imperil specific agency programs, but a consequent loss of public confidence can do persistent harm to an agency's ability to effectively perform its mission. This can result in assignment of a moderate impact level to such information. Some information associated with legislative testimony is classified national security information and is outside the scope of this guideline.",
+    "avail": "Excessive recovery delays can result in damage to agency reputation and to interests associated with specific legislation. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.7.3",
+   "name": "Proposal Development",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some proposal development information used by specific Federal agencies (e.g., homeland security, law enforcement, defense, intelligence community) is very sensitive or classified national security information. National security information is outside the scope of this guideline. The sensitivity level recommended for the very sensitive information is high. If the proposal development information is moved to the public domain, the confidentiality impact level becomes Not Applicable (NA).",
+    "avail": "Excessive recovery delays can result in damage to agency reputation and to interests associated with specific legislation. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.7.4",
+   "name": "Congressional Liaison Operations",
+   "area": "Services Delivery Support",
+   "line": "Legislative Relations",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some Congressional liaison information used by Federal agencies (e.g., homeland security, law enforcement, defense, intelligence community) is very sensitive or even classified national security information. National security information is outside the scope of this guideline. The sensitivity level associated with the very sensitive information is high.",
+    "avail": "Excessive recovery delays can result in damage to agency reputation and to interests associated with specific legislation. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.8.1",
+   "name": "Central Fiscal Operations",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where the operations in question involve liaison with law enforcement or homeland security organizations, the consequences of unauthorized disclosure can imperil operations critical to the security of human life, critical infrastructure protection, ore the protection of key national assets. For those operations, the consequences to key financial infrastructure elements can be serious to severe. In such cases, the associated confidentiality impact level will be high."
+   }
+  },
+  {
+   "code": "C.2.8.2",
+   "name": "Legislative Functions",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "avail": "Excessive recovery delays can result in damage to agency reputation and to interests associated with specific legislation. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.2.8.3",
+   "name": "Executive Functions",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.2.8.4",
+   "name": "Central Property Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of information associated with very large procurements can result in fraud, waste, abuse, and/or legal proceedings that can have a serious to severe effect on Federal government assets and operations. Also, information associated with acquisition, maintenance, administration, and operation of many Federal government office buildings, transportation fleets, and operational facilities can be of material use to criminals seeking to gain access to Federal facilities to facilitate or perpetrate fraud, theft, or some other criminal enterprise. In this case, unauthorized disclosure of information can have a serious adverse effect on agency operations, agency assets, or individuals. The consequent confidentiality impact would be at least moderate.\n\nInformation associated with maintenance, administration, and operation of other Federal government facilities can be of material use to terrorists seeking to penetrate and/or commandeer such facilities as part of operations intended to harm critical infrastructures, key national assets, or people. Examples of more potentially damaging information include architectural, maintenance and administrative information that might permit either covert pedestrian or unimpeded vehicular access to government buildings (e.g., Congressional office buildings, FBI Headquarters, the National Archives, Smithsonian Institution buildings, dams, nuclear power plants, etc.). In such cases, the confidentiality impact level may be high.\n\n[Some information is classified as national security and is outside the scope of this guideline.] Anticipated or realized unauthorized disclosure of one agency's central property management information by GSA could result in negative impacts on cross-jurisdictional coordination within the central property management infrastructure and the general effectiveness of organizations tasked with acquiring and managing government facilities and supplies.",
+    "avail": "Exceptions may include emergency response aspects of disaster management. In such cases, delays measured in hours can cost lives and major property damage. Consequently, the availability impact level associated with unauthorized modification or destruction of central property management information needed to respond to emergencies may be high."
+   }
+  },
+  {
+   "code": "C.2.8.5",
+   "name": "Central Personnel Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Very sensitive information is typically personal information subject to the Privacy Act of 1974. (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) Such information will often be assigned a moderate confidentiality impact level. Some information associated with investigative services may be particularly sensitive and require a high confidentiality impact level."
+   }
+  },
+  {
+   "code": "C.2.8.6",
+   "name": "Taxation Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In cases where unauthorized disclosure of taxation information can impede anti-terrorism or other homeland security activities or endanger the lives of agents or informants, the confidentiality impact level is high.",
+    "integ": "There is a potential for tax code enforcement, other law enforcement, or anti-terrorism actions being taken based on modified or incomplete information. Also, unauthorized modification or destruction of taxation management information may result in distribution of false and misleading information. Such events can be expected to adversely affect individuals, operations, and/or public confidence in the agency. This can significantly degrade the taxation management mission capability. In extreme cases (e.g., misidentification of an informant), the consequences can be life threatening. In such cases, a high integrity impact may exist.",
+    "avail": "While most cases will result in only limited consequences, repeated disruptions can have a serious adverse effect on public confidence in the agency. This can significantly degrade the taxation management mission capability. In such cases, the availability impact might be moderate. Loss of availability of significant amounts of taxation management information over long periods of time can do serious harm to Federal government operations. The economic ramifications would potentially be severe."
+   }
+  },
+  {
+   "code": "C.2.8.7",
+   "name": "Central Records and Statistics Management",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some centrally managed records can pose a threat to human life or a loss of major assets. In such cases, the confidentiality impact is high."
+   }
+  },
+  {
+   "code": "C.2.8.8",
+   "name": "Income Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "In the case of smaller organizations, and where the information affected is limited to employees, the consequences may justify only a low provisional impact rating.",
+    "avail": "In the case of very large data bases containing income information relating to the general public, there is a significant probability that processing delays will affect the benefits entitlements or liabilities (e.g., tax liabilities) of large numbers of individuals. The larger the number of records affected, the longer the delays that can be expected to result. This can result in financial hardship for citizens and in serious disruption of the agency operations due to large time and resource requirements for backlog processing. In such cases, the availability impact level would be at least moderate. In the case of permanent loss of records, the impact might even be high."
+   }
+  },
+  {
+   "code": "C.2.8.9",
+   "name": "Personal Identity and Authentication Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "For agencies that manage large income information involving records of the general public, the provisional confidentiality impact level can be expected to be at least moderate. Where personal identity and authentication information is used in controlling access to facilities (e.g., Federal facilities, critical infrastructure facilities, key national assets) or for border control purposes, the consequences of unauthorized disclosure that permits credentials forgery can justify a high impact assignment.",
+    "integ": "In the case of smaller organizations, and where the information affected is limited to employees, there will still be an impact, but the consequences may justify only a low provisional impact rating. Where a data modification permits access to facilities (or ingress into the United States) by individuals to whom access should be prohibited, the integrity impact could be high.",
+    "avail": "In the case of very large data bases containing personal identity and authentication information relating to the general public, there is a significant probability that processing delays will affect the benefits entitlements of or access to facilities by large numbers of individuals. The larger the number of records affected, the longer the delays that can be expected to result. This can result in financial hardship for citizens and in serious disruption of the agency operations due to large time and resource requirements for backlog processing. In such cases, the availability impact level would be at least moderate. In the case of permanent loss of records or access to facilities by emergency personnel, the impact might even be high."
+   }
+  },
+  {
+   "code": "C.2.8.10",
+   "name": "Entitlement Event Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "In the case of smaller organizations, and where the information affected is limited to employees, the consequences may justify only a low provisional impact rating.",
+    "avail": "In the case of very large data bases containing entitlement event information relating to the general public, there is a significant probability that processing delays will affect the benefits entitlements of large numbers of individuals. The larger the number of records affected, the longer the delays that can be expected to result. This can result in financial hardship for citizens. It can also result in very serious disruption of the agency operations due to large time and resource requirements for backlog processing. In such cases, the availability impact level would be at least moderate. In the case of permanent loss of records, the impact might even be high."
+   }
+  },
+  {
+   "code": "C.2.8.11",
+   "name": "Representative Payee Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "In the case of fraudulent diversion of payments intended for particularly dependent individuals, there can be life-threatening consequences. In such cases, a high integrity impact rating may be justified.",
+    "avail": "In the case of very large data bases containing representative payee information relating to the general public, there is a significant probability that processing delays will affect the benefits payments to large numbers of individuals. The larger the number of records affected, the longer the delays that can be expected to result. This can result in financial hardship for some individuals and in serious disruption of agency operations. In such cases, the availability impact level would be at least moderate. In the case of permanent loss of records, the impact might even be high."
+   }
+  },
+  {
+   "code": "C.2.8.12",
+   "name": "General Information",
+   "area": "Services Delivery Support",
+   "line": "General Government",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.1.1",
+   "name": "Facilities, Fleet, and Equipment Management",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Information associated with maintenance, administration, and operation of many Federal government office buildings, transportation fleets, and operational facilities can be of material use to criminals seeking to gain access to Federal facilities in order to facilitate or perpetrate fraud, theft, or some other criminal enterprise (e.g., extract inmates from Federal detention facilities). In this case, unauthorized disclosure of information can have a serious adverse effect on agency operations, agency assets, or individuals. The consequent confidentiality impact would be at least moderate.\n\nInformation associated with maintenance, administration, and operation of other Federal government office buildings, transportation fleets, and operational facilities can be of material use to terrorists seeking to penetrate and/or commandeer such facilities as part of operations intended to harm critical infrastructures, key national assets, or people. Examples of this information include information that reveals specific measures respecting limiting access to and operation of government aircraft, maintenance and administrative information that might permit either covert pedestrian or unimpeded vehicular access to government buildings (e.g., Congressional office buildings, FBI Headquarters, the National Archives, Smithsonian Institution buildings, dams, nuclear power plants, etc.), and schedules/itineraries of government surface transportation fleets (e.g., for transport of executive personnel or hazardous materials). In these cases, the confidentiality impact must be considered to be high.\n\n[Some information regarding transportation and storage of nuclear materials is classified as national security related and is outside the scope of this guideline. Other information, such as Nuclear Regulatory Commission \"SAFEGUARDS\" information is not national security information, but must have a high confidentiality impact level.]\n\nAnticipated or realized unauthorized disclosure of one agency's facilities, fleet, and equipment management information by another agency could result in negative impacts on cross-jurisdictional coordination within the facilities, fleet, and equipment management infrastructure and the general effectiveness of organizations tasked with facilities, fleet, and/or equipment management.",
+    "integ": "Exceptions may include emergency response aspects of disaster management or leadership protection. In such cases, the integrity impact level associated with unauthorized modification or destruction of facilities, fleet, and equipment management information can be high.",
+    "avail": "Exceptions may include emergency response aspects of disaster management or leadership protection. In such cases, delays measured in seconds can cost lives and major property damage. Consequently, the availability impact level associated with unauthorized modification or destruction of facilities, fleet, and equipment management information needed to respond to emergencies will be high."
+   }
+  },
+  {
+   "code": "C.3.1.2",
+   "name": "Help Desk Services",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Information associated with service center responses can provide useful information to adversaries seeking to penetrate Federal\n\nsystems. If the contents or functions of a system have sufficient sensitivity and/or criticality, a moderate or high impact level may be considered for help desk information.",
+    "integ": "In relatively few cases would the consequences of unauthorized modification of help desk information that is acted upon immediately result in more than limited damage to agency operations or assets. Exceptions may include bogus information regarding operation of communications processors, data base systems, or other systems necessary to emergency response aspects of disaster management, criminal apprehension, air traffic control or other time-critical missions. In such cases, a moderate or high integrity impact level might be considered for unauthorized modification or destruction of help desk service information.",
+    "avail": "Exceptions may include emergency response components of disaster management or other time-critical functions (e.g., some systems that support air traffic control functions). Consequently, the availability impact level associated with unauthorized modification or destruction of help desk service information needed to respond to emergencies can be high."
+   }
+  },
+  {
+   "code": "C.3.1.3",
+   "name": "Security Management",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Information associated with security management at other Federal government office buildings, transportation fleets, and operational facilities can be of material use to terrorists seeking to penetrate and/or commandeer such facilities as part of operations intended to harm critical infrastructures, key national assets, or people. Examples of more potentially damaging information includes information that reveals specific measures for protecting government aircraft, information that might permit access that creates an opportunity to bomb a government building (e.g., Congressional office buildings, FBI Headquarters, the National Archives, Smithsonian Institution buildings, dams, nuclear power plants, etc.), and leadership protection details that could result in assassination opportunities. In these cases, the confidentiality impact must be high.\n\nUnauthorized disclosure of security management information that can be reasonably expected to pose a serious threat to human life (including those of security guards) must also be assigned a high confidentiality impact. [Security management information associated with some Federal government assets is classified. The classified information is national security related and is\n\noutside the scope of this guideline.] Other security management information, such as that affecting Nuclear Regulatory Commission \"SAFEGUARDS\" or Internal Revenue Service \"Limited For Official Use Only\" information is not national security information, but must be treated as having high confidentiality impact.",
+    "avail": "Exceptions may include alarm and alert communications and interconnections for security management systems and automated control systems that support security management processes (e.g., door and gate operations in buildings to which access is limited such as detention facilities and many Federal office buildings For these exceptions, the data is time-critical. The availability impact level associated with unauthorized modification or destruction of such alarm, alert, and automated process security management information may be high."
+   }
+  },
+  {
+   "code": "C.3.1.4",
+   "name": "Travel",
+   "area": "Government Resource Management",
+   "line": "Administrative Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of employee identification information coupled with credit information (e.g., name, social security number, credit card number) can result in moderate to serious consequences for individuals and local organizations. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.\n\nUnauthorized disclosure of information concerning carrier/provider contract negotiations can have significant financial or legal consequences and put an agency at a serious disadvantage. Also, severe consequences may result from unauthorized disclosure of information regarding leadership travel plans that might jeopardize personnel security or the confidentiality of sensitive operations plans. In the most sensitive cases, the confidentiality impact level may be high."
+   }
+  },
+  {
+   "code": "C.3.2.1",
+   "name": "Assets and Liability Management",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some asset and liability management information for programs that process high-impact information can assist some criminals to evade enforcement activities. Examples range from tax evasion resulting from unauthorized disclosure of information regarding audit budgets to unauthorized disclosure of budget details for specific border control, antiterrorism, or witness protection expenditures. Where actions taken based on unauthorized disclosure of assets and liability management details pose a threat to human life or a loss of major assets, the confidentiality impact is high.",
+    "integ": "If reports based on modified or incomplete information are circulated, the adverse effect on mission functions and public confidence in the agency can be serious. In such cases, the integrity impact would be moderate."
+   }
+  },
+  {
+   "code": "C.3.2.2",
+   "name": "Reporting and Information",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of financial reporting information for programs that process high-impact information can give adversaries damaging insights into details of agency plans, priorities, and operations. In relatively rare cases, actions taken based on unauthorized disclosure of financial reporting details pose a threat to human life or a loss of major assets, so the confidentiality impact is high."
+   }
+  },
+  {
+   "code": "C.3.2.3",
+   "name": "Funds Control",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of funds control information for programs that process classified or high-impact information can give adversaries damaging insights into details of agency plans, priorities, and operations. (Classified programs and systems are outside the scope of this guideline.) In rare cases, actions taken based on unauthorized disclosure of funds control details can pose a threat to human life or a loss of major assets, so the confidentiality impact would be high."
+   }
+  },
+  {
+   "code": "C.3.2.4",
+   "name": "Accounting",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "In relatively rare cases, actions taken based on unauthorized disclosure of accounting details can pose a threat to human life or a loss of major assets, so the confidentiality impact would be high.\n\nIn some cases, unauthorized disclosure of accounting information can violate proprietary information or other non-disclosure agreements. In such cases, the government may suffer not only a loss of public confidence, but may become vulnerable to legal actions. Where sensitive or proprietary information is involved, the impact of unauthorized disclosure is likely to be moderate. Where the accounting information is involved in an audit associated with suspected fraud or other criminal activities, the investigation may be imperiled. Here too, the impact of unauthorized disclosure is likely to be moderate.",
+    "integ": "In some cases, undetected integrity compromises can be extremely expensive to the government and its employees in terms of both monetary losses and loss of reputation."
+   }
+  },
+  {
+   "code": "C.3.2.5",
+   "name": "Payments",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Payment information typically includes information needed for electronic payments such as bank account numbers. Unauthorized access to this type of information could result in significant financial loss for both the Federal government and its payees. Where payment activities are part of an agency's service delivery mission (e.g., payment of benefits), Privacy Act information and other information subject to statutory or regulatory dissemination controls must appear in the payment vehicles (e.g., name and social security number on check records). (The provisional impact levels for personnel information are documented in the Personal Identity and Authentication, Income, Representative Payee, and Entitlement Event information types.) In such cases, the confidentiality impact level can be at least moderate. (See C....)",
+    "integ": "Where payment activities are part of an agency's service delivery mission (e.g., payment of benefits), the consequences of integrity compromises that result in failure of payments to go to the appropriate entity can range from minor to life-threatening. In such cases, the availability impact level can be high. (See C....)",
+    "avail": "Where payment activities are part of an agency's service delivery mission (e.g., payment of benefits), the consequences of loss of information availability that result in failure of payments to go to the appropriate entity can range from minor to life-threatening. In such cases, the availability impact level can be moderate or high. (See C....)"
+   }
+  },
+  {
+   "code": "C.3.2.6",
+   "name": "Collections and Receivables",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.2.7",
+   "name": "Cost Accounting/ Performance Measurement",
+   "area": "Government Resource Management",
+   "line": "Financial Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, unauthorized disclosure of cost accounting / performance measurement information can violate proprietary information or other non-disclosure agreements. In such cases, the government may suffer not only a loss of public confidence, but may become vulnerable to legal actions. Where sensitive or proprietary information is involved, the impact of unauthorized disclosure is likely to be moderate. Where the cost accounting information is involved in an audit associated with suspected fraud or other criminal activities, the investigation may be imperiled. Here too, the impact of unauthorized disclosure is likely to be moderate."
+   }
+  },
+  {
+   "code": "C.3.3.1",
+   "name": "HR Strategy",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974, the Health Insurance Portability and Accountability Act of 1996, or other laws and executive orders affecting the dissemination of information regarding individuals. In such cases, the consequences of unauthorized disclosure of HR strategy information could be serious. In such cases, the confidentiality impact level might be moderate. In a few cases (e.g., where some employees are potential targets for retaliation by criminal elements or targets of foreign intelligence organizations), unauthorized disclosure of some HR strategy information (e.g., succession plans, names, addresses, title, organization, dependents' information) can have life-threatening consequences and has a high confidentiality impact level."
+   }
+  },
+  {
+   "code": "C.3.3.2",
+   "name": "Staff Acquisition",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and\n\nAuthentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.3.3.3",
+   "name": "Organization & Position Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The\n\nPrivacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.3.3.4",
+   "name": "Compensation Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The\n\nPrivacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. In a few cases (e.g., where some employees are potential targets for retaliation by criminal elements or targets of foreign intelligence organizations), unauthorized disclosure of some compensation management information (e.g., name, address, title, organization, dependents' information) can have life-threatening consequences and has a high confidentiality impact level.",
+    "integ": "An accumulation of small changes to data or deletion of small entries can result in excessive disbursements of payroll, bonus and monetary awards or affects pay changes, time and attendance, etc. In some cases, the adverse effects of consequent negative publicity on mission functions or public confidence in the agency can be serious. In some other cases, integrity compromises that adversely affect a significant subset of the workforce can result in staff issues and work stoppages that adversely affect the agency's mission. Where interruptions to agency missions can have serious or life-threatening consequences for individuals, the impacts of integrity compromises can be moderate or even high."
+   }
+  },
+  {
+   "code": "C.3.3.5",
+   "name": "Benefits Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974, the Health Insurance Portability and Accountability Act of 1996, or information that is proprietary to a corporation or other organization. In such cases, the consequences of unauthorized disclosure of benefits management information could be serious (particularly in cases of exposure of large data bases that might reveal private medical information or facilitate identity theft or other financial fraud). (The provisional impact levels for personnel information are documented in the Personal Identity and Authentication, Income, and Entitlement Event information types.) In such cases, the confidentiality impact level would be moderate."
+   }
+  },
+  {
+   "code": "C.3.3.6",
+   "name": "Employee Performance Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.3.3.7",
+   "name": "Employee Relations",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974, the Health Insurance Portability and Accountability Act of 1996, or other laws and executive orders affecting the dissemination of information regarding individuals. (The provisional impact levels for personnel information are documented in the Personal Identity and Authentication.) In such cases, the consequences of unauthorized disclosure of Employee Relations information could be serious. In such cases, the confidentiality impact level might be moderate.",
+    "integ": "In some cases, integrity compromises that adversely affect a significant subset of the workforce can result in work stoppages that adversely affect the agency's mission. Where interruptions to agency missions can have serious or life-threatening consequences for individuals, the impacts of integrity compromises can be moderate or even high."
+   }
+  },
+  {
+   "code": "C.3.3.8",
+   "name": "Labor Relations",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In cases where the consequences of unauthorized disclosure of labor relations information could seriously affect the agencies mission capability, protection of agency assets, and safety of individuals, the confidentiality impact level might be moderate",
+    "integ": "In some cases (e.g., where an agency's mission is strongly dependent on organized labor), integrity compromises that adversely affect a\n\nsignificant subset of the workforce can result in work stoppages that adversely affect the agency's mission. Where interruptions to agency missions can have serious or life-threatening consequences for individuals, the impacts of integrity compromises can be moderate or even high.",
+    "avail": "In some cases (e.g., where an agency's mission is strongly dependent on organized labor), loss of availability of information that adversely affects a significant subset of the workforce can result in work stoppages that adversely affect the agency's mission. Where interruptions to agency missions can have serious or life-threatening consequences for individuals, the impacts of availability compromises can be moderate or even high."
+   }
+  },
+  {
+   "code": "C.3.3.9",
+   "name": "Separation Management",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.3.3.10",
+   "name": "Human Resources Development",
+   "area": "Government Resource Management",
+   "line": "Human Resource Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will probably be personal information subject to the Privacy Act of 1974. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "C.3.4.1",
+   "name": "Goods Acquisition",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of information associated with large procurements can result in fraud, waste, abuse, and/or legal proceedings that can have a serious to severe effect on Federal government assets and operations. Also, information associated with acquisition of many Federal government facilities can be\n\nuseful to criminals seeking to gain access to those facilities. In these cases, unauthorized disclosure of information can have a serious adverse effect on agency operations, agency assets, or individuals. The consequent confidentiality impact would range from moderate to high. Also, unauthorized disclosure of one agency's goods acquisition information by another agency could result in negative impacts on cross-jurisdictional coordination within the goods acquisition infrastructure and the general effectiveness of organizations tasked with acquisition of government facilities and supplies. Additionally, some procurement information associated with proposals is proprietary. In the case of competitive procurements, much information associated with unsuccessful bids remains proprietary following award of the contract (e.g., pricing information). Unauthorized disclosure of proprietary information can have serious consequences for agencies and have at least a moderate confidentiality impact level. Some procurement information is classified. The classified information is national security related and is outside the scope of this guideline.",
+    "integ": "Unauthorized modification or destruction of information affecting external publication of goods acquisition information (e.g., web pages, electronic mail) may adversely affect public confidence in the agency. However, damage to the mission would usually be limited. Unauthorized modification or destruction of information relating to procurement actions (particularly proposal information) can result in serious disruption of procurement processes that can be important or even critical to agency operations. In such cases, the integrity impact level can be moderate or even high.",
+    "avail": "Exceptions may include emergency procurements necessary to support response aspects of disaster management. In such cases, delays may cost lives and major property damage. Consequently, the availability impact level associated with disruption of access to goods acquisition information needed to respond to emergencies may be high."
+   }
+  },
+  {
+   "code": "C.3.4.2",
+   "name": "Inventory Control",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of information associated with inventories of hazardous materials (e.g., radioactive materials, toxins, bio-hazardous items, explosives) can facilitate terrorist or other criminal activities that may result in serious effects on Federal government assets and operations and on the general public. In general, inventory control information can be of material use to criminals seeking to perpetrate fraud, theft, or some other criminal enterprise. In these cases too, unauthorized disclosure of information can have a serious adverse effect on agency operations, agency assets, or individuals. The consequent confidentiality impact of these types of criminal exploitation of unauthorized disclosure of inventory control information would range from moderate to high. Also, unauthorized disclosure of one agency's inventory control information by another agency could result in negative impacts on cross-jurisdictional coordination within the inventory control infrastructure and the general effectiveness of organizations tasked with the distribution and accounting of government facilities and supplies. Some inventory control information is classified. The classified information is national security related and is outside the scope of this guideline.",
+    "avail": "Exceptions may include emergency requirements to access and distribute materials necessary for disaster management. In such cases, delays may cost lives and major property damage. Consequently, the impact level for inventory control information needed to respond to emergencies will be high."
+   }
+  },
+  {
+   "code": "C.3.4.3",
+   "name": "Logistics Management",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of logistics information associated with homeland security, law enforcement and some transportation activities (e.g., air transport) can facilitate terrorist or other criminal activities that may result in serious on Federal government assets and operations and on the general public. Logistics management information associated with a broad range of mission areas can be of material use to criminals seeking to perpetrate fraud, theft, or other criminal enterprises. Also, this information is a key intelligence target for those seeking information on defense or law enforcement capabilities, dispositions and intent. In all these cases, the unauthorized disclosure of logistics management information may result in serious adverse effects on agency operations, agency assets, and individuals. Therefore, the confidentiality impact level for these types of criminal\n\nexploitation of unauthorized disclosure of logistics management information will range from moderate to high. Some logistics management information is classified (e.g., some military logistics information). The classified information is national security related and is outside the scope of this guideline.",
+    "avail": "Exceptions may include emergency requirements to deploy personnel and their resources to support disaster management. In such cases, delays may cost lives and major property damage. Consequently, the impact level for logistics management information needed to respond to emergencies will be high."
+   }
+  },
+  {
+   "code": "C.3.4.4",
+   "name": "Services Acquisition",
+   "area": "Government Resource Management",
+   "line": "Supply Chain Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of information associated with very large procurements can result in fraud, waste, abuse, and/or legal proceedings that can have a serious effect on Federal government assets and operations. Also, information associated with acquisition of some services (e.g., security or protection services) can be of material use to criminals seeking to gain access to Federal facilities or information in order to facilitate or perpetrate sabotage, murder, fraud, theft, or other criminal enterprises. In these cases, unauthorized disclosure of information can have a serious adverse effect on agency operations, agency assets, and/or individuals. The consequent confidentiality impact will range from moderate to high. Additionally, some procurement information associated with proposals is proprietary. In the case of competitive procurements, much information associated with unsuccessful bids remains proprietary following award of the contract (e.g., pricing information). Unauthorized disclosure of proprietary information can have serious consequences for agencies and have at least a moderate confidentiality impact level. Some services procurement information is classified. The classified information is national security related and is outside the scope of this guideline.",
+    "integ": "Unauthorized modification or destruction of information relating to procurement actions (particularly proposal information) can result in serious disruption of procurement processes and loss of availability of services that can be important or even critical to agency operations. In such cases, the integrity impact level can be moderate or even high."
+   }
+  },
+  {
+   "code": "C.3.5.1",
+   "name": "System Development",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "integ": "The Recommended Integrity Impact Level may range from low to high to national security information (outside the scope of this guideline)."
+   }
+  },
+  {
+   "code": "C.3.5.2",
+   "name": "Lifecycle/Change Management",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some lifecycle/change management information can provide adversaries with intelligence information that may be useful in efforts to compromise the system. This can result in assignment of a moderate impact level to such information. Additionally, there are legislative mandates prohibiting unauthorized disclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level.",
+    "integ": "The Recommended Integrity Impact Level can range from low to high to national security information (outside the scope of this guideline)."
+   }
+  },
+  {
+   "code": "C.3.5.3",
+   "name": "System Maintenance",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "integ": "The consequences of undetected or unauthorized modification or destruction of system maintenance information may depend on the maximum aggregate sensitivity and criticality of the information and processes associated with the system. The Recommended Integrity Impact Level can range from low to high to national security information (outside the scope of this guideline)."
+   }
+  },
+  {
+   "code": "C.3.5.4",
+   "name": "IT Infrastructure Maintenance",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "integ": "Exceptions may include incorrect information used for emergency response aspects of disaster management, criminal apprehension, air traffic control or other time-critical missions. In such cases, a moderate or high integrity impact level might be considered.",
+    "avail": "Exceptions may include emergency response aspects of disaster management or other high load and time critical functions (e.g., some systems that support air traffic control functions). The effects of disruption of access to\n\nIT infrastructure maintenance information or information systems may be to deny mission-critical IT resources to all affected organizations. The availability impact level associated with denial-of-service to IT infrastructure maintenance information needed to respond to emergencies or critical to public safety can be high."
+   }
+  },
+  {
+   "code": "C.3.5.5",
+   "name": "Information Security",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "C.3.5.6",
+   "name": "Record Retention",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will most commonly be personal information subject to the Privacy Act of 1974 or information that is proprietary to a corporation or other organization. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Such information will often be assigned a moderate confidentiality impact level. Where any of the information to be collected can reasonably be expected to have a high confidentiality impact level, then the record retention system must be assigned a high confidentiality impact level. In some cases, the impact assessment should consider that the aggregate of information retained might have a higher confidentiality impact than any individual information element.",
+    "integ": "Where integrity compromise adversely affects the ability of an organization to access its records or results in erroneous back-up information or archives, the impact on agency operations can be serious. In such cases, the integrity impact level would be moderate. In the case of large-scale archives or archives involving key national assets (e.g., national archives), the integrity impact can be particularly severe and the impact level would be high."
+   }
+  },
+  {
+   "code": "C.3.5.7",
+   "name": "Information Management",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Information collection and storage involve the day-to-day processes of gathering and storing data from agency programs, partners, and stakeholders. More sensitive information being managed is usually personal information subject to the Privacy Act of 1974 or information that is proprietary to a corporation or other organization. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Such information will often be assigned a moderate confidentiality impact level\n\nWhere any of the information to be managed can be expected to have a high confidentiality, impact level, then the information management information must be assigned a high confidentiality impact level. When the data being managed belongs to one of the information types described in this guideline, the confidentiality impact assigned to the system is that of the highest impact information type processed by the system. Depending on the agency and the mission being supported, the sensitivity of the information can range from none (public\n\ninformation) to high. (National security information and national security systems are outside the scope of this guideline.)",
+    "integ": "The loss of integrity for some information management information (e.g., encryption keys) can be very serious for agency operations and can have serious consequences for public confidence in the agency. The integrity impact level recommended for information management information associated with highly critical information is high."
+   }
+  },
+  {
+   "code": "C.3.5.8",
+   "name": "System and Network Monitoring",
+   "area": "Government Resource Management",
+   "line": "Information and Technology Management",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where the system and network monitoring information collected can be expected to have a high confidentiality impact level, then the system and network monitoring information must be assigned a high confidentiality impact level. When the system and network monitoring data being collected supports information types described in this guideline, agency personnel should consider a confidentiality impact assignment of the highest impact information type processed by the system. Depending on the agency and the mission being supported, the sensitivity of the information can range from low to high. (National security information and national security systems are outside the scope of this guideline.)",
+    "integ": "The loss of integrity for some system and network monitoring information can be very serious for agency network and security operations, as well as, the functionality of the information system. Additionally, a loss of integrity can have\n\nsevere consequences for the agency's mission and critical business functions. The integrity impact level recommended for system and network monitoring information associated with highly critical information is high."
+   }
+  },
+  {
+   "code": "D.2.1",
+   "name": "Border and Transportation Security",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "Where border control information is also associated with other mission information types (e.g., criminal apprehension, and criminal investigation and surveillance information), the confidentiality impact level associated with the information may be high. Where unauthorized disclosure of border control information may put the physical safety of personnel into serious jeopardy, the confidentiality impact level associated with the information may be high. Unauthorized disclosure of confidentiality of information associated with ensuring security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States can result in facilitation of terrorist activities that endanger human life. In some cases, the consequent threat to critical infrastructures, key national assets, and human life can be catastrophic. Consequently, the confidentiality impact level associated with information associated with ensuring security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States is normally high.",
+    "integ": "Unauthorized modification or destruction of information associated with ensuring security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States may seriously affect mission operations or result in the loss of human life. Unauthorized modification or destruction of information affecting anti-terrorism information may adversely affect mission operations in a manner that results in unacceptable damage to critical infrastructures and/or key national assets or loss of key national assets and/or human life. Consequently, the integrity impact level associated with information that ensures the security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States is high.",
+    "avail": "There may be time critical cases, for example, information regarding transport of illegal aliens or information about a physical threat posed by aliens that border control personnel have been assigned to interdict. In such cased, the availability impact will be high.\n\nThe consequences of disruption of access to information or information systems associated with ensuring security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States may be severe. Also, anti-terrorism missions are not reliably tolerant of delays. The availability impact level for information systems that ensure the security of transportation and infrastructure networks, facilities, vehicles, and personnel within the United States is high."
+   }
+  },
+  {
+   "code": "D.2.2",
+   "name": "Key Asset and Critical Infrastructure Protection",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.2.3",
+   "name": "Catastrophic Defense",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.2.4",
+   "name": "Executive Functions of the Executive Office of the President (EOP)",
+   "area": "Homeland Security",
+   "line": "Homeland Security",
+   "conf": "High",
+   "integ": "Moderate",
+   "avail": "High"
+  },
+  {
+   "code": "D.4.1",
+   "name": "Disaster Monitoring and Prediction",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High",
+   "factors": {
+    "conf": "The consequences of unauthorized disclosure of some disaster monitoring and prediction information may include public panic or other responses that jeopardize public safety, disaster prevention, emergency response, disaster repair, or restoration missions. For example, attempts of large populations to evacuate in an endangered area before necessary preparations are made for evacuation routes can result in a clogging of the routes and failure to evacuate large parts of the population in time to save them from a life-threatening event. Most of the disaster monitoring and prediction information is critical in terms of potential loss of human life and major property damage. The unauthorized release of this information may interfere with disaster prevention or emergency response missions. The confidentiality impact level recommended for the information cited in the example can be moderate or high.\n\nThe unauthorized disclosure of disaster monitoring and prediction information to terrorists may reveal weak or sensitive points to target, the most effective technique(s use in attacking a target, and information regarding the status, intent, and plans of our adversaries. Where unauthorized disclosure of disaster monitoring and prediction information is expected to be of direct use to terrorists, the confidentiality impact level is recommended to be high."
+   }
+  },
+  {
+   "code": "D.4.2",
+   "name": "Disaster Preparedness and Planning",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The consequences of unauthorized disclosure of some disaster preparedness and planning information may include revealing weak or sensitive critical infrastructure characteristics or inadequate security of U.S. targets to terrorists or other adversaries. Such information may reveal to an enemy the most effective\n\ntechnique(s) to use in attacking a target, and/or information regarding the capabilities, intent, and plans of our adversaries. Where unauthorized disclosure of disaster preparedness and planning information associated with critical infrastructures, large groups of people, or key national assets is expected to be of direct use to terrorists, the confidentiality impact level is recommended to be high.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications (e.g., web pages, electronic mail) may adversely affect operations and/or public confidence in the agency, but the damage to the mission will usually be limited. The consequences of unauthorized modification or destruction of information can be very serious or catastrophic if the data is time-critical operational information. In such cases, the impact level assigned would be moderate or high.",
+    "avail": "If emergency responders and those responsible for repair and restoration activities are unable to access preparedness and planning information in the event of an actual emergency the consequences may include confusion and delays. In such cases, the availability impact level can be moderate or high."
+   }
+  },
+  {
+   "code": "D.4.3",
+   "name": "Disaster Repair and Restoration",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.4.4",
+   "name": "Emergency Response",
+   "area": "Disaster Management",
+   "line": "Disaster Management",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High",
+   "factors": {
+    "conf": "In cases where an attack is underway, unauthorized disclosure of emergency response information can provide information that might permit terrorists or other adversaries to target emergency response assets, thus jeopardizing emergency response resources and missions and public safety. Given the criticality that much emergency response information has in terms of potential loss of human life and major property damage, where unauthorized release of information can reasonably be expected to facilitate interference with emergency response missions, the confidentiality impact level may be moderate or high. The unauthorized disclosure of one agency's emergency response by another agency could result in negative impacts on cross-jurisdictional coordination within the critical emergency services infrastructure and the general effectiveness of organizations tasked with emergency response missions."
+   }
+  },
+  {
+   "code": "D.5.1",
+   "name": "Foreign Affairs",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "High",
+   "integ": "High",
+   "avail": "Moderate",
+   "factors": {
+    "avail": "Diplomatic missions are often tolerant of delays. Therefore, the availability impact level assigned to information associated with treaties and agreements that are associated with diplomatic missions is low. Where this is not the case, the availability impact for foreign affairs information associated with treaties and agreements may be high."
+   }
+  },
+  {
+   "code": "D.5.2",
+   "name": "International Development and Humanitarian Aid",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The unauthorized disclosure of international development and humanitarian aid information may not directly jeopardize foreign\n\nsocio-economic and political development missions. However, the premature disclosure of this information may adversely affect agency credibility or give unfair competitive advantages to some candidates for mission support activities. These secondary effects may have a negative effect on the intended beneficiaries and can result, in extreme cases, in threats to human life, major assets, or the ability of the agency to perform future missions. Some information that has supported an international development and humanitarian aid process can even undo the results of previously completed foreign socio-economic and political development processes. Where there is a possibility of catastrophic consequences such as threats to human life and major property assets, a high confidentiality impact level must be assigned.",
+    "integ": "The consequences of unauthorized modification or destruction of information can be very serious or catastrophic if the modification is to time-critical operational information. In such cases, the impact level assigned would be moderate or high.",
+    "avail": "Generally, international development and humanitarian aid missions are tolerant of delays. Where this is not the case, the availability impact associated with international development and humanitarian aid information may be moderate or high."
+   }
+  },
+  {
+   "code": "D.5.3",
+   "name": "Global Trade",
+   "area": "International Affairs and Commerce",
+   "line": "International Affairs and Commerce",
+   "conf": "High",
+   "integ": "High",
+   "avail": "High"
+  },
+  {
+   "code": "D.6.1",
+   "name": "Water Resource Management",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "There may be some cases for which moderate confidentiality impact is associated with unauthorized disclosure of business/industry development. For example, unauthorized disclosure of details of current agency water resource management activities and plans may focus opposition and/or give an unfair advantage to competing interests. Consistent premature disclosure of agency plans may cause significant degradation in mission capability."
+   }
+  },
+  {
+   "code": "D.6.2",
+   "name": "Conservation, Marine and Land Management",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "There may be some cases for which moderate confidentiality impact is associated with unauthorized disclosure of private or proprietary information associated with use of federally owned/controlled lands for commercial use (mineral mining, grazing, forestry, fishing, etc.). Additionally, unauthorized disclosure of details of current agency conservation, marine, and land management activities and plans may focus opposition and/or give an unfair advantage to competing interests. Consistent premature disclosure of agency plans may cause significant degradation in mission capability. Also, conservation, marine, and land management include enforcement functions (e.g., the policing of marine fisheries). Confidentiality impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the confidentiality impact of enforcement-related information to be moderate or high.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications associated with conservation, marine, and land management information (e.g., web pages, electronic mail) may adversely affect operations and/or public confidence in the agency, but the damage to the mission would usually be limited. Conservation, marine, and land management include enforcement functions (e.g., the policing of marine fisheries). Integrity impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the integrity impact of enforcement-related information to be moderate. Particularly during fire season, the integrity of land management information critical to fire-fighting operations can affect the safety of human life and large-scale property damage. Such information can have a high integrity impact level.",
+    "avail": "Conservation, marine, and land management include enforcement functions (e.g., the policing of marine fisheries). Availability impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the availability impact of enforcement-related\n\ninformation to be moderate or high. Particularly during fire season, the availability of land management information critical to fire-fighting operations can affect the safety of human life and large-scale property damage. Such information can have a high availability impact level."
+   }
+  },
+  {
+   "code": "D.6.3",
+   "name": "Recreational Resource Management and Tourism",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Recreational resource management and tourism include enforcement functions (e.g., protective and enforcement functions of the National Park Service). Confidentiality impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the confidentiality impact of enforcement-related information to be moderate or high. The consequences of unauthorized disclosure of property and tourist protection information can be particularly severe in the case of protection of national monuments and icons.",
+    "integ": "Recreational resource management and tourism include enforcement functions (e.g., protective and enforcement functions of the National Park Service). Integrity impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the integrity impact of enforcement-related information to be moderate or high. These types of enforcement-related information are time-critical. Where terrorists or other criminals pose a threat to key national assets, or pose a threat to human life, the integrity impact level recommended for recreational resource management and tourism enforcement information is high.",
+    "avail": "Recreational resource management and tourism include enforcement functions (e.g., protective and enforcement functions of the National Park Service). Availability impacts associated with criminal apprehension, criminal investigation and surveillance, citizen protection, and property protection may cause the confidentiality impact of enforcement-related information to be moderate or high.\n\nThere may also be time-critical cases associated with protection of people and key national assets from natural disasters (such as fires, unexpected blizzards, or volcanic eruptions). In such cased, the availability impact may be high. Except for time-critical information, the availability impact level recommended for protection-related information is typically moderate."
+   }
+  },
+  {
+   "code": "D.6.4",
+   "name": "Agricultural Innovation and Services",
+   "area": "Natural Resources",
+   "line": "Natural Resources",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, unauthorized disclosure of preliminary findings or policies under consideration regarding proposed agricultural products may result in domestic or international public relations problems for the Federal government. In such cases, serious damage can result for agricultural innovation and service operations. Here, the confidentiality impact level may be moderate.\n\nIn other cases, unauthorized disclosure of information regarding creation, storage, and transportation of dangerous plant disease vectors, animal disease vectors, pesticides, and herbicides might facilitate malicious activities by terrorists or other criminals. Here, there is a potential for loss of human life, so the confidentiality impact level may be high."
+   }
+  },
+  {
+   "code": "D.7.1",
+   "name": "Energy Supply",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "The consequences of unauthorized disclosure of energy supply information can have a serious economic impact with respect to competitive advantages and financial and commodity market dynamics. Also, the unauthorized disclosure of supply information may assist terrorists in the theft of energy products or disruption of energy distribution channels. Facilitation of theft of nuclear materials is a particularly catastrophic potential result of unauthorized disclosure of specific types of energy supply information. In these cases, the confidentiality impact must be considered to be high.\n\n[Some information regarding transportation and storage of nuclear materials is classified. The classified information is national security related and is outside the scope of this guideline. Other information, such as Nuclear Regulatory Commission \"SAFEGUARDS\" information is not national security information, but must be treated as having high confidentiality impact.]\n\nWith respect to possible use by terrorists of energy distribution information regarding petroleum, natural gas, and other flammable or explosive products, a realistic impact assessment must include energy distribution information from private companies. This information is also susceptible to access by terrorists. Where distribution of hazardous energy products is involved, there is a potential unauthorized disclosure consequence of loss of human life and major property. In such cases the confidentiality impact level can be moderate or high. [Disclosure of transportation routes and storage facilities is often (i) both authorized and necessary to mission accomplishment and (ii) authorized, or even mandated, for public safety reasons.] Also, the unauthorized disclosure of one agency's energy supply information by another agency could result in negative impacts on cross-jurisdictional coordination within the energy distribution infrastructure and the general effectiveness of organizations tasked with energy supply.",
+    "integ": "Mission-critical systems: Unauthorized modification of mission-critical information or information systems (e.g., electrical power distribution, petroleum or gas pipelines) can result in severe impacts to the environment, service, major assets and/or human safety. Consequently, the integrity impact level associated with these types of mission-critical processes/systems may be high. Non mission-critical systems: For information or information systems that do not directly impact mission-critical functions, the integrity impact level may be downgraded to low.",
+    "avail": "Mission-critical systems:\n\nFunctions supported by mission-critical information or information systems (e.g., electrical power generation, transmission, and/or distribution; petroleum or gas pipelines) are often adversely impacted by lack of availability. Loss of availability of the information or information system can result in severe impacts to the environment, service, major assets and/or human safety. Consequently, the availability impact level associated with these types of mission-critical processes/systems may be high.\n\nNon mission-critical systems:\n\nFor information or information systems that do not directly impact mission-critical functions, the availability impact level may be downgraded to low."
+   }
+  },
+  {
+   "code": "D.7.2",
+   "name": "Energy Conservation and Preparedness",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, unauthorized disclosure of preliminary findings or policies under consideration regarding proposed conservation measures or the distribution of energy in the event of an emergency may result in mobilization of special interests. These groups may successfully oppose necessary conservation measures and be given an unfair advantage for specific commercial interests. Also, the unauthorized disclosure may cause domestic or international loss of confidence in the Federal government. In such cases, serious damage may result for energy conservation and preparedness operations. Therefore, the confidentiality impact level may be moderate.\n\nIn other cases, unauthorized disclosure of information regarding measures taken to ensure the provision of energy in the event of an emergency may facilitate malicious activities of terrorists. Here, there is a potential for loss of human life resulting from extended outages, so the confidentiality impact level may be high.",
+    "integ": "Unauthorized modification or destruction of information necessary to mission-critical procedures ensuring the provision of energy in the event of an emergency can result in extended outages. There is some potential for a consequent threat to critical energy infrastructure and to human life. In such cases, the integrity impact level may be high.",
+    "avail": "Unavailability of information necessary to mission-critical procedures ensuring the provision of energy in the event of an emergency may result in extended outages. There is some potential for a consequent threat to critical energy infrastructure and to human life. In such cases, the availability impact level may be high."
+   }
+  },
+  {
+   "code": "D.7.3",
+   "name": "Energy Resource Management",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of much energy resource management information can result in major financial consequences and impact financial markets and have a severe adverse effect on public confidence in the agency. In some cases, the probable consequences of damage to public confidence in the agency can even be high.",
+    "integ": "If the energy resource management information is mission-critical or very sensitive, the integrity impact level may be moderate or high."
+   }
+  },
+  {
+   "code": "D.7.4",
+   "name": "Energy Production",
+   "area": "Energy",
+   "line": "Energy",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some energy production information can result in major financial consequences. In some cases, premature disclosure of this information can impact financial markets. Unauthorized disclosure to a single institution could damage faith in government institutions, result in adverse financial events, and have a serious adverse effect on public confidence in the agency. Therefore, the confidentiality impact should be at least moderate for this energy production information.",
+    "integ": "If the energy production information is time-critical or very sensitive, the integrity impact level may be moderate or high."
+   }
+  },
+  {
+   "code": "D.8.1",
+   "name": "Environmental Monitoring and Forecasting",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "The most serious adverse effects are likely to involve exposure of information that is proprietary to an organization or result in damaging publicity for an organization. [Unauthorized disclosure of some information can have serious economic impact on both individual companies and the broader market place. The consequences of such unauthorized disclosures may have an adverse effect on public confidence in the agency.] In such cases, the potential confidentiality impacts may be at least moderate.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications (e.g., web pages, electronic mail) may adversely affect operations and public confidence in the agency, but also the agency mission. In some cases, unauthorized modification or destruction of information can result in loss of human life - a high-impact potential."
+   }
+  },
+  {
+   "code": "D.8.2",
+   "name": "Environmental Remediation",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.8.3",
+   "name": "Pollution Prevention and Control",
+   "area": "Environmental Management",
+   "line": "Environmental Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.9.1",
+   "name": "Business and Industry Development",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "There may be some cases for which moderate confidentiality impact is associated with unauthorized disclosure of business/industry development. For example, unauthorized disclosure of private information concerning individuals or businesses can result in legal expense and serious effects on public confidence in the agency. Similarly, unauthorized disclosure of details of current agency business and industry development activities and plans can serve to focus opposition and/or give an unfair advantage to competing interests. Additionally, there are legislative mandates prohibiting unauthorized\n\ndisclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level."
+   }
+  },
+  {
+   "code": "D.9.2",
+   "name": "Intellectual Property Protection",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "There are legislative mandates prohibiting unauthorized disclosure of trade secrets. Trade secrets will generally be assigned a moderate confidentiality impact level. In the case of patent activities, technical details of applications involving inventions with military applications and with deliberations concerning withholding patents as a result of national security considerations may be sensitive. (In some cases, the patent application information may be classified or to contain information concerning weapons or weapons systems. In such cases, the information would be national security information, and outside the scope of this guideline.)"
+   }
+  },
+  {
+   "code": "D.9.3",
+   "name": "Financial Sector Oversight",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "While the consequences of unauthorized disclosure of some financial sector oversight information would have only a limited adverse effect on agency operations, agency assets, or individuals, there are significant exceptions. Unauthorized disclosure of much financial sector oversight information can result in major financial consequences. This can result in assignment of a high impact level to such information.\n\nIn some cases, premature disclosure of regulatory information can impact major financial markets and damage national banking and finance infrastructures. For example, unauthorized disclosure of a decision to increase the money supply or of an ongoing securities fraud investigation can have a dramatic effect on financial markets. This can result in assignment of a high impact level to such information.\n\nUnauthorized disclosure to a single institution (e.g., a major banking institution or brokerage house), could damage faith in regulatory institutions and result in even more market disruption and have a severe or catastrophic adverse effect on public confidence in the agency. This can result in assignment of a high impact level to such information.\n\nEven where the consequences are limited to giving an unfair market advantage to a single financial or commercial institution, unauthorized disclosure can have a serious adverse effect on public confidence in the agency and its staff. This can result in assignment of a high impact level to such information.",
+    "integ": "Where unauthorized modification or destruction of financial sector oversight information facilitates or enables catastrophic consequences, the integrity impact level may be high."
+   }
+  },
+  {
+   "code": "D.9.4",
+   "name": "Industry Sector Income Stabilization",
+   "area": "Economic Development",
+   "line": "Economic Development",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.10.1",
+   "name": "Homeownership Promotion",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information processed in training and employment systems (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.10.2",
+   "name": "Community and Regional Development",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information processed in training and employment systems (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and\n\nAuthentication information type. Another exception might be unauthorized disclosure of information that gives an individual or corporate entity an unfair competitive advantage in obtaining contracts or other funding for development activities. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.10.3",
+   "name": "Social Services",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences include privacy information processed in training and employment systems (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Other exceptions include unauthorized disclosure of information that might assist criminals to perpetrate fraud, particularly with respect to income security disbursements. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.10.4",
+   "name": "Postal Services",
+   "area": "Community and Social Services",
+   "line": "Community and Social Services",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences include privacy information (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Other exceptions include unauthorized disclosure of information that might assist criminals to perpetrate fraud, particularly with respect to income security disbursements. Because registered mail can be employed to transmit classified information, information regarding some registered mail can facilitate unauthorized access to national security information. This can result in assignment of a moderate impact level to such information.",
+    "integ": "The consequences of unauthorized modification or destruction of postal information might provide terrorists the tools to carry out an attack. The consequences in terms of critical infrastructure protection and risk to human life may be severe. In such cases, the integrity impact of compromise would be high. Another threat is that of unauthorized modification of information to support fraudulent activities (e.g., misdirection of monetary instruments, execution of fraudulent financial transactions). This might result in harm to individuals, but not to agency operations or missions."
+   }
+  },
+  {
+   "code": "D.11.1",
+   "name": "Ground Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some regulatory and tariff enforcement functions associated with the safe passage of passengers and goods over land involve relatively sensitive information. These are included in Law Enforcement. Unauthorized disclosure of accident investigation information that has not yet been adequately researched, coordinated, or edited can result in serious economic harm to individuals and to corporations. Loss in public confidence is a further potential consequence. Additionally, some information associated with ground transportation functions is proprietary to corporations or subject to privacy laws (e.g., the Privacy Act of 1974). (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) In such cases, the confidentiality impact resulting from unauthorized disclosure may be moderate.\n\nSome military ground transportation information is national security information and is outside the scope of this guideline.",
+    "integ": "Some ground transportation functions are time-critical (e.g., track switching functions associated with rail travel). Unauthorized modification or destruction of time-critical information necessary to these functions can result in large-scale property loss and in loss of human lives. Such information will have a high integrity impact level.",
+    "avail": "Some ground transportation functions are time-critical (e.g., track switching functions associated with rail travel). Loss of availability of time-critical information necessary to these functions can result in large-scale\n\nproperty loss and in loss of human lives. Such information will have a high integrity impact level."
+   }
+  },
+  {
+   "code": "D.11.2",
+   "name": "Water Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of accident investigation information that has not been adequately researched, coordinated, or edited can result in serious economic harm to individuals and to corporations. Loss in public confidence is a further potential consequence. Additionally, some information associated with water transportation functions is proprietary to corporations or subject to privacy laws. In such cases, the confidentiality impact resulting from unauthorized disclosure can be moderate.\n\nSome military sea and water transportation information is national security information and is outside the scope of this guideline.",
+    "integ": "Some water and sea transportation functions are time-critical (e.g., distress signals, docking operations, collision avoidance, warnings of hazardous weather or sea conditions). Unauthorized modification or destruction of time-critical information necessary to these functions can result in large-scale property loss and in loss of human lives. Such information would have a high integrity impact level. Communications management (e.g., frequency management) information also needs to be included in water transportation integrity impact considerations. There may be circumstances when errors in frequency assignment information can result in an inability for Federal government agencies to communicate with state or local government activities. The subsequent loss of communications capabilities can result in life-threatening situations. Such information would have a high integrity impact level.",
+    "avail": "Some water and sea transportation functions are time-critical (e.g., distress signals, docking operations, collision avoidance, warnings of hazardous weather or sea conditions). Loss of availability of time-critical information necessary to these functions can result in large-scale property loss and in loss of human lives. Such information would have a high integrity impact level."
+   }
+  },
+  {
+   "code": "D.11.3",
+   "name": "Air Transportation",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of information (e.g., investigations, maintenance) that has not been adequately researched, coordinated, or edited can result in serious economic harm to individuals and to corporations. Loss in public confidence is a further potential consequence. Additionally, some information associated with air transportation functions is proprietary to corporations or subject to privacy laws. In such cases, the confidentiality impact resulting from unauthorized disclosure can be moderate. The sensitivity of air transportation information (e.g., aircraft positioning data)can be time or event-driven. For example, passenger lists are not releasable to the general public before a flight takes off, but are placed in the public domain in the event of a crash. In such cases, the confidentiality impact resulting from unauthorized disclosure can be moderate.\n\nAlso, much military air transport information is national security information and is outside the scope of this guideline.",
+    "integ": "Some air transportation functions are time-critical (e.g., air traffic control instructions, position reports, situational awareness, separation, weather reports for the terminal area, microburst tracking, maintenance trouble reports). Communications management (e.g., frequency management) information also needs to be included in air transportation integrity impact considerations. There may be circumstances under which erroneous frequency assignment information can result in a loss of communications with aircraft that are affected by hazardous conditions (e.g., loss of communications with an aircraft in a crowded air space.) Unauthorized modification or destruction of time-critical information necessary to these functions can result in large-scale property loss and in loss of human lives. The Wide Area Augmentation System (WAAS) supplements the availability and integrity of position information available from the DoD's Global Positioning Systems (GPS). Because of the potential system-wide impacts from a loss of integrity of this system, a high integrity impact level is recommended.\n\nThe following example illustrates the use of controls to address a high integrity impact level: Systems designed for command and control for air traffic control (e.g., the NAS systems) have been designed for robust operations. In the NAS, integrity and availability issues are closely linked. The loss of integrity in a system is monitored continuously, and the loss of integrity is\n\ntreated as a loss of availability, and in general, loss of availability for the majority of systems does not cause derogation in safety. That is, if the operational parameters for an Instrument Landing System are detected to be out of established tolerances, the system is immediately removed from service - it is powered down and users are notified that the particular service is not available. In most cases, a loss of availability is preferred to continued availability with degraded integrity. The impacts of the loss of availability due to the loss of integrity include system-wide air traffic delays, diversion of traffic to alternate airports - and the economic losses related to those delays, diversions, etc. Severe impacts are not the norm because the loss of availability is assumed to be inevitable, and the systems have been designed to accommodate failures. In light of the above, the Recommended Integrity Impact Level is moderate.",
+    "avail": "Some air transportation functions are time-critical (e.g., air traffic control instructions, position reports, situational awareness, separation, weather reports for the terminal area, microburst tracking, maintenance trouble reports). Loss of availability of time-critical information necessary to these functions can result in large-scale property loss and in loss of human lives. Timing plays a large part in the availability impact of air transportation information. For example, the time criticality of weather information may be measured in minutes or hours in the case of pre-flight and mid-flight operations. However, on final landing approach, up to the second availability may be required (e.g., detection of microbursts in the terminal area). Air operations are not tolerant of information loss. The Wide Area Augmentation System (WAAS) supplements the availability of information available from the Department of Defense's Global Positioning Systems (GPS). Because of the potential system-wide impacts from a loss of availability of this system, it would be appropriately categorized as having a high availability impact.\n\nThe following example illustrates the use of controls to address a high integrity impact level: The systems designed for command and control for air traffic control (e.g., the NAS systems) have been designed for robust operations. However, in general, loss of availability for the majority of systems does not cause derogation in safety. The impacts of a loss of availability (or the loss of availability due to the loss of integrity) include local or system-wide air traffic delays, diversion of traffic to alternate airports, etc., and the economic losses related to those delays, diversions, etc. Severe impacts are not the norm because the loss of availability is inevitable, and the systems have been designed to accommodate failures. In light of the above, the"
+   }
+  },
+  {
+   "code": "D.11.4",
+   "name": "Space Operations",
+   "area": "Transportation",
+   "line": "Transportation",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "High",
+   "factors": {
+    "conf": "Civilian space operations are intended to be conducted in the open. Administrative and business functions associated with space operations may involve proprietary, procurement-sensitive, and Privacy Act information. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. In such cases, the confidentiality impact resulting from unauthorized disclosure can be moderate.\n\nSome information regarding space operations (particularly military operations) is classified national security information and is outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.12.1",
+   "name": "Elementary, Secondary, and Vocational Education",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.12.2",
+   "name": "Higher Education",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions are based on the mission supported by the external training and education activity. In such cases, the impact on the system is defined by the information associated with the supported mission. This can result in assignment of a moderate or high impact level to such information.",
+    "integ": "Exceptions that might result in more serious consequences are based on the mission supported by the higher education activity (e.g., undetected modification of weapons training information at a service academy where the modification could result in harm to the student or other individuals). In such cases, the impact is determined by the information associated with the supported mission. This can result in assignment of a moderate or high impact level to such information."
+   }
+  },
+  {
+   "code": "D.12.3",
+   "name": "Cultural and Historic Preservation",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In cases where disclosure of information might be useful to an individual or organization intent on destruction of historical materials, the potential consequences to key national assets could be serious to severe. In such cases, the confidentiality impact could be moderate to high.",
+    "integ": "In cases where undetected modification of information might be useful to an individual or organization intent on destruction of historical materials, the potential consequences to key national assets could be serious to severe. Consequently, the integrity impact could be moderate to high."
+   }
+  },
+  {
+   "code": "D.12.4",
+   "name": "Cultural and Historic Exhibition",
+   "area": "Education",
+   "line": "Education",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In cases where disclosure of information might be useful to an individual or organization intent on destruction of historical\n\nmaterials or archives, the potential consequences to key national assets could be serious to severe. Consequently, the confidentiality impact could be moderate to high.",
+    "integ": "In cases where undetected modification of information might be useful to an individual or organization intent on the destruction of historical materials or archives, the potential consequences to key national assets could be serious to severe. Consequently, the integrity impact could be moderate to high."
+   }
+  },
+  {
+   "code": "D.13.1",
+   "name": "Training and Employment",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information processed in training and employment systems (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information.\n\nIn the case of training aimed at achieving or improving proficiency in specialty occupations (e.g., astronaut training), the consequences of integrity compromises can threaten missions, or even human safety. In such cases, the integrity impact level can range from moderate to high."
+   }
+  },
+  {
+   "code": "D.13.2",
+   "name": "Labor Rights Management",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.13.3",
+   "name": "Worker Safety",
+   "area": "Workforce Management",
+   "line": "Workforce Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.14.1",
+   "name": "Access to Care",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some information associated with health care involves confidential patient information subject to the Privacy Act and to HIPAA. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Other information (e.g., information proprietary to hospitals, pharmaceutical companies, insurers, and care givers) must be protected under rules governing proprietary information and procurement management. In some cases, unauthorized disclosure of this information such as privacy-protected medical records can have serious consequences for agency operations. In such cases, the confidentiality impact level may be moderate.",
+    "avail": "Some access to care information could be deemed time-critical and is dependent on the severity of the health issue requiring immediate access to care, patient movements, etc.. Delays in the communication of specific situations may cause serious impacts to the patient or care provide. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.14.2",
+   "name": "Population Health Management and Consumer Safety",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "The most serious adverse effects are likely to involve premature release of health planning and management information, disclosure of sensitive mission support information [agencies' means to combat spread of diseases or reacting to terrorist attacks on food, water, and other public consumables], or the exposure of information that is proprietary to an organization being evaluated by the agency [Unauthorized disclosure of some information can have serious economic impact on both individual companies and the broader market place. The consequences of such unauthorized disclosures may have an adverse effect on public confidence in the agency.] This can result in assignment of a moderate impact level to such information.",
+    "integ": "Impacts to some population health management and consumer safety information and supporting information systems associated with quality assurance of food, animal, plant and pharmaceuticals may affect the security of critical agriculture and food and public health infrastructures. Additionally, unauthorized modification or destruction of information affecting external communications (e.g., web pages, electronic mail) may adversely affect operations and public confidence in the agency and the agency mission. In such cases, unauthorized modification or destruction of information can result in loss of human life. This can result in assignment of a high impact level to such information.",
+    "avail": "Delays in the communication of product deficiencies or issues associated with food, plant and animal sources may be life threatening. Delays in agency response to public health issues involving humans, animals, animal products,\n\nand plants, as well as tracking the spread of diseases and pests may also be life threatening or significantly degrade public safety. This can result in assignment of a high impact level to such information."
+   }
+  },
+  {
+   "code": "D.14.3",
+   "name": "Health Care Administration",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Much information associated with public health monitoring involves confidential patient information subject to the Privacy Act and to HIPAA. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. In some cases, unauthorized disclosure of this information such as privacy-protected medical records can have serious consequences for agency operations. In such cases, the confidentiality impact level may be moderate.",
+    "integ": "Unauthorized modification or destruction of Health Care Administration information can result in inappropriate allocation or deployment of health care services and possible loss of human life. This can result in assignment of a high impact level to such information."
+   }
+  },
+  {
+   "code": "D.14.4",
+   "name": "Health Care Delivery Services",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "High",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some information associated with health care involves confidential patient information subject to the Privacy Act and to HIPAA. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. Other information (e.g., information proprietary to hospitals, pharmaceutical companies, insurers, and care givers) must be protected under rules governing proprietary information and procurement management. In some cases, unauthorized disclosure of this information such as privacy-protected medical records can have serious consequences for agency operations. In such cases, the confidentiality impact level may be moderate.",
+    "avail": "Some health care delivery services information is time-critical and is dependent on the severity of the health threat(s) and the rapidity with which the threat is spreading/ growing. Delays in the communication of specific situations may be life threatening. This can result in assignment of a moderate or high impact level to such information."
+   }
+  },
+  {
+   "code": "D.14.5",
+   "name": "Health Care Research and Practitioner Education",
+   "area": "Health",
+   "line": "Health",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low"
+  },
+  {
+   "code": "D.15.1",
+   "name": "General Retirement and Disability",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "Integrity compromises may result in reduction of benefits- and in extreme cases can be life threatening. This can result in assignment of a high impact level to such information.",
+    "avail": "Where provision of retirement and/or disability benefits is a primary agency service delivery mission, the consequences can be more severe. Availability compromises may result in reduction of benefits - and in extreme cases can be life threatening. This can result in assignment of a high impact level to such information."
+   }
+  },
+  {
+   "code": "D.15.2",
+   "name": "Unemployment Compensation",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.15.3",
+   "name": "Housing Assistance",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.15.4",
+   "name": "Food and Nutrition Assistance",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.15.5",
+   "name": "Survivor Compensation",
+   "area": "Income Security",
+   "line": "Income Security",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information (e.g., information required by the Privacy Act of 1974 or other statutes and executive orders to receive special handling to protect the privacy of individuals). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.16.1",
+   "name": "Criminal Apprehension",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "In cases where 1) the crimes are not violent and do not involve large property losses, and 2) there is no history of violence on the part of the criminal, the confidentiality impact may be low or moderate. For many crimes that are the responsibility of Federal law enforcement agencies, the consequences associated with unauthorized disclosure of criminal apprehension information must often be assumed to pose a\n\nthreat to human life or result in a loss of major assets. In such cases, confidentiality impact level is high.",
+    "integ": "Unauthorized modification or destruction of criminal apprehension information may have an adverse effect on the subsequent prosecution of the apprehended criminal. Consequently, a serious adverse effect on agency operations can result. This can place the agency at a significant disadvantage. In such cases, the integrity impact level recommended for criminal apprehension information is at least moderate. When the criminal apprehension information is time-critical, the unauthorized modification or destruction of this information may have a severe or catastrophic effect on public confidence in the agency, pose a significant threat to major assets, and/or pose a threat to human life. This is applicable for many crimes that are the responsibility of Federal law enforcement agencies. For this criminal apprehension information, the Recommended Integrity Impact Level is high."
+   }
+  },
+  {
+   "code": "D.16.2",
+   "name": "Criminal Investigation and Surveillance",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "In cases where 1) the crimes are not violent and do not involve large property losses, and 2) there is no history of violence on the part of the criminal, the confidentiality impact may be low or moderate. Given the nature of many of the crimes that are the responsibility of Federal law enforcement agencies, the consequences associated with unauthorized disclosure of criminal investigation and surveillance information must often be assumed to pose a threat to human life or result in a loss of major assets. Information that reveals the identity and/or location of informants may be of particular concern. In such cases, the confidentiality impact level is high.",
+    "integ": "In some cases, major investigations can be jeopardized when the time-critical criminal investigation and surveillance information is modified or destroyed. Where the criminal case under investigation involves major property losses, large-scale financial frauds that have serious implications for financial markets, poses a threat to key national assets or human life, the Recommended Integrity Impact Level is high. In international matters, such as trade enforcement, tariff agreements, etc., or where foreign nationals might be involved, the integrity impact level for criminal investigation and surveillance information will be high. Any compromise of such information could result in catastrophic adverse effects on future operations, individual and agency reputations, and on human life.",
+    "avail": "There are some cases in which relatively short periods of unavailability of criminal investigation and surveillance information may result in lost surveillance opportunities or opportunities to make an arrest. Where the crimes involved pose a threat to human life and/or result in a loss of major assets, the availability impact level recommended for criminal investigation and surveillance information is high."
+   }
+  },
+  {
+   "code": "D.16.3",
+   "name": "Citizen Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "The consequences of unauthorized disclosure of citizen protection information could be severe. If detailed intelligence information regarding a planned terrorist act was disclosed, the terrorists might succeed in countering the protection measures and carry out a devastating attack. The confidentiality impacts associated with information concerning defensive dispositions would be high. While the adverse effects of unauthorized disclosure of some citizen protection information on law enforcement operations, assets, and individuals are limited; the stakes are usually higher. Federal citizen protection activities often seek to protect the public against life-threatening situations or against loss of major assets.",
+    "integ": "In some cases (e.g., terrorist threats), unauthorized modification or destruction of citizen protection information can result in loss of human life - a high-impact potential.",
+    "avail": "Emergency situations or elevated terrorist threat conditions are not tolerant of delays. Where systems support time-sensitive operations for life-threatening situations, the availability impact level for citizen protection information is high."
+   }
+  },
+  {
+   "code": "D.16.4",
+   "name": "Leadership Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "For the unauthorized disclosure of information that can facilitate efforts to assassinate Federal leadership, the consequences not only pose a threat to human life, but can also have a disruptive effect on the continuity of Federal government operations. In such cases, the confidentiality impact level is high.",
+    "integ": "In the case of Secret Service operations, unauthorized modification or destruction of information affecting leadership protection information may adversely affect mission operations in a manner that results in loss of human life and disruption of government operations. In such cases, the integrity impact level is high.\n\nIn the case of Secret Service operations, missions supported by leadership protection information are not tolerant of delays with resultant catastrophic consequences for mission capability and human life. In such cases, the availability impact level is high."
+   }
+  },
+  {
+   "code": "D.16.5",
+   "name": "Property Protection",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where critical infrastructure facilities or key national assets are being protected, the consequences of unauthorized disclosure of property protection information might reveal vulnerabilities in protection measures to terrorists or other adversaries. Where unauthorized disclosure of property protection information associated with critical infrastructures, large groups of people, or key national assets is expected to be of direct use to terrorists, the confidentiality impact level is high.\n\nMost protected facilities are not part of national security, the critical infrastructure, or key national asset categories. If unauthorized disclosure of property protection information resulted in damage to these facilities, serious adverse effects on agency operations and assets could reasonably be expected to result. This can result in assignment of a moderate or high impact level to such information.\n\nWhere the property being protected involves classified information, the property protection information itself might be classified. Some examples include command and control and other military facilities, foreign intelligence collection or processing facilities, weapons or weapons facilities, and cryptographic activities. National security information is outside the scope of this guideline.",
+    "integ": "Unauthorized modification or destruction of information affecting external communications (e.g., web pages, electronic mail) may adversely affect operations or public confidence in the agency. However, the potential damage to the protection mission will usually be of greater concern. If the modified or destroyed information is tactical i.e., time-critical, there is a greater potential for actions being taken based on incomplete or false information. This can have serious adverse effects on protection operation. This can result in assignment of a moderate impact level to such information. .",
+    "avail": "The consequences of inability of guard forces and other emergency responders to receive property protection information in a timely manner may result in catastrophic consequences for properties that could include critical infrastructures and key national assets. In general, the availability impact level assigned to property protection information is dependent on what is being protected. This can result in assignment of a moderate or high impact level to such information."
+   }
+  },
+  {
+   "code": "D.16.6",
+   "name": "Substance Control",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "Unauthorized disclosure of some routine substance control information is unlikely to have more than a limited adverse effect on agency operations, agency assets, or individuals. The confidentiality impact associated with such information is low.\n\nWhere the unauthorized disclosure of information exposes sensitive information sources or compromises investigative or interdiction operations, the consequences of unauthorized disclosure of substance control information may have a serious adverse effect on agency operations, significantly degrade mission capability, and/or pose a threat to human life. Where unauthorized disclosure endangers investigations in process, investigative or intelligence information sources, or information regarding witnesses or other critical case file elements, the danger to human life and key agency missions can be significant. Where unauthorized disclosure endangers witnesses or law enforcement officers, the impact level must be rated as high.\n\nOther factors affecting confidentiality impacts associated with substance control information are discussed under Section D.. (Criminal Apprehension) and Section D.. (Criminal Investigation and Surveillance).\n\nSome substance control information is classified (e.g., some intelligence-derived information). Classified information and other national security information are outside the scope of this guideline.\n\nUnauthorized modification or destruction of information (particularly time-critical information) affecting internal\n\ncommunications can jeopardize investigations, prosecutions, the lives of witnesses, and the safety of enforcement officers. In some cases, unauthorized modification or destruction of information can result in loss of human life. In such cased, the integrity impact level is high.\n\nOther factors affecting integrity impacts associated with substance control information are discussed under Section D.. (Criminal Apprehension) and Section D.. (Criminal Investigation and Surveillance).",
+    "avail": "The consequences of unavailability of information can be serious if the information is critical to tactical operations i.e., is time-critical. Failure of some processes during tactical operations can result in both threats to human life and severe harm to public confidence in the agency. The impact level assigned to information and information systems associated with these tactical processes is high."
+   }
+  },
+  {
+   "code": "D.16.7",
+   "name": "Crime Prevention",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In a few cases, details of crime prevention programs are sensitive (e.g., location of actively monitored surveillance cameras where only a fraction of camera feeds are monitored). In such cases, unauthorized disclosure of\n\ncrime prevention information might have a serious adverse effect on crime prevention operations by eliminating uncertainty regarding surveillance patterns. Therefore, the confidentiality impact might be moderate.",
+    "avail": "In exceptional cases (e.g., orders associated with deployment of officers to provide a crime-discouraging presence in developing threat situations), loss of availability of information can have a serious adverse effect on crime prevention operations. In such cases, the availability impact might be moderate."
+   }
+  },
+  {
+   "code": "D.16.8",
+   "name": "Trade Law Enforcement",
+   "area": "Law Enforcement",
+   "line": "Law Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "integ": "Unauthorized modification or destruction of information affecting trade law enforcement information may adversely affect mission operations and result in unacceptable consequences such as loss of human life. The compromise of trade law enforcement information can be serious or catastrophic if the information is time-critical. This can result in assignment of a high impact level to such information."
+   }
+  },
+  {
+   "code": "D.17.1",
+   "name": "Judicial Hearings",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where the life of a victim, witness, or informant may be endangered by unauthorized disclosure, the confidentiality impact is high. Also, where the consequences are likely to endanger public safety, the confidentiality impact is high.",
+    "avail": "In exceptional cases (e.g., orders associated with wiretap or search warrants), loss of availability of information can have a serious or severe adverse effect. In such cases, the availability impact might be moderate or high."
+   }
+  },
+  {
+   "code": "D.17.2",
+   "name": "Legal Defense",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "High",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where the life of a victim, witness, or informant may be endangered by disclosure, the confidentiality impact will be high. Also, where the consequences of a miscarriage of justice are likely to endanger public safety (e.g., release of a terrorist or other murderer), the confidentiality impact will be high.",
+    "integ": "For legal defense information, when evidence or other defense information has been compromised the legal proceedings can be jeopardized. As a consequence, the cost to the government and other entities in terms of finance, time, and disruption to normal operations may be severe. If suspicion is raised concerning government complicity or negligence, serious loss of public confidence in government agencies or the legal process may result. In this case, the integrity impact level will be moderate.\n\nWhen the modification or destruction of legal defense information endangers public safety (e.g., release of a terrorist or other murderer), the integrity impact will be high. Even if public safety is not endangered, the modification or destruction of legal defense information may result in expensive and disruptive civil or criminal proceedings.",
+    "avail": "In exceptional cases (e.g., information affecting a ruling regarding an impending execution), loss of availability of information can have a severe adverse effect. The consequent availability impact level would be high.\n\nSpecial Factors Affecting Availability Impact Determination: The provisional availability impact level recommended for legal defense information is low."
+   }
+  },
+  {
+   "code": "D.17.3",
+   "name": "Legal Investigation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Moderate",
+   "factors": {
+    "conf": "The consequences of unauthorized disclosure of legal investigation information depend 1] on the seriousness of the crime involved, 2] timing (e.g., the ability of the criminal to access the information and use it to commit a crime or to evade detection or surveillance), and 3] on the capability criminal to injure witnesses or law enforcement officials. In cases where 1) the crimes are not violent and do not involve extraordinarily large property losses, and 2) there is no indication of a record of violence on the part of the criminal, the confidentiality impact may be low or moderate.\n\nGiven the nature of many of the crimes that are the responsibility of Federal law enforcement agencies, the consequences associated with unauthorized disclosure of legal investigation information will pose a threat to human life or result in a loss of major assets. Additionally, when the disclosure concerns matters of multi-national interest, such as trade enforcement, tariff agreements, etc., or where foreign nationals might be involved, the confidentiality impact will be high. Information that reveals the identity and/or location of informants may be of particular concern.",
+    "integ": "Legal investigation mission requirements may include time-critical information. In such cases, major investigations can be jeopardized by the unauthorized modification or destruction of legal investigation information. Where the criminal case under investigation involves major property losses, large-scale financial frauds, poses a threat to key national assets or human life, the integrity impact level recommended for legal investigation information is high.\n\nWhen legal investigation information addresses international matters, such as trade enforcement or tariff agreements or when foreign nationals are involved, the integrity level is high. Any deliberate or inadvertent corruption of such information could result in catastrophic adverse effects on future operations, individual or agency reputations, and human life.",
+    "avail": "Where the crimes involved pose a threat to human life and/or result in a loss of major assets, the availability impact level recommended for legal investigation information is high."
+   }
+  },
+  {
+   "code": "D.17.4",
+   "name": "Legal Prosecution and Litigation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where unauthorized disclosure of information might have a serious adverse effect on legal prosecution/ litigation, there is a presumption of a miscarriage of justice. If an unauthorized disclosure is discovered, the legal proceeding is jeopardized (e.g., a mistrial may be declared). The cost to the government and others in terms of finance, time, and disruption to normal operations can be severe. If suspicion is raised concerning government complicity or negligence, serious loss of public confidence in government agencies or the legal process may result. In this case, the confidentiality impact of unauthorized disclosure will be moderate.\n\nWhere the life of a complainant, victim, witness, or informant may be endangered by disclosure, the confidentiality impact will be high. Also, where the consequences of a miscarriage of justice are likely to endanger public safety (e.g., release of a terrorist or other murderer), the confidentiality impact will be high.\n\nGiven the nature of many of the crimes that are the responsibility of Federal law enforcement agencies, the consequences associated with unauthorized disclosure of legal prosecution information must be assumed to pose a threat to human life or result in a loss of major assets. Additionally, when a legal proceeding concerns matters of trans-national interest, such as trade enforcement, tariff agreements, etc., or where foreign nationals might be involved, the confidentiality impact will be high. Information that reveals the identity and/or location of informants may be of particular concern.\n\n[The impact of unauthorized disclosure of national security information is outside the scope of this guideline.]",
+    "integ": "Where the life of a victim, witness, or informant may be endangered, the integrity impact will be high. Also, where the consequences of a miscarriage of justice are likely to endanger public safety (e.g., release of a terrorist or other murderer), the integrity impact will be high.",
+    "avail": "In exceptional cases (e.g., information affecting a ruling regarding an impending execution), loss of availability of information can have a severe adverse effect. The availability impact level recommended for this legal prosecution/litigation information is high."
+   }
+  },
+  {
+   "code": "D.17.5",
+   "name": "Resolution Facilitation",
+   "area": "Litigation and Judicial Activities",
+   "line": "Litigation and Judicial Activities",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where large monetary amounts and/or violent crimes are involved, the confidentiality impact of unauthorized disclosure of resolution facilitation information is at least moderate.\n\nIn exceptional cases human lives may be jeopardized by failure of the resolution facilitation process. Additionally, when resolution facilitation concerns matters of trans-national interest, such as trade enforcement, tariff agreements, etc., or where foreign nationals might be involved, the confidentiality impact will be high."
+   }
+  },
+  {
+   "code": "D.18.1",
+   "name": "Criminal Incarceration",
+   "area": "Federal Correctional Activities",
+   "line": "Federal Correctional Activities",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "integ": "In some cases (e.g., instructions regarding a need to isolate a prisoner from the general prison population for personal safety reasons), the unauthorized modification or destruction of criminal incarceration information can result in loss of human life a high impact potential.",
+    "avail": "There may be cases (e.g. emergency bulletins affecting prisoner health and/or safety) in which emergency dissemination of information regarding life-threatening situations is delayed for excessive periods. Such cases can result in a high availability impact level."
+   }
+  },
+  {
+   "code": "D.18.2",
+   "name": "Criminal Rehabilitation",
+   "area": "Federal Correctional Activities",
+   "line": "Federal Correctional Activities",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Exceptions that might have a potential for more serious consequences are based on privacy information processed in criminal rehabilitation systems (e.g., information required by the Privacy Act of 1974 (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type) or other statutes and executive orders to receive special handling to protect the privacy of individuals). This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.19.1",
+   "name": "Scientific and Technological Research and Innovation",
+   "area": "General Sciences and Innovation",
+   "line": "General Sciences and Innovation",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "The pre-publication disclosure or other unauthorized disclosure of information associated with competition for funding and recognition (e.g., grants, development contract, patent rights, and copyrights) can have a serious adverse effect on agency operations, agency assets, or individuals. In such cases, the confidentiality impact level associated for scientific and technical research and innovation information will be moderate.\n\nIn some cases, the information associated with scientific and technical research and innovation is classified or otherwise qualified as national security information. Such information is outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.19.2",
+   "name": "Space Exploration and Innovation",
+   "area": "General Sciences and Innovation",
+   "line": "General Sciences and Innovation",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "The pre-publication disclosure or other unauthorized disclosure of information associated with competition for funding and\n\nrecognition (e.g., grants, development contract, patent rights, and copyrights) can have a serious adverse effect on agency operations, agency assets, or individuals. In such cases, the confidentiality impact associated with space exploration and innovation is moderate.\n\nIn some cases, the space exploration and innovation information is classified or otherwise qualifies as national security information. This information is outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.20.1",
+   "name": "Research and Development",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Most research and development information is proprietary. Unauthorized disclosure of proprietary information violates several statures and Federal regulations (see Appendix E). Pre-publication disclosure or other unauthorized disclosure of research findings can have a serious adverse effect on agency operations, agency assets, or individuals. In such cases, the confidentiality impact level associated with research and development is moderate.\n\nPremature and/or partial release of preliminary research and development information can lead to misleading conclusions by policy makers, funding entities, news organizations, and/or the general public. Where the research and development activities are associated with security measures or law enforcement tools, potential adversaries may derive insights on countermeasures development. In extreme cases, the resulting confidentiality impact can be high.\n\nIn some cases, the research and development information is classified or otherwise qualifies as national security information). Such information is outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.20.2",
+   "name": "General Purpose Data and Statistics",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized premature disclosure of much economic (e.g., agricultural commodity, economic indicators) data and statistics information can result in major financial consequences. In some cases, premature disclosure of this information can impact major financial markets and damage national banking and finance infrastructures. Unauthorized and premature disclosure to a single institution (e.g., a major commodity brokerage house), could damage faith in general-purpose data and statistics gathering and development institutions, result in even more market disruption, and have a severe or catastrophic adverse effect on public confidence in the agency. Even when the consequences are limited to giving an unfair market advantage to a single financial or commercial institution, unauthorized disclosure can have a serious adverse effect on public confidence in the agency and its staff. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.20.3",
+   "name": "Advising and Consulting",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where consulting support involves classified or other national security information, the consequences of unauthorized disclosure can be severe but are outside the scope of this guideline. In other cases, such as consultative services provided to law enforcement institutions, the consequences of unauthorized disclosure can be serious or even life threatening. This can result in assignment of a moderate or high impact level to such information."
+   }
+  },
+  {
+   "code": "D.20.4",
+   "name": "Knowledge Dissemination",
+   "area": "Knowledge Creation and Management",
+   "line": "Knowledge Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of some policies governing knowledge dissemination missions can be harmful to the agency mission (e.g., some internal Voice of America editorial policies). This can result in assignment of a moderate impact level to such information.",
+    "integ": "In cases of dissemination of erroneous/defamatory information, an agency mission can be seriously harmed and the impact level will be moderate.",
+    "avail": "An exception is the extended disruption of broadcast capabilities (e.g., Voice of America). Here, the agency mission is seriously harmed and the impact of the consequences will be moderate."
+   }
+  },
+  {
+   "code": "D.21.1",
+   "name": "Inspections and Auditing",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Moderate",
+   "integ": "Moderate",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of inspections and auditing information can alert personnel associated with programs being monitored to the focus of inspection or auditing activities. With this information, program personnel may divert attention from questionable program attributes or hide unfavorable information. Where a major program or human safety is at stake, actions taken based on unauthorized disclosure of inspections and auditing information can pose a threat to human life or a loss of major assets. In such cases, the confidentiality impact is high.\n\nNational security information and national security systems are outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.21.2",
+   "name": "Standards Setting/Reporting Guideline Development",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.21.3",
+   "name": "Permits and Licensing",
+   "area": "Regulatory Compliance and Enforcement",
+   "line": "Regulatory Compliance and Enforcement",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Where more sensitive information is involved, it will typically be personal information subject to the Privacy Act of 1974, the Health Insurance Portability and Accountability Act of 1996, or other laws and executive orders affecting the dissemination of information regarding individuals. The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. In such cases, the consequences of unauthorized disclosure of permits and\n\nlicensing information could be serious. In such cases, the confidentiality impact level might be moderate."
+   }
+  },
+  {
+   "code": "D.22.1",
+   "name": "Manufacturing",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.22.2",
+   "name": "Construction",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, construction details can be of use to terrorists or other criminals who seek to penetrate or destroy government installations. Unauthorized disclosure of some construction details (e.g., alarm designs, points of vulnerability to the structural integrity of a dam or building) can result in danger to critical\n\ninfrastructures, key national assets, or human life. In such cases, the confidentiality impact may be high.\n\nThere are some cases for which construction information includes classified or other national security information. Such cases are outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.22.3",
+   "name": "Public Resources, Facility and Infrastructure Management",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, premature unauthorized disclosure of management information can give an unfair competitive advantage to a commercial interest (e.g., proposed changes for management of petroleum reserves). The confidentiality impact of consequent loss of public confidence and/or serious economic disruption might be moderate.\n\nIn other cases, public resources, facilities, and infrastructure management details can be of use to terrorists or other criminals who seek to penetrate the security of government property or to harm populations. Unauthorized disclosure of some public resources, facilities, and infrastructure management details to criminals (e.g., facilities security dispositions, building alarm designs), can result in danger to critical infrastructures, key national assets, or human life. In such cases, the confidentiality impact can be high"
+   }
+  },
+  {
+   "code": "D.22.4",
+   "name": "Information Infrastructure Management",
+   "area": "Public Goods Creation and Management",
+   "line": "Public Goods Creation and Management",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, information infrastructure maintenance details can be of use to terrorists or other criminals who seek to destroy government data bases or communications infrastructures, or deny access to information needed by the public. Unauthorized disclosure of some information infrastructure maintenance details to criminals can result in danger to critical infrastructures, key national assets, or human life. In such cases, the confidentiality impact can be high. In other cases, premature unauthorized disclosure of management information can give an unfair competitive advantage to a commercial interest (e.g., proposed outsourcing of system administration or details of a proposed communications system acquisition). This can result in assignment of a moderate impact level to such information.",
+    "integ": "In a relatively few cases, the consequences of unauthorized modification or destruction of information infrastructure maintenance information might result in serious damage to agency operations, assets, or human safety. This\n\nmay require a moderate or high integrity impact level for information infrastructure maintenance information.",
+    "avail": "Exceptions may include emergency response aspects of disaster management or other time critical functions (e.g., some systems that support air traffic control functions). The availability impact level associated with unauthorized modification or destruction of information infrastructure maintenance information needed to respond to emergencies or critical to public safety may be high."
+   }
+  },
+  {
+   "code": "D.23.1",
+   "name": "Federal Grants (Non-State)",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In a few cases, records associated with grants may include information subject to privacy restrictions (e.g., the Privacy Act of 1974). The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type. In many cases, premature and unauthorized disclosure can affect the integrity of the grants process, giving an unfair competitive advantage to one or more applicants. In such cases, punitive consequences and/or loss of public confidence can have a seriously disruptive effect on an agency's operations and mission. In such cases, the confidentiality impact level would be moderate.\n\nIn some cases, federal grants information might be moderate to high impact. Also, details of programs for which grants are awarded may be sensitive (e.g., research grants for weapons systems project activities). Some federal grants information and some grant program details may be classified and outside the scope of this guideline.",
+    "integ": "There are significant differences between the ability to modify a document authorizing a payment and the modification of the payment itself. The unauthorized modification of a document authorizing a payment is less time critical than the modification of the payment itself while the payment is in transit. Modifications to payments in transit will result in immediate inaccurate payments. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.23.2",
+   "name": "Direct Transfers to Individuals",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Many of the records associated with the disbursements may include information subject to privacy restrictions (e.g., the Privacy Act of 1974, HIPAA of 1996). (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) In such cases, punitive consequences and/or loss of public confidence can have a seriously disruptive effect on an agency's operations and mission. The consequent confidentiality impact level could be moderate.",
+    "integ": "There are significant differences between the ability to modify a document authorizing a payment and the modification of the payment itself. The unauthorized modification of a document authorizing a payment is less time critical than the modification of the payment itself while the payment is in transit. Modifications to payments in transit will result in immediate inaccurate payments. This can result in assignment of a moderate impact level to such information.",
+    "avail": "Disruption of disbursements to large populations can do serious harm to public confidence in the agency and have a harmful impact on the nation's economy (e.g., affect consumer confidents and retail sales for a month or quarter). In such cases, the availability impact would be moderate."
+   }
+  },
+  {
+   "code": "D.23.3",
+   "name": "Subsidies",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Some information associated with applications for subsidies includes information covered by the provisions of the Privacy Act of 1974. (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) Unauthorized disclosure of large volumes of information protected under the Privacy Act can be expected to have a serious effect on public confidence in the agency. Also, premature unauthorized disclosure of planned subsidies policies can affect financial/commodities markets, with associated potential adverse effects on the U.S. economy and serious adverse effects on public confidence in the agency. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.23.4",
+   "name": "Tax Credits",
+   "area": "Federal Financial Assistance",
+   "line": "Federal Financial Assistance",
+   "conf": "Moderate",
+   "integ": "Low",
+   "avail": "Low"
+  },
+  {
+   "code": "D.24.1",
+   "name": "Direct Loans",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Unauthorized disclosure of large volumes of information protected under the Privacy Act can be expected to have a serious to\n\nsevere effect on public confidence in the agency. In such cases, the confidentiality impact can be moderate.",
+    "integ": "There are significant differences between the ability to modify a document authorizing a payment and the modification of the payment itself. The unauthorized modification of a document authorizing a payment is less time critical than the modification of the payment itself while the payment is in transit. Modifications to payments in transit will result in immediate inaccurate payments. This can result in assignment of a moderate impact level to such information."
+   }
+  },
+  {
+   "code": "D.24.2",
+   "name": "Loan Guarantees",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "Much loan guarantee information includes information covered by the provisions of the Privacy Act of 1974. (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) Unauthorized disclosure of large volumes of information protected under the Privacy Act can be expected to have a serious to severe effect on public confidence in the agency. In such cases, the confidentiality impact can be moderate.",
+    "avail": "The provisional availability impact level recommended for loan guarantee information is low."
+   }
+  },
+  {
+   "code": "D.24.3",
+   "name": "General Insurance",
+   "area": "Credit and Insurance",
+   "line": "Credit and Insurance",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "The more serious consequences may result from 1) unauthorized disclosure of provider's proprietary information, or 2) premature disclosure of agency plans or changes under consideration for contracts, plans, or policies. Unauthorized disclosure of information that can affect contract arrangements to the detriment of the interests of the government, and of the public at large (e.g., planned or anticipated termination of a major contract insurer), can result in damaging increases in public expense and exposure to impact. In the case of unauthorized disclosure to an individual private sector organization, unfair competitive advantage may result - with major financial consequences. In the case of unauthorized disclosure of preliminary and unsubstantiated data that is both incorrect and pessimistic (e.g., Medicare budget projections,), the consequent unwarranted alarm of the public may have serious political and operational consequences for affected agencies. In the more serious cases, the confidentiality impact will be at least moderate.\n\nThe more serious consequences of unauthorized disclosure of insurance servicing information may result from unauthorized disclosure of private information concerning the insured (e.g., Privacy Act information). (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) In the more serious cases, the confidentiality impact will be at least moderate.",
+    "avail": "Extensive delays in insurance servicing activities can result in financial harm for individuals and businesses and in public alarm and repercussions in the financial markets. In more serious cases, delays may have serious political and operational consequences for affected agencies. In such cases, the confidentiality impact may be at least moderate."
+   }
+  },
+  {
+   "code": "D.25.1",
+   "name": "Formula Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In a few cases, details of programs for which formula grants are awarded may be sensitive (e.g., some Federal/State cooperative programs intended to support Homeland Security operations). This can result in assignment of a moderate or high impact level to such information. Some formula grants information might be classified (hence outside the scope of this guideline)."
+   }
+  },
+  {
+   "code": "D.25.2",
+   "name": "Project/Competitive Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, project/competitive grants information may be sensitive with moderate to high impact. In a few cases, details of programs for which grants are awarded may be classified and outside the scope of this guideline.\n\nIn a few cases, records associated with the grants may include information subject to privacy restrictions (e.g., the Privacy Act of 1974). (The Privacy Act Information provisional impact levels are documented in the Personal Identity and Authentication information type.) In many cases, premature and unauthorized disclosure can affect the integrity of the grants process, giving an unfair competitive advantage to one or more applicants. In such cases, punitive consequences and/or loss of public confidence can have a seriously disruptive effect on an agency's operations and mission. In such cases, the confidentiality impact level would be moderate."
+   }
+  },
+  {
+   "code": "D.25.3",
+   "name": "Earmarked Grants",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "conf": "In some cases, project/competitive grants information may be sensitive with moderate to high impact. In a few cases, details of programs for which grants are awarded may be classified and outside the scope of this guideline."
+   }
+  },
+  {
+   "code": "D.25.4",
+   "name": "State Loans",
+   "area": "Transfers to State/Local Governments",
+   "line": "Transfers to State/Local Governments",
+   "conf": "Low",
+   "integ": "Low",
+   "avail": "Low",
+   "factors": {
+    "integ": "There are significant differences between the ability to modify a document authorizing a payment and the modification of the payment itself. The unauthorized modification of a document authorizing a payment is less time critical than the modification of the payment itself while the payment is in transit. Modifications to payments in transit will result in immediate inaccurate payments. This can result in assignment of a moderate impact level to such information."
+   }
+  }
+ ],
+ "excluded": [
+  {
+   "code": "C.3.5.9",
+   "name": "Information Sharing",
+   "reason": "SP 800-60 gives N/A: the shared information's own types set the levels."
+  },
+  {
+   "code": "D.26.1",
+   "name": "Military Operations",
+   "reason": "SP 800-60 gives no provisional levels: it describes a mode of delivering the mission-based types, not an information type."
+  },
+  {
+   "code": "D.26.2",
+   "name": "Civilian Operations",
+   "reason": "SP 800-60 gives no provisional levels: it describes a mode of delivering the mission-based types, not an information type."
+  }
+ ]
+}

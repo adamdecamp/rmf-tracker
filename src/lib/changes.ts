@@ -7,11 +7,14 @@ import { setTask } from "./systems";
 import { sodSettings } from "./sod";
 import { analysisProblem, decisionProblem, implementProblem, emergencyOverdue, deciderRoles, affectedControls, needsAo, type Change } from "./change-core";
 export * from "./change-core";
+import { parseScn, scnProblem, scnSchedule, buildScn, type Scn, type ScnNotice } from "./fedramp-scn-core";
+import { controlAcronym } from "./emass-core";
+import { registration } from "./registration";
 
 export type ChangeRow = Change & {
   id: number; system_id: number; title: string; description: string; affected_controls: string; created_at: string; updated_at: string;
   analyzed_at: string | null; decided_by: number | null; decision_note: string; implemented_by: number | null; verified_at: string | null; verified_by: number | null;
-  requester: string | null; analyst: string | null; decider: string | null; implementer: string | null; verifier: string | null;
+  scn: string; requester: string | null; analyst: string | null; decider: string | null; implementer: string | null; verifier: string | null;
 };
 const SELECT = `SELECT c.*, r.display_name AS requester, a.display_name AS analyst, d.display_name AS decider, i.display_name AS implementer, v.display_name AS verifier
   FROM change_requests c LEFT JOIN users r ON r.id = c.requested_by LEFT JOIN users a ON a.id = c.analyzed_by LEFT JOIN users d ON d.id = c.decided_by
@@ -99,4 +102,49 @@ export function changePicture(systemId: number, today = new Date().toISOString()
     reauthPending: list.filter((c) => c.reauth_required && ["Approved", "Implemented", "Verified"].includes(c.status) && (c.decided_at ?? c.updated_at) > lastAuth).length,
     reassessQueued: get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND reassess_change_id IS NOT NULL", systemId)!.n,
   };
+}
+
+/**
+ * Record the FedRAMP significant change evaluation (SCN-CSO-EVA) and notification details for a change. The dates notices
+ * were sent stay as recorded; markScnSent changes them.
+ */
+export function saveScn(u: User, systemId: number, id: number, s: Omit<Scn, "sent"> & { sent?: Scn["sent"] }) {
+  must(u, systemId, [...EDITOR_ROLES], "record the significant change evaluation");
+  const prior = parseScn(load(systemId, id).scn);
+  const t = (v: string, n = 4000) => (v ?? "").trim().slice(0, n);
+  const x: Scn = { type: s.type, explanation: t(s.explanation), reason: t(s.reason), customerImpact: t(s.customerImpact), relatedVulnerability: t(s.relatedVulnerability, 300), assessor: t(s.assessor, 200),
+    plan: t(s.plan), plannedStart: s.plannedStart || null, plannedCompletion: s.plannedCompletion || null, newRisks: t(s.newRisks), approver: t(s.approver, 300), sent: prior.sent };
+  const p = scnProblem(x);
+  if (p) throw new Error(p);
+  run("UPDATE change_requests SET scn = ?, updated_at = datetime('now') WHERE id = ?", JSON.stringify(x), id);
+  audit(u, "Recorded significant change evaluation (FedRAMP SCN)", { system: systemId, entity: "change", id, details: { type: x.type || undefined } });
+}
+
+/** Record (or clear, with no date) when a notice was sent. */
+export function markScnSent(u: User, systemId: number, id: number, key: ScnNotice, date: string | null) {
+  must(u, systemId, [...EDITOR_ROLES], "record a significant change notice");
+  const c = load(systemId, id);
+  const s = parseScn(c.scn);
+  if (!["initial", "final", "finished", "verified", "docs"].includes(key)) throw new Error("Unknown notice.");
+  if (date) s.sent[key] = date; else delete s.sent[key];
+  const p = scnProblem(s);
+  if (p) throw new Error(p);
+  run("UPDATE change_requests SET scn = ?, updated_at = datetime('now') WHERE id = ?", JSON.stringify(s), id);
+  audit(u, date ? "Recorded a significant change notice as sent" : "Cleared a significant change notice date", { system: systemId, entity: "change", id, details: { notice: key, date: date ?? undefined } });
+}
+
+/** A change's significant change notification: the evaluation, its notices and deadlines, and the JSON (null unless adaptive or transformative). */
+export function scnFor(systemId: number, id: number, today = new Date().toISOString().slice(0, 10)) {
+  const c = changeById(systemId, id);
+  if (!c) return null;
+  const s = parseScn(c.scn);
+  const json = buildScn(s, { title: c.title, description: c.description, analysis: c.analysis, affected: affectedControls(c.affected_controls).map(controlAcronym) }, registration(systemId).fr_cpo_uri);
+  return { c, s, json, schedule: scnSchedule(s, { implemented_at: c.implemented_at, verified_at: c.verified_at, emergency: !!c.emergency }, today) };
+}
+
+/** Notices due or overdue across a system's changes, soonest first. */
+export function scnOutstanding(systemId: number, today = new Date().toISOString().slice(0, 10)) {
+  return changesFor(systemId).flatMap((c) => scnSchedule(parseScn(c.scn), { implemented_at: c.implemented_at, verified_at: c.verified_at, emergency: !!c.emergency }, today)
+    .filter((n) => n.state === "Due" || n.state === "Overdue" || n.state === "Retroactive").map((n) => ({ change: c, n })))
+    .sort((a, b) => (a.n.due ?? "9999").localeCompare(b.n.due ?? "9999"));
 }

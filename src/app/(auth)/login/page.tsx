@@ -5,7 +5,10 @@ import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Flash } from "@/components/ui";
 import { loginBanner } from "@/lib/auth";
 import { oidcConfig, oidcReady } from "@/lib/oidc";
+import { accountRequestsOn } from "@/lib/account-requests";
+import Link from "next/link";
 
+import logo from "@/assets/ramp-defense-logo.png";
 export const metadata = { title: "Sign in" };
 
 export const dynamic = "force-dynamic";
@@ -21,7 +24,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="auth">
       <div className="card">
-        <h1>RMF Tracker</h1>
+        <h1 className="brand-h1"><img className="brand-logo" src={logo.src} width={logo.width} height={logo.height} alt="RAMP Defense: Mission focused. Assessment ready." /></h1>
+        <p className="brand-line">Risk Assessment Management Platform</p>
         <p className="mut">{getSetting("org_name")}</p>
         <div className="legal" role="note" aria-label="System use notification" style={{ whiteSpace: "pre-wrap", maxHeight: 260, overflowY: "auto" }}>{loginBanner().text}</div>
         <Flash sp={sp} />
@@ -45,6 +49,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
             <PasswordForm />
           </>
         )}
+        {!pwHidden && accountRequestsOn() && <p className="small" style={{ textAlign: "center", marginTop: 14 }}>New here? <Link href="/request-account">Request an account</Link> · <Link href="/request-account/status">Check on a request</Link></p>}
       </div>
     </main>
   );

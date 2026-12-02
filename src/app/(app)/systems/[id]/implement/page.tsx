@@ -7,6 +7,7 @@ import { storedSsp, sspPreview } from "@/lib/oscal-import";
 import { controlAcronym } from "@/lib/emass-core";
 import { TaskList } from "@/components/TaskList";
 import { CrmImport } from "@/components/CrmImport";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
 
 export const metadata = { title: "Implement" };
@@ -45,7 +46,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
       {edit && (
         <div className="card">
           <h2>Import an OSCAL system security plan</h2>
-          <p className="small mut">Bring control implementations in from another tool, or another RMF Tracker, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>
+          <p className="small mut">Bring control implementations in from another tool, or another RAMP instance, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>
           <form action={uploadOscalSsp} className="row"><Back to={back} /><Hidden name="system_id" value={sys.id} /><input type="file" name="file" aria-label="OSCAL SSP file (.json)" accept=".json" required className="auto" /><button className="auto">Upload and preview</button></form>
           {sp.oscal && !imp && <p className="small" style={{ color: "var(--bad)" }}>That upload has expired or was already imported. Upload the file again.</p>}
           {imp && pv && (
@@ -54,7 +55,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
               {[pv.revWarning, ...imp.data.warnings].filter(Boolean).map((w, i) => <p key={i} className="small" style={{ color: "var(--warn)" }}>{w}</p>)}
               <div className="actions"><span className="small">{cnt("Update")} to update, {cnt("Add")} not selected here, {cnt("Same")} the same, {cnt("Skipped")} skipped, {cnt("Unknown")} not in the catalog.</span>
                 <Link className="btn sm" href={`${back}?oscal=${imp.id}&omode=${omode === "fill" ? "overwrite" : "fill"}`}>{omode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
-              <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th>Control</th><th>Action</th><th>Changes</th></tr></thead>
+              <div className="tw" style={{ maxHeight: 340 }}><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Action</th><th scope="col">Changes</th></tr></thead>
                 <tbody>{pv.plan.filter((r) => r.action !== "Same").slice(0, 400).map((r) => (
                   <tr key={r.id}><td>{controlAcronym(r.id)}</td><td><Chip v={r.action} tone={r.action === "Update" ? "info" : r.action === "Add" ? "warn" : ""} /></td>
                     <td>{r.reason ? <span className="mut">{r.reason}</span> : r.changes.map((c) => <div key={c.field}><b>{FIELD[c.field]}</b>: {c.field === "param_values" ? `${Object.keys(JSON.parse(c.to)).length} value(s)` : <>{c.from ? <s className="mut">{c.from.slice(0, 50)}</s> : <span className="mut">empty</span>} → {c.to.slice(0, 110)}</>}</div>)}</td></tr>
@@ -69,6 +70,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
           )}
         </div>
       )}
+      <OscalResultsImport kind="ctl" sysId={sys.id} u={u} sp={sp} />
       <CrmImport sysId={sys.id} userId={u.id} back={back} edit={edit} sp={sp} />
       <p><Link className="btn pri" href={`/systems/${sys.id}/controls`}>Document control implementations →</Link></p>
       <TaskList systemId={sys.id} step="implement" back={back} canEdit={edit} />

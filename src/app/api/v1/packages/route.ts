@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json } from "@/lib/api";
 import { findPackages } from "@/lib/packages";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
  * ">=2.0-beta9 <2.15.0"), contains=1 to match names that contain q.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("packages");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const p = new URL(req.url).searchParams;

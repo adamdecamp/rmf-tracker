@@ -1,10 +1,12 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, getSetting } from "./db";
-import { systemControls, overallImpact, effImpl, effAssess, type System } from "./systems";
+import { systemControls, overallImpact, effImpl, effAssess, baselineName, type System } from "./systems";
 import { bareId } from "./rev";
 import { roleName } from "./rmf";
+import { facilities, facilityLocation } from "./facility";
 
+import { csv } from "./table-core";
 const OSCAL_VERSION = "1.1.2";
 /** Stable UUIDs (RFC 4122 v5-style) so repeated exports keep identifiers. */
 export function uuidFor(...parts: (string | number)[]) {
@@ -16,25 +18,44 @@ export function uuidFor(...parts: (string | number)[]) {
 const now = () => new Date().toISOString();
 const fips = (v: string | null) => (v ? `fips-199-${v.toLowerCase()}` : "fips-199-low");
 const IMPL: Record<string, string> = { Implemented: "implemented", "Partially Implemented": "partial", Planned: "planned", "Alternative Implementation": "alternative", "Not Applicable": "not-applicable", "Not Implemented": "planned" };
+/** NIST's baseline profile at the system's level; FedRAMP's LI-SaaS is tailored from Low. */
+const profileLevel = (b: string | null, overall?: string | null) => { const l = b?.split("-").slice(1).join("-") ?? "moderate"; return (l === "li-saas" ? "low" : l === "cia" ? (overall ?? "moderate").toLowerCase() : l).toUpperCase(); };
+/** OSCAL's identifier for SP 800-60 Vol. 2 Rev. 1 as an information type categorization system. */
+export const SP80060 = "https://doi.org/10.6028/NIST.SP.800-60v2r1";
 const PROFILE_HREF = (s: System) => s.control_rev === "rev4"
-  ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`
-  : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${(s.baseline?.split("-")[1] ?? "moderate").toUpperCase()}-baseline_profile.json`;
+  ? `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev4/json/NIST_SP-800-53_rev4_${profileLevel(s.baseline, overallImpact(s))}-baseline_profile.json`
+  : `https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_${profileLevel(s.baseline, overallImpact(s))}-baseline_profile.json`;
+
+/**
+ * Remarks on import-profile when the system's baseline isn't NIST's: CNSSI publishes no OSCAL profile, and FedRAMP's are no
+ * longer at a stable published location, so the href stays NIST's profile and these say what actually selected the controls.
+ */
+export const profileRemarks = (s: Pick<System, "baseline" | "control_rev"> & Parameters<typeof overallImpact>[0]) => {
+  const b = s.baseline;
+  if (!b || b.startsWith("nist-") || b.startsWith("rev4-")) return undefined;
+  const lvl = profileLevel(b, overallImpact(s)).toLowerCase();
+  const src = b.startsWith("cnssi-") ? "CNSSI 1253 Appendix D (2022)" : b.startsWith("fedramp-") ? "FedRAMP's legacy Rev. 5 baseline workbook" : "the baseline named";
+  return `Controls were selected with ${baselineName(b)}, from ${src}, not NIST's ${lvl} baseline profile referenced here; the control-implementation lists the controls actually selected and tailored.`;
+};
 
 function metadata(s: System, title: string) {
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
   const parties = [...new Map(roles.map((r) => [r.user_id, r])).values()].map((r) => ({ uuid: uuidFor("party", r.user_id), type: "person", name: r.display_name, ...(r.email ? { "email-addresses": [r.email] } : {}) }));
   const roleIds = [...new Set(roles.map((r) => r.role))];
+  const marking = (getSetting("classification_banner") || "").trim();
   return {
     title, "last-modified": now(), version: now().slice(0, 10), "oscal-version": OSCAL_VERSION,
-    roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })),
+    ...(marking ? { props: [{ name: "marking", value: marking }] } : {}),
+    // NIST's schema: roles and responsible-parties, when present, hold at least one entry.
+    ...(roleIds.length ? { roles: roleIds.map((r) => ({ id: r.toLowerCase(), title: roleName(r) })) } : {}),
     parties: [{ uuid: uuidFor("org"), type: "organization", name: getSetting("org_name") ?? "Organization" }, ...parties],
-    "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })),
+    ...(roleIds.length ? { "responsible-parties": roleIds.map((r) => ({ "role-id": r.toLowerCase(), "party-uuids": roles.filter((x) => x.role === r).map((x) => uuidFor("party", x.user_id)) })) } : {}),
   };
 }
 
 export function oscalSsp(s: System) {
-  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string }>(
-    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
+  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string; sp: number }>(
+    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification, (t.source = 'SP 800-60 Vol. 2 Rev. 1' AND t.retired = 0) sp FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; notes: string }>("SELECT * FROM components WHERE system_id = ?", s.id);
   const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) WHERE system_id = ?", s.id);
   const thisSystem = uuidFor("component", s.id, "this-system");
@@ -42,21 +63,30 @@ export function oscalSsp(s: System) {
   return {
     "system-security-plan": {
       uuid: uuidFor("ssp", s.id, now()),
-      metadata: metadata(s, `${s.name} System Security Plan`),
-      "import-profile": { href: PROFILE_HREF(s) },
+      metadata: (() => {
+        // Where the system runs (PE-2, PE-3): facilities in use or planned, as OSCAL locations.
+        const locs = facilities(s.id).filter((f) => f.status !== "Retired").map((f) => facilityLocation(f, uuidFor("location", s.id, f.id)));
+        return { ...metadata(s, `${s.name} System Security Plan`), ...(locs.length ? { locations: locs } : {}) };
+      })(),
+      "import-profile": (() => { const r = profileRemarks(s); return { href: PROFILE_HREF(s), ...(r ? { remarks: r } : {}) }; })(),
       "system-characteristics": {
         "system-ids": [{ "identifier-type": "https://ietf.org/rfc/rfc4122", id: uuidFor("system", s.id) }],
         "system-name": s.name, ...(s.acronym ? { "system-name-short": s.acronym } : {}),
         description: s.description || s.name,
         "security-sensitivity-level": fips(overallImpact(s)),
         "system-information": {
-          "information-types": (types.length ? types : [{ id: 0, code: "", name: "Uncategorized", conf: "Low", integ: "Low", avail: "Low", pc: "Low", pi: "Low", pa: "Low", justification: "" }]).map((t) => ({
-            uuid: uuidFor("infotype", s.id, t.id), title: t.name, description: t.justification || t.name,
-            ...(t.code ? { categorizations: [{ system: "https://doi.org/10.6028/NIST.SP.800-60v2r1", "information-type-ids": [t.code] }] } : {}),
-            "confidentiality-impact": { base: fips(t.pc), selected: fips(t.conf) },
-            "integrity-impact": { base: fips(t.pi), selected: fips(t.integ) },
-            "availability-impact": { base: fips(t.pa), selected: fips(t.avail) },
-          })),
+          "information-types": (types.length ? types : [{ id: 0, code: "", name: "Uncategorized", conf: "Low", integ: "Low", avail: "Low", pc: "Low", pi: "Low", pa: "Low", justification: "", sp: 0 }]).map((t) => {
+            // An SP 800-60 identifier only for types that are SP 800-60's (not custom, organization-defined or retired ones);
+            // a level changed from the provisional one carries the system's rationale.
+            const adjusted = t.pc !== t.conf || t.pi !== t.integ || t.pa !== t.avail;
+            const impact = (base: string, sel: string) => ({ base: fips(base), selected: fips(sel), ...(base !== sel && t.justification ? { "adjustment-justification": t.justification } : {}) });
+            return {
+              uuid: uuidFor("infotype", s.id, t.id), title: t.name,
+              description: [t.sp ? `${t.code} ${t.name} (SP 800-60 Vol. 2 Rev. 1).` : t.code ? `${t.code} ${t.name} (organization-defined).` : t.name, adjusted ? "" : t.justification].filter(Boolean).join(" "),
+              ...(t.sp ? { categorizations: [{ system: SP80060, "information-type-ids": [t.code] }] } : {}),
+              "confidentiality-impact": impact(t.pc, t.conf), "integrity-impact": impact(t.pi, t.integ), "availability-impact": impact(t.pa, t.avail),
+            };
+          }),
         },
         "security-impact-level": { "security-objective-confidentiality": fips(s.conf), "security-objective-integrity": fips(s.integ), "security-objective-availability": fips(s.avail) },
         status: { state: s.disposed_at ? "disposition" : s.lifecycle === "Operations & Maintenance" ? "operational" : "under-development" },
@@ -64,14 +94,17 @@ export function oscalSsp(s: System) {
         ...(s.ato_date ? { "date-authorized": s.ato_date } : {}),
       },
       "system-implementation": {
-        users: (users.length ? users : [{ user_id: 0, role: "SO" }]).map((u) => ({ uuid: uuidFor("user", s.id, u.user_id, u.role), title: roleName(u.role), "role-ids": [u.role.toLowerCase()] })),
+        // OSCAL requires at least one user, and every role-id must name a role defined in metadata (NIST metaschema,
+        // index-metadata-role-id): with no role assignments there are no roles, so the placeholder user names none.
+        users: users.length ? users.map((u) => ({ uuid: uuidFor("user", s.id, u.user_id, u.role), title: roleName(u.role), "role-ids": [u.role.toLowerCase()] }))
+          : [{ uuid: uuidFor("user", s.id, 0, "none"), title: "No roles assigned in RAMP" }],
         components: [
           { uuid: thisSystem, type: "this-system", title: s.name, description: s.description || s.name, status: { state: "operational" } },
           ...comps.map((c) => ({ uuid: uuidFor("component", s.id, c.id), type: c.kind === "Software" ? "software" : c.kind === "Service" ? "service" : c.kind === "Interconnection" ? "interconnection" : "hardware", title: c.name, description: [c.vendor, c.version, c.notes].filter(Boolean).join(" ") || c.name, status: { state: "operational" } })),
         ],
       },
       "control-implementation": {
-        description: `Controls selected from ${s.control_rev === "rev4" ? "NIST SP 800-53 Rev. 4" : "NIST SP 800-53 Rev. 5"} (${s.baseline ?? "no baseline"}) and tailored for this system.`,
+        description: `Controls selected from ${s.control_rev === "rev4" ? "NIST SP 800-53 Rev. 4" : "NIST SP 800-53 Rev. 5"} (${s.baseline ? baselineName(s.baseline) : "no baseline"}) and tailored for this system.`,
         "implemented-requirements": ctrls.map((r) => {
           const pv: Record<string, string> = JSON.parse(r.param_values);
           return {
@@ -94,8 +127,19 @@ export function oscalSsp(s: System) {
 
 const RISK_STATUS: Record<string, string> = { Open: "open", Ongoing: "remediating", "Risk Accepted": "deviation-approved", Completed: "closed", Closed: "closed" };
 
+/**
+ * Why an export can't be written, or null. NIST's OSCAL 1.1.2 schemas require at least one implemented requirement in an
+ * SSP, one poam-item in a POA&M and one result in assessment results, so an empty one would be an invalid file.
+ */
+export function oscalEmpty(s: System, kind: "ssp" | "poam" | "ar"): string | null {
+  if (kind === "ssp" && !systemControls(s.id).some((r) => r.included)) return "This system has no selected controls, and an OSCAL SSP requires at least one implemented requirement, so there is no OSCAL SSP to export yet.";
+  if (kind === "poam" && !all("SELECT 1 FROM poam_items WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no POA&M items, and OSCAL requires at least one, so there is no OSCAL POA&M to export.";
+  if (kind === "ar" && !all("SELECT 1 FROM assessments WHERE system_id = ? LIMIT 1", s.id).length) return "This system has no assessments, and OSCAL requires at least one result, so there are no OSCAL assessment results to export.";
+  return null;
+}
+
 export function oscalPoam(s: System) {
-  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
   const ms = all<{ poam_id: number; id: number; description: string; due_date: string | null; status: string }>("SELECT m.* FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ?", s.id);
   return {
     "plan-of-action-and-milestones": {
@@ -107,6 +151,9 @@ export function oscalPoam(s: System) {
         uuid: uuidFor("risk", p.id), title: p.weakness, description: p.description || p.weakness, statement: p.description || p.weakness,
         props: [{ name: "severity", value: p.severity }, ...(p.control_id ? [{ name: "control-id", value: bareId(p.control_id) }] : [])],
         status: RISK_STATUS[p.status] ?? "open",
+        // Likelihood and impact as NIST facets (what RAMP reads back on import); the organization rated them.
+        ...(p.likelihood || p.impact ? { characterizations: [{ origin: { actors: [{ type: "party", "actor-uuid": uuidFor("org") }] },
+          facets: [...(p.likelihood ? [{ name: "likelihood", system: "http://csrc.nist.gov/ns/oscal", value: p.likelihood }] : []), ...(p.impact ? [{ name: "impact", system: "http://csrc.nist.gov/ns/oscal", value: p.impact }] : [])] }] } : {}),
         ...(p.scheduled_completion ? { deadline: `${p.scheduled_completion}T00:00:00Z` } : {}),
         ...(p.remediation_plan ? { remediations: [{ uuid: uuidFor("rem", p.id), lifecycle: "planned", title: "Remediation plan", description: p.remediation_plan,
           tasks: ms.filter((m) => m.poam_id === p.id).map((m) => ({ uuid: uuidFor("ms", m.id), type: "milestone", title: m.description, ...(m.due_date ? { timing: { "on-date": { date: `${m.due_date}T00:00:00Z` } } } : {}) })) }] } : {}),
@@ -135,13 +182,15 @@ export function oscalAssessmentResults(s: System) {
         return {
           uuid: uuidFor("result", a.id), title: a.name, description: a.summary || `${a.kind} assessment`,
           start: (a.start_date ?? a.created_at.slice(0, 10)) + "T00:00:00Z", ...(a.end_date && a.status === "Complete" ? { end: a.end_date + "T23:59:59Z" } : {}),
-          "reviewed-controls": { "control-selections": [{ "include-controls": (JSON.parse(a.control_ids) as string[]).map((c) => ({ "control-id": bareId(c) })) }] },
-          observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })),
-          findings: rs.map((r) => ({
+          // An assessment without a listed scope covers every selected control; OSCAL requires include-all or at least one include-control.
+          "reviewed-controls": { "control-selections": [(() => { const ids = JSON.parse(a.control_ids || "[]") as string[]; return ids.length ? { "include-controls": ids.map((c) => ({ "control-id": bareId(c) })) } : { "include-all": {} }; })()] },
+          // NIST's schema: observations and findings, when present, hold at least one entry; an assessment with no results yet has neither.
+          ...(rs.length ? { observations: rs.map((r) => ({ uuid: uuidFor("ar-obs", r.id), description: r.evidence || r.result, methods: (r.methods || "EXAMINE").split(/,\s*/).map((m) => m.toUpperCase()), collected: r.assessed_at.replace(" ", "T") + "Z" })) } : {}),
+          ...(rs.length ? { findings: rs.map((r) => ({
             uuid: uuidFor("finding", r.id), title: `${bareId(r.control_id).toUpperCase()}${r.objective_id ? " " + r.objective_id : ""}: ${r.result}`, description: r.finding || r.result,
             target: { type: "objective-id", "target-id": r.objective_id || `${bareId(r.control_id)}_obj`, status: { state: r.result === "Satisfied" ? "satisfied" : "not-satisfied", ...(r.result === "Not Applicable" ? { reason: "not-applicable" } : {}) } },
             "related-observations": [{ "observation-uuid": uuidFor("ar-obs", r.id) }],
-          })),
+          })) } : {}),
         };
       }),
     },
@@ -151,14 +200,8 @@ export function oscalAssessmentResults(s: System) {
 /* ---------- CSV ---------- */
 
 /** RFC 4180 CSV with spreadsheet formula injection neutralized. */
-export function csv(rows: (string | number | null | undefined)[][]) {
-  const cell = (v: string | number | null | undefined) => {
-    let s = v == null ? "" : String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-}
+// csv() lives in the pure table module so tests can import it; re-exported here for existing callers.
+export { csv };
 
 export function controlsCsv(s: System) {
   const rows = systemControls(s.id);

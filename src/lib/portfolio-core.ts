@@ -27,6 +27,12 @@ export type PortfolioRow = {
   directives?: { late: number; notMet: number };
   /** IA products not meeting SA-4(7), and whether NIAP evaluation is required on the system (NSS or DoD). */
   ia?: { notMet: number; required: boolean };
+  /** PKI certificates in use: expired, and expiring within the warning window (SC-17). */
+  certs?: { expired: number; expiring: number };
+  /** Problems with the facilities a classified system runs in (PE-3). */
+  facilityProblems?: number;
+  /** Role holders not cleared for a classified system (PS-3, PS-6) and roles held by disabled accounts (PS-4). Counts only. */
+  personnel?: { notCleared: number; disabledRoles: number };
 };
 
 export type Flag = { level: "red" | "amber"; text: string };
@@ -53,6 +59,9 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.ia?.notMet && r.ia.required) red(`${r.ia.notMet} IA product(s) not meeting SA-4(7) NIAP evaluation`);
   if (r.crypto?.cui) red(`${r.crypto.cui} cryptographic use(s) protect CUI without FIPS-validated cryptography`);
   if (r.crypto?.revoked) red(`${r.crypto.revoked} cryptographic module(s) with a revoked CMVP certificate`);
+  if (r.certs?.expired) red(`${r.certs.expired} PKI certificate(s) expired`);
+  if (r.facilityProblems) red(`${r.facilityProblems} facility problem(s) for a classified system (PE-3)`);
+  if (r.personnel?.notCleared) red(`${r.personnel.notCleared} role holder(s) not cleared for the system (PS-3, PS-6)`);
   if (r.reviewsOverdue) amber(`${r.reviewsOverdue} recurring test(s) or review(s) overdue`);
   else if (!r.reviewsTotal && r.controls) amber("No recurring tests or reviews tracked");
   if (r.privacyAttention) amber(`Privacy: ${r.privacy}`);
@@ -62,6 +71,8 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.ia?.notMet && !r.ia.required) amber(`${r.ia.notMet} IA product(s) not meeting SA-4(7) NIAP evaluation`);
   if (r.crypto?.lapsed) amber(`${r.crypto.lapsed} cryptographic module(s) on the CMVP Historical list or past sunset`);
   if (r.crypto?.pqOverdue) amber(`${r.crypto.pqOverdue} post-quantum migration(s) past the planned date`);
+  if (r.certs?.expiring) amber(`${r.certs.expiring} PKI certificate(s) expiring within 60 days`);
+  if (r.personnel?.disabledRoles) amber(`${r.personnel.disabledRoles} role(s) held by disabled accounts (PS-4)`);
   if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);
   if (r.overdueAssessments) amber(`${r.overdueAssessments} control(s) due for reassessment`);
   for (const f of r.frameworks ?? []) if (f.tone !== "ok") (f.tone === "bad" ? red : amber)(`${f.label} is required: ${f.state.toLowerCase()}`);
@@ -89,11 +100,29 @@ export function rollup(rows: PortfolioRow[]) {
 
 export const CSV_HEAD = ["System", "Acronym", "Impact", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
-  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Operated By", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DISN Connection Approval", "DISN Approval Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Required Frameworks", "Needs Attention"];
+  "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Operated By", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DISN Connection Approval", "DISN Approval Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Required Frameworks",
+  "Certificates Expired", "Certificates Expiring", "Facility Problems", "Role Holders Not Cleared", "Roles Held by Disabled Accounts", "Needs Attention"];
 
 const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
   return [r.name, r.acronym ?? "", r.impact ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
-    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "), flags(r).map((f) => f.text).join("; ")];
+    r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "),
+    r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", flags(r).map((f) => f.text).join("; ")];
+}
+
+/** A row without what turned-off modules contribute, so flags, totals and the CSV only cover modules in use. */
+export function rowForModules(r: PortfolioRow, on: Set<string>): PortfolioRow {
+  const x: PortfolioRow = { ...r };
+  if (!on.has("scans")) Object.assign(x, { scanHosts: 0, scanCat1: 0, scanOverdue: 0, scanStale: 0, kevOpen: 0, kevOverdue: 0 });
+  if (!on.has("stigs")) x.stigCat1 = 0;
+  if (!on.has("inventory")) { x.unsupported = 0; x.ia = undefined; }
+  if (!on.has("privacy")) Object.assign(x, { privacy: "", privacyAttention: false });
+  if (!on.has("crypto")) x.crypto = undefined;
+  if (!on.has("directives")) x.directives = undefined;
+  if (!on.has("pki")) x.certs = undefined;
+  if (!on.has("facilities")) x.facilityProblems = 0;
+  if (!on.has("personnel")) x.personnel = undefined;
+  if (!on.has("frameworks")) x.frameworks = [];
+  return x;
 }

@@ -17,8 +17,10 @@ const pre = { whiteSpace: "pre-wrap" } as const;
  */
 export default async function Categorization({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
-  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; justification: string; pc: string; pi: string; pa: string }>(
-    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, s.justification, t.conf AS pc, t.integ AS pi, t.avail AS pa FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ? ORDER BY t.code", sys.id);
+  const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; justification: string; pc: string; pi: string; pa: string; retired: number; custom: number; source: string | null }>(
+    "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, s.justification, t.conf AS pc, t.integ AS pi, t.avail AS pa, t.retired, t.custom, t.source FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id)
+    .sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true }));
+  const origin = (t: { retired: number; custom: number; source: string | null }) => t.retired ? "Not in SP 800-60 as named (from RAMP's earlier list)" : t.custom ? "Custom" : t.source ? "SP 800-60 Vol. 2 Rev. 1" : "Organization-defined";
   const reg = registrationPicture(sys.id).reg;
   const overall = highWater(sys.conf, sys.integ, sys.avail);
   const derived = { c: highWater(...types.map((t) => t.conf)), i: highWater(...types.map((t) => t.integ)), a: highWater(...types.map((t) => t.avail)) };
@@ -29,7 +31,7 @@ export default async function Categorization({ params }: { params: Promise<{ id:
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Security Categorization</h1>
+      <h2 className="doc-title">Security Categorization</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {sys.system_type} · {reg.nss ? "national security system (CNSSI 1253)" : "FIPS 199"}</p>
 
       <h2>1. The system</h2>
@@ -39,17 +41,17 @@ export default async function Categorization({ params }: { params: Promise<{ id:
 
       <h2>2. Information types (SP 800-60)</h2>
       {types.length ? <div className="tx"><table className="small">
-        <thead><tr><th>Information type</th><th>Provisional C / I / A</th><th>Selected C / I / A</th><th>Rationale for any adjustment</th></tr></thead>
+        <thead><tr><th scope="col">Information type</th><th scope="col">Provisional C / I / A</th><th scope="col">Selected C / I / A</th><th scope="col">Rationale for any adjustment</th></tr></thead>
         <tbody>{types.map((t) => (
           <tr key={t.id}>
-            <td><span className="mono">{t.code}</span> {t.name}</td>
+            <td><span className="mono">{t.code}</span> {t.name}<div className="mut" style={t.retired ? { color: "var(--warn)" } : undefined}>{origin(t)}</div></td>
             <td className="nowrap">{t.pc} / {t.pi} / {t.pa}</td>
             <td className="nowrap">{t.conf} / {t.integ} / {t.avail}{(t.conf !== t.pc || t.integ !== t.pi || t.avail !== t.pa) && <div className="mut">adjusted</div>}</td>
             <td style={pre}>{t.justification || ((t.conf !== t.pc || t.integ !== t.pi || t.avail !== t.pa) ? <span style={{ color: "var(--warn)" }}>No rationale recorded</span> : "")}</td>
           </tr>
         ))}</tbody>
       </table></div> : <p className="mut">No information types recorded.</p>}
-      {types.length > 0 && <p className="small">{adjusted.length ? `${adjusted.length} of ${types.length} information type(s) adjusted from their provisional levels.` : "Every information type keeps its provisional levels."} Provisional levels come from the tool's SP 800-60 subset; verify them against the current publication.</p>}
+      {types.length > 0 && <p className="small">{adjusted.length ? `${adjusted.length} of ${types.length} information type(s) adjusted from their provisional levels.` : "Every information type keeps its provisional levels."} Provisional levels are from SP 800-60 Vol. 2 Rev. 1 (2008); SP 800-60 Rev. 2 is still a draft.</p>}
 
       <h2>3. Security categorization</h2>
       <p>SC <i>{sys.acronym || sys.name}</i> = {"{"}(confidentiality, {sys.conf ?? "not set"}), (integrity, {sys.integ ?? "not set"}), (availability, {sys.avail ?? "not set"}){"}"}</p>
@@ -63,7 +65,7 @@ export default async function Categorization({ params }: { params: Promise<{ id:
       <h2>4. Review and approval (RMF tasks C-2 and C-3)</h2>
       {wf ? <>
         <p>Status: <b>{wf.status}</b>, submitted {wf.submitted_at.slice(0, 10)}.</p>
-        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Action</th><th>By</th><th>Comment</th></tr></thead>
+        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Comment</th></tr></thead>
           <tbody>{events.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 10)}</td><td>{e.action}{e.role && ` (${e.role})`}</td><td>{e.who ?? "—"}</td><td style={pre}>{e.comment}</td></tr>)}</tbody></table></div>}
       </> : <p>Not yet submitted for review and approval.</p>}
 

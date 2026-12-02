@@ -1,0 +1,270 @@
+# Coverage matrix
+
+Generated from the code by `pnpm docs:coverage`; a test fails if this file falls out of date. It distinguishes what is implemented and verified from what is implemented but awaiting credentials or representative data, supported through file import, awaiting licensed or official framework content, requiring manual assessment, and planned or unsupported. Nothing here presents sample data, placeholder connectors or unloaded profiles as live.
+
+## Products
+
+119 products: 12 implemented and verified, 47 implemented, awaiting credentials or representative data, 54 supported through file import, 6 planned or unsupported. Per-path detail and setup are in [INTEGRATIONS.md](INTEGRATIONS.md).
+
+### DoD vulnerability and compliance
+
+| Product | Coverage |
+| --- | --- |
+| ACAS (Tenable Security Center and Nessus) | Implemented and verified |
+| Tenable Security Center (Tenable.sc) | Implemented and verified |
+| Nessus scanners and agents | Implemented and verified |
+| Tenable Vulnerability Management (cloud) | Implemented, awaiting credentials or representative data |
+| Tenable Network Monitor (Nessus Network Monitor) | Implemented, awaiting credentials or representative data |
+| eMASS | Implemented and verified |
+| DISA STIG Viewer | Implemented and verified |
+| SCAP Compliance Checker (SCC) | Implemented and verified |
+| Evaluate-STIG | Implemented and verified |
+
+### Endpoint protection and visibility
+
+| Product | Coverage |
+| --- | --- |
+| ESS / HBSS | Implemented, awaiting credentials or representative data |
+| Trellix / McAfee ePO | Implemented, awaiting credentials or representative data |
+| Microsoft Defender for Endpoint | Implemented and verified |
+| CrowdStrike Falcon | Implemented, awaiting credentials or representative data |
+| SentinelOne | Planned or unsupported |
+| Tanium | Implemented, awaiting credentials or representative data |
+| HCL BigFix | Implemented, awaiting credentials or representative data |
+| Forescout | Implemented, awaiting credentials or representative data |
+| Microsoft Configuration Manager | Supported through file import |
+| Microsoft Intune | Implemented, awaiting credentials or representative data |
+
+### Security monitoring and automation
+
+| Product | Coverage |
+| --- | --- |
+| Splunk Enterprise Security | Implemented, awaiting credentials or representative data |
+| Microsoft Defender XDR (Defender for Identity, Cloud Apps and other services) | Implemented, awaiting credentials or representative data |
+| Microsoft Sentinel | Implemented, awaiting credentials or representative data |
+| Elastic Security | Implemented, awaiting credentials or representative data |
+| IBM QRadar | Implemented, awaiting credentials or representative data |
+| Splunk SOAR | Implemented, awaiting credentials or representative data |
+| Cortex XSOAR | Implemented, awaiting credentials or representative data |
+
+### Network security
+
+| Product | Coverage |
+| --- | --- |
+| Palo Alto Networks | Implemented, awaiting credentials or representative data |
+| Cisco Secure Firewall / Firepower | Implemented, awaiting credentials or representative data |
+| Fortinet | Implemented, awaiting credentials or representative data |
+| Check Point | Implemented, awaiting credentials or representative data |
+| Cisco ISE | Implemented, awaiting credentials or representative data |
+| Aruba ClearPass | Implemented, awaiting credentials or representative data |
+| Zscaler | Implemented, awaiting credentials or representative data |
+| Netskope | Implemented, awaiting credentials or representative data |
+| Prisma Access | Implemented, awaiting credentials or representative data |
+
+### Identity and privileged access
+
+| Product | Coverage |
+| --- | --- |
+| Active Directory | Supported through file import |
+| Microsoft Entra ID | Implemented, awaiting credentials or representative data |
+| Okta | Implemented, awaiting credentials or representative data |
+| Ping Identity | Implemented, awaiting credentials or representative data |
+| CyberArk | Implemented, awaiting credentials or representative data |
+| BeyondTrust | Implemented, awaiting credentials or representative data |
+| Delinea | Implemented, awaiting credentials or representative data |
+| SailPoint | Implemented, awaiting credentials or representative data |
+| Saviynt | Planned or unsupported |
+
+### Email and data protection
+
+| Product | Coverage |
+| --- | --- |
+| Microsoft Defender for Office 365 | Implemented, awaiting credentials or representative data |
+| Proofpoint | Implemented, awaiting credentials or representative data |
+| Mimecast | Implemented, awaiting credentials or representative data |
+| Microsoft Purview | Implemented, awaiting credentials or representative data |
+| Forcepoint DLP | Implemented, awaiting credentials or representative data |
+| Trellix DLP | Planned or unsupported |
+| Symantec DLP | Implemented, awaiting credentials or representative data |
+
+### Cloud security
+
+| Product | Coverage |
+| --- | --- |
+| Microsoft Defender for Cloud | Implemented, awaiting credentials or representative data |
+| Prisma Cloud | Implemented, awaiting credentials or representative data |
+| Wiz | Planned or unsupported |
+| AWS GuardDuty | Supported through file import |
+| AWS Security Hub | Supported through file import |
+| Amazon Inspector | Supported through file import |
+| AWS Config | Supported through file import |
+
+### Additional vulnerability management
+
+| Product | Coverage |
+| --- | --- |
+| Qualys | Implemented, awaiting credentials or representative data |
+| Rapid7 InsightVM / Nexpose | Implemented, awaiting credentials or representative data |
+
+### Governance and authorization
+
+| Product | Coverage |
+| --- | --- |
+| Archer | Supported through file import |
+| ServiceNow Integrated Risk Management | Implemented, awaiting credentials or representative data |
+| Telos Xacta | Supported through file import |
+
+### Generic formats
+
+| Product | Coverage |
+| --- | --- |
+| Any tool's CSV or JSON export | Implemented and verified |
+
+### Application and software security
+
+| Product | Coverage |
+| --- | --- |
+| Any SARIF 2.1.0 producer | Implemented and verified |
+| GitHub Advanced Security (code scanning, Dependabot, secret scanning) | Implemented, awaiting credentials or representative data |
+| Trivy | Supported through file import |
+| Snyk | Supported through file import |
+| Checkmarx | Supported through file import |
+| Fortify | Supported through file import |
+| Veracode | Supported through file import |
+| Anchore (Grype) | Supported through file import |
+| JFrog Xray | Supported through file import |
+| OWASP ZAP | Supported through file import |
+| Black Duck | Supported through file import |
+| SonarQube | Implemented, awaiting credentials or representative data |
+| Burp Suite | Supported through file import |
+
+### Network analysis and investigation
+
+| Product | Coverage |
+| --- | --- |
+| Suricata | Implemented and verified |
+| Security Onion | Supported through file import |
+| Malcolm | Supported through file import |
+| Zeek | Supported through file import |
+| Snort | Supported through file import |
+| Wireshark | Supported through file import |
+| tcpdump | Supported through file import |
+| NetworkMiner | Supported through file import |
+| Sysmon | Supported through file import |
+| Sysinternals | Supported through file import |
+| Velociraptor | Supported through file import |
+| osquery | Supported through file import |
+
+### Forensics and malware analysis
+
+| Product | Coverage |
+| --- | --- |
+| EnCase | Supported through file import |
+| FTK | Supported through file import |
+| Autopsy | Supported through file import |
+| X-Ways | Supported through file import |
+| Magnet AXIOM | Supported through file import |
+| Volatility | Supported through file import |
+| MemProcFS | Supported through file import |
+| Ghidra | Supported through file import |
+| IDA Pro | Supported through file import |
+| x64dbg | Supported through file import |
+| WinDbg | Supported through file import |
+| YARA | Supported through file import |
+| capa | Supported through file import |
+| CyberChef | Supported through file import |
+
+### Authorized assessment outputs
+
+| Product | Coverage |
+| --- | --- |
+| Nmap | Implemented and verified |
+| Metasploit | Supported through file import |
+| Cobalt Strike | Supported through file import |
+| MITRE Caldera | Supported through file import |
+| Atomic Red Team | Supported through file import |
+| BloodHound | Supported through file import |
+
+### OT security
+
+| Product | Coverage |
+| --- | --- |
+| Dragos | Planned or unsupported |
+| Nozomi Networks | Implemented, awaiting credentials or representative data |
+| Claroty | Planned or unsupported |
+| Tenable OT Security | Implemented, awaiting credentials or representative data |
+
+### Government services and assessment tools
+
+| Product | Coverage |
+| --- | --- |
+| ScubaGear | Supported through file import |
+| ScubaGoggles | Supported through file import |
+| CDM dashboards | Supported through file import |
+| CISA Protective DNS | Supported through file import |
+| CSET | Supported through file import |
+| CISA Cyber Hygiene reports | Supported through file import |
+
+## Frameworks and programs built in
+
+| Framework | Role | Coverage | Note |
+| --- | --- | --- | --- |
+| NIST SP 800-53 Rev. 5 and Rev. 4 (with SP 800-53B and Rev. 4 baselines) | Control catalog | Implemented and verified | Bundled OSCAL catalogs; each system chooses its revision. |
+| CNSSI 1253 baselines and overlays (privacy, classified, DoD Zero Trust) | Baselines and overlays | Implemented and verified | Selectable per system. CNSSI 1253 baselines come from its Appendix D (2022) and can be applied per objective, from the system's C, I and A. |
+| NIST RMF (SP 800-37 Rev. 2) | Process | Implemented and verified | The seven steps and their tasks drive each system. |
+| NIST SP 800-171 Rev. 2 and Rev. 3 (with SP 800-171A) | Requirements for CUI | Implemented and verified | Bundled with assessment objectives, scoring and SSP. |
+| CMMC Levels 1 to 3 (32 CFR part 170) | Certification program | Implemented and verified | Assessment, scoring, affirmations and scoping; the certification itself is issued by a C3PAO or DIBCAC and only recorded. |
+| DISA STIGs | Configuration benchmarks | Implemented and verified | Checklists (CKL, CKLB) and SCAP/XCCDF results are imported, not bundled. |
+| FedRAMP | Authorization program | Implemented and verified | Rev. 5 Low, Tailored LI-SaaS, Moderate and High baselines are bundled from FedRAMP's legacy Security Controls Baseline workbook with each control's FedRAMP values, ConMon periodicity and additional requirements, and labeled legacy; FedRAMP is replacing it with the Consolidated Rules for 2026, which are bundled from FedRAMP's rules repository (release 2026.11.02.01): the rules, Key Security Indicators and control guidance that apply to a system's recorded certification type, path and class. The impact level is recorded and a customer responsibility matrix can be imported. |
+| eMASS | Government authorization system | Implemented and verified | Exports and the eMASS REST API; see the integration catalog. |
+
+## Framework profiles
+
+Loaded as profiles from licensed or official content. Two are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+
+| Profile | Kind | Priority | Coverage | License |
+| --- | --- | --- | --- | --- |
+| ISO/IEC 27001 | Management system standard | Priority | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| SOC 2: Trust Services Criteria | Attestation criteria | Priority | Awaiting licensed or official framework content | Copyrighted by the AICPA; import your licensed copy. |
+| CIS Critical Security Controls | Control framework | Priority | Awaiting licensed or official framework content | Published by CIS under its own license terms; download from CIS and import. |
+| CIS Benchmarks | Configuration benchmark | Priority | Awaiting licensed or official framework content | Per-product documents under CIS terms; import the benchmark for the exact product and version. |
+| PCI DSS | Industry security standard | Priority | Awaiting licensed or official framework content | Under the PCI SSC license agreement; import your copy. |
+| OWASP Application Security Verification Standard | Verification standard | Priority | Implemented and verified (edition 5.0.0 bundled) | Openly licensed by OWASP (Creative Commons); the official files can be imported as they are. |
+| NIST Cybersecurity Framework | Control framework | Priority | Implemented and verified (edition 2.0 bundled) | A U.S. Government work; NIST publishes the Core in machine-readable form. |
+| CSA Cloud Controls Matrix (with CAIQ) | Control framework | Optional | Awaiting licensed or official framework content | Under CSA terms; download from CSA and import. |
+| HITRUST CSF | Control framework | Optional | Awaiting licensed or official framework content | Licensed by HITRUST; import your licensed copy. |
+| ISA/IEC 62443 | Industry security standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISA and IEC; import your purchased parts. |
+| ISO/IEC 27701 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| ISO/IEC 27017 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| ISO/IEC 27018 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| ISO 22301 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| ISO/IEC 42001 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+
+## Requiring manual assessment
+
+| Outcome | Note |
+| --- | --- |
+| Authorizations to operate (ATO, IATT, DATO) | Rendered by the authorizing official in the app's workflow; the app never grants one from scores. |
+| SOC 2 Type 1 and Type 2 reports | Issued by a CPA firm; the report reference and dates are recorded on a profile assessment. |
+| ISO/IEC certification | Issued by an accredited certification body; recorded, not computed. |
+| CMMC certification and FedRAMP authorization | Issued by the C3PAO or DIBCAC, and by the FedRAMP authorizing body; recorded only. |
+| Requirements with no tool evidence (policies, training, physical security, supplier assessments) | Assessed by people with evidence held on library controls. |
+
+## Exchange formats
+
+Formats carry data; they are not frameworks.
+
+| Format | Coverage | Note |
+| --- | --- | --- |
+| Nessus (.nessus v2) | Implemented and verified | Scans and the integration layer. |
+| STIG checklists (CKL, CKLB) | Implemented and verified |  |
+| SCAP / XCCDF results | Implemented and verified | SCC and Evaluate-STIG output. |
+| SARIF 2.1.0 | Implemented and verified | Application analysis results. |
+| CycloneDX and SPDX 2.x | Implemented and verified | SBOMs on a system's Supply chain tab, checked against the NTIA minimum elements. |
+| OSCAL (catalogs, SSP, POA&M, assessment results) | Implemented and verified | Exports; SSP, POA&M, assessment results and catalog import. |
+| STIX 2.1 bundles | Supported through file import | Imported from file for threat-intelligence context; verified with a sanitized hand-written bundle, not a vendor feed. |
+| TAXII 2.1 | Implemented, awaiting credentials or representative data | Read-only client for collections (list collections, get objects with added_after and next paging), in connected mode. Verified against a local test server written from the specification, not a vendor's server. |
+| CEF and LEEF event logs | Supported through file import | Imported from exported log files as alerts, one source per vendor and product; verified with sanitized hand-written lines, not a vendor's own logs. |
+| Live syslog input (CEF and LEEF) | Implemented, awaiting credentials or representative data | UDP and TCP receiver, off by default, spooling CEF and LEEF lines for a connector to import. No TLS: receive through a TLS relay on a network. Verified with test lines sent locally. (The app also sends its own audit log as syslog and CEF.) |
+
+Product path labels in the catalog: Implemented and verified, Implemented, awaiting credentials, Supported through file import, Planned.

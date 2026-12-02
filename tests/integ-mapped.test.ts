@@ -58,3 +58,9 @@ test("configuration exports carry STIG rules and CCIs", () => {
   const o = fromMapped(text, "c.csv", { type: "configuration", title: "Check", stigRule: "Rule", cci: "CCIs", status: "Result", openValues: "Open", closedValues: "NotAFinding" }, "c").obs[0];
   assert.deepEqual([o.type, o.stigRule, o.ccis, o.open], ["configuration", "SV-900001", ["CCI-002450", "CCI-000366"], true]);
 });
+
+test("columns no mapping reads are named in the import result", () => {
+  const b = fromMapped("Title,Host,Severity,Ticket,Owner Team\nTEST one,web01,High,T-1,Ops\n", "x.csv", { title: "Title", host: "Host", severity: "Severity" } as never, "x.csv");
+  assert.ok(b.warnings.some((w) => /2 column\(s\) not mapped.*Ticket, Owner Team/.test(w)));
+  assert.equal(b.obs[0].raw.Ticket, "T-1");
+});

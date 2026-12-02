@@ -1,6 +1,6 @@
 // Comment threads on controls, POA&M items and evidence requests, with @mentions. Pure.
 
-export const ENTITIES = ["control", "poam", "evidence"] as const;
+export const ENTITIES = ["control", "poam", "evidence", "assessment"] as const;
 export type Entity = (typeof ENTITIES)[number];
 export const isEntity = (s: string): s is Entity => (ENTITIES as readonly string[]).includes(s);
 export const MAX_BODY = 8000;

@@ -4,16 +4,21 @@ import { all } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { pendingClosuresForSystem } from "@/lib/sod";
 import { PoamForm, type PoamRow } from "@/components/PoamForm";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
+import { PoamOwnerCard } from "@/components/PoamOwnerCard";
+import { poamOwner } from "@/lib/poam-owner";
 import { Chip, Flash, Kpi, fmtDate } from "@/components/ui";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "POA&M" };
 
 export default async function Poam({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, can } = await loadSystem(params);
+  const { u, sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/poam`;
   const show = sp.show ?? "open";
-  const rows = all<PoamRow & { owner: string | null; unselected: number }>(
+  const ctl = controlLinker(sys.id);
+  const rows = all<PoamRow & { owner: string | null; unselected: number; ext_source: string | null }>(
     `SELECT p.*, (SELECT display_name FROM users WHERE id = p.owner_id) AS owner, (p.control_id IS NOT NULL AND p.control_id <> '' AND NOT EXISTS (SELECT 1 FROM system_controls sc WHERE sc.system_id = p.system_id AND sc.control_id = p.control_id AND sc.included = 1)) AS unselected, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id) milestones, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status = 'Complete') ms_done
      FROM poam_items p WHERE p.system_id = ? ${show === "open" ? "AND p.status IN ('Open','Ongoing')" : show === "closed" ? "AND p.status NOT IN ('Open','Ongoing')" : ""}
      ORDER BY CASE p.severity WHEN 'Very High' THEN 0 WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, p.scheduled_completion`, sys.id);
@@ -21,6 +26,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
   const today = new Date().toISOString().slice(0, 10);
   const pending = pendingClosuresForSystem(sys.id);
   const editable = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
+  const owner = poamOwner(sys.id);
   return (
     <>
       <Flash sp={sp} />
@@ -30,18 +36,18 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <h2 style={{ margin: 0, flex: 1 }}>Plan of action &amp; milestones</h2>
           {[["open", "Open"], ["closed", "Closed / accepted"], ["all", "All"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}`}>{l}</Link>)}
           <a className="btn sm" href={`/api/systems/${sys.id}/export/poam.csv`}>CSV</a>
-          <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a>
+          {counts.some((c) => c.n > 0) ? <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a> : <span className="small mut" title="OSCAL requires at least one POA&M item">OSCAL: no items yet</span>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>#</th><th>Weakness</th><th>Control</th><th>Severity</th><th>Status</th><th>Scheduled</th><th>Milestones</th><th>Owner / POC</th><th>Source</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Weakness</th><th scope="col">Control</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Scheduled</th><th scope="col">Milestones</th><th scope="col">Owner / POC</th><th scope="col">Source</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
               <td>{p.id}</td>
               <td><Link href={`${back}/${p.id}`}>{p.weakness}</Link></td>
-              <td className="mono nowrap">{p.control_id ? <Link href={`/systems/${sys.id}/controls/${p.control_id}`}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}{!!p.unselected && <div><Chip v="Not selected" tone="warn" /></div>}</td>
+              <td className="mono nowrap">{p.control_id ? <Link href={ctl(p.control_id)}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}{!!p.unselected && <div><Chip v="Not selected" tone="warn" /></div>}</td>
               <td><Chip v={p.severity} /></td><td><Chip v={p.status} />{pending.includes(p.id) && <> <Chip v="Closure pending" tone="warn" /></>}</td>
               <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}</td>
-              <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.owner ? <b>{p.owner}</b> : null}{p.owner && p.poc ? <div className="mut">{p.poc}</div> : !p.owner && p.poc}</td><td className="small mut">{p.source}</td>
+              <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.owner ? <b>{p.owner}</b> : null}{p.owner && p.poc ? <div className="mut">{p.poc}</div> : !p.owner && p.poc}</td><td className="small mut">{p.source}{p.ext_source && (owner === p.ext_source ? <div><Chip v={`Owned by ${p.ext_source}`} tone="info" /></div> : <div>Imported</div>)}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -53,6 +59,8 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           <div style={{ marginTop: 10 }}><PoamForm sysId={sys.id} back={back} control={sp.control ? bareId(sp.control).toUpperCase().replace(/\.(\d+)/, "($1)") : undefined} canAccept={can(["AO", "AODR"])} /></div>
         </details>
       )}
+      <PoamOwnerCard sysId={sys.id} u={u} back={back} />
+      <OscalResultsImport kind="poam" sysId={sys.id} u={u} sp={sp} />
     </>
   );
 }

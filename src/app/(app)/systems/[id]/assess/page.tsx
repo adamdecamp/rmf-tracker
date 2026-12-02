@@ -4,12 +4,15 @@ import { all } from "@/lib/db";
 import { systemStats } from "@/lib/systems";
 import { createAssessment } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
+import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
 
+import { assessorChoices } from "@/lib/assign";
+import { ASSESSMENT_KINDS } from "@/lib/rmf";
 export const metadata = { title: "Assess" };
 
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
-  const { sys, can, edit } = await loadSystem(params);
+  const { u, sys, can, edit } = await loadSystem(params);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/assess`;
   const st = systemStats(sys.id);
@@ -17,7 +20,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
     `SELECT a.*, u.display_name AS assessor, (SELECT COUNT(DISTINCT control_id) FROM assessment_results r WHERE r.assessment_id = a.id) AS results,
        (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id AND r.result = 'Other Than Satisfied') AS ots
      FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.system_id = ? ORDER BY a.id DESC`, sys.id);
-  const scas = all<{ id: number; display_name: string }>("SELECT u.id, u.display_name FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role = 'SCA'", sys.id);
+  const scas = assessorChoices(sys.id);
   return (
     <>
       <Flash sp={sp} />
@@ -30,7 +33,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
       <div className="card tight">
         <h2>Assessments</h2>
         <table>
-          <thead><tr><th>Assessment</th><th>Type</th><th>Assessor</th><th>Window</th><th>Progress</th><th>Findings</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">Assessment</th><th scope="col">Type</th><th scope="col">Assessor</th><th scope="col">Window</th><th scope="col">Progress</th><th scope="col">Findings</th><th scope="col">Status</th></tr></thead>
           <tbody>{list.map((a) => (
             <tr key={a.id}>
               <td><Link href={`/systems/${sys.id}/assess/${a.id}`}><b>{a.name}</b></Link></td><td>{a.kind}</td><td>{a.assessor ?? <span className="mut">Unassigned</span>}</td>
@@ -47,7 +50,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           <h2>Plan an assessment (A-1, A-2)</h2>
           <div className="row">
             <label className="f" style={{ flex: 2 }}>Name<input name="name" defaultValue={`${sys.acronym || sys.name} Security Control Assessment ${new Date().getFullYear()}`} /></label>
-            <label className="f">Type<Select name="kind" required value="Initial" options={["Initial", "Annual", "Continuous Monitoring", "Change-Driven", "Reassessment (Remediation)"]} /></label>
+            <label className="f">Type<Select name="kind" required value="Initial" options={ASSESSMENT_KINDS} /></label>
             <label className="f">Assessor (SCA)<Select name="assessor_id" options={scas.map((s) => ({ v: s.id, l: s.display_name }))} /></label>
           </div>
           <div className="row">
@@ -63,6 +66,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           {scas.length === 0 && <p className="small mut" style={{ marginTop: 8 }}>No SCA is assigned on this system yet. Assign one under Prepare → Roles.</p>}
         </form>
       )}
+      <OscalResultsImport kind="ar" sysId={sys.id} u={u} sp={sp} />
       <TaskList systemId={sys.id} step="assess" back={back} canEdit={edit || can(["SCA", "AO", "AODR"])} />
     </>
   );

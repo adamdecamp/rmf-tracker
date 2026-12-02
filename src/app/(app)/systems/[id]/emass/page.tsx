@@ -68,7 +68,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             return (
               <>
                 <p className="small">{fprev.poams.filter((p) => p.action === "Import").length} to import, {fprev.poams.filter((p) => p.action === "Link").length} to link, {fprev.poams.filter((p) => p.action === "Linked").length} already here.</p>
-                {todo.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th>eMASS</th><th>Action</th><th>Weakness</th><th>Status</th><th>Severity</th><th>Scheduled</th><th className="num">Milestones</th></tr></thead>
+                {todo.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th scope="col">eMASS</th><th scope="col">Action</th><th scope="col">Weakness</th><th scope="col">Status</th><th scope="col">Severity</th><th scope="col">Scheduled</th><th scope="col" className="num">Milestones</th></tr></thead>
                   <tbody>{todo.map((p, i) => <tr key={i}><td>{p.remote.displayPoamId ? `#${p.remote.displayPoamId}` : "—"}</td><td><Chip v={p.action} tone={p.action === "Import" ? "info" : "warn"} /></td><td style={{ maxWidth: 380 }}>{p.draft?.weakness ?? ""}</td><td>{p.draft?.status ?? ""}</td><td>{p.draft?.severity ?? ""}</td><td>{p.draft?.scheduled_completion ?? ""}</td><td className="num">{(p.remote as { milestones?: unknown[] }).milestones?.length ?? 0}</td></tr>)}</tbody></table></div>}
                 {todo.length > 0 && <form action={applyEmassExport} style={{ marginTop: 8 }}><Back to={`${back}?file=${fileImp.id}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="file_id" value={fileImp.id} /><button className="pri sm">Import {todo.length} POA&amp;M item(s)</button></form>}
               </>
@@ -79,7 +79,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               <>
                 <div className="actions"><span className="small">{upd.length} to update, {fprev.controls.filter((c) => c.action === "Same").length} the same, {fprev.controls.filter((c) => c.action === "Not selected here").length} not selected here, {fprev.controls.filter((c) => c.action === "Skipped").length} skipped.</span>
                   <Link className="btn sm" href={`${back}?file=${fileImp.id}&fmode=${fmode === "fill" ? "overwrite" : "fill"}`}>{fmode === "fill" ? "Preview replacing local values" : "Preview filling empty fields only"}</Link></div>
-                {upd.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th>Control</th><th>Changes</th></tr></thead>
+                {upd.length > 0 && <div className="tw" style={{ maxHeight: 320 }}><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Changes</th></tr></thead>
                   <tbody>{upd.slice(0, 300).map((c) => <tr key={c.control}><td>{c.acronym}</td><td>{Object.entries(c.changes).map(([k, [from, to]]) => <div key={k}><b>{k.replace("impl_", "").replace("_", " ")}</b>: {from ? <s className="mut">{String(from).slice(0, 60)}</s> : <span className="mut">empty</span>} → {String(to).slice(0, 120)}</div>)}</td></tr>)}</tbody></table></div>}
                 {upd.length > 0 && <form action={applyEmassExport} style={{ marginTop: 8 }}><Back to={`${back}?file=${fileImp.id}&fmode=${fmode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="file_id" value={fileImp.id} /><Hidden name="mode" value={fmode} /><button className={fmode === "overwrite" ? "sm danger" : "pri sm"}>{fmode === "fill" ? `Fill ${upd.length} control(s)` : `Replace details on ${upd.length} control(s)`}</button></form>}
               </>
@@ -120,8 +120,8 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <form action={linkEmassSystem} className="row">
               <Back to={back} /><Hidden name="system_id" value={sys.id} />
               {picker ? (
-                <KeyedSelect name="emass_system_id" defaultValue={eid ?? ""}><option value="">Not linked</option>{picker.map((x) => <option key={x.systemId} value={x.systemId}>{x.systemId} · {x.name}{x.acronym ? ` (${x.acronym})` : ""}</option>)}</KeyedSelect>
-              ) : <input name="emass_system_id" defaultValue={eid ?? ""} inputMode="numeric" placeholder="eMASS system ID" style={{ width: 180 }} />}
+                <KeyedSelect name="emass_system_id" aria-label="eMASS system" defaultValue={eid ?? ""}><option value="">Not linked</option>{picker.map((x) => <option key={x.systemId} value={x.systemId}>{x.systemId} · {x.name}{x.acronym ? ` (${x.acronym})` : ""}</option>)}</KeyedSelect>
+              ) : <input name="emass_system_id" aria-label="eMASS system ID" defaultValue={eid ?? ""} inputMode="numeric" placeholder="eMASS system ID" style={{ width: 180 }} />}
               <button className="auto">{eid ? "Change link" : "Link"}</button>
               {!picker && <Link className="btn auto" href={`${back}?pick=1`}>List my eMASS systems</Link>}
             </form>
@@ -138,7 +138,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <h2 style={{ margin: 0, flex: 1 }}>Import from eMASS</h2>
             <Link className="btn sm" href={`${back}?import=${imode}`}>{imp ? "Check again" : "Preview import"}</Link>
           </div>
-          <p className="small mut" style={{ padding: "4px 16px 0" }}>Bring an existing eMASS record into RMF Tracker: profile fields that are empty here, control implementation details, and POA&amp;M items with their milestones. Nothing changes until you choose Import for each part, and nothing is changed in eMASS.</p>
+          <p className="small mut" style={{ padding: "4px 16px 0" }}>Bring an existing eMASS record into RAMP: profile fields that are empty here, control implementation details, and POA&amp;M items with their milestones. Nothing changes until you choose Import for each part, and nothing is changed in eMASS.</p>
           {impErr && <p className="small" style={{ color: "var(--bad)", padding: "0 16px" }}>{impErr}</p>}
           {imp && (
             <div style={{ padding: "8px 16px 14px" }}>
@@ -146,8 +146,8 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               {imp.profile.length ? (
                 <form action={importFromEmass}>
                   <Back to={`${back}?import=${imode}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="what" value="profile" />
-                  <table className="small"><thead><tr><th><span className="sr-only">Actions</span></th><th>Field</th><th>Here</th><th>eMASS</th></tr></thead><tbody>{imp.profile.map((c) => (
-                    <tr key={c.field}><td><input type="checkbox" name="field" value={c.field} defaultChecked /></td><td>{c.label}{c.note && <div className="mut">{c.note}</div>}</td><td>{c.local || <span className="mut">empty</span>}</td><td style={{ maxWidth: 380 }}>{c.remote.slice(0, 300)}</td></tr>
+                  <table className="small"><thead><tr><th scope="col"><span className="sr-only">Actions</span></th><th scope="col">Field</th><th scope="col">Here</th><th scope="col">eMASS</th></tr></thead><tbody>{imp.profile.map((c) => (
+                    <tr key={c.field}><td><input type="checkbox" name="field" value={c.field} defaultChecked aria-label={`Import ${c.label}`} /></td><td>{c.label}{c.note && <div className="mut">{c.note}</div>}</td><td>{c.local || <span className="mut">empty</span>}</td><td style={{ maxWidth: 380 }}>{c.remote.slice(0, 300)}</td></tr>
                   ))}</tbody></table>
                   <button className="sm">Import selected profile fields</button>
                 </form>
@@ -162,7 +162,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               {icount("Update") > 0 && (
                 <>
                   <div className="tw" style={{ maxHeight: 300 }}><table className="small">
-                    <thead><tr><th>Control</th><th>Changes</th></tr></thead>
+                    <thead><tr><th scope="col">Control</th><th scope="col">Changes</th></tr></thead>
                     <tbody>{imp.controls.filter((c) => c.action === "Update").slice(0, 300).map((c) => (
                       <tr key={c.control}><td><Link href={`/systems/${sys.id}/controls/${c.control}`}>{c.acronym}</Link></td><td>{Object.entries(c.changes).map(([k, [from, to]]) => <div key={k}><b>{k.replace("impl_", "").replace("_", " ")}</b>: {from ? <s className="mut">{String(from).slice(0, 60)}</s> : <span className="mut">empty</span>} → {String(to).slice(0, 120)}</div>)}</td></tr>
                     ))}</tbody>
@@ -179,7 +179,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
               {pcount("Import") + pcount("Link") > 0 && (
                 <>
                   <div className="tw" style={{ maxHeight: 300 }}><table className="small">
-                    <thead><tr><th>eMASS</th><th>Action</th><th>Weakness</th><th>Status</th><th>Severity</th><th>Scheduled</th></tr></thead>
+                    <thead><tr><th scope="col">eMASS</th><th scope="col">Action</th><th scope="col">Weakness</th><th scope="col">Status</th><th scope="col">Severity</th><th scope="col">Scheduled</th></tr></thead>
                     <tbody>{imp.poams.filter((p) => p.action !== "Linked").map((p) => (
                       <tr key={p.remote.poamId}><td>#{p.remote.displayPoamId ?? p.remote.poamId}</td><td><Chip v={p.action} tone={p.action === "Import" ? "info" : "warn"} />{p.localId && <div className="mut">local #{p.localId}</div>}</td><td style={{ maxWidth: 380 }}>{p.draft?.weakness ?? ""}</td><td>{p.draft?.status ?? p.remote.status}</td><td>{p.draft?.severity ?? ""}</td><td>{p.draft?.scheduled_completion ?? ""}</td></tr>
                     ))}</tbody>
@@ -212,7 +212,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <>
               <p className="small" style={{ padding: "4px 16px 0" }}>{remoteCount} item(s) in eMASS. Plan: {count("Create")} to create, {count("Update")} to update, {count("Unchanged")} unchanged, {count("Blocked")} blocked.</p>
               <div className="tw" style={{ maxHeight: 460 }}><table>
-                <thead><tr><th>Item</th><th>Action</th><th>eMASS</th><th>Milestones</th><th>Problems</th></tr></thead>
+                <thead><tr><th scope="col">Item</th><th scope="col">Action</th><th scope="col">eMASS</th><th scope="col">Milestones</th><th scope="col">Problems</th></tr></thead>
                 <tbody>{plan.map((a) => (
                   <tr key={a.item.id}>
                     <td className="small"><Link href={`/systems/${sys.id}/poam/${a.item.id}`}>#{a.item.id}</Link> {a.item.weakness.slice(0, 90)}<div className="mut mono">{a.uid}</div></td>
@@ -259,7 +259,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             </form>
           )}
           <div className="tw" style={{ maxHeight: 380 }}><table>
-            <thead><tr><th>Control</th><th>Status</th><th>Action</th><th>Why</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Status</th><th scope="col">Action</th><th scope="col">Why</th></tr></thead>
             <tbody>{showCtl.slice(0, 500).map((c) => (
               <tr key={c.control}><td className="small"><Link href={`/systems/${sys.id}/controls/${c.control}`}>{c.acronym}</Link></td><td className="small">{c.body?.implementationStatus ?? ""}</td><td><Chip v={c.action} tone={ACTION_TONE[c.action]} /></td><td className="small mut" style={{ maxWidth: 520 }}>{c.reason ?? ""}</td></tr>
             ))}</tbody>
@@ -282,7 +282,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             <>
               <p className="small" style={{ padding: "4px 16px 0" }}>{bl.remoteCount} asset(s) in eMASS. {bcount("Create")} to create, {bcount("Update")} to update, {bcount("Unchanged")} unchanged, {bcount("Blocked")} blocked; {bl.remoteOnly.length} in eMASS only.</p>
               <div className="tw" style={{ maxHeight: 360 }}><table className="small">
-                <thead><tr><th>Asset</th><th>Kind</th><th>Action</th><th>Note</th></tr></thead>
+                <thead><tr><th scope="col">Asset</th><th scope="col">Kind</th><th scope="col">Action</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   {bl.actions.filter((a) => a.action !== "Unchanged").map((a) => <tr key={a.item.id}><td>{a.kind === "Software" ? `${a.item.vendor} ${a.item.name} ${a.item.version}` : a.item.name}</td><td>{a.kind}</td><td><Chip v={a.action} tone={ACTION_TONE[a.action]} /></td><td className="mut">{a.problem ?? (a.remoteId ? `eMASS ${a.remoteId.slice(0, 8)}…` : "")}</td></tr>)}
                   {bl.remoteOnly.map((r, i) => <tr key={`r${i}`}><td>{r.kind === "Software" ? `${r.remote.softwareVendor ?? ""} ${r.remote.softwareName ?? ""} ${r.remote.version ?? ""}` : String(r.remote.assetName ?? "")}</td><td>{r.kind}</td><td><Chip v="eMASS only" tone="warn" /></td><td className="mut">Not in the inventory here</td></tr>)}
@@ -298,7 +298,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
           <div className="actions" style={{ padding: "14px 16px 0" }}>
             <h2 style={{ margin: 0, flex: 1 }}>Control test results</h2>
             <form method="get" className="row" style={{ margin: 0 }}>
-              <KeyedSelect name="assessment" defaultValue={aid ?? ""} className="auto"><option value="">Latest result for each control</option>{assessments.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name} ({x.status})</option>)}</KeyedSelect>
+              <KeyedSelect name="assessment" aria-label="Assessment to show" defaultValue={aid ?? ""} className="auto"><option value="">Latest result for each control</option>{assessments.map((x) => <option key={x.id} value={x.id}>#{x.id} {x.name} ({x.status})</option>)}</KeyedSelect>
               <button className="sm auto">Show</button>
             </form>
             {can(["SCA", "ISSM"]) && tcount("Send") > 0 && (
@@ -313,7 +313,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
             </div>
           ) : null}
           <div className="tw" style={{ maxHeight: 360 }}><table>
-            <thead><tr><th>Control</th><th>CCI</th><th>AP</th><th>Result</th><th>Action</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">CCI</th><th scope="col">AP</th><th scope="col">Result</th><th scope="col">Action</th></tr></thead>
             <tbody>{tests.slice(0, 400).map((t, i) => (
               <tr key={i}><td className="small">{t.control}</td><td className="small mono">{t.cci || "—"}</td><td className="small mono">{t.ap ?? "—"}</td><td className="small">{t.body?.complianceStatus ?? ""}</td><td><Chip v={t.action} tone={ACTION_TONE[t.action]} />{t.problem && <div className="small mut">{t.problem}</div>}</td></tr>
             ))}</tbody>
@@ -325,7 +325,7 @@ export default async function Emass({ params, searchParams }: { params: Promise<
       {log.length > 0 && (
         <div className="card">
           <h2>Push history</h2>
-          <table className="small"><thead><tr><th>When (UTC)</th><th>What</th><th>By</th><th className="num">Sent</th><th className="num">Accepted</th><th className="num">Failed</th><th>Detail</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">When (UTC)</th><th scope="col">What</th><th scope="col">By</th><th scope="col" className="num">Sent</th><th scope="col" className="num">Accepted</th><th scope="col" className="num">Failed</th><th scope="col">Detail</th></tr></thead>
             <tbody>{log.map((l) => {
               const d = JSON.parse(l.details) as { failures?: { item?: string; ap?: string; error: string }[]; uid?: string };
               return <tr key={l.id}><td className="nowrap">{l.at}</td><td>{l.kind}</td><td>{l.display_name ?? "—"}{d.uid && <div className="mut mono">{d.uid}</div>}</td><td className="num">{l.sent}</td><td className="num">{l.ok}</td><td className="num" style={{ color: l.failed ? "var(--bad)" : undefined }}>{l.failed}</td><td className="mut" style={{ maxWidth: 420 }}>{(d.failures ?? []).slice(0, 3).map((f, i) => <div key={i}>{f.item ?? f.ap}: {f.error}</div>)}</td></tr>;

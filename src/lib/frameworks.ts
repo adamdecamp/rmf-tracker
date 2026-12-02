@@ -476,7 +476,7 @@ export function doneFor(systemId: number): Done[] {
   return all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed'", systemId).filter((a) => target(a.target)).map((a) => {
     const v = fwView(a);
     return { id: a.id, name: a.name, target: a.target, dates: a, assessed_on: a.assessed_on, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })),
-      met: v.score.met, na: v.score.na, notMet: v.score.notMet, total: v.score.total };
+      met: v.score.met, na: v.score.na, notMet: v.score.notMet, total: v.score.total, score: v.score.score, max: v.score.max };
   });
 }
 

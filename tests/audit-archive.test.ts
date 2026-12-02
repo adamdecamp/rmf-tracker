@@ -42,5 +42,5 @@ test("a tampered or mismatched archive is refused", () => {
   assert.match(checkArchive({ ...a, entries: a.entries.map((r) => (r.id === 3 ? { ...r, action: "x" } : r)) })!, /Entry 3/);
   assert.match(checkArchive({ ...a, entries: a.entries.slice(0, 2) })!, /does not match/);
   assert.match(checkArchive({ ...a, archive: { ...a.archive!, last_hash: GENESIS } })!, /last hash/);
-  assert.match(checkArchive({ ...a, kind: "export" })!, /Not an/);
+  assert.match(checkArchive({ ...a, kind: "export" })!, /Not a RAMP audit archive/);
 });

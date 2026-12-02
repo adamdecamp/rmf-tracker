@@ -87,7 +87,7 @@ export default async function IaProducts({ params, searchParams }: { params: Pro
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Products <span className="small mut" style={{ fontWeight: 400 }}>{x.list.length}</span></h2>{x.list.length > 0 && <a className="btn sm" href={`/api/systems/${sys.id}/export/ia-products.csv`}>Export (CSV)</a>}</div>
         {x.list.length ? (
           <div className="tw"><table>
-            <thead><tr><th>Component</th><th>Role and technology</th><th>NIAP</th><th>Where it stands</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Component</th><th scope="col">Role and technology</th><th scope="col">NIAP</th><th scope="col">Where it stands</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{x.list.map((p) => {
               const k = x.check.get(p.component_id)!;
               return (

@@ -7,8 +7,8 @@ import { findPackages } from "./packages";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import {
-  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveSummary, firstControl, responseProblem, responseState,
-  type Directive, type DirectiveInput, type DirResponse, type ResponseInput,
+  DONE, addDays, mergeResponse, directivesFromRows, directiveProblem, directiveUpdate, UPDATABLE, directiveSummary, firstControl, responseProblem, responseState,
+  type Directive, type DirectiveInput, type DirectiveUpdate, type DirResponse, type ResponseInput,
 } from "./directives-core";
 export * from "./directives-core";
 
@@ -30,7 +30,7 @@ const RFIELDS = ["status", "acknowledged_on", "completed_on", "extension_to", "n
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (r: { system: string; acronym: string | null }) => (r.acronym ? `${r.system} (${r.acronym})` : r.system);
 
-export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
+export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null; received_from: string | null; received_at: string | null; closed_above_at: string | null; closed_above_note: string }>("SELECT * FROM directives WHERE id = ?", id);
 
 /** The responses to a directive from the active systems the user can see, and how many others there are. */
 export function responsesFor(u: User, directiveId: number): { rows: ResponseRow[]; hidden: number } {
@@ -112,23 +112,86 @@ export function recordDirectiveReport(u: User, id: number, on: string, ref: stri
   return d.number;
 }
 
-/** Import directives from a spreadsheet; a number already recorded is skipped. */
-export function importDirectives(u: User, file: { name: string; data: Buffer }) {
+/**
+ * Import directives from a spreadsheet. A number already recorded is skipped, or, with `update`, takes the file's
+ * dates and text where they differ (blank cells keep what is recorded): how an amended order from the organization above,
+ * passed on again, reaches the directive. Closed directives are never changed.
+ */
+export function importDirectives(u: User, file: { name: string; data: Buffer }, update = false) {
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record directives.");
   const { items, errors } = directivesFromRows(readTable(file.name, file.data, hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
   if (!items.length) throw new Error(errors[0] ?? "No directives found.");
-  let added = 0, skipped = 0;
+  const r = applyDirectives(u, items, errors, file.name, update);
+  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added: r.added, updated: r.updated, skipped: r.skipped, errors: errors.slice(0, 20) } });
+  return r;
+}
+
+/**
+ * Directives passed on from the organization above's RAMP (connected mode), as rows in the pass-on file's columns: new
+ * ones are recorded and open ones brought up to date, closed ones left alone, each change audited. `actor` is the
+ * administrator who asked, or null for the daily pull.
+ */
+export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string, from: string, closedAbove: { number: string; closed_at?: string | null; note?: string }[] = []) {
+  const { items, errors } = directivesFromRows(rows, isoDate);
+  const org = from.trim().slice(0, 200) || "the organization above";
+  const r = items.length ? applyDirectives(actor, items, errors, source, true, org) : { added: 0, updated: 0, skipped: 0, errors, changes: [], addedNumbers: [] as string[] };
+  // Open here and in the list again: the organization above reopened it. Closed there: flag it, once, for a person to close.
+  const closed: { number: string; note: string }[] = [];
+  let reopened = 0;
   tx(() => {
-    const have = new Set(all<{ number: string }>("SELECT number FROM directives").map((r) => r.number.trim().toLowerCase()));
+    const openKeys = new Set(items.map((d) => d.number.trim().toLowerCase()));
+    for (const d of all<{ id: number; number: string }>("SELECT id, number FROM directives WHERE closed_above_at IS NOT NULL")) {
+      if (openKeys.has(d.number.trim().toLowerCase())) { run("UPDATE directives SET closed_above_at = NULL, closed_above_note = '' WHERE id = ?", d.id); reopened++; }
+    }
+    const byKey = new Map(all<{ id: number; number: string; status: string; closed_above_at: string | null }>("SELECT id, number, status, closed_above_at FROM directives").map((d) => [d.number.trim().toLowerCase(), d]));
+    for (const c of closedAbove.slice(0, 2000)) {
+      const d = byKey.get(c.number.trim().toLowerCase());
+      if (!d || d.closed_above_at || d.status === "Closed" || openKeys.has(c.number.trim().toLowerCase())) continue;
+      const note = (c.note ?? "").trim().slice(0, 500), at = (typeof c.closed_at === "string" && isoDate(c.closed_at.slice(0, 10))) || new Date().toISOString().slice(0, 10);
+      run("UPDATE directives SET closed_above_at = ?, closed_above_note = ? WHERE id = ?", at, note, d.id);
+      audit(actor, "Security directive closed by the organization above", { entity: "directive", id: d.id, details: { number: d.number, from: org, on: at, note } });
+      closed.push({ number: d.number, note });
+    }
+  });
+  if (r.added || r.updated || errors.length || closed.length || reopened) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, from: org, added: r.added, updated: r.updated, closed: closed.length, reopened, errors: errors.slice(0, 20) } });
+  // The caller e-mails directive managers (receivedNotice): notify.ts reads reminder settings, which read directives.
+  return { ...r, org, closed: closed.length, closedList: closed, reopened };
+}
+
+/** Everyone who records directives: active administrators and ISSMs. */
+export const directiveManagerIds = () => all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND (is_admin = 1 OR id IN (SELECT user_id FROM effective_roles WHERE role = 'ISSM'))").map((r) => r.id);
+
+function applyDirectives(u: User | null, items: ReturnType<typeof directivesFromRows>["items"], errors: string[], source: string, update: boolean, from: string | null = null) {
+  let added = 0, skipped = 0, updated = 0;
+  const changes: { number: string; fields: string[] }[] = [], addedNumbers: string[] = [];
+  tx(() => {
+    const recorded = new Map(all<Directive>("SELECT * FROM directives").map((r) => [r.number.trim().toLowerCase(), r]));
+    const have = new Set(recorded.keys()), seen = new Set<string>();
     for (const d of items) {
-      if (have.has(d.number.trim().toLowerCase())) { skipped++; continue; }
-      have.add(d.number.trim().toLowerCase());
-      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by) VALUES (${FIELDS.map(() => "?").join(",")}, ?)`, ...FIELDS.map((k) => d[k]), u.id);
+      const key = d.number.trim().toLowerCase();
+      if (have.has(key)) {
+        const old = recorded.get(key);
+        if (!update || !old || old.status === "Closed" || seen.has(key)) { skipped++; continue; }
+        seen.add(key);
+        const ch = directiveUpdate(old, d), ks = Object.keys(ch) as (keyof DirectiveUpdate)[];
+        if (!ks.length) { skipped++; continue; }
+        const next = { ...old, ...ch };
+        const p = directiveProblem(next);
+        if (p) { errors.push(`${d.number}: not updated: ${p}`); continue; }
+        run(`UPDATE directives SET ${ks.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now')${from ? ", received_from = ?, received_at = datetime('now')" : ""} WHERE id = ?`, ...ks.map((k) => ch[k] ?? null), ...(from ? [from] : []), old.id);
+        audit(u, "Updated security directive from import", { entity: "directive", id: old.id, details: { number: old.number, file: source,
+          changed: Object.fromEntries(ks.map((k) => [k, k === "actions" ? "changed" : { from: old[k], to: ch[k] }])) } });
+        changes.push({ number: old.number, fields: ks.map((k) => UPDATABLE[k]) });
+        updated++;
+        continue;
+      }
+      have.add(key);
+      run(`INSERT INTO directives(${FIELDS.join(", ")}, created_by, received_from, received_at) VALUES (${FIELDS.map(() => "?").join(",")}, ?, ?, ${from ? "datetime('now')" : "NULL"})`, ...FIELDS.map((k) => d[k]), u?.id ?? null, from);
+      addedNumbers.push(d.title ? `${d.number}: ${d.title}` : d.number);
       added++;
     }
   });
-  audit(u, "Imported security directives", { entity: "directive", details: { file: file.name, added, skipped, errors: errors.slice(0, 20) } });
-  return { added, skipped, errors };
+  return { added, updated, skipped, errors, changes, addedNumbers };
 }
 
 export function deleteDirective(u: User, id: number) {

@@ -1,7 +1,7 @@
 import { savePkiSettings, pkiFiles } from "@/app/actions";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
-import { pkiConfig, transport, trustStore, CRL_DIR } from "@/lib/pki";
+import { pkiConfig, transport, trustStore, crlAutoState, CRL_DIR } from "@/lib/pki";
 import { Back, Chip, Hidden, KeyedSelect } from "./ui";
 
 export function PkiSettings({ back }: { back: string }) {
@@ -10,7 +10,7 @@ export function PkiSettings({ back }: { back: string }) {
   const store = trustStore();
   const now = Date.now();
   return (
-    <div className="card">
+    <div className="card" id="pki">
       <h2>CAC / PIV sign-in</h2>
       <p className="small">Certificate transport: {t === "front" ? <Chip v="Built-in TLS front" tone="ok" /> : t === "proxy" ? <Chip v={`Reverse proxy header ${process.env.RMF_CLIENT_CERT_HEADER}`} tone="ok" /> : <Chip v="Not configured" tone="bad" />}
         {t === "none" && <span className="mut"> Start with RMF_TLS_CERT and RMF_TLS_KEY (built-in HTTPS), or set RMF_CLIENT_CERT_HEADER behind IIS or nginx. See the README.</span>}</p>
@@ -18,10 +18,12 @@ export function PkiSettings({ back }: { back: string }) {
         <Back to={back} />
         <div className="row">
           <label className="f">Certificate sign-in<KeyedSelect name="cert_login" defaultValue={cfg.enabled ? "on" : "off"}><option value="off">Off</option><option value="on">On</option></KeyedSelect></label>
-          <label className="f">Revocation checking<KeyedSelect name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a current CRL (fail closed)</option><option value="off">Off (not recommended)</option></KeyedSelect></label>
+          <label className="f">Revocation checking<KeyedSelect name="cert_revocation" defaultValue={cfg.revocation}><option value="require">Require a revocation check: a current CRL, or OCSP in connected mode (fail closed)</option><option value="off">Off (not recommended)</option></KeyedSelect></label>
         </div>
         <label className="chk"><input type="checkbox" name="cert_required" defaultChecked={cfg.requireForUsers} /> Require CAC/PIV for all non-administrator accounts (IA-2(12)). Administrators keep an audited password break-glass.</label>
         <label className="f">Extra CRL URLs (connected mode, one per line)<textarea name="crl_urls" defaultValue={getSetting("crl_urls") ?? ""} style={{ minHeight: 40 }} /></label>
+        <label className="chk"><input type="checkbox" name="crl_auto" defaultChecked={crlAutoState().enabled} /> Download CRLs automatically (connected mode): every 12 hours, and sooner when a loaded CRL is within 6 hours of its next update. Its hosts must be on the outbound allow list.</label>
+        {crlAutoState().result && <p className="small mut" style={{ marginTop: 0 }}>Last automatic download: {crlAutoState().result}</p>}
         <button className="pri">Save CAC/PIV settings</button>
       </form>
       <div className="grid g2" style={{ marginTop: 14 }}>
@@ -42,7 +44,7 @@ export function PkiSettings({ back }: { back: string }) {
         <form action={pkiFiles} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="op" value="refresh-crls" /><button className="sm">Download CRLs from distribution points</button> <span className="small mut">Add the CRL host (for DoD, crl.disa.mil) to the allowed outbound hosts first.</span></form>
       )}
       <div className="tw" style={{ marginTop: 12, maxHeight: 360 }}><table className="small">
-        <thead><tr><th>CA</th><th>Type</th><th>Expires</th><th>CRL</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">CA</th><th scope="col">Type</th><th scope="col">Expires</th><th scope="col">CRL</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{store.cas.map((c) => {
           const next = c.crl?.nextUpdate?.getTime();
           return (

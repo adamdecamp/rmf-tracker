@@ -68,7 +68,7 @@ test("related controls and the CSV row", () => {
   assert.equal(firstControl("see AC-2 (7) and AU-6"), "AC-2(7)");
   assert.equal(firstControl(""), "si-5");
   assert.deepEqual(directiveCsvRow(D(), { ...R({ status: "Non-compliant", poam_id: 12, notes: "Two appliances wait on a vendor fix." }), system: "DMA" }, "2026-12-01"),
-    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix."]);
+    ["TASKORD 26-0042", "TASKORD", "Patch the VPN concentrators", "JFHQ-DODIN", "2026-11-01", "2026-11-03", "2026-11-30", "2026-12-02", "", "DMA", "Non-compliant", "Not met", "", "", "", "", "#12", "Two appliances wait on a vendor fix.", "", ""]);
 });
 
 test("what a response saves, alone or for several systems at once", () => {
@@ -121,4 +121,65 @@ test("administrators are reminded of a compliance report coming due", () => {
   assert.deepEqual([soon.system_id, soon.urgency, soon.roles, soon.path, soon.title], [0, "Due soon", ["ADMIN"], "/directives/7#report", "TASKORD 26-0042: the compliance report to JFHQ-DODIN is due 2026-12-02 (SI-5)."]);
   assert.equal(directiveReportReminder(D(), "2026-12-03")!.urgency, "Overdue");
   assert.equal(directiveReportReminder(D({ reported_on: "2026-12-01" }), "2026-12-03"), null, "sent");
+});
+
+test("directives passed on to the organizations below import there as they are, through the spreadsheet guard and a banner", async () => {
+  const { passOnRow, PASS_ON_HEAD, directivesFromRows } = await import("../src/lib/directives-core.ts");
+  const { csv, bannerCsv, readTable, hasColumns } = await import("../src/lib/table-core.ts");
+  const { isoDate } = await import("../src/lib/inventory-core.ts");
+  const a = { ...INPUT, actions: "- Apply the vendor fix.\n- Report \"done\", with evidence.", reference: "=HYPERLINK(x)", controls: "SI-2, CM-6" };
+  const b = { ...INPUT, number: "FRAGORD 26-0107", kind: "FRAGORD", title: "Change the date", issued_on: null, ack_due: null, report_due: null, actions: "", controls: "" };
+  const file = bannerCsv("CUI", csv([PASS_ON_HEAD, passOnRow(a), passOnRow(b)]));
+  const { items, errors } = directivesFromRows(readTable("x.csv", Buffer.from(file, "utf8"), hasColumns(/number|taskord|^id$/i, /title|subject/i)).rows, isoDate);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(items, [a, b]);
+});
+
+test("a re-imported row changes only what the file gives and differs", async () => {
+  const { directiveUpdate } = await import("../src/lib/directives-core.ts");
+  assert.deepEqual(directiveUpdate(INPUT, INPUT), {});
+  assert.deepEqual(directiveUpdate(INPUT, { ...INPUT, comply_due: "2026-12-15", actions: "", reference: "", issued_on: null, kind: "Other", title: "Patch the VPN concentrators (amended)" }),
+    { comply_due: "2026-12-15", title: "Patch the VPN concentrators (amended)" });
+  assert.deepEqual(directiveUpdate(INPUT, { ...INPUT, kind: "FRAGORD" }), { kind: "FRAGORD" });
+});
+
+test("receivedNotice names what the pull added and what changed", async () => {
+  const { receivedNotice } = await import("../src/lib/directives-core.ts");
+  assert.equal(receivedNotice("HQ", ["T 1: One"], []).subject, "1 new security directive from HQ");
+  assert.equal(receivedNotice("HQ", [], [{ number: "T 2", fields: ["title"] }, { number: "T 3", fields: ["compliance date"] }]).subject, "2 security directives changed by HQ");
+  const m = receivedNotice("HQ", ["T 1: One"], [{ number: "T 2", fields: ["title", "compliance date"] }]);
+  assert.equal(m.subject, "2 security directives new, changed or closed from HQ");
+  assert.match(m.body, /New \(add the systems each applies to\):\n  T 1: One\nChanged:\n  T 2: title, compliance date/);
+  const c = receivedNotice("HQ", [], [], [{ number: "T 4", note: "Rescinded" }]);
+  assert.equal(c.subject, "1 security directive closed by HQ");
+  assert.match(c.body, /Closed by them .*:\n  T 4: Rescinded/);
+  assert.match(c.body, /^HQ closed security directives it had passed on/);
+  assert.equal(receivedNotice("HQ", ["T 1"], [], [{ number: "T 4", note: "" }]).subject, "2 security directives new, changed or closed from HQ");
+  assert.match(receivedNotice("HQ", Array.from({ length: 25 }, (_, i) => `T ${i}`), []).body, /and 5 more/);
+  assert.match(receivedNotice("HQ", ["T 1"], []).body, /^HQ passed on security directives, and this installation's daily pull recorded them\./);
+  assert.match(receivedNotice("HQ", ["T 1"], [], [], "Pat's import of their file").body, /and Pat's import of their file recorded them\./, "a file import says so");
+});
+
+test("closedAboveReminder: due soon within the grace days, then overdue; none once closed here or with no managers", async () => {
+  const { closedAboveReminder, CLOSED_ABOVE_DAYS } = await import("../src/lib/directives-core.ts");
+  const d = D({ id: 7, number: "T 9", closed_above_at: "2026-12-01", received_from: "HQ" });
+  const r = closedAboveReminder(d, [1, 2], "2026-12-05")!;
+  assert.deepEqual([r.urgency, r.due, r.path, r.users], ["Due soon", "2026-12-15", "/directives/7#close", [1, 2]]);
+  assert.match(r.title, /T 9: closed by HQ on 2026-12-01, still open here/);
+  assert.equal(CLOSED_ABOVE_DAYS, 14);
+  assert.equal(closedAboveReminder(d, [1], "2026-12-16")!.urgency, "Overdue");
+  assert.equal(closedAboveReminder({ ...d, status: "Closed" }, [1], "2026-12-05"), null);
+  assert.equal(closedAboveReminder({ ...d, closed_above_at: null }, [1], "2026-12-05"), null);
+  assert.equal(closedAboveReminder(d, [], "2026-12-05"), null);
+});
+
+test("directive CSV rows carry where a directive came from and when the organization above closed it", async () => {
+  const { directiveCsvBare, DIRECTIVE_CSV_HEAD } = await import("../src/lib/directives-core.ts");
+  const d = D({ number: "T 9", reported_on: "2026-11-30", received_from: "HQ", closed_above_at: "2026-12-01" });
+  const bare = directiveCsvBare(d);
+  assert.equal(bare.length, DIRECTIVE_CSV_HEAD.length);
+  assert.deepEqual([bare[0], bare[8], bare.at(-2), bare.at(-1)], ["T 9", "2026-11-30", "HQ", "2026-12-01"]);
+  const row = directiveCsvRow(d, { directive_id: 1, system_id: 1, status: "Open", acknowledged_on: null, completed_on: null, extension_to: null, notes: "", artifact_id: null, poam_id: null, system: "Sys" } as unknown as DirResponse & { system: string }, "2026-12-02");
+  assert.equal(row.length, DIRECTIVE_CSV_HEAD.length);
+  assert.deepEqual([row[9], row.at(-2), row.at(-1)], ["Sys", "HQ", "2026-12-01"]);
 });

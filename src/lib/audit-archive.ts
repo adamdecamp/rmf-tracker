@@ -64,7 +64,7 @@ export function runArchive(trigger: "Scheduled" | "Manual", actor: User | null):
     const entries = all<ChainRow>(`SELECT ${COLS} FROM audit_log WHERE id <= ? ORDER BY id`, plan.cut);
     const info = archiveInfo(entries, anchor);
     const doc: AuditDoc = {
-      format: FORMAT, version: 1, kind: "archive", created_at: new Date().toISOString(), created_by: actor?.username ?? "system",
+      format: FORMAT, version: 1, ...(getSetting("classification_banner") ? { marking: getSetting("classification_banner") } : {}), kind: "archive", created_at: new Date().toISOString(), created_by: actor?.username ?? "system",
       anchor, archive: info, entries,
     };
     fs.mkdirSync(cfg.dir, { recursive: true });

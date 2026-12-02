@@ -23,6 +23,9 @@ export type Posture = {
   sbomStale?: number; // SBOMs more than 180 days old
   maintAttention?: number; maintNoMfa?: number; // maintenance records needing attention, and nonlocal sessions without MFA in the last 90 days
   iaNotMet?: number; iaRequired?: number; // IA products not meeting SA-4(7), and whether NIAP evaluation is required (1) or recommended (0)
+  certExpired?: number; certExpiring?: number; // PKI certificates in use expired, or expiring within 60 days (SC-17)
+  facilityProblems?: number; facilityReviewsDue?: number; // facility problems for a classified system, and approval reviews due within 90 days (PE-3)
+  notCleared?: number; disabledRoles?: number; // role holders not cleared for a classified system (PS-3, PS-6), and roles held by disabled accounts (PS-4)
   // Security tools (integration layer); absent for systems without tool data and in older snapshots
   toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
   unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number;
@@ -92,6 +95,9 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.cryptoCui) red(`${p.cryptoCui} cryptographic use${p.cryptoCui === 1 ? "" : "s"} protect${p.cryptoCui === 1 ? "s" : ""} CUI without FIPS-validated cryptography (SC-13, 3.13.11)`);
   if (p.cryptoRevoked) red(`${p.cryptoRevoked} cryptographic module${p.cryptoRevoked === 1 ? "" : "s"} with a revoked CMVP certificate`);
   if (p.directivesOverdue) red(`${p.directivesOverdue} security directive response${p.directivesOverdue === 1 ? "" : "s"} overdue or not acknowledged (SI-5)`);
+  if (p.certExpired) red(`${p.certExpired} PKI certificate${p.certExpired === 1 ? "" : "s"} expired (SC-17)`);
+  if (p.facilityProblems) red(`${p.facilityProblems} facility problem${p.facilityProblems === 1 ? "" : "s"} for a classified system (PE-3)`);
+  if (p.notCleared) red(`${p.notCleared} role holder${p.notCleared === 1 ? "" : "s"} not cleared for the system (PS-3, PS-6)`);
   if (p.iaNotMet && p.iaRequired) red(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation (CNSSP 11)`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
   if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
@@ -123,6 +129,9 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.maintNoMfa) red(`${p.maintNoMfa} nonlocal maintenance session${p.maintNoMfa === 1 ? "" : "s"} in the last 90 days without multifactor authentication (MA-4c)`);
   if (p.maintAttention) amber(`${p.maintAttention} maintenance record${p.maintAttention === 1 ? " needs" : "s need"} attention (MA-2, MA-5)`);
   if (p.sbomStale) amber(`${p.sbomStale} SBOM${p.sbomStale === 1 ? "" : "s"} more than 180 days old (SR-4)`);
+  if (p.certExpiring) amber(`${p.certExpiring} PKI certificate${p.certExpiring === 1 ? "" : "s"} expiring within 60 days`);
+  if (p.facilityReviewsDue) amber(`${p.facilityReviewsDue} facility approval review${p.facilityReviewsDue === 1 ? "" : "s"} due within 90 days`);
+  if (p.disabledRoles) amber(`${p.disabledRoles} role${p.disabledRoles === 1 ? "" : "s"} held by disabled accounts (PS-4)`);
   if (p.iaNotMet && !p.iaRequired) amber(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation`);
   if (p.directivesNotMet) amber(`${p.directivesNotMet} security directive${p.directivesNotMet === 1 ? "" : "s"} reported not met (SI-5)`);
   if (p.contingencyGaps) amber(`${p.contingencyGaps} contingency plan gap${p.contingencyGaps === 1 ? "" : "s"} (CP-2, CP-4)`);
@@ -148,6 +157,9 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "artifactsOverdue", label: "Artifacts past review date" },
   { key: "cryptoCui", label: "Cryptography protecting CUI without FIPS validation" }, { key: "cryptoRevoked", label: "Cryptographic modules with revoked certificates" },
   { key: "cryptoLapsed", label: "Cryptographic modules historical or past sunset" }, { key: "cryptoPqOverdue", label: "Post-quantum migrations past due" },
+  { key: "certExpired", label: "PKI certificates expired" }, { key: "certExpiring", label: "PKI certificates expiring within 60 days" },
+  { key: "facilityProblems", label: "Facility problems (classified systems)" }, { key: "facilityReviewsDue", label: "Facility approval reviews due within 90 days" },
+  { key: "notCleared", label: "Role holders not cleared for the system" }, { key: "disabledRoles", label: "Roles held by disabled accounts" },
   { key: "iaNotMet", label: "IA products not meeting SA-4(7)" }, { key: "sbomStale", label: "SBOMs more than 180 days old" }, { key: "maintAttention", label: "Maintenance records needing attention" }, { key: "maintNoMfa", label: "Nonlocal maintenance without MFA (90 days)" },
   { key: "directivesOverdue", label: "Security directive responses overdue or not acknowledged" }, { key: "directivesNotMet", label: "Security directives reported not met" },
   { key: "toolCat1Open", label: "Open CAT I findings from security tools" }, { key: "toolOverdue", label: "Security tool findings past due" }, { key: "toolKevOverdue", label: "Security tool KEV findings past due" },

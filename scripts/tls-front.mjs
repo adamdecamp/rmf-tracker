@@ -85,5 +85,5 @@ if (tlsOn) {
     up.on("error", () => socket.destroy()); socket.on("error", () => up.destroy());
   });
   server.on("tlsClientError", () => {});
-  server.listen(PORT, HOST, () => console.log(`RMF Tracker (TLS, CAC/PIV enabled) on https://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`));
+  server.listen(PORT, HOST, () => console.log(`RAMP (TLS, CAC/PIV enabled) on https://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`));
 }

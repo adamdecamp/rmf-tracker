@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { incident, incidentEvents, statusOf, catName, reportTone, timeLeft, closeProblem, STAGES, INCIDENT_ROLES } from "@/lib/incidents";
 import { incidentAction } from "@/app/actions";
+import { frRelevant } from "@/lib/fedramp26";
+import { parseIec, painInEffect, PAIN_TEXT, IEC_REPORTS } from "@/lib/fedramp-iec-core";
 import { IncidentForm } from "@/components/IncidentForm";
 import { incidentAlerts } from "@/lib/integ-incident";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
@@ -23,6 +25,10 @@ export default async function IncidentPage({ params, searchParams }: { params: P
   const edit = can([...INCIDENT_ROLES]);
   const closed = i.stage === "Closed";
   const blockClose = closeProblem(i, r);
+  const fr = frRelevant(sys.id).show;
+  const iec = parseIec(i.fr);
+  const pain = painInEffect(iec);
+  const dt = (v: string | null) => (v ? v.slice(0, 16) : "");
   const Act = ({ children }: { children: React.ReactNode }) => <form action={incidentAction} className="actions"><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="incident_id" value={i.id} />{children}</form>;
   return (
     <>
@@ -73,6 +79,48 @@ export default async function IncidentPage({ params, searchParams }: { params: P
               </div>
             );
           })()}
+          {fr && <div className="card" id="fedramp">
+            <h2>FedRAMP incident communication (IEC)</h2>
+            <p className="small">{iec.reportable === "yes" ? <><Chip v="FedRAMP Reportable Incident" tone="bad" /> Potential Agency Impact <b>N{pain.rating}</b>{pain.assumed ? " (not yet rated: N5 by default, IEC-CSO-DPR)" : ` (${PAIN_TEXT[pain.rating]})`}</>
+              : iec.reportable === "no" ? <Chip v="Not FedRAMP reportable" tone="ok" /> : <span className="mut">Not evaluated. Promptly decide whether it affects, or likely affects, the confidentiality or integrity of federal customer data (IEC-CSO-EFR).</span>}
+              {iec.evaluation && <span className="mut"> {iec.evaluation}</span>}</p>
+            {iec.painHistory.length > 0 && <p className="small mut">Earlier ratings: {iec.painHistory.map((h) => `N${h.rating} (${h.at.slice(0, 16).replace("T", " ")})`).join(", ")}</p>}
+            {iec.reportable === "yes" && <>
+              <p className="small">Reports: {IEC_REPORTS.map((t) => <span key={t} style={{ marginRight: 10 }}><a href={`/api/systems/${sys.id}/incidents/${i.id}/fedramp?type=${t}`}>{t} (JSON)</a> · <Link href={`/systems/${sys.id}/reports/iec?incident=${i.id}&type=${t}`}>print</Link></span>)}</p>
+              {iec.sent.length > 0 && <p className="small">Sent: {iec.sent.map((x, k) => <span key={k}>{x.type} {utc(x.at)}{k < iec.sent.length - 1 ? "; " : ""}</span>)}</p>}
+              {edit && <form action={incidentAction} className="row" style={{ alignItems: "flex-end" }}><Back to={`${back}#fedramp`} /><Hidden name="system_id" value={sys.id} /><Hidden name="incident_id" value={i.id} /><Hidden name="op" value="fr_sent" />
+                <label className="f">Report sent<KeyedSelect name="type" defaultValue={iec.sent.length ? "Ongoing" : "Initial"}>{IEC_REPORTS.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></label>
+                <label className="f">At (UTC)<input type="datetime-local" name="at" /></label><button className="sm auto" style={{ marginBottom: 10 }}>Record</button></form>}
+            </>}
+            {edit && <details open={!iec.reportable}><summary className="small">{iec.reportable ? "Edit the evaluation and report details" : "Evaluate"}</summary>
+              <form action={incidentAction}><Back to={`${back}#fedramp`} /><Hidden name="system_id" value={sys.id} /><Hidden name="incident_id" value={i.id} /><Hidden name="op" value="fr" />
+                <div className="row">
+                  <label className="f">FedRAMP Reportable Incident?<KeyedSelect name="fr_reportable" defaultValue={iec.reportable}><option value="">— not evaluated</option><option value="yes">Yes</option><option value="no">No</option></KeyedSelect></label>
+                  <label className="f">Evaluation completed (UTC)<input type="datetime-local" name="fr_evaluated_at" defaultValue={dt(iec.evaluatedAt)} /></label>
+                  <label className="f">PAIN rating<KeyedSelect name="fr_pain" defaultValue={iec.pain == null ? "" : String(iec.pain)}><option value="">Not rated (N5 by default)</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>N{n}: {PAIN_TEXT[n]}</option>)}</KeyedSelect></label>
+                </div>
+                <label className="f">Evaluation<textarea name="fr_evaluation" rows={2} defaultValue={iec.evaluation} placeholder="Why it does or doesn't affect the confidentiality or integrity of federal customer data" /></label>
+                <label className="f">Rating explanation (IEC-CSO-EFI)<input name="fr_pain_notes" defaultValue={iec.painNotes} /></label>
+                <div className="row">
+                  <label className="f" style={{ flex: 2 }}>Federal incident response coordinator<input name="fr_coordinator" defaultValue={iec.coordinator} placeholder="Name and contact information" /></label>
+                  <label className="f">Started (UTC)<input type="datetime-local" name="fr_started_at" defaultValue={dt(iec.startedAt)} /></label>
+                  <label className="f">Detection source<input name="fr_detection_source" defaultValue={iec.detectionSource} /></label>
+                </div>
+                <label className="f">Functional impact on agencies<textarea name="fr_functional_impact" rows={2} defaultValue={iec.functionalImpact} placeholder="Impact to confidentiality and/or integrity, and the federal customer data types affected" /></label>
+                <label className="f">Recovery plan, milestones and timelines<textarea name="fr_recovery_plan" rows={2} defaultValue={iec.recoveryPlan} /></label>
+                <label className="f">Likely affected customer agencies (one per line)<textarea name="fr_agencies" rows={2} defaultValue={iec.agencies.join("\n")} /></label>
+                <p className="small mut" style={{ margin: "4px 0" }}>For the Ongoing and Final reports (IEC-CSO-OIR); the root cause is the incident&apos;s own.</p>
+                <label className="f">Observed activity<textarea name="fr_observed" rows={2} defaultValue={iec.observedActivity} /></label>
+                <div className="row">
+                  <label className="f" style={{ flex: 2 }}>Indicators of compromise (one per line)<textarea name="fr_iocs" rows={2} defaultValue={iec.iocs.join("\n")} /></label>
+                  <label className="f">Related CVEs<textarea name="fr_cves" rows={2} defaultValue={iec.cves.join("\n")} placeholder="CVE-2026-12345" /></label>
+                </div>
+                <label className="f">Response and recovery activities<textarea name="fr_response" rows={2} defaultValue={iec.responseActivities} /></label>
+                <label className="f">Resolved and recovered (UTC; for the Final report, default the closing time)<input type="datetime-local" name="fr_resolved_at" defaultValue={dt(iec.resolvedAt)} /></label>
+                <button className="sm">Save</button>
+              </form>
+            </details>}
+          </div>}
           <div className="card">
             <h2>Timeline</h2>
             {events.map((e) => <div key={e.id} className="small" style={{ marginBottom: 6 }}><span className="mut">{e.at.slice(0, 16)} · {e.username ?? "—"} · {e.kind}</span><div style={{ whiteSpace: "pre-wrap" }}>{e.text}</div></div>)}

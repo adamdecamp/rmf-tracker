@@ -27,7 +27,7 @@ export function disposalChecklist(f: DisposalFacts): DisposalItem[] {
   add("poam", "Open POA&M items closed or explained", !f.openPoam,
     f.openPoam ? `${n(f.openPoam, "item")} still open.` : "No POA&M item is open.", "poam");
   add("directives", "Open security directives answered", !f.openDirectives,
-    f.openDirectives ? `${n(f.openDirectives, "directive")} still open for this system.` : "No directive is open for this system.", "controls/si-5");
+    f.openDirectives ? `${n(f.openDirectives, "directive")} still open for this system.` : "No directive is open for this system.", "/directives");
   if (f.disnApproval) add("disn", "DISA told the DISN connection is ending", false, `The registration records an ${f.disnApproval}; ask DISA to terminate the connection approval and update the SNAP or SGS record.`, "prepare#registration");
   if (f.cssp) add("cssp", "CSSP told the system is being retired", false, `Aligned to ${f.cssp}; end the alignment so monitoring stops cleanly.`, "prepare#registration");
   return out;

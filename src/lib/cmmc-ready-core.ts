@@ -12,6 +12,8 @@ export type ReadyFacts = {
   sanitization: number;
   /** Maintenance log: records, nonlocal sessions without multifactor authentication, and work by people not on the list with no escort. */
   maintenance: { total: number; noMfa: number; unescorted: number };
+  /** Role holders, those with no investigation (screening) recorded, and roles held by disabled accounts. Counts only. */
+  personnel?: { holders: number; unscreened: number; disabledRoles: number };
 };
 export type ReadyCheck = { id: string; title: string; cite: string; status: "pass" | "warn" | "fail"; detail: string };
 
@@ -61,6 +63,15 @@ export function cmmcReadiness(f: ReadyFacts): ReadyCheck[] {
     const gaps = [m.noMfa && `${m.noMfa} nonlocal session(s) without multifactor authentication (MA.L2-3.7.5)`, m.unescorted && `${m.unescorted} record(s) of work by people not on the authorized list with no escort (MA.L2-3.7.6)`].filter(Boolean) as string[];
     add("maintenance", "Maintenance documented and controlled", "MA.L2-3.7.1, 3.7.5, 3.7.6", gaps.length ? "fail" : m.total ? "pass" : "warn",
       gaps.length ? `The maintenance log shows ${gaps.join(" and ")}.` : m.total ? `${m.total} record(s) in the maintenance log, none with a remote-session or escort gap.` : "Nothing in the maintenance log; record maintenance performed on the system, remote sessions and who escorted visiting maintainers.");
+  }
+  if (f.level >= 2 && f.personnel) {
+    const p = f.personnel;
+    const detail = p.disabledRoles
+      ? `${p.disabledRoles} role(s) on the system are held by disabled accounts; remove or reassign them (PS.L2-3.9.2).${p.unscreened ? ` Also, ${p.unscreened} role holder(s) have no screening recorded.` : ""}`
+      : p.unscreened
+        ? `${p.unscreened} of ${p.holders} role holder(s) have no screening (investigation) recorded under Personnel security; record it, or note where screening is documented.`
+        : p.holders ? `Every role holder (${p.holders}) has a screening recorded, and no disabled account holds a role.` : "No one holds a role on the system yet.";
+    add("personnel", "Personnel screened, and access ended when people leave", "PS.L2-3.9.1, 3.9.2", p.disabledRoles ? "fail" : p.unscreened || !p.holders ? "warn" : "pass", detail);
   }
   return out;
 }

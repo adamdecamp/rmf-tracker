@@ -40,7 +40,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         <div className="card" style={{ padding: 8 }}>{fams.map((f) => <div key={f.id}><Link href={link({ family: f.id })} style={{ display: "block", padding: "4px 8px", borderRadius: 6, fontWeight: !q && f.id === fam ? 700 : 400, background: !q && f.id === fam ? "var(--pri-soft)" : undefined }}><span className="mono">{f.id.toUpperCase()}</span> {f.title}</Link></div>)}</div>
         <div className="card tight">
           <table>
-            <thead><tr><th>Control</th><th>L</th><th>M</th><th>H</th>{rev === "rev5" && <th>P</th>}</tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">L</th><th scope="col">M</th><th scope="col">H</th>{rev === "rev5" && <th scope="col">P</th>}</tr></thead>
             <tbody>{rows.map((c) => (
               <tr key={c.id} className={c.withdrawn ? "dim" : undefined}>
                 <td style={{ paddingLeft: c.parent_id ? 28 : 10 }}><Link href={`/catalog/${c.id}`}><b className="mono">{c.label}</b> {c.title}</Link>{c.withdrawn ? <span className="small mut"> — withdrawn{c.withdrawn_to ? `, see ${c.withdrawn_to}` : ""}</span> : null}</td>

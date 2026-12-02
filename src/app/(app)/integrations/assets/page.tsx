@@ -28,10 +28,11 @@ export default async function Assets({ searchParams }: { searchParams: Promise<R
         <label className="f">Reported by<KeyedSelect name="source" defaultValue={sp.source ?? ""}><option value="">Any source</option>{sources.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="review" value="1" defaultChecked={sp.review === "1"} /> Uncertain matches only</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
+        <a className="btn sm" style={{ marginBottom: 10 }} href={`/api/integrations/assets/csv?${new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && ["system", "q", "review", "source"].includes(k)))}`}>Download CSV</a>
       </form>
       <div className="card tight">
         <table>
-          <thead><tr><th>Asset</th><th>Addresses</th><th>OS</th><th>System / environment</th><th>Sources</th><th className="num">Open</th><th>Last seen</th></tr></thead>
+          <thead><tr><th scope="col">Asset</th><th scope="col">Addresses</th><th scope="col">OS</th><th scope="col">System / environment</th><th scope="col">Sources</th><th scope="col" className="num">Open</th><th scope="col">Last seen</th></tr></thead>
           <tbody>{rows.map((a) => (
             <tr key={a.id}>
               <td><Link href={`/integrations/assets/${a.id}`}><b>{a.name}</b></Link> <span className="small mut">{a.kind}</span>{a.review ? <div><Chip v="Check match" tone="warn" /></div> : null}</td>

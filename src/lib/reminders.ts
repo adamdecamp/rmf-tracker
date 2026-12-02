@@ -13,7 +13,8 @@ import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { ownedPoams, poamState } from "./assign";
 import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
-import { ORG } from "./reminder-core";
+import { ORG, postureReminders, dutyReminder, directivesBehindReminders, stoppedPullReminders } from "./reminder-core";
+import { pkiConfig, trustStore } from "./pki";
 import { inventoryPicture } from "./inventory";
 import { fwReminderInput } from "./frameworks";
 import { fwReminders } from "./frameworks-core";
@@ -21,15 +22,26 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, connectionReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
+import { certificates, certReminders, systemIsDod } from "./certs";
+import { facilities, facilityReminders } from "./facility";
 import { roleHolders, appointments, appointmentReminders } from "./appointments";
 import { allSubs } from "./contracts";
 import { sanitizationRecords, sanitizationReminders } from "./sanitize";
 import { maintenanceRecords, maintenanceReminders, maintenanceRoster } from "./maintenance";
 import { subReminders } from "./contracts-core";
-import { directiveReminders, directiveReportReminder, type Directive, type DirResponse } from "./directives";
+import { directiveReminders, directiveReportReminder, closedAboveReminder, directiveManagerIds, type Directive, type DirResponse } from "./directives";
 import { iaProducts, iaReminders } from "./niap";
+import { fedrampOpsInput } from "./fedramp-ver";
+import { fedrampReminders } from "./fedramp-ops-core";
+import { accredReminders } from "./accred";
+import { enabledModules, reminderOn, workflowOn } from "./modules";
+import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
+import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
+import { libEvidenceReminders } from "./lib-evidence-core";
+import { applicabilityRemindersNow, reassessRows } from "./applicability";
+import { assignmentReminderRows, reviewReminderRows, pastPeriodRows } from "./profile-assess";
 export * from "./reminder-core";
 
 const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
@@ -103,16 +115,24 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...conditionReminders(s, conditionsFor(s.id), day));
     out.push(...reciprocityReminders(s, reciprocityFor(s.id), day));
     out.push(...cryptoReminders(s, cryptoItems(s.id), day));
+    out.push(...certReminders(s, certificates(s.id), day, systemIsDod(s.id)));
+    out.push(...facilityReminders(s, facilities(s.id), day));
     out.push(...appointmentReminders(s, roleHolders(s.id), appointments(s.id), day));
     out.push(...sanitizationReminders(s, sanitizationRecords(s.id), day));
     out.push(...maintenanceReminders(s, maintenanceRecords(s.id), day, maintenanceRoster(s.id)));
     out.push(...iaReminders(s, iaProducts(s.id), day));
+    const fo = fedrampOpsInput(s.id, s.name);
+    if (fo) out.push(...fedrampReminders(fo, day));
+    out.push(...accredReminders(s.id, s.name, day));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
   }
   const live = new Set(systems.map((s) => s.id));
+  const dirManagers = directiveManagerIds();
   for (const d of all<Directive>("SELECT * FROM directives WHERE status = 'Open'")) {
+    const above = closedAboveReminder(d, dirManagers, day);
+    if (above) out.push(above);
     const rs = all<DirResponse & { system: string }>("SELECT r.*, s.name AS system FROM directive_systems r JOIN systems s ON s.id = r.system_id WHERE r.directive_id = ? AND s.disposed_at IS NULL", d.id);
     out.push(...directiveReminders(d, rs, day));
     const rep = directiveReportReminder(d, day);
@@ -122,20 +142,66 @@ export function gatherReminders(day = today()): Reminder[] {
   out.push(...reviewReminders(allActiveReviews(), day));
   out.push(...ownerReminders(ownedPoams().filter((p) => live.has(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) }))));
   out.push(...policyReminders(policyDocs().map((d) => ({ ...d, ...policyState(d) }))));
+  const pk = pkiConfig();
+  out.push(...pkiReminders({ enabled: pk.enabled, revocationRequired: pk.revocation === "require",
+    cas: trustStore().cas.map((c) => ({ cn: c.cn, validTo: c.validTo, crlNextUpdate: c.crl?.nextUpdate ? c.crl.nextUpdate.toISOString() : null })) }));
   out.push(...subReminders(allSubs(day)));
+  out.push(...libEvidenceReminders(all<Parameters<typeof libEvidenceReminders>[0][number]>(`SELECT e.id, e.control_id, c.ref control_ref, c.owner_id, e.kind, e.title, e.system_id, s.name system, e.valid_until, e.review
+    FROM lib_evidence e JOIN lib_controls c ON c.id = e.control_id LEFT JOIN systems s ON s.id = e.system_id WHERE c.status = 'Active' AND (e.system_id IS NULL OR s.disposed_at IS NULL)`), day));
+  out.push(...applicabilityRemindersNow(day));
+  out.push(...reassessRows(day).map((r) => ({ system_id: r.system_id ?? 0, system: r.system, kind: "Assessment" as const, urgency: r.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+    due: r.due, roles: r.system_id ? ["ISSM", "SCA"] : ["ADMIN"], path: `/frameworks/profiles/posture?family=${encodeURIComponent(r.family)}`,
+    title: r.state === "Never assessed" ? `${r.title} applies (reassess every ${r.months} months, decided for ${r.from}) and has no completed assessment.` : `${r.title} reassessment ${r.state === "Overdue" ? "was due" : "is due"} ${r.due} (every ${r.months} months, decided for ${r.from}).` })));
+  out.push(...assignmentReminderRows().map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.state === "Late" ? "Overdue" as const : "Due soon" as const,
+    due: r.due_date, roles: [] as string[], users: [r.owner_id], path: `/frameworks/profiles/assessments/${r.assessment_id}?show=Assigned+to+me`,
+    title: `${r.assessment}: requirement ${r.req_ref} ${r.state === "Late" ? "was due" : "is due"} ${r.due_date} and isn't assessed yet.` })));
+  out.push(...pastPeriodRows(day).map((r) => ({ system_id: r.system_id ?? 0, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: "Overdue" as const, due: r.period_end,
+    roles: r.system_id ? ["ISSM", "SCA"] : ["ADMIN"], path: `/frameworks/profiles/assessments/${r.id}`,
+    title: `${r.name} is still ${r.status.toLowerCase()}: its assessment period ended ${r.period_end}. Submit it, or correct the period.` })));
+  for (const r of reviewReminderRows(day)) {
+    const item = (system_id: number, users: number[]) => ({ system_id, system: r.system ?? "Organization", kind: "Assessment" as const, urgency: r.urgency,
+      due: r.submitted_at?.slice(0, 10) ?? null, roles: [] as string[], users, path: `/frameworks/profiles/assessments/${r.id}`,
+      title: `${r.name} has waited ${r.days} days for a second person to approve or return it.` });
+    const onSystem = r.system_id ? r.users.filter((id) => !r.admins.includes(id)) : [];
+    if (onSystem.length) out.push(item(r.system_id!, onSystem));
+    const atOrg = r.system_id ? r.admins : r.users;
+    if (atOrg.length) out.push(item(0, atOrg));
+  }
+  { const ps = allPersonnel();
+    out.push(...personnelReminders({
+      notCleared: ps.filter((p) => p.highest && p.check.tone === "bad").length,
+      investigationsDue: ps.filter((p) => { const d = p.rec ? investigationDue(p.rec) : null; return !!d && d <= day; }).length,
+      leavers: disabledPersonnel().length,
+      staleVerifications: ps.filter((p) => p.highest && verificationStale(p.rec, day)).length,
+    })); }
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];
-    if (role && live.has(w.system_id)) out.push(approvalReminder({ system_id: w.system_id, system: w.system, name: def.name, role, submitted_at: w.submitted_at }, day));
+    if (role && live.has(w.system_id) && workflowOn(w.kind)) out.push(approvalReminder({ system_id: w.system_id, system: w.system, name: def.name, role, submitted_at: w.submitted_at }, day));
   }
-  return out;
+  { const exp = expectedPicture(day).rows, viewers = new Set(postureViewerIds());
+    const to = all<{ id: number; is_admin: number }>("SELECT id, is_admin FROM users WHERE active = 1").filter((x) => x.is_admin || viewers.has(x.id)).map((x) => x.id);
+    out.push(...postureReminders(exp.map((r) => ({ organization: r.expected.organization, unit: r.expected.unit, every_days: r.expected.every_days, state: r.state, due: r.due, last: r.last?.as_of.slice(0, 10) ?? null })), to));
+    const BEHIND = ["Not met", "Overdue", "Not acknowledged", "Not recorded"];
+    out.push(...directivesBehindReminders(reportedDirectives(latestPostureReports().map((o) => o.latest), ourOpenDirectives()).directives.map((x) => ({
+      number: x.number, title: x.title, comply_due: x.comply_due,
+      behind: x.orgs.filter((o) => BEHIND.includes(o.st.state)).map((o) => ({ who: `${o.organization}${o.unit ? ` (${o.unit})` : ""}`, state: o.st.state })),
+    })), to)); }
+  { const admins = all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND is_admin = 1").map((x) => x.id);
+    const d = dutyPicture(day);
+    if (d) out.push(...dutyReminder(d.duty, d, admins));
+    out.push(...stoppedPullReminders(pullsFromHere(), admins)); }
+  // Turned-off modules send no reminders.
+  const on = enabledModules();
+  return out.filter((r) => reminderOn(r.kind, on));
 }
 
 /** Active users with an email address who have not opted out, and their system roles. */
 export const reminderRoster = () => all<RosterEntry>(
   `SELECT u.id AS user_id, u.email, u.display_name AS name, r.system_id, r.role FROM users u JOIN (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r ON r.user_id = u.id
    WHERE u.active = 1 AND u.email_reminders = 1 AND u.email IS NOT NULL AND TRIM(u.email) <> ''
-   UNION ALL SELECT id, email, display_name, 0, 'ADMIN' FROM users WHERE is_admin = 1 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''`);
+   UNION ALL SELECT id, email, display_name, 0, 'ADMIN' FROM users WHERE is_admin = 1 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''
+   UNION ALL SELECT id, email, display_name, 0, 'NAMED' FROM users WHERE is_admin = 0 AND active = 1 AND email_reminders = 1 AND email IS NOT NULL AND TRIM(email) <> ''`);
 
 export function previewDigests() {
   return buildDigests(gatherReminders(), reminderRoster());
@@ -168,7 +234,7 @@ export async function runReminders(trigger: "Scheduled" | "Manual", actor?: Para
 export async function sendTestEmail(to: string) {
   const org = getSetting("org_name") ?? "Organization";
   const b = banner();
-  await sendMail(smtpConfig(), { to: [to], subject: `${b ? `${b} // ` : ""}RMF Tracker test email`, text: `${b ? `${b}\n\n` : ""}This is a test from the ${org} RMF Tracker. Reminder email is working.\n${b ? `\n${b}` : ""}` });
+  await sendMail(smtpConfig(), { to: [to], subject: `${b ? `${b} // ` : ""}RAMP test email`, text: `${b ? `${b}\n\n` : ""}This is a test from the ${org} RAMP. Reminder email is working.\n${b ? `\n${b}` : ""}` });
 }
 
 export const reminderLog = (limit = 25) => all<{ id: number; run_at: string; trigger: string; email: string | null; items: number; status: string; error: string | null }>("SELECT * FROM reminder_log ORDER BY id DESC LIMIT ?", limit);

@@ -7,6 +7,8 @@
 export const RECORD_TYPES = ["vulnerability", "configuration", "alert", "incident", "control", "evidence"] as const;
 export type RecordType = (typeof RECORD_TYPES)[number];
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
+/** Kinds of evidence reference an analyst records (files kept elsewhere, referenced by location and hash). */
+export const EVIDENCE_KINDS = ["Packet capture", "Memory image", "Disk image", "Malware sample", "Tool report", "Log export", "Other"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 export type Provenance = "api" | "file" | "analyst";
 export type Confidence = "high" | "medium" | "low";
@@ -238,3 +240,28 @@ export function nextStatus(cur: FindingStatus | null, states: ObsState[], except
   if (cur === "Closed - verified") return cur;
   return settled ? "Fixed - pending verification" : cur && cur !== "Exception" ? cur : "Open";
 }
+
+/* ---------- list filters ---------- */
+
+export type FindingFilter = { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; until?: string;
+  env?: string; unit?: number; profile?: number; control?: number; identity?: number; limit?: number };
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * The findings filters from a query string, checked, for the page and its CSV alike (so an export holds exactly what
+ * the page shows). Status defaults to open or pending verification; "all" removes it.
+ */
+export function parseFindingFilter(q: (k: string) => string | null | undefined, userId: number): FindingFilter {
+  const v = (k: string) => (q(k) ?? "").trim(), num = (k: string) => Number(v(k)) || undefined;
+  const status = v("status") || "active";
+  return {
+    type: ["vulnerability", "configuration", "alert", "incident"].includes(v("type")) ? v("type") : undefined,
+    severity: (SEVERITIES as readonly string[]).includes(v("severity")) ? v("severity") : undefined,
+    status: status === "all" ? undefined : status === "active" || (FINDING_STATUSES as readonly string[]).includes(status) ? status : "active",
+    source: v("source").slice(0, 60) || undefined, system: num("system"), asset: num("asset"),
+    owner: v("owner") === "me" ? userId : num("owner"), q: v("q").slice(0, 100) || undefined,
+    since: DAY.test(v("since")) ? v("since") : undefined, until: DAY.test(v("until")) ? v("until") : undefined,
+    env: v("env").slice(0, 60) || undefined, unit: num("unit"), profile: num("profile"), control: num("control"), identity: num("identity"),
+  };
+}
+

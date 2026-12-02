@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Features | RAMP</title>
+  <meta name="description" content="What RAMP covers: the seven RMF steps, SP 800-53 Rev. 4 and Rev. 5, SP 800-171 and CMMC, accreditation programs, optional modules, posture reports, integrations including A.U.D.I.T., and air-gapped or connected deployment.">
+  <link rel="icon" type="image/png" href="assets/ramp-mark-white.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="assets/menu.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="assets/ramp-mark-white.png" width="36" height="37" alt="">
+        <span>RAMP<span class="brand-sub">Risk Assessment Management Platform</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html" aria-current="page">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+<div class="wrap">
+  <h1 id="page-title">Features</h1>
+  <p class="page-intro">What RAMP covers, from the seven steps of the Risk Management Framework to the posture report an organization sends to the one above it. Everything here is described in the project's README and documentation.</p>
+
+  <nav class="toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ul>
+      <li><a href="#rmf">The RMF steps</a></li>
+      <li><a href="#sp800-53">SP 800-53 Rev. 4 or Rev. 5</a></li>
+      <li><a href="#sp800-171">SP 800-171 and CMMC</a></li>
+      <li><a href="#accreditation">Accreditation programs</a></li>
+      <li><a href="#profiles">Framework profiles</a></li>
+      <li><a href="#modules">Modules</a></li>
+      <li><a href="#posture">Posture reports to the organization above</a></li>
+      <li><a href="#oversight">Oversight across systems</a></li>
+      <li><a href="#integrations">Integrations</a></li>
+      <li><a href="#deployment">Air-gapped or connected</a></li>
+      <li><a href="#limits">Known limits</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="rmf">The RMF steps</h2>
+  <p>Every system follows the NIST Risk Management Framework (SP 800-37 Rev. 2), and every SP 800-37 task is tracked per system.</p>
+  <div class="table-scroll" role="region" aria-labelledby="rmf-caption" tabindex="0">
+    <table>
+      <caption id="rmf-caption">What RAMP covers in each RMF step</caption>
+      <thead><tr><th scope="col">RMF step</th><th scope="col">In the app</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Prepare (P-1 to P-18)</th><td>Organization tasks, risk strategy and risk register, common control providers; per-system description, boundary, roles, assets/components, system risk assessment, registration.</td></tr>
+        <tr><th scope="row">Categorize (C-1 to C-3)</th><td>The 165 SP 800-60 Vol. 2 Rev. 1 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record.</td></tr>
+        <tr><th scope="row">Select (S-1 to S-6)</th><td>SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines, per C/I/A from the categorization or at one level; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval.</td></tr>
+        <tr><th scope="row">Implement (I-1, I-2)</th><td>Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import.</td></tr>
+        <tr><th scope="row">Assess (A-1 to A-6)</th><td>Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&amp;M generation.</td></tr>
+        <tr><th scope="row">Authorize (R-1 to R-5)</th><td>Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions, each condition tracked to a due date and owner; reciprocity; decision history.</td></tr>
+        <tr><th scope="row">Monitor (M-1 to M-7)</th><td>Controls due for reassessment, change requests with security impact analysis, POA&amp;M aging, ATO countdown, security directives with each system's response, and decommissioning with a checklist of what the records say is left.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Also: POA&amp;M with milestones and AO risk acceptance, an artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&amp;M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&amp;M, assessment results), CSV exports, and a full audit log. An <strong>authorization package</strong> downloads as one ZIP with an index page, <code>manifest.json</code> and <code>SHA256SUMS.txt</code>, so the receiver can check the files after carrying the package across an air gap.</p>
+  <p><strong>Personnel, PKI and physical security:</strong> each account's eligibility, investigation and SF 312, checked against the classification of the systems it holds roles on; each system's PKI certificates with expiry, key strength and issuer checks; and the facilities a classified system runs in with their approvals.</p>
+
+  <h2 id="sp800-53">SP 800-53 Rev. 4 or Rev. 5</h2>
+  <p>Each system picks its revision when it is registered. Both catalogs, with SP 800-53A objectives, ship with the app. Rev. 4 systems get the Rev. 4 Low/Moderate/High baselines. The privacy baseline, CNSSI 1253, Zero Trust and classified overlays are published against Rev. 5, so they are offered only for Rev. 5 systems.</p>
+  <p>Administrators record organization values for the organization-defined parameters once per revision, by hand or from a CSV or Excel file, and <strong>Fill blank parameters</strong> copies them into a system's selected controls.</p>
+  <p><strong>Zero Trust:</strong> the ZT Control Compliance Mapper's dataset (DoD ZT Overlays v1.1, 152 activities in 7 pillars) is bundled. Each system's Zero Trust tab rolls its own control status up to activity, capability, pillar and Target/Advanced readiness.</p>
+
+  <h2 id="sp800-171">SP 800-171 and CMMC</h2>
+  <p>A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level, usually because a contract requires it. ISSMs and system owners record each framework a system must meet, and why.</p>
+  <ul>
+    <li><strong>Assessments:</strong> results per requirement or per SP 800-171A objective, with notes and evidence.</li>
+    <li><strong>Scoring:</strong> with the 32 CFR 170.24 methodology.</li>
+    <li><strong>Readiness:</strong> what still stands between a system and a CMMC assessment: plan, scope, results, POA&amp;M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, media sanitization, maintenance and personnel records.</li>
+    <li><strong>CMMC scoping (32 CFR 170.19):</strong> each inventory component gets an asset category; gaps are flagged.</li>
+    <li><strong>CMMC status:</strong> Final, Conditional or no status, with POA&amp;M eligibility, the 180-day closeout, three-year validity and annual affirmations.</li>
+    <li><strong>Contracts:</strong> the CMMC status each contract requires, whether its linked systems make it eligible, and whether its subcontractors meet the flow-down of 32 CFR 170.23.</li>
+    <li><strong>System security plan:</strong> written requirement by requirement and published as fixed versions with a SHA-256.</li>
+    <li><strong>Evidence retention:</strong> artifacts cited by a CMMC assessment are held from deletion for six years from its CMMC Status Date.</li>
+  </ul>
+  <p>The requirements, objectives and CMMC rules come from the official NIST and eCFR sources, bundled for offline use. Not bundled: SP 800-172A (Level 3 is recorded per requirement) and DoD's organization-defined parameters for Rev 3. CMMC certification itself is issued by a C3PAO or DIBCAC and only recorded in RAMP.</p>
+
+  <h2 id="accreditation">Accreditation programs</h2>
+  <p>Each system's <strong>Accreditation</strong> tab lists the programs RAMP has a workflow for. The workflows track the organization's progress through another body's process so that progress can be reported upward. The process itself runs in that body's own channels and platforms, which RAMP does not replace. Every step cites the requirement it comes from; the program's authority grants the accreditation, and RAMP records the decision.</p>
+  <div class="table-scroll" role="region" aria-labelledby="acc-caption" tabindex="0">
+    <table>
+      <caption id="acc-caption">Accreditation program workflows and their sources</caption>
+      <thead><tr><th scope="col">Program</th><th scope="col">Workflow built from</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FedRAMP Certification</th><td>The bundled FedRAMP Consolidated Rules for 2026. The legacy Rev. 5 baselines are also bundled, labeled legacy.</td></tr>
+        <tr><th scope="row">GovRAMP verification</th><td>The GovRAMP Security Assessment Framework, version 4.2 (April 2026).</td></tr>
+        <tr><th scope="row">TX-RAMP certification (Texas)</th><td>The TX-RAMP Program Manual, version 3.0.</td></tr>
+        <tr><th scope="row">ICD 503 authorization (Intelligence Community)</th><td>ICD 503 (signed 25 October 2024). The IC CIO's implementing standards are not public and are not reproduced.</td></tr>
+        <tr><th scope="row">JSIG authorization (DoD Special Access Programs)</th><td>The DoD Joint SAP Implementation Guide (11 April 2016), used with DoDM 5205.07 Volume 1. The guide is not bundled; the steps cite and paraphrase it.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Steps that renew carry a due date and appear on My work and in the reminder digest. ISO/IEC 27001 and SOC 2 are paid standards and have no workflow.</p>
+
+  <h2 id="profiles">Framework profiles and the control library</h2>
+  <p>Other frameworks are loaded as versioned profiles from your licensed copy or the publisher's official file. The organization's own controls live in a shared control library, mapped to profile requirements with rationale and two-person review. Coverage counts accepted mappings only and is not an assessment result.</p>
+  <ul class="status-list">
+    <li><strong>Bundled, loaded with one click:</strong> NIST CSF 2.0 and OWASP ASVS 5.0.0, whose licenses allow it.</li>
+    <li><strong>Awaiting licensed or official content</strong> (import your own copy): ISO/IEC 27001, SOC 2 Trust Services Criteria, CIS Critical Security Controls, CIS Benchmarks, PCI DSS, and the optional CSA Cloud Controls Matrix, HITRUST CSF, ISA/IEC 62443, ISO/IEC 27701, 27017, 27018, ISO 22301 and ISO/IEC 42001.</li>
+  </ul>
+  <p>Outcomes such as ATOs, SOC 2 reports, ISO certification, CMMC certification and FedRAMP authorization are issued by their own authorities and recorded, never computed. The app never grants an authorization from scores.</p>
+
+  <h2 id="modules">Modules</h2>
+  <p>Each organization turns on only the parts of RAMP it uses, at first-time setup or later under <strong>Settings → Modules</strong>. A module that is off disappears from the interface, reports and exports; its data is kept, and turning it back on brings everything back. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.</p>
+  <p>The core is always on: systems and the seven RMF steps, controls, POA&amp;M, risks, reviews, approvals, evidence requests, artifacts, reports and exports, interconnections, continuous monitoring, the portfolio report, security metrics, users and the audit log.</p>
+  <div class="table-scroll" role="region" aria-labelledby="mod-caption" tabindex="0">
+    <table>
+      <caption id="mod-caption">Optional modules</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Modules</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Accreditation programs</th><td>FedRAMP 2026, GovRAMP, TX-RAMP, ICD 503, JSIG</td></tr>
+        <tr><th scope="row">Frameworks</th><td>SP 800-171 and CMMC; framework profiles with the control and evidence libraries; Zero Trust</td></tr>
+        <tr><th scope="row">Integrations</th><td>A.U.D.I.T., eMASS, security tool integrations</td></tr>
+        <tr><th scope="row">Security operations</th><td>STIG checklists, vulnerability scans, PPSM, incident handling, contingency planning, security directives</td></tr>
+        <tr><th scope="row">Assets</th><td>Cryptographic inventory, PKI certificates, inventory and maintenance, software packages, supply chain</td></tr>
+        <tr><th scope="row">Physical and personnel</th><td>Facilities, personnel security, privacy (PTA and PIA)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="posture">Posture reports to the organization above</h2>
+  <p>An organization gives its compliance posture to the larger organization it answers to as a <strong>posture report</strong> file, so the larger organization doesn't need access to its RAMP or its records.</p>
+  <ul>
+    <li><strong>Producing one:</strong> on Security metrics, download the figures shown as a JSON file with the organization's name, the date, the classification banner, the modules in use and every metrics group; a summary per system is included only when chosen.</li>
+    <li><strong>Checksum and signature:</strong> each file carries a SHA-256 checksum, which shows it was not changed; it is not a signature. To sign reports, the server can be given a private key (ECDSA P-384, RSA 3072 or more, or Ed25519), and the organization above trusts that key after confirming its fingerprint with the sender.</li>
+    <li><strong>Receiving them:</strong> the larger organization imports the files under <strong>Reported posture</strong>, sees each organization's latest report with its change since the previous one, adds the figures across organizations, compares one figure side by side, and prints a briefing for leadership.</li>
+    <li><strong>Expectations:</strong> expected reports with due dates, targets for any figure, and a targets file passed down to the organizations below.</li>
+    <li><strong>Several levels:</strong> an organization between two others can pass on the reports it received, each exactly as received, nested up to 4 levels.</li>
+    <li><strong>Air-gapped or connected:</strong> files move by whatever means the networks allow. Connected installations can also pull reports and targets through the API, with read tokens held in environment variables.</li>
+  </ul>
+
+  <h2 id="oversight">Oversight across systems</h2>
+  <ul>
+    <li><strong>Security metrics:</strong> every live system the user can see, rolled into counts and percentages in the style of the agency figures a CIO reports under FISMA, with snapshots per reporting period. The metric names describe what the app measures; they are not the official FISMA CIO metric numbering.</li>
+    <li><strong>Portfolio report:</strong> authorization, POA&amp;M, vulnerability and other totals, and each system's items needing attention, red first, for AOs, ISSMs and CISOs.</li>
+    <li><strong>POA&amp;M across systems</strong> with aging, filters and CSV export.</li>
+    <li><strong>Organization hierarchy:</strong> systems arranged in a tree of organization units, with roles granted on a unit applying to every system below it.</li>
+    <li><strong>My work:</strong> what each person owns that needs attention.</li>
+  </ul>
+
+  <h2 id="integrations">Integrations</h2>
+
+  <h3 id="audit">A.U.D.I.T.</h3>
+  <p>A.U.D.I.T. (Automated User Data Integration and Tracking) is a separate, open-source personnel access and training tracker. RAMP imports A.U.D.I.T. <em>Organization Status</em> snapshots (<code>.audit-status.json</code>, plain or AES-256-GCM encrypted) on a system's A.U.D.I.T. tab, checks each file exactly as A.U.D.I.T. does, and judges every user with A.U.D.I.T.'s own rule files. No changes to A.U.D.I.T. are needed.</p>
+  <div class="table-scroll" role="region" aria-labelledby="audit-caption" tabindex="0">
+    <table>
+      <caption id="audit-caption">Controls the built-in A.U.D.I.T. evidence maps to</caption>
+      <thead><tr><th scope="col">Control</th><th scope="col">A.U.D.I.T. evidence</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">AC-2, AC-2(7)</th><td>SAAR (privileged SAARs for AC-2(7))</td></tr>
+        <tr><th scope="row">PS-6, PL-4</th><td>User Agreement</td></tr>
+        <tr><th scope="row">AT-2</th><td>DoD Cyber Awareness certificate</td></tr>
+        <tr><th scope="row">AT-3</th><td>Privileged-user training, DTA training, 8140 memo</td></tr>
+        <tr><th scope="row">PM-13</th><td>DoDM 8140.03 qualification memo</td></tr>
+        <tr><th scope="row">AT-4</th><td>All of the above (training and access records)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A snapshot can be recorded as a continuous monitoring assessment and turned into POA&amp;M items, and security metrics (and so posture reports) add an account-evidence group once any system has one.</p>
+
+  <h3 id="emass">eMASS and OSCAL</h3>
+  <ul>
+    <li><strong>eMASS import workbooks:</strong> POA&amp;M and control test results as Excel workbooks for eMASS bulk import, with a Checks sheet listing rows eMASS would reject.</li>
+    <li><strong>eMASS REST API push:</strong> POA&amp;M items, milestones and control test results sent through the eMASS REST API, after a comparison that shows what would be created, updated or blocked. Keys and certificates come from environment variables, never the database.</li>
+    <li><strong>OSCAL:</strong> SSP, POA&amp;M and assessment results export (validated in the tests against NIST's OSCAL 1.1.2 JSON schemas), and SSP, POA&amp;M, assessment results and catalog import with a preview.</li>
+  </ul>
+
+  <h3 id="stig-scans">STIG checklists and vulnerability scans</h3>
+  <ul>
+    <li><strong>DISA STIG checklists:</strong> STIG Viewer 2 <code>.ckl</code>, STIG Viewer 3 <code>.cklb</code> or <code>.zip</code> archives, mapped to SP 800-53 controls through the bundled DISA CCI list, with CAT I/II/III counts and POA&amp;M items.</li>
+    <li><strong>ACAS / Nessus:</strong> <code>.nessus</code> files, with hosts matched across scans, first-detection dates kept while findings stay open, and POA&amp;M items due 30/90/180 days after first detection.</li>
+  </ul>
+
+  <h3 id="tools">Security tool integrations</h3>
+  <p>The Integrations area receives findings from security tools, normalizes them into one data model, and correlates them across tools. API connectors are read-only, run only in connected mode against allow-listed hosts, and take secrets from environment variables. Absent findings wait for a person to verify them; nothing closes on its own.</p>
+  <p>The project's coverage matrix, generated from the code, is honest about status. Of 119 products:</p>
+  <ul class="status-list">
+    <li><span class="tag">12</span> implemented and verified (built from the vendor's documented format and tested end to end with sanitized, synthetic samples);</li>
+    <li><span class="tag">47</span> implemented, <strong>awaiting credentials or representative data</strong> (tested only against a local mock of the documented responses, never against a live product);</li>
+    <li><span class="tag">54</span> supported through file import (no dedicated connector; data comes through a generic format such as SARIF, XCCDF or CSV);</li>
+    <li><span class="tag">6</span> <strong>planned or unsupported</strong>: SentinelOne, Saviynt, Trellix DLP, Wiz, Dragos and Claroty.</li>
+  </ul>
+  <p>Nothing appears as a live connection unless a configured connector has synced successfully. Product names are used only to describe compatibility.</p>
+
+  <h3 id="grc">GRC tools</h3>
+  <p>For GRC tools, connectors stay read-only and RAMP exports OSCAL for the GRC tool to import. Built so far: OSCAL POA&amp;M and assessment results import (which also covers Xacta), POA&amp;M ownership per system, GRC exports through a column mapping (which covers Archer and anything else with an export), and a read-only ServiceNow Table API pull. The ServiceNow connection is implemented but awaiting credentials: it has not been run against a live instance.</p>
+
+  <h2 id="deployment">Air-gapped or connected</h2>
+  <p>RAMP runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.</p>
+  <ul>
+    <li><strong>Air-gapped (the default):</strong> the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or Zero Trust updates are imported as files.</li>
+    <li><strong>Connected:</strong> administrators may also pull NIST catalog updates, and connectors and reporting sources may call out, but only to hosts on an outbound allow list.</li>
+    <li>Next.js telemetry is disabled in both modes. The packaged server needs only Node.js: no package installs and no network calls.</li>
+  </ul>
+  <p>See <a href="getting-started.html#deploying">Deploying</a> for the steps.</p>
+
+  <h2 id="limits">Known limits</h2>
+  <ul>
+    <li>SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.</li>
+    <li>No SAML or LDAP directory sync; single sign-on is OpenID Connect only.</li>
+    <li>OSCAL exports haven't been run through NIST's oscal-cli.</li>
+    <li>Personnel security records are copied in by hand or from a spreadsheet; the app doesn't connect to any personnel system of record.</li>
+    <li>Facility approvals are recorded, not verified with the approving authority.</li>
+  </ul>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="disclaimer"><strong>Not an official system.</strong> RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.</p>
+      <nav aria-label="Footer">
+        <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="features.html">Features</a></li>
+        <li><a href="getting-started.html">Getting started</a></li>
+        <li><a href="security.html">Security and accessibility</a></li>
+        <li><a href="license.html">License and contributing</a></li>
+        </ul>
+      </nav>
+      <p>Copyright 2026 The RAMP contributors. Licensed under the <a href="license.html">Apache License, Version 2.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

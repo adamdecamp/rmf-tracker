@@ -1,7 +1,8 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { all, getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
-import { getDirective, responsesFor, directiveCsvRow, DIRECTIVE_CSV_HEAD, type Directive } from "@/lib/directives";
+import { getDirective, responsesFor, directiveCsvRow, directiveCsvBare, DIRECTIVE_CSV_HEAD, type Directive } from "@/lib/directives";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
  * can see. The compliance report an issuer asks for: who is done, who is late, and the degree of noncompliance.
  */
 export async function GET(req: Request) {
+  const off = moduleGate("directives");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const id = Number(new URL(req.url).searchParams.get("id")) || null;
@@ -20,7 +23,7 @@ export async function GET(req: Request) {
   const rows: string[][] = [];
   for (const d of list) {
     const { rows: rs } = responsesFor(u, d.id);
-    if (!rs.length) rows.push([d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", ...Array(DIRECTIVE_CSV_HEAD.length - 8).fill("")]);
+    if (!rs.length) rows.push(directiveCsvBare(d));
     for (const r of rs) rows.push(directiveCsvRow(d, r, today));
   }
   const slug = one ? `_${one.number.replace(/[^a-z0-9.-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60)}` : "";

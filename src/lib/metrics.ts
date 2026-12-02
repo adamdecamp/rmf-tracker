@@ -1,3 +1,4 @@
+import { enabledModules } from "./modules";
 import "server-only";
 import { all, get, run } from "./db";
 import { audit, type User } from "./auth";
@@ -9,10 +10,13 @@ import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
 import { scanSummary } from "./scan";
 import { privacyPicture } from "./privacy";
-import { incidentPicture } from "./incidents";
+import { incidentPicture, reportHours } from "./incidents";
+import { incidentFacts } from "./incident-core";
+import { poamFacts } from "./poam-org-core";
+import { conditionSummary, type Condition } from "./ato-conditions-core";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
-import { metrics, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
+import { metrics, forModules, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
 import { systemStandings } from "./frameworks";
 import { latestSsp } from "./ssp171";
 import { sspDue } from "./ssp171-core";
@@ -23,6 +27,10 @@ import { cryptoItems, cryptoMetricFacts } from "./crypto";
 import { systemDirectives, DONE } from "./directives";
 import { iaPicture } from "./niap";
 import { maintenancePicture } from "./maintenance";
+import { certPicture } from "./certs";
+import { facilityPicture } from "./facility";
+import { auditEvidence } from "./audit-status";
+import { systemPersonnel, eligibilityNeeded } from "./personnel";
 /** A system's required frameworks, as the metrics count them. */
 export function fwFacts(systemId: number, today = new Date().toISOString().slice(0, 10)): FwFacts {
   const req = systemStandings(systemId, today);
@@ -40,6 +48,9 @@ export function fwFacts(systemId: number, today = new Date().toISOString().slice
     conditional: req.filter((r) => r.standing.state === "Conditional").length, cmmc, affirmDue,
     planNeeded: needs.length > 0, planCurrent: needs.length > 0 && sspDue(latestSsp(systemId, rev), today).state !== "Overdue" && !!latestSsp(systemId, rev),
     scopeGaps: cmmc ? (() => { const sc = scopePicture(systemId); return sc.gaps.length + sc.espProblems; })() : 0,
+    reqMet: req.reduce((a, r) => a + (r.standing.via ? r.standing.via.met + r.standing.via.na : 0), 0),
+    reqTotal: req.reduce((a, r) => a + (r.standing.via?.total ?? 0), 0),
+    scores110: req.flatMap((r) => (r.standing.via?.max === 110 && r.standing.via.score != null ? [r.standing.via.score] : [])),
   };
 }
 export * from "./metrics-core";
@@ -79,8 +90,40 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
+    cpx: (() => {
+      const prof = get<{ plan_approved_on: string | null }>("SELECT plan_approved_on FROM contingency_profiles WHERE system_id = ?", s.id);
+      const bk = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind = 'Backup restoration test'", s.id)?.d;
+      const last = get<{ result: string | null }>("SELECT result FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test' AND result IS NOT NULL ORDER BY test_date DESC, id DESC LIMIT 1", s.id);
+      return { planCurrent: !!prof?.plan_approved_on && prof.plan_approved_on >= yearAgo, backupTested: !!bk && bk >= yearAgo, lastResult: last?.result ?? "", icExpiring: ic.expiring, privacyOverdue: pv.summary.review === "Overdue" };
+    })(),
+    cm: (() => {
+      const now = new Date(), last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7), today = now.toISOString().slice(0, 10);
+      const r = get<{ acknowledged_at: string | null }>("SELECT acknowledged_at FROM conmon_reports WHERE system_id = ? AND month = ? ORDER BY id DESC LIMIT 1", s.id, last);
+      return { reportedLast: !!r, acknowledgedLast: !!r?.acknowledged_at,
+        evidenceOverdue: get<{ n: number }>("SELECT COUNT(*) AS n FROM evidence_requests WHERE system_id = ? AND status IN ('Open', 'Returned') AND due_date IS NOT NULL AND due_date < ?", s.id, today)!.n };
+    })(),
+    auth: (() => { const c = conditionSummary(all<Condition>("SELECT * FROM ato_conditions WHERE system_id = ?", s.id), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
+    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10)),
+    inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
+    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments },
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+    certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),
+    classified: (() => {
+      const fp = facilityPicture(s.id);
+      if (!eligibilityNeeded(fp.classification)) return undefined;
+      const pp = systemPersonnel(s.id);
+      return { facilities: fp.rows.filter((r) => r.f.status === "In use").length, facilityProblems: fp.problems.length, holders: pp.rows.length, notCleared: pp.bad };
+    })(),
+    acct: (() => {
+      const ev = auditEvidence(s.id);
+      if (!ev.snaps.length) return undefined;
+      const act = ev.evals.filter((e) => !e.user.disabled), priv = act.filter((e) => e.privileged);
+      const items = act.flatMap((e) => e.required.map((k) => e.status[k]?.status));
+      return { active: act.length, compliant: act.filter((e) => e.compliant).length, privActive: priv.length, privCompliant: priv.filter((e) => e.compliant).length,
+        overdue: items.filter((x) => x === "Overdue").length, missing: items.filter((x) => x === "Missing").length,
+        oldestDays: Math.floor((Date.now() - Date.parse(ev.oldest!)) / 86_400_000) };
+    })(),
     ia: (() => { const p = iaPicture(s.id); return { total: p.summary.total, ok: p.summary.ok, evaluated: p.summary.evaluated, required: p.required }; })(),
     dir: (() => {
       const xs = systemDirectives(s.id), open = xs.filter((x) => x.d.status !== "Closed");
@@ -98,7 +141,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
   const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map(facts).filter((f) => !fismaOnly || f.fisma);
-  return metrics(xs);
+  return forModules(metrics(xs), enabledModules());
 }
 
 export type SnapshotRow = { id: number; unit_id: number | null; fisma_only: number; taken_at: string; label: string; taken_by: string | null; data: string };

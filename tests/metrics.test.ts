@@ -167,3 +167,133 @@ test("maintenance: records needing attention and remote sessions without MFA", a
   const v = (k: string) => { const m = g.metrics.find((x) => x.key === k)!; return m.of == null ? String(m.value) : `${m.value}/${m.of}`; };
   assert.deepEqual([v("maint_systems"), v("maint_attention"), v("maint_no_mfa")], ["2/3", "2/8", "1"]);
 });
+
+test("certificate and classified-system groups appear only with data, counts only", () => {
+  const titles = (xs: Parameters<typeof metrics>[0]) => metrics(xs).map((g) => g.title);
+  assert.ok(!titles([s({})]).includes("PKI certificates (SC-17)"));
+  assert.ok(!titles([s({})]).includes("Classified systems: facilities and personnel"));
+  const gs = metrics([s({ certs: { inUse: 3, expired: 1, expiring: 1 }, classified: { facilities: 2, facilityProblems: 0, holders: 4, notCleared: 1 } }), s({ classified: { facilities: 0, facilityProblems: 1, holders: 2, notCleared: 2 } })]);
+  const g = (t: string) => Object.fromEntries(gs.find((x) => x.title === t)!.metrics.map((m) => [m.key, [m.value, m.of]]));
+  assert.deepEqual(g("PKI certificates (SC-17)"), { cert_systems: [1, 2], cert_in_use: [3, undefined], cert_expired: [1, 3], cert_expiring: [1, 3] });
+  assert.deepEqual(g("Classified systems: facilities and personnel"), { cls_systems: [2, 2], cls_facility_ok: [1, 2], cls_cleared: [3, 6] });
+});
+
+test("account evidence from A.U.D.I.T.: only systems with a snapshot, active users, privileged users and stale snapshots", async () => {
+  const { forModules } = await import("../src/lib/metrics-core.ts");
+  assert.ok(!metrics(xs).some((g) => g.title.startsWith("Account evidence")), "no group until a system has a snapshot");
+  const a = (o: Partial<NonNullable<SysFacts["acct"]>>) => ({ active: 10, compliant: 8, privActive: 2, privCompliant: 1, overdue: 3, missing: 1, oldestDays: 5, ...o });
+  const gs = metrics([s({ acct: a({}) }), s({ acct: a({ active: 5, compliant: 5, privActive: 0, privCompliant: 0, overdue: 0, missing: 0, oldestDays: 45 }) }), s({})]);
+  const m = flat(gs);
+  assert.deepEqual([m.get("acct_systems")!.value, m.get("acct_systems")!.of], [2, 3]);
+  assert.deepEqual([m.get("acct_fresh")!.value, m.get("acct_fresh")!.of], [1, 2], "a snapshot over 30 days old isn't fresh");
+  assert.deepEqual([m.get("acct_compliant")!.value, m.get("acct_compliant")!.of], [13, 15]);
+  assert.deepEqual([m.get("acct_priv_compliant")!.value, m.get("acct_priv_compliant")!.of], [1, 2]);
+  assert.equal(m.get("acct_overdue")!.value, 3);
+  assert.equal(m.get("acct_missing")!.value, 1);
+  const without = new Set(["scans", "privacy", "contingency", "facilities", "personnel", "incidents", "integrations", "inventory"]);
+  assert.ok(!forModules(gs, without).some((g) => g.title.startsWith("Account evidence")), "hidden when the A.U.D.I.T. module is off");
+  assert.ok(forModules(gs, new Set([...without, "audit"])).some((g) => g.title.startsWith("Account evidence")));
+});
+
+test("security controls appear once a system has selected controls, after assessment", () => {
+  assert.ok(!metrics(xs).some((g) => g.title === "Security controls"));
+  const gs = metrics([
+    s({ ctl: { total: 100, implemented: 90, satisfied: 70, ots: 5, notAssessed: 25, overdue: 10 } }),
+    s({ ctl: { total: 50, implemented: 50, satisfied: 50, ots: 0, notAssessed: 0, overdue: 0 } }),
+    s({ ctl: { total: 0, implemented: 0, satisfied: 0, ots: 0, notAssessed: 0, overdue: 0 } }),
+    s({}),
+  ]);
+  const titles = gs.map((g) => g.title);
+  assert.equal(titles.indexOf("Security controls"), titles.indexOf("Assessment and continuous monitoring") + 1);
+  const m = flat(gs);
+  assert.deepEqual([m.get("ctl_systems")!.value, m.get("ctl_systems")!.of], [2, 4]);
+  assert.equal(m.get("ctl_total")!.value, 150);
+  assert.deepEqual([m.get("ctl_implemented")!.value, m.get("ctl_implemented")!.of], [140, 150]);
+  assert.deepEqual([m.get("ctl_satisfied")!.value, m.get("ctl_satisfied")!.of], [120, 150]);
+  assert.equal(m.get("ctl_ots")!.value, 5);
+  assert.equal(m.get("ctl_not_assessed")!.value, 25);
+  assert.equal(m.get("ctl_overdue")!.value, 10);
+  assert.deepEqual([m.get("ctl_systems_implemented")!.value, m.get("ctl_systems_implemented")!.of], [1, 2]);
+  assert.equal(m.get("ctl_ots")!.better, "down");
+  assert.equal(m.get("ctl_satisfied")!.better, "up");
+});
+
+test("requirements met in the latest framework assessments, only where an assessment exists", () => {
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 1, met: 1, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  assert.ok(!flat(metrics([s({ fw: fw({}) })])).has("fw_req_met"), "no assessment, no figure");
+  const m = flat(metrics([s({ fw: fw({ reqMet: 100, reqTotal: 110 }) }), s({ fw: fw({ reqMet: 0, reqTotal: 0 }) }), s({ fw: fw({ reqMet: 15, reqTotal: 15 }) })]));
+  assert.deepEqual([m.get("fw_req_met")!.value, m.get("fw_req_met")!.of], [115, 125]);
+});
+
+test("SP 800-171 scores: the lowest, those at 110, and those below the Conditional minimum of 88", () => {
+  const fw = (o: Partial<NonNullable<SysFacts["fw"]>>) => ({ required: 1, met: 1, conditional: 0, cmmc: true, affirmDue: 0, planNeeded: true, planCurrent: true, scopeGaps: 0, ...o });
+  assert.ok(!flat(metrics([s({ fw: fw({ scores110: [] }) })])).has("fw_score_low"), "no scored assessment, no figures");
+  const m = flat(metrics([s({ fw: fw({ scores110: [110, 87] }) }), s({ fw: fw({ scores110: [88] }) }), s({ fw: fw({ scores110: [-23] }) })]));
+  assert.equal(m.get("fw_score_low")!.value, -23, "scores can be negative");
+  assert.equal(m.get("fw_score_low")!.better, "up");
+  assert.deepEqual([m.get("fw_score_full")!.value, m.get("fw_score_full")!.of], [1, 4]);
+  assert.deepEqual([m.get("fw_score_below_88")!.value, m.get("fw_score_below_88")!.of], [2, 4]);
+});
+
+test("incident figures: incidents rather than events, PII, reports on time, long-open and quickly closed", async () => {
+  const { incidentFacts, DEFAULT_REPORT_HOURS } = await import("../src/lib/incident-core.ts");
+  const now = Date.parse("2026-12-01T12:00:00Z");
+  const i = (o: object) => ({ category: 1, pii: 0, stage: "Closed", detected_at: "2026-11-01T00:00:00Z", reported_at: null, closed_at: null, ...o });
+  const f = incidentFacts([
+    i({ reported_at: "2026-11-01T00:30:00Z", closed_at: "2026-11-10 00:00:00" }), // CAT 1, reported on time, closed in 9 days
+    i({ category: 3, reported_at: "2026-11-03T00:00:00Z", closed_at: "2026-12-01 00:00:00" }), // event, reported late (24 h), closed in 30 days
+    i({ category: 7, pii: 1, stage: "Analyzing", detected_at: "2026-10-01T00:00:00Z" }), // open 61 days, report overdue
+    i({ category: 9, stage: "Detected", detected_at: "2026-11-30T00:00:00Z" }), // event, no report needed, open 1.5 days
+    i({ category: 2, detected_at: "2025-01-01T00:00:00Z", closed_at: "2025-02-01 00:00:00" }), // too old to count
+  ], DEFAULT_REPORT_HOURS, now);
+  assert.deepEqual(f, { recent: 4, incidents: 2, pii: 1, reportsSettled: 3, reportsOnTime: 1, openIncidents: 1, longOpen: 1, closed: 2, closedQuickly: 2 });
+  const g = metrics([{ ...base, inc: f }, base]).find((x) => x.title === "Incidents")!;
+  const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
+  assert.deepEqual([by.incident_reports_on_time.value, by.incident_reports_on_time.of], [1, 3]);
+  assert.equal(by.incidents_open_long.value, 1);
+  assert.equal(metrics([base]).find((x) => x.title === "Incidents")!.metrics.length, 3, "only the counts without incident facts");
+});
+
+test("POA&M figures: high-severity open and late, over a year old, risk accepted, finished on time", async () => {
+  const { poamFacts } = await import("../src/lib/poam-org-core.ts");
+  const p = (o: object) => ({ severity: "High", status: "Open", scheduled_completion: "2027-01-01", created_at: "2026-10-01 00:00:00", completed_at: null, ...o });
+  const f = poamFacts([
+    p({}), p({ severity: "Very High", scheduled_completion: "2026-11-01" }), p({ severity: "Low", created_at: "2025-06-01 00:00:00", scheduled_completion: null }),
+    p({ status: "Risk Accepted" }),
+    p({ status: "Completed", scheduled_completion: "2026-11-01", completed_at: "2026-10-30 12:00:00" }), p({ status: "Closed", scheduled_completion: "2026-11-01", completed_at: "2026-11-05" }),
+    p({ status: "Completed", scheduled_completion: null, completed_at: "2026-11-05" }), p({ status: "Completed", scheduled_completion: "2025-01-01", completed_at: "2025-01-01" }),
+  ], "2026-12-01");
+  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, finished: 2, finishedOnTime: 1 });
+  const g = metrics([{ ...base, poam: f }, base]).find((x) => x.title === "Vulnerabilities and POA&M")!;
+  const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
+  assert.deepEqual([by.poam_high_late.value, by.poam_high_late.of, by.poam_on_time.value, by.poam_on_time.of], [1, 2, 1, 2]);
+});
+
+test("authorization figures: expiring within 180 days, with conditions, IATT, and the AO's conditions open and overdue", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Authorization")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).expiring180, undefined, "only with authorization facts");
+  const by = g([
+    { ...base, atoDays: 120, auth: { status: "ATO with Conditions", condOpen: 3, condOverdue: 1 } },
+    { ...base, atoDays: 400, auth: { status: "IATT", condOpen: 0, condOverdue: 0 } },
+    { ...base, authorized: false, atoDays: -5, auth: { status: "IATT", condOpen: 1, condOverdue: 1 } },
+  ]);
+  assert.deepEqual([by.expiring180.value, by.auth_conditions.value, by.auth_iatt.value, by.ato_conditions_open.value, by.ato_conditions_overdue.value, by.ato_conditions_overdue.of], [1, 1, 1, 4, 2, 4]);
+});
+
+test("continuous monitoring figures: last month's report submitted and acknowledged, evidence requests overdue", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Assessment and continuous monitoring")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).conmon_reported, undefined);
+  const by = g([{ ...base, cm: { reportedLast: true, acknowledgedLast: false, evidenceOverdue: 2 } }, { ...base, cm: { reportedLast: false, acknowledgedLast: false, evidenceOverdue: 1 } }]);
+  assert.deepEqual([by.conmon_reported.value, by.conmon_reported.of, by.conmon_acknowledged.value, by.conmon_acknowledged.of, by.evidence_overdue.value], [1, 2, 0, 1, 3]);
+});
+
+test("contingency, privacy review and interconnection figures", () => {
+  const g = (xs: SysFacts[]) => Object.fromEntries(metrics(xs).find((x) => x.title === "Privacy, contingency and interconnections")!.metrics.map((m) => [m.key, m]));
+  assert.equal(g([base]).cp_plan_current, undefined);
+  const by = g([
+    { ...base, cpx: { planCurrent: true, backupTested: false, lastResult: "Met", icExpiring: 1, privacyOverdue: false } },
+    { ...base, cpx: { planCurrent: false, backupTested: true, lastResult: "Partially met", icExpiring: 2, privacyOverdue: true } },
+    { ...base, cpx: { planCurrent: false, backupTested: false, lastResult: "", icExpiring: 0, privacyOverdue: false } },
+  ]);
+  assert.deepEqual([by.cp_plan_current.value, by.cp_backup_tested.value, by.cp_last_met.value, by.cp_last_met.of, by.ic_expiring.value, by.privacy_review_overdue.value], [1, 1, 1, 2, 3, 1]);
+});

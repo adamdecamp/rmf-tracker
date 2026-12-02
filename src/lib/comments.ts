@@ -29,15 +29,18 @@ export const openThreadCount = (systemId: number) => get<{ n: number }>("SELECT 
 export function linkFor(systemId: number, entity: Entity, ref: string) {
   if (entity === "control") return `/systems/${systemId}/controls/${ref}#discussion`;
   if (entity === "poam") return `/systems/${systemId}/poam/${ref}#discussion`;
+  if (entity === "assessment") return `/frameworks/profiles/assessments/${ref}#discussion`;
   return `/systems/${systemId}/evidence?r=${ref}#discussion`;
 }
 export function labelFor(entity: Entity, ref: string) {
   if (entity === "control") return get<{ label: string }>("SELECT label FROM controls WHERE id = ?", ref)?.label ?? ref.toUpperCase();
+  if (entity === "assessment") return `Assessment "${get<{ name: string }>("SELECT name FROM profile_assessments WHERE id = ?", Number(ref))?.name ?? ref}"`;
   return entity === "poam" ? `POA&M #${ref}` : `Evidence request #${ref}`;
 }
 function recordExists(systemId: number, entity: Entity, ref: string) {
   if (entity === "control") return !!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ?", systemId, ref);
   if (entity === "poam") return !!get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND id = ?", systemId, Number(ref));
+  if (entity === "assessment") return !!get("SELECT 1 AS x FROM profile_assessments WHERE system_id = ? AND id = ?", systemId, Number(ref));
   return !!get("SELECT 1 AS x FROM evidence_requests WHERE system_id = ? AND id = ?", systemId, Number(ref));
 }
 const load = (systemId: number, id: number) => {
@@ -90,7 +93,7 @@ async function emailMentions(u: User, systemId: number, entity: Entity, ref: str
     try {
       await sendMail(cfg, {
         to: [m.email!], subject: `${b ? `${b} // ` : ""}${u.display_name} mentioned you on ${what} (${sys})`,
-        text: `${b ? `${b}\n\n` : ""}${u.display_name} mentioned you in a comment on ${what} for ${sys}:\n\n${excerpt}\n\n${base ? `Open it: ${base}${linkFor(systemId, entity, ref)}\n` : "Open it from Approvals in the RMF Tracker.\n"}${b ? `\n${b}` : ""}`,
+        text: `${b ? `${b}\n\n` : ""}${u.display_name} mentioned you in a comment on ${what} for ${sys}:\n\n${excerpt}\n\n${base ? `Open it: ${base}${linkFor(systemId, entity, ref)}\n` : "Open it from Approvals in RAMP.\n"}${b ? `\n${b}` : ""}`,
       });
     } catch (e) {
       audit(null, "Mention email failed", { system: systemId, details: { to: m.username, error: e instanceof Error ? e.message : String(e) } });

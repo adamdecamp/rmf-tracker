@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
 import { canView } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { CDS_BASELINE, interconnectPicture, inboundLinks, AGREEMENTS, STATUSES, DIRECTIONS, METHODS, PARTNER_ATO, IMPACTS, CLASSIFICATIONS, REVIEW_DAYS, type Interconnection } from "@/lib/interconnect";
 import { saveInterconnection, deleteInterconnection, reviewInterconnection, interconnectPoams, interconnectToAssessment } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Interconnections" };
 
 const STATE_TONE: Record<string, string> = { Current: "ok", "Review due": "warn", Expiring: "warn", Expired: "bad", Unsigned: "bad", "No agreement": "bad", Disconnected: "" };
@@ -21,7 +21,7 @@ function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: 
       <h3>Partner</h3>
       <div className="grid g3" style={{ gap: 10 }}>
         <Field label="Name"><input name="name" defaultValue={c?.name} required maxLength={300} placeholder="DMA to GCSS-Army logistics feed" /></Field>
-        <Field label="Partner system in this tracker" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
+        <Field label="Partner system in RAMP" hint="Its name, authorization and impact are then taken from its record"><KeyedSelect name="partner_system_id" defaultValue={c?.partner_system_id ?? ""}><option value="">Not tracked here</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</KeyedSelect></Field>
         <Field label="Partner system"><input name="partner_system" defaultValue={c?.partner_system} maxLength={300} /></Field>
         <Field label="Partner organization"><input name="partner_org" defaultValue={c?.partner_org} maxLength={300} placeholder="PEO EIS" /></Field>
         <Field label="Partner points of contact" hint="Technical and security POCs"><input name="partner_poc" defaultValue={c?.partner_poc} maxLength={500} /></Field>
@@ -71,7 +71,7 @@ export default async function Interconnections({ params, searchParams }: { param
   const { list, check, result, summary } = interconnectPicture(sys.id);
   const editing = edit && sp.edit ? list.find((c) => c.id === Number(sp.edit)) : undefined;
   const partners = visibleSystems(u).filter((s) => s.id !== sys.id).map((s) => ({ id: s.id, name: s.acronym ? `${s.name} (${s.acronym})` : s.name }));
-  const artifacts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY uploaded_at DESC", sys.id);
+  const artifacts = artifactChoices(sys.id, [editing?.artifact_id]);
   const inbound = inboundLinks(sys.id).filter((l) => canView(u, l.system_id));
   const mineFrom = new Set(list.map((c) => c.partner_system_id).filter(Boolean));
   const show = sp.all === "1" ? list : list.filter((c) => c.status !== "Disconnected");
@@ -104,7 +104,7 @@ export default async function Interconnections({ params, searchParams }: { param
             {inbound.length > 0 && (
               <div className="card">
                 <h2>Recorded by partner systems</h2>
-                <p className="small mut">Other systems in this tracker list a connection to this one. Each side should record the connection and reference the same agreement.</p>
+                <p className="small mut">Other systems in RAMP list a connection to this one. Each side should record the connection and reference the same agreement.</p>
                 <table className="small"><tbody>{inbound.map((l) => (
                   <tr key={l.id}><td><Link href={`/systems/${l.system_id}/interconnections`}>{l.system_name}</Link></td><td>{l.name}</td><td>{l.agreement_type}{l.expiration_date ? `, expires ${l.expiration_date}` : ""}</td><td>{l.status}</td><td>{mineFrom.has(l.system_id) ? <Chip v="Recorded here" tone="ok" /> : <Chip v="Not recorded here" tone="warn" />}</td></tr>
                 ))}</tbody></table>
@@ -120,7 +120,7 @@ export default async function Interconnections({ params, searchParams }: { param
           {hidden > 0 && <Link className="btn sm" href={sp.all === "1" ? back : `${back}?all=1`}>{sp.all === "1" ? "Hide disconnected" : `Show disconnected (${hidden})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Interconnection</th><th>Partner</th><th>Connection</th><th>Agreement</th><th>Signed / expires</th><th>Agreement status</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Interconnection</th><th scope="col">Partner</th><th scope="col">Connection</th><th scope="col">Agreement</th><th scope="col">Signed / expires</th><th scope="col">Agreement status</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((c) => {
             const k = check.get(c.id)!;
             return (

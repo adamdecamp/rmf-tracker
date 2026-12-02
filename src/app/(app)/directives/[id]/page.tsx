@@ -11,6 +11,7 @@ import { directiveAction } from "@/app/actions";
 import { DirectiveForm } from "@/components/DirectiveForm";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +40,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   const pre = new Set([...(cand?.affected ?? []), ...(cand?.unknown ?? [])]);
   const respond = Number(sp.respond) || null;
   const editing = respond ? rows.find((r) => r.system_id === respond && canRespond(u, r.system_id)) : undefined;
-  const arts = editing ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", editing.system_id) : [];
+  const arts = editing ? artifactChoices(editing.system_id, [editing.artifact_id]) : [];
   const mine = open ? rows.filter((r) => canRespond(u, r.system_id)) : [];
   const pkgHref = d.pkg_query ? `/packages?${new URLSearchParams({ q: d.pkg_query, versions: d.pkg_versions })}` : null;
   const rep = reportState(d, today);
@@ -48,6 +49,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   return (
     <>
       <Flash sp={sp} />
+      {open && d.closed_above_at && <div className="note small" role="status"><b>Closed by {d.received_from || "the organization above"} on {d.closed_above_at}</b>{d.closed_above_note ? <>: {d.closed_above_note.replace(/[.\s]+$/, "")}.</> : "."} It stays open here until someone closes it: once your systems are done, or now if it was rescinded or superseded.</div>}
       <div className="small"><Link href="/directives">Security directives</Link> ›</div>
       <div className="head">
         <div>
@@ -72,6 +74,8 @@ export default async function DirectivePage({ params, searchParams }: { params: 
           <b>Where the order is kept:</b> {d.reference || <span className="mut">not recorded</span>}. <b>Related controls:</b> {d.controls || <span className="mut">none given (POA&amp;M items use SI-5)</span>}.
           {pkgHref && <> <b>Package:</b> <Link href={pkgHref}>{d.pkg_query}{d.pkg_versions && `, ${d.pkg_versions}`}</Link>.</>}
         </p>
+        {d.received_from && <p className="small" style={{ marginBottom: 0 }}><b>Received from {d.received_from}</b>{d.received_at ? `, last changed by them ${d.received_at.slice(0, 10)}` : ""}: pulled daily from their RAMP with the targets, so their changes to the order&apos;s details reach this page on their own; the systems and responses here stay yours.</p>}
+        {manage && open && <p className="small" style={{ marginBottom: 0 }}>{d.passed_on_at && <><b>Passed on</b> {d.passed_on_at.slice(0, 10)}. </>}<a href={`/api/directives/pass-on?id=${id}`}>{d.passed_on_at ? "Pass it on again" : "Pass it on to the organizations below"}</a> (or <a href={`/api/directives/pass-on?id=${id}&as=csv`}>as CSV</a>): a file their RAMP imports on its Security directives page; on connected networks their daily pull brings it. Their posture reports then show where their systems stand on it, under Reported directives.</p>}
         {!open && <p className="small" style={{ marginBottom: 0 }}><b>Closed{d.closed_at ? ` ${d.closed_at.slice(0, 10)}` : ""}:</b> {d.closed_note}</p>}
       </div>
 
@@ -116,7 +120,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
         </div>
         {rows.length ? (
           <div className="tw"><table>
-            <thead><tr><th>System</th><th>Response</th><th>Where it stands</th><th>Evidence and POA&amp;M</th><th>Notes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col">Response</th><th scope="col">Where it stands</th><th scope="col">Evidence and POA&amp;M</th><th scope="col">Notes</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{rows.map((r) => {
               const k = responseState(d, r, today);
               return (
@@ -175,11 +179,11 @@ export default async function DirectivePage({ params, searchParams }: { params: 
       )}
 
       {manage && (
-        <div className="card">
+        <div className="card" id="close">
           <h2>{open ? "Close the directive" : "Reopen the directive"}</h2>
           <form action={directiveAction}>
             <Back to={back} /><Hidden name="op" value={open ? "close" : "reopen"} /><Hidden name="directive_id" value={id} />
-            {open && <Field label="Why it is closed" hint="Finished, rescinded, or superseded by another order. Responses still open stop counting as overdue."><textarea name="closed_note" rows={2} maxLength={2000} required /></Field>}
+            {open && <Field label="Why it is closed" hint="Finished, rescinded, or superseded by another order. Responses still open stop counting as overdue."><textarea name="closed_note" rows={2} maxLength={2000} required defaultValue={d.closed_above_at ? `Closed by ${d.received_from || "the organization above"} on ${d.closed_above_at}${d.closed_above_note ? `: ${d.closed_above_note}` : "."}` : undefined} /></Field>}
             <button aria-label={`${open ? "Close" : "Reopen"} ${d.number}`}>{open ? "Close" : "Reopen"}</button>
           </form>
           {!!u.is_admin && (

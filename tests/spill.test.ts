@@ -53,7 +53,7 @@ test("every table is searched for spillage, or exempt for a stated reason", asyn
     oidc_states: "single sign-on state that lasts minutes",
     api_tokens: "token names and fingerprints; revoke and recreate",
     catalog_meta: "reference data from the official catalog", control_families: "reference data from the official catalog", controls: "reference data from the official catalog",
-    info_types: "reference data (SP 800-60)", kev_catalog: "reference data from CISA", iavm_notices: "reference data from DISA",
+    info_types: "reference data (SP 800-60)", kev_catalog: "reference data from CISA", fedramp_marketplace: "reference data from FedRAMP (Marketplace)", iavm_notices: "reference data from DISA",
     org_units: "unit names only; rename on the Organization page",
     org_roles: "role assignments, no text", system_roles: "role assignments, no text", comment_mentions: "links between comments and people",
     contract_systems: "links between contracts and systems", workflows: "approval states, no text (comments are in workflow_events)",

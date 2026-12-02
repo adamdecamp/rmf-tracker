@@ -1,0 +1,13 @@
+{
+  "_note": "Hand-written test fixture in the shape of the FedRAMP Marketplace data.json (FedRAMP/marketplace-fedramp-gov-data). The IDs and names are invented; this is not Marketplace data.",
+  "meta": { "last_change": "2026-11-16T02:27:34.883Z", "produced_by": "Test fixture" },
+  "data": {
+    "Metrics": { "ready": 1, "in_process": 1, "total": 2 },
+    "Products": [
+      { "id": "FRTEST0000001", "csp": "Example Cloud, Inc.", "cso": "Example Gov Cloud", "status": "FedRAMP Authorized", "auth_type": "Agency", "auth_date": "2024-03-01T20:00:00.000Z", "annual_assessment": "03/26", "independent_assessor": "Example Assessor", "service_model": ["IaaS", "PaaS"], "impact_level": "High" },
+      { "id": "FRTEST0000002", "csp": "Sample SaaS LLC", "cso": "Sample Tickets", "status": "FedRAMP Authorized", "auth_type": "Program", "auth_date": "2026-09-01T20:00:00.000Z", "annual_assessment": "", "independent_assessor": "", "service_model": ["SaaS"], "impact_level": "20x Moderate" },
+      { "id": "FRTEST0000003", "csp": "Sample SaaS LLC", "cso": "Sample Forms", "status": "FedRAMP Ready", "auth_type": "", "auth_date": "Not Active", "service_model": ["SaaS"], "impact_level": "LI-SaaS" },
+      { "csp": "No ID Corp", "cso": "Skipped", "status": "FedRAMP Authorized" }
+    ]
+  }
+}

@@ -90,7 +90,7 @@ export default async function Compliance({ searchParams }: { searchParams: Promi
       ); })()}
       <div className="card tight">
         <div className="tw"><table>
-          <thead><tr><th>System</th><th>Framework</th><th>Standing</th><th>Valid until</th><th>Affirmation due</th><th>System security plan</th><th>CMMC scope</th><th>Assessment readiness</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Framework</th><th scope="col">Standing</th><th scope="col">Valid until</th><th scope="col">Affirmation due</th><th scope="col">System security plan</th><th scope="col">CMMC scope</th><th scope="col">Assessment readiness</th></tr></thead>
           <tbody>{rows.map((r) => {
             const rd = fwTargetOf(r.target)?.level ? readiness(r.system_id) : null;
             return (

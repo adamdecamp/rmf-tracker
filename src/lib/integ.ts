@@ -8,6 +8,8 @@ import { exposureOf } from "./inventory-coverage-core";
 import { overallImpact, getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { notifyUsers } from "./notify";
+import { systemIdsUnder } from "./orgs";
+import { parseFindingFilter, type FindingFilter } from "./integ-core";
 
 // The KEV catalog is read once a minute at most, not once per finding (an import can recompute thousands).
 let kevCache: { at: number; map: ReturnType<typeof kevMap> } | null = null;
@@ -21,7 +23,7 @@ export type Connector = {
   id: number; product: string; impl: string; name: string; config: string; enabled: number; schedule_minutes: number | null; system_id: number | null;
   environment: string; marking: string; created_at: string; last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; cursor: string | null;
 };
-export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; counts: string; messages: string; who: string | null };
+export type RunRow = { id: number; connector_id: number; kind: string; started_at: string; finished_at: string | null; status: string; label: string; file_name: string | null; file_sha256: string | null; format: string | null; counts: string; messages: string; who: string | null };
 
 export const connectors = () => all<Connector>("SELECT * FROM integ_connectors ORDER BY name");
 
@@ -41,9 +43,9 @@ export const connector = (id: number) => get<Connector>("SELECT * FROM integ_con
 export const runsFor = (id: number, limit = 25) => all<RunRow>("SELECT r.*, u.display_name AS who FROM integ_runs r LEFT JOIN users u ON u.id = r.triggered_by WHERE r.connector_id = ? ORDER BY r.id DESC LIMIT ?", id, limit);
 export const configOf = (c: Connector) => { try { return JSON.parse(c.config) as Record<string, string>; } catch { return {}; } };
 
-export function startRun(c: Connector, kind: "import" | "sync" | "test" | "preview", u: User | null, file?: { name: string; sha256: string }) {
+export function startRun(c: Connector, kind: "import" | "sync" | "test" | "preview", u: User | null, file?: { name: string; sha256: string }, format?: string) {
   run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id);
-  return Number(run("INSERT INTO integ_runs(connector_id, kind, status, label, file_name, file_sha256, triggered_by) VALUES (?,?,?,?,?,?,?)", c.id, kind, "running", "", file?.name ?? null, file?.sha256 ?? null, u?.id ?? null).lastInsertRowid);
+  return Number(run("INSERT INTO integ_runs(connector_id, kind, status, label, file_name, file_sha256, triggered_by, format) VALUES (?,?,?,?,?,?,?,?)", c.id, kind, "running", "", file?.name ?? null, file?.sha256 ?? null, u?.id ?? null, format?.slice(0, 300) ?? null).lastInsertRowid);
 }
 
 /** Close a run. A partial run keeps what it stored and says what failed; secrets never reach these messages. */
@@ -133,16 +135,16 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
         }
       }
       const vals = [o.type, o.title.slice(0, 300), o.description.slice(0, 8000), o.severityOrig, o.severity, o.cvss, o.cvssVersion, j(o.cves), j(o.cwes), o.stigRule, o.stigVulnId, j(o.ccis), o.pluginId, o.port, o.protocol,
-        o.exploit == null ? null : o.exploit ? 1 : 0, o.detectedAt, o.observedAt, o.firstSeen, o.lastSeen, o.statusOrig, state, o.remediation?.slice(0, 4000) ?? null, o.provenance, o.confidence, o.reviewNeeded ? 1 : 0, o.sourceRef, j(o.raw).slice(0, 20000)];
+        o.exploit == null ? null : o.exploit ? 1 : 0, o.detectedAt, o.observedAt, o.firstSeen, o.lastSeen, o.statusOrig, state, o.remediation?.slice(0, 4000) ?? null, o.provenance, o.confidence, o.reviewNeeded ? 1 : 0, o.sourceRef, j(o.raw).slice(0, 20000), j(o.controls)];
       if (prev) {
         const sources = [...new Set([...(JSON.parse(prev.sources) as string[]), product])];
         run(`UPDATE integ_obs SET type = ?, title = ?, description = ?, severity_orig = ?, severity = ?, cvss = ?, cvss_version = ?, cves = ?, cwes = ?, stig_rule = ?, stig_vuln_id = ?, ccis = ?, plugin_id = ?, port = ?, protocol = ?,
-             exploit = ?, detected_at = COALESCE(detected_at, ?), observed_at = ?, first_seen = COALESCE(first_seen, ?), last_seen = COALESCE(?, last_seen), status_orig = ?, state = ?, remediation = ?, provenance = ?, confidence = ?, review = ?, source_ref = ?, raw = ?,
+             exploit = ?, detected_at = COALESCE(detected_at, ?), observed_at = ?, first_seen = COALESCE(first_seen, ?), last_seen = COALESCE(?, last_seen), status_orig = ?, state = ?, remediation = ?, provenance = ?, confidence = ?, review = ?, source_ref = ?, raw = ?, controls = ?,
              sources = ?, connector_id = ?, run_id = ?, ingested_at = ?, finding_id = ? WHERE id = ?`, ...vals, j(sources), c.id, runId, ts, fid, prev.id);
         touched.add(prev.id); counts.obs_updated++;
       } else {
         const id = Number(run(`INSERT INTO integ_obs(type, title, description, severity_orig, severity, cvss, cvss_version, cves, cwes, stig_rule, stig_vuln_id, ccis, plugin_id, port, protocol, exploit, detected_at, observed_at, first_seen, last_seen,
-             status_orig, state, remediation, provenance, confidence, review, source_ref, raw, okey, finding_id, connector_id, run_id, product, family, sources, source_id, asset_id, scope, marking, ingested_at) VALUES (${Array(40).fill("?").join(",")})`,
+             status_orig, state, remediation, provenance, confidence, review, source_ref, raw, controls, okey, finding_id, connector_id, run_id, product, family, sources, source_id, asset_id, scope, marking, ingested_at) VALUES (${Array(41).fill("?").join(",")})`,
           ...vals, okey, fid, c.id, runId, product, fam, j([product]), o.sourceId.slice(0, 500), assetId, scopeOf(o), c.marking, ts).lastInsertRowid);
         touched.add(id); counts.obs_new++;
       }
@@ -213,13 +215,18 @@ export function dailyMaintenance(u: User | null, force = false) {
         "Remediate them, or record a new exception with a fresh justification and expiry."].filter(Boolean).join("\n"),
       sid ? `/integrations/findings?system=${sid}` : "/integrations/findings");
   }
-  return { lapsed: expired.length, refreshed: overdue.length };
+  const keep = historyDays();
+  const pruned = keep ? pruneHistory(u, keep, true) : null;
+  return { lapsed: expired.length, refreshed: overdue.length, pruned };
 }
 
 /** Recompute every finding on a system, e.g. after inventory flags change what its risk scores rest on. */
 export function recomputeSystem(systemId: number) {
   tx(() => { for (const f of all<{ id: number }>("SELECT id FROM integ_findings WHERE system_id = ?", systemId)) recompute(f.id); });
 }
+
+/** The KEV catalog in use, as recorded on findings it enriches: its version and release date. */
+const kevCatalogLabel = () => { const v = getSetting("kev_version") || "version not recorded", d = getSetting("kev_released"); return `CISA KEV ${v}${d ? `, released ${d.slice(0, 10)}` : ""}`; };
 
 /** Recompute a finding from its observations: severity, CVEs, KEV, status, due date and risk (with reasons). */
 export function recompute(fid: number) {
@@ -252,6 +259,43 @@ export function recompute(fid: number) {
   run(`UPDATE integ_findings SET severity = ?, cves = ?, cwes = ?, kev = ?, exploit = ?, status = ?, due_date = ?, risk = ?, risk_why = ?, title = COALESCE(?, title), last_seen = COALESCE(?, last_seen),
        stig_rule = COALESCE(stig_rule, ?), review = ?, updated_at = datetime('now') WHERE id = ?`,
     sev, j(cves), j(cwes), kevHit ? 1 : 0, exploit == null ? null : exploit ? 1 : 0, status, due, r.score, j(r.why), top?.title ?? null, lastSeen, obs.find((o) => o.stig_rule)?.stig_rule ?? null, obs.some((o) => o.review) ? 1 : 0, fid);
+  // Enrichment provenance: which KEV catalog matched and since when (kept while the same catalog still matches).
+  if (kevHit) { const cat = kevCatalogLabel(); run("UPDATE integ_findings SET kev_at = CASE WHEN kev_catalog IS ? AND kev_at IS NOT NULL THEN kev_at ELSE datetime('now') END, kev_catalog = ? WHERE id = ?", cat, cat, fid); }
+  else run("UPDATE integ_findings SET kev_catalog = NULL, kev_at = NULL WHERE id = ? AND kev_catalog IS NOT NULL", fid);
+}
+
+/* ---------- history retention ---------- */
+
+/** Finding statuses that are settled, so the finding may age out once nothing else depends on it. */
+const SETTLED = "'Closed - verified','False positive','Not a finding'";
+const AGED = `status IN (${SETTLED}) AND updated_at < datetime('now', ?) AND poam_id IS NULL AND incident_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = integ_findings.id)`;
+/** Connector runs past the period, always keeping each connector's latest run. */
+const OLD_RUNS = "started_at < datetime('now', ?) AND id NOT IN (SELECT MAX(id) FROM integ_runs GROUP BY connector_id)";
+
+/** The history retention period in days, or null to keep everything (the default). */
+export function historyDays(): number | null {
+  const d = Number(getSetting("integ_history_days"));
+  return Number.isInteger(d) && d >= 90 && d <= 3650 ? d : null;
+}
+
+/**
+ * Remove integration history older than the period: settled findings (closed and verified, false positive, not a
+ * finding) not changed since, with their observations, unless a POA&M item, an incident or a library control
+ * refers to them; and connector run logs, keeping each connector's latest. Open, pending, excepted and referenced
+ * findings are never removed. With `apply` false, only counts. A finding a source reports again later starts anew.
+ */
+export function pruneHistory(u: User | null, days: number, apply: boolean) {
+  if (!Number.isInteger(days) || days < 90 || days > 3650) throw new Error("Keep integration history for 90 to 3,650 days.");
+  const arg = `-${days} days`;
+  const findings = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_findings WHERE ${AGED}`, arg)!.n;
+  const observations = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_obs WHERE finding_id IN (SELECT id FROM integ_findings WHERE ${AGED})`, arg)!.n;
+  const runs = get<{ n: number }>(`SELECT COUNT(*) n FROM integ_runs WHERE ${OLD_RUNS}`, arg)!.n;
+  if (apply && (findings || runs)) {
+    tx(() => { run(`DELETE FROM integ_findings WHERE ${AGED}`, arg); run(`DELETE FROM integ_runs WHERE ${OLD_RUNS}`, arg); });
+    audit(u, "Removed integration history past retention", { details: { days, findings, observations, runs } });
+  }
+  return { findings, observations, runs };
 }
 
 function pruneRaw() {
@@ -271,7 +315,11 @@ export function visibleSql(u: User, col = "system_id") {
 export type FindingRow = { id: number; type: RecordType; title: string; asset_id: number | null; asset: string | null; system_id: number | null; system: string | null; severity: Severity | null; cves: string; kev: number; exploit: number | null;
   status: FindingStatus; first_seen: string; last_seen: string | null; owner_id: number | null; owner: string | null; due_date: string | null; risk: number | null; sources: string | null; obs: number; review: number; stig_rule: string | null; marking: string; poam_id: number | null; poam_status: string | null; incident_id: number | null };
 
-export function findings(u: User, f: { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; limit?: number }) {
+export { type FindingFilter } from "./integ-core";
+/** The findings filters from a query string, for the page and its CSV alike. */
+export const findingFilter = (u: User, q: (k: string) => string | null | undefined) => parseFindingFilter(q, u.id);
+
+export function findings(u: User, f: FindingFilter) {
   const v = visibleSql(u, "f.system_id");
   const where = [v.sql], args: (string | number)[] = [...v.args];
   if (f.type) { where.push("f.type = ?"); args.push(f.type); }
@@ -283,6 +331,12 @@ export function findings(u: User, f: { type?: string; severity?: string; status?
   if (f.asset) { where.push("f.asset_id = ?"); args.push(f.asset); }
   if (f.owner) { where.push("f.owner_id = ?"); args.push(f.owner); }
   if (f.since) { where.push("COALESCE(f.last_seen, f.first_seen) >= ?"); args.push(f.since); }
+  if (f.until) { where.push("substr(COALESCE(f.last_seen, f.first_seen), 1, 10) <= ?"); args.push(f.until); }
+  if (f.env) { where.push("a.environment = ?"); args.push(f.env); }
+  if (f.unit) { const ids = [...systemIdsUnder(f.unit)]; where.push(ids.length ? `f.system_id IN (${ids.map(() => "?").join(",")})` : "0 = 1"); args.push(...ids); }
+  if (f.profile) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l JOIN lib_mappings m ON m.control_id = l.control_id AND m.review = 'Accepted' WHERE l.finding_id = f.id AND m.profile_id = ?)"); args.push(f.profile); }
+  if (f.identity) { where.push("f.identity_id = ?"); args.push(f.identity); }
+  if (f.control) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = f.id AND l.control_id = ?)"); args.push(f.control); }
   if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
   return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, (SELECT status FROM poam_items p WHERE p.id = f.poam_id) AS poam_status,
       (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.finding_id = f.id) AS sources, (SELECT COUNT(*) FROM integ_obs o WHERE o.finding_id = f.id) AS obs
@@ -298,6 +352,24 @@ export function finding(u: User, id: number) {
 }
 export const observations = (findingId: number) => all<Record<string, string | number | null> & { id: number; product: string; sources: string; raw: string; connector: string | null }>(
   "SELECT o.*, c.name AS connector FROM integ_obs o LEFT JOIN integ_connectors c ON c.id = o.connector_id WHERE o.finding_id = ? ORDER BY o.id", findingId);
+
+export type IdentityRow = { id: number; account: string; domain: string; upn: string | null; environment: string; first_seen: string; last_seen: string; findings: number; open: number; systems: string | null; sources: string | null };
+/**
+ * The identity inventory: accounts the sources named, with the findings about them. A non-administrator sees an
+ * identity only through findings on systems they can see, and only those findings are counted.
+ */
+export function identities(u: User, f: { q?: string; env?: string }) {
+  const v = visibleSql(u, "f.system_id"), v2 = visibleSql(u, "f2.system_id");
+  const where: string[] = [], args: (string | number)[] = [];
+  if (f.q) { const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; where.push("(i.account LIKE ? ESCAPE '\\' OR i.domain LIKE ? ESCAPE '\\' OR i.upn LIKE ? ESCAPE '\\')"); args.push(p, p, p); }
+  if (f.env) { where.push("i.environment = ?"); args.push(f.env); }
+  const rows = all<IdentityRow>(`SELECT i.*, COUNT(f.id) findings, SUM(CASE WHEN f.status IN ('Open','Fixed - pending verification') THEN 1 ELSE 0 END) open,
+      group_concat(DISTINCT s.name) systems, (SELECT group_concat(DISTINCT o.product) FROM integ_obs o JOIN integ_findings f2 ON f2.id = o.finding_id WHERE f2.identity_id = i.id AND (${v2.sql})) sources
+    FROM integ_identities i LEFT JOIN integ_findings f ON f.identity_id = i.id AND (${v.sql}) LEFT JOIN systems s ON s.id = f.system_id
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""} GROUP BY i.id ORDER BY open DESC, i.last_seen DESC LIMIT 1000`, ...v2.args, ...v.args, ...args);
+  // Identities aren't tied to a system: a non-administrator sees one only through a finding they may see.
+  return u.is_admin ? rows : rows.filter((r) => r.findings > 0);
+}
 
 export type AssetRow = { id: number; system_id: number | null; system: string | null; environment: string; kind: string; name: string; hostname: string | null; fqdn: string | null; ip: string | null; mac: string | null; os: string | null; app_id: string | null;
   ports: string | null; owner_id: number | null; first_seen: string; last_seen: string; review: number; match_note: string | null; merged_into: number | null; open: number; sources: string | null };
@@ -346,6 +418,13 @@ export function decide(u: User, id: number, op: string, x: { note: string; until
   } else if (op === "reopen") {
     run("UPDATE integ_findings SET status = 'Open', status_note = ?, exception_until = NULL, verified_at = NULL WHERE id = ?", x.note.trim().slice(0, 2000) || null, id);
   } else if (op === "assign") {
+    const was = get<{ owner_id: number | null }>("SELECT owner_id FROM integ_findings WHERE id = ?", id)!.owner_id;
+    if (x.owner && x.owner !== was) {
+      const ok = f.system_id
+        ? get("SELECT 1 AS x FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role <> 'VIEW' AND u.active = 1", f.system_id, x.owner)
+        : get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", x.owner);
+      if (!ok) throw new Error(f.system_id ? "The owner needs an active account and a role on the finding's system." : "The owner needs an active account.");
+    }
     run("UPDATE integ_findings SET owner_id = ?, due_date = COALESCE(?, due_date) WHERE id = ?", x.owner, x.due, id);
   } else throw new Error("Unknown action.");
   if (op !== "assign") recompute(id);
@@ -469,6 +548,8 @@ export function setAsset(u: User, id: number, x: { system_id: number | null; own
   const a = get<{ system_id: number | null; name: string }>("SELECT system_id, name FROM integ_assets WHERE id = ?", id);
   if (!a) throw new Error("Asset not found.");
   if (!u.is_admin) { mayEdit(u, a.system_id); if (x.system_id !== a.system_id) throw new Error("Only an administrator can move an asset between systems."); }
+  const was = get<{ owner_id: number | null }>("SELECT owner_id FROM integ_assets WHERE id = ?", id)!.owner_id;
+  if (x.owner && x.owner !== was && !get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", x.owner)) throw new Error("The asset owner needs an active account.");
   tx(() => {
     run("UPDATE integ_assets SET system_id = ?, owner_id = ?, review = CASE WHEN ? THEN 0 ELSE review END, match_note = CASE WHEN ? THEN NULL ELSE match_note END WHERE id = ?", x.system_id, x.owner, x.reviewed ? 1 : 0, x.reviewed ? 1 : 0, id);
     run("UPDATE integ_findings SET system_id = ? WHERE asset_id = ?", x.system_id, id);

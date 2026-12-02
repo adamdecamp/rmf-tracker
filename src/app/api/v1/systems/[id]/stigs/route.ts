@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import path from "node:path";
 import { importStigUploads, MAX_UPLOAD, type Upload } from "@/lib/uploads";
 import { authenticate, json, systemFor, notFound, badRequest } from "@/lib/api";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
  * with its name in ?filename= (.ckl, .cklb or .zip). Needs a token with the import scope and an editor or SCA role on the system.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("stigs");
+  if (off) return off;
   const c = authenticate(req, "import");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);

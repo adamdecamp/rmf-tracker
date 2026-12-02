@@ -1,3 +1,4 @@
+import { enabledModules, searchOn } from "./modules";
 import "server-only";
 import { all } from "./db";
 import { visibleSystemIds, type User } from "./auth";
@@ -89,6 +90,12 @@ const SOURCES: Source[] = [
   { key: "maint_people", label: "Authorized maintenance personnel", from: "maintenance_personnel x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.organization", "x.access", "x.notes"],
     select: "x.id, x.system_id, x.name, x.organization, x.authorized_until, s.name AS sys_name, s.acronym", order: "s.name, x.name",
     hit: (r) => ({ title: str(r.name) || str(r.organization), text: [str(r.name) && str(r.organization), r.authorized_until && `until ${str(r.authorized_until)}`].filter(Boolean).join(" · "), href: `/systems/${r.system_id}/inventory/maintenance?person=${r.id}#personnel`, system: sysName(r), meta: "Authorized maintenance personnel" }) },
+  { key: "certificates", label: "PKI certificates", from: "certificates x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.subject", "x.issuer", "x.sans", "x.serial", "x.sha256", "REPLACE(x.sha256, ':', '')", "x.notes"],
+    select: "x.id, x.system_id, x.name, x.subject, x.issuer_type, x.not_after, x.status, s.name AS sys_name, s.acronym, (SELECT display_name FROM users WHERE id = x.owner_id) AS owner", order: "s.name, x.name",
+    hit: (r, t) => ({ title: str(r.name), text: snippet(str(r.subject), t), href: `/systems/${r.system_id}/crypto/certificates?edit=${r.id}#cert-form`, system: sysName(r), meta: [str(r.status), r.not_after ? `expires ${str(r.not_after)}` : "", str(r.issuer_type), r.owner ? `owner ${str(r.owner)}` : ""].filter(Boolean).join(" · ") }) },
+  { key: "facilities", label: "Facilities", from: "facilities x JOIN systems s ON s.id = x.system_id", columns: ["x.name", "x.location", "x.approval_ref", "x.approved_by", "x.notes"],
+    select: "x.id, x.system_id, x.name, x.location, x.kind, x.approved_level, x.status, s.name AS sys_name, s.acronym, (SELECT display_name FROM users WHERE id = x.owner_id) AS owner", order: "s.name, x.name",
+    hit: (r, t) => ({ title: str(r.name), text: snippet([str(r.location), str(r.kind)].filter(Boolean).join(" · "), t), href: `/systems/${r.system_id}/inventory/facilities?edit=${r.id}#facility-form`, system: sysName(r), meta: [str(r.status), r.approved_level ? `approved for ${str(r.approved_level)}` : "", r.owner ? `owner ${str(r.owner)}` : ""].filter(Boolean).join(" · ") }) },
   { key: "packages", label: "Software packages (SBOMs)", from: "sbom_packages p JOIN sbom_documents d ON d.id = p.sbom_id JOIN systems s ON s.id = d.system_id", columns: ["p.name", "p.version", "p.purl", "p.cpe", "p.supplier"],
     select: "p.name, p.version, p.purl, p.supplier, d.id AS sbom_id, d.subject, d.filename, d.system_id, s.name AS sys_name, s.acronym", order: "s.name, p.name",
     hit: (r) => ({ title: `${str(r.name)}${r.version ? ` ${str(r.version)}` : ""}`, text: [str(r.subject) || str(r.filename), str(r.supplier), str(r.purl)].filter(Boolean).join(" · "), href: `/systems/${r.system_id}/supply-chain?sbom=${r.sbom_id}#sbom-${r.sbom_id}`, system: sysName(r), meta: "SBOM package" }) },
@@ -109,8 +116,10 @@ const SOURCES: Source[] = [
 export function search(u: User, terms: string[], only?: string): Group[] {
   const ids = visibleSystemIds(u);
   const out: Group[] = [];
+  const mods = enabledModules();
   for (const src of SOURCES) {
     if (only && src.key !== only) continue;
+    if (!searchOn(src.key, mods)) continue;
     const m = matchClause(src.columns, terms);
     const where = [m.sql, ...(src.where ? [src.where] : [])];
     const args: (string | number)[] = [...m.args];
@@ -123,7 +132,7 @@ export function search(u: User, terms: string[], only?: string): Group[] {
     const rows = all<Record<string, unknown>>(`SELECT ${src.select} FROM ${src.from} WHERE ${where.join(" AND ")} ORDER BY ${src.order} LIMIT ${limit + 1}`, ...args);
     if (rows.length) out.push({ key: src.key, label: src.label, hits: rows.slice(0, limit).map((r) => src.hit(r, terms)), more: rows.length > limit });
   }
-  if (!only || only === FW_CATALOG.key) {
+  if ((!only || only === FW_CATALOG.key) && searchOn(FW_CATALOG.key, mods)) {
     const hits = catalogHits(terms);
     const limit = only ? 200 : PER_GROUP;
     if (hits.length) out.push({ ...FW_CATALOG, hits: hits.slice(0, limit), more: hits.length > limit });
@@ -144,3 +153,5 @@ function catalogHits(terms: string[]): Hit[] {
 }
 
 export const GROUPS = [...SOURCES.map((s) => ({ key: s.key, label: s.label })), FW_CATALOG];
+/** The groups of modules in use, for choosing where to search. */
+export const searchGroups = () => { const mods = enabledModules(); return GROUPS.filter((g) => searchOn(g.key, mods)); };

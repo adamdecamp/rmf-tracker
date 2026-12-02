@@ -9,8 +9,8 @@ export const units = () => all<Unit>("SELECT id, parent_id, name FROM org_units"
 export const unitTree = () => flatTree(units());
 export const unitPath = (id: number | null) => (id ? unitTree().find((u) => u.id === id)?.path ?? null : null);
 
-export type UnitRole = { org_unit_id: number; user_id: number; role: string; source: string; display_name: string; username: string };
-export const unitRoles = () => all<UnitRole>("SELECT r.org_unit_id, r.user_id, r.role, r.source, u.display_name, u.username FROM org_roles r JOIN users u ON u.id = r.user_id ORDER BY r.role, u.display_name");
+export type UnitRole = { org_unit_id: number; user_id: number; role: string; source: string; display_name: string; username: string; active: number };
+export const unitRoles = () => all<UnitRole>("SELECT r.org_unit_id, r.user_id, r.role, r.source, u.display_name, u.username, u.active FROM org_roles r JOIN users u ON u.id = r.user_id ORDER BY r.role, u.display_name");
 export const systemsByUnit = () => all<{ id: number; name: string; org_unit_id: number | null }>("SELECT id, name, org_unit_id FROM systems WHERE disposed_at IS NULL ORDER BY name");
 
 /** System IDs in the unit and every unit below it. */

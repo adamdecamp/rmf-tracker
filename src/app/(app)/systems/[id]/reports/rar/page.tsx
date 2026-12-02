@@ -31,7 +31,7 @@ export default async function Rar({ params }: { params: Promise<{ id: string }> 
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}><PrintButton /></div>
-      <h1>Risk Assessment Report</h1>
+      <h2 className="doc-title">Risk Assessment Report</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · prepared {today} · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}{sys.ato_status ? ` · authorization: ${sys.ato_status}` : ""}</p>
 
       <h2>1. Executive summary</h2>
@@ -61,7 +61,7 @@ export default async function Rar({ params }: { params: Promise<{ id: string }> 
       </div>
       {open.length ? (
         <div className="tx"><table className="small">
-          <thead><tr><th>Risk</th><th>Threat and vulnerability</th><th>Likelihood, impact, risk</th><th>Response</th><th>Residual</th><th>Acceptance and review</th></tr></thead>
+          <thead><tr><th scope="col">Risk</th><th scope="col">Threat and vulnerability</th><th scope="col">Likelihood, impact, risk</th><th scope="col">Response</th><th scope="col">Residual</th><th scope="col">Acceptance and review</th></tr></thead>
           <tbody>{open.map((r) => {
             const acc = acceptanceState(r, today);
             return (

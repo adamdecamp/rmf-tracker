@@ -13,6 +13,7 @@ import { ReciprocityCard } from "@/components/ReciprocityCard";
 import { reciprocityFor } from "@/lib/reciprocity";
 import { conditionsFor } from "@/lib/ato-conditions";
 
+import { ownerChoices } from "@/lib/assign";
 export const metadata = { title: "Authorize" };
 
 export default async function Authorize({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -30,10 +31,11 @@ export default async function Authorize({ params, searchParams }: { params: Prom
     ["Security assessment report", `/systems/${sys.id}/reports/sar`],
     ["Plan of action & milestones", `/systems/${sys.id}/reports/poam`],
     ["Zero Trust readiness", `/systems/${sys.id}/zero-trust`],
-    ["RAPTOR personnel evidence", `/systems/${sys.id}/raptor`],
+    ["A.U.D.I.T. personnel evidence", `/systems/${sys.id}/audit-status`],
     ["OSCAL SSP / POA&M / assessment results", `/systems/${sys.id}/reports`],
   ];
   const defaultEnd = new Date(Date.now() + 3 * 365 * 86400000).toISOString().slice(0, 10);
+  const conds = conditionsFor(sys.id);
   return (
     <>
       <Flash sp={sp} />
@@ -75,8 +77,8 @@ export default async function Authorize({ params, searchParams }: { params: Prom
               <p className="mut small">{atAo ? "Waiting on the Authorizing Official." : "The decision form opens for the AO once the package clears ISSM and SCA review."}</p>
             </div>
           )}
-          <AtoConditions sysId={sys.id} list={conditionsFor(sys.id)} back={back}
-            people={all<{ id: number; display_name: string }>("SELECT DISTINCT u.id, u.display_name FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role <> 'VIEW' AND u.active = 1 ORDER BY u.display_name", sys.id)}
+          <AtoConditions sysId={sys.id} list={conds} back={back}
+            people={ownerChoices(sys.id, conds.map((c) => c.owner_id)).map((p) => ({ id: p.id, display_name: p.name }))}
             canPlan={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} canAdd={can(["ISSM", "SO", "AO", "AODR"])} isAo={can(["AO", "AODR"])} canReopen={can(["ISSM", "AO", "AODR"])} />
           <ReciprocityCard sysId={sys.id} list={reciprocityFor(sys.id)} atoExpiration={sys.ato_expiration} back={back} edit={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} />
           <div className="card tight">

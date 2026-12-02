@@ -153,7 +153,7 @@ export async function finishLogin(q: URLSearchParams): Promise<User> {
     overage = groupsOverage(claims, cfg.groupsClaim);
     desired = desiredAccess(claimGroups(claims[cfg.groupsClaim]), map.rules);
     if (cfg.requireGroup && overage) throw new Error("Your identity provider sent a reference to your groups instead of the list, so access cannot be checked. Ask an administrator to have the IdP send only groups assigned to this application.");
-    if (cfg.requireGroup && !desired.matched) throw new Error("None of your identity provider groups grants access to RMF Tracker. Ask an administrator.");
+    if (cfg.requireGroup && !desired.matched) throw new Error("None of your identity provider groups grants access to RAMP. Ask an administrator.");
   }
   const { user, created, linked } = accountFor(claims);
   if (!user.active) throw new Error("This account is disabled.");

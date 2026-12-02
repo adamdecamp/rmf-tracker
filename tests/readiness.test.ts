@@ -98,3 +98,84 @@ test("inherited controls rest on authorized providers (recommended)", () => {
   assert.equal(x.status, "warn");
   assert.match(x.detail, /ECS is not authorized/);
 });
+
+test("role holders on a classified system are cleared for it (recommended, a count only)", () => {
+  assert.equal(by(ready).get("personnel")!.status, "na", "not computed");
+  assert.equal(by({ ...ready, personnel: { classified: false, holders: 4, notCleared: 0 } }).get("personnel")!.status, "na", "not classified");
+  assert.equal(by({ ...ready, personnel: { classified: true, holders: 0, notCleared: 0 } }).get("personnel")!.status, "na", "no role holders");
+  assert.equal(by({ ...ready, personnel: { classified: true, holders: 3, notCleared: 0 } }).get("personnel")!.status, "pass");
+  const x = by({ ...ready, personnel: { classified: true, holders: 3, notCleared: 2 } }).get("personnel")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "2 of 3 role holders lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.");
+  assert.equal(x.path, "prepare#personnel");
+});
+
+test("facilities approved for a classified system (recommended)", () => {
+  assert.equal(by(ready).get("facilities")!.status, "na");
+  assert.equal(by({ ...ready, facilities: { classified: false, problems: [] } }).get("facilities")!.status, "na");
+  assert.equal(by({ ...ready, facilities: { classified: true, problems: [] } }).get("facilities")!.status, "pass");
+  const x = by({ ...ready, facilities: { classified: true, problems: ["Annex: Approved for Confidential; the system is Secret (PE-3)."] } }).get("facilities")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.path, "inventory/facilities");
+  assert.match(x.detail, /Annex: Approved for Confidential/);
+});
+
+test("no expired certificates in use (recommended)", () => {
+  assert.equal(by(ready).get("certificates")!.status, "na");
+  assert.equal(by({ ...ready, certificates: { inUse: 0, expired: [] } }).get("certificates")!.status, "na");
+  assert.equal(by({ ...ready, certificates: { inUse: 3, expired: [] } }).get("certificates")!.status, "pass");
+  const x = by({ ...ready, certificates: { inUse: 3, expired: ["Portal TLS"] } }).get("certificates")!;
+  assert.equal(x.status, "warn");
+  assert.equal(x.detail, "Expired and still in use: Portal TLS.");
+  assert.equal(x.path, "crypto/certificates");
+});
+
+test("information types: none recorded, retired ones in use, or adjusted without a rationale warn; never block", () => {
+  assert.equal(by(ready).get("info-types")!.status, "na");
+  assert.equal(by({ ...ready, infoTypes: { total: 3, retired: [], unjustified: [] } }).get("info-types")!.status, "pass");
+  assert.match(by({ ...ready, infoTypes: { total: 0, retired: [], unjustified: [] } }).get("info-types")!.detail, /No information types recorded/);
+  const c = by({ ...ready, infoTypes: { total: 2, retired: ["C.2.8.1 Administrative Management"], unjustified: ["C.3.5.8 System and Network Monitoring"] } }).get("info-types")!;
+  assert.equal(c.status, "warn");
+  assert.match(c.detail, /not in SP 800-60 as named: C\.2\.8\.1 Administrative Management\. Levels adjusted without a rationale: C\.3\.5\.8/);
+  assert.equal(summary(checks({ ...ready, infoTypes: { total: 0, retired: [], unjustified: [] } })).ready, true);
+});
+
+test("baseline current: missing controls or an unusable baseline warn with what to do; extras pass with a note; never block", () => {
+  assert.equal(by(ready).get("baseline-current")!.status, "na");
+  const ok = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 0 } }).get("baseline-current")!;
+  assert.equal(ok.status, "pass");
+  const ex = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 3 } }).get("baseline-current")!;
+  assert.equal(ex.status, "pass");
+  assert.match(ex.detail, /3 added by a baseline are no longer selected/);
+  const miss = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: ["AC-2(1)", "AC-2(2)"], extra: 0 } }).get("baseline-current")!;
+  assert.equal(miss.status, "warn");
+  assert.match(miss.detail, /not on the system: AC-2\(1\), AC-2\(2\)\. Re-apply the baseline/);
+  const err = by({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: [], extra: 0, error: "Categorize the system first." } }).get("baseline-current")!;
+  assert.equal(err.status, "warn");
+  assert.match(err.detail, /Categorize the system first/);
+  assert.equal(summary(checks({ ...ready, baselineDrift: { baseline: "cnssi-cia", missing: ["AC-2(1)"], extra: 0 } })).ready, true);
+});
+
+test("FedRAMP 2026: MUST rules without a response or with an unaccepted reason warn; never block; n/a without a profile", () => {
+  assert.equal(by(ready).get("fedramp-2026")!.status, "na");
+  assert.equal(by({ ...ready, fedramp2026: { rules: 150, mustUnrecorded: [], notAccepted: [] } }).get("fedramp-2026")!.status, "pass");
+  const c = by({ ...ready, fedramp2026: { rules: 150, mustUnrecorded: ["VDR-CSO-DET"], notAccepted: ["AFC-CSO-INB"] } }).get("fedramp-2026")!;
+  assert.equal(c.status, "warn");
+  assert.match(c.detail, /no response: VDR-CSO-DET\. Recorded as not followed without an accepted reason: AFC-CSO-INB\./);
+  assert.equal(summary(checks({ ...ready, fedramp2026: { rules: 1, mustUnrecorded: ["X"], notAccepted: [] } })).ready, true);
+});
+
+test("FedRAMP operations: vulnerabilities, change notices, Ongoing Certification Reports and the Package Overview; advisory only", () => {
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(by(ready).get(id)!.status, "na", id);
+  const ok = { vulnsOverdue: [], mustAccept: [], withoutRecord: 0, scnOverdue: [], ocrDue: "2027-02-28", ocrOverdue: false, ocrNone: false, cpoGaps: [] };
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(by({ ...ready, fedrampOps: ok }).get(id)!.status, "pass", id);
+  assert.match(by({ ...ready, fedrampOps: { ...ok, withoutRecord: 3 } }).get("fedramp-ver")!.detail, /3 current finding\(s\) have no record yet/);
+  const bad = by({ ...ready, fedrampOps: { ...ok, vulnsOverdue: ["VULN-1"], mustAccept: ["VULN-2"], scnOverdue: ["change #4 SCN-TRF-NFP"], ocrOverdue: true, cpoGaps: ["a Sales contact"] } });
+  assert.match(bad.get("fedramp-ver")!.detail, /Overdue: VULN-1\. .*VER-TFR-MAV\): VULN-2\./);
+  assert.match(bad.get("fedramp-scn")!.detail, /change #4 SCN-TRF-NFP/);
+  assert.match(bad.get("fedramp-ocr")!.detail, /was due by 2027-02-28/);
+  assert.match(bad.get("fedramp-cpo")!.detail, /Missing: a Sales contact\./);
+  for (const id of ["fedramp-ver", "fedramp-scn", "fedramp-ocr", "fedramp-cpo"]) assert.equal(bad.get(id)!.status, "warn", id);
+  assert.match(by({ ...ready, fedrampOps: { ...ok, ocrNone: true, ocrDue: null } }).get("fedramp-ocr")!.detail, /No Ongoing Certification Report has been sent/);
+  assert.equal(summary(checks({ ...ready, fedrampOps: { ...ok, vulnsOverdue: ["VULN-1"], ocrOverdue: true } })).ready, true);
+});

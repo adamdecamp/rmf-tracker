@@ -62,7 +62,7 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
           {(edit || can(["SCA"])) && (
             <div className="actions" style={{ marginTop: 10 }}>
               <form action={ztPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="level" value="Target" /><button className="sm">POA&amp;M items for Target gaps</button></form>
-              <form action={ztPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="level" value="Advanced" /><button className="sm">…for Target + Advanced gaps</button></form>
+              <form action={ztPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="level" value="Advanced" /><button className="sm">POA&amp;M items for Target and Advanced gaps</button></form>
             </div>
           )}
         </div>
@@ -86,7 +86,7 @@ export default async function ZeroTrust({ params, searchParams }: { params: Prom
             <h2><span className="mono">{a.id}</span> {a.name} <Chip v={ZT_LABEL[r.st]} tone={TONE[r.st]} /> <Chip v={a.level} tone="info" /></h2>
             <p className="small">{a.pillar} · capability {a.capId} {a.capName} · ZIG {a.phase === "D" ? "Discovery" : `Phase ${a.phase}`} ({a.zigAct}) · {a.cite}</p>
             {pred && (pred.pred.length > 0 || pred.succ.length > 0) && <p className="small">Predecessors: {pred.pred.map((x) => <Link key={x} href={q({ act: x }) + "#detail"} className="mono" style={{ marginRight: 6 }}>{x}</Link>)} {pred.succ.length > 0 && <>· Successors: {pred.succ.map((x) => <Link key={x} href={q({ act: x }) + "#detail"} className="mono" style={{ marginRight: 6 }}>{x}</Link>)}</>}</p>}
-            <table className="small"><thead><tr><th>Mapped control</th><th>Implementation</th><th>Assessment</th></tr></thead><tbody>{a.controls.map((c) => {
+            <table className="small"><thead><tr><th scope="col">Mapped control</th><th scope="col">Implementation</th><th scope="col">Assessment</th></tr></thead><tbody>{a.controls.map((c) => {
               const row = rows.find((x) => x.control_id === withRev(sys.control_rev, toOscalId(c)));
               return <tr key={c}><td>{row ? <Link href={`/systems/${sys.id}/controls/${row.control_id}`} className="mono">{c}</Link> : <span className="mono">{c}</span>} {row?.title}</td><td>{row ? <Chip v={row.included ? (row.inherited_status ?? row.impl_status) : "Tailored out"} /> : <Chip v="Not selected" tone="bad" />}</td><td>{row && <Chip v={row.inherited_assess ?? row.assess_status} />}</td></tr>;
             })}</tbody></table>

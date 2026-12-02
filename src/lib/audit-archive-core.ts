@@ -37,7 +37,7 @@ export const archiveFileName = (a: ArchiveInfo) => `audit-archive-${String(a.fro
 
 /** Check one archive document on its own: shape, counts, and that its entries chain from its anchor to its last hash. */
 export function checkArchive(doc: AuditDoc): string | null {
-  if (doc?.format !== FORMAT || doc.kind !== "archive" || !doc.archive || !Array.isArray(doc.entries)) return "Not an RMF Tracker audit archive.";
+  if (doc?.format !== FORMAT || doc.kind !== "archive" || !doc.archive || !Array.isArray(doc.entries)) return "Not a RAMP audit archive.";
   const a = doc.archive, e = doc.entries;
   if (!e.length || e.length !== a.entries || e[0].id !== a.from_id || e[e.length - 1].id !== a.to_id) return "The archive's entry list does not match its summary.";
   const r = verifyChain(e, a.anchor);

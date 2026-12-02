@@ -49,3 +49,25 @@ export function readTable(name: string, data: Buffer, isHeader: (row: string[]) 
 
 /** True when some cell of the row matches each pattern. */
 export const hasColumns = (...res: RegExp[]) => (row: string[]) => res.every((re) => row.some((c) => re.test((c ?? "").trim())));
+
+/**
+ * A CSV with the classification banner as its first line. The byte-order mark stays at the very start, where Excel
+ * looks for it to read the file as UTF-8; a mark after the banner left Excel reading Windows-1252.
+ */
+export function bannerCsv(banner: string, body: string): string {
+  const text = body.replace(/^\uFEFF/, "");
+  if (!banner) return "\uFEFF" + text;
+  const cell = /[",\r\n]/.test(banner) ? `"${banner.replace(/"/g, '""')}"` : banner;
+  return `\uFEFF${cell}\r\n${text}`;
+}
+
+/** Rows as CSV with a byte-order mark, so Excel reads UTF-8. Text a spreadsheet would run as a formula gets a leading apostrophe. */
+export function csv(rows: (string | number | null | undefined)[][]) {
+  const cell = (v: string | number | null | undefined) => {
+    let s = v == null ? "" : String(v);
+    // A leading =, +, -, @, tab or return makes a spreadsheet run the cell as a formula; a plain number is safe as it is.
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}

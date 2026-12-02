@@ -149,5 +149,9 @@ export function fromMapped(text: string, name: string, cfg: MappedConfig, label:
   if (unknownSev) warnings.push(`${unknownSev} severity value(s) were not recognized and are unknown; map them under severity values.`);
   if (unknownStatus) warnings.push(`${unknownStatus} status value(s) were neither an open nor a closed value, so their state is unknown.`);
   if (missing.length) warnings.push(`Mapped column(s) not in the file: ${missing.map((f) => cfg[f]).join(", ")}.`);
+  const mapped = new Set(MAPPED_COLUMNS.map((f) => cfg[f]?.trim().toLowerCase()).filter(Boolean));
+  const unread = [...keys.values()].filter((k) => !mapped.has(k.toLowerCase()));
+  if (unread.length) warnings.push(`${unread.length} column(s) not mapped, so not normalized (kept in each record's raw copy): ${unread.slice(0, 15).join(", ")}${unread.length > 15 ? ", …" : ""}.`);
+  if (keys.size > 80) warnings.push(`Records have ${keys.size} columns; the raw copy keeps the first 80.`);
   return { assets: [...assets.values()], identities: [], obs, coverage: [], warnings, sourceLabel: label };
 }

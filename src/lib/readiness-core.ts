@@ -10,6 +10,17 @@ export type Facts = {
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
   artifactsOverdue?: number;
+  /** Information types (P-12, used by C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
+   *  those whose levels differ from the provisional ones with no rationale. */
+  infoTypes?: { total: number; retired: string[]; unjustified: string[] };
+  /** Controls the system's baseline selects now that aren't on the system (after recategorization or a baseline change). */
+  baselineDrift?: { baseline: string; missing: string[]; extra: number; error?: string };
+  /** With a FedRAMP 2026 certification profile: MUST rules for providers with no response, and those recorded as not followed
+   *  whose reason no senior official has accepted. */
+  fedramp2026?: { rules: number; mustUnrecorded: string[]; notAccepted: string[] };
+  /** With a FedRAMP 2026 certification profile: overdue vulnerability records and those to be accepted (VER, VDR-TFR), findings
+   *  without a record, overdue change notices (SCN), the Ongoing Certification Report due date, and Package Overview gaps. */
+  fedrampOps?: { vulnsOverdue: string[]; mustAccept: string[]; withoutRecord: number; scnOverdue: string[]; ocrDue: string | null; ocrOverdue: boolean; ocrNone: boolean; cpoGaps: string[] };
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
   appointments?: { required: number; missing: string[]; ended: string[] };
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
@@ -22,6 +33,12 @@ export type Facts = {
   assessorsNotIndependent?: string[];
   /** Problems with internal common control providers the system inherits from (unauthorized, expired, decommissioned). */
   inheritance?: { providers: number; problems: string[] };
+  /** On a classified system, how many role holders lack eligibility at its level or a signed SF 312 (PS-3, PS-6). A count only: the records are PII. */
+  personnel?: { classified: boolean; holders: number; notCleared: number };
+  /** On a classified system, problems with the facilities it runs in: none recorded, or not approved at its level (PE-3). */
+  facilities?: { classified: boolean; problems: string[] };
+  /** PKI certificates in use, and the names of those expired. */
+  certificates?: { inUse: number; expired: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -72,6 +89,42 @@ export function checks(f: Facts): Check[] {
   add("inheritance", "S-2", "Inherited controls rest on authorized providers", false, ih && ih.providers ? !ih.problems.length : null,
     ih && ih.providers ? `Every internal provider the system inherits from (${ih.providers}) holds a current authorization.` : "No controls are inherited from an internal provider.",
     ih?.problems.join(" ") ?? "", "select");
+  const ps = f.personnel;
+  add("personnel", "PS-3, PS-6", "Role holders cleared for the system", false, ps && ps.classified && ps.holders ? !ps.notCleared : null,
+    ps && ps.classified ? (ps.holders ? `Every role holder (${ps.holders}) has eligibility at the system's level and a signed SF 312.` : "No one holds a role yet.") : "The system is not classified.",
+    ps?.notCleared ? `${ps.notCleared} of ${ps.holders} role holder${ps.holders === 1 ? "" : "s"} lack eligibility at the system's level or a signed SF 312. Administrators keep the records under Personnel security.` : "", "prepare#personnel");
+  const ce = f.certificates;
+  add("certificates", "SC-17", "No expired certificates in use", false, ce && ce.inUse ? !ce.expired.length : null,
+    ce && ce.inUse ? `None of the ${ce.inUse} certificate(s) in use has expired.` : "No PKI certificates recorded in use.",
+    ce?.expired.length ? `Expired and still in use: ${list(ce.expired)}.` : "", "crypto/certificates");
+  const fa = f.facilities;
+  add("facilities", "PE-3", "Facilities approved for the classification", false, fa && fa.classified ? !fa.problems.length : null,
+    fa && fa.classified ? "Every facility in use is approved at the system's level, with a current review." : "The system is not classified.",
+    fa?.problems.join(" ") ?? "", "inventory/facilities");
+  const bd = f.baselineDrift;
+  add("baseline-current", "S-1", "Controls match the baseline", false, bd ? !bd.error && !bd.missing.length : null,
+    bd ? `Every control the baseline selects at the current categorization is on the system${bd.extra ? `; ${bd.extra} added by a baseline are no longer selected and can be reviewed for tailoring` : ""}.` : "No baseline applied.",
+    bd?.error ? bd.error : bd ? `Selected by the baseline now but not on the system: ${list(bd.missing)}. Re-apply the baseline on the Select step.` : "", "select");
+  const fr = f.fedramp2026;
+  add("fedramp-2026", "R-1", "FedRAMP 2026 MUST rules answered", false, fr ? !fr.mustUnrecorded.length && !fr.notAccepted.length : null,
+    fr ? `Every MUST rule of the ${fr.rules} for providers has a response, and any not followed has an accepted reason.` : "No FedRAMP 2026 certification profile recorded.",
+    fr ? [fr.mustUnrecorded.length ? `MUST rules with no response: ${list(fr.mustUnrecorded)}.` : "", fr.notAccepted.length ? `Recorded as not followed without an accepted reason: ${list(fr.notAccepted)}.` : ""].filter(Boolean).join(" ") : "", "fedramp");
+  const op = f.fedrampOps;
+  add("fedramp-ver", "M-3", "FedRAMP vulnerabilities within their timeframes", false, op ? !op.vulnsOverdue.length && !op.mustAccept.length : null,
+    op ? `No vulnerability record is past its evaluation, reduction or KEV deadline${op.withoutRecord ? `; ${op.withoutRecord} current finding(s) have no record yet` : ""}.` : "No FedRAMP 2026 certification profile recorded.",
+    op ? [op.vulnsOverdue.length ? `Overdue: ${list(op.vulnsOverdue)}.` : "", op.mustAccept.length ? `Not fully mitigated or remediated within 192 days of evaluation, so to be categorized as accepted (VER-TFR-MAV): ${list(op.mustAccept)}.` : ""].filter(Boolean).join(" ") : "", "fedramp/vulns");
+  add("fedramp-scn", "M-1", "FedRAMP significant change notices on time", false, op ? !op.scnOverdue.length : null,
+    op ? "No significant change notice is overdue." : "No FedRAMP 2026 certification profile recorded.", op ? `Overdue notices: ${list(op.scnOverdue)}.` : "", "fedramp");
+  add("fedramp-ocr", "M-5", "FedRAMP Ongoing Certification Report current", false, op ? !op.ocrOverdue && !op.ocrNone : null,
+    op ? `The next report is due by ${op.ocrDue} (CCM-OCR-AVL).` : "No FedRAMP 2026 certification profile recorded.",
+    op ? (op.ocrNone ? "No Ongoing Certification Report has been sent; one is due every 3 months (CCM-OCR-AVL)." : `The next report was due by ${op.ocrDue}.`) : "", "reports/ocr");
+  add("fedramp-cpo", "R-1", "FedRAMP Certification Package Overview complete", false, op ? !op.cpoGaps.length : null,
+    op ? "The Certification Package Overview has everything FedRAMP's schema and CDS-CSO-PUB require." : "No FedRAMP 2026 certification profile recorded.", op ? `Missing: ${op.cpoGaps.join("; ")}.` : "", "reports/cpo");
+  const it = f.infoTypes;
+  add("info-types", "P-12, C-2", "Information types documented", false, it ? !!it.total && !it.retired.length && !it.unjustified.length : null,
+    it?.total ? `${it.total} information type(s), each an SP 800-60 or organization-defined type, with a rationale for every adjusted level.` : "Not checked.",
+    !it?.total ? "No information types recorded; the categorization has nothing to rest on (SP 800-60)."
+      : [it.retired.length ? `From RAMP's earlier list, not in SP 800-60 as named: ${list(it.retired)}.` : "", it.unjustified.length ? `Levels adjusted without a rationale: ${list(it.unjustified)}.` : ""].filter(Boolean).join(" "), "categorize");
   const cr = f.crypto;
   add("crypto", "SC-13", "Cryptography validated", false, cr && cr.inUse ? !cr.failing.length : null,
     cr && cr.inUse ? `All ${cr.inUse} cryptographic use(s) in service are FIPS-validated or NSA-approved.` : "No cryptographic inventory recorded.",

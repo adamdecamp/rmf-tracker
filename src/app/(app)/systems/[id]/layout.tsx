@@ -11,13 +11,15 @@ import { getSystem } from "@/lib/systems";
 import { unitPath } from "@/lib/orgs";
 import { systemStandings } from "@/lib/frameworks";
 import Link from "next/link";
+import { enabledModules, MODULES } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const u = await currentUser();
   const sys = getSystem(Number((await params).id));
   if (!u || !sys || !canView(u, sys.id)) return { title: "System" };
   const name = sys.acronym || sys.name;
-  return { title: { template: `%s · ${name} · RMF Tracker`, default: name } };
+  return { title: { template: `%s · ${name} · RAMP`, default: name } };
 }
 
 export default async function SystemLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
@@ -27,6 +29,9 @@ export default async function SystemLayout({ children, params }: { children: Rea
   const d = daysUntil(sys.ato_expiration);
   const fws = systemStandings(sys.id);
   const fwMet = fws.filter((r) => r.standing.tone === "ok").length;
+  // Tabs of turned-off modules, and Accreditation when no program is on.
+  const on = enabledModules();
+  const hidden = [...MODULES.filter((m) => !on.has(m.id)).flatMap((m) => m.tabs ?? []), ...(activePrograms().length ? [] : ["/accreditation"])];
   return (
     <>
       <div className="head">
@@ -42,7 +47,7 @@ export default async function SystemLayout({ children, params }: { children: Rea
         </div>
         <div className="small mut" style={{ textAlign: "right" }}>Your roles: {roles.length ? roles.map(roleName).join(", ") : "Administrator (no system role)"}</div>
       </div>
-      <SystemNav id={sys.id} current={sys.current_step} steps={STEPS.map((s) => ({ id: s.id, name: s.name, short: s.short, ...(prog[s.id] ?? { done: 0, total: 0 }) }))} />
+      <SystemNav id={sys.id} current={sys.current_step} hidden={hidden} steps={STEPS.map((s) => ({ id: s.id, name: s.name, short: s.short, ...(prog[s.id] ?? { done: 0, total: 0 }) }))} />
       {children}
     </>
   );

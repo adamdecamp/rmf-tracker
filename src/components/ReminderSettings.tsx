@@ -22,7 +22,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
           <label className="f">SMTP server<input name="smtp_host" defaultValue={smtp.host} placeholder="smtp.example.mil" /></label>
           <label className="f">Port<input name="smtp_port" type="number" min={1} max={65535} defaultValue={smtp.port} /></label>
           <label className="f">Security<KeyedSelect name="smtp_security" defaultValue={smtp.security}><option value="starttls">STARTTLS (usually 587 or 25)</option><option value="tls">TLS (usually 465)</option><option value="none">None (local relay only)</option></KeyedSelect></label>
-          <label className="f">From address<input name="smtp_from" defaultValue={smtp.from} placeholder="rmf-tracker@example.mil" /></label>
+          <label className="f">From address<input name="smtp_from" defaultValue={smtp.from} placeholder="ramp@example.mil" /></label>
           <label className="f">Username (optional)<input name="smtp_user" defaultValue={smtp.user ?? ""} autoComplete="off" /></label>
           <div className="small" style={{ paddingTop: 20 }}>Password: {smtpPasswordSet() ? <Chip v="Set from RMF_SMTP_PASSWORD" tone="ok" /> : <span className="mut">set the RMF_SMTP_PASSWORD environment variable if the relay needs one. It is never stored in the database.</span>}</div>
         </div>
@@ -65,7 +65,7 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
       {log.length > 0 && (
         <>
           <h3>Recent sends</h3>
-          <table className="small"><thead><tr><th>When (UTC)</th><th>Trigger</th><th>To</th><th className="num">Items</th><th>Result</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">When (UTC)</th><th scope="col">Trigger</th><th scope="col">To</th><th scope="col" className="num">Items</th><th scope="col">Result</th></tr></thead>
             <tbody>{log.map((l) => <tr key={l.id}><td className="nowrap">{l.run_at}</td><td>{l.trigger}</td><td>{l.email ?? "—"}</td><td className="num">{l.items}</td><td><Chip v={l.status} tone={LOG_TONE[l.status]} />{l.error && <div className="mut">{l.error}</div>}</td></tr>)}</tbody></table>
         </>
       )}

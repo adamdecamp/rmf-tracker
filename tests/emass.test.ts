@@ -86,7 +86,7 @@ test("test result rows: one per CCI, blank CCI when unmapped", () => {
   assert.deepEqual(rows[0].slice(0, 6), ["AC-2(1)", "CCI-000015", "", "Non-Compliant", "11/20/2026", "Assessor, Test"]);
   assert.match(String(rows[0][6]), /Finding: Not automated/);
   assert.deepEqual(rows[1].slice(0, 4), ["PT-1", "", "", "Compliant"]);
-  assert.equal(rows[1][6], "Compliant per RMF Tracker assessment.");
+  assert.equal(rows[1][6], "Compliant per RAMP assessment.");
 });
 
 test("XLSX package: parts present, text escaped, control characters dropped, no formulas", () => {
@@ -100,4 +100,16 @@ test("XLSX package: parts present, text escaped, control characters dropped, no 
   assert.ok(!parts["sheet1.xml"].includes("<f>"));
   assert.match(parts["sheet1.xml"], /badchar/);
   assert.match(parts["sheet1.xml"], /<autoFilter ref="A1:B3"\/>/);
+});
+
+test("XLSX marking: in every sheet's printed header and footer, cells unchanged", () => {
+  const plain = xlsx([{ name: "A", rows: [["h"], ["v"]] }, { name: "B", rows: [["n"]] }]);
+  const marked = xlsx([{ name: "A", rows: [["h"], ["v"]] }, { name: "B", rows: [["n"]] }], new Date(), "CUI & PROPIN");
+  const parts = (b: Buffer) => Object.fromEntries(unzipEntries(b, /sheet\d\.xml$/).map((e) => [e.name, e.data.toString("utf8")]));
+  const p = parts(plain), m = parts(marked);
+  for (const s of ["sheet1.xml", "sheet2.xml"]) {
+    assert.ok(!p[s].includes("headerFooter"), "no marking when none is set");
+    assert.match(m[s], /<oddHeader>&amp;CCUI &amp;&amp; PROPIN<\/oddHeader><oddFooter>&amp;CCUI &amp;&amp; PROPIN<\/oddFooter>/);
+    assert.equal(m[s].replace(/<headerFooter>.*<\/headerFooter>/, ""), p[s], "cells are the same");
+  }
 });

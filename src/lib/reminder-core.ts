@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -72,6 +72,29 @@ export function connectionReminder(x: { system_id: number; system: string; appro
   };
 }
 
+/**
+ * CAC/PIV sign-in health for administrators, while certificate sign-in is on: a trusted CA certificate expired or expiring
+ * within 60 days, and, when revocation checking is required, a loaded CRL past its next update or within 24 hours of it.
+ * A lapsed CRL makes sign-in with that CA's certificates fail closed unless OCSP answers.
+ */
+export function pkiReminders(p: { enabled: boolean; revocationRequired: boolean; cas: { cn: string; validTo: string; crlNextUpdate: string | null }[] }, now = new Date()): Reminder[] {
+  if (!p.enabled) return [];
+  const base = { ...ORG, kind: "CAC/PIV" as const, roles: ["ADMIN"], path: "/admin/settings#pki" };
+  const out: Reminder[] = [];
+  const hrs = (iso: string) => (Date.parse(iso) - now.getTime()) / 3_600_000;
+  const at = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+  for (const c of p.cas) {
+    const left = hrs(c.validTo);
+    if (left < 0) out.push({ ...base, urgency: "Overdue", due: c.validTo.slice(0, 10), title: `Trusted CA "${c.cn}" expired ${c.validTo.slice(0, 10)}; certificates chaining through it no longer sign in. Import its replacement.` });
+    else if (left <= 60 * 24) out.push({ ...base, urgency: "Due soon", due: c.validTo.slice(0, 10), title: `Trusted CA "${c.cn}" expires ${c.validTo.slice(0, 10)}; import its replacement before then.` });
+    if (!p.revocationRequired || !c.crlNextUpdate) continue;
+    const crl = hrs(c.crlNextUpdate);
+    if (crl < 0) out.push({ ...base, urgency: "Overdue", due: c.crlNextUpdate.slice(0, 10), title: `The CRL for "${c.cn}" passed its next update (${at(c.crlNextUpdate)}); sign-in with its certificates fails unless OCSP answers. Load a current CRL.` });
+    else if (crl <= 24) out.push({ ...base, urgency: "Due soon", due: c.crlNextUpdate.slice(0, 10), title: `The CRL for "${c.cn}" reaches its next update ${at(c.crlNextUpdate)}; load a newer one before then.` });
+  }
+  return out;
+}
+
 /** Organization policy documents whose periodic review is overdue or due within 60 days; they go to administrators (system 0). */
 export const ORG = { system_id: 0, system: "Organization" } as const;
 export function policyReminders(docs: { id: number; family: string; title: string; state: string; next: string | null }[]): Reminder[] {
@@ -136,16 +159,20 @@ export function buildDigests(items: Reminder[], roster: RosterEntry[]): Digest[]
 const PER_SECTION = 25;
 
 /** Plain-text email for one digest. */
+/** The order of sections in a digest email. */
+export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy", "Posture"];
+
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
-  const subject = `${o.banner ? `${o.banner} // ` : ""}RMF Tracker: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
+  const subject = `${o.banner ? `${o.banner} // ` : ""}RAMP: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
   const url = (p: string) => (o.baseUrl ? o.baseUrl.replace(/\/+$/, "") + p : p);
   const lines = [...(o.banner ? [o.banner, ""] : []), `${d.name},`, "", `These items on systems where you hold a role${d.items.some((i) => i.system_id === ORG.system_id) ? ", and organization records you administer," : ""} need attention as of ${o.today}.`, ""];
   const systems = [...new Set(d.items.map((i) => i.system_id))];
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
     lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
-    for (const k of ["Authorization", "Approval", "CMMC", "Security tools", "Cryptography", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "POA&M", "Policy"] as ReminderKind[]) {
+    // Every kind present is written, in KIND_ORDER first; a kind missing from the order still comes last rather than vanishing.
+    for (const k of [...KIND_ORDER, ...new Set(mine.map((i) => i.kind).filter((x) => !KIND_ORDER.includes(x)))]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);
@@ -154,7 +181,7 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
     }
     lines.push("");
   }
-  lines.push("--", `${o.org} RMF Tracker. You get this because you hold a role on these systems or administer the tracker.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
+  lines.push("--", `${o.org} RAMP. You get this because you hold a role on these systems or administer RAMP.`, `To stop these emails, clear "Email me reminders" on your account page: ${url("/account")}`);
   if (o.banner) lines.push("", o.banner);
   return { subject, text: lines.join("\n") };
 }
@@ -183,4 +210,57 @@ export function reviewReminders(rows: (ReviewRow & { system_id: number; system: 
     });
   }
   return out;
+}
+
+/** Organizations expected to send a posture report that never have, or whose next report is late or due within a week. */
+export function postureReminders(rows: { organization: string; unit: string | null; state: string; due: string | null; last: string | null; every_days: number }[], users: number[]): Reminder[] {
+  if (!users.length) return [];
+  return rows.filter((r) => r.state !== "On time").map((r) => {
+    const who = `${r.organization}${r.unit ? ` (${r.unit})` : ""}`;
+    return {
+      ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/posture-reports#expected", due: r.due,
+      urgency: r.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+      title: r.state === "Never reported" ? `${who} is expected to send a posture report every ${r.every_days} days and hasn't sent one yet.`
+        : r.state === "Overdue" ? `${who}'s posture report was due ${r.due} (the last was as of ${r.last}).` : `${who}'s next posture report is due ${r.due}.`,
+    };
+  });
+}
+
+/**
+ * Security directives on which an organization below is behind, from their posture reports (administrators and posture
+ * viewers): overdue when one has it not met, overdue or unacknowledged; due soon when one only hasn't recorded it.
+ */
+export function directivesBehindReminders(dirs: { number: string; title: string; comply_due: string | null; behind: { who: string; state: string }[] }[], users: number[]): Reminder[] {
+  if (!users.length) return [];
+  return dirs.filter((d) => d.behind.length).map((d) => ({
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, due: d.comply_due,
+    path: `/posture-reports/directives?q=${encodeURIComponent(d.number)}`,
+    urgency: d.behind.some((b) => b.state !== "Not recorded") ? "Overdue" as const : "Due soon" as const,
+    title: `${d.number}${d.title ? ` (${d.title})` : ""}: ${d.behind.slice(0, 3).map((b) => `${b.who} ${b.state.toLowerCase()}`).join("; ")}${d.behind.length > 3 ? `; and ${d.behind.length - 3} more` : ""}.`,
+  }));
+}
+
+/**
+ * Administrators: an organization below whose RAMP stopped pulling the targets and directives from here (no read for
+ * two days on an active account). Disabling an account that no longer pulls ends it.
+ */
+export function stoppedPullReminders(ps: { name: string; last: string; late: boolean; active: boolean }[], users: number[]): Reminder[] {
+  const late = ps.filter((p) => p.late && p.active);
+  if (!users.length || !late.length) return [];
+  return [{
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/posture-reports#pulls", due: null, urgency: "Overdue" as const,
+    title: `${late.length === 1 ? "An organization below has" : `${late.length} organizations below have`} stopped pulling targets and directives from here: ${late.slice(0, 3).map((p) => `${p.name} (last ${p.last.slice(0, 10)})`).join("; ")}${late.length > 3 ? "; …" : ""}. Check their token and connection, or disable the account if it no longer pulls.`,
+  }];
+}
+
+/** This organization's own posture report to the organization above, when it is due soon, overdue or was never sent (administrators). */
+export function dutyReminder(d: { every_days: number; to: string }, st: { state: string; due: string | null }, users: number[]): Reminder[] {
+  if (!users.length || st.state === "On time") return [];
+  const to = d.to.trim() || "the organization above";
+  return [{
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, path: "/metrics#duty", due: st.due,
+    urgency: st.state === "Due soon" ? "Due soon" as const : "Overdue" as const,
+    title: st.state === "Never sent" ? `A posture report to ${to} is expected every ${d.every_days} days and none has been produced yet.`
+      : st.state === "Overdue" ? `The posture report to ${to} was due ${st.due}.` : `The next posture report to ${to} is due ${st.due}.`,
+  }];
 }

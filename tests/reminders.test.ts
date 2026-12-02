@@ -52,7 +52,7 @@ test("digests go to users by role, once per item", () => {
   const d = buildDigests(items, roster);
   assert.deepEqual(d.map((x) => [x.name, x.items.length]), [["Al AO", 2], ["Ivy ISSM", 2]], "SCA gets nothing; ISSM+SO not doubled");
   const m = renderDigest(d[1], { org: "Test Org", baseUrl: "https://rmf.example.mil/", today, banner: "CUI" });
-  assert.equal(m.subject, "CUI // RMF Tracker: 2 item(s) need attention, 1 overdue");
+  assert.equal(m.subject, "CUI // RAMP: 2 item(s) need attention, 1 overdue");
   assert.match(m.text, /== DMA ==\n {3}https:\/\/rmf\.example\.mil\/systems\/1\n\nAuthorization\n {2}\[Due soon\]/);
   assert.match(m.text, /POA&M\n {2}\[Overdue\] #7 Low: W \(27 days late\)/);
   assert.match(m.text, /https:\/\/rmf\.example\.mil\/account/);
@@ -189,4 +189,40 @@ test("owner reminders reach only the named owner", () => {
     { user_id: 42, email: "owner@example.mil", name: "Owner", system_id: 2, role: "ISSO" },
   ]);
   assert.deepEqual(d.map((x) => [x.user_id, x.items.length]), [[42, 1]]);
+});
+
+test("every kind of reminder is written into the email, not only counted", () => {
+  // Directive, IA product and Facility reminders were once counted in the subject but left out of the body.
+  const kinds = ["Directive", "IA product", "Facility", "Cryptography", "Authorization"] as const;
+  const items = kinds.map((kind, i) => ({ system_id: 1, system: "DMA", kind, urgency: "Due soon" as const, title: `${kind} item ${i}`, due: null, path: "/systems/1", roles: ["ISSO"] }));
+  const [d] = buildDigests(items, [{ user_id: 8, email: "isso@example.mil", name: "ISSO", system_id: 1, role: "ISSO" }]);
+  const m = renderDigest(d, { org: "Org", baseUrl: "", today: "2026-11-29" });
+  for (const k of kinds) assert.ok(m.text.includes(`[Due soon] ${k} item`), k);
+  assert.ok(m.text.indexOf("Authorization") < m.text.indexOf("Directive item"), "ordered by KIND_ORDER");
+  // A kind missing from the order still appears.
+  const odd = renderDigest({ ...d, items: [{ ...items[0], kind: "Unlisted kind" as never, title: "odd one" }] }, { org: "Org", baseUrl: "", today: "2026-11-29" });
+  assert.match(odd.text, /\[Due soon\] odd one/);
+});
+
+test("CAC/PIV reminders for administrators: CA expiry and lapsing CRLs, only while certificate sign-in is on", async () => {
+  const { pkiReminders } = await import("../src/lib/reminder-core.ts");
+  const now = new Date("2026-12-01T12:00:00Z");
+  const cas = [
+    { cn: "DOD ID CA-70", validTo: "2027-06-01T00:00:00Z", crlNextUpdate: "2026-12-01T08:00:00Z" },  // CRL lapsed
+    { cn: "DOD ID CA-71", validTo: "2027-01-10T00:00:00Z", crlNextUpdate: "2026-12-02T06:00:00Z" },  // CA within 60 days; CRL within 24 h
+    { cn: "DOD Root CA 3", validTo: "2026-11-30T00:00:00Z", crlNextUpdate: null },                  // CA expired
+    { cn: "DOD ID CA-72", validTo: "2029-01-01T00:00:00Z", crlNextUpdate: "2026-12-05T00:00:00Z" },  // fine
+  ];
+  assert.deepEqual(pkiReminders({ enabled: false, revocationRequired: true, cas }, now), []);
+  const r = pkiReminders({ enabled: true, revocationRequired: true, cas }, now);
+  const want: [string, RegExp][] = [
+    ["Overdue", /^The CRL for "DOD ID CA-70" passed its next update \(2026-12-01 08:00 UTC\); sign-in with its certificates fails unless OCSP answers/],
+    ["Due soon", /^Trusted CA "DOD ID CA-71" expires 2027-01-10/],
+    ["Due soon", /^The CRL for "DOD ID CA-71" reaches its next update 2026-12-02 06:00 UTC/],
+    ["Overdue", /^Trusted CA "DOD Root CA 3" expired 2026-11-30/],
+  ];
+  assert.equal(r.length, want.length);
+  want.forEach(([u, re], i) => { assert.equal(r[i].urgency, u); assert.match(r[i].title, re); });
+  assert.ok(r.every((x) => x.system_id === 0 && x.kind === "CAC/PIV" && x.roles.join() === "ADMIN" && x.path === "/admin/settings#pki"));
+  assert.equal(pkiReminders({ enabled: true, revocationRequired: false, cas }, now).length, 2, "CRLs don't matter when revocation checking is off");
 });

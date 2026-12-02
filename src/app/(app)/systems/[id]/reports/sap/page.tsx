@@ -33,13 +33,13 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
         <PrintButton />
         {list.length > 1 && <span className="small">Other assessments: {list.filter((x) => x.id !== a.id).map((x) => <Link key={x.id} href={`?a=${x.id}`} style={{ marginRight: 8 }}>{x.name}</Link>)}</span>}
       </div>
-      <h1>Security Assessment Plan</h1>
+      <h2 className="doc-title">Security Assessment Plan</h2>
       <p><b>{sys.name}</b>{sys.acronym && ` (${sys.acronym})`} · {a.name} · {a.kind} assessment · {impact ? `FIPS 199 ${impact}` : "not yet categorized"}</p>
 
       <h2>1. Plan approval (RMF task A-2)</h2>
       {wf ? <>
         <p>Status: <b>{wf.status}</b>, submitted {wf.submitted_at.slice(0, 10)}.</p>
-        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th>Date</th><th>Action</th><th>By</th><th>Comment</th></tr></thead>
+        {events.length > 0 && <div className="tx"><table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Comment</th></tr></thead>
           <tbody>{events.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 10)}</td><td>{e.action}{e.role && ` (${e.role})`}</td><td>{e.who ?? "—"}</td><td style={pre}>{e.comment}</td></tr>)}</tbody></table></div>}
       </> : <p>Not yet submitted for SCA and AO approval.</p>}
 
@@ -57,7 +57,7 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
       <p className="small">Each control is assessed against its NIST SP 800-53A objectives by examining documents and records, interviewing staff, and testing mechanisms, as the objective calls for. Results are recorded per control or per objective as Satisfied, Other Than Satisfied or Not Applicable, with the evidence.</p>
 
       <h2>5. Controls in scope</h2>
-      {controls.length ? <div className="tx"><table className="small"><thead><tr><th>Control</th><th>Title</th><th className="num">SP 800-53A objectives</th></tr></thead>
+      {controls.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Title</th><th scope="col" className="num">SP 800-53A objectives</th></tr></thead>
         <tbody>{controls.map((c) => <tr key={c.id}><td className="nowrap mono">{bareId(c.id).toUpperCase()}</td><td>{c.title}</td><td className="num">{(JSON.parse(c.objectives || "[]") as unknown[]).length || "—"}</td></tr>)}</tbody></table></div>
         : <p className="mut">No controls selected for this assessment.</p>}
 

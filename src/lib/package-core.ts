@@ -39,7 +39,7 @@ export function standaloneHtml(html: string, css: (href: string) => string | nul
     .replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/gi, (_m, href: string) => { const c = css(href); return c == null ? "" : `<style>${c.replace(/<\/style/gi, "<\\/style")}</style>`; })
     .replace(/<link\b[^>]*href="([^"]+)"[^>]*rel="stylesheet"[^>]*>/gi, (_m, href: string) => { const c = css(href); return c == null ? "" : `<style>${c.replace(/<\/style/gi, "<\\/style")}</style>`; })
     .replace(/\s(?:href)="\/(?!\/)[^"]*"/g, "");
-  out = out.replace(/<\/head>/i, `<style>${SNAPSHOT_CSS}</style><meta name="generator" content="RMF Tracker authorization package"></head>`);
+  out = out.replace(/<\/head>/i, `<style>${SNAPSHOT_CSS}</style><meta name="generator" content="RAMP authorization package"></head>`);
   out = out.replace(/<body([^>]*)>/i, `<body$1><div class="noprint-note" style="font:12px system-ui;color:#555;padding:6px 24px;border-bottom:1px solid #ddd">${esc(note)}</div>`);
   return out;
 }
@@ -65,10 +65,10 @@ export function indexHtml(info: IndexInfo, files: PkgFile[], m: ManifestEntry[])
 <body>${banner}<main>
 <h1>Authorization package</h1>
 <p><b>${esc(info.system)}</b>${info.acronym ? ` (${esc(info.acronym)})` : ""} · ${esc(info.org)}</p>
-<p class="m">Generated ${esc(info.generatedAt)} by ${esc(info.generatedBy)} from RMF Tracker. Control catalog: ${esc(info.revision)}. Authorization: ${esc(info.atoStatus)}${info.atoExpiration ? `, terminates ${esc(info.atoExpiration)}` : ""}.</p>
+<p class="m">Generated ${esc(info.generatedAt)} by ${esc(info.generatedBy)} from RAMP. Control catalog: ${esc(info.revision)}. Authorization: ${esc(info.atoStatus)}${info.atoExpiration ? `, terminates ${esc(info.atoExpiration)}` : ""}.</p>
 ${info.notes.map((n) => `<p class="m">${esc(n)}</p>`).join("")}
 ${sections}
 <h2>Verifying this package</h2>
-<p><code>manifest.json</code> and <code>SHA256SUMS.txt</code> list every file with its SHA-256. On Linux or macOS run <code>sha256sum -c SHA256SUMS.txt</code> in the unzipped folder. On Windows, compare <code>Get-FileHash -Algorithm SHA256 &lt;file&gt;</code> with the list. The SHA-256 of the ZIP itself is recorded in RMF Tracker's package history and audit log; compare it with the sender through a separate channel.</p>
+<p><code>manifest.json</code> and <code>SHA256SUMS.txt</code> list every file with its SHA-256. On Linux or macOS run <code>sha256sum -c SHA256SUMS.txt</code> in the unzipped folder. On Windows, compare <code>Get-FileHash -Algorithm SHA256 &lt;file&gt;</code> with the list. The SHA-256 of the ZIP itself is recorded in RAMP's package history and audit log; compare it with the sender through a separate channel.</p>
 </main>${banner}</body></html>`;
 }

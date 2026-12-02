@@ -9,6 +9,7 @@ import { cryptoItems } from "./crypto";
 import { isValidated } from "./crypto-core";
 import { cmmcReadiness, type ReadyFacts } from "./cmmc-ready-core";
 import { maintenancePicture } from "./maintenance";
+import { systemPersonnel, disabledRoleHolders } from "./personnel";
 export * from "./cmmc-ready-core";
 
 /**
@@ -43,6 +44,7 @@ export function cmmcReadinessFor(systemId: number, today = new Date().toISOStrin
     official: !!d.official.trim(), cage: !!(a?.cage_codes?.trim() || d.cage_codes.trim()),
     crypto: { cui: crypto.length, cuiNotValidated: crypto.filter((c) => !isValidated(c.validation)).length },
     sanitization: all<{ n: number }>("SELECT COUNT(*) AS n FROM media_sanitization WHERE system_id = ?", systemId)[0]?.n ?? 0,
+    personnel: (() => { const p = systemPersonnel(systemId); return { holders: p.rows.length, unscreened: p.rows.filter((r) => !r.rec?.investigation).length, disabledRoles: disabledRoleHolders(systemId).length }; })(),
     maintenance: (() => { const m = maintenancePicture(systemId).summary; return { total: m.total, noMfa: m.noMfa, unescorted: m.unescorted }; })(),
   };
   const checks = cmmcReadiness(facts);

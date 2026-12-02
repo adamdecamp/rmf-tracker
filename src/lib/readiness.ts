@@ -1,7 +1,7 @@
 import "server-only";
 import { all, get, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
-import { getSystem, systemControls, systemStats, effImpl, effAssess } from "./systems";
+import { getSystem, systemControls, systemStats, effImpl, effAssess, baselineCheck } from "./systems";
 import { privacyPicture } from "./privacy";
 import { interconnectPicture } from "./interconnect";
 import { gaps as contingencyGaps } from "./contingency";
@@ -17,6 +17,15 @@ import { checks, summary, type Facts } from "./readiness-core";
 import { systemDirectives } from "./directives";
 import { iaPicture } from "./niap";
 import { inheritedProviders, providerProblems } from "./crm";
+import { systemPersonnel, eligibilityNeeded } from "./personnel";
+import { facilityPicture } from "./facility";
+import { certPicture } from "./certs";
+import { fr26, frRelevant, frResponses } from "./fedramp26";
+import { frVulns, frVulnCandidates } from "./fedramp-ver";
+import { ocrPicture } from "./fedramp-ocr";
+import { cpoFor } from "./fedramp-cpo";
+import { scnOutstanding } from "./changes";
+import { frRules, frStanding, frResponseMap } from "./fedramp26-core";
 export * from "./readiness-core";
 
 const approved = (systemId: number, kind: string) => !!get("SELECT 1 AS x FROM workflows WHERE system_id = ? AND kind = ? AND status = 'Approved'", systemId, kind);
@@ -52,8 +61,30 @@ export function facts(systemId: number): Facts {
       const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed");
       return { open: xs.length, late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").map((x) => x.d.number), notMet: xs.filter((x) => x.k.state === "Not met").map((x) => x.d.number) };
     })(),
+    baselineDrift: (() => { const b = baselineCheck(systemId); return b ? { baseline: b.baseline, missing: b.missing.map((x) => x.label), extra: b.extra.length, error: b.error } : undefined; })(),
+    fedramp2026: (() => {
+      const rel = frRelevant(systemId);
+      if (!rel.profile) return undefined;
+      const st = frStanding(frRules(fr26(), rel.profile), null, frResponseMap(frResponses(systemId)));
+      return { rules: st.rules, mustUnrecorded: st.mustUnrecorded, notAccepted: st.mustNotFollowed.filter((m) => !m.accepted).map((m) => m.id) };
+    })(),
+    fedrampOps: (() => {
+      if (!frRelevant(systemId).profile) return undefined;
+      const vs = frVulns(systemId), ocr = ocrPicture(systemId);
+      return { vulnsOverdue: vs.filter(({ st }) => st.overdue && !st.mustAccept).map(({ v }) => `VULN-${v.id}`), mustAccept: vs.filter(({ st }) => st.mustAccept).map(({ v }) => `VULN-${v.id}`),
+        withoutRecord: frVulnCandidates(systemId).length, scnOverdue: scnOutstanding(systemId).filter((o) => o.n.state === "Overdue").map((o) => `change #${o.change.id} ${o.n.rule}`),
+        ocrDue: ocr.due, ocrOverdue: ocr.overdue, ocrNone: !ocr.last, cpoGaps: cpoFor(systemId).gaps };
+    })(),
+    infoTypes: (() => {
+      const t = all<{ code: string; name: string; retired: number; adjusted: number; justification: string }>(
+        "SELECT t.code, t.name, t.retired, (s.conf <> t.conf OR s.integ <> t.integ OR s.avail <> t.avail) AS adjusted, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", systemId);
+      return { total: t.length, retired: t.filter((x) => x.retired).map((x) => `${x.code} ${x.name}`), unjustified: t.filter((x) => x.adjusted && !x.justification.trim()).map((x) => `${x.code} ${x.name}`) };
+    })(),
     crypto: (() => { const used = cryptoItems(systemId).filter((c) => c.status === "In use"); return { inUse: used.length, failing: used.filter((c) => (!isValidated(c.validation) && c.validation !== "NSA-approved") || (isValidated(c.validation) && c.cert_status === "Revoked")).map((c) => c.name) }; })(),
     dod: isDod(reg.reg), csspCurrent: reg.cssp.status === "Current" || reg.cssp.status === "Expiring",
+    certificates: (() => { const p = certPicture(systemId); return { inUse: p.summary.inUse, expired: p.rows.filter(({ k }) => k.state === "Expired").map(({ c }) => c.name) }; })(),
+    facilities: (() => { const p = facilityPicture(systemId); return { classified: !!eligibilityNeeded(p.classification), problems: p.problems }; })(),
+    personnel: (() => { const p = systemPersonnel(systemId); return { classified: !!eligibilityNeeded(p.classification), holders: p.rows.length, notCleared: p.bad }; })(),
     inheritance: (() => { const ps = inheritedProviders(systemId); return { providers: ps.length, problems: providerProblems(ps, new Date().toISOString().slice(0, 10)) }; })(),
     assessorsNotIndependent: (() => {
       const hs = appointmentPicture(systemId).holders, owners = new Set(hs.filter((h) => ["SO", "ISSM", "ISSO"].includes(h.role)).map((h) => h.user_id));

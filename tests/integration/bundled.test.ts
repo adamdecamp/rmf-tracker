@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { get } from "../../src/lib/db.ts";
+import { bundledProfiles, bundledReferences, loadBundled, profileReqs, saveLibControl } from "../../src/lib/profiles.ts";
+import { suggestionsFor } from "../../src/lib/map-suggest.ts";
+import { user } from "./fixtures.ts";
+
+test("bundled profiles load through the ordinary import, once, by administrators only", () => {
+  const admin = user({ admin: true }), viewer = user();
+  const b = bundledProfiles();
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true]]);
+  assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
+  const r = loadBundled(admin, "nist-csf", "2.0");
+  assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
+  const p = get<{ content: string; source: string; license_note: string; file_sha256: string }>("SELECT content, source, license_note, file_sha256 FROM profiles WHERE id = ?", r.id)!;
+  assert.equal(p.content, "Openly licensed"); assert.match(p.source, /^Bundled with RAMP\. NIST CPRT export/); assert.equal(p.file_sha256, b[0].sha256);
+  assert.throws(() => loadBundled(admin, "nist-csf", "2.0"), /already in the library/);
+  assert.throws(() => loadBundled(admin, "pci-dss", "4.0.1"), /isn't bundled/);
+  assert.equal(profileReqs(loadBundled(admin, "owasp-asvs", "5.0.0").id).filter((x) => x.kind === "Requirement").length, 345);
+});
+
+test("CSF 2.0 suggestions include NIST's informative references to SP 800-53, matched to controls that cite them", () => {
+  const admin = user({ admin: true });
+  assert.equal(bundledReferences()[0].intact, true); assert.equal(bundledReferences()[0].pairs.length, 740); assert.equal(bundledReferences()[0].rows.length, 6323);
+  const pid = get<{ id: number }>("SELECT id FROM profiles WHERE family = 'nist-csf' AND edition = '2.0'")?.id ?? loadBundled(admin, "nist-csf", "2.0").id;
+  saveLibControl(admin, null, { ref: "TEST-REF-1", title: "TEST mission statement", statement: "TEST: implements PM-11.", owner_id: null, status: "Active" });
+  const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-REF-1'")!.id;
+  const s = suggestionsFor(pid).filter((x) => x.control_id === cid && x.source === "Reference mapping");
+  assert.ok(s.some((x) => x.req_ref === "GV.OC-01"), "NIST lists PM-11 for GV.OC-01");
+  assert.ok(s.every((x) => x.relation === "Supporting" && /NIST's CSF 2.0 informative references lists SP 800-53 PM-11/.test(x.basis)));
+});
+
+test("crosswalk: an accepted ISO/IEC 27001:2022 mapping suggests the same control for the CSF 2.0 Subcategories that list it, and back", async () => {
+  const { importProfile, addMapping, reviewMapping } = await import("../../src/lib/profiles.ts");
+  const { profileReferences } = await import("../../src/lib/map-suggest.ts");
+  const admin = user({ admin: true }), reviewer = user({ admin: true });
+  const csfId = get<{ id: number }>("SELECT id FROM profiles WHERE family = 'nist-csf' AND edition = '2.0'")?.id ?? loadBundled(admin, "nist-csf", "2.0").id;
+  const iso = importProfile(admin, { family: "iso-27001", title: "TEST ISO/IEC 27001", publisher: "TEST", edition: "2022", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "iso.csv", data: Buffer.from("ID,Parent,Title,Text,Type\nA.5,,Organizational,,Domain\nA.5.1,A.5,TEST policies,TEST,Requirement\nA.5.15,A.5,TEST access control,TEST,Requirement\n4.1,,TEST context,TEST,Requirement\n") });
+  saveLibControl(admin, null, { ref: "TEST-XW-1", title: "TEST access control policy", statement: "TEST", owner_id: null, status: "Active" });
+  const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-XW-1'")!.id;
+  addMapping(admin, { control_id: cid, profile_id: iso.id, req_ref: "A.5.15", relation: "Full", rationale: "TEST", limitations: "", confidence: "High" });
+  const mid = get<{ id: number }>("SELECT id FROM lib_mappings WHERE control_id = ? AND profile_id = ?", cid, iso.id)!.id;
+  // Not accepted yet: nothing carries.
+  assert.equal(suggestionsFor(csfId).some((x) => x.control_id === cid && /Through/.test(x.basis)), false);
+  reviewMapping(reviewer, mid, "Accepted", "");
+  const listing = bundledReferences()[0].rows.filter((r) => r.source === "ISO/IEC 27001:2022" && /\b5\.15\b/.test(r.ref)).map((r) => r.sub);
+  assert.ok(listing.length > 0, "NIST lists Annex A 5.15 for some Subcategory");
+  const s = suggestionsFor(csfId).filter((x) => x.control_id === cid && x.source === "Reference mapping");
+  assert.deepEqual([...new Set(s.map((x) => x.req_ref))].sort(), [...new Set(listing)].sort());
+  assert.ok(s.every((x) => x.confidence === "Medium" && /accepted mapping to TEST ISO\/IEC 27001 2022 A\.5\.15/.test(x.basis)));
+  // And back: accepted on a CSF Subcategory, suggested for the ISO requirement NIST lists there.
+  addMapping(admin, { control_id: cid, profile_id: csfId, req_ref: listing[0], relation: "Partial", rationale: "TEST", limitations: "TEST", confidence: "Medium" });
+  reviewMapping(reviewer, get<{ id: number }>("SELECT id FROM lib_mappings WHERE control_id = ? AND profile_id = ?", cid, csfId)!.id, "Accepted", "");
+  saveLibControl(admin, null, { ref: "TEST-XW-2", title: "TEST other", statement: "TEST", owner_id: null, status: "Active" });
+  const refs = profileReferences({ id: iso.id, family: "iso-27001", edition: "2022" })!;
+  assert.equal(refs.kind, "listing"); assert.ok(refs.by.get("A.5.15")![0].refs.includes(listing[0]));
+  const csfRefs = profileReferences({ id: csfId, family: "nist-csf", edition: "2.0" })!;
+  assert.equal(csfRefs.kind, "listed"); assert.ok(csfRefs.by.get("GV.OC-01")!.some((g) => g.source === "SP 800-53 Rev 5.2.0" && g.refs.includes("PM-11")));
+});

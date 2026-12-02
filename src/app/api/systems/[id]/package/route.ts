@@ -5,7 +5,9 @@ import { all, run, getSetting, UPLOAD_DIR } from "@/lib/db";
 import { getSystem } from "@/lib/systems";
 import { revName } from "@/lib/rev";
 import { csvExport, CSV_EXPORTS } from "@/lib/exports";
-import { oscalSsp, oscalPoam, oscalAssessmentResults } from "@/lib/oscal";
+import { enabledModules, linkOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
+import { oscalSsp, oscalPoam, oscalAssessmentResults, oscalEmpty } from "@/lib/oscal";
 import { emassPoamWorkbook, emassTestWorkbook } from "@/lib/emass";
 import { zip } from "@/lib/zip";
 import { manifest, sha256, sha256sums, safeName, standaloneHtml, indexHtml, MAX_PACKAGE_BYTES, type PkgFile } from "@/lib/package-core";
@@ -17,8 +19,8 @@ const INTERNAL = () => `http://127.0.0.1:${process.env.PORT || 3100}`;
 
 const CSV_TITLES: Record<string, string> = {
   "controls.csv": "Control status (SCTM)", "poam.csv": "POA&M", "stigs.csv": "STIG findings", "scans.csv": "Vulnerability scan findings", "ppsm.csv": "PPSM registry",
-  "interconnections.csv": "Interconnections", "crypto.csv": "Cryptographic inventory", "ia-products.csv": "IA products and NIAP evaluation", "sanitization.csv": "Media sanitization log", "maintenance.csv": "Maintenance log", "maintenance-personnel.csv": "Authorized maintenance personnel",
-  "directives.csv": "Security directives and this system's responses", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up",
+  "interconnections.csv": "Interconnections", "crypto.csv": "Cryptographic inventory", "ia-products.csv": "IA products and NIAP evaluation", "sanitization.csv": "Media sanitization log", "maintenance.csv": "Maintenance log", "maintenance-personnel.csv": "Authorized maintenance personnel", "certificates.csv": "PKI certificates", "facilities.csv": "Facilities and their approvals",
+  "directives.csv": "Security directives and this system's responses", "hardware.csv": "Hardware baseline", "software.csv": "Software baseline", "zt.csv": "Zero Trust activity roll-up", "fedramp-rules.csv": "FedRAMP 2026 rules for the certification profile", "accreditation.csv": "Accreditation program workflows",
 };
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -53,21 +55,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Security impact analyses of significant changes (flagged for reauthorization or High impact), not rejected (CM-4).
   for (const ch of all<{ id: number; title: string }>("SELECT id, title FROM change_requests WHERE system_id = ? AND (reauth_required = 1 OR security_impact = 'High') AND status <> 'Rejected' ORDER BY id", s.id))
     docs.push([`documents/changes/${ch.id}-${safeName(ch.title)}.html`, `/systems/${s.id}/reports/sia?change=${ch.id}`, `Security Impact Analysis: change #${ch.id}, ${ch.title}`]);
-  for (const [p, url, title] of docs) {
+  // Turned-off modules' documents and exports stay out of the package.
+  const mods = enabledModules();
+  for (const [p, url, title] of docs.filter(([, url]) => !linkOff(url, mods))) {
     try {
       const r = await fetch(INTERNAL() + url, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(120_000) });
       if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
       const html = await r.text();
       const hrefs = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi)].map((m) => m[0].match(/href="([^"]+)"/)?.[1]).filter((h): h is string => !!h && h.startsWith("/"));
       for (const h of hrefs) if (!cssCache.has(h)) { const c = await fetch(INTERNAL() + h, { signal: AbortSignal.timeout(30_000) }).catch(() => null); cssCache.set(h, c?.ok ? await c.text() : null); }
-      files.push({ path: p, title, group: "Documents", data: Buffer.from(standaloneHtml(html, (h) => cssCache.get(h) ?? null, `${title}: snapshot from RMF Tracker, ${stamp}. Part of an authorization package; see index.html.`)) });
-    } catch (e) { notes.push(`${title} could not be rendered (${e instanceof Error ? e.message : e}); open it in RMF Tracker under Reports.`); }
+      files.push({ path: p, title, group: "Documents", data: Buffer.from(standaloneHtml(html, (h) => cssCache.get(h) ?? null, `${title}: snapshot from RAMP, ${stamp}. Part of an authorization package; see index.html.`)) });
+    } catch (e) { notes.push(`${title} could not be rendered (${e instanceof Error ? e.message : e}); open it in RAMP under Reports.`); }
   }
 
-  for (const f of CSV_EXPORTS) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
-  files.push({ path: "oscal/ssp.json", title: "OSCAL system security plan", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalSsp(s), null, 2)) });
-  files.push({ path: "oscal/poam.json", title: "OSCAL plan of action and milestones", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalPoam(s), null, 2)) });
-  files.push({ path: "oscal/assessment-results.json", title: "OSCAL assessment results", group: "OSCAL", data: Buffer.from(JSON.stringify(oscalAssessmentResults(s), null, 2)) });
+  for (const f of CSV_EXPORTS.filter((f) => !linkOff(`/export/${f}`, mods) && (f !== "accreditation.csv" || activePrograms().length > 0))) { const body = csvExport(s, f); if (body != null) files.push({ path: `exports/${f}`, title: CSV_TITLES[f] ?? f, group: "Exports", data: Buffer.from(body) }); }
+  for (const [kind, p, title, fn] of [["ssp", "oscal/ssp.json", "OSCAL system security plan", oscalSsp], ["poam", "oscal/poam.json", "OSCAL plan of action and milestones", oscalPoam], ["ar", "oscal/assessment-results.json", "OSCAL assessment results", oscalAssessmentResults]] as const) {
+    const empty = oscalEmpty(s, kind);
+    if (empty) notes.push(empty); else files.push({ path: p, title, group: "OSCAL", data: Buffer.from(JSON.stringify(fn(s), null, 2)) });
+  }
   files.push({ path: "emass/poam.xlsx", title: "eMASS POA&M import workbook", group: "eMASS", data: emassPoamWorkbook(s, "navy") });
   files.push({ path: "emass/test-results.xlsx", title: "eMASS control test results workbook", group: "eMASS", data: emassTestWorkbook(s, aid ?? undefined) });
 

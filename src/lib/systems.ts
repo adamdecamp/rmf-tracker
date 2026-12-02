@@ -1,17 +1,31 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
-import { TASKS, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
+import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
-import { cnssiBaseline, overlayControls } from "./zt";
+import { audit } from "./auth";
+import { overlayControls } from "./zt";
+import { baselineDrift } from "./baseline-core";
+import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
+import type { Level as CnssiLevel } from "./cnssi-core";
+import { fedrampBaseline } from "./fedramp-baselines";
+import { syncInfoTypes } from "./info-types";
+import type { FedrampLevel } from "./fedramp-baselines-core";
 import { revName, type Rev } from "./rev";
 
 export function ensureReady() {
   ensureCatalog();
+  // Record once that the upgrade to A.U.D.I.T. snapshots deleted the retired integration's stored snapshots (schema v120).
+  const retired = getSetting("retired_snapshots_removed");
+  if (retired !== undefined && retired !== "") {
+    setSetting("retired_snapshots_removed", "");
+    audit(null, "Removed stored personnel snapshots of the retired integration on upgrade", { details: { snapshots: Number(retired), replaced_by: "A.U.D.I.T. snapshots (audit_imports)" } });
+  }
   if (!get("SELECT 1 AS x FROM info_types LIMIT 1")) {
     tx(() => {
       for (const [code, name, cat, c, i, a] of INFO_TYPES_SEED) run("INSERT INTO info_types(code, name, category, conf, integ, avail) VALUES (?,?,?,?,?,?)", code, name, cat, c, i, a);
     });
   }
+  syncInfoTypes();
 }
 
 export type System = {
@@ -43,9 +57,14 @@ export const BASELINES = [
   { id: "rev4-low", name: "NIST SP 800-53 Rev. 4 Low", revs: ["rev4"] },
   { id: "rev4-moderate", name: "NIST SP 800-53 Rev. 4 Moderate", revs: ["rev4"] },
   { id: "rev4-high", name: "NIST SP 800-53 Rev. 4 High", revs: ["rev4"] },
+  { id: "cnssi-cia", name: "CNSSI 1253 by C/I/A (NSS, from the categorization)", revs: ["rev5"] },
   { id: "cnssi-low", name: "CNSSI 1253 Low (NSS)", revs: ["rev5"] },
   { id: "cnssi-moderate", name: "CNSSI 1253 Moderate (NSS)", revs: ["rev5"] },
   { id: "cnssi-high", name: "CNSSI 1253 High (NSS)", revs: ["rev5"] },
+  { id: "fedramp-low", name: "FedRAMP Rev. 5 Low (legacy)", revs: ["rev5"] },
+  { id: "fedramp-li-saas", name: "FedRAMP Rev. 5 Tailored LI-SaaS (legacy)", revs: ["rev5"] },
+  { id: "fedramp-moderate", name: "FedRAMP Rev. 5 Moderate (legacy)", revs: ["rev5"] },
+  { id: "fedramp-high", name: "FedRAMP Rev. 5 High (legacy)", revs: ["rev5"] },
 ] as const;
 export const OVERLAYS = [
   { id: "privacy", name: "NIST SP 800-53B Privacy Baseline", note: "For systems that process PII.", revs: ["rev5"] },
@@ -56,12 +75,19 @@ export const OVERLAYS = [
 export const baselineName = (id: string | null) => BASELINES.find((b) => b.id === id)?.name ?? "None selected";
 const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5");
 
-function baselineIds(id: string, rev: Rev): string[] {
+function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string | null; a: string | null }): string[] {
   const b = BASELINES.find((x) => x.id === id);
   if (!b) throw new Error("Unknown baseline.");
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
+  if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
   const [src, lvl] = id.split("-");
-  if (src === "cnssi") return cnssiBaseline((lvl[0].toUpperCase() + lvl.slice(1)) as "Low" | "Moderate" | "High");
+  if (src === "cnssi" && lvl === "cia") {
+    // CNSSI 1253 selects per objective: the union of what the system's confidentiality, integrity and availability need.
+    const ok = (v: string | null | undefined): v is CnssiLevel => v === "Low" || v === "Moderate" || v === "High";
+    if (!cia || !ok(cia.c) || !ok(cia.i) || !ok(cia.a)) throw new Error("Categorize the system first: CNSSI 1253 by C/I/A uses its confidentiality, integrity and availability levels.");
+    return cnssiBaselineFor({ c: cia.c, i: cia.i, a: cia.a });
+  }
+  if (src === "cnssi") return cnssiBaselineAt((lvl[0].toUpperCase() + lvl.slice(1)) as CnssiLevel);
   const col = { low: "base_low", moderate: "base_moderate", high: "base_high" }[lvl];
   if (!col) throw new Error("Unknown baseline.");
   return all<{ id: string }>(`SELECT id FROM controls WHERE rev = ? AND ${col} = 1 AND withdrawn = 0`, rev).map((r) => r.id);
@@ -88,11 +114,26 @@ function addControls(systemId: number, ids: string[], origin: string) {
 
 export function applyBaseline(systemId: number, baseline: string) {
   return tx(() => {
-    const ids = baselineIds(baseline, sysRev(systemId));
+    const s = get<{ conf: string | null; integ: string | null; avail: string | null }>("SELECT conf, integ, avail FROM systems WHERE id = ?", systemId);
+    const ids = baselineIds(baseline, sysRev(systemId), s ? { c: s.conf, i: s.integ, a: s.avail } : undefined);
     run("UPDATE systems SET baseline = ?, updated_at = datetime('now') WHERE id = ?", baseline, systemId);
     return addControls(systemId, ids, "baseline");
   });
 }
+/** The system's controls against what its baseline selects now; null without a baseline. Labels come from the catalog. */
+export function baselineCheck(systemId: number): { baseline: string; missing: { id: string; label: string }[]; extra: { id: string; label: string }[]; error?: string } | null {
+  const s = get<{ baseline: string | null; conf: string | null; integ: string | null; avail: string | null }>("SELECT baseline, conf, integ, avail FROM systems WHERE id = ?", systemId);
+  if (!s?.baseline) return null;
+  const rev = sysRev(systemId);
+  let ids: string[];
+  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: (e as Error).message }; }
+  const cat = all<{ id: string; label: string }>("SELECT id, label FROM controls WHERE rev = ? AND withdrawn = 0", rev);
+  const label = new Map(cat.map((c) => [c.id, c.label]));
+  const d = baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", systemId), new Set(label.keys()));
+  const lab = (id: string) => ({ id, label: label.get(id) ?? id });
+  return { baseline: s.baseline, missing: d.missing.map(lab), extra: d.extra.map(lab) };
+}
+
 export function applyOverlay(systemId: number, overlay: string) {
   return tx(() => {
     const ids = overlayIds(overlay, sysRev(systemId));
@@ -142,7 +183,7 @@ export function systemStats(systemId: number) {
     `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
        SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
   return {
-    total: rows.length, impl, assess, implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
+    total: rows.length, impl, assess, implemented: done, satisfiedNa: (assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0), implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
     satisfied: assess["Satisfied"] ?? 0, ots: assess["Other Than Satisfied"] ?? 0, notAssessed: assess["Not Assessed"] ?? 0,
     assessPct: rows.length ? Math.round((((assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0)) / rows.length) * 100) : 0,
     overdueAssessments: overdue, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
@@ -155,6 +196,7 @@ export function taskStatuses(systemId: number) {
 }
 export function setTask(systemId: number, taskId: string, status: string, userId: number, notes?: string) {
   if (!TASKS.some((t) => t.id === taskId)) throw new Error("Unknown task");
+  if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new Error("Choose a task status.");
   run(
     `INSERT INTO task_status(system_id, task_id, status, notes, updated_by, updated_at) VALUES (?,?,?,?,?,datetime('now'))
      ON CONFLICT(system_id, task_id) DO UPDATE SET status = excluded.status, notes = COALESCE(?, notes), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,

@@ -3,3 +3,9 @@
 *.bat text eol=crlf
 *.png binary
 *.ico binary
+# Bundled framework profiles: kept byte for byte, since data/profiles/manifest.json records their SHA-256.
+data/profiles/*.csv -text
+
+# FedRAMP Consolidated Rules: kept byte for byte, since data/fedramp/fedramp-consolidated-rules-source.json records their SHA-256.
+data/fedramp/fedramp-consolidated-rules-*.json -text
+tests/fixtures/fedramp-schemas-2026-06-24/*.json -text

@@ -59,3 +59,18 @@ test("record cross-checks show as watch items", () => {
   const f = flags(row({ recordChecks: ["Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."] }));
   assert.deepEqual(f.map((x) => [x.level, x.text]), [["amber", "Records: Pat is both the security control assessor and the ISSO for this system, so the assessments are not independent (CA-2(1))."]]);
 });
+
+test("certificates, facilities and personnel flag the system (counts only)", () => {
+  assert.deepEqual(flags(row({ certs: { expired: 0, expiring: 0 }, facilityProblems: 0, personnel: { notCleared: 0, disabledRoles: 0 } })), []);
+  assert.deepEqual(flags(row({ certs: { expired: 1, expiring: 2 }, facilityProblems: 1, personnel: { notCleared: 3, disabledRoles: 1 } })).map((f) => `${f.level} | ${f.text}`), [
+    "red | 1 PKI certificate(s) expired",
+    "red | 1 facility problem(s) for a classified system (PE-3)",
+    "red | 3 role holder(s) not cleared for the system (PS-3, PS-6)",
+    "amber | 2 PKI certificate(s) expiring within 60 days",
+    "amber | 1 role(s) held by disabled accounts (PS-4)",
+  ]);
+  const c = csvRow(row({ certs: { expired: 1, expiring: 2 }, facilityProblems: 1, personnel: { notCleared: 3, disabledRoles: 1 } }));
+  assert.equal(c.length, CSV_HEAD.length);
+  const at = (h: string) => c[CSV_HEAD.indexOf(h)];
+  assert.deepEqual([at("Certificates Expired"), at("Certificates Expiring"), at("Facility Problems"), at("Role Holders Not Cleared"), at("Roles Held by Disabled Accounts")], [1, 2, 1, 3, 1]);
+});

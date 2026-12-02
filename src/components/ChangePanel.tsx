@@ -3,6 +3,10 @@ import { changeAction } from "@/app/actions";
 import { decisionProblem, implementProblem, deciderRoles, needsAo, nextStep, emergencyOverdue, affectedControls, IMPACTS, EMERGENCY_DAYS, type ChangeRow } from "@/lib/changes";
 import { controlAcronym } from "@/lib/emass-core";
 import { Back, Chip, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
+import { frRelevant } from "@/lib/fedramp26";
+import { parseScn, scnSchedule, SCN_TYPES, SCN_TYPE_NOTE } from "@/lib/fedramp-scn-core";
+
+const SCN_TONE: Record<string, string> = { Sent: "ok", Overdue: "bad", Due: "warn", Waiting: "", Retroactive: "warn" };
 
 type Can = (roles: string[]) => boolean;
 
@@ -14,6 +18,9 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
   const decidable = c.status === "Analyzed" || (!!c.emergency && c.status === "Implemented" && !c.decided_at);
   const F = ({ op, children }: { op?: string; children: React.ReactNode }) => <form action={changeAction} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="change_id" value={c.id} />{op && <Hidden name="op" value={op} />}{children}</form>;
   const ctrls = affectedControls(c.affected_controls);
+  const fr = frRelevant(sysId).show;
+  const scn = parseScn(c.scn);
+  const sched = fr ? scnSchedule(scn, { implemented_at: c.implemented_at, verified_at: c.verified_at, emergency: !!c.emergency }, today) : [];
   return (
     <div className="card" id="change">
       <h2>Change #{c.id}: {c.title} <Chip v={c.status} tone={c.status === "Rejected" ? "bad" : c.status === "Verified" ? "ok" : "info"} />{!!c.emergency && <> <Chip v="Emergency" tone="warn" /></>}{!!c.reauth_required && <> <Chip v="Reauthorization" tone="bad" /></>}</h2>
@@ -59,6 +66,36 @@ export function ChangePanel({ sysId, c, back, can, userId, sod }: { sysId: numbe
       {c.status === "Implemented" && !(c.emergency && !c.decided_at) && can(["ISSM", "ISSO", "SCA"]) && (
         <F op="verify"><div className="row"><label className="f" style={{ flex: 3 }}>Verification note<input name="note" placeholder="Made as approved; affected controls checked" /></label><button className="auto sm" style={{ marginBottom: 10 }}>Verify</button></div></F>
       )}
+
+      {fr && <>
+        <h3>FedRAMP significant change (SCN)</h3>
+        {scn.type ? <p className="small"><Chip v={scn.type} tone={scn.type === "Transformative" || scn.type === "Certification class change" ? "warn" : "info"} /> {SCN_TYPE_NOTE[scn.type]}{scn.explanation && <span className="mut"> Why: {scn.explanation}</span>}</p>
+          : <p className="small mut">Not evaluated yet. Every potential significant change is evaluated for its type (SCN-CSO-EVA).</p>}
+        {sched.length > 0 && <table className="small"><thead><tr><th scope="col">Notice</th><th scope="col">Due</th><th scope="col">State</th>{editor && <th scope="col">Sent on</th>}</tr></thead>
+          <tbody>{sched.map((n) => <tr key={n.key}><th scope="row" style={{ fontWeight: 400 }}>{n.label} <span className="mono mut">{n.rule}</span></th><td>{n.due ?? "—"}</td><td><Chip v={n.state} tone={SCN_TONE[n.state]} />{n.note && <div className="mut">{n.note}</div>}</td>
+            {editor && <td><F op="scn_sent"><Hidden name="notice" value={n.key} /><div className="row"><input type="date" name="date" defaultValue={n.sent ?? ""} aria-label={`${n.label}: date sent`} /><button className="sm auto">Save</button></div></F></td>}</tr>)}</tbody></table>}
+        {sched.length > 0 && <p className="small mut">Business days are Monday to Friday without the federal holidays of 5 U.S.C. 6103; the rules don&apos;t define them further. <Link href={`/systems/${sysId}/reports/scn?change=${c.id}`}>Print the notification</Link> · <a href={`/api/systems/${sysId}/changes/${c.id}/scn`}>Download JSON</a></p>}
+        {editor && <details open={!scn.type}><summary className="small">{scn.type ? "Edit the evaluation and notification details" : "Evaluate the change"}</summary>
+          <F op="scn">
+            <div className="row">
+              <label className="f">Type<KeyedSelect name="scn_type" defaultValue={scn.type}><option value="">— not evaluated</option>{SCN_TYPES.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></label>
+              <label className="f" style={{ flex: 3 }}>Why this type<input name="scn_explanation" defaultValue={scn.explanation} placeholder="Explanation of the categorization (SCN-CSO-INF)" /></label>
+            </div>
+            <label className="f">Reason for the change<textarea name="scn_reason" rows={2} defaultValue={scn.reason} /></label>
+            <label className="f">Customer impact<textarea name="scn_customer_impact" rows={2} defaultValue={scn.customerImpact} placeholder="Changes to services and to customers' configuration responsibilities" /></label>
+            <label className="f">Plan and timeline<textarea name="scn_plan" rows={2} defaultValue={scn.plan} placeholder="Including verification, assessment or validation of the affected KSIs or controls" /></label>
+            <div className="row">
+              <label className="f">Planned start<input type="date" name="scn_start" defaultValue={scn.plannedStart ?? ""} /></label>
+              <label className="f">Planned completion<input type="date" name="scn_end" defaultValue={scn.plannedCompletion ?? ""} /></label>
+              <label className="f">Assessor (if any)<input name="scn_assessor" defaultValue={scn.assessor} /></label>
+              <label className="f">Related vulnerability (if any)<input name="scn_vuln" defaultValue={scn.relatedVulnerability} placeholder="CVE or description" /></label>
+            </div>
+            <label className="f">New risks or vulnerabilities from the change<textarea name="scn_new_risks" rows={2} defaultValue={scn.newRisks} placeholder="For the notices after finishing (SCN-ADP-NTF, SCN-TRF-NAV)" /></label>
+            <label className="f">Approver (name and title)<input name="scn_approver" defaultValue={scn.approver || (c.decider ?? "")} /></label>
+            <button className="sm">Save evaluation</button>
+          </F>
+        </details>}
+      </>}
     </div>
   );
 }

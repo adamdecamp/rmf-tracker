@@ -59,7 +59,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
             {cs.length ? <ul>{cs.map((c, i) => <li key={i}><Chip v={c.level === "red" ? "Act now" : "Watch"} tone={c.level === "red" ? "bad" : "warn"} /> {c.text}</li>)}</ul> : <p className="small">None: no expiring authorization, overdue vulnerabilities, late POA&amp;M items or stale scans.</p>}
             <h3>Security posture</h3>
             <div className="tw"><table className="small">
-              <thead><tr><th>Measure</th>{months.map((m) => <th key={m} className="num">{shortMonth(m)}</th>)}<th>vs last month</th></tr></thead>
+              <thead><tr><th scope="col">Measure</th>{months.map((m) => <th scope="col" key={m} className="num">{shortMonth(m)}</th>)}<th scope="col">vs last month</th></tr></thead>
               <tbody>{POSTURE_ROWS.filter(({ key }) => history.some((h) => h?.[key] != null)).map(({ key, label }) => {
                 const t = trend(prev, p, key);
                 return (

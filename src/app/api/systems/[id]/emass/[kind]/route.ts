@@ -1,9 +1,12 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { emassPoamWorkbook, emassTestWorkbook, BRANCHES, type Branch } from "@/lib/emass";
 import { XLSX_TYPE } from "@/lib/xlsx";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; kind: string }> }) {
+  const off = moduleGate("emass");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const { id, kind } = await params;

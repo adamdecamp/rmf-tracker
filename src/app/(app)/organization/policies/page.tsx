@@ -102,7 +102,7 @@ export default async function Policies({ searchParams }: { searchParams: Promise
 
       <div className="card tight">
         <table>
-          <thead><tr><th>Family</th><th>Policy</th><th>Procedures</th><th>Coverage</th>{admin && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+          <thead><tr><th scope="col">Family</th><th scope="col">Policy</th><th scope="col">Procedures</th><th scope="col">Coverage</th>{admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
           <tbody>{cov.map((c) => (
             <tr key={c.family}>
               <td className="nowrap"><b className="mono">{c.family.toUpperCase()}-1</b> <span className="small">{c.title}</span></td>

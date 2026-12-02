@@ -1,20 +1,28 @@
-# RMF Tracker
+# RAMP
 
-A multi-user web application for managing systems through the NIST Risk Management Framework (SP 800-37 Rev. 2) against SP 800-53 controls, similar in scope to eMASS or Xacta. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
+<img src="src/assets/ramp-defense-logo.png" alt="RAMP Defense: Mission focused. Assessment ready." width="460">
 
-> **Not an official system.** RMF Tracker is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
+**Risk Assessment Management Platform.** Mission focused. Assessment ready.
+
+RAMP is a local, multi-user compliance platform for organizations that follow the large compliance frameworks (the NIST Risk Management Framework, SP 800-37 Rev. 2, with SP 800-53 and CNSSI 1253; SP 800-171 and CMMC; FedRAMP and the other accreditation programs) and need to show their compliance posture to the larger organizations they answer to. It keeps the organization's own working picture of every system and rolls it up into the posture those organizations ask for.
+
+RAMP does not replace eMASS, Xacta or other accreditation platforms. They remain the systems of record for authorizations; RAMP feeds them (the eMASS API and import workbooks, OSCAL) rather than standing in for them. It runs fully offline (air-gapped) or connected; administrators choose the mode at first-time setup.
+
+> **Not an official system.** RAMP is an independent open-source project. It is not affiliated with, endorsed by or a replacement for eMASS, Xacta, DISA, NIST or the Department of Defense; those names are used only to describe compatibility. Results the app suggests (control results, determinations, end-of-support dates) are aids for assessors and authorizing officials, not authoritative decisions. Host it only on networks accredited for the data you put in it.
 
 ## What it covers
 
 | RMF step | In the app |
 | --- | --- |
 | **Prepare** (P-1 to P-18) | Organization tasks, risk strategy and risk register, common control providers; per-system description, boundary, roles, assets/components, system risk assessment, registration |
-| **Categorize** (C-1 to C-3) | SP 800-60 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
-| **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
+| **Categorize** (C-1 to C-3) | The 165 SP 800-60 Vol. 2 Rev. 1 information types with provisional impacts, FIPS 199 high-water mark, adjustment rationale, ISSM → AO approval, and a printable security categorization with the approval record |
+| **Select** (S-1 to S-6) | SP 800-53B Low/Moderate/High, Rev. 4 Low/Moderate/High, CNSSI 1253 (NSS) baselines, per C/I/A from the categorization or at one level; privacy, DoD Zero Trust (Target / Target+Advanced) and CNSSI 1253E classified overlays; tailoring with justification; control allocation and common-control inheritance; ConMon strategy; SSP approval |
 | **Implement** (I-1, I-2) | Implementation statements, organization-defined parameters, status, responsible role, CSV SCTM import |
 | **Assess** (A-1 to A-6) | Assessment plans with SAP approval, results per control or per SP 800-53A objective (examine/interview/test), findings, POA&M generation |
 | **Authorize** (R-1 to R-5) | Authorization package routed ISSM → SCA → AO; ATO, ATO with conditions, IATT or DATO with termination date and conditions; each condition tracked to a due date and owner, closed with evidence or waived by the AO, with reminders; reciprocity (organizations that accept the authorization, what they were given, and when their acceptance ends); decision history |
 | **Monitor** (M-1 to M-7) | Controls due for reassessment, change requests with security impact analysis, POA&M aging, ATO countdown, security directives (TASKORDs, CISA directives) with each system's response, decommissioning with a checklist of what the records say is left (live interconnections, systems still inheriting, media sanitization, open POA&M items and directives, and the DISA and CSSP notices for DoD systems) |
+
+**Personnel, PKI and physical security:** each account's eligibility, investigation and SF 312, checked against the classification of the systems it holds roles on, with PS-4 cleanup when someone leaves; each system's PKI certificates with expiry, key strength and issuer checks; and the facilities a classified system runs in with their approvals. Each has an owner, reminders, cross-system views, exports and readiness checks; see the sections below.
 
 Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
 
@@ -32,7 +40,7 @@ Each system picks its revision when it is registered (it can change only while n
 
 A system can also be held to NIST SP 800-171 (Rev 2 or Rev 3) or a CMMC level. ISSMs and system owners record each framework a system must meet, and why, on its **Frameworks** tab. **Frameworks (all systems)** rolls these up across the systems you can see, with a CSV. **Contracts** records the CMMC status each contract requires and shows whether its linked systems make it eligible, and whether its subcontractors meet the flow-down of 32 CFR 170.23. Its status then shows on that tab, on the system overview, on the dashboard, in the portfolio report and in the reminder digests.
 - **Assessments:** record results per requirement or per SP 800-171A objective, with notes and evidence.
-- **Readiness:** a system that must meet a CMMC level shows what still stands between it and an assessment: plan, scope, results, POA&M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, media sanitization records, and maintenance records (at Level 2, a remote maintenance session without multifactor authentication or an unescorted maintainer fails the check).
+- **Readiness:** a system that must meet a CMMC level shows what still stands between it and an assessment: plan, scope, results, POA&M eligibility, evidence, the Affirming Official and CAGE codes, FIPS-validated cryptography for CUI, media sanitization records, maintenance records (at Level 2, a remote maintenance session without multifactor authentication or an unescorted maintainer fails the check), and personnel (at Level 2, a role held by a disabled account fails 3.9.2, and a role holder with no screening recorded under Personnel security is flagged for 3.9.1; counts only).
 - **Scoring:** results are scored with the 32 CFR 170.24 methodology.
 - **CMMC scoping (32 CFR 170.19):** each inventory component gets an asset category (CUI, security protection, contractor risk managed, specialized, out of scope). Gaps are flagged, and external services are checked against the provider rules (FedRAMP, customer responsibility matrix).
 - **CMMC status:** shown as Final, Conditional or no status, with POA&M eligibility, the 180-day closeout, three-year validity and annual affirmations.
@@ -44,9 +52,9 @@ The requirements, objectives and CMMC rules come from the official NIST and eCFR
 
 ### Integrations
 
-**R.A.P.T.O.R.** (a separate personnel-readiness tracker; checked out next to this repository as `../usertracking` for its cross-check tests). Import RAPTOR *Organization Status* snapshots (`.raptor-status.json`, plain or AES-256-GCM encrypted) on a system's **RAPTOR** tab. The app checks each file exactly as RAPTOR does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones), evaluates every user with RAPTOR's rule set, and maps the evidence to controls:
+**A.U.D.I.T.** (Automated User Data Integration and Tracking, a separate personnel access and training tracker; checked out next to this repository as `../audit` for its cross-check tests). Import A.U.D.I.T. *Organization Status* snapshots (`.audit-status.json`, plain or AES-256-GCM encrypted) on a system's **A.U.D.I.T.** tab. The app checks each file exactly as A.U.D.I.T. does (SHA-256 for plain files; PBKDF2 + AES-GCM with the passphrase for encrypted ones) and judges every user with A.U.D.I.T.'s own rule files, copied unchanged into `src/lib/audit-rules`: the evidence each user needs under the snapshot's information system's own evidence requirements (custom types, renewal periods, the Due Soon window, display names) or the built-in rules, in that system's time zone. As in A.U.D.I.T., a user is compliant when every required item is current; an approved exception is shown beside the item but does not count. The built-in evidence maps to controls:
 
-| Control | RAPTOR evidence |
+| Control | A.U.D.I.T. evidence |
 | --- | --- |
 | AC-2, AC-2(7) | SAAR (privileged SAARs for AC-2(7)) |
 | PS-6, PL-4 | User Agreement |
@@ -55,7 +63,9 @@ The requirements, objectives and CMMC rules come from the official NIST and eCFR
 | PM-13 | DoDM 8140.03 qualification memo |
 | AT-4 | All of the above (training and access records) |
 
-From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. No changes to RAPTOR are needed. `tests/raptor.test.ts` builds snapshots with RAPTOR's own export code to prove compatibility.
+From there you can record the snapshot as a continuous monitoring assessment (with a pass threshold) and generate POA&M items. Security metrics (and so posture reports to the organization above) add an *Account evidence (A.U.D.I.T.)* group once any system has a snapshot: systems with one, systems whose snapshots are all within 30 days, active users holding every required item (all, and privileged), and required items overdue or missing for active users, from the newest snapshot of each A.U.D.I.T. organization; it goes when the module is turned off. No changes to A.U.D.I.T. are needed. `tests/audit.test.ts` checks that the copied rule files still match A.U.D.I.T.'s and builds snapshots with A.U.D.I.T.'s own export code to prove compatibility.
+
+A.U.D.I.T. replaced an earlier personnel-snapshot integration; upgrading deletes that integration's stored snapshots and records the deletion in the audit log.
 
 **DISA STIG checklists.** On a system's **STIGs** tab, import STIG Viewer 2 `.ckl`, STIG Viewer 3 `.cklb`, or `.zip` archives of them (Evaluate-STIG and SCC output included). Each rule maps to SP 800-53 controls through the DISA CCI list (bundled; admins can install newer `U_CCI_List.xml` releases), using the system's own revision. The tab shows CAT I/II/III open counts, STIG compliance and per-host checklists. A newer checklist for the same host and STIG replaces the previous one in the roll-up, with history kept. From there you can:
 - create POA&M items, one per STIG rule with every affected host listed and due dates of 30/90/180 days for CAT I/II/III; re-running refreshes host lists instead of duplicating items;
@@ -103,7 +113,7 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - The PIA covers authority, purpose, uses, sources, collection methods, sharing, consent, minimization, safeguards, and risks with their mitigations.
 - Workflow: Draft → Submitted → Approved by a Privacy Officer on the system, who can also return it with comments. The next review defaults to three years. Editing an approved PIA returns it to Draft.
 - Saving the PTA sets the system's "processes PII" flag. RA-8 and PT-2, PT-3, PT-5, PT-6 and PT-7 are suggested from the record and can be recorded as an assessment for the controls the system has selected (Rev. 5 only; Rev. 4 Appendix J is not in the OSCAL catalog).
-- Once the PTA is answered, other records that disagree with it are flagged on the tab and in the system's next actions: a "processes PII" flag changed on the Prepare step since, interconnections marked as sharing PII, or incidents that involved PII, when the PTA finds none; or no flag when it finds PII.
+- Once the PTA is answered, other records that disagree with it are flagged on the tab and in the system's next actions: a "processes PII" flag changed on the Prepare step since, interconnections marked as sharing PII, incidents that involved PII, or a PII information type on the Categorize step, when the PTA finds none; or, when it finds PII, no flag or no information type for it (SP 800-60 documents Privacy Act information under C.2.8.9 Personal Identity and Authentication Information; RAMP's organization-defined PII type counts too).
 - A printable PTA/PIA is under **Reports & export**, and the SSP carries a privacy summary. It covers the DD Form 2930 topics but is not the official form.
 
 **Interconnections and agreements** (NIST SP 800-47 Rev. 1, CA-3). A system's **Interconnections** tab records each connection to something outside its boundary.
@@ -112,7 +122,7 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - It records the agreement: ISA, MOU/MOA, both, SLA or others, with reference number, signed copy (from Artifacts), signed, expiry and last review dates, and both signatories.
 - Each agreement is Current, Review due (more than a year since signing or the last review), Expiring (within 90 days), Expired, Unsigned or No agreement. Partner authorizations that are missing, expired or unknown are flagged, and one ending within 90 days is noted. A **Reviewed** button records the annual review.
 - When the system keeps a PPSM registry, the ports a connection names ("TCP/636 LDAPS", "443/tcp", "UDP 500-501") are checked against it, and any that no entry in use covers are flagged (DoDI 8551.01). Version numbers such as "TLS 1.2" or "SNMPv3" are not read as ports. The PPSM tab lists the same ports with the connection each comes from. A connection carrying data above the classification in the system's registration profile is flagged too, and so is one sharing PII when the privacy threshold analysis finds the system handles none.
-- When the partner is another system in the tracker, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file. When the partner records the same connection back, any difference in the agreement (its type, reference, signing date or expiry) is flagged on both sides, since one record is stale.
+- When the partner is another system in RAMP, its name, authorization and impact come from that system's record. The partner's tab lists the connection under "Recorded by partner systems" so both sides can keep the same agreement on file. When the partner records the same connection back, any difference in the agreement (its type, reference, signing date or expiry) is flagged on both sides, since one record is stale.
 - CA-3 is suggested from active connections and can be recorded as an assessment. One POA&M item is created per active connection needing action, with severity High when PII or classified data moves without a valid agreement. The register appears in the SSP and exports as CSV.
 - Each connection's **Print** button gives an **Interconnection Agreement Summary**: both systems side by side (organization, authorization, impact, points of contact), the connection, the information exchanged, the controls on the exchange, the agreement's terms and where it stands, open issues, and signature lines for both signatories. With no agreement on file it serves as the draft ISA or MOU; otherwise the signed agreement stays the authority. The authorization package ZIP includes one for each connection not disconnected.
 
@@ -133,9 +143,20 @@ Requires Node.js 22.13 or later (uses the built-in `node:sqlite`) and pnpm.
 ```powershell
 pnpm install
 pnpm dev          # http://localhost:3100, first visit opens first-time setup
-pnpm test         # unit tests (RAPTOR cross-checks run when ../usertracking is present)
+pnpm test         # unit tests (A.U.D.I.T. cross-checks run when ../audit is present)
+pnpm test:integration  # database-backed tests against a throwaway database (see tests/harness)
+pnpm check:two-installs  # after pnpm build: two RAMPs over TLS pulling from each other (scripts/two-installs)
+pnpm check:pages         # after pnpm build: every page crawled as six kinds of account; fails on server errors, broken links and accessibility slips (one h1, unique ids, alt text, named buttons and links) (scripts/page-check)
+
+Timing of the heavy framework computations at a realistic size (345 ASVS requirements, 300 library controls, 60 systems): `pnpm perf`. Not part of CI.
 pnpm typecheck
 ```
+
+**First launch** is setup mode: while the database has no accounts, every page leads to a four-step setup (organization and handling banner, network mode, sign-in notice, and the first administrator, with the choice of letting people request accounts). It ends on the dashboard with a getting-started list for administrators: review settings, add people, register the first system, load reference data. The list stays until there is a system and a second account. To start over locally, point `RMF_DATA_DIR` at an empty folder, or move `data/runtime` aside.
+
+**Registering a system** is a five-step workflow (Dashboard → Register a system): the system (name, type, life cycle phase, description, mission, common control provider), where it runs (classification, networks, NSS, cloud model and level, operator, and for administrators the organization unit), people (your role, and the system owner, ISSM, ISSO and authorizing official if you know them), controls and FedRAMP (the SP 800-53 revision, and a FedRAMP certification profile for cloud offerings), and a review of everything before it is saved. Next only moves on when the current step's required fields are filled. Assigning others' roles takes the system owner or ISSM role, as on the Prepare step, or an administrator; otherwise they are skipped and you are told so. Everything is saved at once and audited, and the system opens on its overview with the next step (categorization, C-2). The answers become the start of the registration profile (P-18), which is finished and later edited on the Prepare step.
+
+**Requesting an account:** when an administrator allows it (the setup default, changeable under Administration → Users), the sign-in page links to a four-step request: who you are (name, work email, organization, supervisor), your username and password (the same 15-character policy; stored only as a hash), what you need (a reason, and optionally the system and role), and the rules of behavior. The requester gets a reference code and checks on it with the code and their username (the code is kept in a short-lived cookie, never in the address). An administrator approves or denies each request under Administration → Users, with a reason to deny. Approval creates the account, not an administrator, with the requester's password and rules of behavior acknowledgment; roles on systems are then asked for under Request access, so the supervisor and the system's approver still decide them (AC-2). At most 200 requests wait at once. Every request, status check and decision is audited.
 
 Development test accounts: after setup, `pnpm seed:dev` adds the accounts in `tests/fixtures/dev-accounts.json` (git-ignored) and three demo systems. Never run it against a real deployment.
 
@@ -143,7 +164,7 @@ Development test accounts: after setup, `pnpm seed:dev` adds the accounts in `te
 
 ```powershell
 pnpm build
-pnpm package      # writes dist/rmf-tracker with SHA256SUMS.txt
+pnpm package      # writes dist/rmf-tracker with SHA256SUMS.txt (the folder keeps the project's original name)
 ```
 
 Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh`. The server needs only Node.js; there are no package installs and no network calls. Environment variables:
@@ -156,10 +177,14 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 | `RMF_TLS_CERT` / `RMF_TLS_KEY` or `RMF_TLS_PFX` | unset | Enables the built-in HTTPS front with CAC/PIV |
 | `RMF_CLIENT_CERT_HEADER` | unset | Header carrying the client certificate from a trusted reverse proxy |
 | `RMF_CRL_DIR` | `data/runtime/pki/crls` | CRL drop folder |
+| `RMF_IMPORT_ROOT` | unset | Folder that integration watched folders must be under (for scheduled exports); unset turns watched folders off |
+| `RMF_SYSLOG_IN_UDP_PORT` / `RMF_SYSLOG_IN_TCP_PORT` | unset | Turns on the syslog receiver for CEF and LEEF events (see docs/INTEGRATIONS.md) |
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
 **Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+
+**Outbound allow list:** in connected mode every outbound request goes only to hosts on the allow list (Settings & data). Under it, **Hosts this configuration needs** lists each host the current setup uses and whether it's allowed. The list draws on: the daily KEV download; CRL and OCSP addresses in the trusted CAs' and kept certificates; addresses in enabled connectors' settings, the Microsoft and Mimecast hosts they call for the chosen cloud or region, and ServiceNow pulls; and hosts refused recently by connectors or scheduled downloads. Missing hosts are listed first. Users' own certificates may name other OCSP responders.
 
 ## Bulk account provisioning (roster import)
 
@@ -254,6 +279,35 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
 
+## Personnel security (PS-3, PS-6)
+
+Administrators keep one record per account under **Administration > Personnel security**. A record holds:
+
+- eligibility (None, Confidential, Secret or Top Secret), and whether it is an interim determination;
+- the investigation tier and when it closed;
+- enrollment in continuous vetting;
+- when the SF 312 (Classified Information Nondisclosure Agreement) was signed;
+- when and where the record was last verified, for example in DISS.
+
+The app doesn't connect to DISS or any other system of record; copy the values in. Records can also be imported from a CSV or Excel sheet, such as a security office roster, matched by username, DoD ID (EDIPI) or email. TS/SCI reads as Top Secret eligibility, "Interim Secret" as Secret marked interim (or use an Interim column), and T3 or T5R as the tier. The legacy investigation names map to the tiers that replaced them under the 2012 Federal Investigative Standards: NACLC and ANACI to Tier 3, SSBI to Tier 5. Continuous Evaluation (CE) counts as continuous vetting. Only the columns present are changed, a blank cell clears that value (a row left blank for an account with no record is skipped), and any problem stops the whole import; "Check only" shows what would change, naming the first few people and the values that change, and how many rows already match. The export writes every account in the same columns, plus whether the account is active, its DoD ID and the roles it holds, with the classification banner above the header. These records are PII. Only administrators see the details, and the audit log notes that a record changed without its dates or notes.
+
+Each account is checked against the classification in the registration profile of every system it holds a role on, directly or through its organization unit:
+
+- On a Confidential, Secret or Top Secret system, a person needs eligibility at that level or higher and a signed SF 312. Missing either marks the person "Not cleared".
+- A Tier 3 investigation more than 10 years old, or a Tier 5 more than 5 years old, is flagged when the person isn't enrolled in continuous vetting.
+- Interim eligibility counts toward the system's level and is flagged, to record the final determination when it comes.
+- Top Secret eligibility on a lower tier than Tier 5, or Confidential or Secret eligibility on Tier 1 or 2, is flagged as a record to check.
+- On a classified system, a person debriefed with no SF 312 signed since is "Not cleared": the debriefing ended their access (PS-4). A record last verified more than a year ago is flagged to check again.
+- Dates in the future (investigation, SF 312, debriefing, verified on) are flagged.
+
+On a classified system's Prepare tab, the system's AO, SO, ISSM and ISSO (and administrators) see each role holder's status and any problems, without dates. Unclassified and CUI systems show the card only when a record has a problem. The PS-3, PS-4, PS-5 and PS-6 control pages and SP 800-171 requirements 3.9.1 and 3.9.2 show what the records say: role holders not cleared or with no investigation recorded, roles held by disabled accounts, and missing SF 312s, as counts.
+
+Administrators' reminder digest gives the number of accounts not cleared for the classified systems they hold roles on, investigations past their reinvestigation date without continuous vetting, records for people on classified systems last verified over a year ago, and disabled accounts with something left to do. It gives counts only, so no clearance details travel by email; the page names the people.
+
+When an account is disabled (PS-4), its roles stay on each system until someone removes them. The Prepare tab marks those roles "Account disabled", including roles that come through an organization unit. The system overview lists them in next actions, naming the unit where there is one. The Personnel security page lists disabled accounts that still hold system or unit roles (with a "Remove all roles" button that removes them all at once, each removal audited and any appointments for them ended, and clears their certificate and facility ownership). The list also shows open POA&M items, controls, open conditions of authorization, certificates, facilities and open integration findings a disabled account still owns, evidence requests still waiting on it, and planned or in-progress assessments it leads, with a Reassign button that moves them to another person system by system, wherever that person can own work (an active role other than read-only); anything else stays and is reported or signed an SF 312 without a recorded security debriefing.
+
+The system overview's next actions and the package readiness check (recommended, not required) give only the number of role holders not cleared, so they name no one.
+
 ## Registration profile (P-18)
 
 The **Prepare** step has a registration profile with the inventory attributes that eMASS and agency FISMA inventories record:
@@ -262,6 +316,7 @@ The **Prepare** step has a registration profile with the inventory attributes th
 - national security system, FISMA reportable, and high value asset flags, with the HVA identifier;
 - mission criticality, DoD Component or agency, whether the agency or a contractor operates it (as FISMA inventories count them), DITPR ID and agency inventory ID;
 - cloud service model, DoD Cloud Computing SRG impact level or FedRAMP baseline, and the cloud service offering;
+- the FedRAMP certification profile under the Consolidated Rules for 2026 (type, path and class), which selects the rules on the system's FedRAMP 2026 tab (see docs/FRAMEWORKS.md);
 - the cybersecurity service provider (CSSP) the system is aligned to, and the agreement's signed and expiry dates (DoDI 8530.01);
 - the DISN connection approval from DISA for a system on NIPRNet or SIPRNet: an authorization to connect (ATC), an interim one (IATC), pending or not required, with the SNAP or SGS number and the expiry date.
 
@@ -273,12 +328,14 @@ The profile is checked against itself and against the categorization and baselin
 - a classified system not marked as a national security system;
 - CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
 - a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
+- a NIST, Rev. 4 or FedRAMP baseline below the system's impact (CNSSI 1253 keeps C, I and A separate and isn't compared);
 - an expired CSSP agreement;
 - an expired ATC or IATC;
 - confidentiality categorized Low on a system marked CUI or required to meet SP 800-171 or CMMC Level 2 or 3; CUI is protected at no less than Moderate (32 CFR 2002.14(c)(2)).
 
 **Checks** (amber) include:
 - an NSS without the CNSSI 1253 baseline, or the reverse;
+- a FedRAMP baseline with no cloud service model recorded, or Tailored LI-SaaS on a model other than SaaS;
 - a classified system (Rev. 5) with controls of the CNSSI 1253 Classified System Overlay not selected;
 - High confidentiality at IL2 or IL4;
 - a cloud model with no impact level, or no cloud provider's customer responsibility matrix recorded on the Implement step;
@@ -311,6 +368,8 @@ The search box at the top of the sidebar searches across every system the user c
 - media sanitization records, by serial or property number;
 - maintenance records, by what was done, who did it, the vendor, the tools or the parts removed;
 - authorized maintenance personnel, by name, organization or access;
+- PKI certificates, by where they are used, subject, issuer, alternative name, serial or fingerprint;
+- facilities, by name, location, approval reference or approving authority;
 - software packages listed in imported SBOMs, by name, version, package URL, CPE or supplier;
 - security directives, by number, title, issuer, required actions or related controls, and the notes of each system's response;
 - current scan findings (plugin, CVE, IAVM, host or IP) and current STIG findings (Vuln ID, rule or host);
@@ -345,6 +404,21 @@ Administrators manage the library. Everyone signed in can read it and download t
 
 Every save, review, deletion and download is audited.
 
+## Modules
+
+Each organization turns on only the parts of RAMP it uses, at first-time setup or later under **Settings → Modules**. A module that is off disappears from the sidebar and the system tabs, its pages answer "not found", its accreditation programs and sign-offs leave the Accreditation and Approvals tabs, it sends no reminders, its API routes answer 404 saying the module is turned off, and its reports and CSV exports leave the Reports tab and the package, and the dashboard, My work, search, security metrics, the portfolio report and the continuous monitoring page leave out its sections, figures and results. Its data is kept: turning it back on brings everything back. Changes are audited. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.
+
+The core is always on: systems and the seven RMF steps, controls, POA&M, risks, reviews, approvals, evidence requests, artifacts, reports and exports, interconnections, continuous monitoring, the portfolio report, security metrics, users and the audit log. The optional modules are:
+
+| Group | Modules |
+| --- | --- |
+| Accreditation programs | FedRAMP 2026, GovRAMP, TX-RAMP, ICD 503, JSIG |
+| Frameworks | SP 800-171 and CMMC; framework profiles with the control and evidence libraries; Zero Trust |
+| Integrations | A.U.D.I.T., eMASS, security tool integrations |
+| Security operations | STIG checklists, vulnerability scans, PPSM, incident handling, contingency planning, security directives |
+| Assets | cryptographic inventory, PKI certificates, inventory and maintenance, software packages, supply chain |
+| Physical and personnel | facilities, personnel security, privacy (PTA and PIA) |
+
 ## Organization hierarchy
 
 For enterprise use, **Organization → Organization units** arranges systems in a tree, for example Component › Command › Program Office.
@@ -364,12 +438,13 @@ For enterprise use, **Organization → Organization units** arranges systems in 
 - **Inventory:** systems by FIPS 199 impact, uncategorized, high value assets, national security systems, cloud-hosted, FISMA-reportable, and operated by the agency or by a contractor.
 - **DoD** (when there are DoD systems): DoD systems, those aligned to a CSSP under a current agreement (DoDI 8530.01), and those on NIPRNet or SIPRNet with a current ATC or IATC.
 - **Maintenance** (when any system keeps a maintenance log): systems keeping one, records needing attention, and nonlocal sessions in the last 90 days without multifactor authentication.
-- **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized.
-- **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all.
-- **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement.
-- **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items.
-- **Incidents:** incidents in the last 12 months, open incidents and overdue reports.
-- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, and systems with CMMC scoping gaps.
+- **Authorization:** current authorizations overall, for high-impact systems and for HVAs; authorizations expiring within 90 days, expired, and never authorized; those expiring within 180 days, systems authorized with conditions or on an IATT, and the AO's conditions of authorization still open and past their due date.
+- **Assessment and continuous monitoring:** systems assessed in the last 12 months, with a ConMon strategy, with recurring reviews current, and with every host scanned in 30 days or no scans at all; systems whose continuous monitoring report for last month went to the AO, and those the AO acknowledged; and evidence requests past their due date.
+- **Security controls** (shown once any system has selected controls): systems with selected controls, controls selected, controls implemented (or not applicable), assessed Satisfied (or not applicable), Other Than Satisfied, never assessed, and overdue for reassessment, and systems with every control implemented. Tailored-out controls don't count; an inherited control counts with its provider's status.
+- **Privacy, contingency and interconnections:** PIAs approved where required, contingency plans tested in the last 12 months, and active interconnections with a current agreement; approved privacy documentation past its review date, contingency plans approved or reviewed in the last 12 months, backup restoration tested in the last 12 months, the latest contingency test meeting its recovery objectives, and interconnection agreements expiring within 90 days.
+- **Vulnerabilities and POA&M:** open CAT I instances, KEVs past the CISA due date, systems with overdue vulnerabilities, and open and late POA&M items; the open items rated High or Very High and those of them late, open items more than a year old, items risk accepted, and the items finished by their scheduled completion over the last 12 months.
+- **Incidents:** incidents in the last 12 months, open incidents and overdue reports; and, over the last 12 months, the incidents (CAT 1, 2, 4 or 7) as against reportable events, those that may involve PII, the required external reports made on time out of those made or overdue, and the incidents closed within 30 days of detection; and the open incidents of CAT 1, 2, 4 or 7 and those open more than 30 days. Posture reports carry them, so headquarters can compare reporting timeliness across organizations.
+- **Required frameworks** (shown once any system has one): systems with required frameworks, requirements met, systems meeting all of theirs, Conditional CMMC statuses, affirmations due, SP 800-171 plans current, systems with CMMC scoping gaps, and (once any has been assessed) the requirements MET or N/A in the latest assessment of each. Where the latest SP 800-171 Rev 2 or CMMC Level 2 assessment is scored (out of 110, the DoD Assessment Methodology score SPRS takes), it also shows the lowest score and how many score 110 or fall below 88, the minimum for Conditional CMMC status. These go in posture reports, so the organization above can set a target such as a lowest score of at least 88.
 - **Cryptography** (shown once any system has a cryptographic inventory). These count uses in service:
   - systems with an inventory;
   - uses with FIPS-validated or NSA-approved cryptography;
@@ -390,6 +465,31 @@ The figures can be limited to an organization unit or to FISMA-reportable system
 **Snapshots:** an administrator saves a snapshot at the end of each reporting period, with an optional label such as "FY27 Q1". The page then shows each figure's change since a chosen snapshot, in percentage points for shares. Improvements show in green and regressions in red. Snapshots are kept per unit and system selection.
 
 The metric names describe what the app measures; they are not the official FISMA CIO metric numbering, so map them to your agency's reporting template.
+
+## Posture reports to the organization above
+
+An organization gives its compliance posture to the larger organization it answers to as a **posture report** file, so the larger organization doesn't need access to its RAMP or its records.
+
+- **Producing one:** on **Security metrics**, *Download posture report* writes the figures shown (for the unit and FISMA selection chosen) to a JSON file. It holds the organization's name and unit, the date, who produced it, the classification banner, the modules in use, the needs-attention counts and every metrics group. A summary per system (name, impact, authorization, POA&M open and late, attention counts, the share of controls implemented and assessed, required frameworks with where each stands and its latest score, and accreditation standings) is included only when chosen; the receiving page shows the controls and frameworks columns when a report carries them. Only modules in use are included. The export is audited.
+- **Checksum:** the file carries a SHA-256 checksum of its contents. It shows the file was not changed or damaged after it was produced; it is not a signature and says nothing about who produced it, so send files through a channel you trust.
+- **Receiving them:** at the larger organization, an administrator imports the files under **Reported posture** (several at once). A file whose checksum doesn't match, that isn't a posture report, or that was already imported is refused. Each import and removal is audited. Besides administrators, the people an administrator names under *Who can see reported posture* (such as the CISO or an authorizing official) see the page, each report and the CSV; importing, removing reports and reporting sources stay with administrators, and naming or removing a viewer is audited.
+- **Reported posture** shows each organization's (and unit's) latest report: its date, marked old after 45 days and stale after 90, its systems, current authorizations, expired authorizations, late POA&M items, open CAT I and KEV past due, each with its change since that organization's previous report, and its needs-attention counts. Below that, every figure is added across organizations; a figure an organization doesn't report, because its module is off there, counts only the reports that have it. Each report opens to its full figures with their changes, its systems if included, and the organization's earlier reports with their key figures (current authorization, expired, late POA&M, CAT I, KEV past due, red items), each marked better or worse than the report before, so the trend shows. The latest reports download as CSV (one row per organization, a column for every figure any of them reports, with the classification banner) for the larger organization's own reporting.
+- **Several levels:** an organization that both receives reports and reports upward (a brigade between its battalions and a division, say) can pass on, inside its own report, the latest report it received directly from each organization below, each exactly as received with its own checksum, nested up to 4 levels and 500 reports. The receiver checks every level and keeps each passed-on report as a report of its own, marked with the organization it came through. Each report's figures cover only its own organization's systems, so combined totals count every system once. When the receiver passes reports on in turn, only those it received directly go, carrying their own nested reports, so nothing is duplicated. Choose it with *Pass on the latest report received* when downloading, `include=1` on the API, or *With the reports they received* on a reporting source.
+- **Expected reports:** under *Expected reports*, an administrator lists the organizations (and, where they report separately, units) that should send a report, and how often. Each one shows its latest report, when the next is due (that many days after the newest received from it, directly or passed on) and whether it is on time, due within 7 days, overdue or never sent. An entry without a unit takes the organization's newest report under any unit; names match ignoring case and spacing. Organizations that report without being listed are named below the list. Late and never-sent reports appear on the dashboard of administrators and posture viewers and in their reminder emails (a Posture section, at the organization level). Adding and removing entries is audited.
+- **Targets:** under *Targets*, an administrator sets what the organization expects of those it oversees, for any figure the latest reports carry: a minimum where higher is better, a maximum where lower is better, as a percentage for shares and a count otherwise (say, at least 95% with a current authorization, at most 0 KEV past due). Each organization's latest report shows how many apply and which it misses, each report's figures show met or missed beside their target, and the CSV has a *Targets missed* column. A share with nothing to count isn't judged. Posture viewers see the targets; changes are audited with old and new values.
+- **Targets passed down:** *Download targets file* (under Targets) writes the targets to a JSON file with a SHA-256 checksum, the organization's name and the date, for the organizations it oversees. Their administrator imports it on **Security metrics** under *Targets from the organization above*; the page then says how many of its figures meet those targets and which miss, and each figure shows its target, for the unit and FISMA selection shown, before they report. A changed file, another format, or targets older than the ones in use from the same organization are refused; importing and removing are audited. The targets file is downloaded by administrators and posture viewers (and the download is audited). On connected networks, the organization below can instead pull the targets daily from `GET /api/v1/posture-targets` on the RAMP above (*Pull them daily from their RAMP*, with the token in an `RMF_INTEG_` environment variable and their host on the allow list, as for reporting sources); a pulled file is checked like an imported one, an unchanged one is noted, and a failed pull leaves the targets in use, shows on the card and is audited. The same pull also fetches the security directives the organization above passed on (`GET /api/v1/directives/passed-on`) when the Security directives module is on below: new ones are recorded, open ones are brought up to date, closed ones are left alone, and each change is audited, so a TASKORD reaches the organizations below the day it is passed on, with nobody moving a file. At the organization above, *Pulled from here by the organizations below* (Reported posture, administrators) lists each account whose token pulls the targets or directives, when it last read each, and flags one with no pull in 48 hours, from the audit log. An active account that stops pulling shows on administrators' dashboard and in their reminders until it pulls again or is disabled. A directives failure is shown in the pull's result without failing the targets, and the directives still come when the targets part fails or the organization above sets no targets (which is noted, not counted as a failure). The directives answer carries a SHA-256 checksum, and is signed with the posture signing key when one is set, like the targets: a changed answer is refused, and where signed files are required below, unsigned directives or ones signed by a key not trusted for the organization above are refused and nothing is applied (older RAMPs above send them unsealed, which is accepted only while signed files aren't required). Each pulled directive says which organization it came from (on the list and its page), and administrators and ISSMs get an e-mail (when SMTP is set up) naming the directives the pull added or changed and what changed. When the organization above closes or rescinds a directive it passed on, the pull flags it below as *Closed above* (with their date and note) and says so in the same e-mail; closing it there stays a person's decision, since its systems' own work may still be open. Reopened above, the flag clears. Until it is closed, the dashboard lists it for administrators and ISSMs, a reminder goes to them (overdue `CLOSED_ABOVE_DAYS`, 14 days, after the date above), and the close form starts with their note. The directives CSV export includes *Received From* and *Closed Above*.
+- **Signed reports:** the checksum shows a report wasn't changed, not who produced it. To sign reports, set `RMF_POSTURE_SIGNING_KEY` on the server to the path of a private key file in PEM form: ECDSA (P-384 recommended, signed with SHA-384, as CNSA calls for), RSA of 3072 bits or more, or Ed25519. The key is read from the file each time and never stored. Every report and targets file produced, downloaded or pulled, then carries a signature over its checksum with the public key and its SHA-256 fingerprint (each kind of file is signed with its own prefix, so one can't stand in for the other). Security metrics shows the fingerprint and offers the public key; if the file can't be read, reports aren't produced rather than going out unsigned. At the organization above, a signature that doesn't verify is refused. Each report shows whether it is signed by a key trusted for its organization, by a key not yet trusted, by another organization's key, or not at all. An administrator trusts a key from a received report's page, or from the public key file before the first report, after confirming the fingerprint with the sender by phone or in person, under *Signing keys*. They can also require reports and targets (imported or pulled) to be signed by a key trusted for their organization. Below, targets from the organization above show their signature on **Security metrics** the same way, and its key is trusted there with one click. Changes are audited. Installations from before signing refuse a signed report, so leave the key unset until the organization above has upgraded.
+- **Reporting schedule:** when the organization above expects the posture report on a schedule, an administrator sets it under *Reporting schedule* on **Security metrics**: to whom, every how many days, and a note. Downloading the posture report, or the organization above pulling it through the API, counts as producing it; the card shows when it was last produced, how and by whom, and when the next is due. Within 7 days of the due date, when it is overdue, or when none has been produced, the dashboard says so to administrators and they get a reminder. Changes to the schedule are audited.
+- **Remarks:** under *Remarks sent with the posture report* on **Security metrics**, an administrator writes a statement on the report as a whole and a remark on any figure, such as why a target from above is missed and the plan to meet it. The card lists missed targets that have no remark, and each figure shows its remark. They go in the posture report under its checksum; a remark on a figure the report doesn't carry (a module off, or a selection without it) is kept but not sent. At the organization above, the statement heads the received report, each remark shows beside its figure, the briefing quotes the remark beside each missed target and lists the statements, and the CSV has *Statement* and *Remarks* columns. Changes are audited with old and new text.
+- **Since your last report:** the figures of the last posture report produced (downloaded, or pulled through the API) are kept. Security metrics, for the same unit and FISMA selection, then lists the figures that have since moved the wrong way and the right way, largest change first, so they can be explained in remarks before the next report goes up.
+- **Reported systems:** *Reported systems* on Reported posture lists every system in the latest report of each organization that included a summary per system, with its organization, impact, authorization, POA&M, controls and frameworks, most in need of attention first. A system is flagged for an authorization expired or expiring within 90 days or not in place, red items, late POA&M items, a required framework not met, or controls overdue for reassessment. It filters by those and searches by system, acronym or organization, names the organizations whose latest report has no summary, and downloads as CSV with the classification banner (spreadsheet formulas in the reported text are neutralized). Reported values of the wrong type are shown as missing rather than trusted.
+- **Reported directives:** with the security directives module on, *Include where your systems stand on each security directive* (on the download, or on a reporting source) adds each directive (TASKORD, FRAGORD, CTO, CISA directive) that applies to a reported system: its number, title, issuer and compliance date, and over the reported systems how many responses are done, reported not met, open, overdue and not acknowledged, and when the compliance report went to the issuer. Open directives are included, and closed ones for a year. *Reported directives* on Reported posture groups them by number across organizations, organizations behind first (not met, overdue, not acknowledged). An open directive headquarters passed on (Security directives, Pass on) also lists each reporting organization whose directives don't include it as *Not recorded*; directives for headquarters' own systems only, never passed on, aren't expected from below. It filters, searches and downloads as CSV; the report's own page shows its directives, the dashboard names the directives with an organization behind, and the reminder digest of administrators and posture viewers lists each, overdue when an organization has it not met, overdue or unacknowledged.
+- **Worse since the previous report:** Reported posture lists, for each organization with an earlier report, the figures that moved the wrong way in its latest one (by each figure's direction), the largest change first, with how many got better; each figure links to Compare a figure.
+- **Compare a figure:** *Compare a figure* on Reported posture (or a figure's name in the combined table) shows that one figure from each organization's latest report side by side, worst first by its direction, with the share and what it counts, the change since that organization's previous report, met or missed against its target, and the organization's remark on it. Each organization's trend over its last six reports that carry the figure shows as a small line, with its first and latest values and whether it is improving or worsening by the figure's direction; the line's values are read out to screen readers. Organizations whose report doesn't carry it (its module off there) are listed last.
+- **Briefing:** *Briefing (print)* on Reported posture opens a printable page for leadership, with the classification marks: a summary (organizations reporting and how fresh, systems covered, red items, organizations missing targets, combined figures missing targets, expected reports late or never sent, organizations with figures worse than in their previous report, security directives with an organization behind), the figures each organization reported worse, the directives behind and who is behind on each, the expected reports, each organization's latest key figures with the targets it misses, and every combined figure against its target. It is open to administrators and posture viewers.
+- **Air-gapped or connected:** files move by whatever means the networks allow. Connected installations can also fetch the same report from `GET /api/v1/posture-report`.
+- **Connecting two installations:** [docs/CONNECTED-REPORTING.md](docs/CONNECTED-REPORTING.md) walks through the whole connected setup, both directions, with the tokens, settings and common pull failures.
+- **Reporting sources (connected networks):** under **Reported posture**, an administrator registers each overseen organization's RAMP address, the selection (whole organization or a unit, FISMA-reportable only, with or without systems) and the name of an environment variable on this server, starting with `RMF_INTEG_`, that holds a read token their administrator issued; the token itself is never stored. RAMP then pulls each source's posture report daily (retrying no more than hourly after a failure), or at once with *Pull now*, through the same outbound rules as everything else: connected mode only, https, hosts on the allow list (Settings lists each source's host among the hosts this configuration needs), no redirects. A pulled report is checked and kept exactly like an imported file; an unchanged report is noted rather than kept twice, and failures are shown on the source and written to the audit log. Sources can be paused, resumed and removed.
 
 ## Owners and My work
 
@@ -433,6 +533,9 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - unsupported components, stale scans and reassessments due;
   - cryptography: uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates (red), historical modules and missed post-quantum migration dates (amber).
   - required frameworks (SP 800-171, CMMC) that are not met or not assessed.
+  - PKI certificates expired (red) or expiring within 60 days (amber);
+  - facility problems on a classified system (red);
+  - role holders not cleared for a classified system (red), and roles held by disabled accounts (amber). These are counts only; personnel records stay with administrators.
 - **Table:** one row per system with the same measures.
 - **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
 
@@ -466,7 +569,7 @@ A system's **Artifacts** tab keeps plans, diagrams and evidence current, not jus
 - **Manage:** opens an artifact's panel.
   - **Details:** edit the title, category, related control and review date without uploading again.
   - **Record a review:** confirms the artifact is still accurate and moves the date on, by the category's cycle or a chosen number of months.
-  - **Upload a new version:** replaces the file but keeps the old one as history, with its hash and uploader. The new version inherits the old one's links to a control, POA&M item or assessment. The version list shows every file.
+  - **Upload a new version:** replaces the file but keeps the old one as history, with its hash and uploader. The new version inherits the old one's links to a control, POA&M item or assessment. The version list shows every file. Records that link a document as evidence (a facility approval, a maintenance work order, a sanitization certificate, an appointment letter, a contingency plan, an interconnection agreement, a supplier attestation or a directive response) keep pointing at the version they chose. Pickers list current versions; a form shows the version its record links, marked as an older version, so saving keeps the link, and a facility whose approval document has a newer version is flagged.
 - **Deleting:** deleting the current version makes the previous one current again, and deleting an older version keeps the chain intact.
 - **Where else it shows:** control and POA&M pages list current versions only.
 - **Overdue artifacts are flagged:**
@@ -534,6 +637,7 @@ Each system has a **ConMon** tab with a printable monthly report for the authori
   - concerns: the KEV, CAT I, past-due and failing-connector items are "act now", and the rest are "watch";
   - activity: new findings, findings verified closed, alerts escalated to incidents, and failed connector syncs or imports.
 - **Cryptographic inventory:** uses protecting CUI without FIPS-validated cryptography and revoked CMVP certificates are "act now". Modules on the CMVP Historical list and missed post-quantum migration dates are "watch". All four are posture measures.
+- **Certificates, facilities and personnel:** expired PKI certificates, facility problems on a classified system, and role holders not cleared for it are "act now". Certificates expiring within 60 days, facility approval reviews due within 90 days, and roles held by disabled accounts are "watch". All six are posture measures, and they are counts only. The organization ConMon page adds columns for certificates expired and facility problems.
 - **Submitting (CA-7 g):** the ISSM or ISSO adds a summary and submits the report, which freezes its figures. It can be updated until acknowledged.
 - **Acknowledging:** the AO or AODR acknowledges it, with an optional note. The submitter can never acknowledge their own report. Both steps are audited.
 
@@ -585,7 +689,7 @@ Each system has a **Supply chain** tab.
   - CycloneDX XML is read the same way as JSON, with its namespace prefixes ignored. XML with a DTD or entity declarations is refused. SPDX RDF/XML isn't supported; export it as SPDX JSON or tag-value.
   - The tab lists software components with no SBOM.
   - SBOMs more than 180 days old are flagged, with a prompt to ask the supplier for a current one. Continuous monitoring counts them as a "watch" concern.
-- **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RMF Tracker does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
+- **Vulnerabilities:** only what the SBOM itself carries: CycloneDX vulnerabilities and VEX analysis. RAMP does not look them up online. Anything the VEX data does not mark resolved, not affected or a false positive stays open, and can become a POA&M item (source "Supply Chain / SBOM", control SI-2, severity from the rating).
 - **Prohibited sources (SR-3, SR-5):** inventory vendors, SBOM package suppliers and the supplier register are matched by whole words against a covered list.
   - The defaults cover the companies named in FY2019 NDAA §889 (FAR 52.204-25: Huawei, ZTE, Hytera, Hikvision, Dahua) and Kaspersky (FY2018 NDAA §1634, FAR 52.204-23).
   - Add subsidiaries, affiliates, FCC Covered List or agency entries under **Settings & data → Prohibited sources**.
@@ -626,7 +730,7 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
     - a historical one, or one past its sunset date, is a warning: not for new procurements, so record the risk decision to keep it or plan a replacement;
     - a sunset within 180 days is flagged.
   - **Legacy algorithms:** these are named with a warning to confirm they are still allowed (SP 800-131A, SP 800-52): MD5, SHA-1, DES and TDEA, RC4, RSA or DH keys under 2048 bits, SSL, and TLS 1.0 or 1.1.
-  - **National security systems:** on a system marked NSS in its registration profile, algorithm names below the CNSA suite that CNSSP 15 calls for get a warning. CNSA means AES-256, SHA-384, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0.
+  - **National security systems:** on a system marked NSS in its registration profile, algorithm names below the CNSA suite that CNSSP 15 calls for get a warning. CNSA means AES-256, SHA-384 or SHA-512, P-384, and RSA or DH of 3072 bits or more, with ML-KEM-1024 and ML-DSA-87 under CNSA 2.0. Following NSA's CNSA 2.0 FAQ (Ver. 2.2, October 2026), LMS and XMSS pass for firmware and software signing (LMS SHA-256/192 included), and these are flagged: the multi-tree HSS and XMSS^MT, SLH-DSA, FN-DSA, SHA-3 or SHAKE (allowed only inside hardware), and Kyber or Dilithium named instead of FIPS 203 ML-KEM or FIPS 204 ML-DSA.
 - **Quantum exposure:** each use is classed as quantum-vulnerable, hybrid, post-quantum or no public-key, read from the algorithm names; a recorded value overrides it.
   - RSA, Diffie-Hellman and elliptic-curve algorithms are vulnerable.
   - ML-KEM, ML-DSA, SLH-DSA, LMS and XMSS are post-quantum.
@@ -658,6 +762,44 @@ Each system has a **Cryptography** tab that lists every place the system uses cr
   - revoked certificates;
   - missed migration dates;
   - validations that sunset within 90 days.
+
+## Facilities (PE-2, PE-3, PE-18)
+
+The **Facilities** page, linked from the Inventory tab, records where a system runs. Facilities can be entered one at a time or imported from a CSV or Excel sheet, such as the security office's list of approved areas or the page's own CSV; an Owner column is matched by username or name and an Approval Document column by artifact title; names already listed are skipped. Each entry holds the kind of area and the highest classification it's approved for, with the approval's reference, authority, date and review date.
+
+A system classified Confidential, Secret or Top Secret in its registration profile needs every facility in use approved at its level or higher: a SCIF (ICD 705), an open storage area (DoDM 5200.01, Volume 3) or a contractor closed area (32 CFR 117.15). The page flags:
+
+- a classified system with no facility in use;
+- a facility not approved at the system's level, or whose approval isn't recorded;
+- an approval review that is past due, or due within 90 days (these also go into the reminder digest for the ISSM, ISSO and system owner);
+- a facility of another kind (such as a data center) recorded as approved, so the kind can be checked. A cloud provider is pointed instead at a DoD provisional authorization at Impact Level 6 under the DoD Cloud Computing SRG, which covers up to Secret;
+- a missing approval date or review date;
+- a missing approval reference, or no approval letter or accreditation record linked (upload it on the Artifacts tab and choose it on the facility).
+
+**Facilities** in the sidebar lists the facilities in use on every system you can see, soonest review first, and can be narrowed to an organization unit, to those you own, or to those with no owner (or a disabled one). The PKI certificates page has the same No owner filter. A system can copy a facility another system lists, with its approval, when they share a building or SCIF. Each system keeps its own copy, so a later change such as a new review date is made on each. You can show those needing attention, those with an approval review due within 90 days, or all, and download that list as CSV. Classified systems with no facility recorded are listed above it. The printed SSP lists the facilities in use or planned, with their approvals. The OSCAL SSP export carries the same facilities as metadata locations: the location text as the address, and the kind and approval in the remarks. The tests validate it against NIST's OSCAL 1.1.2 SSP schema. Importing an OSCAL SSP with "fill empty system fields" adds its locations that the system doesn't already list as facilities, with the address as the location and the remarks in the notes. Approvals for classified processing are not read from the remarks; record them on the Facilities page. Reviews due within 90 days also appear in the system overview's next actions. The dashboard lists certificates expired or expiring within 30 days and facilities needing attention across your systems, and for administrators the personnel counts. The PE-2, PE-3 and PE-18 control pages and SP 800-171 requirements 3.10.1 and 3.10.2 show how many facilities are in use and how many lack an approval at the system's level. Problems appear in the system overview's next actions, the portfolio report, and as a recommended package readiness check. Planned and retired facilities aren't judged. A facility can have an owner, such as the area's security manager, who is emailed when made owner and gets its review reminders instead of the ISSM, ISSO and system owner and sees it under **Facilities I own** on My work while it needs attention. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it. Personnel security records are not in the API or the package, since they are PII.
+
+## PKI certificates (SC-12, SC-17)
+
+The **PKI certificates** page, reached from the cryptographic inventory, lists the certificates a system presents or relies on. Upload PEM files (one certificate or a chain each) or DER certificates, up to 20 at once, enter one by hand, or import a list from a CSV or Excel sheet (a CMDB export, or this page's own CSV; Where Used and Expires are required; an Owner column is matched by username or name and a Component column by name; certificates already listed are skipped). For an upload, the app reads these with Node's built-in X.509 parser, so nothing leaves the server:
+
+- the subject, issuer and serial number;
+- the validity dates;
+- the key type and size or curve;
+- the subject alternative names;
+- the SHA-256 fingerprint.
+
+The certificate and the CA certificates uploaded with it are kept (certificates are public; a file holding a private key is refused), so the chain can be checked again. The upload form can set a component and an owner for every certificate in the upload; the owner is notified once. In a chain, the CA certificates above the end certificate are skipped (a file holding only CA or self-signed certificates is added whole), a certificate already listed is recognized by its fingerprint, and a file that holds a private key is refused.
+
+The issuer is read from its name for the DoD PKI, DoD ECA and other U.S. Government CAs, and as self-signed when subject and issuer match. Otherwise you pick it. Each certificate in use is checked:
+
+- **Expiry:** expired, or expiring within 30 days, is a problem; within 60 days is a warning. Expired certificates and those within 30 days go into the reminder digest for the ISSM, ISSO and system owner.
+- **Key strength:** RSA keys under 2048 bits and DSA keys are problems (SP 800-131A). Elliptic curves other than P-256, P-384 and P-521 are flagged. On a national security system (registration profile), keys below CNSA, which CNSSP 15 calls for, are flagged too: RSA under 3072 bits, curves other than P-384, and Ed25519 or Ed448.
+- **Issuer:** a self-signed certificate is flagged. On a DoD system (from its registration profile), a commercial or internal issuer is flagged unless an approved exception is noted (DoDI 8520.02).
+- **Chain (uploads only):** at upload, each certificate's chain is followed through the CA certificates in the same upload and the app's CAC/PIV trust store, checking each signature, and a loaded CRL from its issuer is consulted. The result is kept with the certificate: Trusted (to a root in the trust store), Chained (complete, root not in the trust store), Incomplete, Signature invalid, Self-signed or Revoked. Revoked and an invalid signature are problems, an incomplete chain a warning. It is checked again whenever the trust store or the loaded CRLs change (imported, refreshed or dropped into the CRL folder), and on demand with **Recheck chains now**; a certificate newly found revoked is written to the audit log. Certificates uploaded before this release keep the result from their upload until the same certificate is uploaded again, which keeps it from then on.
+- **OCSP (connected mode):** at upload and on **Recheck chains now**, a certificate whose issuer was found and that names an OCSP responder is checked with it, as at CAC/PIV sign-in (responder host on the allow list). Revoked is a problem and is written to the audit log. The answer is kept with its date and shown on the certificate and in the CSV. Pages never ask the network: the automatic rechecks use CRLs only.
+- **TLS server certificates:** an uploaded one without subject alternative names is flagged, since clients match the host name only against them. A commercial one valid for more than 398 days is flagged, since public CAs issue none longer and browsers reject them.
+
+Retired certificates aren't checked, and are hidden behind a Show link on the list. A certificate can have an owner who renews it: anyone who can own work on the system (an active role other than read-only), as for POA&M items. The owner is emailed when made owner, and gets its expiry reminders instead of the ISSM, ISSO and system owner (who get them again if the owner's account is disabled, which is also flagged on the certificate), and sees it under **PKI certificates I own** on My work while it needs attention. Certificates expired or expiring within 30 days appear in the system overview's next actions, and a recommended package readiness check fails while an expired certificate is still in use. **PKI certificates** in the sidebar lists the certificates in use on every system you can see, soonest expiry first, and can be narrowed to an organization unit or to those you own. Uploading a certificate with the same subject as one in use suggests retiring the older one. You can show those needing attention, expired, expiring within 60 days or all, and download that list as CSV. The SC-12 and SC-17 control pages and SP 800-171 requirement 3.13.10 show how many certificates are in use, expired, expiring and needing attention. The list exports as CSV from the Reports tab and in the package ZIP, and the API returns it.
 
 ## Media sanitization log (MP-6, SP 800-171 3.8.3)
 
@@ -748,6 +890,7 @@ Answers that apply only to remote sessions or off-site work are cleared when the
   Record only what the instance may hold. For an order above its handling level, keep the number, dates and an unclassified summary.
 
   An existing tracker can be imported from CSV or Excel (Number and Title required; kind, issuer, dates, required actions, reference and controls when present). The kind can come from the number, such as FRAGORD 26-0107 or ED 24-01. Numbers already recorded are skipped, and rows that would be refused are listed.
+- **Passing it on to the organizations below:** administrators and ISSMs download the open directives (or one, from its page), which marks each as passed on (shown on its page). The file is the RAMP passed-on file (JSON, the same as the connected pull serves): it names this organization, carries the classification banner, is sealed with a SHA-256 checksum and signed with the posture signing key when one is set, and, for the whole list, includes the directives passed on and closed here in the last year. *Pass on (CSV)* gives the same directives as a spreadsheet in exactly the columns the import reads, for other tools. Each organization below imports the file as it is on its own Security directives page: a passed-on file is checked like a pull (a changed file is refused, and where signed files are required, so is one not signed by a key trusted there for the organization above, with nothing applied), each directive records where it came from, open ones are brought up to date, and those closed above are flagged *Closed above* for a person to close; the other administrators and ISSMs are e-mailed, as after a pull. It then records its systems' responses, and its posture report, with directives included, carries where it stands back up to *Reported directives*. When the order is amended (a new suspense, changed actions) and passed on again, the passed-on file brings the change in on import; a spreadsheet imported with *Update open directives already recorded* takes the file's dates and text where they differ; a blank cell keeps what is recorded, closed directives are never changed, and each change is audited with its old and new values.
 - **The systems it applies to:** system owners and ISSMs add their systems (administrators, any system), ticked one by one or all at once for a directive that applies to every system.
   - A directive about a vulnerable package can carry the package and its affected versions. The systems that **Software packages** finds in the affected range, or with a version to check, are then ticked for adding. Systems that match later are counted on the directives list until they are added. Importing an SBOM also names any open directive whose package search now finds that system. On the directive's page, each system shows the versions the search found there, marked in range or unknown.
 - **Each system's response:** Not started, Acknowledged, In progress, Extension requested, Compliant, Mitigated, Not applicable, or Non-compliant.
@@ -818,6 +961,7 @@ The **Authorize** step opens with a readiness check of everything the package to
 - the risk register has entries, and the PTA is done, with the PIA approved when the PTA requires one.
 
 **Recommended:**
+- the categorization rests on information types: at least one is recorded, none is a retired entry from RAMP's earlier list, and every level changed from its provisional value has a rationale (P-12, C-2);
 - no control is still planned, partially implemented or not implemented;
 - POA&M items have milestones and are on schedule;
 - active interconnections have current agreements, and the contingency plan has no gaps;
@@ -878,15 +1022,34 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/systems/{id}/registration` | read | The registration profile with CSSP alignment, DISN connection approval and the consistency checks |
 | `GET /api/v1/systems/{id}/sanitization` | read | The media sanitization log with each record's checks and the summary |
 | `GET /api/v1/systems/{id}/maintenance` | read | The maintenance log with each record's checks and the summary |
+| `GET /api/v1/systems/{id}/evidence-requests` | read | Evidence requests: what was asked of whom, the response and review, the files with their SHA-256, and the control or framework requirement each is for. Filter: `status`. |
+| `GET /api/v1/systems/{id}/certificates` | read | PKI certificates with their subject, issuer, validity, key and fingerprint, where each stands on expiry, key strength and issuer, and the summary |
+| `GET /api/v1/certificates?show=…&unit=…` | read | Certificates in use on every system you can see, filtered like the PKI certificates page (`show` is `attention`, `expired`, `expiring`, `unowned` or `all`) |
+| `GET /api/v1/facilities?show=…&unit=…` | read | Facilities in use on every system you can see, filtered like the Facilities page (`show` is `attention`, `review`, `unowned` or `all`) |
+| `GET /api/v1/systems/{id}/facilities` | read | The facilities the system runs in with each one's approval for classified processing and where it stands, and the system-level problems |
 | `GET /api/v1/systems/{id}/cato` | read | Indicators toward continuous authorization (cATO), by competency, with a summary |
+| `GET /api/v1/systems/{id}/accreditation` | read | Each accreditation program (FedRAMP, GovRAMP, TX-RAMP, ICD 503, JSIG): whether it applies, the current stage, steps done and steps due within 60 days or overdue |
+| `GET /api/v1/systems/{id}/accreditation/{program}` | read | One program's workflow: every step with its citations, kind, status, the check's finding, recorded values (artifacts by ID and title), attestation, who recorded it and when, and due date |
+| `GET /api/v1/posture-report?unit=…&fisma=1&systems=1` | read | This organization's posture report over the token owner's systems, the same file Security metrics downloads, for the organization it answers to |
+| `GET /api/v1/directives/passed-on` | read | The open directives this organization passed on to those below, as column names and rows in the pass-on file's columns, with those closed here in the last year, sealed with a SHA-256 checksum and signed when a posture signing key is set; the token's owner must be an administrator, posture viewer or ISSM (404 when the Security directives module is off) |
+| `GET /api/v1/posture-targets` | read | The targets this organization sets for those it oversees, the same file Reported posture downloads; the token's owner must be an administrator or posture viewer (409 when no targets are set) |
+| `GET /api/v1/accreditation?program=…&unit=…` | read | The programs that apply to every system you can see, as the Accreditation page shows them |
 | `GET /api/v1/systems/{id}/ia-products` | read | IA and IA-enabled products with their NIAP status, PCL entry, protection profile and waiver, where each stands against SA-4(7), whether NIAP evaluation is required, and the SA-4(7) suggestion |
 | `GET /api/v1/directives?status=…` | read | Security directives (SI-5), open by default (`status` can also be `closed` or `all`), with each visible system's response, where it stands, its due date and any POA&M item; systems you can't see are counted, not named |
 | `GET /api/v1/packages?q=…&versions=…` | read | Which systems include a package (from SBOMs and software inventories) and whether each version is in the affected range; `contains=1` widens a name match. Also lists software without an SBOM, which the search can't see inside |
 | `POST /api/v1/systems/{id}/scans` | import | Import `.nessus`, `.zip` or `.csv` scans (editor or SCA role) |
 | `POST /api/v1/systems/{id}/stigs` | import | Import `.ckl`, `.cklb` or `.zip` checklists (editor or SCA role) |
 | `GET /api/v1/integrations/connectors` | read | Security tool connectors with health and last error (settings are not returned) |
-| `GET /api/v1/integrations/findings` | read | Correlated findings. Filters: `type`, `severity`, `status` (default open or pending verification; `all`), `system`, `source`, `since`, `q`. Paging: `limit` (up to 1000) and `offset`. |
+| `GET /api/v1/integrations/findings` | read | Correlated findings, with the same filters as the Findings page and its CSV: `type`, `severity`, `status` (default open or pending verification; `all`), `system`, `unit`, `env`, `asset`, `owner`, `source`, `profile`, `control`, `identity`, `since`, `until`, `q`. Paging: `limit` (up to 1000) and `offset`. |
 | `GET /api/v1/integrations/findings/{id}[?raw=1]` | read | One finding with every source observation, and each source's original record with `raw=1` |
+| `GET /api/v1/integrations/identities` | read | The identity inventory: accounts sources named, with findings counted from systems the token owner can see. Filters: `q`, `env`. |
+| `GET /api/v1/profiles` | read | Framework profile editions with their mapping coverage (accepted mappings only; not assessment results). Filter: `family`. |
+| `GET /api/v1/profiles/{id}` | read | One edition's requirements (with NIST's CSF 2.0 informative references where bundled), and its mappings to library controls with their review state |
+| `GET /api/v1/profiles/assessments` | read | Profile assessments the token owner can see, with readiness, their standing (internal, formal, not final) and review trail (the rule in force, the rule it was completed under, who submitted and who completed it). Filter: `profile`. |
+| `GET /api/v1/profiles/posture` | read | Framework posture: for the organization and each system the token owner can see, per profile family, the applicability decision in force, the latest assessment with readiness, the readiness trend of completed assessments and any reassessment due. Filter: `family`. |
+| `GET /api/v1/profiles/review-rules` | read | The assessment completion rule (two-person or single-person) for the organization, each business unit and each system the token owner can see, with where each rule is set |
+| `GET /api/v1/profiles/assessments/{id}` | read | One assessment: each requirement's result and statuses, owner, due date and POA&M item, the three coverages and the gaps. Audited. |
+| `GET /api/v1/control-library` | read | Library controls with their mappings, evidence (visible systems only) and linked tool findings counted from visible systems. `status=all` includes retired controls. |
 | `GET /api/v1/integrations/assets` | read | Correlated assets with their sources. Filters: `system`, `q`, `review=1`. Paging as above. |
 | `POST /api/v1/integrations/connectors/{id}/import` | import | Push files into a file connector, such as SARIF or Trivy output from a build pipeline. Add `preview=1` to parse without storing, `force=1` to re-import a file already seen. Needs an editor or SCA role on the connector's system. |
 
@@ -991,6 +1154,7 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
     - high or critical alerts open for more than a day without being escalated to an incident or closed;
     - hosts seen by scans or tools that are not in the inventory (CM-8(3));
     - finding exceptions that expire within 14 days or have expired. Expired exceptions lapse at the daily maintenance run, which re-opens the findings and emails their owners and the ISSM and ISSO.
+- Administrators, while CAC/PIV sign-in is on: a trusted CA certificate expired or expiring within 60 days, and (with revocation checking required) a loaded CRL past its next update or within 24 hours of it, since sign-in with that CA's certificates then fails unless OCSP answers.
 - Both lead times are configurable. The classification banner, if set, is added to the subject and body.
 - The SMTP client is built in, with no extra dependency. It refuses to send a password over an unencrypted connection except to localhost.
 - The SMTP password is read only from the `RMF_SMTP_PASSWORD` environment variable and is never stored in the database. To trust DoD or internal CAs for the relay's certificate, point `NODE_EXTRA_CA_CERTS` at a PEM bundle.
@@ -1009,7 +1173,7 @@ Under **Settings & data → Backups**, an administrator can download a backup, b
   - Each archive is decrypted again after writing, to prove it opens.
   - A small `.json` sidecar beside it holds only the date, counts and the archive's SHA-256, so backups can be listed without the passphrase.
   - The passphrase is never stored by the app. Keep it somewhere other than the server; without it a backup cannot be restored.
-- **Handling:** without a passphrase, backups are plain folders or ZIPs holding everything in RMF Tracker. Store them at the highest sensitivity of the systems inside.
+- **Handling:** without a passphrase, backups are plain folders or ZIPs holding everything in RAMP. Store them at the highest sensitivity of the systems inside.
 
 To restore, stop the server, then:
 
@@ -1032,7 +1196,9 @@ Users sign in with a DoD CAC or federal PIV card. The app matches the card to an
    - *Built-in TLS front* (simplest; good for air-gapped servers): set `RMF_TLS_CERT` and `RMF_TLS_KEY` (PEM), or `RMF_TLS_PFX` and `RMF_TLS_PFX_PASSPHRASE`, then run `start.cmd` / `pnpm start`. The front asks the browser for a certificate, removes any client-supplied certificate headers, and forwards the certificate to the app with an HMAC signature using a key generated at startup.
    - *Your reverse proxy* (IIS ARR, nginx, F5): require client certificates at the proxy, forward the certificate in a header, and set `RMF_CLIENT_CERT_HEADER` to that header name. IIS ARR sends `X-ARR-ClientCert` (base64 DER); with nginx use `proxy_set_header X-SSL-Client-Cert $ssl_client_escaped_cert;`. **Bind the app to 127.0.0.1** so only the proxy can reach it, because the app trusts that header.
 2. **Import trust anchors** under Settings & data → CAC/PIV: the DoD PKI CA bundle (`.p7b` from DoD Cyber Exchange PKE) or your agency's Federal PKI bundle. Only imported CAs are trusted; the operating-system store is not used.
-3. **Load CRLs.** Upload them, have a scheduled job copy them into `data/runtime/pki/crls` (or `RMF_CRL_DIR`), or in connected mode download them from the distribution points named in the certificates. By default the user certificate's CRL must be present and current or sign-in fails closed; CA certificates are also checked when their issuer's CRL is loaded.
+3. **Load CRLs.** Upload them, have a scheduled job copy them into `data/runtime/pki/crls` (or `RMF_CRL_DIR`), or in connected mode download them from the distribution points named in the certificates. CRL addresses are usually plain http; that's allowed for CRLs and OCSP because RAMP verifies their signatures, but the host must be on the outbound allow list. By default the user certificate's revocation must be checked or sign-in fails closed. CA certificates are also checked when their issuer's CRL is loaded.
+   - **Automatic download (connected mode):** turn on **Download CRLs automatically** to fetch them every 12 hours, and sooner when a loaded CRL is within 6 hours of its next update or past it. A failed attempt waits an hour before the next. The last result shows on the settings page, and each run is in the audit log.
+   - **OCSP:** when no current CRL is loaded for a user's certificate, in connected mode RAMP asks the OCSP responder named in the certificate (its AIA), with the responder's host on the allow list. The response must be signed by the issuing CA, or by a responder certificate it issued for OCSP signing, and be current. OCSP vouches only for the user's certificate: the CA certificates above it are still checked against their CRLs. Good and revoked answers are cached until the response's next update, at most an hour, and a responder that couldn't give an answer is remembered for two minutes. Any other outcome (no responder, unreachable, unsigned, stale, unknown) leaves sign-in failing closed with the reason.
 4. **Link accounts.** Admins enter each user's DoD ID or UPN (Users page), or users link their own card from the Account page after a password sign-in.
 5. **Turn it on**, and optionally **require** it for all non-administrator accounts (IA-2(12)). Administrators keep an audited password break-glass.
 
@@ -1072,13 +1238,24 @@ Certificates must chain to an imported root, be within their validity period, an
   - **Account reviews (AC-2 j):** due every 1, 3, 6 or 12 months. The reviewer marks every active account Keep or Disable, with a reason for each disable. Accounts marked Disable are disabled on submit. Each review is kept and exports as CSV for the evidence file.
   - **Auditing:** every disable is audited and ends the account's sessions.
 - Uploaded artifacts are always served as downloads with `nosniff`, never rendered inline.
-- CSV exports neutralize spreadsheet formulas.
+- Two people editing at once: POA&M items, control implementations, certificates, facilities and personnel security records remember when they were last changed as the form opens. If someone else saves first, the second save is refused with who-saved-when guidance instead of silently overwriting their change.
+- Error messages (SI-11): a check the app makes explains itself in plain words, and a duplicate, a linked record or a busy database says so without table or column names. An unexpected failure shows only a reference such as E-7F3A2C; the detail is in the server log and the audit log under that reference.
+- CSV exports neutralize spreadsheet formulas (a cell starting =, +, -, @, tab or return gets a leading apostrophe, which imports take off again; plain numbers, negative ones too, stay numbers). Every CSV download starts with the classification banner when one is set. Excel workbooks (eMASS exports, assessment workbooks) carry it in every sheet's printed header and footer, leaving the cells as eMASS and the import expect them; OSCAL documents carry it as a `marking` property in their metadata; audit log JSON exports and archives carry it as `marking`.
+- Personnel security records (PS-3, PS-4) are personal data:
+  - **Access:** only administrators can see, edit, import or export them, in the app and through `/api/admin/personnel`. A system's AO, SO, ISSM and ISSO see the status of each person holding a role there (no dates) on the Prepare page; everyone else sees counts only.
+  - **Audit:** saving a record logs its eligibility, investigation type and yes/no flags, never dates or notes. Imports log counts and column names only. Opening one person's record logs who looked at whose record (router prefetches and the page shown again after a save are not counted).
+- Certificate uploads refuse any file that holds a private key, so keys never reach the server's storage or logs. Only the certificate fields are kept; the uploaded file is not stored.
+
+## Framework profiles and the control library
+
+Other frameworks (ISO/IEC 27001, SOC 2 Trust Services Criteria, CIS Controls and Benchmarks, PCI DSS, OWASP ASVS, the NIST CSF and the optional profiles) are loaded as versioned profiles from your licensed copy or the publisher's official file; the NIST CSF 2.0 and OWASP ASVS 5.0.0, whose licenses allow it, are bundled and load with one click. The organization's own controls live in a shared control library, mapped to profile requirements as full, partial or supporting, with rationale, limitations, confidence and two-person review. Coverage counts accepted mappings only and is not an assessment result. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md#framework-profiles-and-the-control-library). What is implemented, verified, awaiting content or planned, across products, frameworks and formats, is in [docs/COVERAGE.md](docs/COVERAGE.md), generated from the code.
 
 ## Tamper-evident audit log (AU-9)
 
 Each audit entry stores a SHA-256 hash of its own fields and of the previous entry's hash. Editing, deleting or inserting an entry outside the app breaks the chain from that point.
 - **Starting point:** on upgrade, the existing entries are sealed into the chain as they stand. The chain can vouch for them only from that moment, and the page shows when that was.
 - **Checking it:** **Admin → Audit log → Verify chain** recomputes every hash and names the first entry that fails, with the reason. Each check is itself audited.
+- **Reading it:** the Audit log page and each system's History tab show 200 entries at a time, newest first, with links to older entries. The filter carries across pages; exports hold every entry.
 - **Exports:** JSON and CSV exports include each entry's previous hash and hash. The JSON export also records the head hash and the verification result.
 - **Offline check:** an assessor can check an export or a copy of the database without the app. The database is opened read-only.
 
@@ -1097,6 +1274,7 @@ Under **Settings & data → Audit forwarding**, the audit log can be sent to a c
 - **Transports:** TLS (RFC 5425, port 6514, recommended), TCP (RFC 6587 octet counting) or UDP (RFC 5426). UDP cannot confirm delivery.
 - **TLS checks:** the server certificate is always verified, with TLS 1.2 or later. Paste the collector's CA (for example the DoD root) if it is not in the operating system's store.
 - **Mutual TLS:** set `RMF_SYSLOG_CERT` and `RMF_SYSLOG_KEY` (file paths), plus `RMF_SYSLOG_KEY_PASSPHRASE` if the key is encrypted.
+- **Receiving** syslog from network devices is separate and off by default: see the syslog receiver in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) (`RMF_SYSLOG_IN_*` settings).
 - **Formats:**
   - RFC 5424, with the entry's fields in structured data `[rmf@32473 …]`.
   - CEF, with `suser`, `act` and `externalId`, plus the system, object and hashes in `cs1`–`cs4`.
@@ -1139,7 +1317,7 @@ Under **Settings & data → IAVM notices**, an administrator imports the DISA IA
 
 ## CISA Known Exploited Vulnerabilities (BOD 22-01)
 
-Under **Settings & data → CISA Known Exploited Vulnerabilities**, an administrator loads CISA's KEV catalog, as the JSON feed or the CSV. In connected mode a button downloads the current feed from cisa.gov. Air-gapped installations import the file carried over from a connected machine. Each load replaces the catalog, because CISA publishes it whole.
+Under **Settings & data → CISA Known Exploited Vulnerabilities**, an administrator loads CISA's KEV catalog, as the JSON feed or the CSV. In connected mode a button downloads the current feed from cisa.gov, and **Download it from CISA daily** does so on a schedule. With www.cisa.gov on the outbound allow list, the catalog is replaced only when CISA's version changes; a failed attempt waits an hour. The last result shows on the card, and loads and failures are in the audit log. Air-gapped installations import the file carried over from a connected machine. Each load replaces the catalog, because CISA publishes it whole.
 
 Scan findings whose CVEs are in the catalog are then marked as known exploited, with the KEV due date and whether the CVE is known to be used in ransomware.
 - **Deadlines:** a finding falls due on its KEV due date when that is earlier than its CAT window or IAVM date. The earliest of the three always wins, so the catalog never loosens local policy. This deadline drives:
@@ -1176,16 +1354,29 @@ For systems hosted on a FedRAMP or DoD authorized cloud service, **Implement →
   - controls the provider marks not applicable, which are listed for review.
 - **Providers:** each is recorded with its authorization (for example "FedRAMP High P-ATO; DoD IL5 PA") and the CRM's file name and SHA-256. A control can also be linked to an external provider by hand on its page.
 
-**Internal providers:** when a system inherits controls from a common control provider in the tracker, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
+**Internal providers:** when a system inherits controls from a common control provider in RAMP, and that provider is decommissioned, not authorized, or past its authorization's end, the inheriting system's next actions say so, with the number of controls that rest on it.
+
+
+### FedRAMP Marketplace status of cloud providers
+
+Each provider can carry its FedRAMP package ID (as on marketplace.fedramp.gov). An administrator loads the Marketplace's `data.json` from FedRAMP's [marketplace-fedramp-gov-data](https://github.com/FedRAMP/marketplace-fedramp-gov-data) repository under **Settings → FedRAMP Marketplace data**: imported as a file (air-gapped), downloaded on request, or daily (connected mode, raw.githubusercontent.com allowed). FedRAMP labels it its legacy certification data. The provider table then shows, from the loaded copy and its date:
+- **Authorized:** FedRAMP Authorized, with the impact level, authorization date and type.
+- **Below impact:** authorized below the system's FIPS 199 impact (LI-SaaS and 20x Low count as Low, 20x Moderate as Moderate); a red registration check.
+- **Not authorized:** listed as FedRAMP Ready, In Process or Agency In Process; an amber check.
+- **Not found:** the ID isn't in the loaded copy; an amber check to verify the ID, not a finding about the offering.
+
+The edit form suggests IDs from the loaded data. The fields read are `id`, `csp`, `cso`, `status`, `impact_level`, `auth_type`, `auth_date`, `annual_assessment`, `independent_assessor` and `service_model` of `data.Products`, and `meta.last_change`. The tests use a hand-written file in that shape, not Marketplace data.
 
 ## OSCAL SSP import
 
-On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RMF Tracker) can be imported after a preview.
+On a system's **Implement** step, an OSCAL system security plan in JSON (OSCAL 1.0 or 1.1, from another tool or another RAMP instance) can be imported after a preview.
 - **What is read:** each implemented requirement's implementation status (as the 1.1 object or the 1.0 property), narrative (including statement-level text), responsible role, control origination and parameter values.
 - **Several components:** when a control is described in parts, the least-implemented part decides its status.
 - **Fill or replace:** empty local fields are filled, or local values replaced if you choose that. Parameter values are merged.
 - **Controls not selected here:** they can be selected as part of the import. Controls tailored out or inherited from a tracked provider are left alone.
 - **System fields:** empty system fields (acronym, description, boundary, and C/I/A when uncategorized) can be filled too.
+- **Information types:** a system with none yet gets the SSP's information types that carry an SP 800-60 Vol. 2 Rev. 1 code (OSCAL categorization system `https://doi.org/10.6028/NIST.SP.800-60v2r1`). It takes their selected levels and any adjustment justification. Types without a code are listed as skipped.
+- **Information types in the export:** only SP 800-60 types carry that code; custom and organization-defined types don't. A level changed from the provisional one carries the system's rationale as OSCAL's `adjustment-justification`.
 - **Placeholders:** text such as "Implementation not yet documented." is ignored, so importing this app's own export changes nothing.
 - XML and YAML SSPs need converting to JSON first.
 
@@ -1198,17 +1389,29 @@ The SCTM, inventory, PPSM, cryptographic inventory, media sanitization, maintena
 - The apostrophe the app's CSV exports put before values a spreadsheet would run as formulas (=, +, -, @) is removed on import, so an export re-imports unchanged.
 - Older `.xls` files need to be saved as `.xlsx`.
 
+## Name
+
+RAMP was first called RMF Tracker. Identifiers that other files and tools depend on keep the old name, so nothing written by an earlier version stops working:
+
+- the backup, audit log, authorization package and 800-171 SSP format names (`rmf-tracker-backup/1`, `rmf-tracker-audit-log`, `rmf-tracker-authorization-package/1`, `rmf-tracker/ssp-800-171/1`);
+- the syslog app name `rmf-tracker` and the CEF vendor and product `RMF Tracker`, which SIEM rules match on;
+- the seed for the OSCAL UUIDs the app derives, so exported documents keep the same UUIDs;
+- the package name and the `dist/rmf-tracker` folder.
+
 ## Known limits
 
 - SQLite suits a single server with many concurrent users. Moving to PostgreSQL would need a data-layer port.
-- No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is not implemented; revocation uses CRLs.
-- SP 800-60 information types are a representative subset; add custom types as needed.
-- OSCAL output follows the 1.1 model but has not been run through NIST's validator.
+- No SAML or LDAP directory sync; single sign-on is OpenID Connect only. Roles from IdP groups are applied at sign-in, not by a background directory sync. OCSP is used at sign-in only as a fallback when no current CRL is loaded, in connected mode, without a nonce (DoD responders commonly serve pre-produced responses); revocation otherwise uses CRLs.
+- Information types come from SP 800-60 Vol. 2 Rev. 1 (2008): its 165 types with provisional levels, bundled in `data/sp800-60` with the source's SHA-256. The Categorize step groups them by SP 800-60 area and shows each chosen type's special factors, the publication's guidance on when to raise or lower a level. SP 800-60 Rev. 2 is still a draft without provisional levels. Information Sharing (C.3.5.9) and the D.26 modes of delivery have no levels and aren't listed. Earlier versions of RAMP shipped a hand-entered list whose codes didn't match SP 800-60; on upgrade those entries are retired. Systems that chose one keep it, flagged on the Categorize step, and it is no longer offered.
+- OSCAL SSP, POA&M and assessment results exports are validated in the tests against NIST's OSCAL 1.1.2 JSON schemas, and were checked by hand against the metaschema's constraints (docs/GRC-SYNC-DESIGN.md, section 12). They haven't been run through NIST's oscal-cli, which also enforces those constraints.
+- Personnel security records are copied in by hand or from a spreadsheet. The app doesn't connect to DISS or any other system of record, so a record is only as current as its "verified on" date.
+- The certificate inventory checks expiry dates, key size and algorithm, and issuer type, and an uploaded certificate's chain and revocation against the trust store and loaded CRLs, again whenever those change, and with OCSP in connected mode at upload and on a manual recheck. It doesn't discover certificates on the network: entries come from uploads, imports or manual entry.
+- Facility approvals are recorded, not verified: the app checks the approved level, review date and linked approval document against the system, but can't confirm them with the approving authority.
 - Scan import reads `.nessus` v2 files and Tenable.sc or Nessus CSV exports. CSV exports carry less detail: credentialed scanning is known only if informational results (plugin 19506) or local checks are included, and dates without a time are read in the server's time zone. IAVM compliance dates apply only when an administrator has loaded the notice list. Scan time text without a timestamp is read as server-local time.
 
 ## Accessibility (Section 508)
 
-RMF Tracker targets the Revised Section 508 Standards (WCAG 2.0 Level AA). See the self-assessed Accessibility Conformance Report in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), in VPAT 2.5 Rev 508 format.
+RAMP targets the Revised Section 508 Standards (WCAG 2.0 Level AA). See the self-assessed Accessibility Conformance Report in [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), in VPAT 2.5 Rev 508 format.
 - **Built in:**
   - a skip link and landmarks on every page;
   - labels on every form field, and contextual names on repeated "Edit" and "Delete" actions;
@@ -1225,4 +1428,4 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tes
 
 ## License
 
-Copyright 2026 The RMF Tracker contributors. Licensed under the [Apache License, Version 2.0](LICENSE). Bundled NIST, DISA and DoD reference data are U.S. Government works; see [NOTICE](NOTICE).
+Copyright 2026 The RAMP contributors. Licensed under the [Apache License, Version 2.0](LICENSE). Bundled NIST, DISA and DoD reference data are U.S. Government works; see [NOTICE](NOTICE).

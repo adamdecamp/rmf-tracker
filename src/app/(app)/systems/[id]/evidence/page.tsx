@@ -8,6 +8,7 @@ import { evidenceAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 
+import { controlLinker } from "@/lib/page";
 export const metadata = { title: "Evidence requests" };
 
 const tone = (s: string) => (s === "Accepted" ? "ok" : s === "Returned" ? "bad" : s === "Submitted" ? "info" : s === "Cancelled" ? undefined : "warn");
@@ -43,8 +44,9 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           <h2>Request #{cur.id}: {cur.title} <Chip v={cur.status} tone={tone(cur.status)} />{overdue(cur, today) && <> <Chip v="Overdue" tone="bad" /></>}</h2>
           <p className="small mut">
             Requested by {cur.requester ?? "—"} on {fmtDate(cur.created_at)} from <b>{cur.assignee ?? "—"}</b>{cur.due_date && <>, due {cur.due_date}</>}.
-            {cur.control_label && <> Control <Link href={`/systems/${sys.id}/controls/${cur.control_id}`}>{cur.control_label}</Link>.</>}
-            {cur.assessment && <> Assessment: {cur.assessment}.</>} <Link href={back}>Close</Link>
+            {cur.control_label && <> Control <Link href={controlLinker(sys.id)(cur.control_id!)}>{cur.control_label}</Link>.</>}
+            {cur.assessment && <> Assessment: {cur.assessment}.</>}
+            {cur.profile_assessment_id && <> For <Link href={`/frameworks/profiles/assessments/${cur.profile_assessment_id}#req-${encodeURIComponent(cur.profile_req_ref ?? "")}`}>{cur.profile_req_ref}</Link> in the framework assessment {cur.profile_assessment}.</>} <Link href={back}>Close</Link>
           </p>
           {cur.detail && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{cur.detail}</p>}
           {(cur.response || files.length > 0) && (
@@ -85,7 +87,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
           )}
         </div>
         <table>
-          <thead><tr><th>#</th><th>Request</th><th>Control</th><th>Assigned to</th><th>Due</th><th>Status</th></tr></thead>
+          <thead><tr><th scope="col">#</th><th scope="col">Request</th><th scope="col">Control</th><th scope="col">Assigned to</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
           <tbody>{list.map((r) => (
             <tr key={r.id} className={r.status === "Cancelled" || r.status === "Accepted" ? "dim" : undefined}>
               <td>{r.id}</td>

@@ -36,14 +36,14 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
       <div className="grid g2">
         <div className="card">
           <h2>How long open items have been open</h2>
-          <table className="small"><thead className="sr-only"><tr><th>Age</th><th>Items</th></tr></thead><tbody>{s.aging.map((b) => (
+          <table className="small"><thead className="sr-only"><tr><th scope="col">Age</th><th scope="col">Items</th></tr></thead><tbody>{s.aging.map((b) => (
             <tr key={b.label}><td className="nowrap" style={{ width: 110 }}>{b.label}</td><td><div style={{ display: "flex", alignItems: "center", gap: 8 }}><div aria-hidden style={{ height: 12, width: `${(b.n / maxBucket) * 100}%`, minWidth: b.n ? 4 : 0, background: b.label === "Over a year" ? "var(--bad)" : "var(--pri)", borderRadius: 3 }} /><span>{b.n}</span></div></td></tr>
           ))}</tbody></table>
         </div>
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>By system</h2>
           <table className="small">
-            <thead><tr><th>System</th><th className="num">Open</th><th className="num">Late</th><th className="num">High</th></tr></thead>
+            <thead><tr><th scope="col">System</th><th scope="col" className="num">Open</th><th scope="col" className="num">Late</th><th scope="col" className="num">High</th></tr></thead>
             <tbody>{sys.slice(0, 12).map((r) => (
               <tr key={r.system_id}><td><Link href={`/poam?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(qs)), system: String(r.system_id) })}`}>{r.acronym || r.system}</Link></td>
                 <td className="num">{r.open}</td><td className="num" style={{ color: r.late ? "var(--bad)" : undefined }}>{r.late}</td><td className="num">{r.high}</td></tr>
@@ -71,7 +71,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
       </form>
       <div className="card tight">
         <table>
-          <thead><tr><th>System</th><th>Item</th><th>Severity</th><th>Status</th><th>Scheduled</th><th className="num">Days open</th><th>Milestones</th></tr></thead>
+          <thead><tr><th scope="col">System</th><th scope="col">Item</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Scheduled</th><th scope="col" className="num">Days open</th><th scope="col">Milestones</th></tr></thead>
           <tbody>{rows.slice(0, SHOW).map((i) => (
             <tr key={i.id}>
               <td className="small"><Link href={`/systems/${i.system_id}/poam`}>{i.acronym || i.system}</Link></td>

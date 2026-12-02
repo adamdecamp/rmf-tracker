@@ -81,3 +81,15 @@ test("Excel-style workbook: shared strings, rich text, empty cells", async () =>
   if ("error" in r) throw new Error(r.error);
   assert.deepEqual([r.items[0].vulnerabilityDescription, r.items[0].status], ["Weak <ciphers>", "Ongoing"]);
 });
+
+
+import { zip } from "../src/lib/zip.ts";
+test("rich-text cells: empty runs (<t/>) don't swallow formatting markup; phonetic guides aren't text", () => {
+  const wb = '<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const rels = '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>';
+  const ss = '<sst><si><r><t/></r><r><rPr><b val="true"/></rPr><t>Ex1</t></r><r><rPr><sz val="11"/></rPr><t xml:space="preserve">: Share &amp; tell</t></r></si>'
+    + '<si><t>東京</t><rPh sb="0" eb="2"><t>TOKYO</t></rPh></si></sst>';
+  const sheet = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="inlineStr"><is><r><t/></r><r><t>inline</t></r></is></c></row></sheetData></worksheet>';
+  const book = readXlsx(zip([{ name: "xl/workbook.xml", data: wb }, { name: "xl/_rels/workbook.xml.rels", data: rels }, { name: "xl/sharedStrings.xml", data: ss }, { name: "xl/worksheets/sheet1.xml", data: sheet }]));
+  assert.deepEqual(book[0].rows[0], ["Ex1: Share & tell", "東京", "inline"]);
+});

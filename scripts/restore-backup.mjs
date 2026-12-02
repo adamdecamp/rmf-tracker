@@ -1,4 +1,4 @@
-// Restore an RMF Tracker backup into the data folder. Stop the server first.
+// Restore a RAMP backup into the data folder. Stop the server first.
 // Usage: pnpm restore <backup folder | .zip | .rmfbak> [--yes] [--passphrase-file <file>]
 //   Verifies every file against the backup's manifest. Without --yes it only verifies.
 //   With --yes it moves the current data folder aside (nothing is deleted) and copies the backup in.

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import path from "node:path";
 import { audit } from "@/lib/auth";
 import { authenticate, json, badRequest } from "@/lib/api";
@@ -15,6 +16,8 @@ const MAX = 300 * 1024 * 1024;
  * on the connector's system (administrators for connectors without a system).
  */
 export async function POST(req: Request, { params }: { params: Promise<{ cid: string }> }) {
+  const off = moduleGate("integrations");
+  if (off) return off;
   const c = authenticate(req, "import");
   if (c instanceof Response) return c;
   const cid = Number((await params).cid);

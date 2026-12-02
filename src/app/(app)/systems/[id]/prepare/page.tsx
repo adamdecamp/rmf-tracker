@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { SYSTEM_ROLES, roleName, SEVERITIES } from "@/lib/rmf";
+import { SYSTEM_ROLES, roleName, SEVERITIES, SYSTEM_TYPES, LIFECYCLES } from "@/lib/rmf";
 import { appointmentPicture, appointmentKey, appointmentState } from "@/lib/appointments";
 import { updateSystem, assignRole, removeRole, appointmentAction, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
 import { unitTree, unitPath } from "@/lib/orgs";
@@ -11,7 +11,10 @@ import { get } from "@/lib/db";
 import { Back, Chip, Flash, Hidden, Select, KeyedSelect } from "@/components/ui";
 import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
+import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
+import { hasRole } from "@/lib/auth";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Prepare" };
 
 export default async function Prepare({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -19,15 +22,17 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const tree = unitTree();
   const sp = await searchParams;
   const back = `/systems/${sys.id}/prepare`;
-  const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
-  const inherited = all<{ user_id: number; role: string; display_name: string; unit: string }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
+  // Personnel security status (PS-3, PS-6) for the people holding roles here: status only, no dates; for administrators and the system's leads.
+  const people = hasRole(u, sys.id, ["AO", "SO", "ISSM", "ISSO"]) ? systemPersonnel(sys.id) : null;
+  const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string; active: number }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username, u.active FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
+  const inherited = all<{ user_id: number; role: string; display_name: string; unit: string; active: number }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit, u.active FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
   const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const ro = !edit;
   const pendingAccess = systemRequests(sys.id);
   const ap = appointmentPicture(sys.id);
-  const letters = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const letters = artifactChoices(sys.id, all<{ artifact_id: number | null }>("SELECT artifact_id FROM role_appointments WHERE system_id = ?", sys.id).map((r) => r.artifact_id));
   const appoint = can(["SO", "ISSM"]);
   const Appt = ({ userId, role, name }: { userId: number; role: string; name: string }) => {
     if (role === "VIEW") return null;
@@ -67,9 +72,9 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             <label className="f">Acronym<input name="acronym" defaultValue={sys.acronym ?? ""} disabled={ro} /></label>
           </div>
           <div className="row">
-            <label className="f">Type<Select name="system_type" required value={sys.system_type} options={["Major Application", "General Support System", "Enclave", "Cloud Service", "Platform IT", "Operational Technology", "Common Control Provider"]} /></label>
+            <label className="f">Type<Select name="system_type" required value={sys.system_type} options={SYSTEM_TYPES} /></label>
             <label className="f">SP 800-53 revision<Select name="control_rev" required value={sys.control_rev} options={REVS.map((r) => ({ v: r.id, l: r.name }))} />{!!get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", sys.id) && <span className="hint">Locked: controls are selected</span>}</label>
-            <label className="f">Life cycle phase<Select name="lifecycle" required value={sys.lifecycle} options={["Initiation", "Development", "Implementation", "Operations & Maintenance", "Disposed"]} /></label>
+            <label className="f">Life cycle phase<Select name="lifecycle" required value={sys.lifecycle} options={LIFECYCLES} /></label>
           </div>
           <label className="f">Description<textarea name="description" defaultValue={sys.description} disabled={ro} /></label>
           <label className="f">Mission / business functions supported (P-8)<textarea name="mission" defaultValue={sys.mission} disabled={ro} /></label>
@@ -107,12 +112,12 @@ export default async function Prepare({ params, searchParams }: { params: Promis
             {pendingAccess.length > 0 && <p className="small"><Chip v={`${pendingAccess.length} access request(s) pending`} tone="warn" /> {pendingAccess.map((a) => `${a.requester} (${a.role}, ${a.status.toLowerCase()})`).join("; ")}. <Link href="/approvals">Approvals</Link></p>}
             <table><thead className="sr-only"><tr><th scope="col">Role</th><th scope="col">Person</th><th scope="col">Actions</th></tr></thead><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}{!r.active && <> <Chip v="Account disabled" tone="bad" /></>}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
                 <td>{can(["SO", "ISSM"]) && <form action={removeRole}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="user_id" value={r.user_id} /><Hidden name="role" value={r.role} /><button className="sm danger" aria-label={`Remove ${r.role} role from ${r.display_name}`}>Remove</button></form>}</td>
               </tr>
             ))}{inherited.map((r) => (
               <tr key={`org-${r.role}-${r.user_id}-${r.unit}`}>
-                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
+                <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}{!r.active && <> <Chip v="Account disabled" tone="bad" /></>}<div className="small mut">{roleName(r.role)} · inherited from {r.unit}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>
                 <td className="small mut">Change it on the Organization page</td>
               </tr>
             ))}</tbody></table>
@@ -132,10 +137,35 @@ export default async function Prepare({ params, searchParams }: { params: Promis
         </div>
       </div>
 
+      {people && (eligibilityNeeded(people.classification) || people.bad + people.warn > 0) && (
+        <div className="card" id="personnel">
+          <h2>Personnel security (PS-3, PS-6)</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>
+            {eligibilityNeeded(people.classification)
+              ? `A ${people.classification} system: everyone holding a role here needs ${eligibilityNeeded(people.classification)} eligibility and a signed SF 312. `
+              : "Problems found in the records of people holding roles here. "}
+            {u.is_admin ? <>Records are kept on <Link href="/admin/personnel">Personnel security</Link>.</> : "Administrators keep the records."}
+          </p>
+          {people.rows.length > 0 && <p className="small" style={{ margin: "0 0 6px" }}><b>{people.rows.length - people.bad}</b> of {people.rows.length} role holder{people.rows.length === 1 ? "" : "s"} with no problem{people.warn ? `; ${people.warn} to check` : ""}.</p>}
+          {people.rows.length === 0 ? <p className="small mut">No one holds a role on this system yet.</p> : (
+            <div className="tx"><table>
+              <thead><tr><th scope="col">Person</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
+              <tbody>{people.rows.map((p) => (
+                <tr key={p.user_id}>
+                  <td>{u.is_admin ? <Link href={`/admin/personnel?edit=${p.user_id}#person-form`}>{p.display_name}</Link> : p.display_name}</td>
+                  <td className="small">{p.roles}</td>
+                  <td>{p.check.tone === "ok" ? <Chip v="OK" tone="ok" /> : <><Chip v={p.check.tone === "bad" ? "Not cleared" : "Check"} tone={p.check.tone} /><ul className="small" style={{ paddingLeft: 16, margin: "4px 0 0" }}>{[...p.check.problems, ...p.check.warnings].map((x, i) => <li key={i}>{x}</li>)}</ul></>}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </div>
+      )}
+
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}><h2 style={{ margin: 0, flex: 1 }}>Assets &amp; components (P-10)</h2><Link className="btn sm" href={`/systems/${sys.id}/inventory`}>Full inventory</Link></div>
         <div className="tw"><table>
-          <thead><tr><th>Name</th><th>Type</th><th>Vendor / version</th><th>Location</th><th>IP / FQDN</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Vendor / version</th><th scope="col">Location</th><th scope="col">IP / FQDN</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{comps.map((c) => (
             <tr key={c.id}><td>{c.name}</td><td>{c.kind}</td><td>{c.vendor} {c.version}</td><td>{c.location}</td><td className="mono">{c.ip_or_fqdn}</td>
               <td>{edit && <form action={deleteComponent}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="id" value={c.id} /><button className="sm danger" aria-label={`Delete ${c.name}`}>Delete</button></form>}</td></tr>
@@ -162,7 +192,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2>System risk assessment (P-14) <Link className="small" href={`/systems/${sys.id}/risks`}>Open the full risk register</Link></h2>
         <table>
-          <thead><tr><th>Risk</th><th>Threat</th><th>Likelihood</th><th>Impact</th><th>Risk level</th><th>Response</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Risk</th><th scope="col">Threat</th><th scope="col">Likelihood</th><th scope="col">Impact</th><th scope="col">Risk level</th><th scope="col">Response</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{risks.map((r) => (
             <tr key={r.id}><td>{r.title}</td><td className="small">{r.threat}</td><td>{r.likelihood}</td><td>{r.impact}</td><td><Chip v={r.risk} /></td><td>{r.response}</td>
               <td>{edit && <form action={deleteRisk}><Back to={back} /><Hidden name="id" value={r.id} /><button className="sm danger" aria-label={`Delete risk ${r.title}`}>Delete</button></form>}</td></tr>

@@ -5,14 +5,14 @@ import { Back, Hidden, Select } from "./ui";
 
 export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
 
-const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "RAPTOR Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment", "Security directive"];
+const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "A.U.D.I.T. Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment", "Security directive"];
 /** The standard sources plus the item's own (e.g. "eMASS export"), so saving never silently changes where an item came from. */
 const sourceOptions = (cur?: string | null) => (cur && !SOURCES.includes(cur) ? [cur, ...SOURCES] : SOURCES);
 
 export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean; validation?: string }) {
   return (
     <form action={savePoam}>
-      <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}
+      <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}{p?.id && <Hidden name="seen_at" value={(p as { updated_at?: string | null }).updated_at ?? ""} />}
       <div className="row">
         <label className="f" style={{ flex: 3 }}>Weakness<input name="weakness" required defaultValue={p?.weakness} /></label>
         <label className="f">Control<input name="control_id" defaultValue={p?.control_id ? bareId(p.control_id).toUpperCase().replace(/\.(\d+)/, "($1)") : control ?? ""} placeholder="AC-2(7)" /></label>

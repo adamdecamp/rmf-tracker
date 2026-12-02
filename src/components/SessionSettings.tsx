@@ -33,7 +33,7 @@ export function SessionSettings({ back, me }: { back: string; me: number }) {
         <p className="small mut">Allowed: {IDLE_MIN}–{IDLE_MAX} minutes idle and {MAX_HOURS_MIN}–{MAX_HOURS_MAX} hours. Use the values your system security plan sets (15 minutes is the usual DoD value for session lock). Shorter limits apply to sessions already open.</p>
       </form>
       <div className="tw"><table className="small">
-        <thead><tr><th>User</th><th>Signed in (UTC)</th><th>Last activity</th><th>Ends by</th><th>Client</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">User</th><th scope="col">Signed in (UTC)</th><th scope="col">Last activity</th><th scope="col">Ends by</th><th scope="col">Client</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{rows.map((r) => {
           const st = sessionState(r, now, p);
           return (

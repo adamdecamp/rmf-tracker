@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { connector, runsFor, configOf } from "@/lib/integ";
-import { impl, IMPLS, summarizePreview } from "@/lib/integ-connectors";
+import { impl, IMPLS, summarizePreview, FILE_ACCESS, watchedStatus } from "@/lib/integ-connectors";
+import { syslogStatus } from "@/lib/syslog-rx";
+import { parseCursor } from "@/lib/syslog-rx-core";
 import { CATALOG, STATUS_LABEL } from "@/lib/integ-catalog-core";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { integConnectorAction, integImportAction } from "@/app/actions";
@@ -43,10 +45,24 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
             {canRun && (
               <div className="actions" style={{ marginTop: 10 }}>
                 {im?.kind === "api" && <><F op="test" label="Test connection" /><F op="preview" label="Preview sample (stores nothing)" /><F op="sync" label="Sync now" pri /></>}
-                {(c.impl === "acas_app" || c.impl === "stig_app") && <F op="sync" label="Sync now" pri />}
+                {(c.impl === "acas_app" || c.impl === "stig_app" || c.impl === "syslog_spool") && <F op="sync" label="Sync now" pri />}
+                {im?.kind === "file" && cfg.watchDir && u.is_admin && <F op="sync" label="Check the watched folder now" />}
                 {u.is_admin && <F op={c.enabled ? "disable" : "enable"} label={c.enabled ? "Disable" : "Enable"} />}
               </div>
             )}
+            {im?.kind === "file" && cfg.watchDir && (() => { const w = watchedStatus(c); return w && (
+              <p className="small" style={{ marginTop: 10 }}><b>Watched folder:</b> <span className="mono">{w.dir}</span>{c.schedule_minutes ? `, checked every ${c.schedule_minutes} min` : ", checked by hand only"}. {w.problem ? <span style={{ color: "var(--bad)" }}>{w.problem}</span> : <>{w.candidates} file(s) ready (each imported once: files already imported are recognized by SHA-256 when the folder is checked){w.skipped?.settling ? `, ${w.skipped.settling} still being written` : ""}{w.skipped?.tooBig ? `, ${w.skipped.tooBig} over 300 MB` : ""}{w.skipped?.other ? `, ${w.skipped.other} of another type` : ""}. Files are read, never moved or deleted.</>}</p>); })()}
+            {c.impl === "syslog_spool" && (() => { const s = syslogStatus(), cur = parseCursor(c.cursor); return (
+              <div className="small" style={{ marginTop: 10 }}>
+                <b>Syslog receiver:</b> {s.on ? <>listening on {s.stats.listening.join(", ") || "(starting)"}{s.cfg?.allow.length ? `, senders ${s.cfg.allow.join(", ")}` : ", loopback only"}. Since {s.stats.started_at?.slice(0, 16)}: {s.stats.received} received, {s.stats.kept} CEF or LEEF kept, {s.stats.dropped_other} other dropped{s.stats.dropped_cap ? `, ${s.stats.dropped_cap} over the daily cap` : ""}{s.stats.refused_senders ? `, ${s.stats.refused_senders} from refused senders (last ${s.stats.last_refused})` : ""}.</> : <>off. Set RMF_SYSLOG_IN_UDP_PORT or RMF_SYSLOG_IN_TCP_PORT on the server and restart (see docs/INTEGRATIONS.md).</>}
+                {s.stats.error && <div style={{ color: "var(--bad)" }}>{s.stats.error}</div>}
+                <div className="mut">Spool: {s.spool.length ? s.spool.map((f) => `${f.file} (${Math.round(f.bytes / 1024)} KB)`).join(", ") : "empty"}. Imported up to {cur ? `${cur.file} byte ${cur.offset}` : "nothing yet"}. Plain syslog is neither authenticated nor encrypted: on a network, receive with a TLS relay and forward to this receiver on loopback.</div>
+              </div>); })()}
+            {(() => { const acc = im?.access ?? (im?.kind === "file" ? FILE_ACCESS : null); return acc && (
+              <details className="small" style={{ marginTop: 8 }}><summary>Access it needs, and every call it makes</summary>
+                <p style={{ margin: "4px 0" }}>{acc.permissions}</p>
+                {acc.calls.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{acc.calls.map((x) => <li key={x} className="mono">{x}</li>)}</ul>}
+              </details>); })()}
             {im?.kind === "api" && <p className="small mut">This connector only reads. It sends GET requests (and POST where the vendor&apos;s search API requires it) and never calls response actions or changes the source system.</p>}
           </div>
 
@@ -56,7 +72,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               {preview.map((p, i) => (
                 <div key={i} style={{ marginBottom: 10 }}>
                   <p className="small"><b>{p.label}</b> ({p.product}): {p.assets} asset(s), {Object.entries(p.byType).map(([k, v]) => `${v} ${k}`).join(", ") || "no findings"}.{p.warnings.length > 0 && <span style={{ color: "var(--warn)" }}> {p.warnings.join(" ")}</span>}</p>
-                  <table className="small"><thead><tr><th>Type</th><th>Title</th><th>Asset</th><th>Severity (source → normalized)</th><th>Open</th><th>IDs</th></tr></thead><tbody>{p.sample.map((s, j) => (
+                  <table className="small"><thead><tr><th scope="col">Type</th><th scope="col">Title</th><th scope="col">Asset</th><th scope="col">Severity (source → normalized)</th><th scope="col">Open</th><th scope="col">IDs</th></tr></thead><tbody>{p.sample.map((s, j) => (
                     <tr key={j}><td>{s.type}</td><td>{s.title}</td><td>{s.asset ?? "—"}</td><td>{s.severityOrig ?? "unknown"} → {s.severity ? <Chip v={s.severity} tone={SEV_TONE[s.severity]} /> : "unknown"}</td><td>{s.open == null ? "unknown" : s.open ? "yes" : "no"}</td><td className="mono">{[...s.cves, s.stigRule].filter(Boolean).join(" ")}</td></tr>
                   ))}</tbody></table>
                 </div>
@@ -78,13 +94,13 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
           <section className="card tight" aria-labelledby="h-runs">
             <h2 id="h-runs" style={{ padding: "10px 12px 0" }}>Runs</h2>
             <table className="small">
-              <thead><tr><th>Started</th><th>Kind</th><th>Status</th><th>Counts</th><th>Messages</th></tr></thead>
+              <thead><tr><th scope="col">Started</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Counts</th><th scope="col">Messages</th></tr></thead>
               <tbody>{runs.map((r) => {
                 const counts = JSON.parse(r.counts) as Record<string, number>, msgs = JSON.parse(r.messages) as string[];
                 return (
                   <tr key={r.id}>
                     <td className="nowrap">{r.started_at.slice(0, 16)}<div className="mut">{r.who ?? "scheduler"}</div></td>
-                    <td>{r.kind}{r.file_name && <div className="mut">{r.file_name}</div>}</td>
+                    <td>{r.kind}{r.file_name && <div className="mut">{r.file_name}</div>}{r.format && <div className="mut">Format: {r.format}</div>}</td>
                     <td><Chip v={r.status} tone={r.status === "ok" ? "ok" : r.status === "failed" ? "bad" : r.status === "partial" ? "warn" : ""} /></td>
                     <td>{Object.entries(counts).filter(([, v]) => v).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(" · ") || "—"}</td>
                     <td style={{ maxWidth: 360 }}>{r.kind === "preview" ? <Link href={`${back}?preview=${r.id}#preview`}>View preview</Link> : msgs.slice(0, 3).join(" ")}</td>
@@ -107,6 +123,8 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
                 <label className="f">Environment<input name="environment" defaultValue={c.environment} /></label>
                 <label className="f">Marking<input name="marking" defaultValue={c.marking} /></label>
               </div>
+              {im.kind === "file" && <label className="f">Watched folder (optional)<input name="watch_dir" defaultValue={cfg.watchDir ?? ""} placeholder="Full path under RMF_IMPORT_ROOT" maxLength={500} /></label>}
+              {im.kind === "file" && <label className="f">Check the watched folder every (minutes)<input type="number" name="schedule_minutes" min={15} defaultValue={c.schedule_minutes ?? ""} placeholder="Manual only" /></label>}
               {(im.kind === "api" || im.kind === "internal") && <label className="f">Sync every (minutes)<input type="number" name="schedule_minutes" min={15} defaultValue={c.schedule_minutes ?? ""} placeholder="Manual only" /></label>}
               {(im.fields ?? []).map((f) => (
                 <label key={f.key} className="f">{f.label}{f.required ? " *" : ""}

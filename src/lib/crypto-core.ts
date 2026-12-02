@@ -47,10 +47,20 @@ const LEGACY: [RegExp, string][] = [
 
 // Names below the CNSA suite that CNSSP 15 calls for on national security systems: CNSA 1.0 is AES-256, SHA-384, ECDH and
 // ECDSA on P-384, and RSA or DH of 3072 bits or more; CNSA 2.0 adds ML-KEM-1024 and ML-DSA-87.
+// From NSA's CNSA 2.0 FAQ (U/OO/6072712-26, Ver. 2.2, October 2026): LMS and XMSS (any parameters; LMS SHA-256/192
+// recommended) for firmware and software signing, but not the multi-tree HSS or XMSS^MT; SLH-DSA is "not approved for any
+// use in NSS"; FN-DSA isn't in CNSA 2.0; SHA-3 and SHAKE aren't approved as general-purpose hashes (SHA3-384 or SHA3-512
+// only inside hardware, such as boot-up integrity checks); Kyber or Dilithium that don't follow FIPS 203 or 204 aren't compliant.
 const BELOW_CNSA: [RegExp, string][] = [
   [/\bAES-?128\b/i, "AES-128"],
   [/\bAES-?192\b/i, "AES-192"],
-  [/\bSHA-?256\b|\bSHA2-256\b/i, "SHA-256"],
+  // LMS's SHA-256/192 parameter set is NSA's recommended choice, not a general-purpose SHA-256.
+  [/\b(?:SHA-?256|SHA2-256)\b(?!\s*\/\s*192)/i, "SHA-256"],
+  [/\bHSS\b|\bXMSS(?:\^|-|_)?MT\b/i, "HSS or XMSS^MT (only single-tree LMS and XMSS are allowed)"],
+  [/\bSLH-?DSA\b|\bSPHINCS\+?/i, "SLH-DSA (not approved for any use in NSS)"],
+  [/\bFN-?DSA\b|\bFalcon\b/i, "FN-DSA (not in CNSA 2.0)"],
+  [/\bSHA-?3\b|\bSHA3-?\d{3}\b|\bSHAKE-?\d{3}\b/i, "SHA-3 or SHAKE (allowed only inside hardware, as SHA3-384 or SHA3-512)"],
+  [/\b(?:CRYSTALS-?)?(?:Kyber|Dilithium)\w*/i, "Kyber or Dilithium by name (CNSA 2.0 needs FIPS 203 ML-KEM or FIPS 204 ML-DSA)"],
   [/\bP-?(?:192|224|256)\b|\bsecp(?:192|224|256)[rk]1\b|\bprime256v1\b/i, "curves below P-384"],
   [/\b(?:X|Ed|Curve)(?:25519|448)\b/i, "Curve25519 or Curve448"],
   [/\b(?:RSA|DHE?|DSA)[- ]?(?:512|768|1024|1536|2048)\b/i, "RSA or DH under 3072 bits"],
@@ -109,7 +119,7 @@ export function checkCrypto(c: CryptoItem, today: string, opts: { nss?: boolean 
     warnings.push(`The module's validation sunsets ${c.sunset_date}; plan a replacement or record the decision to keep using it.`);
   if (legacy.length) warnings.push(`Names ${legacy.join(", ")}; confirm each is still allowed for this use (NIST SP 800-131A, SP 800-52).`);
   const weak = opts.nss ? belowCnsa(c.algorithms) : [];
-  if (weak.length) warnings.push(`National security system: names ${weak.join(", ")}, below the CNSA suite that CNSSP 15 calls for (AES-256, SHA-384, P-384, RSA or DH of 3072 bits or more; ML-KEM-1024 and ML-DSA-87 under CNSA 2.0).`);
+  if (weak.length) warnings.push(`National security system: names ${weak.join(", ")}, below the CNSA suite that CNSSP 15 calls for (AES-256, SHA-384 or SHA-512, P-384, RSA or DH of 3072 bits or more; under CNSA 2.0, ML-KEM-1024 and ML-DSA-87, and LMS or XMSS for firmware and software signing).`);
   if (quantum === "Quantum-vulnerable") {
     if (!c.pq_plan.trim()) warnings.push("Relies on quantum-vulnerable public-key cryptography with no migration plan.");
     else if (c.pq_target && c.pq_target < today) issues.push(`The planned post-quantum migration date (${c.pq_target}) has passed.`);

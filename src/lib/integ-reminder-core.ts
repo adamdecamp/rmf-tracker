@@ -33,7 +33,7 @@ const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : 
 
 /**
  * Reminders for one system (or the organization, system_id 0, for connectors not tied to a system). `since` is the start
- * of the digest window: CAT I findings the tracker first recorded after it are reported as new.
+ * of the digest window: CAT I findings RAMP first recorded after it are reported as new.
  */
 export function integReminders(x: IntegSystemInput, today: string, since: string, now = Date.now()): Reminder[] {
   const base = { system_id: x.system_id, system: x.system, kind: "Security tools" as const };

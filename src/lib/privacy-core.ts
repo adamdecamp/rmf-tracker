@@ -193,8 +193,16 @@ export function privacyControlResults(p: Privacy, ctx: PrivacyContext): PrivacyR
  * Where other records disagree with the PTA's answer about PII: the system's own PII flag (Prepare step), interconnections
  * marked as sharing PII, and incidents that involved PII. Nothing is asked before the PTA is answered.
  */
-export function privacyConflicts(collects: string, x: { systemPii: boolean; piiConnections: string[]; piiIncidents: number }): string[] {
+/** Information types that record PII: SP 800-60's C.2.8.9 (where it documents Privacy Act information) and RAMP's
+ *  organization-defined PII type. */
+export const PII_INFO_TYPES = new Set(["C.2.8.9", "PII"]);
+
+export function privacyConflicts(collects: string, x: { systemPii: boolean; piiConnections: string[]; piiIncidents: number; piiInfoTypes?: string[] }): string[] {
   const out: string[] = [];
+  const types = x.piiInfoTypes;
+  if (collects === "No" && types?.length) out.push(`The Categorize step records ${types.join(" and ")}, but the PTA finds the system handles no PII.`);
+  if (collects === "Yes" && types && !types.length)
+    out.push("The PTA finds PII, but no information type records it. SP 800-60 documents Privacy Act information under C.2.8.9 Personal Identity and Authentication Information; add it (or the organization-defined PII type) on the Categorize step.");
   if (collects === "No") {
     if (x.systemPii) out.push("The system is marked as processing PII on the Prepare step, but the PTA finds it handles none.");
     if (x.piiConnections.length) out.push(`${x.piiConnections.length === 1 ? "An interconnection is" : `${x.piiConnections.length} interconnections are`} marked as sharing PII (${x.piiConnections.slice(0, 3).join(", ")}${x.piiConnections.length > 3 ? ", …" : ""}), but the PTA finds the system handles none.`);

@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv } from "@/lib/oscal";
@@ -9,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 /** Every required framework on every system the user can see, with its standing, dates, plan and scope, as CSV. */
 export async function GET(req: Request) {
+  const off = moduleGate("frameworks");
+  if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;

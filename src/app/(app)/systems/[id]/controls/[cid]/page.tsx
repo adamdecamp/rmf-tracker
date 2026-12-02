@@ -6,7 +6,13 @@ import { getControl, statementText, renderProse, type Param, type StatementItem,
 import { systemControls } from "@/lib/systems";
 import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
 import { ztForControl } from "@/lib/zt";
-import { raptorEvidence, CONTROL_MAP } from "@/lib/raptor";
+import { fedrampFor } from "@/lib/fedramp-baselines";
+import { cnssiRow } from "@/lib/cnssi";
+import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
+import { registrationPicture, registration } from "@/lib/registration";
+import { fr26 } from "@/lib/fedramp26";
+import { frProfile, frCtl, frKsis, frRules } from "@/lib/fedramp26-core";
+import { auditEvidence, CONTROL_MAP } from "@/lib/audit-status";
 import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
@@ -29,6 +35,9 @@ import { maintenancePicture, maintenanceControlLine, MAINT_CONTROLS } from "@/li
 import { orgParams } from "@/lib/params";
 import { systemDirectives } from "@/lib/directives";
 import { iaPicture } from "@/lib/niap";
+import { personnelCounts, personnelControlLine, PERSONNEL_CONTROLS } from "@/lib/personnel";
+import { certPicture, certControlLine, CERT_CONTROLS } from "@/lib/certs";
+import { facilityPicture, facilityControlLine, FACILITY_CONTROLS } from "@/lib/facility";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -64,6 +73,9 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cryptoUses = CRYPTO_USES[bareId(cid)];
   const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
   const maint = (MAINT_CONTROLS as readonly string[]).includes(bareId(cid)) ? maintenancePicture(sys.id).summary : null;
+  const psCounts = (PERSONNEL_CONTROLS as readonly string[]).includes(bareId(cid)) ? personnelCounts(sys.id) : null;
+  const certSum = (CERT_CONTROLS as readonly string[]).includes(bareId(cid)) ? certPicture(sys.id).summary : null;
+  const facPic = (FACILITY_CONTROLS as readonly string[]).includes(bareId(cid)) ? facilityPicture(sys.id) : null;
   const dirs = bareId(cid) === "si-5" ? systemDirectives(sys.id) : null;
   const ia = ["sa-4", "sa-4.7"].includes(bareId(cid)) ? iaPicture(sys.id) : null;
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;
@@ -72,8 +84,26 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
+  const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
+  // CNSSI 1253 Appendix D marks, shown for Rev. 5 national security systems (or ones on a CNSSI baseline).
+  const nssSys = c.rev === "rev5" && (!!sys.baseline?.startsWith("cnssi-") || !!registrationPicture(sys.id).reg.nss);
+  const cn = nssSys ? cnssiRow(cid) : undefined;
+  const lv = (v: string | null): CnssiLevel | null => (v === "Low" || v === "Moderate" || v === "High" ? v : null);
+  const cia = { c: lv(sys.conf), i: lv(sys.integ), a: lv(sys.avail) };
+  const why = nssSys ? cnssiWhy(cn, cia) : [];
+  // FedRAMP Consolidated Rules for 2026: shown for a system with a FedRAMP certification profile or a FedRAMP baseline.
+  const regFr = registration(sys.id);
+  const frProf = frProfile(regFr.fr_type, regFr.fr_path, regFr.fr_class);
+  const frShow = !!(regFr.fr_type || regFr.fr_path || regFr.fr_class || sys.baseline?.startsWith("fedramp-"));
+  const bare = bareId(cid);
+  const fr26Ctl = frShow ? frCtl(fr26(), bare) : null;
+  const fr26Ctls = fr26Ctl ? fr26Ctl.byClass.filter((v) => !frProf || v.cls === frProf.cls) : [];
+  const fr26Ksi = frShow ? frKsis(fr26(), frProf?.cls ?? null).filter((k) => k.controls.includes(bare)) : [];
+  const frPv: Record<string, string> = (() => { try { return JSON.parse(row?.param_values || "{}"); } catch { return {}; } })();
+  const frHere = (id: string, v: string) => { const h = (frPv[id] ?? "").trim(); return !h ? "(blank here)" : h === v.trim() ? "(same here)" : "(differs here)"; };
+  const fr26Rules = frShow && frProf ? frRules(fr26(), frProf).filter((r) => r.controls.includes(bare)) : [];
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
-  const rap = rapMap ? raptorEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
+  const rap = rapMap ? auditEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
   return (
     <>
@@ -81,7 +111,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
       <p className="small"><Link href={`/systems/${sys.id}/controls`}>← Controls</Link></p>
       <div className="head">
         <div>
-          <h1><span className="mono">{c.label}</span> {c.title}</h1>
+          <h2 className="doc-title"><span className="mono">{c.label}</span> {c.title}</h2>
           <div className="sub actions">
             <Chip v={row.included ? row.control_type : "Tailored out"} tone="info" /><Chip v={row.inherited_status ?? row.impl_status} /><Chip v={row.inherited_assess ?? row.assess_status} />
             <span className="small">Origin: {row.origin}</span>{c.parent_id && <Link className="small" href={`/systems/${sys.id}/controls/${c.parent_id}`}>Base control {c.parent_id.toUpperCase()}</Link>}
@@ -99,7 +129,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
           </div>
 
           <form action={updateControl} className="card">
-            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} />
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="seen_at" value={(row as { updated_at?: string | null }).updated_at ?? ""} />
             <h2>Implementation (S-4, I-1, I-2)</h2>
             <div className="row">
               <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>
@@ -155,6 +185,60 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             </div>}
           </form>
 
+          {fr && (
+            <div className="card">
+              <h2>FedRAMP {fr.level} (legacy)</h2>
+              {!fr.inBaseline && <div className="note small">Not in the FedRAMP {fr.level} baseline; added to this system some other way.</div>}
+              {fr.tailoring && <p className="small"><b>LI-SaaS tailoring:</b> {fr.tailoring}{fr.tailoringMeaning && <span className="mut"> — {fr.tailoringMeaning}</span>}</p>}
+              {fr.comment && <p className="small" style={{ whiteSpace: "pre-wrap" }}><b>Tailoring comment:</b> {fr.comment}</p>}
+              {fr.params && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP-defined values</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{fr.params}</div></>}
+              {fr.conmon && <p className="small" style={{ whiteSpace: "pre-wrap" }}><b>Continuous monitoring:</b> {fr.conmon}</p>}
+              {fr.requirements && <details style={{ marginTop: 8 }}><summary className="small">Additional FedRAMP requirements and guidance</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{fr.requirements}</p></details>}
+              {!fr.params && !fr.conmon && !fr.requirements && !fr.tailoring && <p className="small mut">FedRAMP's workbook sets no values or extra requirements for this control.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>From FedRAMP's legacy baseline workbook, which the FedRAMP Consolidated Rules for 2026 replace. Values are numbered by statement part, as in the FedRAMP SSP; enter them in the parameters above where they apply.</p>
+            </div>
+          )}
+
+          {frShow && (
+            <div className="card">
+              <h2>FedRAMP 2026 (Consolidated Rules){frProf ? ` · ${frProf.type} Class ${frProf.cls}` : ""}</h2>
+              {fr26Ctl && (fr26Ctl.parameters.length > 0 || fr26Ctl.guidance.length > 0 || fr26Ctls.length > 0) ? <>
+                {fr26Ctl.parameters.length > 0 && <><p className="small" style={{ marginBottom: 4 }}><b>FedRAMP parameter values</b></p><ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 8px" }}>{fr26Ctl.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value} <span className="mut" style={{ fontFamily: "inherit" }}>{frHere(p.parameterId, p.value)}</span></li>)}</ul></>}
+                {fr26Ctl.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
+                {fr26Ctls.map((v) => <div key={v.cls}>
+                  <p className="small" style={{ marginBottom: 4 }}><b>Class {v.cls}</b></p>
+                  {v.parameters.length > 0 && <ul className="small mono" style={{ paddingLeft: 18, margin: "0 0 4px" }}>{v.parameters.map((p) => <li key={p.parameterId}>{p.parameterId}: {p.value} <span className="mut" style={{ fontFamily: "inherit" }}>{frHere(p.parameterId, p.value)}</span></li>)}</ul>}
+                  {v.guidance.map((g, i) => <p key={i} className="small">{g}</p>)}
+                </div>)}
+                {frProf && fr26Ctl.byClass.length > 0 && !fr26Ctls.length && <p className="small mut">The release gives class-specific guidance for this control, but none for Class {frProf.cls}.</p>}
+              </> : <p className="small mut">No FedRAMP 2026 guidance or parameter values for this control.</p>}
+              {fr26Ksi.length > 0 && <p className="small"><b>Key Security Indicators mapping this control:</b> {fr26Ksi.map((k) => `${k.id} ${k.name}`).join("; ")}</p>}
+              {fr26Rules.length > 0 && <p className="small"><b>Rules naming this control:</b> {fr26Rules.map((r) => `${r.id} (${r.force})`).join(", ")}</p>}
+              {!frProf && <p className="small mut">Record the FedRAMP certification type, path and class in the registration profile to see class-specific guidance and the rules that apply.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>From the FedRAMP Consolidated Rules for 2026 as published; see the <Link href={`/systems/${sys.id}/fedramp`}>FedRAMP 2026</Link> page for all applicable rules.</p>
+            </div>
+          )}
+
+          {nssSys && (
+            <div className="card">
+              <h2>CNSSI 1253 (Appendix D)</h2>
+              {cn ? <>
+                <table className="small" style={{ width: "auto" }}>
+                  <thead><tr><th scope="col">Objective</th><th scope="col">Low</th><th scope="col">Moderate</th><th scope="col">High</th></tr></thead>
+                  <tbody>{([["c", "Confidentiality"], ["i", "Integrity"], ["a", "Availability"]] as const).map(([k, name]) => (
+                    <tr key={k}><th scope="row">{name}{cia[k] ? <span className="mut"> (system: {cia[k]})</span> : null}</th>{[0, 1, 2].map((n) => {
+                      const m = cn[k][n], here = cia[k] === (["Low", "Moderate", "High"] as const)[n];
+                      return <td key={n} className="mono" style={here ? { fontWeight: 700, outline: "1px solid currentColor" } : undefined}>{m === "-" ? "" : m}</td>;
+                    })}</tr>))}</tbody>
+                </table>
+                {why.length ? <p className="small">Selected at this system&apos;s levels by {why.map((w) => `${w.obj} (${w.level}${w.mark === "+" ? ", added for NSS" : ""})`).join("; ")}.</p>
+                  : cia.c && cia.i && cia.a ? <p className="small">Not selected by CNSSI 1253 at this system&apos;s C/I/A levels.</p>
+                  : <p className="small mut">Categorize the system to see whether CNSSI 1253 selects this control at its levels.</p>}
+              </> : <p className="small mut">Not in any CNSSI 1253 baseline.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>X: in the SP 800-53B baseline for NSS; +: added for NSS. The system&apos;s level is outlined. From CNSSI 1253 Appendix D (2022); its parameter values and justifications aren&apos;t bundled.</p>
+            </div>
+          )}
+
           {(zt.info || zt.nss) && (
             <div className="card">
               <h2>Zero Trust &amp; NSS</h2>
@@ -173,14 +257,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
 
           {rapMap && (
             <div className="card">
-              <h2>RAPTOR personnel evidence</h2>
+              <h2>A.U.D.I.T. personnel evidence</h2>
               <p className="small mut">{rapMap.rationale}</p>
               {rap && rap.applicable ? <>
                 <p><b>{rap.compliant}/{rap.applicable}</b> applicable active users current ({rap.pct}%)</p>
                 {rap.gaps.slice(0, 8).map((g) => <div key={g.user.id} className="small">{g.user.last}, {g.user.first}: {rapMap.kinds.filter((k) => g.required.includes(k)).map((k) => `${k} ${g.status[k].status}`).join(", ")}</div>)}
                 {rap.gaps.length > 8 && <div className="small mut">…and {rap.gaps.length - 8} more</div>}
-              </> : <p className="small mut">No RAPTOR snapshot imported.</p>}
-              <Link className="small" href={`/systems/${sys.id}/raptor`}>RAPTOR snapshots →</Link>
+              </> : <p className="small mut">No A.U.D.I.T. snapshot imported.</p>}
+              <Link className="small" href={`/systems/${sys.id}/audit-status`}>A.U.D.I.T. snapshots →</Link>
             </div>
           )}
 
@@ -274,6 +358,30 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>Media sanitization log</h2>
               {san.total ? <p className="small">{san.lastYear} record(s) in the last year ({san.byMethod.Clear} clear, {san.byMethod.Purge} purge, {san.byMethod.Destroy} destroy); last {san.last}. {san.unverified ? `${san.unverified} not verified. ` : ""}{san.attention ? `${san.attention} need attention.` : ""}</p> : <p className="small mut">Nothing recorded yet.</p>}
               <Link className="small" href={`/systems/${sys.id}/inventory/sanitization`}>Media sanitization log →</Link>
+            </div>
+          )}
+
+          {psCounts && (
+            <div className="card">
+              <h2>Personnel security</h2>
+              <p className="small">{personnelControlLine(bareId(cid), psCounts)}</p>
+              <Link className="small" href={`/systems/${sys.id}/prepare#personnel`}>Role holders&apos; status →</Link>
+            </div>
+          )}
+
+          {certSum && (
+            <div className="card">
+              <h2>PKI certificates</h2>
+              <p className={`small${certSum.inUse ? "" : " mut"}`}>{certControlLine(certSum)}</p>
+              <Link className="small" href={`/systems/${sys.id}/crypto/certificates`}>PKI certificates →</Link>
+            </div>
+          )}
+
+          {facPic && (
+            <div className="card">
+              <h2>Facilities</h2>
+              <p className="small">{facilityControlLine(facPic.classification, facPic.rows, facPic.problems)}</p>
+              <Link className="small" href={`/systems/${sys.id}/inventory/facilities`}>Facilities →</Link>
             </div>
           )}
 

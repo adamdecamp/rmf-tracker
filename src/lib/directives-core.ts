@@ -26,8 +26,27 @@ export type Directive = {
   status: string; closed_note: string;
   /** When the compliance report went to the issuer, and its reference (SI-5 d). */
   reported_on: string | null; report_ref: string;
+  /** The organization above whose RAMP it was pulled from, and when it last came or changed (v127). */
+  received_from?: string | null; received_at?: string | null;
+  /** The organization above closed or rescinded it (v128); closing it here stays a person's decision. */
+  closed_above_at?: string | null; closed_above_note?: string;
 };
-export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref">;
+export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref" | "received_from" | "received_at" | "closed_above_at" | "closed_above_note">;
+
+/** The e-mail to directive managers after the daily pull brought new or changed directives from the organization above. */
+export function receivedNotice(from: string, added: string[], changed: { number: string; fields: string[] }[], closed: { number: string; note: string }[] = [], via = "this installation's daily pull") {
+  const n = added.length + changed.length + closed.length;
+  const subject = added.length && !changed.length && !closed.length ? `${added.length} new security directive${added.length === 1 ? "" : "s"} from ${from}`
+    : changed.length && !added.length && !closed.length ? `${changed.length} security directive${changed.length === 1 ? "" : "s"} changed by ${from}`
+    : closed.length && !added.length && !changed.length ? `${closed.length} security directive${closed.length === 1 ? "" : "s"} closed by ${from}`
+    : `${n} security directives new, changed or closed from ${from}`;
+  const lines = [
+    ...(added.length ? [`New (add the systems each applies to):`, ...added.slice(0, 20).map((x) => `  ${x}`), ...(added.length > 20 ? [`  and ${added.length - 20} more`] : [])] : []),
+    ...(changed.length ? [`Changed:`, ...changed.slice(0, 20).map((c) => `  ${c.number}: ${c.fields.join(", ")}`), ...(changed.length > 20 ? [`  and ${changed.length - 20} more`] : [])] : []),
+    ...(closed.length ? [`Closed by them (close each here once your systems are done, or if it was rescinded):`, ...closed.slice(0, 20).map((c) => `  ${c.number}${c.note ? `: ${c.note.slice(0, 200)}` : ""}`), ...(closed.length > 20 ? [`  and ${closed.length - 20} more`] : [])] : []),
+  ];
+  return { subject, body: `${from} ${added.length || changed.length ? "passed on security directives" : "closed security directives it had passed on"}, and ${via} recorded ${added.length || changed.length ? "them" : "that"}.\n\n${lines.join("\n")}` };
+}
 export type DirResponse = {
   directive_id: number; system_id: number; status: string;
   acknowledged_on: string | null; completed_on: string | null; extension_to: string | null;
@@ -147,11 +166,50 @@ export function directiveReportReminder(d: Directive, today: string): Reminder |
 }
 
 export const DIRECTIVE_CSV_HEAD = ["Directive", "Kind", "Title", "Issuer", "Issued", "Acknowledge By", "Comply By", "Report By", "Report Sent", "System", "Response", "State", "Due",
-  "Acknowledged", "Completed", "Extension To", "POA&M", "Notes"];
+  "Acknowledged", "Completed", "Extension To", "POA&M", "Notes", "Received From", "Closed Above"];
+const csvHead = (d: Directive) => [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? ""];
+const csvTail = (d: Directive) => [d.received_from ?? "", d.closed_above_at ?? ""];
 export function directiveCsvRow(d: Directive, r: DirResponse & { system: string }, today: string): string[] {
   const k = responseState(d, r, today);
-  return [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.reported_on ?? "", r.system, r.status, k.state, k.due ?? "",
-    r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes];
+  return [...csvHead(d), r.system, r.status, k.state, k.due ?? "",
+    r.acknowledged_on ?? "", r.completed_on ?? "", r.extension_to ?? "", r.poam_id ? `#${r.poam_id}` : "", r.notes, ...csvTail(d)];
+}
+/** A directive with no systems yet (or none the user can see), as one CSV row with the response columns blank. */
+export const directiveCsvBare = (d: Directive): string[] => [...csvHead(d), ...Array(DIRECTIVE_CSV_HEAD.length - 11).fill(""), ...csvTail(d)];
+
+/** Days a directive may stay open here after the organization above closed it before the reminder says overdue. */
+export const CLOSED_ABOVE_DAYS = 14;
+/** Directive managers: an open directive the organization above closed or rescinded, until someone closes it here. */
+export function closedAboveReminder(d: Directive, users: number[], today: string): Reminder | null {
+  if (d.status === "Closed" || !d.closed_above_at || !users.length) return null;
+  const due = addDays(d.closed_above_at, CLOSED_ABOVE_DAYS);
+  return { ...ORG, kind: "Directive", urgency: due < today ? "Overdue" : "Due soon", due, path: `/directives/${d.id}#close`, roles: [], users,
+    title: `${d.number}: closed by ${d.received_from || "the organization above"} on ${d.closed_above_at}, still open here. Close it once your systems are done, or now if it was rescinded.` };
+}
+
+/**
+ * Directives to pass on to the organizations below, one row each, in the columns directivesFromRows reads, so their RAMP
+ * imports the file as it is: each then records its systems' responses, and its posture report carries them back up.
+ */
+export const PASS_ON_HEAD = ["Number", "Kind", "Title", "Issuer", "Issued", "Acknowledge by", "Comply by", "Report by", "Required actions", "Reference", "Related controls"];
+export const passOnRow = (d: DirectiveInput): string[] =>
+  [d.number, d.kind, d.title, d.issuer, d.issued_on ?? "", d.ack_due ?? "", d.comply_due ?? "", d.report_due ?? "", d.actions, d.reference, d.controls];
+
+/** The fields a re-import may change, and how each is named. */
+export const UPDATABLE = { kind: "kind", title: "title", issuer: "issuer", issued_on: "date issued", ack_due: "acknowledge-by date", comply_due: "compliance date", report_due: "report-by date", actions: "required actions", reference: "reference", controls: "related controls" } as const;
+export type DirectiveUpdate = Partial<Pick<DirectiveInput, keyof typeof UPDATABLE>>;
+/**
+ * What a re-imported row would change on a directive already recorded: each field the file gives (a blank cell keeps
+ * what is recorded) that differs. A kind the file doesn't name (read as "Other") is never a change.
+ */
+export function directiveUpdate(have: DirectiveInput, row: DirectiveInput): DirectiveUpdate {
+  const out: DirectiveUpdate = {};
+  for (const k of Object.keys(UPDATABLE) as (keyof typeof UPDATABLE)[]) {
+    const v = row[k];
+    if (v === null || v === "" || v === have[k] || (k === "kind" && v === "Other")) continue;
+    (out as Record<string, string>)[k] = v;
+  }
+  return out;
 }
 
 /** The kind a tracker's own words or the order's number name ("FRAGORD 26-0107", "ED 24-01", "BOD 22-01"). */

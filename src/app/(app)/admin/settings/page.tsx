@@ -12,6 +12,7 @@ import { IncidentSettings } from "@/components/IncidentSettings";
 import { ProhibitedSettings } from "@/components/ProhibitedSettings";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
+import { outboundNeeds } from "@/lib/hosts";
 import { catalogMetas } from "@/lib/catalog";
 import { ztData, ztSourceIsOverride } from "@/lib/zt";
 import { saveSettings, importCatalog, updateCatalogOnline, installZt, installCci } from "@/app/actions";
@@ -20,8 +21,11 @@ import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { PkiSettings } from "@/components/PkiSettings";
 import { RobSettings } from "@/components/RobSettings";
 import { KevSettings } from "@/components/KevSettings";
+import { MarketplaceSettings } from "@/components/MarketplaceSettings";
+import { FedrampRulesSettings } from "@/components/FedrampRulesSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
 import { ApiSettings } from "@/components/ApiSettings";
+import { ModuleSettings } from "@/components/ModuleSettings";
 
 export const metadata = { title: "Settings & data" };
 
@@ -48,10 +52,28 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <label className="chk"><input type="radio" name="network_mode" value="airgapped" defaultChecked={mode === "airgapped"} /> <span><b>Air-gapped / disconnected.</b> The server makes no outbound connections, except to the mail relay, single sign-on IdP, eMASS API and syslog server if those are set up. Reference data updates are imported as files.</span></label>
           <label className="chk"><input type="radio" name="network_mode" value="connected" defaultChecked={mode === "connected"} /> <span><b>Connected.</b> Administrators may pull NIST catalog updates from the allow-listed hosts below.</span></label>
           <label className="f">Allowed outbound hosts (connected mode only)<input name="allowed_hosts" defaultValue={getSetting("allowed_hosts") ?? "raw.githubusercontent.com"} /></label>
+          {(() => {
+            const needs = outboundNeeds();
+            if (!needs.length) return null;
+            const missing = needs.filter((n) => !n.allowed).length;
+            return (
+              <details open={missing > 0} style={{ marginTop: 4 }}>
+                <summary className="small">Hosts this configuration needs: {missing ? <Chip v={`${missing} not on the list`} tone="warn" /> : <Chip v="all on the list" tone="ok" />}</summary>
+                <div className="tx" style={{ marginTop: 6 }}><table className="small">
+                  <thead><tr><th scope="col">Host</th><th scope="col">Needed for</th><th scope="col">On the list</th></tr></thead>
+                  <tbody>{needs.map((n) => (
+                    <tr key={n.host}><td className="mono">{n.host}</td><td>{n.why.join("; ")}{n.refused && <div className="mut">Refused recently.</div>}</td><td>{n.allowed ? <Chip v="Yes" tone="ok" /> : <Chip v="No" tone="warn" />}</td></tr>
+                  ))}</tbody>
+                </table></div>
+                <p className="small mut" style={{ marginTop: 4 }}>From what&apos;s turned on, the trusted CAs&apos; and kept certificates&apos; CRL and OCSP addresses, addresses in enabled connectors&apos; settings and ServiceNow pulls, and hosts refused recently. Users&apos; own certificates may name other OCSP responders.</p>
+              </details>
+            );
+          })()}
         </fieldset>
         <button className="pri">Save settings</button>
       </form>
 
+      <ModuleSettings back={back} />
       <SsoSettings back={back} />
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />
@@ -68,6 +90,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <IavmSettings back={back} />
       <KevSettings back={back} />
+      <MarketplaceSettings back={back} />
+      <FedrampRulesSettings back={back} />
 
       <BackupSettings back={back} />
       <SyslogSettings back={back} />

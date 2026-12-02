@@ -34,7 +34,7 @@ export function ReciprocityCard({ sysId, list, atoExpiration, back, edit }: { sy
       <p className="small mut" style={{ marginTop: 0 }}>Organizations that accept this system&apos;s authorization rather than assessing it again: what they were given, their conditions, and until when. An acceptance ends with its own end date or the authorization&apos;s termination date, whichever comes first.</p>
       {list.length > 0 && (
         <table className="small">
-          <thead><tr><th>Organization</th><th>State</th><th>Decided</th><th>Ends</th><th>Shared</th></tr></thead>
+          <thead><tr><th scope="col">Organization</th><th scope="col">State</th><th scope="col">Decided</th><th scope="col">Ends</th><th scope="col">Shared</th></tr></thead>
           <tbody>{list.map((r) => { const st = reciprocityState(r, atoExpiration, today); return (
             <tr key={r.id}>
               <td><b>{r.organization}</b>{r.poc && <div className="mut">{r.poc}</div>}{r.conditions && <div>Conditions: {r.conditions.slice(0, 160)}</div>}</td>

@@ -1,0 +1,227 @@
+// Framework profiles beyond NIST SP 800-53 / 800-171 / CMMC: a versioned library of requirement sets loaded from
+// customer-provided licensed content (or openly licensed publications), a shared library of internal controls, and
+// reviewed many-to-many mappings between them. Pure.
+//
+// What this module does not do: decide compliance. Coverage here says how many requirements have a reviewed
+// mapping to an internal control. It is not an assessment result, an audit opinion or a certification.
+
+/** What kind of thing a profile is, so a law is never shown as if it were a control catalog. */
+export const PROFILE_KINDS = [
+  "Control framework", "Management system standard", "Attestation criteria", "Configuration benchmark",
+  "Verification standard", "Industry security standard", "Law or regulation", "Other",
+] as const;
+export type ProfileKind = (typeof PROFILE_KINDS)[number];
+
+/** Where a profile's text came from. Licensed text the app cannot redistribute is always customer-provided. */
+export const CONTENT_ORIGINS = ["Customer-provided", "Openly licensed", "Identifiers only"] as const;
+
+export const REQ_KINDS = ["Domain", "Requirement", "Control", "Safeguard", "Objective"] as const;
+export type ReqKind = (typeof REQ_KINDS)[number];
+
+export const RELATIONS = ["Full", "Partial", "Supporting"] as const;
+export type Relation = (typeof RELATIONS)[number];
+export const CONFIDENCE = ["Low", "Medium", "High"] as const;
+export const REVIEW = ["Awaiting review", "Accepted", "Rejected"] as const;
+export type Review = (typeof REVIEW)[number];
+
+/**
+ * The profiles this app is meant to carry, with what governs their content. None is bundled: each needs the
+ * customer's licensed copy or an openly licensed file imported. Notes name the publisher's terms in general; check
+ * the publisher for the current terms before importing.
+ */
+export const KNOWN_FAMILIES: { family: string; title: string; publisher: string; kind: ProfileKind; priority: "Priority" | "Optional"; license: string; notes?: string; bundled?: string }[] = [
+  { family: "iso-27001", title: "ISO/IEC 27001", publisher: "ISO/IEC", kind: "Management system standard", priority: "Priority", license: "Copyrighted by ISO; import your purchased copy." , notes: "Clauses 4 to 10 and Annex A are separate parts; keep the edition (2013 or 2022) and any amendment." },
+  { family: "soc2-tsc", title: "SOC 2: Trust Services Criteria", publisher: "AICPA", kind: "Attestation criteria", priority: "Priority", license: "Copyrighted by the AICPA; import your licensed copy.", notes: "Criteria for a CPA's examination; Type 1 and Type 2 reports differ (a point in time or a period)." },
+  { family: "cis-controls", title: "CIS Critical Security Controls", publisher: "Center for Internet Security", kind: "Control framework", priority: "Priority", license: "Published by CIS under its own license terms; download from CIS and import.", notes: "Keep the version (for example v8.1) and the implementation groups." },
+  { family: "cis-benchmarks", title: "CIS Benchmarks", publisher: "Center for Internet Security", kind: "Configuration benchmark", priority: "Priority", license: "Per-product documents under CIS terms; import the benchmark for the exact product and version.", notes: "Record the product, benchmark version and profile (Level 1, Level 2, STIG) as the edition." },
+  { family: "pci-dss", title: "PCI DSS", publisher: "PCI Security Standards Council", kind: "Industry security standard", priority: "Priority", license: "Under the PCI SSC license agreement; import your copy.", notes: "A contractual industry standard, not a law. Keep the version (for example 4.0.1)." },
+  { family: "owasp-asvs", title: "OWASP Application Security Verification Standard", publisher: "OWASP Foundation", kind: "Verification standard", priority: "Priority", license: "Openly licensed by OWASP (Creative Commons); the official files can be imported as they are.", notes: "Keep the version (4.0.3 or 5.0) and the verification levels.", bundled: "5.0.0" },
+  { family: "nist-csf", title: "NIST Cybersecurity Framework", publisher: "NIST", kind: "Control framework", priority: "Priority", license: "A U.S. Government work; NIST publishes the Core in machine-readable form.", notes: "CSF 2.0 (February 2024) adds the Govern function; keep 1.1 and 2.0 apart.", bundled: "2.0" },
+  { family: "csa-ccm", title: "CSA Cloud Controls Matrix (with CAIQ)", publisher: "Cloud Security Alliance", kind: "Control framework", priority: "Optional", license: "Under CSA terms; download from CSA and import.", notes: "STAR is CSA's assurance program built on the CCM and CAIQ." },
+  { family: "hitrust-csf", title: "HITRUST CSF", publisher: "HITRUST Alliance", kind: "Control framework", priority: "Optional", license: "Licensed by HITRUST; import your licensed copy.", notes: "HITRUST assessments (e1, i1, r2) are programs with their own scoring; keep the assessment type." },
+  { family: "isa-62443", title: "ISA/IEC 62443", publisher: "ISA / IEC", kind: "Industry security standard", priority: "Optional", license: "Copyrighted by ISA and IEC; import your purchased parts.", notes: "A series of parts (for example 3-3 system requirements); import each part you use." },
+  { family: "iso-27701", title: "ISO/IEC 27701", publisher: "ISO/IEC", kind: "Management system standard", priority: "Optional", license: "Copyrighted by ISO; import your purchased copy." },
+  { family: "iso-27017", title: "ISO/IEC 27017", publisher: "ISO/IEC", kind: "Control framework", priority: "Optional", license: "Copyrighted by ISO; import your purchased copy." },
+  { family: "iso-27018", title: "ISO/IEC 27018", publisher: "ISO/IEC", kind: "Control framework", priority: "Optional", license: "Copyrighted by ISO; import your purchased copy." },
+  { family: "iso-22301", title: "ISO 22301", publisher: "ISO", kind: "Management system standard", priority: "Optional", license: "Copyrighted by ISO; import your purchased copy." },
+  { family: "iso-42001", title: "ISO/IEC 42001", publisher: "ISO/IEC", kind: "Management system standard", priority: "Optional", license: "Copyrighted by ISO; import your purchased copy." },
+];
+
+export type ParsedReq = { ref: string; parent_ref: string; title: string; text: string; kind: ReqKind; sort: number };
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const COLS: Record<string, RegExp> = {
+  ref: /^(id|ref|reference|identifier|control id|requirement id|criteria|criterion|number|no)$/,
+  parent: /^(parent|parent id|parent ref|group|domain id|category id)$/,
+  title: /^(title|name|control|control name|requirement name|short name)$/,
+  text: /^(text|description|requirement|statement|control text|criteria text|requirement text|guidance)$/,
+  kind: /^(type|kind|level type)$/,
+};
+
+/** A profile spreadsheet (CSV or Excel): one row per requirement, with at least an ID column. All rows or none. */
+export function parseProfileRows(rows: string[][]): { reqs: ParsedReq[]; errors: string[] } {
+  const errors: string[] = [];
+  const head = (rows[0] ?? []).map((c) => norm(c ?? ""));
+  const at = (k: keyof typeof COLS) => head.findIndex((h) => COLS[k].test(h));
+  const i = { ref: at("ref"), parent: at("parent"), title: at("title"), text: at("text"), kind: at("kind") };
+  if (i.ref < 0) return { reqs: [], errors: ["No ID column: the first row needs a column named ID, Ref or Requirement ID."] };
+  if (i.title < 0 && i.text < 0) return { reqs: [], errors: ["No Title or Text column: each requirement needs a title, its text, or both."] };
+  const reqs: ParsedReq[] = [], seen = new Set<string>();
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, cell = (j: number) => (j >= 0 ? String(r[j] ?? "").trim() : "");
+    const ref = cell(i.ref);
+    if (!ref && r.every((c) => !String(c ?? "").trim())) return;
+    if (!ref) { errors.push(`Row ${line}: no ID.`); return; }
+    if (ref.length > 60) { errors.push(`Row ${line}: ID "${ref.slice(0, 20)}…" is longer than 60 characters.`); return; }
+    if (seen.has(ref)) { errors.push(`Row ${line}: ID ${ref} appears twice.`); return; }
+    seen.add(ref);
+    const rawKind = cell(i.kind);
+    const kind = rawKind ? REQ_KINDS.find((k) => k.toLowerCase() === rawKind.toLowerCase()) : "Requirement";
+    if (!kind) { errors.push(`Row ${line}: type "${rawKind}" is not one of ${REQ_KINDS.join(", ")}.`); return; }
+    reqs.push({ ref, parent_ref: cell(i.parent), title: cell(i.title).slice(0, 500), text: cell(i.text).slice(0, 8000), kind, sort: reqs.length });
+  });
+  for (const q of reqs) if (q.parent_ref && !seen.has(q.parent_ref)) errors.push(`${q.ref}: parent ${q.parent_ref} is not in the file.`);
+  if (!reqs.length && !errors.length) errors.push("The file has no requirement rows.");
+  return { reqs, errors };
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** An OSCAL catalog (JSON): groups become domains, controls and their sub-controls become controls. */
+export function parseOscalCatalog(doc: any): { reqs: ParsedReq[]; errors: string[]; title: string; version: string } {
+  const cat = doc?.catalog;
+  if (!cat || typeof cat !== "object") return { reqs: [], errors: ["Not an OSCAL catalog: the file has no \"catalog\" object."], title: "", version: "" };
+  const reqs: ParsedReq[] = [], seen = new Set<string>(), errors: string[] = [];
+  const prose = (parts: any[] | undefined): string => (parts ?? []).filter((p) => ["statement", "item", "objective"].includes(p?.name)).map((p) => [p.prose ?? "", prose(p.parts)].filter(Boolean).join(" ")).join(" ").trim();
+  const add = (id: string, parent: string, title: string, text: string, kind: ReqKind) => {
+    const ref = String(id ?? "").trim();
+    if (!ref) { errors.push(`An entry titled "${String(title).slice(0, 40)}" has no id.`); return; }
+    if (seen.has(ref)) { errors.push(`ID ${ref} appears twice.`); return; }
+    seen.add(ref); reqs.push({ ref, parent_ref: parent, title: String(title ?? "").slice(0, 500), text: text.slice(0, 8000), kind, sort: reqs.length });
+  };
+  const control = (c: any, parent: string) => { add(c.id, parent, c.title, prose(c.parts), "Control"); for (const s of c.controls ?? []) control(s, c.id); };
+  const group = (g: any, parent: string) => { add(g.id, parent, g.title, prose(g.parts), "Domain"); for (const s of g.groups ?? []) group(s, g.id); for (const c of g.controls ?? []) control(c, g.id); };
+  for (const g of cat.groups ?? []) group(g, "");
+  for (const c of cat.controls ?? []) control(c, "");
+  if (!reqs.length && !errors.length) errors.push("The catalog has no groups or controls.");
+  return { reqs, errors, title: String(cat.metadata?.title ?? ""), version: String(cat.metadata?.version ?? "") };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+export type MappingLite = { req_ref: string; relation: Relation; review: Review };
+
+/** Which requirements count: domains group requirements and are not assessed themselves. */
+export const assessable = (r: { kind: string }) => r.kind !== "Domain";
+
+/**
+ * How much of a profile the control library reaches, with its denominator. Only accepted mappings count; a
+ * requirement whose only mappings await review or were rejected is reported apart. This is mapping coverage, not
+ * an assessment result.
+ */
+export function coverage(reqs: { ref: string; kind: string }[], maps: MappingLite[]) {
+  const by = new Map<string, MappingLite[]>();
+  for (const m of maps) by.set(m.req_ref, [...(by.get(m.req_ref) ?? []), m]);
+  const out = { total: 0, full: 0, partial: 0, supporting: 0, awaiting: 0, unmapped: 0, excluded: 0 };
+  const state = new Map<string, "Full" | "Partial" | "Supporting" | "Awaiting review" | "Not mapped">();
+  for (const r of reqs) {
+    if (!assessable(r)) { out.excluded++; continue; }
+    out.total++;
+    const ms = by.get(r.ref) ?? [], ok = ms.filter((m) => m.review === "Accepted");
+    const s = ok.some((m) => m.relation === "Full") ? "Full" : ok.some((m) => m.relation === "Partial") ? "Partial" : ok.length ? "Supporting"
+      : ms.some((m) => m.review === "Awaiting review") ? "Awaiting review" : "Not mapped";
+    state.set(r.ref, s);
+    if (s === "Full") out.full++; else if (s === "Partial") out.partial++; else if (s === "Supporting") out.supporting++; else if (s === "Awaiting review") out.awaiting++; else out.unmapped++;
+  }
+  const pct = (n: number) => (out.total ? Math.round((1000 * n) / out.total) / 10 : 0);
+  const explain = out.total
+    ? `${out.full} of ${out.total} requirements (${pct(out.full)}%) have an accepted full mapping to an internal control; ${out.partial} partial, ${out.supporting} supporting only, ${out.awaiting} awaiting review, ${out.unmapped} not mapped.${out.excluded ? ` ${out.excluded} domain heading(s) are not counted.` : ""} Mapping coverage says which internal controls address a requirement; it is not an assessment result.`
+    : "No assessable requirements.";
+  return { ...out, state, explain };
+}
+
+/** A mapping review must be by someone other than the person who proposed it (two-person review). */
+export function reviewProblem(x: { review: string; createdBy: number | null; reviewer: number }): string | null {
+  if (!(REVIEW as readonly string[]).includes(x.review)) return "Choose a review decision.";
+  if (x.review === "Accepted" && x.createdBy === x.reviewer) return "Someone other than the person who proposed this mapping reviews it.";
+  return null;
+}
+
+/* ---------- bulk sheets: library controls and mappings ---------- */
+
+const col = (head: string[], re: RegExp) => head.findIndex((h) => re.test(norm(h)));
+
+export type ControlSheetRow = { ref: string; title: string; statement: string; owner: string; line: number };
+/** Library controls from a sheet: Control ID and Title required; Statement and Owner (username) optional. */
+export function parseControlSheet(rows: string[][]): { rows: ControlSheetRow[]; errors: string[] } {
+  const head = rows[0] ?? [], errors: string[] = [];
+  const i = { ref: col(head, /^(control id|control|id|ref)$/), title: col(head, /^(title|name|control name)$/), st: col(head, /^(statement|description|control statement|text)$/), owner: col(head, /^(owner|owner username)$/) };
+  if (i.ref < 0 || i.title < 0) return { rows: [], errors: ["The first row needs Control ID and Title columns."] };
+  const out: ControlSheetRow[] = [], seen = new Set<string>();
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, cell = (j: number) => (j >= 0 ? String(r[j] ?? "").trim() : "");
+    if (r.every((c) => !String(c ?? "").trim())) return;
+    const ref = cell(i.ref), title = cell(i.title);
+    if (!ref || !title) { errors.push(`Row ${line}: needs a control ID and a title.`); return; }
+    if (ref.length > 40) { errors.push(`Row ${line}: control ID longer than 40 characters.`); return; }
+    if (seen.has(ref.toLowerCase())) { errors.push(`Row ${line}: control ${ref} appears twice.`); return; }
+    seen.add(ref.toLowerCase());
+    out.push({ ref, title: title.slice(0, 300), statement: cell(i.st).slice(0, 8000), owner: cell(i.owner), line });
+  });
+  if (!out.length && !errors.length) errors.push("The sheet has no control rows.");
+  return { rows: out, errors };
+}
+
+export type MappingSheetRow = { control: string; family: string; edition: string; req: string; relation: Relation; rationale: string; limitations: string; confidence: string; line: number };
+/**
+ * Mappings from a sheet (a licensed crosswalk, or a round-tripped export): Control ID, Profile (family key),
+ * Edition, Requirement and Relationship required. Every imported mapping starts awaiting review.
+ */
+export function parseMappingSheet(rows: string[][]): { rows: MappingSheetRow[]; errors: string[] } {
+  const head = rows[0] ?? [], errors: string[] = [];
+  const i = { control: col(head, /^(control id|control)$/), family: col(head, /^(profile|family|profile family)$/), edition: col(head, /^(edition|version)$/), req: col(head, /^(requirement|requirement id|req|ref)$/),
+    rel: col(head, /^(relationship|relation|coverage)$/), why: col(head, /^(rationale|why)$/), lim: col(head, /^(limitations|limits|gaps)$/), conf: col(head, /^(confidence)$/) };
+  const need = (["control", "family", "edition", "req", "rel"] as const).filter((k) => i[k] < 0);
+  if (need.length) return { rows: [], errors: ["The first row needs Control ID, Profile, Edition, Requirement and Relationship columns."] };
+  const out: MappingSheetRow[] = [], seen = new Set<string>();
+  rows.slice(1).forEach((r, n) => {
+    const line = n + 2, cell = (j: number) => (j >= 0 ? String(r[j] ?? "").trim() : "");
+    if (r.every((c) => !String(c ?? "").trim())) return;
+    const m = { control: cell(i.control), family: cell(i.family).toLowerCase(), edition: cell(i.edition), req: cell(i.req) };
+    if (!m.control || !m.family || !m.edition || !m.req) { errors.push(`Row ${line}: needs a control, profile, edition and requirement.`); return; }
+    const relation = RELATIONS.find((x) => x.toLowerCase() === cell(i.rel).toLowerCase());
+    if (!relation) { errors.push(`Row ${line}: relationship "${cell(i.rel)}" is not Full, Partial or Supporting.`); return; }
+    const confRaw = cell(i.conf), confidence = confRaw ? CONFIDENCE.find((x) => x.toLowerCase() === confRaw.toLowerCase()) : "Medium";
+    if (!confidence) { errors.push(`Row ${line}: confidence "${confRaw}" is not Low, Medium or High.`); return; }
+    const rationale = cell(i.why), limitations = cell(i.lim);
+    if (!rationale) { errors.push(`Row ${line}: needs a rationale.`); return; }
+    if (relation !== "Full" && !limitations) { errors.push(`Row ${line}: a ${relation.toLowerCase()} mapping needs its limitations.`); return; }
+    const key = `${m.control.toLowerCase()}|${m.family}|${m.edition}|${m.req}`;
+    if (seen.has(key)) { errors.push(`Row ${line}: the same mapping appears twice.`); return; }
+    seen.add(key);
+    out.push({ ...m, relation, rationale: rationale.slice(0, 4000), limitations: limitations.slice(0, 4000), confidence, line });
+  });
+  if (!out.length && !errors.length) errors.push("The sheet has no mapping rows.");
+  return { rows: out, errors };
+}
+
+export const MAPPING_CSV_HEAD = ["Control ID", "Control Title", "Profile", "Edition", "Requirement", "Relationship", "Rationale", "Limitations", "Confidence", "Origin", "Review", "Reviewed By", "Reviewed At"];
+
+/** What changed between two editions of a profile, by requirement identifier. Text is compared ignoring spacing and case. */
+export function editionDiff(from: { ref: string; title: string; text: string; kind: string }[], to: { ref: string; title: string; text: string; kind: string }[]) {
+  const n = (r: { title: string; text: string }) => `${r.title} ${r.text}`.toLowerCase().replace(/\s+/g, " ").trim();
+  const a = new Map(from.map((r) => [r.ref, r])), b = new Map(to.map((r) => [r.ref, r]));
+  const added = to.filter((r) => !a.has(r.ref)).map((r) => r.ref);
+  const removed = from.filter((r) => !b.has(r.ref)).map((r) => r.ref);
+  const changed = to.filter((r) => a.has(r.ref) && n(a.get(r.ref)!) !== n(r)).map((r) => r.ref);
+  const same = to.length - added.length - changed.length;
+  return { added, removed, changed, same };
+}
+
+/**
+ * A configuration benchmark (such as a CIS Benchmark) is only meaningful for one product, one benchmark version and
+ * one profile (Level 1, Level 2, STIG …), so all three are required and kept as their own fields.
+ */
+export function benchmarkProblem(kind: string, b: { product: string; version: string; profile: string }): string | null {
+  if (kind !== "Configuration benchmark") return null;
+  const miss = [!b.product.trim() && "the product (and its version)", !b.version.trim() && "the benchmark version", !b.profile.trim() && "the profile, such as Level 1"].filter(Boolean);
+  return miss.length ? `A configuration benchmark needs ${miss.join(", ")}.` : null;
+}

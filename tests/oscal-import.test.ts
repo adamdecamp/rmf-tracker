@@ -65,3 +65,16 @@ test("placeholder descriptions are not imported as statements", () => {
   ] } } });
   assert.deepEqual(p.controls.map((c) => [c.id, c.statement, c.status]), [["ac-1", "", "Planned"], ["ac-3", "", null]]);
 });
+
+test("metadata locations are read as facilities to add", () => {
+  const p = parseSsp({ "system-security-plan": { metadata: { title: "x", locations: [
+    { uuid: "1", title: "Bldg 12 Room 104", address: { "addr-lines": ["Bldg 12", "Room 104"], city: "Fort Example", state: "VA" }, remarks: "Kind: Open storage area. Approved for Secret (OSA-2025-031)." },
+    { uuid: "2", address: { "addr-lines": ["Data center B"] } },
+    { uuid: "3", address: {} },
+  ] }, "system-characteristics": {}, "control-implementation": { "implemented-requirements": [] } } });
+  assert.deepEqual(p.locations, [
+    { title: "Bldg 12 Room 104", address: "Bldg 12, Room 104, Fort Example, VA", remarks: "Kind: Open storage area. Approved for Secret (OSA-2025-031)." },
+    { title: "Data center B", address: "Data center B", remarks: "" },
+  ], "a location without a title takes its first address line; one with neither is dropped");
+  assert.deepEqual(parseSsp({ "system-security-plan": { metadata: {}, "system-characteristics": {}, "control-implementation": {} } }).locations, []);
+});

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { search, parseQuery, highlight, GROUPS, PER_GROUP, MIN_LEN } from "@/lib/search";
+import { search, parseQuery, highlight, searchGroups, PER_GROUP, MIN_LEN } from "@/lib/search";
 import { Chip, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "Search" };
@@ -11,7 +11,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   const u = await requireUser();
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 200);
-  const only = GROUPS.some((g) => g.key === sp.in) ? sp.in : undefined;
+  const GROUPS_ON = searchGroups();
+  const only = GROUPS_ON.some((g) => g.key === sp.in) ? sp.in : undefined;
   const terms = parseQuery(q);
   const groups = terms ? search(u, terms, only) : [];
   const total = groups.reduce((a, g) => a + g.hits.length, 0);
@@ -21,13 +22,13 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       <form method="get" className="card actions" role="search">
         <label className="sr-only" htmlFor="q-main">Search for</label>
         <input id="q-main" name="q" defaultValue={q} placeholder='For example: log4j, 10.0.0.5, CVE-2021-44228, "privileged accounts"' style={{ flex: 1 }} autoFocus />
-        <KeyedSelect name="in" defaultValue={only ?? ""} aria-label="Search in"><option value="">Everything</option>{GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</KeyedSelect>
+        <KeyedSelect name="in" defaultValue={only ?? ""} aria-label="Search in"><option value="">Everything</option>{GROUPS_ON.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</KeyedSelect>
         <button className="pri">Search</button>
       </form>
       {q && !terms && <p className="small mut">Type at least {MIN_LEN} characters.</p>}
       {terms && (
         <p className="small" role="status">
-          {total ? <>{total}{groups.some((g) => g.more) ? "+" : ""} result(s) for {terms.map((t) => `“${t}”`).join(" and ")}{only ? ` in ${GROUPS.find((g) => g.key === only)!.label}` : ""}.</> : <>No results for {terms.map((t) => `“${t}”`).join(" and ")}. Every word has to appear; try fewer words.</>}
+          {total ? <>{total}{groups.some((g) => g.more) ? "+" : ""} result(s) for {terms.map((t) => `“${t}”`).join(" and ")}{only ? ` in ${GROUPS_ON.find((g) => g.key === only)!.label}` : ""}.</> : <>No results for {terms.map((t) => `“${t}”`).join(" and ")}. Every word has to appear; try fewer words.</>}
         </p>
       )}
       {groups.map((g) => (

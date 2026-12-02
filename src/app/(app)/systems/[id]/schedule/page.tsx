@@ -84,7 +84,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           </div>
           <p id="cycle-help" className="small mut" style={{ padding: "0 12px" }}>Approvals, completed assessments, package submissions and decisions on or after the cycle start fill in actual dates by themselves. A date typed under Actual overrides them.</p>
           <table>
-            <thead><tr><th>Milestone</th><th>Baseline</th><th>Planned</th><th>Actual</th><th>Status</th><th>Notes</th></tr></thead>
+            <thead><tr><th scope="col">Milestone</th><th scope="col">Baseline</th><th scope="col">Planned</th><th scope="col">Actual</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
             <tbody>{p.ms.map((m) => {
               const st = p.states.get(m.id)!, std = STANDARD.find((s) => s.key === m.key);
               return (

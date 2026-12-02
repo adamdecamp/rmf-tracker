@@ -1,3 +1,4 @@
+import { moduleGate } from "@/lib/modules";
 import { audit } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound } from "@/lib/api";
 import { iaPicture } from "@/lib/niap";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** A system's IA and IA-enabled products with their NIAP evaluation, where each stands against SA-4(7), and the SA-4(7) suggestion. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const off = moduleGate("inventory");
+  if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
   const s = systemFor(c, (await params).id);

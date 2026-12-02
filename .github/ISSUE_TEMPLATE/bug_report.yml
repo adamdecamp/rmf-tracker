@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in RMF Tracker does not work as described.
+description: Something in RAMP does not work as described.
 labels: [bug]
 body:
   - type: markdown

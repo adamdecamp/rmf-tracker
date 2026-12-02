@@ -13,7 +13,7 @@ export function Heat({ title, grid }: { title: string; grid: number[][] }) {
       <table className="small" style={{ borderCollapse: "collapse" }} aria-label={`${title}: risks by likelihood and impact`}>
         <tbody>
           {[4, 3, 2, 1, 0].map((li) => (
-            <tr key={li}><th className="nowrap" style={{ fontWeight: 400, textAlign: "right", paddingRight: 6 }}>{LEVELS[li]}</th>
+            <tr key={li}><th scope="row" className="nowrap" style={{ fontWeight: 400, textAlign: "right", paddingRight: 6 }}>{LEVELS[li]}</th>
               {[0, 1, 2, 3, 4].map((ii) => <td key={ii} style={{ width: 44, height: 30, textAlign: "center", background: cellBg(li, ii), border: "1px solid var(--line)", fontWeight: grid[li][ii] ? 700 : 400 }}>{grid[li][ii] || ""}</td>)}
             </tr>
           ))}
@@ -41,7 +41,7 @@ export function RiskRegister({ systemId, back, canEdit, canAccept, acceptLabel }
       <div className="card"><div className="grid g2"><Heat title="Inherent risk" grid={heatMap(open)} /><Heat title="Residual risk (after response)" grid={heatMap(open.map((r) => ({ likelihood: r.residual_likelihood ?? r.likelihood, impact: r.residual_impact ?? r.impact })))} /></div></div>
       <div className="card tight">
         <table>
-          <thead><tr><th>Risk</th><th>Inherent</th><th>Response</th><th>Residual</th><th>Acceptance</th><th>Review due</th></tr></thead>
+          <thead><tr><th scope="col">Risk</th><th scope="col">Inherent</th><th scope="col">Response</th><th scope="col">Residual</th><th scope="col">Acceptance</th><th scope="col">Review due</th></tr></thead>
           <tbody>{list.map((r) => {
             const acc = acceptanceState(r, today), due = reviewDue(r);
             return (

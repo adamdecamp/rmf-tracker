@@ -7,14 +7,19 @@ import { sspVersions } from "@/lib/ssp171";
 import { target as fwTarget } from "@/lib/frameworks-core";
 
 import { KeyedSelect } from "@/components/ui";
+import { enabledModules, linkOff } from "@/lib/modules";
+import { activePrograms } from "@/lib/accred";
 export const metadata = { title: "Reports & export" };
 
 export default async function Reports({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const b = `/systems/${sys.id}/reports`, api = `/api/systems/${sys.id}`;
+  const mods = enabledModules(), anyProgram = activePrograms().length > 0;
+  const shown = (h: string) => !linkOff(h, mods) && (anyProgram || !/\/(reports|export)\/accreditation/.test(h));
   const assessments = all<{ id: number; name: string; status: string }>("SELECT id, name, status FROM assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const packages = all<{ id: number; at: string; sha256: string; bytes: number; files: number; artifacts: number; assessment_id: number | null; display_name: string | null }>(
     "SELECT p.*, u.display_name FROM package_log p LEFT JOIN users u ON u.id = p.user_id WHERE p.system_id = ? ORDER BY p.id DESC LIMIT 10", sys.id);
+  const poamCount = all<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", sys.id)[0].n;
   const artCount = all<{ n: number; b: number }>("SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS b FROM artifacts WHERE system_id = ?", sys.id)[0];
   const items: [string, string, string][] = [
     ["System Security & Privacy Plan", `${b}/ssp`, "Printable SSP: description, categorization, roles, control implementations and parameters."],
@@ -22,6 +27,12 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["Privacy Threshold Analysis / Privacy Impact Assessment", `${b}/pia`, "Printable PTA and, when PII is handled, PIA: determination, Privacy Act, SORN and PRA answers, requirements and contacts."],
     ["Security Assessment Plan", `${b}/sap`, "Printable SAP for the latest (or a chosen) assessment: approval history, team and schedule, scope, methodology and the controls in scope (A-2)."],
     ["Security Assessment Report", `${b}/sar`, "Printable SAR for the latest (or a chosen) assessment with findings."],
+    ["Accreditation Workflow", `${b}/accreditation`, "Printable status of one accreditation program (FedRAMP, GovRAMP, TX-RAMP, ICD 503, JSIG): every step with its citations, status, what was recorded and by whom, due dates, and the record of changes."],
+    ["Certification Package Overview (FedRAMP)", `${b}/cpo`, "The FedRAMP Certification Package Overview (FRC-CSO-PKG) the other FedRAMP documents point to: identification, certification profile, service properties, contacts, assessor and third-party resources, printable, with a JSON download following FedRAMP's draft schema."],
+    ["Ongoing Certification Report (FedRAMP)", `${b}/ocr`, "The 3-monthly FedRAMP Ongoing Certification Report (CCM-OCR-AVL): changes, planned changes, accepted vulnerabilities, transformative changes, recommendations, agencies and reportable incidents, drawn from RAMP where it can be, printable, with a JSON download following FedRAMP's draft schema."],
+    ["Incident Report (FedRAMP)", `${b}/iec`, "A FedRAMP Initial, Ongoing or Final Incident Report for a FedRAMP Reportable Incident (IEC-CSO-IIR, -OIR, -FIR), printable, with a JSON download following FedRAMP's draft schema."],
+    ["Significant Change Notification (FedRAMP)", `${b}/scn`, "A FedRAMP Significant Change Notification for an adaptive or transformative change (SCN-CSO-INF), printable, with its notices and deadlines and a JSON download following FedRAMP's draft schema."],
+    ["Security Decision Record (FedRAMP)", `${b}/sdr`, "The FedRAMP Security Decision Record (SDR-CSO-FRR) from the recorded responses to the 2026 rules and KSIs, the Rev5 controls and the PPSM registry, printable, with a JSON download following FedRAMP's draft schema. Needs a FedRAMP certification profile."],
     ["Interconnection Agreement Summary", `${b}/isa`, "Printable summary of one interconnection (CA-3, SP 800-47 Rev. 1): both systems, the connection, the data exchanged, the controls, the agreement's terms, open issues and signature lines. It can serve as the draft ISA or MOU."],
     ["Security Impact Analysis", `${b}/sia`, "Printable CM-4 analysis for the latest (or a chosen) change: the proposed change, its impact, controls affected, the reauthorization finding, the decision, implementation, verification and the record of actions."],
     ["Contingency Plan Summary", `${b}/cp`, "Printable summary of the Contingency tab in SP 800-34 order: plan information, business impact analysis, recovery strategy and procedures, roles, tests and open gaps (CP-2)."],
@@ -38,8 +49,8 @@ export default async function Reports({ params }: { params: Promise<{ id: string
   ];
   const data: [string, string, string][] = [
     ["OSCAL System Security Plan (JSON)", `${api}/oscal/ssp`, "OSCAL 1.1 system-security-plan with implemented requirements and parameter values."],
-    ["OSCAL Plan of Action & Milestones (JSON)", `${api}/oscal/poam`, "OSCAL 1.1 plan-of-action-and-milestones."],
-    ["OSCAL Assessment Results (JSON)", `${api}/oscal/ar`, "OSCAL 1.1 assessment-results for every assessment."],
+    ["OSCAL Plan of Action & Milestones (JSON)", poamCount ? `${api}/oscal/poam` : "", poamCount ? "OSCAL 1.1 plan-of-action-and-milestones." : "Not available yet: OSCAL requires at least one POA&M item, and this system has none."],
+    ["OSCAL Assessment Results (JSON)", assessments.length ? `${api}/oscal/ar` : "", assessments.length ? "OSCAL 1.1 assessment-results for every assessment." : "Not available yet: OSCAL requires at least one result, and this system has no assessments."],
     ["Control status (CSV / SCTM)", `${api}/export/controls.csv`, "One row per control: status, type, inheritance, assessment, statement."],
     ["POA&M (CSV)", `${api}/export/poam.csv`, "POA&M items with milestones, for spreadsheet tracking."],
     ["STIG findings (CSV)", `${api}/export/stigs.csv`, "Current STIG rule results by host with CAT, status, CCIs and mapped controls."],
@@ -51,10 +62,14 @@ export default async function Reports({ params }: { params: Promise<{ id: string
     ["IA products and NIAP evaluation (CSV)", `${api}/export/ia-products.csv`, "Each IA or IA-enabled product with its NIAP status, Product Compliant List entry, protection profile, maintenance date, waiver and where it stands against SA-4(7)."],
     ["Media sanitization log (CSV)", `${api}/export/sanitization.csv`, "Each sanitized or destroyed item with its SP 800-88 method, technique, who did and verified it, destination and certificate (MP-6)."],
     ["Maintenance log (CSV)", `${api}/export/maintenance.csv`, "Each maintenance action with where it was done, who did, approved and escorted it, remote-session and off-site media checks, and the check of the controls afterward (MA-2, MA-4, MA-5)."],
+    ["PKI certificates (CSV)", `${api}/export/certificates.csv`, "Each certificate with its subject, issuer, validity dates, key, fingerprint, and where it stands on expiry, key strength and issuer (SC-12, SC-17)."],
+    ["Facilities (CSV)", `${api}/export/facilities.csv`, "Each facility the system runs in with its kind, the classification it is approved for, the approval reference and review date, and where it stands (PE-3)."],
     ["Authorized maintenance personnel (CSV)", `${api}/export/maintenance-personnel.csv`, "The organizations and people allowed to maintain the system, the access each holds, whether they may work without an escort, and until when (MA-5)."],
     ["Security directives (CSV)", `${api}/export/directives.csv`, "Each TASKORD, FRAGORD or CISA directive that applies to this system, with its dates, this system's response and where it stands (SI-5)."],
     ["PPSM registry (CSV)", `${api}/export/ppsm.csv`, "Registered ports, protocols and services with boundary, CAL result, justification and the hosts where each was seen listening."],
     ["Zero Trust activity roll-up (CSV)", `${api}/export/zt.csv`, "152 ZT activities with status, counts and coverage."],
+    ["Accreditation workflows (CSV)", `${api}/export/accreditation.csv`, "Every step of the accreditation programs that apply (FedRAMP, GovRAMP, TX-RAMP, ICD 503, JSIG): stage, citations, status, the check's detail, due date, and who recorded it."],
+    ["FedRAMP 2026 rules (CSV)", `${api}/export/fedramp-rules.csv`, "The FedRAMP Consolidated Rules for 2026 that apply to the recorded certification type, path and class, with force, effective dates and JSON path. A header alone until the profile is recorded."],
     ...fwAssessments(sys.id).slice(0, 6).flatMap((a): [string, string, string][] => [
       [`${a.name}: results (CSV)`, `${api}/frameworks/${a.id}/results.csv`, "Summary for SPRS or the CMMC instance of eMASS, and every requirement's result, points, POA&M and evidence."],
       [`${a.name}: artifact hashes (CSV)`, `${api}/frameworks/${a.id}/artifacts.csv`, "Evidence artifacts with their SHA-256 hash values and the hashing algorithm (32 CFR 170.17(a)(1)(i)(J))."],
@@ -72,13 +87,13 @@ export default async function Reports({ params }: { params: Promise<{ id: string
         </form>
         <p className="small mut">The package carries the system&apos;s data and evidence; mark and handle it at the system&apos;s sensitivity. Packages are limited to 500 MB; larger evidence sets are listed but left out. Each download is recorded below and in the history with the ZIP&apos;s SHA-256, so the receiver can confirm it with you through a separate channel.</p>
         {packages.length > 0 && (
-          <table className="small"><thead><tr><th>Generated (UTC)</th><th>By</th><th className="num">Files</th><th className="num">Evidence</th><th className="num">Size</th><th>ZIP SHA-256</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Generated (UTC)</th><th scope="col">By</th><th scope="col" className="num">Files</th><th scope="col" className="num">Evidence</th><th scope="col" className="num">Size</th><th scope="col">ZIP SHA-256</th></tr></thead>
             <tbody>{packages.map((p) => <tr key={p.id}><td className="nowrap">{p.at}</td><td>{p.display_name ?? "—"}</td><td className="num">{p.files}</td><td className="num">{p.artifacts}</td><td className="num nowrap">{(p.bytes / 1048576).toFixed(2)} MB</td><td className="mono" style={{ fontSize: 11, wordBreak: "break-all" }}>{p.sha256}</td></tr>)}</tbody></table>
         )}
       </div>
       <div className="grid g2">
-        <div className="card"><h2>Reports (print to PDF)</h2>{items.map(([t, h, d]) => <p key={h}><Link href={h}><b>{t}</b></Link><br /><span className="small mut">{d}</span></p>)}</div>
-        <div className="card"><h2>Data exports</h2>{data.map(([t, h, d]) => <p key={h}><a href={h}><b>{t}</b></a><br /><span className="small mut">{d}</span></p>)}
+        <div className="card"><h2>Reports (print to PDF)</h2>{items.filter(([, h]) => shown(h)).map(([t, h, d]) => <p key={h}><Link href={h}><b>{t}</b></Link><br /><span className="small mut">{d}</span></p>)}</div>
+        <div className="card"><h2>Data exports</h2>{data.filter(([, h]) => !h || shown(h)).map(([t, h, d]) => <p key={t}>{h ? <a href={h}><b>{t}</b></a> : <b>{t}</b>}<br /><span className="small mut">{d}</span></p>)}
           <p className="small mut">Exports carry the system&apos;s data; handle them at its sensitivity. Every export is recorded in the history.</p></div>
       </div>
       <div className="card">

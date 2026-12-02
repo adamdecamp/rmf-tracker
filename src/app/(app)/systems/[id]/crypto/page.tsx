@@ -88,6 +88,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
                 {can(["SCA", "ISSM"]) && result && <form action={cryptoToAssessment}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button>Record as an SC-13 assessment</button></form>}
                 {can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]) && actionable > 0 && <form action={cryptoPoams}><Back to={back} /><Hidden name="system_id" value={sys.id} /><button>Create POA&amp;M items ({actionable})</button></form>}
                 <a className="btn" href={`/api/systems/${sys.id}/export/crypto.csv`}>Export inventory (CSV)</a>
+                <Link className="btn" href={`/systems/${sys.id}/crypto/certificates`}>PKI certificates (SC-17)</Link>
               </div>
             </div>
             {edit && (
@@ -109,7 +110,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
           {hidden > 0 && <Link className="btn sm" href={sp.all === "1" ? back : `${back}?all=1`}>{sp.all === "1" ? "Hide retired" : `Show retired (${hidden})`}</Link>}
         </div>
         <div className="tw"><table>
-          <thead><tr><th>Where</th><th>Algorithms</th><th>Module</th><th>Validation</th><th>Checks</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Where</th><th scope="col">Algorithms</th><th scope="col">Module</th><th scope="col">Validation</th><th scope="col">Checks</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{show.map((c) => {
             const k = check.get(c.id)!;
             return (
@@ -137,7 +138,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
         <h3>Vulnerability scans</h3>
         {scanGroups.length ? (
           <div className="tx"><table className="small">
-            <thead><tr><th>Finding</th><th>Category</th><th>Hosts</th><th>Due</th></tr></thead>
+            <thead><tr><th scope="col">Finding</th><th scope="col">Category</th><th scope="col">Hosts</th><th scope="col">Due</th></tr></thead>
             <tbody>{scanGroups.slice(0, 40).map((g) => (
               <tr key={g.plugin_id}><td>{g.plugin_name}<div className="mut mono">Plugin {g.plugin_id}</div></td><td><Chip v={CAT[g.cat] ?? g.cat} tone={g.cat === "high" ? "bad" : g.cat === "medium" ? "warn" : ""} /></td>
                 <td>{g.hosts.slice(0, 5).join(", ")}{g.hosts.length > 5 ? ` and ${g.hosts.length - 5} more` : ""}</td><td className="nowrap" style={{ color: g.overdue ? "var(--bad)" : undefined }}>{g.due}{g.overdue ? " (past due)" : ""}</td></tr>
@@ -148,7 +149,7 @@ export default async function Crypto({ params, searchParams }: { params: Promise
         <h3>STIG checklists</h3>
         {stigOpen.length ? (
           <div className="tx"><table className="small">
-            <thead><tr><th>Rule</th><th>Host</th><th>Severity</th></tr></thead>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Host</th><th scope="col">Severity</th></tr></thead>
             <tbody>{stigOpen.slice(0, 40).map((f) => (
               <tr key={f.id}><td><span className="mono">{f.vuln_id}</span> {f.rule_title}<div className="mut">{f.stig_title}</div></td><td>{f.host_name}</td><td><Chip v={CAT[effSeverity(f)] ?? effSeverity(f)} tone={effSeverity(f) === "high" ? "bad" : effSeverity(f) === "medium" ? "warn" : ""} /></td></tr>
             ))}</tbody>

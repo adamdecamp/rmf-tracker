@@ -86,7 +86,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           </form>
         </div>
         <div className="tw"><table>
-          <thead><tr><th>CAT</th><th>Plugin</th><th className="num">Hosts</th><th>First seen</th><th>Due</th><th>References</th><th>Solution</th></tr></thead>
+          <thead><tr><th scope="col">CAT</th><th scope="col">Plugin</th><th scope="col" className="num">Hosts</th><th scope="col">First seen</th><th scope="col">Due</th><th scope="col">References</th><th scope="col">Solution</th></tr></thead>
           <tbody>{groups.slice(0, 1000).map((g) => (
             <tr key={g.plugin_id}>
               <td className="nowrap"><Chip v={catOf(g.cat)} tone={CAT_TONE[g.cat]} /><div className="small"><Chip v={SEVERITY_NAME[g.severity]} tone={SEV_TONE[g.severity]} /></div></td>
@@ -109,7 +109,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
           <Link className="btn sm" href={sp.history === "1" ? back : `${back}?history=1`}>{sp.history === "1" ? "Current only" : "Include older scans"}</Link>
         </div>
         <div className="tw" style={{ maxHeight: 420 }}><table>
-          <thead><tr><th>Host</th><th>OS</th><th>Credentialed</th><th>Scanned</th><th className="num">Critical</th><th className="num">High</th><th className="num">Medium</th><th className="num">Low</th><th>Scan file</th></tr></thead>
+          <thead><tr><th scope="col">Host</th><th scope="col">OS</th><th scope="col">Credentialed</th><th scope="col">Scanned</th><th scope="col" className="num">Critical</th><th scope="col" className="num">High</th><th scope="col" className="num">Medium</th><th scope="col" className="num">Low</th><th scope="col">Scan file</th></tr></thead>
           <tbody>{hosts.map((h) => {
             const a = age(h.scan_end);
             return (
@@ -131,7 +131,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
         <div className="card tight">
           <h2 style={{ padding: "14px 16px 0", margin: 0 }}>Scan files</h2>
           <div className="tw"><table>
-            <thead><tr><th>File</th><th>Report</th><th>Policy</th><th className="num">Hosts</th><th className="num">Current</th><th>Imported</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">File</th><th scope="col">Report</th><th scope="col">Policy</th><th scope="col" className="num">Hosts</th><th scope="col" className="num">Current</th><th scope="col">Imported</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{imports.map((i) => (
               <tr key={i.id}>
                 <td className="small mono">{i.filename}</td><td className="small">{i.report_name}</td><td className="small">{i.policy_name}</td>

@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
-import { editProblem, nextAfterReview, summary, stateOf } from "./artifact-core";
+import { editProblem, nextAfterReview, summary, stateOf, pickerChoices } from "./artifact-core";
 export * from "./artifact-core";
 
 export type ArtifactRow = {
@@ -71,4 +71,12 @@ export function supersede(u: User, systemId: number, oldId: number, newId: numbe
   run("UPDATE artifacts SET supersedes_id = ?, control_id = COALESCE(control_id, ?), poam_id = COALESCE(poam_id, ?), assessment_id = COALESCE(assessment_id, ?) WHERE id = ?", oldId, old.control_id, old.poam_id, old.assessment_id, newId);
   run("UPDATE artifacts SET superseded_at = datetime('now'), superseded_by = ? WHERE id = ?", u.id, oldId);
   audit(u, "Uploaded new artifact version", { system: systemId, entity: "artifact", id: newId, details: { replaces: oldId, title: old.title } });
+}
+
+/** Documents for a form's picker on the system: the 200 newest current ones (category `first` listed first), plus the ones the record(s) already link. */
+export function artifactChoices(systemId: number, linked: (number | null | undefined)[] = [], first?: string) {
+  const ids = [...new Set(linked.filter((x): x is number => typeof x === "number" && x > 0))];
+  const current = all<{ id: number; title: string; category: string; superseded_at: string | null }>(`SELECT id, title, category, superseded_at FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY ${first ? "category <> ?, " : ""}uploaded_at DESC LIMIT 200`, systemId, ...(first ? [first] : []));
+  const kept = ids.length ? all<{ id: number; title: string; category: string; superseded_at: string | null }>(`SELECT id, title, category, superseded_at FROM artifacts WHERE system_id = ? AND id IN (${ids.map(() => "?").join(",")})`, systemId, ...ids) : [];
+  return pickerChoices(current, kept);
 }

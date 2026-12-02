@@ -133,6 +133,16 @@ test("national security systems: names below CNSA are flagged", async () => {
   assert.deepEqual(belowCnsa("SSH: curve25519-sha256, ssh-ed25519"), ["SHA-256", "Curve25519 or Curve448"]);
   assert.deepEqual(belowCnsa("ML-KEM-768 hybrid, ML-DSA-65"), ["ML-KEM below ML-KEM-1024", "ML-DSA below ML-DSA-87"]);
   assert.deepEqual(belowCnsa("ML-KEM-1024, ML-DSA-87, AES-256, SHA-512"), []);
+  // NSA's CNSA 2.0 FAQ (Ver. 2.2): single-tree LMS and XMSS allowed, LMS SHA-256/192 recommended; HSS, XMSS^MT, SLH-DSA,
+  // FN-DSA and general-purpose SHA-3 are not; Kyber or Dilithium by name may not be FIPS 203 or 204.
+  assert.deepEqual(belowCnsa("Firmware signing: LMS SHA-256/192, XMSS"), []);
+  assert.deepEqual(belowCnsa("Firmware signing: HSS"), ["HSS or XMSS^MT (only single-tree LMS and XMSS are allowed)"]);
+  assert.deepEqual(belowCnsa("XMSS^MT"), ["HSS or XMSS^MT (only single-tree LMS and XMSS are allowed)"]);
+  assert.deepEqual(belowCnsa("SLH-DSA-SHA2-256s"), ["SLH-DSA (not approved for any use in NSS)"]);
+  assert.deepEqual(belowCnsa("SPHINCS+ signatures"), ["SLH-DSA (not approved for any use in NSS)"]);
+  assert.deepEqual(belowCnsa("Falcon-1024"), ["FN-DSA (not in CNSA 2.0)"]);
+  assert.deepEqual(belowCnsa("SHA3-384 checksums"), ["SHA-3 or SHAKE (allowed only inside hardware, as SHA3-384 or SHA3-512)"]);
+  assert.deepEqual(belowCnsa("CRYSTALS-Kyber1024"), ["Kyber or Dilithium by name (CNSA 2.0 needs FIPS 203 ML-KEM or FIPS 204 ML-DSA)"]);
   const k = (nss: boolean) => checkCrypto(c({ algorithms: "TLS 1.2: ECDHE P-256, AES-128-GCM", pq_plan: "x" }), today, { nss }).warnings;
   assert.deepEqual(k(false), []);
   assert.match(k(true)[0], /^National security system: names AES-128, curves below P-384, below the CNSA suite that CNSSP 15 calls for/);

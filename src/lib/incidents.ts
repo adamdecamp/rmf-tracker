@@ -4,6 +4,8 @@ import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { parseHours, reportStatus, closeProblem, catName, CATEGORIES, STAGES, IMPACTS, type ReportStatus } from "./incident-core";
 export * from "./incident-core";
+import { parseIec, iecProblem, ratePain, buildIecReport, IEC_REPORTS, type Iec, type IecReport } from "./fedramp-iec-core";
+import { registration } from "./registration";
 
 export const INCIDENT_ROLES = [...EDITOR_ROLES, "SCA"] as const;
 export const reportHours = () => parseHours(getSetting("incident_report_hours"));
@@ -12,7 +14,7 @@ export type Incident = {
   id: number; system_id: number; title: string; category: number; impact: string; pii: number; stage: string;
   detected_at: string; reported_at: string | null; report_to: string; report_ref: string;
   description: string; affected: string; root_cause: string; lessons: string; affected_controls: string;
-  poam_id: number | null; created_by: number | null; creator: string | null; created_at: string; closed_by: number | null; closer: string | null; closed_at: string | null;
+  fr: string; poam_id: number | null; created_by: number | null; creator: string | null; created_at: string; closed_by: number | null; closer: string | null; closed_at: string | null;
 };
 export type Event = { id: number; at: string; kind: string; text: string; username: string | null };
 
@@ -132,4 +134,51 @@ export function poamFromIncident(u: User, systemId: number, id: number) {
 export function incidentPicture(systemId: number, now = Date.now()) {
   const open = all<Incident>(`${SELECT} WHERE i.system_id = ? AND i.stage <> 'Closed'`, systemId);
   return { open: open.length, overdueReports: open.filter((i) => statusOf(i, now).state === "Overdue").length, openIncidents: open.filter((i) => CATEGORIES.find((c) => c.cat === i.category)?.kind === "Incident").length };
+}
+
+/* ---------- FedRAMP incident communication (IEC) ---------- */
+
+type IecForm = Omit<Iec, "painHistory" | "sent" | "pain"> & { pain: number | null };
+/** Record the FedRAMP evaluation and report details. A changed rating keeps the earlier one in the history; sent reports stay. */
+export function saveIec(u: User, systemId: number, id: number, f: IecForm) {
+  assertCan(u, systemId, "record the FedRAMP incident evaluation");
+  const i = incident(systemId, id);
+  if (!i) throw new Error("Incident not found.");
+  const prior = parseIec(i.fr);
+  const t = (v: string, n = 4000) => (v ?? "").trim().slice(0, n);
+  const at = new Date().toISOString();
+  let x: Iec = { ...prior, reportable: f.reportable, evaluatedAt: f.evaluatedAt, evaluation: t(f.evaluation), painNotes: t(f.painNotes), coordinator: t(f.coordinator, 500),
+    startedAt: f.startedAt, detectionSource: t(f.detectionSource, 300), functionalImpact: t(f.functionalImpact), recoveryPlan: t(f.recoveryPlan),
+    agencies: f.agencies.map((a) => a.slice(0, 200)).slice(0, 200), observedActivity: t(f.observedActivity), iocs: f.iocs.map((a) => a.slice(0, 500)).slice(0, 500),
+    cves: f.cves.map((c) => c.toUpperCase()), responseActivities: t(f.responseActivities), resolvedAt: f.resolvedAt };
+  x = ratePain(x, f.pain, at);
+  const p = iecProblem(x);
+  if (p) throw new Error(p);
+  run("UPDATE incidents SET fr = ? WHERE id = ?", JSON.stringify(x), id);
+  if (prior.pain !== x.pain) event(id, u, "Update", `FedRAMP Potential Agency Impact N-rating: ${x.pain == null ? "not rated (N5 by default)" : `N${x.pain}`}`);
+  audit(u, "Recorded FedRAMP incident evaluation (IEC)", { system: systemId, entity: "incident", id, details: { reportable: x.reportable || undefined, pain: x.pain ?? undefined } });
+}
+
+/** Record that a FedRAMP incident report was sent to the affected parties. */
+export function markIecSent(u: User, systemId: number, id: number, type: IecReport, at: string) {
+  assertCan(u, systemId, "record a FedRAMP incident report");
+  const i = incident(systemId, id);
+  if (!i) throw new Error("Incident not found.");
+  if (!(IEC_REPORTS as readonly string[]).includes(type)) throw new Error("Unknown report type.");
+  const x = parseIec(i.fr);
+  if (x.reportable !== "yes") throw new Error("Only a FedRAMP Reportable Incident is reported.");
+  x.sent = [...x.sent, { type, at }];
+  run("UPDATE incidents SET fr = ? WHERE id = ?", JSON.stringify(x), id);
+  event(id, u, "Report", `FedRAMP ${type} Incident Report sent`);
+  audit(u, "Recorded a FedRAMP incident report as sent", { system: systemId, entity: "incident", id, details: { type, at } });
+}
+
+/** An incident's FedRAMP report of a type, or why it can't be built yet. */
+export function iecReportFor(systemId: number, id: number, type: IecReport) {
+  const i = incident(systemId, id);
+  if (!i) return null;
+  const x = parseIec(i.fr);
+  try {
+    return { i, x, report: buildIecReport(type, { ...i, events: incidentEvents(id) }, x, registration(systemId).fr_cpo_uri), error: null as string | null };
+  } catch (e) { return { i, x, report: null, error: (e as Error).message }; }
 }

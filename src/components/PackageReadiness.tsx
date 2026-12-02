@@ -19,7 +19,7 @@ export function PackageReadiness({ systemId }: { systemId: number }) {
         {gate ? " Your administrator requires every required check to pass before the package is submitted." : " Required items should be complete before the package goes to the AO."}
       </p>
       <table className="small">
-        <thead><tr><th>Check</th><th>Task</th><th>Status</th><th>Detail</th></tr></thead>
+        <thead><tr><th scope="col">Check</th><th scope="col">Task</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.id}>
             <td><Link href={c.path.startsWith("/") ? c.path : `/systems/${systemId}/${c.path}`}>{c.title}</Link>{!c.required && <div className="mut">Recommended</div>}</td>

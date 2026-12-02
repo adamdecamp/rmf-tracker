@@ -1,4 +1,4 @@
-// Verify the RMF Tracker audit log hash chain offline (AU-9, AU-11): exports, archives and database copies.
+// Verify RAMP audit log hash chain offline (AU-9, AU-11): exports, archives and database copies.
 // Usage: pnpm verify-audit <file> [<file> ...] [--head <hash>]
 //   Files may be JSON exports (audit_log_*.json), retention archives (audit-archive-*.json.gz) and database copies (rmf.db),
 //   in any order. Together they are merged and checked as one chain; pass every archive plus the database (or a recent
@@ -42,7 +42,7 @@ for (const f of files) {
   if (buf[0] === 0x1f && buf[1] === 0x8b) { try { buf = zlib.gunzipSync(buf); } catch { fail(`${name} is not a readable gzip file.`); } }
   let doc;
   try { doc = JSON.parse(buf.toString("utf8")); } catch { console.error(`${name}: not JSON, a gzip archive or an SQLite database.`); process.exit(2); }
-  if (doc.format !== FORMAT || !Array.isArray(doc.entries)) { console.error(`${name}: not an RMF Tracker audit log export or archive.`); process.exit(2); }
+  if (doc.format !== FORMAT || !Array.isArray(doc.entries)) { console.error(`${name}: not a RAMP audit log export or archive.`); process.exit(2); }
   if (doc.kind === "archive") {
     const p = checkArchive(doc);
     if (p) fail(`${name}: ${p}`);

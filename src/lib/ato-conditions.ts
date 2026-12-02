@@ -21,13 +21,13 @@ export const conditionsFor = (systemId: number) => all<ConditionRow>(
    WHERE c.system_id = ? ORDER BY c.status <> 'Open', COALESCE(c.due_date, '9999'), c.id`, systemId);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ownerOk = (systemId: number, id: number | null) => !id || !!get("SELECT 1 FROM effective_roles WHERE system_id = ? AND user_id = ? AND role <> 'VIEW'", systemId, id);
+const ownerOk = (systemId: number, id: number | null) => !id || !!get("SELECT 1 FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role <> 'VIEW' AND u.active = 1", systemId, id);
 
 export function addCondition(u: User, systemId: number, x: { text: string; due_date: string; owner_id: number | null }) {
   const text = x.text.trim().slice(0, 2000);
   if (!text) throw new Error("Describe the condition.");
   if (x.due_date && !DATE.test(x.due_date)) throw new Error("Give the due date as a date.");
-  if (!ownerOk(systemId, x.owner_id)) throw new Error("The owner needs a role on this system.");
+  if (!ownerOk(systemId, x.owner_id)) throw new Error("The owner needs an active account and a role on this system.");
   const auth = get<{ id: number }>("SELECT id FROM authorizations WHERE system_id = ? ORDER BY id DESC LIMIT 1", systemId);
   const id = Number(run("INSERT INTO ato_conditions(system_id, authorization_id, text, due_date, owner_id, created_by) VALUES (?,?,?,?,?,?)", systemId, auth?.id ?? null, text, x.due_date || null, x.owner_id, u.id).lastInsertRowid);
   audit(u, "Added a condition of authorization", { system: systemId, entity: "ato_condition", id, details: { text, due_date: x.due_date || null } });
@@ -74,7 +74,7 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
   } else if (op === "plan") {
     if (!ao && !editor) throw new Error("The ISSM, ISSO, system owner, AO or AODR sets a condition's due date and owner.");
     if (x.due_date && !DATE.test(x.due_date)) throw new Error("Give the due date as a date.");
-    if (!ownerOk(c.system_id, x.owner_id)) throw new Error("The owner needs a role on this system.");
+    if (x.owner_id !== c.owner_id && !ownerOk(c.system_id, x.owner_id)) throw new Error("The owner needs an active account and a role on this system.");
     run("UPDATE ato_conditions SET due_date = ?, owner_id = ?, updated_at = datetime('now') WHERE id = ?", x.due_date || null, x.owner_id, id);
     if (x.owner_id !== c.owner_id) tellOwner(u, c.system_id, x.owner_id, c.text, x.due_date || null);
   } else throw new Error("Unknown action.");

@@ -5,6 +5,7 @@ import { maintenancePicture, checkMaintenance, rosterMatch, rosterState, KINDS, 
 import { saveMaintenance, deleteMaintenance, maintPersonAction, importMaintenance } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Maintenance log" };
 
 const MODE_TONE: Record<string, string> = { "On site": "info", "Nonlocal (remote)": "warn", "Off site": "warn" };
@@ -74,7 +75,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
   const person = edit && sp.person ? roster.find((e) => e.id === Number(sp.person)) : undefined;
   const editing = edit && sp.edit ? list.find((r) => r.id === Number(sp.edit)) : undefined;
   const comps = all<Opt>("SELECT id, name FROM components WHERE system_id = ? AND kind IN ('Hardware', 'Software') ORDER BY name", sys.id);
-  const arts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", sys.id);
+  const arts = artifactChoices(sys.id, [editing?.artifact_id]);
   const sans = all<Opt>("SELECT id, performed_on || ' · ' || media_type || CASE WHEN serial <> '' THEN ' ' || serial ELSE '' END AS name FROM media_sanitization WHERE system_id = ? ORDER BY performed_on DESC, id DESC LIMIT 200", sys.id);
   // Keyed by record so switching between a new record and an edit remounts the form instead of reusing its inputs.
   const form = (r?: MaintRow) => <MaintForm key={r?.id ?? "new"} sysId={sys.id} back={back} r={r} comps={comps} arts={arts} sans={sans} today={today} roster={roster} />;
@@ -114,7 +115,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
         </div>
         <div className="tx">
           <table>
-            <thead><tr><th>Date</th><th>Work</th><th>Where</th><th>People</th><th>Afterward</th><th>Attention</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Date</th><th scope="col">Work</th><th scope="col">Where</th><th scope="col">People</th><th scope="col">Afterward</th><th scope="col">Attention</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{list.map((r) => {
               const k = checkMaintenance(r, roster);
               const listed = roster.length ? rosterMatch(r, roster) : null;
@@ -149,7 +150,7 @@ export default async function Maintenance({ params, searchParams }: { params: Pr
         </div>
         <div className="tx">
           <table>
-            <thead><tr><th>Name</th><th>Organization</th><th>Access held</th><th>Without an escort</th><th>Authorized until</th><th><span className="sr-only">Actions</span></th></tr></thead>
+            <thead><tr><th scope="col">Name</th><th scope="col">Organization</th><th scope="col">Access held</th><th scope="col">Without an escort</th><th scope="col">Authorized until</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{roster.map((e) => {
               const st = rosterState(e, today);
               return (

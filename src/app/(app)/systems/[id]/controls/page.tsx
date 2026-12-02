@@ -55,7 +55,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <h2>{rows.length} controls</h2>
         {rows.length === 0 ? <div className="empty">No controls. <Link href={`/systems/${sys.id}/select`}>Select a baseline</Link> first.</div> : (
           <div className="tw"><table>
-            <thead><tr><th>Control</th><th>Origin</th><th>Type</th><th>Implementation</th><th>Assessment</th><th>Last assessed</th><th>ZT</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Origin</th><th scope="col">Type</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Last assessed</th><th scope="col">ZT</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.control_id} className={r.included ? undefined : "dim"}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}</td>

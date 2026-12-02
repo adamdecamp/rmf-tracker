@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
 import { EDITOR_ROLES, SYSTEM_ROLES } from "@/lib/rmf";
 import { systemControls } from "@/lib/systems";
 import { bareId } from "@/lib/rev";
@@ -9,6 +8,8 @@ import { reviews, reviewEvents, suggestedTemplates, OUTCOMES, type ReviewFull } 
 import { addStandardReviews, saveReview, deleteReview, recordReview } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
+import { controlLinker } from "@/lib/page";
+import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Reviews" };
 
 const TONE: Record<string, string> = { Overdue: "bad", "Due soon": "warn", Current: "ok", Paused: "" };
@@ -35,6 +36,7 @@ function EditForm({ sysId, back, r }: { sysId: number; back: string; r?: ReviewF
 
 export default async function Reviews({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys, can } = await loadSystem(params);
+  const ctl = controlLinker(sys.id);
   const sp = await searchParams;
   const back = `/systems/${sys.id}/reviews`;
   const edit = can(EDITOR_ROLES);
@@ -46,7 +48,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
   const suggest = suggestedTemplates(selected, new Set(list.map((r) => r.template_key).filter((k): k is string => !!k)));
   const editing = edit && sp.edit ? list.find((r) => r.id === Number(sp.edit)) : undefined;
   const recording = rec && sp.record ? list.find((r) => r.id === Number(sp.record)) : undefined;
-  const artifacts = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? ORDER BY uploaded_at DESC", sys.id);
+  const artifacts = artifactChoices(sys.id);
   const history = reviewEvents(sys.id).slice(0, 30);
   const today = new Date().toISOString().slice(0, 10);
   const next = active.filter((r) => r.state.state !== "Overdue").sort((a, b) => a.state.due.localeCompare(b.state.due))[0];
@@ -95,11 +97,11 @@ export default async function Reviews({ params, searchParams }: { params: Promis
       <div className="card tight">
         <h2 style={{ padding: "14px 16px 0" }}>Activities</h2>
         <div className="tw"><table>
-          <thead><tr><th>Activity</th><th>Control</th><th>Every</th><th>Owner</th><th>Last done</th><th>Next due</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <thead><tr><th scope="col">Activity</th><th scope="col">Control</th><th scope="col">Every</th><th scope="col">Owner</th><th scope="col">Last done</th><th scope="col">Next due</th><th scope="col">State</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map((r) => (
             <tr key={r.id} className={r.active ? undefined : "dim"}>
               <td className="small"><b>{r.title}</b>{r.notes && <div className="mut" style={{ maxWidth: 320 }}>{r.notes.slice(0, 140)}</div>}</td>
-              <td className="small nowrap">{r.control_id ? <Link href={`/systems/${sys.id}/controls/${r.control_id}`}>{controlAcronym(r.control_id)}</Link> : "—"}</td>
+              <td className="small nowrap">{r.control_id ? <Link href={ctl(r.control_id)}>{controlAcronym(r.control_id)}</Link> : "—"}</td>
               <td className="small nowrap">{r.months} mo</td>
               <td className="small">{r.owner_role}</td>
               <td className="small nowrap">{r.last_done ?? <span className="mut">never</span>}{r.lastEvent && <div><Chip v={r.lastEvent.outcome} tone={OUT_TONE[r.lastEvent.outcome]} /></div>}</td>
@@ -119,7 +121,7 @@ export default async function Reviews({ params, searchParams }: { params: Promis
       {history.length > 0 && (
         <div className="card">
           <h2>History</h2>
-          <table className="small"><thead><tr><th>Date</th><th>Activity</th><th>Outcome</th><th>Summary</th><th>Evidence</th><th>Recorded by</th></tr></thead>
+          <table className="small"><thead><tr><th scope="col">Date</th><th scope="col">Activity</th><th scope="col">Outcome</th><th scope="col">Summary</th><th scope="col">Evidence</th><th scope="col">Recorded by</th></tr></thead>
             <tbody>{history.map((e) => {
               const r = list.find((x) => x.id === e.review_id);
               return <tr key={e.id}><td className="nowrap">{e.done_on}</td><td>{r?.title}</td><td><Chip v={e.outcome} tone={OUT_TONE[e.outcome]} />{e.poam_id && <div><Link href={`/systems/${sys.id}/poam/${e.poam_id}`}>POA&amp;M #{e.poam_id}</Link></div>}</td><td style={{ whiteSpace: "pre-wrap", maxWidth: 420 }}>{e.summary}</td><td>{e.artifact_id && e.artifact_title ? <a href={`/api/artifacts/${e.artifact_id}`}>{e.artifact_title}</a> : "—"}</td><td>{e.recorded_by_name ?? "—"}<div className="mut">{e.recorded_at.slice(0, 10)}</div></td></tr>;

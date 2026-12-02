@@ -1,9 +1,10 @@
+import { enabledModules } from "./modules";
 import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
 import { systemStats, systemControls, overallImpact, type System } from "./systems";
 import { ztReadiness } from "./zt";
-import { raptorEvidence } from "./raptor";
+import { auditEvidence } from "./audit-status";
 import { daysUntil } from "./rmf";
 
 export function visibleSystems(u: User): System[] {
@@ -16,13 +17,13 @@ export function portfolio(u: User) {
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id);
     const zt = st.total ? ztReadiness(systemControls(s.id)) : null;
-    const rap = raptorEvidence(s.id);
+    const rap = auditEvidence(s.id);
     const active = rap.evals.filter((e) => !e.user.disabled);
     return {
       s, st, impact: overallImpact(s), atoDays: daysUntil(s.ato_expiration),
       ztTarget: zt?.levels["Target"]?.ready ?? null,
-      raptorPct: active.length ? Math.round((active.filter((e) => e.compliant).length / active.length) * 100) : null,
-      raptorAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
+      auditPct: active.length ? Math.round((active.filter((e) => e.compliant).length / active.length) * 100) : null,
+      auditAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
       fws: systemStandings(s.id),
     };
   });
@@ -36,7 +37,7 @@ import { reviewSummary } from "./reviews";
 import { scanSummary } from "./scan";
 import { stigSummary } from "./stig";
 import { inventoryPicture } from "./inventory";
-import type { PortfolioRow } from "./portfolio-core";
+import { rowForModules, type PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
 import { systemStandings } from "./frameworks";
@@ -49,6 +50,9 @@ import { iaPicture } from "./niap";
 import { appointmentPicture } from "./appointments";
 import { inheritanceProblems } from "./crm";
 import { ppsmPicture } from "./ppsm";
+import { certPicture } from "./certs";
+import { facilityPicture } from "./facility";
+import { systemPersonnel, disabledRoleHolders } from "./personnel";
 function schedFields(systemId: number): Partial<PortfolioRow> {
   const p = schedulePicture(systemId);
   if (!p.ms.length) return {};
@@ -86,7 +90,13 @@ function privacyText(systemId: number) {
 }
 
 /** One posture row per system the user can see. */
+/** Every visible system's row, without what turned-off modules contribute. */
 export function portfolioRows(u: User): PortfolioRow[] {
+  const on = enabledModules();
+  return portfolioRowsAll(u).map((r) => rowForModules(r, on));
+}
+
+function portfolioRowsAll(u: User): PortfolioRow[] {
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
     return {
@@ -104,6 +114,9 @@ export function portfolioRows(u: User): PortfolioRow[] {
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
       conditionsOverdue: conditionSummary(conditionsFor(s.id), new Date().toISOString().slice(0, 10)).overdue,
       crypto: cryptoPosture(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
+      certs: (() => { const x = certPicture(s.id).summary; return { expired: x.expired, expiring: x.expiring }; })(),
+      facilityProblems: facilityPicture(s.id).problems.length,
+      personnel: { notCleared: systemPersonnel(s.id).bad, disabledRoles: disabledRoleHolders(s.id).length },
       ia: (() => { const x = iaPicture(s.id); return { notMet: x.summary.attention, required: x.required }; })(),
       directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };

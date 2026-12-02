@@ -18,7 +18,8 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
   const fs = findings(u, { asset: a.id, status: undefined, limit: 300 });
   const back = `/integrations/assets/${a.id}`;
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name");
-  const users = all<{ id: number; display_name: string }>("SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name");
+  // Active accounts, plus the current owner if theirs was disabled, so saving the form doesn't drop them unseen.
+  const users = all<{ id: number; display_name: string }>("SELECT id, CASE WHEN active = 1 THEN display_name ELSE display_name || ' (account disabled)' END AS display_name FROM users WHERE active = 1 OR id = ? ORDER BY display_name", a.owner_id ?? 0);
   const ports = a.ports ? (JSON.parse(a.ports) as { port: number; protocol: string; service: string | null; product: string | null }[]) : [];
   const others = u.is_admin ? assets(u, {}).filter((x) => x.id !== a.id && x.environment === a.environment) : [];
   const obs = u.is_admin ? all<{ id: number; product: string; type: string; title: string; state: string; finding_id: number; connector: string | null }>(
@@ -34,26 +35,26 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           <div className="card">
             <h2>{a.name} {a.review ? <Chip v="Check match" tone="warn" /> : null}</h2>
             <table className="small"><tbody>
-              <tr><th style={{ width: 160 }}>Kind</th><td>{a.kind}</td></tr>
-              <tr><th>Host name / FQDN</th><td>{a.hostname ?? "unknown"} / {a.fqdn ?? "unknown"}</td></tr>
-              <tr><th>IP / MAC</th><td className="mono">{a.ip ?? "unknown"} / {a.mac ?? "unknown"}</td></tr>
-              {a.app_id && <tr><th>Application</th><td className="mono">{a.app_id}</td></tr>}
-              <tr><th>OS</th><td>{a.os ?? "unknown"}</td></tr>
-              <tr><th>System / environment</th><td>{a.system ?? "No system"} / {a.environment}</td></tr>
-              <tr><th>First / last seen</th><td>{a.first_seen.slice(0, 16)} / {ageText(a.last_seen)}</td></tr>
-              {a.match_note && <tr><th>Match note</th><td style={{ color: "var(--warn)" }}>{a.match_note}</td></tr>}
+              <tr><th scope="row" style={{ width: 160 }}>Kind</th><td>{a.kind}</td></tr>
+              <tr><th scope="row">Host name / FQDN</th><td>{a.hostname ?? "unknown"} / {a.fqdn ?? "unknown"}</td></tr>
+              <tr><th scope="row">IP / MAC</th><td className="mono">{a.ip ?? "unknown"} / {a.mac ?? "unknown"}</td></tr>
+              {a.app_id && <tr><th scope="row">Application</th><td className="mono">{a.app_id}</td></tr>}
+              <tr><th scope="row">OS</th><td>{a.os ?? "unknown"}</td></tr>
+              <tr><th scope="row">System / environment</th><td>{a.system ?? "No system"} / {a.environment}</td></tr>
+              <tr><th scope="row">First / last seen</th><td>{a.first_seen.slice(0, 16)} / {ageText(a.last_seen)}</td></tr>
+              {a.match_note && <tr><th scope="row">Match note</th><td style={{ color: "var(--warn)" }}>{a.match_note}</td></tr>}
             </tbody></table>
           </div>
           <section className="card tight" aria-labelledby="h-ids">
             <h2 id="h-ids" style={{ padding: "10px 12px 0" }}>Identifiers</h2>
             <p className="small mut" style={{ padding: "0 12px", margin: 0 }}>How sources are matched to this asset, strongest first: agent and cloud IDs, then FQDN, MAC, NetBIOS or host name, and IP address last (addresses get reassigned). Matching never crosses environments.</p>
-            <table className="small"><thead><tr>{u.is_admin && <th><span className="sr-only">Move</span></th>}<th>Kind</th><th>Value</th><th>First seen</th><th>Last seen</th></tr></thead>
+            <table className="small"><thead><tr>{u.is_admin && <th scope="col"><span className="sr-only">Move</span></th>}<th scope="col">Kind</th><th scope="col">Value</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
               <tbody>{ids.map((i) => <tr key={`${i.kind}${i.value}`}>{u.is_admin && <td><input type="checkbox" form="sep" name="ident" value={`${i.kind}|${encodeURIComponent(i.value)}`} aria-label={`Move identifier ${i.kind} ${i.value} to the other asset`} /></td>}<td>{i.kind}</td><td className="mono">{i.value}</td><td>{i.first_seen.slice(0, 10)}</td><td>{i.last_seen.slice(0, 10)}</td></tr>)}</tbody></table>
           </section>
           {ports.length > 0 && <div className="card"><h2>Open services (discovery scan)</h2><p className="small">{ports.map((p) => `${p.port}/${p.protocol}${p.service ? ` ${p.service}` : ""}${p.product ? ` (${p.product})` : ""}`).join(" · ")}</p></div>}
           <section className="card tight" aria-labelledby="h-f">
             <h2 id="h-f" style={{ padding: "10px 12px 0" }}>Findings ({fs.length})</h2>
-            <table className="small"><thead><tr><th>Finding</th><th>Type</th><th>Severity</th><th>Status</th><th>Sources</th></tr></thead>
+            <table className="small"><thead><tr><th scope="col">Finding</th><th scope="col">Type</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Sources</th></tr></thead>
               <tbody>{fs.map((f) => <tr key={f.id}><td><Link href={`/integrations/findings/${f.id}`}>{f.title}</Link></td><td>{f.type}</td><td>{f.severity ? <Chip v={f.severity} tone={SEV_TONE[f.severity]} /> : "unknown"}</td><td>{f.status}</td><td>{f.sources}</td></tr>)}</tbody></table>
           </section>
         </div>
