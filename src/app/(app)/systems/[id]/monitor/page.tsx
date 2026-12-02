@@ -96,7 +96,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
           <summary>System disposal (M-7)</summary>
           <h3 style={{ marginBottom: 4 }}>Before decommissioning</h3>
           <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>
-            {disposalPicture(sys.id).map((x) => <li key={x.id}><Chip v={x.done ? "Done" : "To do"} tone={x.done ? "ok" : "warn"} /> <Link href={`/systems/${sys.id}/${x.path}`}>{x.title}</Link>: {x.detail}</li>)}
+            {disposalPicture(sys.id).map((x) => <li key={x.id}><Chip v={x.done ? "Done" : "To do"} tone={x.done ? "ok" : "warn"} /> <Link href={x.path.startsWith("/") ? x.path : `/systems/${sys.id}/${x.path}`}>{x.title}</Link>: {x.detail}</li>)}
           </ul>
           <form action={disposeSystem} style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="system_id" value={sys.id} />
