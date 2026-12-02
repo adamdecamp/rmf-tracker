@@ -28,18 +28,22 @@ export type Directive = {
   reported_on: string | null; report_ref: string;
   /** The organization above whose RAMP it was pulled from, and when it last came or changed (v127). */
   received_from?: string | null; received_at?: string | null;
+  /** The organization above closed or rescinded it (v128); closing it here stays a person's decision. */
+  closed_above_at?: string | null; closed_above_note?: string;
 };
-export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref" | "received_from" | "received_at">;
+export type DirectiveInput = Omit<Directive, "id" | "status" | "closed_note" | "reported_on" | "report_ref" | "received_from" | "received_at" | "closed_above_at" | "closed_above_note">;
 
 /** The e-mail to directive managers after the daily pull brought new or changed directives from the organization above. */
-export function receivedNotice(from: string, added: string[], changed: { number: string; fields: string[] }[]) {
-  const n = added.length + changed.length;
-  const subject = added.length && !changed.length ? `${added.length} new security directive${added.length === 1 ? "" : "s"} from ${from}`
-    : !added.length ? `${changed.length} security directive${changed.length === 1 ? "" : "s"} changed by ${from}`
-    : `${n} security directives new or changed from ${from}`;
+export function receivedNotice(from: string, added: string[], changed: { number: string; fields: string[] }[], closed: { number: string; note: string }[] = []) {
+  const n = added.length + changed.length + closed.length;
+  const subject = added.length && !changed.length && !closed.length ? `${added.length} new security directive${added.length === 1 ? "" : "s"} from ${from}`
+    : changed.length && !added.length && !closed.length ? `${changed.length} security directive${changed.length === 1 ? "" : "s"} changed by ${from}`
+    : closed.length && !added.length && !changed.length ? `${closed.length} security directive${closed.length === 1 ? "" : "s"} closed by ${from}`
+    : `${n} security directives new, changed or closed from ${from}`;
   const lines = [
     ...(added.length ? [`New (add the systems each applies to):`, ...added.slice(0, 20).map((x) => `  ${x}`), ...(added.length > 20 ? [`  and ${added.length - 20} more`] : [])] : []),
     ...(changed.length ? [`Changed:`, ...changed.slice(0, 20).map((c) => `  ${c.number}: ${c.fields.join(", ")}`), ...(changed.length > 20 ? [`  and ${changed.length - 20} more`] : [])] : []),
+    ...(closed.length ? [`Closed by them (close each here once your systems are done, or if it was rescinded):`, ...closed.slice(0, 20).map((c) => `  ${c.number}${c.note ? `: ${c.note.slice(0, 200)}` : ""}`), ...(closed.length > 20 ? [`  and ${closed.length - 20} more`] : [])] : []),
   ];
   return { subject, body: `${from} passed on security directives, and this installation's daily pull recorded them.\n\n${lines.join("\n")}` };
 }

@@ -50,6 +50,18 @@ test("the targets pull also records and updates the directives the organization 
     assert.match(await pullUpstreamTargets(null), /directives: not offered/);
     dirStatus = 200; dirs = { head: PASS_ON_HEAD, rows: [] };
     assert.match(await pullUpstreamTargets(null), /no directives passed on/);
+    // Closed above: flagged once (not closed here), skipped when already closed here, cleared when reopened above.
+    const cl = (n: string) => ({ number: n, closed_at: "2026-12-01T10:00:00.000Z", note: "Rescinded by FRAGORD 2" });
+    dirs = { head: PASS_ON_HEAD, rows: [], closed: [cl("test pulled 1"), cl("TEST PULLED 2"), cl("TEST NOT HERE")] };
+    assert.match(await pullUpstreamTargets(null), /directives: 0 new, 0 updated, 1 closed by them/);
+    const f1 = getDirective(d1.id)!;
+    assert.deepEqual([f1.status, f1.closed_above_at, f1.closed_above_note], ["Open", "2026-12-01", "Rescinded by FRAGORD 2"]);
+    assert.equal(getDirective(id2)!.closed_above_at, null, "already closed here: nothing to flag");
+    assert.ok(get("SELECT 1 x FROM audit_log WHERE action = 'Security directive closed by the organization above' AND entity_id = ?", String(d1.id)));
+    assert.doesNotMatch(await pullUpstreamTargets(null), /closed by them/, "flagged once");
+    dirs = { head: PASS_ON_HEAD, rows: [row("TEST PULLED 1", "First (amended)", "2027-01-05")] };
+    await pullUpstreamTargets(null);
+    assert.equal(getDirective(d1.id)!.closed_above_at, null, "reopened above clears the flag");
     // With the module off here, directives aren't fetched at all.
     seen.length = 0;
     setSetting("modules_off", JSON.stringify(["directives"]));

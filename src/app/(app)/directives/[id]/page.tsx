@@ -49,6 +49,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
   return (
     <>
       <Flash sp={sp} />
+      {open && d.closed_above_at && <div className="note small" role="status"><b>Closed by {d.received_from || "the organization above"} on {d.closed_above_at}</b>{d.closed_above_note ? <>: {d.closed_above_note.replace(/[.\s]+$/, "")}.</> : "."} It stays open here until someone closes it: once your systems are done, or now if it was rescinded or superseded.</div>}
       <div className="small"><Link href="/directives">Security directives</Link> ›</div>
       <div className="head">
         <div>

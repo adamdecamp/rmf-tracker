@@ -31,7 +31,7 @@ const RFIELDS = ["status", "acknowledged_on", "completed_on", "extension_to", "n
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (r: { system: string; acronym: string | null }) => (r.acronym ? `${r.system} (${r.acronym})` : r.system);
 
-export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null; received_from: string | null; received_at: string | null }>("SELECT * FROM directives WHERE id = ?", id);
+export const getDirective = (id: number) => get<Directive & { created_at: string; closed_at: string | null; passed_on_at: string | null; received_from: string | null; received_at: string | null; closed_above_at: string | null; closed_above_note: string }>("SELECT * FROM directives WHERE id = ?", id);
 
 /** The responses to a directive from the active systems the user can see, and how many others there are. */
 export function responsesFor(u: User, directiveId: number): { rows: ResponseRow[]; hidden: number } {
@@ -132,16 +132,34 @@ export function importDirectives(u: User, file: { name: string; data: Buffer }, 
  * ones are recorded and open ones brought up to date, closed ones left alone, each change audited. `actor` is the
  * administrator who asked, or null for the daily pull.
  */
-export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string, from: string) {
+export function applyPassedOnDirectives(actor: User | null, rows: string[][], source: string, from: string, closedAbove: { number: string; closed_at?: string | null; note?: string }[] = []) {
   const { items, errors } = directivesFromRows(rows, isoDate);
   const org = from.trim().slice(0, 200) || "the organization above";
-  const r = applyDirectives(actor, items, errors, source, true, org);
-  if (r.added || r.updated || errors.length) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, from: org, added: r.added, updated: r.updated, errors: errors.slice(0, 20) } });
-  if (r.added || r.updated) {
-    const m = receivedNotice(org, r.addedNumbers, r.changes);
+  const r = items.length ? applyDirectives(actor, items, errors, source, true, org) : { added: 0, updated: 0, skipped: 0, errors, changes: [], addedNumbers: [] as string[] };
+  // Open here and in the list again: the organization above reopened it. Closed there: flag it, once, for a person to close.
+  const closed: { number: string; note: string }[] = [];
+  let reopened = 0;
+  tx(() => {
+    const openKeys = new Set(items.map((d) => d.number.trim().toLowerCase()));
+    for (const d of all<{ id: number; number: string }>("SELECT id, number FROM directives WHERE closed_above_at IS NOT NULL")) {
+      if (openKeys.has(d.number.trim().toLowerCase())) { run("UPDATE directives SET closed_above_at = NULL, closed_above_note = '' WHERE id = ?", d.id); reopened++; }
+    }
+    const byKey = new Map(all<{ id: number; number: string; status: string; closed_above_at: string | null }>("SELECT id, number, status, closed_above_at FROM directives").map((d) => [d.number.trim().toLowerCase(), d]));
+    for (const c of closedAbove.slice(0, 2000)) {
+      const d = byKey.get(c.number.trim().toLowerCase());
+      if (!d || d.closed_above_at || d.status === "Closed" || openKeys.has(c.number.trim().toLowerCase())) continue;
+      const note = (c.note ?? "").trim().slice(0, 500), at = (typeof c.closed_at === "string" && isoDate(c.closed_at.slice(0, 10))) || new Date().toISOString().slice(0, 10);
+      run("UPDATE directives SET closed_above_at = ?, closed_above_note = ? WHERE id = ?", at, note, d.id);
+      audit(actor, "Security directive closed by the organization above", { entity: "directive", id: d.id, details: { number: d.number, from: org, on: at, note } });
+      closed.push({ number: d.number, note });
+    }
+  });
+  if (r.added || r.updated || errors.length || closed.length || reopened) audit(actor, "Received security directives from the organization above", { entity: "directive", details: { source, from: org, added: r.added, updated: r.updated, closed: closed.length, reopened, errors: errors.slice(0, 20) } });
+  if (r.added || r.updated || closed.length) {
+    const m = receivedNotice(org, r.addedNumbers, r.changes, closed);
     notifyUsers(directiveManagerIds(), m.subject, m.body, "/directives");
   }
-  return r;
+  return { ...r, closed: closed.length, reopened };
 }
 
 /** Everyone who records directives: active administrators and ISSMs. */

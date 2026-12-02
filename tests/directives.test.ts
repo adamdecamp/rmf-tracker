@@ -148,7 +148,11 @@ test("receivedNotice names what the pull added and what changed", async () => {
   assert.equal(receivedNotice("HQ", ["T 1: One"], []).subject, "1 new security directive from HQ");
   assert.equal(receivedNotice("HQ", [], [{ number: "T 2", fields: ["title"] }, { number: "T 3", fields: ["compliance date"] }]).subject, "2 security directives changed by HQ");
   const m = receivedNotice("HQ", ["T 1: One"], [{ number: "T 2", fields: ["title", "compliance date"] }]);
-  assert.equal(m.subject, "2 security directives new or changed from HQ");
+  assert.equal(m.subject, "2 security directives new, changed or closed from HQ");
   assert.match(m.body, /New \(add the systems each applies to\):\n  T 1: One\nChanged:\n  T 2: title, compliance date/);
+  const c = receivedNotice("HQ", [], [], [{ number: "T 4", note: "Rescinded" }]);
+  assert.equal(c.subject, "1 security directive closed by HQ");
+  assert.match(c.body, /Closed by them .*:\n  T 4: Rescinded/);
+  assert.equal(receivedNotice("HQ", ["T 1"], [], [{ number: "T 4", note: "" }]).subject, "2 security directives new, changed or closed from HQ");
   assert.match(receivedNotice("HQ", Array.from({ length: 25 }, (_, i) => `T ${i}`), []).body, /and 5 more/);
 });

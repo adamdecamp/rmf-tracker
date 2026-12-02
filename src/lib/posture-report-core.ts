@@ -549,6 +549,11 @@ export function passedOnProblem(b: unknown): string | null {
   if (!strs(x.head) || !(x.head as string[]).length) return "the answer has no column names";
   if (!Array.isArray(x.rows) || !x.rows.every(strs)) return "the answer's rows aren't lists of text";
   if (x.rows.length > MAX_DIRECTIVES) return `more than ${MAX_DIRECTIVES} directives`;
+  const cl = (b as { closed?: unknown }).closed;
+  if (cl !== undefined) {
+    if (!Array.isArray(cl) || cl.length > MAX_DIRECTIVES) return "the closed directives aren't a list";
+    if (!cl.every((c) => c && typeof c === "object" && typeof (c as { number?: unknown }).number === "string" && ["string", "undefined"].includes(typeof (c as { note?: unknown }).note) && (c as { closed_at?: unknown }).closed_at !== undefined && ["string", "object"].includes(typeof (c as { closed_at?: unknown }).closed_at))) return "a closed directive has no number";
+  }
   return null;
 }
 
