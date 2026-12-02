@@ -406,3 +406,17 @@ test("what got worse since each organization's previous report, largest change f
   ]);
   assert.deepEqual(ws.map((w) => [w.organization, w.worse.map((m) => `${m.key} ${m.text}`), w.better]), [["TEST A", ["a -25 pts", "p +6"], 0], ["TEST D", ["p +1"], 1]]);
 });
+
+test("headquarters is reminded of directives on which an organization below is behind", async () => {
+  const { directivesBehindReminders } = await import("../src/lib/reminder-core.ts");
+  assert.deepEqual(directivesBehindReminders([{ number: "T-1", title: "", comply_due: null, behind: [{ who: "A", state: "Overdue" }] }], []), []);
+  const r = directivesBehindReminders([
+    { number: "T-1", title: "Patch", comply_due: "2026-12-01", behind: [{ who: "A", state: "Overdue" }, { who: "B", state: "Not recorded" }, { who: "C", state: "Not met" }, { who: "D", state: "Not met" }] },
+    { number: "T 2", title: "", comply_due: null, behind: [{ who: "A", state: "Not recorded" }] },
+    { number: "T-3", title: "", comply_due: null, behind: [] },
+  ], [7]);
+  assert.deepEqual(r.map((x) => [x.urgency, x.title, x.path, x.users]), [
+    ["Overdue", "T-1 (Patch): A overdue; B not recorded; C not met; and 1 more.", "/posture-reports/directives?q=T-1", [7]],
+    ["Due soon", "T 2: A not recorded.", "/posture-reports/directives?q=T%202", [7]],
+  ]);
+});

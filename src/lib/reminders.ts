@@ -13,7 +13,7 @@ import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { ownedPoams, poamState } from "./assign";
 import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
-import { ORG, postureReminders, dutyReminder } from "./reminder-core";
+import { ORG, postureReminders, dutyReminder, directivesBehindReminders } from "./reminder-core";
 import { pkiConfig, trustStore } from "./pki";
 import { inventoryPicture } from "./inventory";
 import { fwReminderInput } from "./frameworks";
@@ -37,7 +37,7 @@ import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
 import { accredReminders } from "./accred";
 import { enabledModules, reminderOn, workflowOn } from "./modules";
-import { expectedPicture, postureViewerIds, dutyPicture } from "./posture-report";
+import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
@@ -178,7 +178,12 @@ export function gatherReminders(day = today()): Reminder[] {
   }
   { const exp = expectedPicture(day).rows, viewers = new Set(postureViewerIds());
     const to = all<{ id: number; is_admin: number }>("SELECT id, is_admin FROM users WHERE active = 1").filter((x) => x.is_admin || viewers.has(x.id)).map((x) => x.id);
-    out.push(...postureReminders(exp.map((r) => ({ organization: r.expected.organization, unit: r.expected.unit, every_days: r.expected.every_days, state: r.state, due: r.due, last: r.last?.as_of.slice(0, 10) ?? null })), to)); }
+    out.push(...postureReminders(exp.map((r) => ({ organization: r.expected.organization, unit: r.expected.unit, every_days: r.expected.every_days, state: r.state, due: r.due, last: r.last?.as_of.slice(0, 10) ?? null })), to));
+    const BEHIND = ["Not met", "Overdue", "Not acknowledged", "Not recorded"];
+    out.push(...directivesBehindReminders(reportedDirectives(latestPostureReports().map((o) => o.latest), ourOpenDirectives()).directives.map((x) => ({
+      number: x.number, title: x.title, comply_due: x.comply_due,
+      behind: x.orgs.filter((o) => BEHIND.includes(o.st.state)).map((o) => ({ who: `${o.organization}${o.unit ? ` (${o.unit})` : ""}`, state: o.st.state })),
+    })), to)); }
   { const d = dutyPicture(day);
     if (d) out.push(...dutyReminder(d.duty, d, all<{ id: number }>("SELECT id FROM users WHERE active = 1 AND is_admin = 1").map((x) => x.id))); }
   // Turned-off modules send no reminders.

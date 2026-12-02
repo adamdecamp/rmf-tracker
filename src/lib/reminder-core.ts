@@ -226,6 +226,20 @@ export function postureReminders(rows: { organization: string; unit: string | nu
   });
 }
 
+/**
+ * Security directives on which an organization below is behind, from their posture reports (administrators and posture
+ * viewers): overdue when one has it not met, overdue or unacknowledged; due soon when one only hasn't recorded it.
+ */
+export function directivesBehindReminders(dirs: { number: string; title: string; comply_due: string | null; behind: { who: string; state: string }[] }[], users: number[]): Reminder[] {
+  if (!users.length) return [];
+  return dirs.filter((d) => d.behind.length).map((d) => ({
+    ...ORG, kind: "Posture" as const, roles: [] as string[], users, due: d.comply_due,
+    path: `/posture-reports/directives?q=${encodeURIComponent(d.number)}`,
+    urgency: d.behind.some((b) => b.state !== "Not recorded") ? "Overdue" as const : "Due soon" as const,
+    title: `${d.number}${d.title ? ` (${d.title})` : ""}: ${d.behind.slice(0, 3).map((b) => `${b.who} ${b.state.toLowerCase()}`).join("; ")}${d.behind.length > 3 ? `; and ${d.behind.length - 3} more` : ""}.`,
+  }));
+}
+
 /** This organization's own posture report to the organization above, when it is due soon, overdue or was never sent (administrators). */
 export function dutyReminder(d: { every_days: number; to: string }, st: { state: string; due: string | null }, users: number[]): Reminder[] {
   if (!users.length || st.state === "On time") return [];
