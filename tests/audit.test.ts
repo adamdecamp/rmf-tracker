@@ -35,7 +35,9 @@ function samplePayload(system: AuditPayload["system"] = { id: "sys-test", name: 
 }
 
 test("the copied rule files are A.U.D.I.T.'s, unchanged", { skip: !haveAudit && "audit checkout not found" }, () => {
-  for (const f of FILES) assert.equal(fs.readFileSync(path.join(COPIED, f), "utf8"), fs.readFileSync(path.join(AUDIT, f), "utf8"), `${f} differs from A.U.D.I.T.; copy the newer one (see src/lib/audit-rules/SOURCE.md)`);
+  // Line endings may differ by checkout (Git normalizes them); the content may not.
+  const read = (p: string) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+  for (const f of FILES) assert.equal(read(path.join(COPIED, f)), read(path.join(AUDIT, f)), `${f} differs from A.U.D.I.T.; copy the newer one (see src/lib/audit-rules/SOURCE.md)`);
 });
 
 test("built-in rules, as A.U.D.I.T. judges them", () => {
