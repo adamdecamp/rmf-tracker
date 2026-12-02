@@ -253,3 +253,33 @@ test("reported systems: made safe, flagged, ordered most in need first, filtered
   assert.equal(csv[1][csv[0].indexOf("Flags")], "Authorization expired 2026-01-01");
   assert.equal(csv[2][csv[0].indexOf("Came through")], "TEST Org B");
 });
+
+test("comparing a figure: worst first by its direction, change, target, remark; missing ones last", async () => {
+  const { figureRanking, figureChoices, levelOf } = await import("../src/lib/posture-report-core.ts");
+  const rep = (org: string, authorized: [number, number] | null, cat1: number | null, remarks?: PostureReport["remarks"]) => ({
+    metrics: [{ title: "Authorization", metrics: authorized ? [{ key: "authorized", label: "Current authorization", value: authorized[0], of: authorized[1], better: "up" as const }] : [] },
+      { title: "Vulnerabilities", metrics: cat1 === null ? [] : [{ key: "cat1_open", label: "CAT I open", value: cat1, better: "down" as const }] }], remarks, org });
+  const o = (id: number, org: string, now: ReturnType<typeof rep>, prev: ReturnType<typeof rep> | null) => ({ latest: { id, organization: org, unit: null, as_of: "2026-11-30T00:00:00Z", report: now }, previous: prev ? { report: prev } : null });
+  const orgs = [
+    o(1, "TEST A", rep("A", [9, 10], 2), rep("A", [8, 10], 2)),
+    o(2, "TEST B", rep("B", [5, 10], 7, { figures: { authorized: "Two ATOs signed next month." } }), null),
+    o(3, "TEST C", rep("C", null, 0), null),
+    o(4, "TEST D", rep("D", [0, 0], 4), null),
+  ];
+  const a = figureRanking(orgs, "authorized", { authorized: 80 });
+  assert.equal(a.label, "Current authorization");
+  assert.equal(a.share, true);
+  assert.deepEqual(a.rows.map((r) => r.organization), ["TEST B", "TEST A", "TEST C", "TEST D"], "lowest share first; missing and nothing to count last");
+  assert.deepEqual(a.rows.map((r) => r.level), [50, 90, null, null]);
+  assert.equal(a.rows[0].remark, "Two ATOs signed next month.");
+  assert.equal(a.rows[0].check!.met, false);
+  assert.equal(a.rows[1].change!.text, "+10 pts");
+  assert.equal(a.rows[2].m, null);
+  const c = figureRanking(orgs, "cat1_open");
+  assert.deepEqual(c.rows.map((r) => [r.organization, r.level]), [["TEST B", 7], ["TEST D", 4], ["TEST A", 2], ["TEST C", 0]], "highest first where lower is better");
+  assert.equal(c.rows[2].change!.text, "no change");
+  assert.equal(figureRanking(orgs, "nothing_here").found, false);
+  assert.equal(levelOf({ key: "x", label: "x", value: 1, of: 3 }), 33.3);
+  const ch = figureChoices(orgs.map((x) => x.latest.report));
+  assert.deepEqual(ch.map((g) => [g.title, g.metrics.map((m) => m.key)]), [["Authorization", ["authorized"]], ["Vulnerabilities", ["cat1_open"]]]);
+});

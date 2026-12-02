@@ -31,7 +31,7 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
     <>
       <div className="head"><div><h1>Reported posture</h1>
         <div className="sub">Posture reports from the organizations this one oversees, each as its organization produced it. Import the files they send (exported from their Security metrics page); every file&apos;s checksum is verified. A report is old after {POSTURE_OLD_DAYS} days and stale after {POSTURE_STALE_DAYS}.</div></div>
-        <div className="actions"><Link className="btn" href="/posture-reports/systems">Reported systems</Link><Link className="btn" href="/posture-reports/brief">Briefing (print)</Link>{orgs.length > 0 && <a className="btn" href="/api/posture-reports/csv">Download CSV</a>}</div></div>
+        <div className="actions"><Link className="btn" href="/posture-reports/systems">Reported systems</Link>{orgs.length > 0 && <Link className="btn" href="/posture-reports/figure">Compare a figure</Link>}<Link className="btn" href="/posture-reports/brief">Briefing (print)</Link>{orgs.length > 0 && <a className="btn" href="/api/posture-reports/csv">Download CSV</a>}</div></div>
       <Flash sp={sp} />
       <div className="grid g4">
         <Kpi l="Organizations reporting" v={orgs.length} h={`${orgs.reduce((a, o) => a + o.count, 0)} report(s) kept`} />
@@ -66,11 +66,11 @@ export default async function ReportedPosture({ searchParams }: { searchParams: 
       {orgs.length > 0 && (
         <section className="card tight" aria-labelledby="h-comb">
           <h2 id="h-comb" style={{ padding: "10px 12px 0" }}>Combined, from each organization&apos;s latest report</h2>
-          <p className="small mut" style={{ padding: "0 12px" }}>Figures are added across organizations; one an organization doesn&apos;t report (its module is off there) counts only the reports that have it.</p>
+          <p className="small mut" style={{ padding: "0 12px" }}>Figures are added across organizations; one an organization doesn&apos;t report (its module is off there) counts only the reports that have it. Choose a figure to compare it organization by organization.</p>
           {combined.map((g) => (
             <div key={g.title} className="tx"><table className="small">
               <thead><tr><th scope="col">{g.title}</th><th scope="col" className="num">Combined</th><th scope="col" className="num">Reports</th></tr></thead>
-              <tbody>{g.metrics.map((m) => <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}>{m.label}</th><td className="num">{share(m)}</td><td className="num">{m.reports} of {orgs.length}</td></tr>)}</tbody>
+              <tbody>{g.metrics.map((m) => <tr key={m.key}><th scope="row" style={{ fontWeight: 400 }}><Link href={`/posture-reports/figure?key=${m.key}`} title="Compare this figure across organizations">{m.label}</Link></th><td className="num">{share(m)}</td><td className="num">{m.reports} of {orgs.length}</td></tr>)}</tbody>
             </table></div>))}
         </section>)}
       {orgs.length > 0 && <PostureTargetsCard back="/posture-reports" admin={admin} />}

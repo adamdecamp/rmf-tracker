@@ -395,3 +395,44 @@ export function systemsCsvRows(rows: ReportedSystemRow[]): string[][] {
     (s.frameworks ?? []).map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; "),
     s.accreditation.map((a) => `${a.program}: ${a.standing}`).join("; "), r.flags.map((f) => f.text).join("; ")]; })];
 }
+
+/* ---------- One figure across every organization ---------- */
+
+export type RankRow = {
+  report_id: number; organization: string; unit: string | null; as_of: string;
+  m: PostureMetric | null; level: number | null; change: ReturnType<typeof change>; check: TargetCheck | null; remark: string | null;
+};
+/** Where a figure stands for one report: its share as a percentage (one decimal), or its count; null when there's nothing to compare. */
+export const levelOf = (m: PostureMetric | null) => (!m ? null : m.of !== undefined ? (m.of ? Math.round((m.value / m.of) * 1000) / 10 : null) : m.value);
+
+/**
+ * One figure from each organization's latest report, worst first (by its direction: the highest where lower is better, the
+ * lowest where higher is better), with its change since that organization's previous report, its target and any remark.
+ * Organizations whose report doesn't carry it (a module off there) come last.
+ */
+export function figureRanking(orgs: { latest: { id: number; organization: string; unit: string | null; as_of: string; report: Pick<PostureReport, "metrics" | "remarks"> }; previous: { report: Pick<PostureReport, "metrics"> } | null }[], key: string, targets: PostureTargets = {}) {
+  let label = key, group = "", better: PostureMetric["better"], share = false;
+  for (const o of orgs) for (const g of o.latest.report.metrics) for (const m of g.metrics) if (m.key === key && !group) { label = m.label; group = g.title; better = m.better; share = m.of !== undefined; }
+  const rows: RankRow[] = orgs.map((o) => {
+    const m = figure(o.latest.report, key);
+    return { report_id: o.latest.id, organization: o.latest.organization, unit: o.latest.unit, as_of: o.latest.as_of, m, level: levelOf(m),
+      change: m && o.previous ? change(m, figure(o.previous.report, key)) : null, check: m ? checkTarget(m, targets) : null, remark: remarkOn(o.latest.report, key) };
+  });
+  const dir = better === "up" ? 1 : -1;
+  rows.sort((a, b) => (a.level === null ? 1 : 0) - (b.level === null ? 1 : 0) || (a.level !== null && b.level !== null ? dir * (a.level - b.level) : 0) || a.organization.localeCompare(b.organization));
+  return { key, label, group, better, share, found: !!group, rows };
+}
+
+/** Every figure the latest reports carry, by group in the order first seen, for choosing one to compare. */
+export function figureChoices(reports: Pick<PostureReport, "metrics">[]) {
+  const groups: { title: string; metrics: { key: string; label: string }[] }[] = [];
+  const seen = new Set<string>();
+  for (const r of reports) for (const g of r.metrics) for (const m of g.metrics) {
+    if (seen.has(m.key)) continue;
+    seen.add(m.key);
+    let grp = groups.find((x) => x.title === g.title);
+    if (!grp) groups.push(grp = { title: g.title, metrics: [] });
+    grp.metrics.push({ key: m.key, label: m.label });
+  }
+  return groups;
+}
