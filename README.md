@@ -329,7 +329,7 @@ The profile is checked against itself and against the categorization and baselin
 - a classified system not marked as a national security system;
 - CUI at IL2, classified data at IL2 to IL5, Top Secret at IL6;
 - a cloud service authorized below the system's FIPS 199 impact (for example FedRAMP Moderate for a High system);
-- a NIST, Rev. 4 or FedRAMP baseline below the system's impact (CNSSI 1253 keeps C, I and A separate and isn't compared);
+- a NIST, Rev. 4, FedRAMP or DHS 4300A baseline below the system's impact (CNSSI 1253 keeps C, I and A separate and isn't compared);
 - an expired CSSP agreement;
 - an expired ATC or IATC;
 - confidentiality categorized Low on a system marked CUI or required to meet SP 800-171 or CMMC Level 2 or 3; CUI is protected at no less than Moderate (32 CFR 2002.14(c)(2)).
@@ -1252,7 +1252,7 @@ Certificates must chain to an imported root, be within their validity period, an
 
 ## Framework profiles and the control library
 
-Other frameworks (ISO/IEC 27001, SOC 2 Trust Services Criteria, CIS Controls and Benchmarks, PCI DSS, OWASP ASVS, the NIST CSF and the optional profiles) are loaded as versioned profiles from your licensed copy or the publisher's official file; the NIST CSF 2.0 and OWASP ASVS 5.0.0, whose licenses allow it, are bundled and load with one click. The organization's own controls live in a shared control library, mapped to profile requirements as full, partial or supporting, with rationale, limitations, confidence and two-person review. Coverage counts accepted mappings only and is not an assessment result. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md#framework-profiles-and-the-control-library). What is implemented, verified, awaiting content or planned, across products, frameworks and formats, is in [docs/COVERAGE.md](docs/COVERAGE.md), generated from the code.
+Other frameworks (ISO/IEC 27001, SOC 2 Trust Services Criteria, CIS Controls and Benchmarks, PCI DSS, OWASP ASVS, the NIST CSF and the optional profiles) are loaded as versioned profiles from your licensed copy or the publisher's official file; the NIST CSF 2.0, OWASP ASVS 5.0.0 and DHS 4300A 13.3 (DHS's policy directive for its sensitive systems), whose licenses allow it, are bundled and load with one click. With the DHS 4300A module on, the Select step also offers DHS's Low, Moderate and High baselines from 4300A Attachment CC, and each control page shows DHS's parameter values and core-control marking ([docs/FRAMEWORKS.md](docs/FRAMEWORKS.md#dhs-4300a-baselines-attachment-cc)). The organization's own controls live in a shared control library, mapped to profile requirements as full, partial or supporting, with rationale, limitations, confidence and two-person review. Coverage counts accepted mappings only and is not an assessment result. See [docs/FRAMEWORKS.md](docs/FRAMEWORKS.md#framework-profiles-and-the-control-library). What is implemented, verified, awaiting content or planned, across products, frameworks and formats, is in [docs/COVERAGE.md](docs/COVERAGE.md), generated from the code.
 
 ## Tamper-evident audit log (AU-9)
 

@@ -99,6 +99,18 @@ The **Select** step offers four FedRAMP baselines for Rev. 5 systems: Low, Tailo
 - **Not filled in automatically:** FedRAMP numbers its values by statement part ("AC-2 (h) (1)"), not by the catalog's parameter IDs, so the app shows them beside the parameters instead of guessing which field each one belongs to.
 - **OSCAL:** an SSP for a FedRAMP baseline points at NIST's profile for the same level (Low for LI-SaaS); its selected controls are listed in full.
 
+## DHS 4300A baselines (Attachment CC)
+
+With the **DHS 4300A** module on, the **Select** step offers three DHS baselines for Rev. 5 systems: DHS 4300A Low, Moderate and High. They ship in `data/dhs/dhs-4300a-attachment-cc.json`, converted by `scripts/convert-dhs-baselines.ts` from DHS's spreadsheet *DHS 4300A Attachment CC: NIST 800-53r5 Control Baselines and ODPs* (dhs.gov, listed 2023-05-31). The file records the source URL, download date, size and SHA-256.
+
+- **Counts:** Low 153, Moderate 316, High 405 controls and enhancements, all current Rev. 5 controls. NIST's SP 800-53B baseline is inside DHS's at Low and Moderate; DHS adds 4 controls at Low, 29 at Moderate and 37 at High. The tests check this.
+- **Where DHS departs from NIST:** DHS's High leaves out AC-2(5) (its removal sheet gives the reason, shown on the control) and SC-7(18), though both are in DHS Moderate. Moving a system from DHS Moderate to High therefore lists them for review rather than removing them.
+- **Not FedRAMP's:** DHS's baselines differ from FedRAMP's at every level (DHS Moderate has no CA-8, for example), so choose the one your authorizing official requires.
+- **Per control:** a system's control page shows DHS's card for its level, with DHS's own column headings: the proposed DHS Tier 1 value, the DHS-defined values, and the DHS-defined assignment and selection text. DHS's 33 **core controls**, which DHS reviews and assesses every year, are marked with DHS's justification. Values are shown beside the parameters, not filled in, because DHS words them by control part.
+- **Values in force:** Attachment CC is DHS's published spreadsheet; a Component may set its own values. Check your Component CISO office.
+- **OSCAL:** an SSP for a DHS baseline points at NIST's profile for the same level, with remarks that DHS 4300A Attachment CC selected the controls.
+- **To rebuild** after DHS publishes a new spreadsheet: `node --experimental-strip-types scripts/convert-dhs-baselines.ts <xlsx> data/dhs`.
+
 ## FedRAMP Consolidated Rules for 2026
 
 RAMP bundles the machine-readable rules from [FedRAMP/rules](https://github.com/FedRAMP/rules), release **2026.11.02.01** (published 2026-11-05), unchanged: `data/fedramp/fedramp-consolidated-rules-2026.11.02.01.json` and its JSON Schema. `data/fedramp/fedramp-consolidated-rules-source.json` records the release, tag commit, the asset's SHA-256 (matching GitHub's digest) and each file's SHA-256; the tests check the hashes and validate the rules against the schema. The repository has no license file, and RAMP doesn't assert a license status.
@@ -391,7 +403,16 @@ Beyond the bundled NIST SP 800-53, SP 800-171 and CMMC content, RAMP holds other
 
 ## What is and isn't included
 
-Two profiles are bundled, because their licenses allow it: the **NIST CSF 2.0** Core (a U.S. Government work; 6 Functions, 22 Categories, 106 Subcategories) and **OWASP ASVS 5.0.0** (CC BY-SA 4.0; 17 chapters, 345 requirements with their levels). They are converted from the publishers' official files (NIST's CPRT export and the ASVS release CSV) by `scripts/convert-profiles.mjs`, kept in `data/profiles` with a manifest of their sources and hashes, and attributed in NOTICE. Nothing is loaded by itself: an administrator chooses **Load bundled** on the Framework profiles page, which is an ordinary import (the file is checked against its recorded hash first), and works offline. ISO/IEC 27001, the AICPA Trust Services Criteria (SOC 2), CIS Controls and Benchmarks, PCI DSS, the HITRUST CSF, ISA/IEC 62443 and the other ISO standards are copyrighted by their publishers, so each needs your licensed copy imported. The Framework profiles page lists every profile the app is set up for, its kind, its license terms in outline, and **Awaiting content** until an edition is imported. Check the publisher's current terms before importing.
+Three profiles are bundled, because their licenses allow it: the **NIST CSF 2.0** Core (a U.S. Government work; 6 Functions, 22 Categories, 106 Subcategories), **OWASP ASVS 5.0.0** (CC BY-SA 4.0; 17 chapters, 345 requirements with their levels) and **DHS 4300A 13.3** (see below). They are converted from the publishers' official files (NIST's CPRT export, the ASVS release CSV and DHS's PDF of the directive) by `scripts/convert-profiles.mjs` and `scripts/convert-dhs-4300a.mjs`, kept in `data/profiles` with a manifest of their sources and hashes, and attributed in NOTICE. Nothing is loaded by itself: an administrator chooses **Load bundled** on the Framework profiles page, which is an ordinary import (the file is checked against its recorded hash first), and works offline. ISO/IEC 27001, the AICPA Trust Services Criteria (SOC 2), CIS Controls and Benchmarks, PCI DSS, the HITRUST CSF, ISA/IEC 62443 and the other ISO standards are copyrighted by their publishers, so each needs your licensed copy imported. The Framework profiles page lists every profile the app is set up for, its kind, its license terms in outline, and **Awaiting content** until an edition is imported. Check the publisher's current terms before importing.
+
+### DHS 4300A
+
+**DHS Policy Directive 4300A, Information Technology System Security Program, Sensitive Systems**, Version 13.3 (February 13, 2023), is DHS's policy for its sensitive (unclassified) systems. Since version 13.2 it is written around the NIST SP 800-53 Rev. 5 control families, so the profile has the 20 families it covers as headings (each with its introduction) and its 188 numbered policy statements as requirements. Kind: **Agency policy**.
+- **IDs:** statements are numbered in order within each family (AC.1, AC.2, …), never with 800-53 control IDs, which they are not. DHS's own numbering sometimes restarts within a family (Assessment, Authorization, and Monitoring goes 1. to 4., then 2) to 17)); such a statement's title says how DHS numbered it ("Numbered 2) in the directive").
+- **Text:** as DHS wrote it, sub-items one per line. Words the PDF hyphenates at a line end are joined again (`--report` on the converter lists each join).
+- **Sections:** Awareness and Training is divided by DHS into five sections, kept as sub-headings. Supply Chain Risk Management is marked by DHS as a placeholder for policy in development; it is included as written.
+- **Not included:** the directive's attachments (A to AA). Attachment CC, DHS's 800-53 Rev. 5 baselines and parameter values, is bundled separately as baselines (see [DHS 4300A baselines](#dhs-4300a-baselines-attachment-cc)).
+- **Edition:** DHS's file name calls the PDF a working file, though the document reads Version 13.3 and is signed by the DHS Chief Information Security Officer. Check dhs.gov or your Component's CISO office for a later version before relying on it; a later edition imports as its own profile beside this one.
 
 ## Importing an edition (administrators)
 

@@ -1,0 +1,3002 @@
+{
+ "source": {
+  "publisher": "U.S. Department of Homeland Security",
+  "title": "DHS 4300A Information Technology System Security Program, Sensitive Systems, Attachment CC: NIST 800-53r5 Control Baselines and ODPs",
+  "url": "https://www.dhs.gov/sites/default/files/2023-06/4300A%20ITSSP%20SS%20Attachment%20CC%20NIST%20800-53r5%20Control%20Baselines%20and%20ODPs.xlsx",
+  "listed": "2023-05-31",
+  "downloaded": "2026-12-04",
+  "sha256": "436ca49e29f8fca383f72df9c0229fb61722211be3c2829ddd180dd487e7416e",
+  "bytes": 429596
+ },
+ "notice": "DHS's baselines and parameter values from Attachment CC to DHS 4300A, as the workbook gives them. DHS labels its parameter column \"Proposed (new or modified) DHS TIER 1 ODP\". Check with your Component CISO office for the values in force.",
+ "columns": {
+  "assign": "DHS-Defined Assignment / Selection Parameters",
+  "values": "DHS-Defined Values for NIST Controls",
+  "tier1": "Proposed (new or modified) DHS TIER 1 ODP"
+ },
+ "baselines": {
+  "low": [
+   "ac-1",
+   "ac-2",
+   "ac-3",
+   "ac-7",
+   "ac-8",
+   "ac-14",
+   "ac-17",
+   "ac-18",
+   "ac-19",
+   "ac-20",
+   "ac-22",
+   "at-1",
+   "at-2",
+   "at-2.2",
+   "at-3",
+   "at-4",
+   "au-1",
+   "au-2",
+   "au-3",
+   "au-4",
+   "au-5",
+   "au-6",
+   "au-8",
+   "au-9",
+   "au-11",
+   "au-12",
+   "ca-1",
+   "ca-2",
+   "ca-2.1",
+   "ca-3",
+   "ca-5",
+   "ca-6",
+   "ca-7",
+   "ca-7.4",
+   "ca-9",
+   "cm-1",
+   "cm-2",
+   "cm-4",
+   "cm-5",
+   "cm-6",
+   "cm-7",
+   "cm-8",
+   "cm-10",
+   "cm-11",
+   "cp-1",
+   "cp-2",
+   "cp-3",
+   "cp-4",
+   "cp-9",
+   "cp-10",
+   "ia-1",
+   "ia-2",
+   "ia-2.1",
+   "ia-2.2",
+   "ia-2.8",
+   "ia-2.12",
+   "ia-4",
+   "ia-5",
+   "ia-5.1",
+   "ia-6",
+   "ia-7",
+   "ia-8",
+   "ia-8.1",
+   "ia-8.2",
+   "ia-8.4",
+   "ia-11",
+   "ir-1",
+   "ir-2",
+   "ir-4",
+   "ir-5",
+   "ir-6",
+   "ir-7",
+   "ir-8",
+   "ir-9",
+   "ma-1",
+   "ma-2",
+   "ma-4",
+   "ma-5",
+   "mp-1",
+   "mp-2",
+   "mp-6",
+   "mp-7",
+   "pe-1",
+   "pe-2",
+   "pe-3",
+   "pe-6",
+   "pe-8",
+   "pe-12",
+   "pe-13",
+   "pe-14",
+   "pe-15",
+   "pe-16",
+   "pl-1",
+   "pl-2",
+   "pl-4",
+   "pl-4.1",
+   "pl-10",
+   "pl-11",
+   "ps-1",
+   "ps-2",
+   "ps-3",
+   "ps-3.3",
+   "ps-4",
+   "ps-5",
+   "ps-6",
+   "ps-7",
+   "ps-8",
+   "ps-9",
+   "ra-1",
+   "ra-2",
+   "ra-3",
+   "ra-3.1",
+   "ra-5",
+   "ra-5.2",
+   "ra-5.11",
+   "ra-7",
+   "sa-1",
+   "sa-2",
+   "sa-3",
+   "sa-4",
+   "sa-4.10",
+   "sa-5",
+   "sa-8",
+   "sa-9",
+   "sa-9.1",
+   "sa-22",
+   "sc-1",
+   "sc-5",
+   "sc-7",
+   "sc-12",
+   "sc-13",
+   "sc-15",
+   "sc-20",
+   "sc-21",
+   "sc-22",
+   "sc-39",
+   "si-1",
+   "si-2",
+   "si-3",
+   "si-4",
+   "si-5",
+   "si-12",
+   "sr-1",
+   "sr-2",
+   "sr-2.1",
+   "sr-3",
+   "sr-5",
+   "sr-8",
+   "sr-10",
+   "sr-11",
+   "sr-11.1",
+   "sr-11.2",
+   "sr-12"
+  ],
+  "moderate": [
+   "ac-1",
+   "ac-2",
+   "ac-2.1",
+   "ac-2.2",
+   "ac-2.3",
+   "ac-2.4",
+   "ac-2.5",
+   "ac-2.7",
+   "ac-2.9",
+   "ac-2.12",
+   "ac-2.13",
+   "ac-3",
+   "ac-4",
+   "ac-4.8",
+   "ac-4.21",
+   "ac-5",
+   "ac-6",
+   "ac-6.1",
+   "ac-6.2",
+   "ac-6.5",
+   "ac-6.7",
+   "ac-6.9",
+   "ac-6.10",
+   "ac-7",
+   "ac-8",
+   "ac-11",
+   "ac-11.1",
+   "ac-12",
+   "ac-14",
+   "ac-17",
+   "ac-17.1",
+   "ac-17.2",
+   "ac-17.3",
+   "ac-17.4",
+   "ac-18",
+   "ac-18.1",
+   "ac-18.3",
+   "ac-19",
+   "ac-19.5",
+   "ac-20",
+   "ac-20.1",
+   "ac-20.2",
+   "ac-21",
+   "ac-22",
+   "at-1",
+   "at-2",
+   "at-2.2",
+   "at-2.3",
+   "at-3",
+   "at-4",
+   "au-1",
+   "au-2",
+   "au-3",
+   "au-3.1",
+   "au-4",
+   "au-5",
+   "au-6",
+   "au-6.1",
+   "au-6.3",
+   "au-7",
+   "au-7.1",
+   "au-8",
+   "au-9",
+   "au-9.4",
+   "au-11",
+   "au-12",
+   "ca-1",
+   "ca-2",
+   "ca-2.1",
+   "ca-3",
+   "ca-5",
+   "ca-6",
+   "ca-7",
+   "ca-7.1",
+   "ca-7.4",
+   "ca-9",
+   "cm-1",
+   "cm-2",
+   "cm-2.2",
+   "cm-2.3",
+   "cm-2.7",
+   "cm-3",
+   "cm-3.2",
+   "cm-3.4",
+   "cm-4",
+   "cm-4.2",
+   "cm-5",
+   "cm-5.1",
+   "cm-5.5",
+   "cm-6",
+   "cm-6.1",
+   "cm-7",
+   "cm-7.1",
+   "cm-7.2",
+   "cm-7.5",
+   "cm-8",
+   "cm-8.1",
+   "cm-8.3",
+   "cm-9",
+   "cm-10",
+   "cm-11",
+   "cm-12",
+   "cm-12.1",
+   "cp-1",
+   "cp-2",
+   "cp-2.1",
+   "cp-2.3",
+   "cp-2.8",
+   "cp-3",
+   "cp-4",
+   "cp-4.1",
+   "cp-6",
+   "cp-6.1",
+   "cp-6.3",
+   "cp-7",
+   "cp-7.1",
+   "cp-7.2",
+   "cp-7.3",
+   "cp-8",
+   "cp-8.1",
+   "cp-8.2",
+   "cp-9",
+   "cp-9.1",
+   "cp-9.8",
+   "cp-10",
+   "cp-10.2",
+   "ia-1",
+   "ia-2",
+   "ia-2.1",
+   "ia-2.2",
+   "ia-2.5",
+   "ia-2.6",
+   "ia-2.8",
+   "ia-2.12",
+   "ia-3",
+   "ia-4",
+   "ia-4.4",
+   "ia-5",
+   "ia-5.1",
+   "ia-5.2",
+   "ia-5.6",
+   "ia-5.7",
+   "ia-6",
+   "ia-7",
+   "ia-8",
+   "ia-8.1",
+   "ia-8.2",
+   "ia-8.4",
+   "ia-11",
+   "ia-12",
+   "ia-12.2",
+   "ia-12.3",
+   "ia-12.5",
+   "ir-1",
+   "ir-2",
+   "ir-3",
+   "ir-3.2",
+   "ir-4",
+   "ir-4.1",
+   "ir-5",
+   "ir-6",
+   "ir-6.1",
+   "ir-6.3",
+   "ir-7",
+   "ir-7.1",
+   "ir-8",
+   "ir-9",
+   "ma-1",
+   "ma-2",
+   "ma-3",
+   "ma-3.1",
+   "ma-3.2",
+   "ma-3.3",
+   "ma-4",
+   "ma-5",
+   "ma-6",
+   "mp-1",
+   "mp-2",
+   "mp-3",
+   "mp-4",
+   "mp-5",
+   "mp-6",
+   "mp-7",
+   "pe-1",
+   "pe-2",
+   "pe-3",
+   "pe-4",
+   "pe-5",
+   "pe-6",
+   "pe-6.1",
+   "pe-8",
+   "pe-9",
+   "pe-10",
+   "pe-11",
+   "pe-12",
+   "pe-13",
+   "pe-13.1",
+   "pe-14",
+   "pe-15",
+   "pe-16",
+   "pe-17",
+   "pl-1",
+   "pl-2",
+   "pl-4",
+   "pl-4.1",
+   "pl-8",
+   "pl-10",
+   "pl-11",
+   "ps-1",
+   "ps-2",
+   "ps-3",
+   "ps-3.3",
+   "ps-4",
+   "ps-5",
+   "ps-6",
+   "ps-7",
+   "ps-8",
+   "ps-9",
+   "ra-1",
+   "ra-2",
+   "ra-3",
+   "ra-3.1",
+   "ra-5",
+   "ra-5.2",
+   "ra-5.3",
+   "ra-5.5",
+   "ra-5.10",
+   "ra-5.11",
+   "ra-7",
+   "ra-9",
+   "sa-1",
+   "sa-2",
+   "sa-3",
+   "sa-4",
+   "sa-4.1",
+   "sa-4.2",
+   "sa-4.8",
+   "sa-4.9",
+   "sa-4.10",
+   "sa-5",
+   "sa-8",
+   "sa-9",
+   "sa-9.1",
+   "sa-9.2",
+   "sa-9.4",
+   "sa-10",
+   "sa-11",
+   "sa-11.1",
+   "sa-11.8",
+   "sa-15",
+   "sa-15.3",
+   "sa-22",
+   "sc-1",
+   "sc-2",
+   "sc-4",
+   "sc-5",
+   "sc-7",
+   "sc-7.3",
+   "sc-7.4",
+   "sc-7.5",
+   "sc-7.7",
+   "sc-7.8",
+   "sc-7.10",
+   "sc-7.12",
+   "sc-7.13",
+   "sc-7.18",
+   "sc-8",
+   "sc-8.1",
+   "sc-10",
+   "sc-12",
+   "sc-13",
+   "sc-15",
+   "sc-17",
+   "sc-18",
+   "sc-20",
+   "sc-21",
+   "sc-22",
+   "sc-23",
+   "sc-28",
+   "sc-28.1",
+   "sc-39",
+   "si-1",
+   "si-2",
+   "si-2.2",
+   "si-2.3",
+   "si-3",
+   "si-4",
+   "si-4.1",
+   "si-4.2",
+   "si-4.4",
+   "si-4.5",
+   "si-4.16",
+   "si-4.23",
+   "si-5",
+   "si-6",
+   "si-7",
+   "si-7.1",
+   "si-7.7",
+   "si-8",
+   "si-8.2",
+   "si-10",
+   "si-11",
+   "si-12",
+   "si-16",
+   "sr-1",
+   "sr-2",
+   "sr-2.1",
+   "sr-3",
+   "sr-5",
+   "sr-6",
+   "sr-8",
+   "sr-10",
+   "sr-11",
+   "sr-11.1",
+   "sr-11.2",
+   "sr-12"
+  ],
+  "high": [
+   "ac-1",
+   "ac-2",
+   "ac-2.1",
+   "ac-2.2",
+   "ac-2.3",
+   "ac-2.4",
+   "ac-2.7",
+   "ac-2.9",
+   "ac-2.11",
+   "ac-2.12",
+   "ac-2.13",
+   "ac-3",
+   "ac-4",
+   "ac-4.4",
+   "ac-4.8",
+   "ac-4.21",
+   "ac-5",
+   "ac-6",
+   "ac-6.1",
+   "ac-6.2",
+   "ac-6.3",
+   "ac-6.5",
+   "ac-6.7",
+   "ac-6.8",
+   "ac-6.9",
+   "ac-6.10",
+   "ac-7",
+   "ac-8",
+   "ac-10",
+   "ac-11",
+   "ac-11.1",
+   "ac-12",
+   "ac-14",
+   "ac-17",
+   "ac-17.1",
+   "ac-17.2",
+   "ac-17.3",
+   "ac-17.4",
+   "ac-18",
+   "ac-18.1",
+   "ac-18.3",
+   "ac-18.4",
+   "ac-18.5",
+   "ac-19",
+   "ac-19.5",
+   "ac-20",
+   "ac-20.1",
+   "ac-20.2",
+   "ac-21",
+   "ac-22",
+   "at-1",
+   "at-2",
+   "at-2.2",
+   "at-2.3",
+   "at-3",
+   "at-4",
+   "au-1",
+   "au-2",
+   "au-3",
+   "au-3.1",
+   "au-4",
+   "au-5",
+   "au-5.1",
+   "au-5.2",
+   "au-6",
+   "au-6.1",
+   "au-6.3",
+   "au-6.4",
+   "au-6.5",
+   "au-6.6",
+   "au-6.7",
+   "au-7",
+   "au-7.1",
+   "au-8",
+   "au-9",
+   "au-9.2",
+   "au-9.3",
+   "au-9.4",
+   "au-10",
+   "au-11",
+   "au-12",
+   "au-12.1",
+   "au-12.3",
+   "ca-1",
+   "ca-2",
+   "ca-2.1",
+   "ca-2.2",
+   "ca-3",
+   "ca-3.6",
+   "ca-5",
+   "ca-6",
+   "ca-7",
+   "ca-7.1",
+   "ca-7.4",
+   "ca-8",
+   "ca-8.1",
+   "ca-9",
+   "cm-1",
+   "cm-2",
+   "cm-2.2",
+   "cm-2.3",
+   "cm-2.7",
+   "cm-3",
+   "cm-3.1",
+   "cm-3.2",
+   "cm-3.4",
+   "cm-3.6",
+   "cm-4",
+   "cm-4.1",
+   "cm-4.2",
+   "cm-5",
+   "cm-5.1",
+   "cm-5.5",
+   "cm-6",
+   "cm-6.1",
+   "cm-6.2",
+   "cm-7",
+   "cm-7.1",
+   "cm-7.2",
+   "cm-7.5",
+   "cm-8",
+   "cm-8.1",
+   "cm-8.2",
+   "cm-8.3",
+   "cm-8.4",
+   "cm-9",
+   "cm-10",
+   "cm-11",
+   "cm-12",
+   "cm-12.1",
+   "cp-1",
+   "cp-2",
+   "cp-2.1",
+   "cp-2.2",
+   "cp-2.3",
+   "cp-2.5",
+   "cp-2.8",
+   "cp-3",
+   "cp-3.1",
+   "cp-4",
+   "cp-4.1",
+   "cp-4.2",
+   "cp-6",
+   "cp-6.1",
+   "cp-6.2",
+   "cp-6.3",
+   "cp-7",
+   "cp-7.1",
+   "cp-7.2",
+   "cp-7.3",
+   "cp-7.4",
+   "cp-8",
+   "cp-8.1",
+   "cp-8.2",
+   "cp-8.3",
+   "cp-8.4",
+   "cp-9",
+   "cp-9.1",
+   "cp-9.2",
+   "cp-9.3",
+   "cp-9.5",
+   "cp-9.8",
+   "cp-10",
+   "cp-10.2",
+   "cp-10.4",
+   "ia-1",
+   "ia-2",
+   "ia-2.1",
+   "ia-2.2",
+   "ia-2.5",
+   "ia-2.6",
+   "ia-2.8",
+   "ia-2.12",
+   "ia-3",
+   "ia-4",
+   "ia-4.4",
+   "ia-5",
+   "ia-5.1",
+   "ia-5.2",
+   "ia-5.6",
+   "ia-5.7",
+   "ia-5.8",
+   "ia-5.13",
+   "ia-6",
+   "ia-7",
+   "ia-8",
+   "ia-8.1",
+   "ia-8.2",
+   "ia-8.4",
+   "ia-11",
+   "ia-12",
+   "ia-12.2",
+   "ia-12.3",
+   "ia-12.4",
+   "ia-12.5",
+   "ir-1",
+   "ir-2",
+   "ir-2.1",
+   "ir-2.2",
+   "ir-3",
+   "ir-3.2",
+   "ir-4",
+   "ir-4.1",
+   "ir-4.2",
+   "ir-4.4",
+   "ir-4.6",
+   "ir-4.11",
+   "ir-5",
+   "ir-5.1",
+   "ir-6",
+   "ir-6.1",
+   "ir-6.3",
+   "ir-7",
+   "ir-7.1",
+   "ir-8",
+   "ir-9",
+   "ir-9.2",
+   "ir-9.3",
+   "ir-9.4",
+   "ma-1",
+   "ma-2",
+   "ma-2.2",
+   "ma-3",
+   "ma-3.1",
+   "ma-3.2",
+   "ma-3.3",
+   "ma-4",
+   "ma-4.3",
+   "ma-5",
+   "ma-5.1",
+   "ma-6",
+   "mp-1",
+   "mp-2",
+   "mp-3",
+   "mp-4",
+   "mp-5",
+   "mp-6",
+   "mp-6.1",
+   "mp-6.2",
+   "mp-6.3",
+   "mp-7",
+   "pe-1",
+   "pe-2",
+   "pe-3",
+   "pe-3.1",
+   "pe-4",
+   "pe-5",
+   "pe-6",
+   "pe-6.1",
+   "pe-6.4",
+   "pe-8",
+   "pe-8.1",
+   "pe-9",
+   "pe-10",
+   "pe-11",
+   "pe-11.1",
+   "pe-12",
+   "pe-13",
+   "pe-13.1",
+   "pe-13.2",
+   "pe-14",
+   "pe-15",
+   "pe-15.1",
+   "pe-16",
+   "pe-17",
+   "pe-18",
+   "pl-1",
+   "pl-2",
+   "pl-4",
+   "pl-4.1",
+   "pl-8",
+   "pl-10",
+   "pl-11",
+   "ps-1",
+   "ps-2",
+   "ps-3",
+   "ps-3.3",
+   "ps-4",
+   "ps-4.2",
+   "ps-5",
+   "ps-6",
+   "ps-7",
+   "ps-8",
+   "ps-9",
+   "ra-1",
+   "ra-2",
+   "ra-3",
+   "ra-3.1",
+   "ra-5",
+   "ra-5.2",
+   "ra-5.3",
+   "ra-5.4",
+   "ra-5.5",
+   "ra-5.10",
+   "ra-5.11",
+   "ra-7",
+   "ra-9",
+   "sa-1",
+   "sa-2",
+   "sa-3",
+   "sa-4",
+   "sa-4.1",
+   "sa-4.2",
+   "sa-4.5",
+   "sa-4.8",
+   "sa-4.9",
+   "sa-4.10",
+   "sa-5",
+   "sa-8",
+   "sa-9",
+   "sa-9.1",
+   "sa-9.2",
+   "sa-9.4",
+   "sa-9.5",
+   "sa-10",
+   "sa-11",
+   "sa-11.1",
+   "sa-11.8",
+   "sa-15",
+   "sa-15.3",
+   "sa-16",
+   "sa-17",
+   "sa-21",
+   "sa-22",
+   "sc-1",
+   "sc-2",
+   "sc-3",
+   "sc-4",
+   "sc-5",
+   "sc-7",
+   "sc-7.3",
+   "sc-7.4",
+   "sc-7.5",
+   "sc-7.7",
+   "sc-7.8",
+   "sc-7.10",
+   "sc-7.12",
+   "sc-7.13",
+   "sc-7.20",
+   "sc-7.21",
+   "sc-8",
+   "sc-8.1",
+   "sc-10",
+   "sc-12",
+   "sc-12.1",
+   "sc-13",
+   "sc-15",
+   "sc-17",
+   "sc-18",
+   "sc-20",
+   "sc-21",
+   "sc-22",
+   "sc-23",
+   "sc-24",
+   "sc-28",
+   "sc-28.1",
+   "sc-39",
+   "si-1",
+   "si-2",
+   "si-2.2",
+   "si-2.3",
+   "si-3",
+   "si-4",
+   "si-4.1",
+   "si-4.2",
+   "si-4.4",
+   "si-4.5",
+   "si-4.10",
+   "si-4.11",
+   "si-4.12",
+   "si-4.14",
+   "si-4.16",
+   "si-4.19",
+   "si-4.20",
+   "si-4.22",
+   "si-4.23",
+   "si-5",
+   "si-5.1",
+   "si-6",
+   "si-7",
+   "si-7.1",
+   "si-7.2",
+   "si-7.5",
+   "si-7.7",
+   "si-7.15",
+   "si-8",
+   "si-8.2",
+   "si-10",
+   "si-11",
+   "si-12",
+   "si-16",
+   "sr-1",
+   "sr-2",
+   "sr-2.1",
+   "sr-3",
+   "sr-5",
+   "sr-6",
+   "sr-8",
+   "sr-9",
+   "sr-9.1",
+   "sr-10",
+   "sr-11",
+   "sr-11.1",
+   "sr-11.2",
+   "sr-12"
+  ]
+ },
+ "details": {
+  "low": {
+   "ac-1": {
+    "tier1": "AC-1 (a) [DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nAC-1 (a) (1) [Organization-level]\nAC-1 (2) (b) [Chief Information System Officer)\nAC-1 (c) (1) [at least annually]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "tier1": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [monthly for privileged accessed, every six (6) months for non-privileged access]"
+   },
+   "ac-7": {
+    "tier1": "AC-7(a)-1 [not more than three (3)]\n\nAC-7(a)-2 [twenty-four (24) hours]\n\nAC-7(b) [locks the account until administrator unlocks]"
+   },
+   "ac-22": {
+    "tier1": "AC-22 (d) [monthly]"
+   },
+   "at-1": {
+    "tier1": "AT-1 (a) [all DHS Components, DHS Employees, contractors, detailees, and others working on behalf of DHS]\nAT-1 (a) (1) [component-level]\nAT-1 (c) (2) [at least annually] [significant changes]\nAT-1 (2) (b) [DHS CISO]\nAT-1 (2) (c) (1) {at least annually] [Significant changes or identified events]\nAT-1 (2) (c) (2) [at least annually][Significant changes or identified events]"
+   },
+   "at-2": {
+    "tier1": "AT-2 (a) (1)  [at least annually thereafter]\nAT-2 (a) (2) [Within 5 business days of system changes]"
+   },
+   "at-3": {
+    "tier1": "AT-3 (c) [at least annually]"
+   },
+   "au-1": {
+    "tier1": "AU-1 (c) (1) [at least annually]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "tier1": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [events identified in AU-2 a.]\nAU-2 (e) [annually or whenever there is a change in the threat environment]"
+   },
+   "au-4": {
+    "tier1": "AU-4 [after-the-fact investigations of security incidents, and meet regulatory and organizational information retention requirements]"
+   },
+   "au-5": {
+    "tier1": "AU-5 (a) [administrator and ISSO] [near real-time]\nAU-5 (b) [overwrite oldest record]"
+   },
+   "au-6": {
+    "tier1": "AU-6 (a) [monthly] [unusual activity or unexplained access attempts]\nAU-6 (b) [administrators and ISSO]"
+   },
+   "au-8": {
+    "tier1": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-9": {
+    "tier1": "AU-9 (b) [administrators and ISSO]"
+   },
+   "au-11": {
+    "tier1": "AU-11 [ninety days online and seven years offline]"
+   },
+   "au-12": {
+    "tier1": "AU-12 (a) [all information system and network components where audit capability is deployed/available] [administrators and ISSO]"
+   },
+   "ca-1": {
+    "tier1": "CA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nCA-1 (a) (1) [Organization-level]\nCA-1 (2) (b) [DHS CISO]\nCA -1 (2) (c) (1) [at least annually] [Significant Changes]\nCA-1 (2) (c) (2) {at least annually] [Significant changes or identified events]"
+   },
+   "ca-2": {
+    "tier1": "CA-2 (d) [at least annually]\nCA-2 (f) [component defined individuals or roles]"
+   },
+   "ca-3": {
+    "tier1": "CA-3 (a) [ interconnection security agreements; memoranda of understanding or agreement; service level agreements; user agreements; nondisclosure agreements] [component specific defined type of agreement]\nCA-3 (c) [at least annually] [significant changes]"
+   },
+   "ca-5": {
+    "tier1": "CA-5 (b) [at least monthly] [significant changes]"
+   },
+   "ca-6": {
+    "tier1": "CA-6 (e) [If the organization and/or system is performing continuous assessment (e.g., as a part of the Ongoing Authorization (OA), etc.,): If not; at least every three (3) years, when significant security breaches occur, whenever there is a significant change to the system, or to the environment in which the system operates.]"
+   },
+   "ca-7": {
+    "tier1": "CA-7 (a) [FISMA Scorecard]\nCA-7 (b) [monthly Scans] [annual assessment] [significant changes]\nCA-7 (g) [Component AO/CISO] [monthly]"
+   },
+   "ca-9": {
+    "tier1": "CA-9 (a) [system specific]\nCA-9 (c) [annual assessment failure] [ATO termination]\nCA-9 (d) [at least annually] [significant change]"
+   },
+   "cm-1": {
+    "tier1": "CM-1 (c) (1) [at least annually]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "tier1": "CM-2 (b) (1) [at least annually or when a signficant change occurs];\nCM-2 (b) (2) [significant changes]"
+   },
+   "cm-7": {
+    "tier1": "CM-7 (a) [essential capabilities]\nCM-7 (b) [in accordance with DISA STIGS or as established by policies and procedures]."
+   },
+   "cm-8": {
+    "tier1": "CM-8 (a) (5) [including information necessary to ensure accountability. Necessary information includes hardware inventory specifications (manufacturer, type, model, serial number, physical location), software license information, information system/component owner, and for a networked component/device, the machine name and network address]\nCM-8 (b) [quarterly or the occurrence of significant events, including major system updates and changes]"
+   },
+   "cm-11": {
+    "tier1": "CM-11 (a) [policies as specified in DHS 4300]\nCM-11 (b) [application whitelisting, configuration and compliance scans]\nCM-11 (c) [on an ongoing basis]"
+   },
+   "cp-1": {
+    "tier1": "CP-1 (a) [component AO]\nCP-1 (a) (1) [component level] [ system level]\nCP-1 (c) (1) [at least annually]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "tier1": "CP-2 (a)(7) [AO/CISO]\nCP-2 (a) (7) (d) [at least annually] [sigiificant changes]"
+   },
+   "cp-3": {
+    "tier1": "CP-3 (a) (1) [ten (10) days]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "tier1": "CP-4 (a) [at least annually] [functional exercises]"
+   },
+   "cp-9": {
+    "tier1": "CP-9 (a) [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]"
+   },
+   "ia-1": {
+    "tier1": "IA-1 (a) [all system personnel]\nIA-1 (a) (1) [Organization-level]\nIA-1 (a) (b) [ISSO/ISSM/SO]\nIA-1 (1) [at least annually] [the occurrence of significant events, including major system updates and changes]\nIA-1 (2) [at least annually] [the occurrence of significant events, including major system updates and changes]"
+   },
+   "ia-2.8": {
+    "tier1": "IA-2 (8) [privileged accounts; non-privileged accounts]"
+   },
+   "ia-4": {
+    "tier1": "IA-4 (a) [at a minimum an ISSO or other designated organizational official]\nIA-4 (d) [at least one (1) year for individuals, groups or roles or as defined in policy or procedures]"
+   },
+   "ia-5": {
+    "tier1": "IA-5 (f) [as specified in approved DHS configuration standards (hardening guides): DHS specific STIGs and audit baseline checking files, DISA STIGs, DHS configuration guidance until DHS STIGs and files are created, Center for Internet Security benchmarks, NIST SP 800-63 Digital Identity Guidelines IAL, AAL, FAL levels, or other recognized industry standards] [major events and system changes]"
+   },
+   "ia-5.1": {
+    "tier1": "IA-5(1) (a) [at least annually]\nIA-5(1) (h) [based on NIST SP 800-63-3 to determine password security and complexity for DHS systems where user identity is authenticated by password]"
+   },
+   "ia-8.4": {
+    "tier1": "IA-8 (4) [FICAM]."
+   },
+   "ia-11": {
+    "tier1": "IA-11 [Re-establishing authenticated access following activation of a device lock (e.g., screensaver); passwords are reset; privileged functions are executed; and periodic reauthentication time limits are met]."
+   },
+   "ir-2": {
+    "tier1": "IR-2 (a) (1) [within 30 days of assuming an incident response role]\nIR-2 (a) (3) [At least annually]\nIR-2 (b) [at leasty annually] [Significant Changes]"
+   },
+   "ir-6": {
+    "tier1": "IR-6 [1 hour of identification of imminent or actual incident per FISMA definition] [US CERT]"
+   },
+   "ir-7": {
+    "tier1": "IR-8 (a) (9) [DHS CISO] [Annually or with significant changes]\nIR-8 (a) (10) [ESOC] [Component Specific Entities]\nIR-8 (a) (10) (b) [ESOC] [Component Specific Entities]"
+   },
+   "ir-9": {
+    "tier1": "IR-9 (b) [ESOC] [Component Specific Entities]"
+   },
+   "ma-1": {
+    "tier1": "MA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]                                                                                        MA-1 (a) (1) [Organization-level]\nMA-1 (c) (1) [at least annually]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-1": {
+    "tier1": "MP-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nMP-1 (a) (1) [Organization-level]\nMP-1 (c) (1) [at least annually]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-2": {
+    "tier1": "MP-2 [any digital and non-digital media deemed sensitive] [Component define personnel and roles]"
+   },
+   "mp-6": {
+    "tier1": "MP-6 (a) [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "pe-1": {
+    "tier1": "PE-1 (a) [Personnel And Roles As Defined In DHS 4300A Policy]\nPE-1 (a) (1) [Organization-level and System-level]\nPE-1 (b)  [Official As Defined In DHS 4300A Policy]\nPE-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPE-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pe-2": {
+    "tier1": "PE-2 (c) [At least every (90) days]"
+   },
+   "pe-3": {
+    "tier1": "PE-3 (a) [All entry and exit points to the facility where the system resides]\nPE-3 (a) (2) [Component-defined physical access control systems or devices; guards]\nPE-3 (b) [All entry and exit points]\nPE-3 (c) [Component-defined physical access control; e.g., physcial access logs, barriers between publicly and non-publicly accessible areas]\nPE-3 (d) [In all circumstances where visitors are in non-publicly accessible areas]\nPE-3 (f) [All keys, locks, and combinations] [At least annually]\nPE-3 (g) [At least annually]"
+   },
+   "pe-6": {
+    "tier1": "PE-6 (b) [At least monthly] [Any events/incidents involving security violations or suspicious physical access activities]"
+   },
+   "pe-8": {
+    "tier1": "PE-8 (a) [At least 3 years]\nPE-8 (b) [At least annually]\nPE-8 (c) [Component-defined personnel]"
+   },
+   "pe-14": {
+    "tier1": "PE-14 (a) [Temperature and humidity] [Levels consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\nPE-14 (b) [Continuously]"
+   },
+   "pe-16": {
+    "tier1": "PE-16 (a) [All types of system components]"
+   },
+   "pl-1": {
+    "tier1": "PL-1 (a) [ Personnel And Roles As Defined In DHS 4300A Policy]\nPL-1 (a) (1) [Organization-level and System-level]\nPL-1 (b) [Official As Defined In DHS 4300A Policy]\nPL-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPL-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pl-2": {
+    "tier1": "PL-2 (b) [system stakeholders to include SO and ISSO at a minimum]\nPL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "tier1": "PL-4 (c) [at least annually]\nPL-4 (d) [at least annually; and within 30 days of when the rules are revised or changed]"
+   },
+   "ps-1": {
+    "tier1": "PS-1 (c) (1) [at least annually]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "tier1": "PS-2 (c) [at least annually]"
+   },
+   "ps-3.3": {
+    "tier1": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]"
+   },
+   "ps-4": {
+    "tier1": "PS-4 (a) [eight (8) hours]\nPS-4 (c) [non-disclosure agreements and potential limitations on future employment]"
+   },
+   "ps-5": {
+    "tier1": "PS-5 (b) [twenty-four (24) hours]\nPS-5 (d) [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "tier1": "PS-6 (b) [at least annually] [significant changes]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "tier1": "PS-7 (d) [terminations: immediately (not to exceed one (1) working day); transfers: within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "tier1": "PS-8 (b) [at a minimum, the Special Security Officer (SSO), ISSM, ISSO, and/or similar role within the organization]\nPS-8 (b) [as soon as possible, not to exceed one (1) working day]"
+   },
+   "ra-1": {
+    "tier1": "RA-1 (c) (1) [at least annually]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-3": {
+    "tier1": "RA-3 (c) [Security assessment report]\nRA-3 (d) [At least annually or whenever a significant change occurs]\nRA-3 (f) [Annually]"
+   },
+   "ra-5": {
+    "tier1": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "tier1": "RA-5 (2) [Prior to a new scan]"
+   },
+   "sa-1": {
+    "tier1": "SA-1 (c) (1) [at least annually]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-5": {
+    "tier1": "SA-5 (d) [at a minimum, the Information System Owner, ISSM, and ISSO (or similar role within the organization)]"
+   },
+   "sa-9": {
+    "tier1": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if Federal information is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where Federal information is processed or stored]"
+   },
+   "sc-1": {
+    "tier1": "SC-1 (c) (1) [at least annually]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-7": {
+    "tier1": "SC-07 [physically, logically]"
+   },
+   "sc-15": {
+    "tier1": "SC-15 (a) [no exceptions for computing devices]"
+   },
+   "si-1": {
+    "tier1": "SI-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nSI-1 (a) (1) [Organization-level]\nSI-1 (c) (1) [at least annually]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "tier1": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-3": {
+    "tier1": "SI-2 (2) [a vulnerability scanner] [at least monthly]"
+   },
+   "si-5": {
+    "tier1": "SI-5 (a) [to include US-CERT]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]"
+   },
+   "sr-1": {
+    "tier1": "SR-1 (c) (1) [at least annually]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "tier1": "SR-2 (b) [at least annually]"
+   },
+   "sr-8": {
+    "tier1": "SR-8 [notification of supply chain compromises and results of assessment or audits]"
+   },
+   "sr-11.2": {
+    "tier1": "SR-11 (2) [all]"
+   }
+  },
+  "moderate": {
+   "ac-1": {
+    "tier1": "AC-1 (a) [DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nAC-1 (a) (1) [Organization-level]\nAC-1 (2) (b) [Chief Information System Officer)\nAC-1 (c) (1) [at least annually]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "tier1": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [monthly for privileged accessed, every six (6) months for non-privileged access]"
+   },
+   "ac-2.2": {
+    "tier1": "AC-2 (2) [Selection: disables]\n[Assignment: 72 hours]"
+   },
+   "ac-2.3": {
+    "tier1": "AC-2 (3) [24 hours for user accounts]\nAC-2 (3) (d) [thirty-five (35) days] (See additional requirements and guidance.)"
+   },
+   "ac-2.9": {
+    "tier1": "AC-2 (9) [organization-defined need with justification statement that explains why such accounts are necessary]"
+   },
+   "ac-2.12": {
+    "tier1": "AC-2 (12) (a) Required for privileged accounts\nAC-2 (12) (b) Required for privileged accounts"
+   },
+   "ac-2.13": {
+    "tier1": "AC-2 (13) [30 minutes]"
+   },
+   "ac-6.2": {
+    "tier1": "AC-6 (2) [all security functions]"
+   },
+   "ac-6.7": {
+    "tier1": "AC-6 (7) (a)-1 [at a minimum, annually]\nAC-6 (7) (a)-2 [all users with privileges]"
+   },
+   "ac-7": {
+    "tier1": "AC-7 (a)-1 [not more than three (3)]\n\nAC-7 (a)-2 [fifteen (15) minutes]\n\nAC-7 (b) [locks the account/node for a minimum of thirty minutes or until unlocked by an administrator]"
+   },
+   "ac-11": {
+    "tier1": "AC-11 (a) [fifteen (15) minutes]; requiring the user to initiate a device lock before leaving the system unattended"
+   },
+   "ac-22": {
+    "tier1": "AC-22 (d) [at least quarterly]"
+   },
+   "at-1": {
+    "tier1": "AT-1 (a) [all DHS Components, DHS Employees, contractors, detailees, and others working on behalf of DHS]\nAT-1 (a) (1) [component-level]\nAT-1 (c) (2) [at least annually] [significant changes]\nAT-1 (2) (b) [DHS CISO]\nAT-1 (2) (c) (1) {at least annually] [Significant changes or identified events]\nAT-1 (2) (c) (2) [at least annually][Significant changes or identified events]"
+   },
+   "at-2": {
+    "tier1": "AT-2 (a) (1)  [at least annually thereafter]\nAT-2 (a) (2) [Within 5 business days of system changes]"
+   },
+   "at-3": {
+    "tier1": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]"
+   },
+   "at-4": {
+    "tier1": "AT-4 (b) [at least one (1) year or 1 years after completion of a specific training program]"
+   },
+   "au-1": {
+    "tier1": "AU-1 (c) (1) [at least annually]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "tier1": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [events identified in AU-2 a.]\nAU-2 (e) [annually or whenever there is a change in the threat environment]"
+   },
+   "au-3.1": {
+    "tier1": "AU-3 (1) [session, connection, transaction, or activity duration; for client-server transactions, the number of bytes received and bytes sent; additional informational messages to diagnose or identify the event; characteristics that describe or identify the object or resource being acted upon; individual identities of group account users; full-text of privileged commands]"
+   },
+   "au-4": {
+    "tier1": "AU-4 [after-the-fact investigations of security incidents, and meet regulatory and organizational information retention requirements]"
+   },
+   "au-5": {
+    "tier1": "AU-5 (a) [administrator and ISSO] [near real-time]\nAU-5 (b) [overwrite oldest record]"
+   },
+   "au-6": {
+    "tier1": "AU-6 (a) [monthly] [unusual activity or unexplained access attempts]\nAU-6 (b) [administrators and ISSO]"
+   },
+   "au-6.1": {
+    "tier1": "AU-6 (1) [system-level ticketing systems]"
+   },
+   "au-7.1": {
+    "tier1": "AU-7 (1) [timestamp, source, event content]"
+   },
+   "au-8": {
+    "tier1": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-9": {
+    "tier1": "AU-9 (b) [administrators and ISSO]"
+   },
+   "au-9.4": {
+    "tier1": "AU-9 (4) [administrators]"
+   },
+   "au-11": {
+    "tier1": "AU-11 [ninety days online and seven years offline]"
+   },
+   "au-12": {
+    "tier1": "AU-12 (a) [all information system and network components where audit capability is deployed/available] [administrators and ISSO]"
+   },
+   "ca-1": {
+    "tier1": "CA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nCA-1 (a) (1) [Organization-level]\nCA-1 (2) (b) [DHS CISO]\nCA -1 (2) (c) (1) [at least annually] [Significant Changes]\nCA-1 (2) (c) (2) {at least annually] [Significant changes or identified events]"
+   },
+   "ca-2": {
+    "tier1": "CA-2 (d) [at least annually]\nCA-2 (f) [component defined individuals or roles]"
+   },
+   "ca-3": {
+    "tier1": "CA-3 (a) [ interconnection security agreements; memoranda of understanding or agreement; service level agreements; user agreements; nondisclosure agreements] [component specific defined type of agreement]\nCA-3 (c) [at least annually] [significant changes]"
+   },
+   "ca-5": {
+    "tier1": "CA-5 (b) [at least monthly] [significant changes]"
+   },
+   "ca-6": {
+    "tier1": "CA-6 (e) [If the organization and/or system is performing continuous assessment (e.g., as a part of the Ongoing Authorization (OA), etc.,): If not; at least every three (3) years, when significant security breaches occur, whenever there is a significant change to the system, or to the environment in which the system operates.]"
+   },
+   "ca-7": {
+    "tier1": "CA-7 (a) [FISMA Scorecard]\nCA-7 (b) [monthly Scans] [annual assessment] [significant changes]\nCA-7 (g) [Component AO/CISO] [monthly]"
+   },
+   "ca-9": {
+    "tier1": "CA-9 (a) [system specific]\nCA-9 (c) [annual assessment failure] [ATO termination]\nCA-9 (d) [at least annually] [significant change]"
+   },
+   "cm-1": {
+    "tier1": "CM-1 (c) (1) [at least annually]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "tier1": "CM-2 (b) (1) [at least annually or when a signficant change occurs];\nCM-2 (b) (2) [significant changes]"
+   },
+   "cm-2.2": {
+    "tier1": "CM-2 (2) [Component-defined automated configuration management tool]"
+   },
+   "cm-2.3": {
+    "tier1": "CM-2 (3) [at least 2]"
+   },
+   "cm-2.7": {
+    "tier1": "CM-2 (7) (a) [mobile or other devices], [DHS approved security configuration]\nCM-2 (7) (b)  [Component-defined controls]"
+   },
+   "cm-3": {
+    "tier1": "CM-3 (e)  [at least 1 year]\nCM-3 (g) [the DHS Enterprise Configuration Management board],  [before a significant change or major changes and/or updates are made to the system]"
+   },
+   "cm-3.4": {
+    "tier1": "CM-3 (4) [Authorizing Official and members designated by the CIO and defined in a CCB Charter] [Configuration control board (CCB) or similar]"
+   },
+   "cm-5.1": {
+    "tier1": "CM-5 (1) (a) [automatic dynamic white-listing tool or similar tool]"
+   },
+   "cm-5.5": {
+    "tier1": "CM-5 (5) (b) [at least quarterly]"
+   },
+   "cm-6": {
+    "tier1": "CM-6 (a)  [The component shall use the DISA STIGs or Center for Internet Security guidelines to establish configuration settings or establishes its own configuration settings if USGCB is not available] [The component shall ensure that checklists for configuration settings are Security Content Automation Protocol (SCAP) validated or SCAP compatible (if validated checklists are not available)] [ Guidance: Information on the USGCB can be found at: https://csrc.nist.gov/projects/united-states-government-configuration-baseline]"
+   },
+   "cm-6.1": {
+    "tier1": "CM-6 (1) [information system components], [automated tool or utility]."
+   },
+   "cm-7": {
+    "tier1": "CM-7 (a) [essential capabilities]\nCM-7 (b) [in accordance with DISA STIGS or as established by policies and procedures]."
+   },
+   "cm-7.1": {
+    "tier1": "CM-7 (1) (a) [at least annually]\nCM-7 (1) (b) [in accordance with DISA STIGS or as established by policies and procedures]"
+   },
+   "cm-7.2": {
+    "tier1": "CM-7 (2) [DHS 4300, rules of behavior, and/or access agreements regarding software program usage and restrictions as established by the developer]"
+   },
+   "cm-7.5": {
+    "tier1": "CM-7 (5) (a) [Software programs authorized on the Technical Reference Model (TRM)]\nCM-7 (5) (c) [at least quarterly or when there is a major change]"
+   },
+   "cm-8": {
+    "tier1": "CM-8 (a) (5) [including information necessary to ensure accountability. Necessary information includes hardware inventory specifications (manufacturer, type, model, serial number, physical location), software license information, information system/component owner, and for a networked component/device, the machine name and network address]\nCM-8 (b) [quarterly or the occurrence of significant events, including major system updates and changes]"
+   },
+   "cm-8.3": {
+    "tier1": "CM-8 (3) (a) [component approved security tools capable of rogue device detection] [continously with a maximum 2 hour time period for detection];\nCM-8 (3) (b) [disable network access by such components; isolate the components; notify [personnel as defined in the Contingency Plan]]."
+   },
+   "cm-9": {
+    "tier1": "CM-9 (d) [the SO/ISSM/ISSO]"
+   },
+   "cm-11": {
+    "tier1": "CM-11 (a) [policies as specified in DHS 4300]\nCM-11 (b) [application whitelisting, configuration and compliance scans]\nCM-11 (c) [on an ongoing basis]"
+   },
+   "cm-12": {
+    "tier1": "CM-12 (a) [sensitive data has determined by the DHS CIO or CISO]"
+   },
+   "cm-12.1": {
+    "tier1": "CM-12 (1) [sensitive data] [DHS system components]"
+   },
+   "cp-1": {
+    "tier1": "CP-1 (a) [component AO]\nCP-1 (a) (1) [component level] [ system level]\nCP-1 (c) (1) [at least annually]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "tier1": "CP-2 (a)(7) [AO/CISO]\nCP-2 (a) (7) (d) [at least annually] [sigiificant changes]"
+   },
+   "cp-2.3": {
+    "tier1": "CP-2 (3) [all] [time period defined in service provider and organization SLA]"
+   },
+   "cp-2.8": {
+    "tier1": "CP-2 (8) [All essential mission and business functions]"
+   },
+   "cp-3": {
+    "tier1": "CP-3 (a) (1) [ten (10) days]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "tier1": "CP-4 (a) [at least annually] [functional exercises]"
+   },
+   "cp-7": {
+    "tier1": "\"CP-7 (a) [component defines a time period consistent with the recovery time objectives and business impact analysis]\n\""
+   },
+   "cp-8": {
+    "tier1": "CP-8 [component defined system operations] [component defined time period consistent with RTO and BIA]"
+   },
+   "cp-9": {
+    "tier1": "CP-9 (a) [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]"
+   },
+   "cp-9.1": {
+    "tier1": "CP-9 (1) [at least monthly or with significant changes]"
+   },
+   "cp-9.8": {
+    "tier1": "CP-9 (8) [all backup files]"
+   },
+   "ia-1": {
+    "tier1": "IA-1 (a) [all system personnel]\nIA-1 (a) (1) [Organization-level]\nIA-1 (a) (b) [ISSO/ISSM/SO]\nIA-1 (1) [at least annually] [the occurrence of significant events, including major system updates and changes]\nIA-1 (2) [at least annually] [the occurrence of significant events, including major system updates and changes]"
+   },
+   "ia-2.6": {
+    "tier1": "IA-2 (6) [local, network, and  remote] [priviledged and non-priviledged accounts]\nIA-2 (6) (b) [FIPS 140, NIAP Certification, or NSA approval]"
+   },
+   "ia-2.8": {
+    "tier1": "IA-2 (8) [privileged accounts; non-privileged accounts]"
+   },
+   "ia-3": {
+    "tier1": "IA-3 [Devices on a local and/or wide area network] [local; remote; network]"
+   },
+   "ia-4": {
+    "tier1": "IA-4 (a) [at a minimum an ISSO or other designated organizational official]\nIA-4 (d) [at least one (1) year for individuals, groups or roles or as defined in policy or procedures]"
+   },
+   "ia-4.4": {
+    "tier1": "IA-4 (4) [government employees and non-governement employees, such as contractors]."
+   },
+   "ia-5": {
+    "tier1": "IA-5 (f) [as specified in approved DHS configuration standards (hardening guides): DHS specific STIGs and audit baseline checking files, DISA STIGs, DHS configuration guidance until DHS STIGs and files are created, Center for Internet Security benchmarks, NIST SP 800-63 Digital Identity Guidelines IAL, AAL, FAL levels, or other recognized industry standards] [major events and system changes]"
+   },
+   "ia-5.1": {
+    "tier1": "IA-5(1) (a) [at least annually]\nIA-5(1) (h) [based on NIST SP 800-63-3 to determine password security and complexity for DHS systems where user identity is authenticated by password]"
+   },
+   "ia-8.4": {
+    "tier1": "IA-8 (4) [FICAM]."
+   },
+   "ia-11": {
+    "tier1": "IA-11 [Re-establishing authenticated access following activation of a device lock (e.g., screensaver); passwords are reset; privileged functions are executed; and periodic reauthentication time limits are met]."
+   },
+   "ia-12.3": {
+    "tier1": "IA-12 (3) [methods which are consistent with the risks to the systems, roles, and privileges associated with the users account]."
+   },
+   "ia-12.5": {
+    "tier1": "IA-12 (5) [registration code or notice of proofing]"
+   },
+   "ir-1": {
+    "tier1": "IR-1 (c) (1) [at least every 3 years]\nIR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ir-2": {
+    "tier1": "IR-2 (a) (1) [within 30 days of assuming an incident response role]\nIR-2 (a) (3) [At least annually]\nIR-2 (b) [at leasty annually] [Significant Changes]"
+   },
+   "ir-3": {
+    "tier1": "IR-3 [at least annually] [DHS IRP Test Plan]"
+   },
+   "ir-4.1": {
+    "tier1": "IR-4 (1) [System Specific based on Component IRP]"
+   },
+   "ir-6": {
+    "tier1": "IR-6 [1 hour of identification of imminent or actual incident per FISMA definition] [US CERT]"
+   },
+   "ir-6.1": {
+    "tier1": "IR-6(1) [Component Specific Mechanism]"
+   },
+   "ir-7.1": {
+    "tier1": "IR-7 (1) [Component Specific Mechanisms]"
+   },
+   "ir-8": {
+    "tier1": "IR-8 (a) (9) [DHS CISO] [Annually or with significant changes]\nIR-8 (a) (10) [ESOC] [Component Specific Entities]\nIR-8 (a) (10) (b) [ESOC] [Component Specific Entities]"
+   },
+   "ir-9": {
+    "tier1": "IR-9 (b) [ESOC] [Component Specific Entities]"
+   },
+   "ma-1": {
+    "tier1": "MA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]                                                                                        MA-1 (a) (1) [Organization-level]\nMA-1 (c) (1) [at least annually]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ma-3": {
+    "tier1": "MA-3 (b) [at least annually]"
+   },
+   "ma-3.3": {
+    "tier1": "MA-3 (3) (d) [the information owner]"
+   },
+   "mp-1": {
+    "tier1": "MP-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nMP-1 (a) (1) [Organization-level]\nMP-1 (c) (1) [at least annually]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-2": {
+    "tier1": "MP-2 [any digital and non-digital media deemed sensitive] [Component define personnel and roles]"
+   },
+   "mp-3": {
+    "tier1": "MP-3 (b) [no removable media types] [organization-defined security safeguards not applicable]"
+   },
+   "mp-4": {
+    "tier1": "MP-4 (a) [all types of digital and non-digital media with sensitive information] [component defined controlled areas]"
+   },
+   "mp-5": {
+    "tier1": "MP-5 (a) [all media with sensitive information] [prior to leaving secure/controlled environment: for digital media, encryption using a current FIPS 140 validated encryption module; for non-digital media, secured in locked container]"
+   },
+   "mp-6": {
+    "tier1": "MP-6 (a) [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "pe-1": {
+    "tier1": "PE-1 (a) [Personnel And Roles As Defined In DHS 4300A Policy]\nPE-1 (a) (1) [Organization-level and System-level]\nPE-1 (b)  [Official As Defined In DHS 4300A Policy]\nPE-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPE-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pe-2": {
+    "tier1": "PE-2 (c) [At least every (90) days]"
+   },
+   "pe-3": {
+    "tier1": "PE-3 (a) [All entry and exit points to the facility where the system resides]\nPE-3 (a) (2) [Component-defined physical access control systems or devices; guards]\nPE-3 (b) [All entry and exit points]\nPE-3 (c) [Component-defined physical access control; e.g., physcial access logs, barriers between publicly and non-publicly accessible areas]\nPE-3 (d) [In all circumstances where visitors are in non-publicly accessible areas]\nPE-3 (f) [All keys, locks, and combinations] [At least annually]\nPE-3 (g) [At least annually]"
+   },
+   "pe-4": {
+    "tier1": "PE-4 [All distribution and transmission lines][Component-defined security controls; e.g. locked closets, plenum pipe]"
+   },
+   "pe-5": {
+    "tier1": "PE-5 [All output devices]"
+   },
+   "pe-6": {
+    "tier1": "PE-6 (b) [At least monthly] [Any events/incidents involving security violations or suspicious physical access activities]"
+   },
+   "pe-8": {
+    "tier1": "PE-8 (a) [At least 3 years]\nPE-8 (b) [At least annually]\nPE-8 (c) [Component-defined personnel]"
+   },
+   "pe-10": {
+    "tier1": "PE-10 (a) [component defined systems] [server room/data center]\nPE-10 (b) [Near the exit door(s)]"
+   },
+   "pe-11": {
+    "tier1": "PE-11 [Orderly shutdown of the sytem, Transition of the system to long-term alternate power]"
+   },
+   "pe-13.1": {
+    "tier1": "PE-13 (1) [Component-defined personnel or roles] [Component defined emergency responders]"
+   },
+   "pe-14": {
+    "tier1": "PE-14 (a) [Temperature and humidity] [Levels consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\nPE-14 (b) [Continuously]"
+   },
+   "pe-16": {
+    "tier1": "PE-16 (a) [All types of system components]"
+   },
+   "pe-17": {
+    "tier1": "PE-17 (a) [System-defined alternate work sites]\nPE-17 (b) [Controls commensurate with the primary work site]"
+   },
+   "pl-1": {
+    "tier1": "PL-1 (a) [ Personnel And Roles As Defined In DHS 4300A Policy]\nPL-1 (a) (1) [Organization-level and System-level]\nPL-1 (b) [Official As Defined In DHS 4300A Policy]\nPL-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPL-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pl-2": {
+    "tier1": "PL-2 (b) [system stakeholders to include SO and ISSO at a minimum]\nPL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "tier1": "PL-4 (c) [at least annually]\nPL-4 (d) [at least annually; and within 30 days of when the rules are revised or changed]"
+   },
+   "pl-8": {
+    "tier1": "PL-8 (b) [At least Annually or when a significant change occurs]"
+   },
+   "ps-1": {
+    "tier1": "PS-1 (c) (1) [at least annually]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "tier1": "PS-2 (c) [at least annually]"
+   },
+   "ps-3.3": {
+    "tier1": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]"
+   },
+   "ps-4": {
+    "tier1": "PS-4 (a) [eight (8) hours]\nPS-4 (c) [non-disclosure agreements and potential limitations on future employment]"
+   },
+   "ps-5": {
+    "tier1": "PS-5 (b) [twenty-four (24) hours]\nPS-5 (d) [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "tier1": "PS-6 (b) [at least annually] [significant changes]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "tier1": "PS-7 (d) [terminations: immediately (not to exceed one (1) working day); transfers: within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "tier1": "PS-8 (b) [at a minimum, the Special Security Officer (SSO), ISSM, ISSO, and/or similar role within the organization]\nPS-8 (b) [as soon as possible, not to exceed one (1) working day]"
+   },
+   "ra-1": {
+    "tier1": "RA-1 (c) (1) [at least annually]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-3": {
+    "tier1": "RA-3 (c) [Security assessment report]\nRA-3 (d) [At least annually or whenever a significant change occurs]\nRA-3 (f) [Annually]"
+   },
+   "ra-5": {
+    "tier1": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "tier1": "RA-5 (2) [Prior to a new scan]"
+   },
+   "ra-5.5": {
+    "tier1": "RA-5 (5) [all components that support authentication]  [all scans]"
+   },
+   "sa-1": {
+    "tier1": "SA-1 (c) (1) [at least annually]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-4.2": {
+    "tier1": "SA-4 (2) [at a minimum to include security-relevant external system interfaces; high-level design; low-level design; source code or network and data flow diagram; [organization-defined design/implementation information]]"
+   },
+   "sa-4.8": {
+    "tier1": "SA-4 (8) [at least the minimum requirement as defined in control CA-7]"
+   },
+   "sa-5": {
+    "tier1": "SA-5 (d) [at a minimum, the Information System Owner, ISSM, and ISSO (or similar role within the organization)]"
+   },
+   "sa-9": {
+    "tier1": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if Federal information is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where Federal information is processed or stored]"
+   },
+   "sa-9.2": {
+    "tier1": "SA-9 (2) [all external systems where Federal information is processed or stored]"
+   },
+   "sa-9.4": {
+    "tier1": "SA-9 (4)-2 [all external systems where Federal information is processed or stored]"
+   },
+   "sa-10": {
+    "tier1": "SA-10 (a) [development, implementation, AND operation]"
+   },
+   "sa-11": {
+    "tier1": "SA-11 (b) [all applicable controls based on categorization of the system]"
+   },
+   "sa-15": {
+    "tier1": "SA-15 (b) [as needed and as dictated by the current threat posture] [organization and service provider- defined security requirements]"
+   },
+   "sc-1": {
+    "tier1": "SC-1 (c) (1) [at least annually]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-5": {
+    "tier1": "SC-5 (a) (1) [Protect against]\nSC-5 (a) (2) [at a minimum: ICMP (ping) flood, SYN flood, slowloris, buffer overflow attack, and volume attack]"
+   },
+   "sc-7": {
+    "tier1": "SC-07 [physically, logically]"
+   },
+   "sc-7.4": {
+    "tier1": "SC-7 (4) (e) [at least every ninety (90) days or whenever there is a change in the threat environment that warrants a review of the exceptions]"
+   },
+   "sc-7.5": {
+    "tier1": "SC-07 (5) [any systems]"
+   },
+   "sc-7.12": {
+    "tier1": "SC-7 (12) [Host Intrusion Prevention System (HIPS), Host Intrusion Detection System (HIDS), or minimally a host-based firewall]"
+   },
+   "sc-8": {
+    "tier1": "SC-8 [confidentiality AND integrity]"
+   },
+   "sc-8.1": {
+    "tier1": "SC-8 (1) [prevent unauthorized disclosure of information AND detect changes to information]"
+   },
+   "sc-10": {
+    "tier1": "SC-10 [no longer than thirty (30) minutes for privileged sessions and no longer than sixty (60) minutes for user sessions]"
+   },
+   "sc-13": {
+    "tier1": "SC-13 (b) [FIPS-validated or NSA-approved cryptography]"
+   },
+   "sc-15": {
+    "tier1": "SC-15 (a) [no exceptions for computing devices]"
+   },
+   "sc-28": {
+    "tier1": "SC-28 [confidentiality AND integrity]"
+   },
+   "sc-28.1": {
+    "tier1": "SC-28 (1) [all information system components storing customer data deemed sensitive]"
+   },
+   "si-1": {
+    "tier1": "SI-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nSI-1 (a) (1) [Organization-level]\nSI-1 (c) (1) [at least annually]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "tier1": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-2.2": {
+    "tier1": "SI-2 (2) [a vulnerability scanner] [at least monthly]"
+   },
+   "si-2.3": {
+    "tier1": "SI-2 (3) [one month]"
+   },
+   "si-3": {
+    "tier1": "SI-3 (a) [signature based and non-signature based]\nSI-3 (c) (1) [at least weekly] [endpoints]\nSI-3 (c) (2) block and quarantine malicious code] [administrators and ISSO]"
+   },
+   "si-4": {
+    "tier1": "SI-4 (a) (1) [unusual activity or unexplained access attempts]\nSI-4 (b) [intrusion detection systems, intrusion prevention systems, anti-virus software, log monitoring software]\nSI-4 (g) [alerts and report information from identified methods in SI-4 b.] [system administrators and ISSO] [as needed]"
+   },
+   "si-4.4": {
+    "tier1": "SI-4 (4) [continuously] [the monitoring objectives identified in SI-4 1.]"
+   },
+   "si-4.5": {
+    "tier1": "SI-4 (5) [roles identified in SI-4 g.1.] [indicators identified in SI-4 a. 1.]"
+   },
+   "si-4.23": {
+    "tier1": "SI-4 (23) [servers, workstations and mobile devices] [monitoring techniques and methods identified in SI-4 (b)]"
+   },
+   "si-5": {
+    "tier1": "SI-5 (a) [to include US-CERT]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]"
+   },
+   "si-6": {
+    "tier1": "SI-6 (a) [memory checks on startup, running of virus scanning software, or checking for latest patches and updates]\nSI-6 (b) [upon system startup and/or restart] [at least weekly]\nSI-6 (c) [system administrators and security personnel]\nSI-6 (d) [to include notifications of system administrators]"
+   },
+   "si-7": {
+    "tier1": "SI-7 (a) [operating systems, software, firmware and information]\nSI-7 (b) [log related events]"
+   },
+   "si-7.1": {
+    "tier1": "SI-7 (1) (a) [operating systems, software, firmware and information]\nSI-7 (1) (b) [log related events]"
+   },
+   "si-7.7": {
+    "tier1": "SI-7 (7) [system libraries, established configuration settings and information system privileges]"
+   },
+   "si-8.2": {
+    "tier1": "SI-8 (2) [weekly]"
+   },
+   "si-10": {
+    "tier1": "SI-10 [For systems with moderate or high impact for the integrity security objective, Components perform a risk-based analysis to determine any data inputs that are critical to the system mission or the correct handling of the security controls, which should be checked for accuracy, completeness, and validity of the information as close to the input point (e.g., user interface) as possible. Inputs that go through interpreters should be prescreened.]"
+   },
+   "si-11": {
+    "tier1": "SI-11 [authorized personnel responsible for taking corrective actions]"
+   },
+   "sr-1": {
+    "tier1": "SR-1 (c) (1) [at least annually]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "tier1": "SR-2 (b) [at least annually]"
+   },
+   "sr-6": {
+    "tier1": "SR-6 [at least annually]"
+   },
+   "sr-8": {
+    "tier1": "SR-8 [notification of supply chain compromises and results of assessment or audits]"
+   },
+   "sr-11.2": {
+    "tier1": "SR-11 (2) [all]"
+   }
+  },
+  "high": {
+   "ac-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first part of the control,  (a), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second part of the control,  (b), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "AC-1 (a) [DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nAC-1 (a) (1) [Organization-level]\nAC-1 (2) (b) [Chief Information System Officer)\nAC-1 (c) (1) [at least annually]\nAC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ac-2": {
+    "assign": "Technology - The management and review of system accounts is usually performed using the operating system and application utilities that are available.\n\nScalability - The frequency for reviewing accounts should be 90 days for FIPS 199 low systems, 60 days for moderate, and 30 days for high.\n\nOrganizational - This control is provided by the organization that manages system user accounts.\n\nTechnology - Any input received into the system is through the actions of an authorized individual.  This restriction could be based on typical access controls, or on need-to-know responsibilities.",
+    "values": "AC-2 (j) [The frequency for reviewing accounts should be 90 days for FIPS 199 low systems, 60 days for moderate, and 30 days for high.]",
+    "tier1": "AC-2 (h) (1) [twenty-four (24) hours]\nAC-2 (h) (2) [eight (8) hours]\nAC-2 (h) (3) [eight (8) hours]\nAC-2 (j) [monthly for privileged accessed, every six (6) months for non-privileged access]"
+   },
+   "ac-2.1": {
+    "assign": "Technology - For commercial off-the-shelf  (COTS) and Government off-the-shelf  (GOTS) software, the automated mechanisms to support this control are those which are native to the product.  For developing systems, the automated mechanisms for account management must be consistent with the requirement and have an interface that can handle the volume of users on the system and the knowledge of the typical system administrator.  For legacy systems, any mechanism that allows an account administrator to automatically manage accounts  (e.g., command line interface) is consistent with this control."
+   },
+   "ac-2.2": {
+    "assign": "Risk - Temporary or emergency accounts are terminated after 30 days, without a written request for extension.  Systems that do not have the capability to automatically terminate accounts may institute manual processes to perform this function.  This manual process will be identified as a risk to the system.",
+    "values": "AC-2 (2) [Selection: disables]\n[Assignment: 30 days from last use]",
+    "tier1": "AC-2 (2) [Selection: disables]\n[Assignment: 72 hours]"
+   },
+   "ac-2.3": {
+    "assign": "Technology - Inactive accounts are disabled after 30 days.  Reactivation of the account requires the same approval as the initial activation of the account.  Systems that do not have the capability to automatically disable inactive accounts may institute manual processes to perform this function.  This manual process will be identified as a risk to the system.",
+    "values": "AC-2 (3) [30 days for user accounts]",
+    "tier1": "AC-2 (3) [24 hours for user accounts]\nAC-2 (3) (d) [thirty-five (35) days] (See additional requirements and guidance.)"
+   },
+   "ac-2.4": {
+    "assign": "Technology - Account management functions are performed by a privileged user.  Privileged user actions must be audited.  Notifications can be any mechanism that informs the administrator that an action has happened, may be an alert or an e-mail to the security administrator.",
+    "values": "AC-2 (4) [privileged user]"
+   },
+   "ac-2.9": {
+    "tier1": "AC-2 (9) [organization-defined need with justification statement that explains why such accounts are necessary]"
+   },
+   "ac-2.12": {
+    "assign": "The organization: (a)  Monitors information system accounts for atypical use; and (b)  Reports atypical usage of information system accounts to Component or DHS Headquarters Security Office pursuant to DHS Instruction 262-05-002.",
+    "values": "AC-2 (12) (b)[Reports atypical usage of information system accounts to Component or DHS Headquarters Security Office pursuant to DHS Instruction 262-05-002]",
+    "tier1": "AC-2 (12) (a) Required for privileged accounts\nAC-2 (12) (b) Required for privileged accounts"
+   },
+   "ac-2.13": {
+    "assign": "The organization disables accounts of users posing a significant risk within 30 minutes unless otherwise defined in formal organizational policy of discovery of the risk.",
+    "values": "AC-2 (13) [30 minutes]",
+    "tier1": "AC-2 (13) [30 minutes]"
+   },
+   "ac-3": {
+    "assign": "Scalability - Users should be given access to system information for which they have a need to know.  If all users are not given access to everything on the system, then authorizations are being enforced and possibly can be fine tuned, if necessary.\n\nTechnology - Some systems are single purpose systems in which users have a need to know for all of the data on the system.  This type of system would enforce the authorization on the level of general user and privileged user.\n\nOrganizational - This control is provided by the organization that manages system user accounts."
+   },
+   "ac-4": {
+    "assign": "Scalability - The flow of information between the system and any interconnected systems or networks should be controlled at the operating system, network border security device  (firewall) or routing device using the access control capabilities of that product or component.  The controls that are implemented should be negotiated and documented in the Interconnection Service Agreement."
+   },
+   "ac-4.4": {
+    "tier1": "AC-4 (4)-1 [intrusion detection mechanisms]"
+   },
+   "ac-5": {
+    "assign": "Compensating Controls - An organization with significant staff limitations may have difficulty in meeting the separation of duty security control but may employ compensating controls by strengthening the audit and accountability controls and personnel security controls within the information system."
+   },
+   "ac-6": {
+    "assign": "Scalability - User privileges are defined with the least amount of rights/privileges that will enable them to perform the tasks that they are required to perform.  This means that not all users have the same privileges, and not all administrators have the same privileges.  For small systems with limited functionality, the least privilege concept may manifest itself as only allowing those performing system and security administration to have administrative privileges.\n\nOrganizational - The definition of this control is provided by the organization that manages system user accounts."
+   },
+   "ac-6.1": {
+    "assign": "The organization explicitly authorizes access to privileged functions (e.g., System Administrator, Security Administrator, Database Administrator (DBA)).",
+    "values": "AC-6 (1) [privileged users (e.g., System Administrator, Security Administrator, Database Administrator (DBA)).]",
+    "tier1": "AC-6 (1) (a) [all functions not publicly accessible]\nAC-6 (1) (b) [all security-relevant information not publicly available]"
+   },
+   "ac-6.2": {
+    "assign": "The organization requires that users of information system accounts, or roles, with access to privileged functions, use non-privileged accounts or roles, when accessing nonsecurity functions.",
+    "values": "AC-6 (2) [privileged functions]",
+    "tier1": "AC-6 (2) [all security functions]"
+   },
+   "ac-6.3": {
+    "assign": "The organization authorizes network access to organization/component-defined privileged commands only for defined compelling operational needs pursuant to the DHS Integrating Identity Management into Systems and Applications Appendix version 1.0 and documents the rationale for such access in the security plan for the information system.",
+    "values": "AC-6 (3)-2 [defined compelling operational needs pursuant to the DHS Integrating Identity Management into Systems and Applications Appendix version 1.0]",
+    "tier1": "AC-6 (3) [all privileged commands]"
+   },
+   "ac-6.5": {
+    "assign": "The organization restricts privileged accounts on the information system to authorized personnel with assigned duties within the system.",
+    "values": "AC-6 (5) [privileged accounts]"
+   },
+   "ac-6.7": {
+    "tier1": "AC-6 (7) (a)-1 [at a minimum, annually]\nAC-6 (7) (a)-2 [all users with privileges]"
+   },
+   "ac-6.8": {
+    "tier1": "AC-6 (8) [any software except software explicitly documented]"
+   },
+   "ac-6.9": {
+    "assign": "The information system audits the execution of privileged functions."
+   },
+   "ac-6.10": {
+    "assign": "The information system prevents non-privileged users from executing privileged functions to include disabling, circumventing, or altering implemented security safeguards/countermeasures."
+   },
+   "ac-7": {
+    "assign": "Technology - The limit of consecutive invalid access attempts is three  (3) consecutive attempts during a twenty-four  (24) hour period.  On the fourth  (4th) invalid attempt, the user's account will be locked out for twenty  (20) minutes.  This is a  function that needs to be a capability in the operating system or other authentication mechanism used.\n\nRisk - Optional based on system risk assessment. The limit of consecutive invalid access attempts is 3 consecutive attempts.  On the fourth invalid attempt, the user's account will be locked out until the administrator unlocks the account.",
+    "values": "AC-7(a)-1 [not more than three (3)]\n\nAC-7(a)-2 [twenty-four (24) hours]\n\nAC-7(b) [locks the account until administrator unlocks]",
+    "tier1": "AC-7 (a)-1 [not more than three (3)]\n\nAC-7 (a)-2 [fifteen (15) minutes]\n\nAC-7 (b) [locks the account/node for a minimum of three (3) hours or until unlocked by an administrator]"
+   },
+   "ac-8": {
+    "assign": "The most current language can be found on the DHS CISO’s web page: http://dhsconnect.dhs.gov/org/comp/mgmt/ocio/ciso/Pages/SecurityPubs.aspx",
+    "values": "AC-8 (a) [http://dhsconnect.dhs.gov/org/comp/mgmt/ocio/ciso/Pages/SecurityPubs.aspx]\nAC-8 (c) [http://dhsconnect.dhs.gov/org/comp/mgmt/ocio/ciso/Pages/SecurityPubs.aspx]",
+    "tier1": "AC-8 (a) [see additional Requirements and Guidance]\nAC-8 (c) [see additional Requirements and Guidance]"
+   },
+   "ac-10": {
+    "assign": "Risk - Concurrent logon sessions for general users should be restricted to a single session.  Administrators usually require additional concurrent sessions.  Waivers to this policy are available if requested.",
+    "values": "AC-10-2 [as necessary (waivers required) for privileged access and one (1) session for non-privileged access]",
+    "tier1": "AC-10-2 [three (3) sessions for privileged access and two (2) sessions for non-privileged access]"
+   },
+   "ac-11": {
+    "assign": "Technology - Session lock should be instituted when there is a period of inactivity that surpasses twenty  (20) minutes.  The session can be reactivated after the user reauthenticates himself.  Many operating systems do not provide this as an automatic capability.  If it is not possible in the system's environment, the lack of an automatic session lock should be included as a risk in the risk analysis.",
+    "values": "AC-11(a) [twenty (20) minutes]",
+    "tier1": "AC-11 (a) [fifteen (15) minutes]; requiring the user to initiate a device lock before leaving the system unattended"
+   },
+   "ac-11.1": {
+    "assign": "The information system conceals, via the session lock, information previously visible on the display with a publicly viewable image."
+   },
+   "ac-12": {
+    "assign": "The information system automatically terminates a user session after thirty (30) minutes of inactivity."
+   },
+   "ac-14": {
+    "assign": "Risk - A risk-based management decision determines the actions that can be performed by the user without logon.  These actions are typically involved with public websites and publically available information.  The risk-based decision permits a specific part of a system  (e.g. a web server) to be open to unidentified exploitation to satisfy a mission need.\n\nOrganizational - This control is provided by the organization that manages user accounts.\n\nCompensating Control - Isolate or disconnect the open access part of the system to satisfy a mission need.  Placing a web server in a DMZ would allow access to the web server and minimize the exposure to other potential parts of the system."
+   },
+   "ac-17": {
+    "assign": "Technology - Access through the internet or via dial-up should be restricted to only an authorized set of users.  Users that obtain access through these methods should  have restricted privileges when they are allowed into the system.  Privileged user remote access is restricted to a small set of privileged users, having a compelling reason to have remote access, with a strong authentication mechanism  (e.g., more than a user name and password)."
+   },
+   "ac-17.2": {
+    "assign": "Risk - A risk-based management decision is made on the need for confidentiality and integrity on information transmitted via remote access means.  If it is determined that the access needs to be protected completely, then encryption measures need to be included."
+   },
+   "ac-17.3": {
+    "assign": "Technology - All remote access to a system should be controlled through some access control point that manages the access for authorized users and also manages the services or privileges that those authorized users can perform  (e.g., https but not http)."
+   },
+   "ac-17.4": {
+    "assign": "The organization: (a)  Authorizes the execution of privileged commands and access to security-relevant information via remote access only for accounts approved to use privileged commands and access secuirty relevant information only after identification and authentication; and (b)  Documents the rationale for such access in the security plan for the information system."
+   },
+   "ac-18": {
+    "assign": "Technology - If the system does not have wireless access, this control can be indicated to be \"not applicable\".  If wireless technology is allowed, then per DHS policy the authorization of that technology must be made by the AO weighing the mission requirements against the risk of the technology.  The authorization will include the restrictions, monitoring, and controls that must be instituted."
+   },
+   "ac-18.1": {
+    "assign": "Risk - A risk-based management decision is made on whether authentication and encryption are necessary for the intended use of the access.  Authentication on the wireless access that is performed without encryption should use strong authentication mechanisms  (e.g., more than just a user ID and password)."
+   },
+   "ac-18.4": {
+    "assign": "The organization identifies and explicitly authorizes users allowed to independently configure wireless networking capabilities."
+   },
+   "ac-18.5": {
+    "assign": "The organization selects radio antennas and calibrates transmission power levels to reduce the probability that usable signals can be received outside of organization-controlled boundaries."
+   },
+   "ac-19": {
+    "assign": "Technology - If the system does not allow portable or mobile devices to be connected, this control can be indicated to be \"not applicable\".\n\nRisk - If portable and mobile devices are allowed, then per DHS policy the authorization of that technology must be made by the AO weighing the mission requirements against the risk of the technology.  The authorization will include the restrictions, monitoring, and controls that must be instituted."
+   },
+   "ac-19.5": {
+    "assign": "The organization employs  full-device encryption to protect the confidentiality and integrity of information on all mobile devices."
+   },
+   "ac-20": {
+    "assign": "If the system does not allow personally owned equipment to be connected, this control can be indicated to be \"not applicable\".  If portable and mobile devices are allowed, then per DHS policy the authorization of that technology must be made by the AO weighing the mission requirements against the risk of the technology.  The authorization will include the restrictions, monitoring and controls that must be instituted."
+   },
+   "ac-20.1": {
+    "assign": "The organization permits authorized individuals to use an external information system to access the information system or to process, store, or transmit organization-controlled information only when the organization: (a)  Verifies the implementation of required security controls on the external system as specified in the organization’s information security policy and security plan; or (b)  Retains approved information system connection or processing agreements with the organizational entity hosting the external information system."
+   },
+   "ac-20.2": {
+    "assign": "The organization restricts the use of organization-controlled portable storage devices by authorized individuals on external information systems."
+   },
+   "ac-21": {
+    "assign": "Risk - Optional based on system risk assessment."
+   },
+   "ac-22": {
+    "assign": "The organization: a.  Designates individuals authorized to post information onto a publicly accessible information system; b.  Trains authorized individuals to ensure that publicly accessible information does not contain nonpublic information; c.  Reviews the proposed content of information prior to posting onto the publicly accessible information system to ensure that nonpublic information is not included; and d.  Reviews the content on the publicly accessible information system for nonpublic information monthlyand removes such information, if discovered.",
+    "values": "AC-22 (d) [monthly]",
+    "tier1": "AC-22 (d) [at least quarterly]"
+   },
+   "at-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "tier1": "AT-1 (a) [all DHS Components, DHS Employees, contractors, detailees, and others working on behalf of DHS]\nAT-1 (a) (1) [component-level]\nAT-1 (c) (2) [at least annually] [significant changes]\nAT-1 (2) (b) [DHS CISO]\nAT-1 (2) (c) (1) {at least annually] [Significant changes or identified events]\nAT-1 (2) (c) (2) [at least annually][Significant changes or identified events]"
+   },
+   "at-2": {
+    "assign": "Common Security Control - It is DHS policy that security awareness training should be given annually to each DHS system user.  This refresher training is required prior to May 31st of each year.\n\nOrganizational - This control may be provided at the Component level or the organization that provides the administrative processing support  (e.g., Administrative Local Area Network providing e-mail, file servers, and office automation tools).",
+    "values": "AT-2 (c) [at least annually]",
+    "tier1": "AT-2 (a) (1)  [at least annually thereafter]\nAT-2 (a) (2) [Within 5 business days of system changes]"
+   },
+   "at-3": {
+    "assign": "Common Security Control - It is DHS policy that role-based security training be administered annually.   Adherence to this policy should be a part of the standard operating procedures.\nOrganizational - This control may be provided at the Component level or the organization that provides the administrative processing support.",
+    "values": "AT-3 (c) [at least annually]",
+    "tier1": "AT-3 (a) (1) [at least annually]\nAT-3 (b) [at least annually]"
+   },
+   "at-4": {
+    "assign": "Common Security Control - Components are required to submit training plans to the Department and report semiannually on the status of the training within the Component.                                                                                 Organizational - Documentation and monitoring of security training activities for each individual may be handled at the Component level or the organization that provides the administrative processing support.  Specific training may be documented in e-mails or logs.",
+    "tier1": "AT-4 (b) [five (5) years or 5 years after completion of a specific training program]"
+   },
+   "au-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "AU-1 (c) (1) [at least annually]\nAU-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "au-2": {
+    "assign": "Scalability - The minimum set of events that are required to be audited for DHS systems are all privileged user actions to include elevation of privilege level, modifications or configurations of the operating system, modification of file access privileges and user accounts; user logon failures; object access failures; and system error detections.",
+    "values": "AU-2 (a) [all privileged user actions to include elevation of privilege level, modifications or configurations of the operating system, modification of file access privileges and user accounts; user logon failures; object access failures; and system error detections.]\nAU-2 (d) [organization-defined subset of the auditable events defined in AU-2a to be audited continually for each identified event].",
+    "tier1": "AU-2 (a) [successful and unsuccessful account logon events, account management events, object access, policy change, privilege functions, process tracking, and system events. For Web applications: all administrator activity, authentication checks, authorization checks, data deletions, data access, data changes, and permission changes]\nAU-2 (c) [events identified in AU-2 a.]\nAU-2 (e) [annually or whenever there is a change in the threat environment]"
+   },
+   "au-3": {
+    "assign": "Technology - The audit record should capture, at a minimum, what event occurred,  when it occurred, who initiated the event  (may be a system initiated event), and whether the event was successful or a failure within the capabilities of the product."
+   },
+   "au-3.1": {
+    "assign": "Risk - A risk-based management decision is made on the content to support the operational needs and security risks associated with the system.",
+    "values": "AU-3 (1) [A risk-based management decision is made on the content to support the operational needs and security risks associated with the system.]",
+    "tier1": "AU-3 (1) [session, connection, transaction, or activity duration; for client-server transactions, the number of bytes received and bytes sent; additional informational messages to diagnose or identify the event; characteristics that describe or identify the object or resource being acted upon; individual identities of group account users; full-text of privileged commands]"
+   },
+   "au-4": {
+    "assign": "Risk - A risk-based management decision is made to determine the length of time that audit records need to be maintained.  Additionally, the configuration of the auditable events must maximize the amount of useful information created without straining both the administrative ability to review the logs and the system resources to handle and store the records.  With this information, the audit capacity must be sufficient to handle that defined capacity.  For developing systems, the capacity should be defined and implemented during design and development.  For legacy systems, additional storage capacity should be obtained to handle any audit information that will not be able to be stored with current resources. Compensating Controls could be downloading audits daily and backing them up in a manner in which they could be easily retrieved.",
+    "tier1": "AU-4 [after-the-fact investigations of security incidents, and meet regulatory and organizational information retention requirements]"
+   },
+   "au-5": {
+    "assign": "Risk - In the event of an audit failure, the optimal solution is to shutdown the information system.  However, in many situations this is not operationally feasible.  Therefore, notifying an administrator and overwriting the oldest audit records is preferable to stopping the generation of new audit records, because the latest audit records will be the most beneficial in determining why the audit mechanism suddenly had a failure.  The action defined for the system should be a result of an analysis of the mission needs and the risk to the system.",
+    "values": "*Follow up, Barbara and Ben think the FedRAMP language here is functionally identical to the DHS language and should be used instead. AU-5 (b) [organization-defined actions to be taken (overwrite oldest record)]",
+    "tier1": "AU-5 (a) [administrator and ISSO] [near real-time]\nAU-5 (b) [overwrite oldest record]"
+   },
+   "au-5.1": {
+    "assign": "Technology - When 90% of the audit storage volume is reached, a warning will be provided to the administrator.  The warning may be as sophisticated as paging the administrator or as rudimentary as generating an audit record.",
+    "tier1": "AU-5 (1) [administrator and ISSO] [near real-time] [90%]"
+   },
+   "au-5.2": {
+    "tier1": "AU-5 (2) [real-time] [administrators and ISSO] [event logging is stopped, the event log is cleared or some other logging error occurs]."
+   },
+   "au-6": {
+    "assign": "Organizational - The organization has  procedures for reviewing audit records and a process to be taken in the event that suspicious activity is detected.   The process may be to notify a Computer Incident Response Team  (CIRT) at the Component level and to follow their guidance.",
+    "values": "*Research CIRT guidance",
+    "tier1": "AU-6 (a) [monthly] [unusual activity or unexplained access attempts]\nAU-6 (b) [administrators and ISSO]"
+   },
+   "au-6.1": {
+    "assign": "Organizational - The organization has a process for investigating and responding to suspicious activities.  That process includes automated tools to assist the administrators in their monitoring, analysis, and reporting.  The process is consistently followed.",
+    "tier1": "AU-6 (1) [system-level ticketing systems]"
+   },
+   "au-6.5": {
+    "tier1": "AU-6 (5) [vulnerability scanning information; performance data; information system monitoring information;] [penetration test data and/or system-level data/information collected from other sources]"
+   },
+   "au-6.7": {
+    "tier1": "AU-6 (7) [system process, role and/or user]"
+   },
+   "au-7": {
+    "assign": "Scalability - There exists a means by which the audit records can be reduced and a report can be generated.  Automated measures may be as sophisticated as an advanced Graphical User Interface  (GUI) that allows the administrator to parse the logs according to a multitude of variables.  It could also be a text editor that allows the administrator to sort a text file, or extract data from a log."
+   },
+   "au-7.1": {
+    "assign": "Technology - A mechanism exists for a privileged user to select the audit event criteria that will be used to generate audit records on the system.",
+    "tier1": "AU-7 (1) [timestamp, source, event content]"
+   },
+   "au-8": {
+    "assign": "Technology -  The system employs a means by which all of the system components have a consistent time stamp.",
+    "values": "*Research any DHS OneNet NTP configuration baseline.",
+    "tier1": "AU-8 (b) [one second granularity of time measurement]"
+   },
+   "au-9": {
+    "assign": "Technology - Access controls are placed on the audit mechanism and data to prevent unauthorized use.  Most operating systems have this capability as a part of their standard features.  The control should not allow any writing of audit information to be performed by individuals, only by the system.",
+    "tier1": "AU-9 (b) [administrators and ISSO]"
+   },
+   "au-9.2": {
+    "tier1": "AU-9 (2) [at least weekly]"
+   },
+   "au-9.4": {
+    "tier1": "AU-9 (4) [administrators]"
+   },
+   "au-10": {
+    "tier1": "AU-10 [prvileged actions]"
+   },
+   "au-11": {
+    "assign": "Scalability - Audit records must be retained on-line for ninety  (90) days.  They must be retained off-line for seven  (7) years.",
+    "values": "AU-11 [on-line for ninety  (90) days.  They must be retained off-line for seven  (7) years.]",
+    "tier1": "AU-11 [ninety days online and seven years offline]"
+   },
+   "au-12": {
+    "tier1": "AU-12 (a) [all information system and network components where audit capability is deployed/available] [administrators and ISSO]"
+   },
+   "au-12.1": {
+    "tier1": "AU-12 (1) [all information system and network components where audit capability is deployed/available] [one second granularity of time measurement]"
+   },
+   "au-12.3": {
+    "tier1": "AU-12 (3) [administrators] [system components defined in AU-12 (a)] [selectable event criteria defined in AU-2 (a)] [the timeframe required to address the threat situation]"
+   },
+   "ca-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "CA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nCA-1 (a) (1) [Organization-level]\nCA-1 (2) (b) [DHS CISO]\nCA -1 (2) (c) (1) [at least annually] [Significant Changes]\nCA-1 (2) (c) (2) {at least annually] [Significant changes or identified events]"
+   },
+   "ca-2": {
+    "values": "CA-2 (b) [at least annually]\nCA-2 (d) [individuals or roles to include FedRAMP PMO]",
+    "tier1": "CA-2 (d) [at least annually]\nCA-2 (f) [component defined individuals or roles]"
+   },
+   "ca-2.2": {
+    "tier1": "CA-2 (2) [at least annually] [Significant changes] [announced and unnannounced] [in-depth monitoring; security instrumentation; automated security test cases; vulnerability scanning; malicious user testing; insider threat assessment; performance and load testing; data leakage or data loss assessment] [annual assessment, authority to operate, and significant changes]"
+   },
+   "ca-3": {
+    "assign": "Risk - Connections with other systems should be made on the basis of mission requirements and risks introduced by the connection.  The AO must authorize all connections to the system.  Agreements between all systems should be included in the System Security Plan.  4300A Attachment N provides directions for completing Interconnection Security Agreements",
+    "values": "CA-3 (c) [at least annually or whenever a significant change is implemented] *Note: The DHS language here ties ISAs to the SSP. It is DHS policy that \"System Owners update system documentation annually or whenever significant changes occur.\" (DHS SSPD 4300a v13.1, 4.10.b)",
+    "tier1": "CA-3 (a) [ interconnection security agreements; memoranda of understanding or agreement; service level agreements; user agreements; nondisclosure agreements] [component specific defined type of agreement]\nCA-3 (c) [at least annually] [significant changes]"
+   },
+   "ca-5": {
+    "assign": "Common Security Control - Plans of Action and Milestones  (POA&Ms) are required for all DHS systems and must be entered into the Information Assurance Compliance System  (IACS).  The POA&Ms are required to be updated monthly by the program and reviewed at least quarterly by the Department.  4300 Attachment H provides guidance on completing POA&Ms.",
+    "values": "CA-5 (b) [at least monthly]",
+    "tier1": "CA-5 (b) [at least monthly] [significant changes]"
+   },
+   "ca-6": {
+    "assign": "Common Security Control - All DHS systems are required to be accredited prior to becoming operational.  Additionally, the systems are required to undergo reaccreditation every three  (3) years or when a major system change happens.  All C&A artifacts must be uploaded into the Information Assurance Compliance System  (IACS).",
+    "values": "CA-6 (c) [at least every three (3) years or when a significant change occurs]",
+    "tier1": "CA-6 (e) [If the organization and/or system is performing continuous assessment (e.g., as a part of the Ongoing Authorization (OA), etc.,): If not; at least every three (3) years, when significant security breaches occur, whenever there is a significant change to the system, or to the environment in which the system operates.]"
+   },
+   "ca-7": {
+    "assign": "Risk - The system must establish the security controls that will be monitored according to the FIPS 199 security categorization and the risks associated with the system.  The controls that have the most exposure to possible compromise  (e.g., border access control devices connected to web servers) should lead the list of controls to be monitored.  Monitoring could range from configuration management controls, security impact analyses, to continuing tool based monitoring of security related software.",
+    "values": "*TBD",
+    "tier1": "CA-7 (a) [FISMA Scorecard]\nCA-7 (b) [monthly Scans] [annual assessment] [significant changes]\nCA-7 (g) [Component AO/CISO] [monthly]"
+   },
+   "ca-8": {
+    "values": "*TBD",
+    "tier1": "CA-8 [annually] [system specific and component specific]"
+   },
+   "ca-9": {
+    "tier1": "CA-9 (a) [system specific]\nCA-9 (c) [annual assessment failure] [ATO termination]\nCA-9 (d) [at least annually] [significant change]"
+   },
+   "cm-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "CM-1 (c) (1) [at least annually]\nCM-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cm-2": {
+    "assign": "Common Security Control - The system hardware, software, and firmware components are documented in the SSP.  The configuration of the security relevant components is defined in the SSP.  A current baseline of the operating system and application software is maintained as the baseline.",
+    "tier1": "CM-2 (b) (1) [at least annually or when a signficant change occurs];\nCM-2 (b) (2) [significant changes]"
+   },
+   "cm-2.2": {
+    "assign": "Common Security Control - The organization has an automated means by which the baseline configuration is maintained.  This could be a sophisticated Configuration Management Tool or a custom developed application.",
+    "tier1": "CM-2 (2) [Component-defined automated configuration management tool]"
+   },
+   "cm-2.3": {
+    "tier1": "CM-2 (3) [at least 2]"
+   },
+   "cm-2.7": {
+    "tier1": "CM-2 (7) (a) [mobile or other devices], [DHS approved security configuration]\nCM-2 (7) (b)  [Component-defined controls]"
+   },
+   "cm-3": {
+    "assign": "Common Security Control - A process to review security impact of changes and approve those system changes prior to allowing the change to be used in a production environment.\n\nOrganizational - This control may be provided by the Component or other organization responsible for configuration management.",
+    "tier1": "CM-3 (e)  [at least 1 year]\nCM-3 (g) [the DHS Enterprise Configuration Management board],  [before a significant change or major changes and/or updates are made to the system]"
+   },
+   "cm-3.1": {
+    "assign": "Common Security Control - The organization has a process to manage the approval, documentation, and control of modifications to the system.  An automated mechanism to control this process should be available.\n\nRisk - If a risk-based or scale based  (e.g., system is very small with limited custom software) decision is made to handle this control manually, then it will be identified as a risk to the system.",
+    "values": "*TBD",
+    "tier1": "CM-3 (1) [automated mechanisms to manage the approval, documentation, and control of modifications to the system]\nCM-3 (1) (b) [Configuration Control Board (CCB) and authorizing official]\nCM-3 (1) (c) [90 days or a time period defined in the approved Configuration Management Plan]\nCM-3 (1) (f) [Configuration Control Board (CCB) and authorizing official]"
+   },
+   "cm-3.4": {
+    "values": "CM-3 (4) The appropriate Change Control Board (CCB) ensures that documentation associated with an approved change to an information system is updated to reflect the appropriate baseline. DHS systems that interface with OneNet are also subject to the OneNet CCB. *Note: There was no previous guidance from 4300A Att M in this cell.",
+    "tier1": "CM-3 (4) [Authorizing Official and members designated by the CIO and defined in a CCB Charter] [Configuration control board (CCB) or similar]"
+   },
+   "cm-3.6": {
+    "tier1": "CM-3 (6) [Only at High Baseline - AU-9(3), CP-9(8), IA-7, SC-8(1), SC-12, SC-13, SC-28(1)]"
+   },
+   "cm-4": {
+    "assign": "Common Security Control - Changes to the system are documented in the applicable system documentation.  Changes to the security features and controls must be documented in the SSP.  Also, the changes need to be tested when they are implemented, especially the security features.  Finally, the changes are manually or automatically audited to provide a trail of the actions taken."
+   },
+   "cm-5": {
+    "assign": "Scalability - The system restricts the ability to modify any software or configurations to a specific limited set of individuals.  This could be a manual process that identifies the roles that are permitted to make changes."
+   },
+   "cm-5.1": {
+    "assign": "Technology - The system utilizes an automatic mechanism to restrict the ability to modify any software or configurations to a specific limited set of individuals.  These actions are monitored.",
+    "tier1": "CM-5 (1) (a) [automatic dynamic white-listing tool or similar tool]"
+   },
+   "cm-5.5": {
+    "tier1": "CM-5 (5) (b) [at least quarterly]"
+   },
+   "cm-6": {
+    "assign": "Technology - The system implements the DHS hardening guidance to configure the information technology products.\n\nCommon Security Control - This guidance is included in 4300A attachments.",
+    "values": "CM-6 (a) [DHS is moving toward using DISA STIGS per this policy memo: http://dhsconnect.dhs.gov/org/comp/mgmt/ocio/ciso/CISO%20ALL%20Documents/DHS%20Information%20System%20Configuration%20Standards.pdf]"
+   },
+   "cm-6.1": {
+    "assign": "Common Security Control - The organization has a process that is used to manage, apply, and verify configuration settings.  This process is supported by an automated tool or utility.\n\nRisk - If a risk-based and technology-based  (age of the operating system) decision is made to rely on a manual process, then it will be identified as a risk to the system.",
+    "tier1": "CM-6 (1) [information system components], [automated tool or utility]."
+   },
+   "cm-6.2": {
+    "tier1": "CM-6 (2) [the system configuration]: [Alert appropriate personnel, restore configuration settings according to the latest baseline, perform after-the-fact investigations, halt system if breach is discovered]."
+   },
+   "cm-7": {
+    "assign": "Technology - The capabilities of the technology products used on the system are analyzed to determine which functions and services are not needed to support the mission.  Those functions and services are disabled on the system.\n\nCommon Security Control - The Department guidance on this subject is provided in the DHS Hardening Guides.",
+    "values": "CM-7 (b) [DHS is moving toward using DISA STIGS per this policy memo: http://dhsconnect.dhs.gov/org/comp/mgmt/ocio/ciso/CISO%20ALL%20Documents/DHS%20Information%20System%20Configuration%20Standards.pdf]",
+    "tier1": "CM-7 (a) [essential capabilities]\nCM-7 (b) [in accordance with DISA STIGS or as established by policies and procedures]."
+   },
+   "cm-7.1": {
+    "assign": "Common Security Control - The organization reviews the capabilities of information systems on an annual basis.",
+    "values": "CM-7 (1) (a) [annually]",
+    "tier1": "CM-7 (1) (a) [at least annually]\nCM-7 (1) (b) [in accordance with DISA STIGS or as established by policies and procedures]"
+   },
+   "cm-7.2": {
+    "tier1": "CM-7 (2) [DHS 4300, rules of behavior, and/or access agreements regarding software program usage and restrictions as established by the developer]"
+   },
+   "cm-7.5": {
+    "tier1": "CM-7 (5) (a) [Software programs authorized on the Technical Reference Model (TRM)]\nCM-7 (5) (c) [at least quarterly or when there is a major change]"
+   },
+   "cm-8": {
+    "tier1": "CM-8 (a) (5) [including information necessary to ensure accountability. Necessary information includes hardware inventory specifications (manufacturer, type, model, serial number, physical location), software license information, information system/component owner, and for a networked component/device, the machine name and network address]\nCM-8 (b) [quarterly or the occurrence of significant events, including major system updates and changes]"
+   },
+   "cm-8.2": {
+    "tier1": "CM-8 (2) [The DHS system of record for system inventory,  CSAM]"
+   },
+   "cm-8.3": {
+    "tier1": "CM-8 (3) (a) [component approved security tools capable of rogue device detection] [continously with a maximum 2 hour time period for detection];\nCM-8 (3) (b) [disable network access by such components; isolate the components; notify [personnel as defined in the Contingency Plan]]."
+   },
+   "cm-8.4": {
+    "tier1": "CM-8 (4) [at a minimum position and role]"
+   },
+   "cm-9": {
+    "tier1": "CM-9 (d) [the SO/ISSM/ISSO]"
+   },
+   "cm-10": {
+    "assign": "Common Security Control - Software and associated documentation is used in accordance with contract agreements and copyright laws."
+   },
+   "cm-11": {
+    "assign": "Common Security Control - The organization has guidelines on the software that users can download and install on the system. This includes the types of software that are permitted and the types that are prohibited.  Additionally, the guidelines includes any restrictions on the use of install-on-demand software.",
+    "values": "*TBD",
+    "tier1": "CM-11 (a) [policies as specified in DHS 4300]\nCM-11 (b) [application whitelisting, configuration and compliance scans]\nCM-11 (c) [on an ongoing basis]"
+   },
+   "cm-12": {
+    "tier1": "CM-12 (a) [sensitive data has determined by the DHS CIO or CISO]"
+   },
+   "cm-12.1": {
+    "tier1": "CM-12 (1) [sensitive data] [DHS system components]"
+   },
+   "cp-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "CP-1 (a) [component AO]\nCP-1 (a) (1) [component level] [ system level]\nCP-1 (c) (1) [at least annually]\nCP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "cp-2": {
+    "assign": "Scalability - The Contingency Plan for the system is based on the risks to the system and its mission, the complexity of the system environment, and the overall availability requirements for the system.  All systems must consider the items that are identified in NIST SP 800-34.  A plan to address these issues must be approved and distributed to key contingency personnel.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "CP-2 (d) [at least annually]",
+    "tier1": "CP-2 (a)(7) [AO/CISO]\nCP-2 (a) (7) (d) [at least annually] [sigiificant changes]"
+   },
+   "cp-2.1": {
+    "assign": "Common Security Control - The organization coordinates contingency plan development for other systems within the organization or Component.  Economy of scale benefits are taken advantage of  (e.g., multiple systems utilizing a single hot site.)"
+   },
+   "cp-2.3": {
+    "tier1": "CP-2 (3) [all] [time period defined in service provider and organization SLA]"
+   },
+   "cp-2.5": {
+    "tier1": "CP-2 (5) [essential]"
+   },
+   "cp-2.8": {
+    "tier1": "CP-2 (8) [All essential mission and business functions]"
+   },
+   "cp-3": {
+    "assign": "Common Security Control - According to DHS policy, System Contingency Plans must be trained at least annually.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "CP-3 (c) [at least annually]",
+    "tier1": "CP-3 (a) (1) [ten (10) days]\nCP-3 (a) (3) [at least annually]\nCP-3 (b) [at least annually]"
+   },
+   "cp-4": {
+    "assign": "Common Security Control - According to DHS policy, System Contingency Plans must be exercised and tested annually.  This must include testing in the following phases: Activation and Relocation  (0 to 12 hours), Alternate Facility Operations  (12 hours to termination), and Reconstitution  (termination and return to normal operations).  Following the tests, system officials will apply lessons learned to the Contingency Plans.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "CP-4 (a)-1 [at least annually]\nCP-4 (a)-2 [functional exercises]\n*Note: I believe the DHS and FedRAMP control values are functionally the same. DHS policy states \"Plans must be *exercised* and tested annually\".",
+    "tier1": "CP-4 (a) [at least annually] [functional exercises]"
+   },
+   "cp-4.1": {
+    "assign": "Scalability - The organization coordinates contingency plan testing with other systems in the organization or Component.  Economy of scale benefits are taken advantage of  (e.g., testing multiple systems utilizing a single hot site.)"
+   },
+   "cp-4.2": {
+    "assign": "Risk - The organization has a process for testing contingency plans that includes alternate processing site facility and capabilities.  This process is consistently followed."
+   },
+   "cp-6": {
+    "assign": "Backup information must be stored off-site at a reasonable distance from the primary site to ensure that the disruption agent  (e.g., natural disaster or terrorist attack) will not affect both sites.  Agreements to store the backup information must be made with the responsible official at the alternate storage site.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "cp-6.1": {
+    "assign": "Risk and Infrastructure - A risk-based management decision is made on the separation of the primary and alternate storage sites.  The primary and alternate sites should be physically separated by at least 50 miles."
+   },
+   "cp-6.2": {
+    "assign": "Risk and Infrastructure - An alternate storage site can be available for processing in a time frame that is consistent with a risk-based decision.  High availability systems may have a shorter time frame than a low availability system."
+   },
+   "cp-6.3": {
+    "assign": "Risk and Infrastructure - As a part of the contingency plan, the organization identifies accessibility problems that could exist in relation to the alternate storage site, and defines mitigation actions."
+   },
+   "cp-7": {
+    "assign": "Risk and Infrastructure - A risk-based management decision is made on the requirements for alternate processing sites.  The availability requirements for the system will determine the time period within which the system functions must be available.  Alternative processing capabilities available at similar, complementary, or multiple sites may be considered.  Once a decision is made on the continued processing strategy, agreements are made between the appropriate officials involved in the strategy.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "cp-7.1": {
+    "assign": "Risk and Infrastructure - A risk-based management decision is made on the separation of the primary and alternate processing sites.  The primary and alternate sites should be physically separated by at least 50 miles."
+   },
+   "cp-7.2": {
+    "assign": "Risk and Infrastructure - As a part of the contingency plan, the organization identifies accessibility problems that could exist in relation to the alternate processing site, and defines mitigation actions."
+   },
+   "cp-7.3": {
+    "assign": "Risk and Infrastructure - The organization uses its availability requirements to determine the priority-of-service provisions for alternate processing site agreements."
+   },
+   "cp-7.4": {
+    "assign": "Risk and Infrastructure - An alternate processing site is a hot site that is available for operational processing with minimal configuration and data upload.  The site can process the essential functions of the organization."
+   },
+   "cp-8": {
+    "assign": "Risk and Infrastructure - A risk-based management decision is made on the requirements for telecommunication services.  The availability requirements for the system will determine the time period within which the system connections must be available.  If continuous availability is required, redundant telecommunications services may be an option.  Once a decision is made on the requirements for telecommunications services, agreements must be made between the appropriate officials involved.\n\nRisk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "tier1": "CP-8 [component defined system operations] [component defined time period consistent with RTO and BIA]"
+   },
+   "cp-8.1": {
+    "assign": "Risk and Infrastructure - The organization uses their availability requirements to determine the priority-of-service provisions for alternate telecommunication service agreements."
+   },
+   "cp-8.2": {
+    "assign": "Risk and Infrastructure - Primary and alternative telecommunications paths do not converge into a single point of failure at any point on the path."
+   },
+   "cp-8.3": {
+    "assign": "Risk and Infrastructure - Primary and alternative telecommunications providers are not susceptible to the same hazard because their capabilities do not converge into a single point of failure at any point on the path."
+   },
+   "cp-8.4": {
+    "assign": "Risk and Infrastructure - The organization identifies it as a risk to the system when the primary and alternate telecommunications service providers do not have adequate contingency plans.",
+    "tier1": "CP-8 (4) (c) [annually]"
+   },
+   "cp-9": {
+    "assign": "Common Security Controls - The organization conducts full data backups on a weekly basis, with incremental data backups on a daily basis.  System and application software should be backed up whenever modifications to the software make it necessary.\n\nScalability - Systems with an exceptionally high need for availability or integrity may want to perform full data backups more frequently, and may want to capture system images including operating system and application configurations.",
+    "values": "CP-9 (a) [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]\n*Note: a careful reading of DHS policy seem to match FedRAMP values with a caveat for systems with high availablilty.",
+    "tier1": "CP-9 (a) [daily incremental; weekly full]\nCP-9 (b) [daily incremental; weekly full]\nCP-9 (c) [daily incremental; weekly full]"
+   },
+   "cp-9.1": {
+    "assign": "Common Security Controls - The organization tests the ability to recover from backup information at least on an annual basis, or when major changes are made to the system.",
+    "values": "CP-9 (1). [at least annually or when a major change is made]",
+    "tier1": "CP-9 (1) [at least monthly or with significant changes]"
+   },
+   "cp-9.2": {
+    "assign": "Common Security Controls - The annual contingency plan testing includes the use of selected backup information.  It is especially important to test information that is deemed critical to the system's mission."
+   },
+   "cp-9.3": {
+    "assign": "Common Security Controls - Copies of the operating system and critical application software  (especially custom-developed software) should be stored in an off-site location."
+   },
+   "cp-9.5": {
+    "tier1": "CP-9 (5) [component defined time period and transfer rate consistent with the recovery time and recovery point objectives]."
+   },
+   "cp-9.8": {
+    "tier1": "CP-9 (8) [all backup files]"
+   },
+   "cp-10": {
+    "assign": "The organization has the capability to reconstitute the system.\n\nScalability - This may be through reinstalling COTS software and configuring that software as defined in system developed procedures or configuration definition documentation.  It could also be through full system backup or archival utilities with fully configured operating system and application software."
+   },
+   "cp-10.4": {
+    "tier1": "CP-10 (4) [component defined restoration time period]"
+   },
+   "ia-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "IA-1 (a) [all system personnel]\nIA-1 (a) (1) [Organization-level]\nIA-1 (a) (b) [ISSO/ISSM/SO]\nIA-1 (1) [at least annually] [the occurrence of significant events, including major system updates and changes]\nIA-1 (2) [at least annually] [the occurrence of significant events, including major system updates and changes]"
+   },
+   "ia-2": {
+    "assign": "Technology - The technique for identification and authentication could include user IDs and passwords, tokens, biometric devices, or any combination of methods that the system can trust to always work accurately.  Additionally, each user must have a means to be identified specific to that user.\n\nCompensating Control - For single user systems, a compensating control may be a manual log of the individual that is using the system during a specified time frame."
+   },
+   "ia-2.1": {
+    "assign": "Technology - The system uses more than a password to authenticate users  (e.g., personal identification number  (PIN) and one-time password, challenge/response mechanism)."
+   },
+   "ia-2.6": {
+    "tier1": "IA-2 (6) [local, network, and  remote] [priviledged and non-priviledged accounts]\nIA-2 (6) (b) [FIPS 140, NIAP Certification, or NSA approval]"
+   },
+   "ia-2.8": {
+    "tier1": "IA-2 (8) [privileged accounts; non-privileged accounts]"
+   },
+   "ia-3": {
+    "assign": "Technology - Devices on a local and/or wide area network should be identified and authenticated using a low level device address  (e.g., Transmission Control Program/Internet Protocol  (TCP/IP address) know to both parties.",
+    "tier1": "IA-3 [Devices on a local and/or wide area network] [local; remote; network]"
+   },
+   "ia-4": {
+    "assign": "Common Security Control - User identifiers should be disabled after 30 days of inactivity.  User identification must be administratively managed on a consistent and secure basis.\n\nTechnology - User account information must be protected within the operating system or application.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "values": "IA-4(a) [*TBD]\nIA-4 (d) [*TBD]\nIA-4 (e) [thirty (30) days] (See additional requirements and guidance.)\\",
+    "tier1": "IA-4 (a) [at a minimum an ISSO or other designated organizational official]\nIA-4 (d) [at least one (1) year for individuals, groups or roles or as defined in policy or procedures]"
+   },
+   "ia-4.4": {
+    "tier1": "IA-4 (4) [government employees and non-governement employees, such as contractors]."
+   },
+   "ia-5": {
+    "assign": "Common Security Control - User identification must be administratively managed on a consistent and secure basis.\n\nTechnology - User account information must be protected within the operating system or application.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "tier1": "IA-5 (f) [as specified in approved DHS configuration standards (hardening guides): DHS specific STIGs and audit baseline checking files, DISA STIGs, DHS configuration guidance until DHS STIGs and files are created, Center for Internet Security benchmarks, NIST SP 800-63 Digital Identity Guidelines IAL, AAL, FAL levels, or other recognized industry standards] [major events and system changes]"
+   },
+   "ia-5.1": {
+    "tier1": "IA-5(1) (a) [at least annually]\nIA-5(1) (h) [based on NIST SP 800-63-3 to determine password security and complexity for DHS systems where user identity is authenticated by password]"
+   },
+   "ia-5.8": {
+    "tier1": "IA-5 (8) [IA-10 or Multifactor Authentication]"
+   },
+   "ia-5.13": {
+    "tier1": "IA-5 (13) [90 days]"
+   },
+   "ia-6": {
+    "assign": "Technology - User account information must be protected within the operating system or application.  When typing in user defined or one-time passwords, the screen display presents asterisks or bullets.  The information that the user enters cannot be read by an individual watching the user's screen."
+   },
+   "ia-7": {
+    "assign": "Technology - FIPS 140-2 standards are used to encrypt any input from the user when the user is being authenticated to a cryptographic module.  If this technology is not employed in the system, then this control is not required."
+   },
+   "ia-8.4": {
+    "tier1": "IA-8 (4) [FICAM]."
+   },
+   "ia-11": {
+    "tier1": "IA-11 [Re-establishing authenticated access following activation of a device lock (e.g., screensaver); passwords are reset; privileged functions are executed; and periodic reauthentication time limits are met]."
+   },
+   "ia-12.3": {
+    "tier1": "IA-12 (3) [methods which are consistent with the risks to the systems, roles, and privileges associated with the users account]."
+   },
+   "ia-12.5": {
+    "tier1": "IA-12 (5) [registration code or notice of proofing]"
+   },
+   "ir-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "IR-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]                                                                                        IR-1 (a) (1) [Organization-level]\nIR-1 (c) (1) [at least annually]\nIR-1 (c) (2) [at least annually] [significant changes, incident lessons learned]\nIR-1 (2) (b) [DHS CISO]\nIR-1 (2) (c) (1)  [at least annually] [significant changes]\nIR-1 (2) (c) (2) [at least annually] [significant changes]"
+   },
+   "ir-2": {
+    "assign": "Common Security Control - DHS personnel must receive security awareness training on an annual basis.  Security incident response should be a part of that training.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "values": "IR-2 (a) [*TBD]\nIR-2 (c) [at least annually]",
+    "tier1": "IR-2 (a) (1) [within 30 days of assuming an incident response role]\nIR-2 (a) (3) [At least annually]\nIR-2 (b) [at leasty annually] [Significant Changes]"
+   },
+   "ir-2.1": {
+    "assign": "Common Security Control - The organization's training for incident response includes the use of simulated incidents to assist personnel response."
+   },
+   "ir-2.2": {
+    "assign": "Common Security Control - The training of incident response uses a realistic environment that is consistent with the operational incident response environment.",
+    "tier1": "IR-2 (2)  [component defined automated mechanisms]"
+   },
+   "ir-3": {
+    "assign": "Common Security Control - DHS systems should test their incident response capability at least annually.  The DHS Computer Security Incident Response Center  (CSIRC) and Component CSIRCs must test their capability to respond to incidents at least annually.  These tests can be table top exercises, drills, functional exercises, or full-scale exercises depending on the system mission requirements, system characteristics, and defined risks for the system.",
+    "values": "IR-3-1 [at least annually]",
+    "tier1": "IR-3 [at least every six (6) months, including functional at least annually] [DHS IRP Test Plan]"
+   },
+   "ir-4": {
+    "assign": "4300A Attachement F defines the inciudent Handling process"
+   },
+   "ir-4.1": {
+    "assign": "Technology - Automated mechanisms are used in preparation, detection and analysis, containment, eradication, and recovery of the incident handling process.",
+    "tier1": "IR-4 (1) [System Specific based on Component IRP]"
+   },
+   "ir-4.2": {
+    "tier1": "IR-4 (2) (1) [all network, data storage, and computing devices] [component defined type of dynamic reconfiguratiuon]"
+   },
+   "ir-4.4": {
+    "tier1": "IR-4 (4) [System Component Specific] [System Specific dynamic reconfiguration]"
+   },
+   "ir-5": {
+    "assign": "Common Security Control - System administrators, network administrators, ISSOs, and users are required to report incidents to the Component CSIRC.  Weekly summary reports are developed by the Component  CSIRC to report to DHS CSIRC.  Monthly reports are prepared by DHS CSIRC for the DHS CISO."
+   },
+   "ir-5.1": {
+    "assign": "Common Security Control - The organization  (e.g., program or Component level) has automated tools that are used to track and analyze incident information.",
+    "tier1": "IR-5 (1) Component Specific"
+   },
+   "ir-6": {
+    "assign": "Common Security Control - DHS CSIRC automatically reports all incidents to the US-CERT.  Under CISO direction, the DHS CSIRC will report to NSIRC, law enforcement, and other appropriate authorities.",
+    "values": "IR-6 (a) [DHS CSIRC automatically reports all incidents to the US-CERT. Under CISO direction, the DHS CSIRC will report to NSIRC, law enforcement, and other appropriate authorities as specified in NIST Special Publication 800-61 (as amended)] *Note: I've combined both the FedRAMP and DHS language here and should get final approval from DHS personnel.",
+    "tier1": "IR-6 [1 hour of identification of imminent or actual incident per FISMA definition] [US CERT]"
+   },
+   "ir-6.1": {
+    "assign": "Common Security Control - The organization  (e.g., Component or program) has automated tools that are used to report incident information.",
+    "tier1": "IR-6(1) [Component Specific Mechanism]"
+   },
+   "ir-7": {
+    "assign": "Common Security Control - The DHS system management and administrative personnel have the resources of the Component CSIRC and DHS CSIRC available to receive advice and assistance."
+   },
+   "ir-7.1": {
+    "assign": "Common Security Control - The organization  (e.g., program or Component level) has automated tools that increase the availability of incident response-related information and support.",
+    "tier1": "IR-7 (1) [Component Specific Mechanisms]"
+   },
+   "ir-8": {
+    "tier1": "IR-8 (a) (9) [DHS CISO] [Annually or with significant changes]\nIR-8 (a) (10) [ESOC] [Component Specific Entities]\nIR-8 (a) (10) (b) [ESOC] [Component Specific Entities]"
+   },
+   "ir-9": {
+    "tier1": "IR-9 (b) [ESOC] [Component Specific Entities]"
+   },
+   "ir-9.2": {
+    "tier1": "IR-9 (2) [at least annually or with significant changes]"
+   },
+   "ir-9.3": {
+    "tier1": "IR-9 (3) [4300A Attachament F]"
+   },
+   "ma-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "MA-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]                                                                                        MA-1 (a) (1) [Organization-level]\nMA-1 (c) (1) [at least annually]\nMA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ma-2": {
+    "assign": "Common Security Control - Regular maintenance is performed on the appropriate equipment.  There is a process for the scheduling, performance, approvals, documenting, testing, and clearing of equipment that needs maintenance.  If the equipment has to be removed from the facility, it is especially important for that  process to be followed to protect the information on the platform.  The process is consistently followed.\n\nCommon Security Control - The maintenance process includes a maintenance log with dates and times, individual identified, escort name, description of the maintenance performed, and a list of equipment that entered or left the facility.  The log may be a manual artifact."
+   },
+   "ma-2.2": {
+    "assign": "Common Security Control - An automatic scheduling mechanism is used for periodic maintenance.  The organization's processes for periodic maintenance provide the capability to ensure that the maintenance is conducted and logged."
+   },
+   "ma-3": {
+    "assign": "Common Security Control - The organization protects any maintenance tools to the level of the operational information on the system.  All maintenance tools are approved for use, and they are controlled and monitored as with any other security-relevant tools.\n\nRisk - NIST 800-53 allows for down grading this security control for confidentiality.  This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "tier1": "MA-3 (b) [at least annually]"
+   },
+   "ma-3.1": {
+    "assign": "Common Security Control - The organization has processes for periodic maintenance which include the inspection of all maintenance tools.  The process is followed consistently."
+   },
+   "ma-3.2": {
+    "assign": "Common Security Control - The organization has processes for periodic maintenance procedures for checking media containing diagnostic test programs.  The process is followed consistently."
+   },
+   "ma-3.3": {
+    "assign": "Common Security Control - The organization has a process by which it checks maintenance equipment with the capability of retaining information before being released from the facility.  This process is consistently followed.\nRisk - NIST 800-53 allows for downgrading this security control for confidentiality. This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "*TBD",
+    "tier1": "MA-3 (3) (d) [the information owner]"
+   },
+   "ma-4": {
+    "assign": "Risk - A risk analysis is performed to determine whether remote maintenance and diagnostic services are allowed.  Any use of remote maintenance and diagnostic services are defined, controlled, and logged.  Authentication mechanisms are employed for each connection, and connection termination is controlled."
+   },
+   "ma-4.3": {
+    "assign": "Infrastructure - Systems used for remote diagnostic or maintenance services must employ a level of security control that is consistent with the level of controls required for the system receiving the maintenance."
+   },
+   "ma-5": {
+    "assign": "Scalability - If maintenance personnel are allowed access to the system, then that access should be limited to the privileges needed to perform the maintenance.  If they are not allowed access, then they should be supervised by personnel that do have access and have a knowledge of the system and the required maintenance."
+   },
+   "ma-6": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "mp-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "MP-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nMP-1 (a) (1) [Organization-level]\nMP-1 (c) (1) [at least annually]\nMP-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "mp-2": {
+    "assign": "Scalability - Administrative procedures exist that state that only authorized users should be allowed access to printed material or digital media from the system.  These procedures should be followed and their adherence should be monitored.",
+    "tier1": "MP-2 [any digital and non-digital media deemed sensitive] [Component define personnel and roles]"
+   },
+   "mp-3": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for confidentiality.  This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "*TBD",
+    "tier1": "MP-3 (b) [no removable media types] [organization-defined security safeguards not applicable]"
+   },
+   "mp-4": {
+    "assign": "Common Security Control - The media which is removed from the system is protected based on the FIPS-199 categorization of the system's information.",
+    "values": "MP-4 (a)-1 [Components ensure that all media containing sensitive information, including hard copy media, backup media, and removable media such as Universal Serial Bus (USB) drives]\nMP-4 (a)-2 [are stored when not in use in a secure location (e.g., a locked office, room, desk, bookcase, file cabinet, locked tape device, or in other storage that prohibits access by unauthorized persons).]*Note: Language taken from 4300A 4.3.1.a",
+    "tier1": "MP-4 (a) [all types of digital and non-digital media with sensitive information] [component defined controlled areas]"
+   },
+   "mp-5": {
+    "assign": "Common Security Control - The media which is removed from the system is protected based on the FIPS-199 categorization of the system's information.",
+    "values": "MP-5 (a) [all media with sensitive information] [prior to leaving secure/controlled environment: for digital media, encryption using a FIPS 140-2 validated encryption module; for non-digital media, secured in locked container]",
+    "tier1": "MP-5 (a) [all media with sensitive information] [prior to leaving secure/controlled environment: for digital media, encryption using a current FIPS 140 validated encryption module; for non-digital media, secured in locked container]"
+   },
+   "mp-6": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for confidentiality.  This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "tier1": "MP-6 (a) [techniques and procedures IAW NIST SP 800-88 Section 4: Reuse and Disposal of Storage Media and Hardware]"
+   },
+   "mp-6.2": {
+    "tier1": "MP-6 (2) [at least every six (6) months]"
+   },
+   "mp-7": {
+    "assign": "Risk - A risk-based management decision is made on whether it is necessary to protect information residing on portable and mobile devices.  Removable hard drives or cryptographic mechanisms may be used to control the devices.  The DHS Technology Reference Model  (TRM) can be referenced for DHS acceptable cryptography mechanisms."
+   },
+   "pe-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "PE-1 (a) [Personnel And Roles As Defined In DHS 4300A Policy]\nPE-1 (a) (1) [Organization-level and System-level]\nPE-1 (b)  [Official As Defined In DHS 4300A Policy]\nPE-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPE-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pe-2": {
+    "assign": "Risk - The organization has a procedure to authorize access to the facility, including an access list and appropriate authorization credentials.  The list is reviewed at least annually, although temporary physical access could expire in a more limited time frame.\n\nScalability - Low impact systems may have a less restrictive authorization process for access.",
+    "values": "PE-2 (c) [annually]",
+    "tier1": "PE-2 (c) [At least every (90) days]"
+   },
+   "pe-3": {
+    "assign": "Infrastructure - All physical access points into system proximity  (both workstations and servers) are controlled with locks, combinations, card readers or other physical access devices or guards.  Access is restricted to authorized individuals.\nScalability - Low impact systems may have a less restrictive authorization process for access.\n\nInfrastructure - Any visitors are required to show some sort of authentication prior to being given access to the facility.\n\nInfrastructure - The organization has a visitor escort procedure which is followed consistently.",
+    "values": "PE-3 (a) (2) [CSP defined physical access control systems/devices AND guards]\nPE-3 (d) [in all circumstances within restricted access area where the information system resides]\nPE-3 (f) [at least annually]\nPE-3 (g) [at least annually]",
+    "tier1": "PE-3 (a) [All entry and exit points to the facility where the system resides]\nPE-3 (a) (2) [Component-defined physical access control systems or devices; guards]\nPE-3 (b) [All entry and exit points]\nPE-3 (c) [Component-defined physical access control; e.g., physcial access logs, barriers between publicly and non-publicly accessible areas]\nPE-3 (d) [In all circumstances where visitors are in non-publicly accessible areas]\nPE-3 (f) [All keys, locks, and combinations] [At least annually]\nPE-3 (g) [At least annually]"
+   },
+   "pe-3.1": {
+    "tier1": "PE-3 (1) [server room/data center]"
+   },
+   "pe-4": {
+    "assign": "Infrastructure - Physical access to transmission medium that transmits unencrypted data is controlled.",
+    "tier1": "PE-4 [All distribution and transmission lines][Component-defined security controls; e.g. locked closets, plenum pipe]"
+   },
+   "pe-5": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for confidentiality.  This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "tier1": "PE-5 [All output devices]"
+   },
+   "pe-6": {
+    "assign": "Infrastructure - The organization periodically reviews any logs collected and take action if suspicious activities are detected.",
+    "values": "*TBD \"periodically\"",
+    "tier1": "PE-6 (b) [At least monthly] [Any events/incidents involving security violations or suspicious physical access activities]"
+   },
+   "pe-6.1": {
+    "assign": "Infrastructure - The organization has a process by which the intrusion alarms and surveillance equipment are monitored.  This process is consistently followed."
+   },
+   "pe-6.4": {
+    "tier1": "PE-6 (4) [Component-defined physical spaces containing one or more components of the system; e.g. server room/data center.]"
+   },
+   "pe-8": {
+    "assign": "Infrastructure - Visitors are required to sign a log before being allowed to enter DHS facilities housing computer systems.\nRisk - A risk-based management decision is made to determine the retention period for the logs  (e.g., low impact systems may retain the logs for review for 90 days, where high impact systems may retain the logs for a year.)",
+    "values": "PE-8 (a) [for a minimum of one (1) year]\nPE-8 (b) [*TBD]",
+    "tier1": "PE-8 (a) [At least 3 years]\nPE-8 (b) [At least annually]\nPE-8 (c) [Component-defined personnel]"
+   },
+   "pe-8.1": {
+    "assign": "Infrastructure - Access to the facility is controlled through automated mechanisms  (e.g., card reader access).  The access is logged in this system.",
+    "tier1": "PE-8 (1) [Component defined automated mechanisms]"
+   },
+   "pe-9": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "pe-10": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "tier1": "PE-10 (a) [component defined systems] [server room/data center]\nPE-10 (b) [Near the exit door(s)]"
+   },
+   "pe-11": {
+    "assign": "Infrastructure - Short term emergency power should be available in the case of the failure of the main electrical supply.",
+    "tier1": "PE-11 [Orderly shutdown of the sytem, Transition of the system to long-term alternate power]"
+   },
+   "pe-11.1": {
+    "assign": "Infrastructure and Risk - A risk-based management decision has defined the power requirements for maintaining  minimal system capabilities.  The alternate power supply can handle these power requirements.",
+    "tier1": "PE-11 (1) [manually, automatically]"
+   },
+   "pe-12": {
+    "assign": "Infrastructure - Emergency lighting should light exits and evacuation routes."
+   },
+   "pe-13": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "pe-13.1": {
+    "assign": "Infrastructure - In case of a fire, the fire suppression and detection devices/systems are activated automatically.",
+    "values": "*TBD PE controls are almost always inherited from the datacenter they reside in. DC1/DC2 etc.",
+    "tier1": "PE-13 (1) [Component-defined personnel or roles] [Component defined emergency responders]"
+   },
+   "pe-13.2": {
+    "assign": "Infrastructure and Risk - Based an analysis of the risk, the fire suppression and detection devices/systems may need to automatically provide notification to the organizations and emergency responders.",
+    "tier1": "PE-13 (2) [Component-defined personnel or roles] [Emergency responders]"
+   },
+   "pe-14": {
+    "assign": "Infrastructure - The physical environment housing the computers should have acceptable levels of temperature and humidity.",
+    "values": "*TBD PE controls are almost always inherited from the datacenter they reside in. DC1/DC2 etc.",
+    "tier1": "PE-14 (a) [Temperature and humidity] [Levels consistent with American Society of Heating, Refrigerating and Air-conditioning Engineers (ASHRAE) document entitled Thermal Guidelines for Data Processing Environments]\nPE-14 (b) [Continuously]"
+   },
+   "pe-15": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for availability.  This is appropriate when  (1) the availability impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "pe-15.1": {
+    "assign": "Infrastructure - The organization has a procedure through which equipment and software is brought into the facility.  This procedure includes the proper authorization of movement of equipment into or out of the facility.",
+    "values": "*TBD PE controls are almost always inherited from the datacenter they reside in. DC1/DC2 etc.",
+    "tier1": "PE-15 (1) [Component-defined personnel or roles] [Component-defined automated mechanisms]"
+   },
+   "pe-16": {
+    "tier1": "PE-16 (a) [All types of system components]"
+   },
+   "pe-17": {
+    "assign": "Infrastructure - Security at an alternate work site is commensurate with the security categorization level of the information processed and supports an organizational risk assessment.",
+    "tier1": "PE-17 (a) [System-defined alternate work sites]\nPE-17 (b) [Controls commensurate with the primary work site]"
+   },
+   "pe-18": {
+    "assign": "If the system is critical to the security of all of the supported devices, the placement of the server within the facility with respect to security and environmental hazards should be a primary concern.",
+    "values": "*TBD PE controls are almost always inherited from the datacenter they reside in. DC1/DC2 etc.",
+    "tier1": "PE-18 [Any/all physical and environmental hazards]"
+   },
+   "pl-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "PL-1 (a) [ Personnel And Roles As Defined In DHS 4300A Policy]\nPL-1 (a) (1) [Organization-level and System-level]\nPL-1 (b) [Official As Defined In DHS 4300A Policy]\nPL-1 (c) (1) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]\nPL-1 (c) (2) [At least annually] [major security incidents or breaches; or changes in applicable laws, executive orders, directives, regulations, policies, standards, and guidelines]"
+   },
+   "pl-2": {
+    "assign": "Common Security Control - 3.1c - The System Security Plan should be developed in accordance with the NIST SP 800-18 guidelines.",
+    "values": "PL-2 (c) [at least annually]",
+    "tier1": "PL-2 (b) [system stakeholders to include SO and ISSO at a minimum]\nPL-2 (c) [at least annually]"
+   },
+   "pl-4": {
+    "assign": "Common Security Control - The Department has an example of Rules of Behavior that the Component can use.  Whatever rules are used, they should be representative of the behavior expected of the users on the system and should be signed by the user.",
+    "values": "*TBD",
+    "tier1": "PL-4 (c) [at least annually]\nPL-4 (d) [at least annually; and within 30 days of when the rules are revised or changed]"
+   },
+   "pl-8": {
+    "tier1": "PL-8 (b) [At least Annually or when a significant change occurs]"
+   },
+   "ps-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "PS-1 (c) (1) [at least annually]\nPS-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ps-2": {
+    "assign": "Common Security Control - All positions within the organization have been assigned a risk designation.  The organization reviews and revises these on a bi-yearly basis.\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "values": "PS-2 (c) [bi-annually]",
+    "tier1": "PS-2 (c) [at least annually]"
+   },
+   "ps-3": {
+    "assign": "Common Security Control - The organization screens individuals prior to giving the individual access to system information or resources.  This screening is consistent with the types of information and resources that the individual needs to have access to  perform his/her function.  DHS policy requires:   (1) Components shall ensure the incumbents of these positions have favorably adjudicated background investigations commensurate with the defined position sensitivity levels,  (2) No government employee shall be granted access to DHS systems without having a favorably adjudicated Minimum Background Investigation  (MBI) as defined in DHS MD 11050.2, Personnel Security Program,  (3)  No contractor personnel shall be granted access to DHS systems without having a favorably adjudicated background Investigation as defined in DHS MD, Suitability Screening Requirements for Contractor Employees,  (4) Only government and contractor personnel who are U.S. citizens shall be granted access to DHS systems processing sensitive information.  An exception to the U.S. citizenship requirement may be granted by the Component Head or designee with the concurrence of the Office of Security and the DHS CIO or their designees."
+   },
+   "ps-3.3": {
+    "values": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]",
+    "tier1": "PS-3 (3) (b) [personnel screening criteria – as required by specific information]"
+   },
+   "ps-4": {
+    "assign": "Scalability - The organization has approved procedures that define the practices to be followed when an individual's employment is terminated.  These procedures should be followed on a consistent basis.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "tier1": "PS-4 (a) [eight (8) hours]\nPS-4 (c) [non-disclosure agreements and potential limitations on future employment]"
+   },
+   "ps-4.2": {
+    "tier1": "PS-4 (2) [DHS access control personnel responsible for disabling access to the system]"
+   },
+   "ps-5": {
+    "assign": "Scalability - The organization has approved procedures that define the practices to be followed when an individual is reassigned or transferred out of the organization.  These procedures should be followed on a consistent basis.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "tier1": "PS-5 (b) [twenty-four (24) hours]\nPS-5 (d) [twenty-four (24) hours]"
+   },
+   "ps-6": {
+    "assign": "Scalability - The organization has approved procedures for granting individuals access to system resources and information, including agreements that are needed  (e.g., signed Rules of Behavior).  These procedures and agreements are followed on a consistent basis.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "tier1": "PS-6 (b) [at least annually] [significant changes]\nPS-6 (c) (2) [at least annually and any time there is a change to the user's level of access]"
+   },
+   "ps-7": {
+    "assign": "Scalability - The organization follows the guidance in NIST SP 800-35 on information technology security services.",
+    "values": "PS-7 (d)-2 [terminations: immediately; transfers: within twenty-four (24) hours]",
+    "tier1": "PS-7 (d) [terminations: immediately (not to exceed one (1) working day); transfers: within twenty-four (24) hours]"
+   },
+   "ps-8": {
+    "assign": "Common Security Control - The organization has approved procedures establishing sanctions for personnel failing to comply with security policies and procedures.  These procedures are followed on a consistent basis.  The organization consults with the Office of the General Counsel (OGC) regarding matters of employee sanctions.\n\nOrganizational - This control may be provided by the organization that manages system accounts.",
+    "tier1": "PS-8 (b) [at a minimum, the Special Security Officer (SSO), ISSM, ISSO, and/or similar role within the organization]\nPS-8 (b) [as soon as possible, not to exceed one (1) working day]"
+   },
+   "ps-9": {
+    "tier1": "N/A"
+   },
+   "ra-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "RA-1 (c) (1) [at least annually]\nRA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "ra-2": {
+    "assign": "Common Security Control - The System Security Plan includes the categorization of the information impact in accordance with FIPS 199 and NIST SP 800-60.  This categorization is reviewed and approved by the AO.  RMS includes the capability for determining the FIPS 199 security categorization."
+   },
+   "ra-3": {
+    "assign": "Common Security Control - A risk assessment is performed on the system to support the accreditation process and to be used to determine the risk-based approach for the security controls included in the system.",
+    "values": "RA-3 (b) [security assessment report]\n\nRA-3 (c) [at least annually or whenever a significant change occurs]\n\nRA-3 (e) [annually]",
+    "tier1": "RA-3 (c) [Security assessment report]\nRA-3 (d) [At least annually or whenever a significant change occurs]\nRA-3 (f) [Annually]"
+   },
+   "ra-5": {
+    "assign": "Risk - Vulnerability scans should be made at least yearly, or when significant changes are made to the system.",
+    "values": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]",
+    "tier1": "RA-5 (a) [monthly operating system/infrastructure; monthly web applications (including APIs) and databases]\nRA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days from date of discovery; moderate-risk vulnerabilities mitigated within ninety (90) days from date of discovery; low risk vulnerabilities mitigated within one hundred and eighty (180) days from date of discovery]"
+   },
+   "ra-5.2": {
+    "assign": "Technology - The organization should update the vulnerability information in their scanning tools prior to the use of the tool.",
+    "values": "RA-5 (2) [prior to a new scan]",
+    "tier1": "RA-5 (2) [Prior to a new scan]"
+   },
+   "ra-5.4": {
+    "tier1": "RA-5 (4) [notify appropriate service provider personnel and follow procedures for organization and service provider-defined corrective actions]"
+   },
+   "ra-5.5": {
+    "tier1": "RA-5 (5) [all components that support authentication]  [all scans]"
+   },
+   "ra-5.10": {
+    "values": "*Note: This control has no [bracketed values] needing organizational input."
+   },
+   "sa-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 Attachments that provide the formal, documented procedures.\n\nAcquisitions of IT services shall be in accordance with the DHS Instruction 102-01-001, Acquisition Management Instruction, and the Class Deviation 15-01 from the Homeland Security Acquisition Regulation: Safeguarding of Sensitive Information.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "SA-1 (c) (1) [at least annually]\nSA-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sa-2": {
+    "assign": "Common Security Control - The Exhibit 300 for the IT system/program allocates security funding for the system.  The DHS CISO reviews every Exhibit 300 to ensure that adequate security is provided for the IT system/program."
+   },
+   "sa-3": {
+    "assign": "Common Security Control and Risk - The process that the organization uses to develop new system capabilities includes security considerations in the requirements analysis, design, implementation, testing, integration, and operations phases.  For new capabilities to existing systems, the security impact of the changes are included in the considerations for the modifications."
+   },
+   "sa-4": {
+    "assign": "Common Security Control - Solicitation documentation developed for the organization is consistent with FIPS 199, NIST SP 800-53, 800-36, 800-35, 800-64, 800-23, and 800-70."
+   },
+   "sa-4.1": {
+    "assign": "Common Security Control - The System Security Plan contains the information on the security controls that allows those controls to be analyzed and tested."
+   },
+   "sa-4.2": {
+    "assign": "Common Security Control - The System Security Plan contains information on the interfaces among control components so that those interfaces may be analyzed and tested.",
+    "values": "SA-4 (2)-1 [at a minimum to include information on the interfaces among control components so that those interfaces may be analyzed and tested.]",
+    "tier1": "SA-4 (2)-1 [at a minimum to include security-relevant external system interfaces; high-level design; low-level design; source code or network and data flow diagram; [organization-defined design/implementation information]]"
+   },
+   "sa-4.8": {
+    "values": "SA-4 (8) [at least the minimum requirement as defined in control CA-7]",
+    "tier1": "SA-4 (8) [at least the minimum requirement as defined in control CA-7]"
+   },
+   "sa-5": {
+    "assign": "Common Security Control - The organization produces, at least, the System Security Plan, System Assessment Results, and the Plan of Actions and Milestones  (with their associated documents) for the system.  This information is protected at the level of the information categorization as defined in FIPS 199 and it is available to personnel that have a need to know and authorization.",
+    "values": "SA-5 (d) [at a minimum, the Information System Owner, ISSM, and ISSO (or similar role within the organization)]",
+    "tier1": "SA-5 (d) [at a minimum, the Information System Owner, ISSM, and ISSO (or similar role within the organization)]"
+   },
+   "sa-8": {
+    "assign": "Common Security Control - The organization follows the guidance in NIST SP 800-27 on engineering principles for information system security."
+   },
+   "sa-9": {
+    "assign": "Common Security Control - If the system outsources security services, the provider is subject to DHS policy and procedures.  The outsourcing must be approved and the services must be documented and included in the accreditation package.  Service level agreements define the controls that are expected from the provider, as well as the monitoring of those services that are required by the provider and will be reviewed by the Department.  NIST SP 800-35 and 800-64 should be followed when outsourcing security services.",
+    "values": "SA-9 (a) [DHS/NIST Security Controls Baseline(s) if Federal information is processed or stored within the external system]\nSA-9 (c) [DHS/NIST Continuous Monitoring requirements must be met for external systems where Federal information is processed or stored]",
+    "tier1": "SA-9 (a) [Appropriate FedRAMP Security Controls Baseline (s) if Federal information is processed or stored within the external system]\nSA-9 (c) [Federal/FedRAMP Continuous Monitoring requirements must be met for external systems where Federal information is processed or stored]"
+   },
+   "sa-9.1": {
+    "values": "*Ensures that the acquisition or outsourcing of dedicated information security services is approved by [System Owner and Authorizing Official]\n\nAdditional Guidance: Not selected for DHS security control baseline."
+   },
+   "sa-9.2": {
+    "tier1": "SA-9 (2) [all external systems where Federal information is processed or stored]"
+   },
+   "sa-9.4": {
+    "values": "SA-9 (4)-2 [all external systems where Federal information is processed or stored]",
+    "tier1": "SA-9 (4)-2 [all external systems where Federal information is processed or stored]"
+   },
+   "sa-9.5": {
+    "tier1": "SA-9 (5) [information processing, information or data, AND system services] [U.S./U.S. Territories or geographic locations where there is U.S. jurisdiction] [all High impact data, systems, or services]"
+   },
+   "sa-10": {
+    "assign": "Common Security Control - During the development of new systems, a configuration management plan must be written and implemented.\nTechnology - During major modifications of legacy systems, at least an informal plan needs to be developed to control changes, track security flaws, authorize changes, and document the results.",
+    "values": "SA-10 (a) [development]",
+    "tier1": "SA-10 (a) [development, implementation, AND operation]"
+   },
+   "sa-11": {
+    "assign": "Risk - Any changes to a system must be considered for security impact.  If an impact is determined to be present, then a level of security test and evaluation must be performed commensurate with the volume and complexity of those modifications and the impact to the system risk made by those modifications.",
+    "tier1": "SA-11 (b) [all applicable controls based on categorization of the system]"
+   },
+   "sa-11.1": {
+    "values": "*Note: This control has no [bracketed values] needing organizational input."
+   },
+   "sa-11.8": {
+    "values": "*Note: This control has no [bracketed values] needing organizational input."
+   },
+   "sa-15": {
+    "tier1": "SA-15 (b) [as needed and as dictated by the current threat posture] [organization and service provider- defined security requirements]"
+   },
+   "sa-16": {
+    "tier1": "SA-16 [Cybersecurity Awareness Training, DHS Privileged User Training, and Privacy at DHS]"
+   },
+   "sa-21": {
+    "tier1": "SA-21 (a) [Chief Security Officer and Chief Procurement Officer]"
+   },
+   "sa-22": {
+    "assign": "Provide written approval/justification for the continued use of unsupported system components required to satisfy the mission/business needs."
+   },
+   "sc-1": {
+    "assign": "Common Security Control - DHS Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "SC-1 (c) (1) [at least annually]\nSC-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sc-2": {
+    "assign": "Technology - User interface services  (e.g., public web pages) are separated physically and logically from information storage and management services  (e.g., database management).  The separation is accomplished though the use of different computers, different central processing units, different instances of operating systems, different network addresses, or a combination of these or other techniques.\n\nPublic Access - Isolation of a public web page in a DMZ is an example of this separation."
+   },
+   "sc-3": {
+    "assign": "Technology - The system isolates security functions from non-security functions through partitions, domains, etc including controlling access to and integrity of the hardware, software, and firmware that perform the security functions.  Separate address space can be used for each executing process.  The organization should determine the capabilities of the underlying operating system to perform this separation."
+   },
+   "sc-4": {
+    "assign": "Risk - System resource sharing is limited to an operational need for sharing.  All information transfer is limited to that information which has been included in the System Security Plan and has been analyzed in the risk assessment for the system.\n\nRisk - NIST 800-53 allows for downgrading this security control for confidentiality. This is appropriate when  (1) the confidentiality impact level is upgraded to meet the “high water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level."
+   },
+   "sc-5": {
+    "assign": "Technology and Risk - DHS 4300A and B contain information on the types of denial of service attacks the system should protect against.  This protection should be in the form of network perimeter devices to filter certain types of traffic or increased capacity and bandwidth for publicly accessible systems.",
+    "tier1": "SC-5 (a) (1) [protect against]\nSC-5 (a) (2) [at a minimum: ICMP (ping) flood, SYN flood, slowloris, buffer overflow attack, and volume attack]"
+   },
+   "sc-7": {
+    "assign": "Scalability - The system has boundary devices controlling and monitoring communications at the interface.  The boundary device must be robust enough to control unauthorized release of information outside the boundary.  These boundary controls are applicable to all processing sites, even any alternate sites used for the system.\n\nPublic Access and Technology - System publicly accessible components are architecturally separated from the internal networks.  This separation can be done through firewalls, gateways, virtual private networks, etc.  The separation that is provided should always be invoked and should not be able to be bypassed.",
+    "values": "[physically, logically]",
+    "tier1": "SC-07 [physically, logically]"
+   },
+   "sc-7.4": {
+    "tier1": "SC-7 (4) (e) [at least every ninety (90) days or whenever there is a change in the threat environment that warrants a review of the exceptions]"
+   },
+   "sc-7.5": {
+    "tier1": "SC-07 (5) [any systems]"
+   },
+   "sc-7.10": {
+    "values": "*Note: This control has no [bracketed values] needing organizational input."
+   },
+   "sc-7.12": {
+    "tier1": "SC-7 (12) [Host Intrusion Prevention System (HIPS), Host Intrusion Detection System (HIDS), or minimally a host-based firewall]"
+   },
+   "sc-7.13": {
+    "values": "Control not selected for DHS systems. Can be system selected and defined."
+   },
+   "sc-8": {
+    "assign": "Risk - NIST 800-53 allows for downgrading this security control for integrity.  This is appropriate when  (1) the integrity impact level is upgraded to meet the “high-water mark” process,  (2) supported by an organizational risk assessment,  (3) does not impact the security relevant information at the system level.",
+    "values": "SC-8 [integrity]",
+    "tier1": "SC-8 [confidentiality AND integrity]"
+   },
+   "sc-8.1": {
+    "assign": "Technology and Infrastructure - If public transmission capabilities are used, the system should employ cryptographic mechanisms to transmit information.  These mechanisms could be services like Secure HyperText Transfer Protocol  (https),  Secure Sockets Layer  (SSL), and Secure Shell  (SSH).",
+    "values": "SC-8 (1)-1 [prevent unauthorized disclosure of information AND detect changes to information]\nSC-8 (1)-2 No physical safeguards detailed in 4300A",
+    "tier1": "SC-8 (1) [prevent unauthorized disclosure of information AND detect changes to information]"
+   },
+   "sc-10": {
+    "assign": "Technology and Scalability - The organization must define a time period for terminating a network connection based on the risk to the system from an open connection and the categorization of the system information in accordance with FIPS 199."
+   },
+   "sc-12": {
+    "assign": "Technology and Scalability - If cryptographic keys are utilized, the system follows the NIST SP 800-56 and 800-57 guidance for key establishment and management."
+   },
+   "sc-13": {
+    "assign": "Technology - FIPS 140-2 cryptographic modules are used whenever cryptography is employed.",
+    "values": "SC-13 [FIPS 140-2 cryptographic modules]",
+    "tier1": "SC-13 (b) [FIPS-validated or NSA-approved cryptography]"
+   },
+   "sc-15": {
+    "assign": "Technology - If collaborative computing mechanisms are used on the system, remote activation is not allowed and some visual indication is given to local users that the device has been activated.  A process exists for the use of the collaborative computing mechanisms.",
+    "values": "SC-15 (a) [If collaborative computing mechanisms are used on the system, remote activation is not allowed and some visual indication is given to local users that the device has been activated.]",
+    "tier1": "SC-15 (a) [no exceptions for computing devices]"
+   },
+   "sc-17": {
+    "assign": "Common Security Control - A procedure exists for the issuance of public key certificates.  This procedure is consistently followed.  Guidance is provided in NIST SP 800-63."
+   },
+   "sc-18": {
+    "assign": "Risk - DHS policy requires that all mobile code be reviewed and approved before its use on DHS systems.  The use of mobile code should be defined in the security documentation, considered in the risk assessment, and authorized by the AO."
+   },
+   "sc-28.1": {
+    "tier1": "SC-28 (1) [all information system components storing customer data deemed sensitive]"
+   },
+   "si-1": {
+    "assign": "Common Security Control - DHS Sensitive Systems Policy, Directive 4300A, Information Technology Security Program includes policy statements for NIST SP 800-53 controls. Therefore, the first control,  (i), has been met through the publishing and distribution of DHS policies and handbooks.  Component policy providing additional specificity to Department policy only further supports this requirement.  The second control,  (ii), is met by the 4300 A Handbook which contain attachments that provide the formal, documented procedures.",
+    "values": "*TBD - the 'dash ones' are established by DHS policy and inherited by the information systems that operate within it.",
+    "tier1": "SI-1 (a) [all DHS Components, DHS employees, contractors, detailees, and others working on behalf of DHS]\nSI-1 (a) (1) [Organization-level]\nSI-1 (c) (1) [at least annually]\nSI-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "si-2": {
+    "assign": "Technology and Risk - The organization has a process by which vulnerability announcements on COTS and GOTS products are identified.  As patches and updates are available, the process describes the analysis, test, and install procedures to be used for these fixes.  The process also describes the handling of flaws that are identified through system monitor, incident handling, and security assessments.  The process to remediate any flaws identified in custom-developed software should also be included.  This overall process should be consistently followed.",
+    "tier1": "SI-2 (c) [within thirty (30) days of release of updates]"
+   },
+   "si-2.2": {
+    "tier1": "SI-2 (2) [a vulnerability scanner] [at least monthly]"
+   },
+   "si-2.3": {
+    "tier1": "SI-2 (3) [one month]"
+   },
+   "si-3": {
+    "assign": "Risk - The organization employs anti-virus software at all entry and exit points, on workstations, servers, or mobile computing devices.  The exact use of the software is determined appropriate by a risk analysis.  The anti-virus software provides information to the user/administrator on unauthorized use of the system.",
+    "values": "SI-3 (c) (1)-1 [at least weekly]\nSI-3 (c) (1)-2 [to include endpoints]\nSI-3 (c) (2) [to include blocking and quarantining malicious code and alerting administrator or defined security personnel near-realtime]",
+    "tier1": "SI-3 (a) [signature based and non-signature based]\nSI-3 (c) (1) [at least weekly] [endpoints]\nSI-3 (c) (2) block and quarantine malicious code] [administrators and ISSO]"
+   },
+   "si-4": {
+    "assign": "Risk - The organization has tools that monitor, detect, and identify unauthorized use of the system.  These could include Intrusion Detection Systems, Intrusion Prevention Systems, anti-virus software, log monitoring software, network forensic analysis tools, or any combination of these.  Use of these tools is determined through a risk-based process.",
+    "tier1": "SI-4 (a) (1) [unusual activity or unexplained access attempts]\nSI-4 (b) [intrusion detection systems, intrusion prevention systems, anti-virus software, log monitoring software]\nSI-4 (g) [alerts and report information from identified methods in SI-4 b.] [system administrators and ISSO] [as needed]"
+   },
+   "si-4.4": {
+    "tier1": "SI-4 (4) [continuously] [the monitoring objectives identified in SI-4 1.]"
+   },
+   "si-4.5": {
+    "tier1": "SI-4 (5) [roles identified in SI-4 g.1.] [indicators identified in SI-4 a. 1.]"
+   },
+   "si-4.10": {
+    "tier1": "SI-4 (10) [Internet-bound, HTTPS traffic] [proxy server inspection]"
+   },
+   "si-4.11": {
+    "tier1": "SI-4 (11) [endpoints]"
+   },
+   "si-4.12": {
+    "tier1": "SI-4 (12) [roles identified in SI-4 (g) (1)] [notifications from the Component SOC] [indicators identified in SI-4 (a) (1)]"
+   },
+   "si-4.19": {
+    "tier1": "SI-4 (19) [Additional Monitoring in compliance with federal legistlation and DHS policy] [SOC, SO, ISSO, DHS PERSEC]"
+   },
+   "si-4.20": {
+    "tier1": "SI-4 (20) [additional monitoring in compliance with federal legislation]"
+   },
+   "si-4.22": {
+    "tier1": "SI-4 (22) [Change Managaement Approval Process] [administrators and ISSO]"
+   },
+   "si-4.23": {
+    "tier1": "SI-4 (23) [servers, workstations and mobile devices] [monitoring techniques and methods identified in SI-4 (b)]"
+   },
+   "si-5": {
+    "assign": "Risk - Each system is different on the types of events that are important to the security of that system.  An analysis should be made to determine which events are notable enough for an alert to the administrator.  The system is then configured to notify an administrator when the security-relevant event happens outside of a pre-defined threshold.  The organization has procedures for handling security alerts from the system.  These procedures are consistently followed when an alert occurs.",
+    "tier1": "SI-5 (a) [to include US-CERT]\nSI-5 (c) [to include system security personnel and administrators with configuration/patch-management responsibilities]"
+   },
+   "si-5.1": {
+    "tier1": "SI-5 (1) [DHS email]"
+   },
+   "si-6": {
+    "assign": "Technology and Scalability - The information system verifies the correct operation of security functions upon system startup and restart, upon command by user with appropriate privilege, and periodically every week.  The system notifies system administrator when anomalies are discovered.  This can include memory checks on startup, running of virus scanning software, or checking for latest patches and updates.",
+    "values": "SI-6 (b) [to include upon system startup and restart and upon command by user with appropriate privilege and at least weekly]\nSI-6 (c) [to include system administrator]\nSI-6 (d) [to include notification of system administrators]",
+    "tier1": "SI-6 (a) [memory checks on startup, running of virus scanning software, or checking for latest patches and updates]\nSI-6 (b) [upon system startup and/or restart] [at least weekly]\nSI-6 (c) [system administrators and security personnel]\nSI-6 (d) [to include notifications of system administrators]"
+   },
+   "si-7": {
+    "assign": "Technology and Scalability - Integrity verification applications may be employed on the system.  Good software engineering practices should be used to monitor the integrity of the operating system and applications.  Access controls are placed on executables to prevent modification to them.\n\nCommon Security Control - Software and associated documentation is used in accordance with contract agreements and copyright laws.",
+    "tier1": "SI-7 (a) [operating systems, software, firmware and information]\nSI-7 (b) [log related events]"
+   },
+   "si-7.1": {
+    "tier1": "SI-7 (1) (a) [operating systems, software, firmware and information]\nSI-7 (1) (b) [log related events]"
+   },
+   "si-7.2": {
+    "tier1": "SI-7 (2) [system administrators and ISSO]"
+   },
+   "si-7.5": {
+    "tier1": "SI-7 (5) [alert of system administrators and ISSO]"
+   },
+   "si-7.7": {
+    "tier1": "SI-7 (7) [system libraries, established configuration settings and information system privileges]"
+   },
+   "si-7.15": {
+    "tier1": "SI-7 (15) [software, firmware and updates]"
+   },
+   "si-8": {
+    "assign": "Technology and Scalability - Spam and Spyware protection software should be used at those points in the system that are vulnerable to attack from spam and spyware.  This includes the entry points, workstations, servers, and mobile computing devices.  The software should detect and take appropriate action to contain or stop the attack.\n\nRisk - A risk-based management decision on the including spam and spyware software in the architecture should be made  (e.g., include on the web and mail servers but not on the mainframe processor if it is isolated behind devices that do contain this software or has no indirect or direct link to the internet)."
+   },
+   "si-8.2": {
+    "tier1": "SI-8 (2) [weekly]"
+   },
+   "si-10": {
+    "assign": "Risk and Technology - A risk-based analysis should be performed to determine what information is important to be verified.  Any information that is critical to the  mission of the system or the correct handling of the security controls should be checked for accuracy, completeness, and validity of the information as close to the input point  (e.g., user interface) as possible.  Inputs that go through interpreters should be prescreened.",
+    "tier1": "SI-10 [For systems with moderate or high impact for the integrity security objective, Components perform a risk-based analysis to determine any data inputs that are critical to the system mission or the correct handling of the security controls, which should be checked for accuracy, completeness, and validity of the information as close to the input point (e.g., user interface) as possible. Inputs that go through interpreters should be prescreened.]"
+   },
+   "si-11": {
+    "assign": "Risk and Technology  - A risk-based analysis should be performed to determine what error conditions should be identified and how expeditiously they should be handled.  The content of the error message should provide enough data to indicate the error that has occurred without compromising the mission.  Also, only authorized personnel should be able to access error messages.  Sensitive information should not be included in the message.\n\nTechnology - Error messages that are generated by a COTS package should be satisfy this control.",
+    "tier1": "SI-11 [authorized personnel responsible for taking corrective actions]"
+   },
+   "si-12": {
+    "assign": "Risk, Technology and Common Security Controls - The organization has a procedure for handling output from the system.  This procedure identifies handling for all media and hardcopy.  All individuals with access to any system output should be notified and consistently follow the procedure."
+   },
+   "sr-1": {
+    "tier1": "SR-1 (c) (1) [at least annually]\nSR-1 (c) (2) [at least annually] [significant changes]"
+   },
+   "sr-2": {
+    "tier1": "SR-2 (b) [at least annually]"
+   },
+   "sr-6": {
+    "tier1": "SR-6 [at least annually]"
+   },
+   "sr-8": {
+    "tier1": "SR-8 [notification of supply chain compromises and results of assessment or audits]"
+   },
+   "sr-11.2": {
+    "tier1": "SR-11 (2) [all]"
+   }
+  }
+ },
+ "core": [
+  {
+   "id": "ac-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ac-2",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "at-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "au-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ca-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ca-2",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ca-5",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ca-7",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-2",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-5.5",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-6",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-7.1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cm-7.5",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cp-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cp-2",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cp-3",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "cp-4",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ia-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ir-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ir-2",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ir-3",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ma-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "mp-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "pe-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "pl-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ps-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ra-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "ra-5",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "sa-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "sc-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "si-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  },
+  {
+   "id": "sr-1",
+   "justification": "Supports:\n- Department Policy (TIER 1)\n- Component Policy (TIER 2/3)\n- Program/System Procedures (TIER 4)"
+  }
+ ],
+ "changes": [
+  {
+   "removed": "ac-2.5",
+   "justification": "Input for the AC-2(5) justification:Given that it is acct mgmt, there are 181 techniques from the ATT&CK framework mapped to AC-2. The techniques mitigated by session termination (logout) should be mapped to mitigating controls. Techniques mapped to AC-11 and AC-12 include:AC-11:T1021.001    Remote Desktop Protocol"
+  }
+ ]
+}

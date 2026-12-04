@@ -28,6 +28,21 @@
       "requirements": 345,
       "source": "OWASP ASVS GitHub release v5.0.0_release (May 30, 2025), OWASP_Application_Security_Verification_Standard_5.0.0_en.csv, downloaded 2026-11-30; source file SHA-256 6124dba176dc563f66363a11ae0c47f9b86b8a4a84c66a793670bd196ed86cd5. Chapters and sections as headings; each requirement titled with its level (1 to 3).",
       "license_note": "OWASP Application Security Verification Standard 5.0.0, OWASP Foundation, licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/. Converted to RAMP's import format (layout only; requirement text unchanged)."
+    },
+    {
+      "file": "dhs-4300a-13.3.csv",
+      "sha256": "22b7af221ef7aba516b81b934c0877bc96e0fcdd909dee1e2425a5a2ffb78d4e",
+      "family": "dhs-4300a",
+      "title": "DHS 4300A: Information Technology System Security Program, Sensitive Systems",
+      "publisher": "U.S. Department of Homeland Security",
+      "edition": "13.3",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2023-02-13",
+      "requirements": 188,
+      "source": "DHS Policy Directive 4300A Version 13.3 (February 13, 2023), PDF from dhs.gov downloaded 2026-12-04, SHA-256 94f63f2beb756c76db2bb0ec239d4c4fb74f95cc3abe87f1bdc562c235e4a1e9; converted by scripts/convert-dhs-4300a.mjs. Statements are ID'd in order within each 800-53 family, not by 800-53 control.",
+      "license_note": "A work of the U.S. Department of Homeland Security, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published by DHS on dhs.gov. Converted to RAMP's import format (layout only).",
+      "caveat": "DHS's file name calls it a working file; the document reads Version 13.3, signed by the DHS CISO. Check for a later version."
     }
   ],
   "references": [

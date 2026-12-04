@@ -237,7 +237,7 @@ export function mappingsCsvRows() {
 /* ---------- bundled profiles ---------- */
 
 const BUNDLE_DIR = path.join(APP_ROOT, "data", "profiles");
-export type BundledProfile = { file: string; sha256: string; family: string; title: string; publisher: string; edition: string; kind: string; content: string; effective_from: string; requirements: number; source: string; license_note: string; intact: boolean };
+export type BundledProfile = { file: string; sha256: string; family: string; title: string; publisher: string; edition: string; kind: string; content: string; effective_from: string; requirements: number; source: string; license_note: string; caveat?: string; intact: boolean };
 
 /** The profiles shipped with the app (their licenses allow it), each checked against the hash recorded for it. */
 export function bundledProfiles(): BundledProfile[] {
@@ -286,6 +286,6 @@ export function loadBundled(u: User, family: string, edition: string) {
   const b = bundledProfiles().find((x) => x.family === family && x.edition === edition);
   if (!b) throw new Error("That profile isn't bundled with this version of RAMP.");
   if (!b.intact) throw new Error(`The bundled file ${b.file} doesn't match the hash recorded for it, so it wasn't loaded. Reinstall RAMP, or import the publisher's file yourself.`);
-  return importProfile(u, { family: b.family, title: b.title, publisher: b.publisher, edition: b.edition, kind: b.kind, content: b.content, source: `Bundled with RAMP. ${b.source}`, license_note: b.license_note, effective_from: b.effective_from, effective_to: "" },
+  return importProfile(u, { family: b.family, title: b.title, publisher: b.publisher, edition: b.edition, kind: b.kind, content: b.content, source: `Bundled with RAMP. ${b.source}${b.caveat ? ` ${b.caveat}` : ""}`, license_note: b.license_note, effective_from: b.effective_from, effective_to: "" },
     { name: b.file, data: fs.readFileSync(path.join(BUNDLE_DIR, path.basename(b.file))) });
 }

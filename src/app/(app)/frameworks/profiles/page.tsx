@@ -48,7 +48,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
 
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Profiles this app is set up for</h2>
-        <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Two are bundled because their licenses allow it (NIST CSF 2.0, a U.S. Government work, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
+        <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Three are bundled because their licenses allow it (NIST CSF 2.0 and DHS 4300A 13.3, U.S. Government works, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
         <div className="tw"><table>
           <thead><tr><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Content and license</th><th scope="col">Loaded</th></tr></thead>
           <tbody>{KNOWN_FAMILIES.map((k) => { const eds = fams.get(k.family) ?? []; return (
@@ -58,7 +58,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
               <td className="small">{k.priority}</td>
               <td className="small">{k.license}{k.notes && <div className="mut">{k.notes}</div>}</td>
               <td className="small">{eds.length ? eds.map((e) => <div key={e.id}><Link href={`/frameworks/profiles/${e.id}`}>{e.edition}</Link></div>) : <Chip v="Awaiting content" tone="warn" />}
-                {(() => { const b = bundle.find((x) => x.family === k.family && !eds.some((e) => e.edition === x.edition)); return b && (b.intact ? (u.is_admin ? <form action={profileAction} style={{ marginTop: 4 }}><Back to="/frameworks/profiles" /><Hidden name="op" value="load-bundled" /><Hidden name="family" value={b.family} /><Hidden name="edition" value={b.edition} /><button className="sm" aria-label={`Load the bundled ${b.title} ${b.edition}`}>Load bundled {b.edition}</button></form> : <div className="mut">Edition {b.edition} is bundled; an administrator can load it.</div>) : <div style={{ color: "var(--bad)" }}>The bundled file for {b.edition} doesn&apos;t match its recorded hash.</div>); })()}</td>
+                {(() => { const b = bundle.find((x) => x.family === k.family && !eds.some((e) => e.edition === x.edition)); return b && (b.intact ? (u.is_admin ? <form action={profileAction} style={{ marginTop: 4 }}><Back to="/frameworks/profiles" /><Hidden name="op" value="load-bundled" /><Hidden name="family" value={b.family} /><Hidden name="edition" value={b.edition} /><button className="sm" aria-label={`Load the bundled ${b.title} ${b.edition}`}>Load bundled {b.edition}</button>{b.caveat && <div className="mut" style={{ marginTop: 4 }}>{b.caveat}</div>}</form> : <div className="mut">Edition {b.edition} is bundled; an administrator can load it.</div>) : <div style={{ color: "var(--bad)" }}>The bundled file for {b.edition} doesn&apos;t match its recorded hash.</div>); })()}</td>
             </tr>); })}</tbody>
         </table></div>
       </div>

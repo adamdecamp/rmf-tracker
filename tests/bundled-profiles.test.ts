@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 2);
+  assert.equal(manifest.profiles.length, 3);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -38,6 +38,22 @@ test("the bundled CSF 2.0 informative references match their hash: every Subcate
 test("known profiles say which edition is bundled, and only those that are", () => {
   const bundled = KNOWN_FAMILIES.filter((k) => k.bundled).map((k) => `${k.family} ${k.bundled}`).sort();
   assert.deepEqual(bundled, manifest.profiles.map((p) => `${p.family} ${p.edition}`).sort());
+});
+
+test("DHS 4300A 13.3: the 800-53 families as headings, statements ID'd in order, DHS's text and numbering kept", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dhs-4300a-13.3.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref),
+    ["AC", "AT", "AU", "CA", "CM", "CP", "IA", "IR", "MA", "MP", "PT", "PS", "PE", "PL", "PM", "RA", "SA", "SC", "SI", "SR"]);
+  assert.ok(r.filter((x) => x.kind === "Requirement").every((x) => /^[A-Z]{2}\.\d+$/.test(x.ref)), "never 800-53 control IDs such as AC-2");
+  assert.deepEqual(r.filter((x) => x.parent_ref === "AT" && x.kind === "Domain").map((x) => x.title),
+    ["Cybersecurity Awareness and Training Program", "Initial Basic and Annual Refresher Cybersecurity Awareness Training", "Role-based Training", "Privacy", "Rules of Behavior & General Information"]);
+  assert.equal(by.get("CA.5")!.title, "Numbered 2) in the directive", "where DHS's numbering restarts, the title says so");
+  assert.match(by.get("AC.3")!.text, /phishing-resistant authentication methods for public-facing systems/);
+  assert.match(by.get("CP.8")!.text, /^8\. Maintain Vital Records:\n/, "a nested list stays in its statement");
+  assert.match(by.get("AT.9")!.text, /refresher training each fiscal year, thereafter\./, "text after an escaped line break in the PDF is kept");
+  assert.match(by.get("SR")!.title, /placeholder for policy in development/);
+  assert.ok(!r.some((x) => /[\x80-\x9f]|\\/.test(x.text)), "no stray PDF escapes or control characters");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

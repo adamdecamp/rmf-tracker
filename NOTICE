@@ -35,6 +35,19 @@ protection in the United States (17 U.S.C. 105).
     https://www.nist.gov/cyberframework/informative-references. The referenced
     documents belong to their publishers; only their identifiers appear.
 
+  data/profiles/dhs-4300a-13.3.csv
+    DHS Policy Directive 4300A, Information Technology System Security
+    Program, Sensitive Systems, Version 13.3 (February 13, 2023), a work of
+    the U.S. Department of Homeland Security published on dhs.gov, converted
+    to RAMP's profile import format (families as headings, numbered policy
+    statements as requirements, line-end hyphenation joined).
+
+  data/dhs/dhs-4300a-attachment-cc.json
+    DHS 4300A Attachment CC, NIST 800-53r5 Control Baselines and ODPs
+    (spreadsheet), a work of the U.S. Department of Homeland Security
+    published on dhs.gov: the Low, Moderate and High baselines, DHS's
+    parameter values, core controls and baseline changes, as DHS gives them.
+
 This product also bundles a third-party work under its own license:
 
   data/profiles/owasp-asvs-5.0.0.csv
@@ -47,4 +60,5 @@ This product also bundles a third-party work under its own license:
     requirement text is unchanged. This file remains under CC BY-SA 4.0.
 
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
-the OWASP Foundation or the Department of Defense.
+the OWASP Foundation, the Department of Homeland Security or the
+Department of Defense.

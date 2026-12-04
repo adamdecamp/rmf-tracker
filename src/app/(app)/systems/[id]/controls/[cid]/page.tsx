@@ -7,6 +7,8 @@ import { systemControls } from "@/lib/systems";
 import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
 import { ztForControl } from "@/lib/zt";
 import { fedrampFor } from "@/lib/fedramp-baselines";
+import { dhsFor, dhsData } from "@/lib/dhs-baselines";
+import { moduleOn } from "@/lib/modules";
 import { cnssiRow } from "@/lib/cnssi";
 import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
 import { registrationPicture, registration } from "@/lib/registration";
@@ -85,6 +87,8 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
   const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
+  const dhs = c.rev === "rev5" && moduleOn("dhs") ? dhsFor(sys.baseline, cid) : null;
+  const dhsCols = dhs ? dhsData().columns : null;
   // CNSSI 1253 Appendix D marks, shown for Rev. 5 national security systems (or ones on a CNSSI baseline).
   const nssSys = c.rev === "rev5" && (!!sys.baseline?.startsWith("cnssi-") || !!registrationPicture(sys.id).reg.nss);
   const cn = nssSys ? cnssiRow(cid) : undefined;
@@ -184,6 +188,20 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {row.origin !== "baseline" && <><Hidden name="included" value={row.included} /><button name="op" value="delete" className="danger sm">Remove from system</button></>}
             </div>}
           </form>
+
+          {dhs && dhsCols && (
+            <div className="card">
+              <h2>DHS 4300A {dhs.level}</h2>
+              {!dhs.inBaseline && <div className="note small">Not in the DHS {dhs.level} baseline; added to this system some other way.</div>}
+              {dhs.removed && <div className="note small" style={{ whiteSpace: "pre-wrap" }}><b>DHS removed this control from its baseline:</b> {dhs.removed}</div>}
+              {dhs.core && <p className="small"><b>DHS core control:</b> reviewed, updated and assessed every year.{dhs.coreJustification && <span className="mut" style={{ whiteSpace: "pre-wrap" }}> {dhs.coreJustification}</span>}</p>}
+              {dhs.tier1 && <><p className="small" style={{ marginBottom: 4 }}><b>{dhsCols.tier1}</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{dhs.tier1}</div></>}
+              {dhs.values && <><p className="small" style={{ margin: "8px 0 4px" }}><b>{dhsCols.values}</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{dhs.values}</div></>}
+              {dhs.assign && <details style={{ marginTop: 8 }}><summary className="small">{dhsCols.assign}</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{dhs.assign}</p></details>}
+              {!dhs.tier1 && !dhs.values && !dhs.assign && !dhs.core && <p className="small mut">Attachment CC sets no DHS values for this control at {dhs.level}.</p>}
+              <p className="small mut" style={{ marginTop: 8 }}>From DHS 4300A Attachment CC (DHS&apos;s 800-53 Rev. 5 baselines and parameter values), as DHS gives them; check your Component CISO office for the values in force. Enter them in the parameters above where they apply.</p>
+            </div>
+          )}
 
           {fr && (
             <div className="card">
