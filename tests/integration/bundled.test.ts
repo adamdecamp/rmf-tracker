@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -17,6 +17,11 @@ test("bundled profiles load through the ordinary import, once, by administrators
   assert.throws(() => loadBundled(admin, "nist-csf", "2.0"), /already in the library/);
   assert.throws(() => loadBundled(admin, "pci-dss", "4.0.1"), /isn't bundled/);
   assert.equal(profileReqs(loadBundled(admin, "owasp-asvs", "5.0.0").id).filter((x) => x.kind === "Requirement").length, 345);
+  const dhs = loadBundled(admin, "dhs-4300a", "13.3");
+  assert.equal(profileReqs(dhs.id).filter((x) => x.kind === "Requirement").length, 188);
+  const d = get<{ kind: string; source: string }>("SELECT kind, source FROM profiles WHERE id = ?", dhs.id)!;
+  assert.equal(d.kind, "Agency policy");
+  assert.match(d.source, /Version 13\.3/); assert.match(d.source, /working file/, "DHS's caveat travels with the loaded profile");
 });
 
 test("CSF 2.0 suggestions include NIST's informative references to SP 800-53, matched to controls that cite them", () => {
