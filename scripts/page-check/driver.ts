@@ -24,6 +24,9 @@ for (const s of systems) for (const [who, role] of [["admin", "SO"], ["isso", "I
   run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", s, users[who].id, role);
 const d = saveDirective(users.admin, null, { number: "CHECK TASKORD 1", kind: "TASKORD", title: "Check order", issuer: "CHECK JFHQ", issued_on: "2026-12-01", ack_due: "2026-12-05", comply_due: "2027-01-31", report_due: null, actions: "Patch it", reference: "", controls: "SI-2", pkg_query: "", pkg_versions: "" });
 assignSystems(users.admin, d, systems);
+// A DHS 4300A baseline on the Rev. 5 systems, so the control pages crawled render DHS's card (AC-1 is a DHS core control).
+(await lib("catalog.ts")).ensureCatalog();
+for (const s of systems.slice(0, 2)) (await lib("systems.ts")).applyBaseline(s, "dhs-moderate");
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.
 const { loadBundled } = await lib("profiles.ts");
 loadBundled(users.admin, "dhs-4300a", "13.3");

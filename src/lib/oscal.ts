@@ -34,7 +34,7 @@ export const profileRemarks = (s: Pick<System, "baseline" | "control_rev"> & Par
   const b = s.baseline;
   if (!b || b.startsWith("nist-") || b.startsWith("rev4-")) return undefined;
   const lvl = profileLevel(b, overallImpact(s)).toLowerCase();
-  const src = b.startsWith("cnssi-") ? "CNSSI 1253 Appendix D (2022)" : b.startsWith("fedramp-") ? "FedRAMP's legacy Rev. 5 baseline workbook" : "the baseline named";
+  const src = b.startsWith("cnssi-") ? "CNSSI 1253 Appendix D (2022)" : b.startsWith("fedramp-") ? "FedRAMP's legacy Rev. 5 baseline workbook" : b.startsWith("dhs-") ? "DHS 4300A Attachment CC" : "the baseline named";
   return `Controls were selected with ${baselineName(b)}, from ${src}, not NIST's ${lvl} baseline profile referenced here; the control-implementation lists the controls actually selected and tailored.`;
 };
 

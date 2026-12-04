@@ -8,6 +8,8 @@ import { baselineDrift } from "./baseline-core";
 import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
 import type { Level as CnssiLevel } from "./cnssi-core";
 import { fedrampBaseline } from "./fedramp-baselines";
+import { dhsBaseline } from "./dhs-baselines";
+import type { DhsLevel } from "./dhs-baselines-core";
 import { syncInfoTypes } from "./info-types";
 import type { FedrampLevel } from "./fedramp-baselines-core";
 import { revName, type Rev } from "./rev";
@@ -65,6 +67,9 @@ export const BASELINES = [
   { id: "fedramp-li-saas", name: "FedRAMP Rev. 5 Tailored LI-SaaS (legacy)", revs: ["rev5"] },
   { id: "fedramp-moderate", name: "FedRAMP Rev. 5 Moderate (legacy)", revs: ["rev5"] },
   { id: "fedramp-high", name: "FedRAMP Rev. 5 High (legacy)", revs: ["rev5"] },
+  { id: "dhs-low", name: "DHS 4300A Low (Attachment CC)", revs: ["rev5"] },
+  { id: "dhs-moderate", name: "DHS 4300A Moderate (Attachment CC)", revs: ["rev5"] },
+  { id: "dhs-high", name: "DHS 4300A High (Attachment CC)", revs: ["rev5"] },
 ] as const;
 export const OVERLAYS = [
   { id: "privacy", name: "NIST SP 800-53B Privacy Baseline", note: "For systems that process PII.", revs: ["rev5"] },
@@ -80,6 +85,7 @@ function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string |
   if (!b) throw new Error("Unknown baseline.");
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
   if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
+  if (id.startsWith("dhs-")) return dhsBaseline(id.slice(4) as DhsLevel);
   const [src, lvl] = id.split("-");
   if (src === "cnssi" && lvl === "cia") {
     // CNSSI 1253 selects per objective: the union of what the system's confidentiality, integrity and availability need.

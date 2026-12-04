@@ -5,7 +5,7 @@
 // RAMP must run air-gapped: "installing" a module means enabling it. Pure.
 
 export type ModuleId =
-  | "fedramp" | "govramp" | "txramp" | "icd503" | "jsig"
+  | "fedramp" | "govramp" | "txramp" | "icd503" | "jsig" | "dhs"
   | "frameworks" | "profiles" | "zerotrust" | "audit" | "emass" | "stigs" | "scans" | "ppsm" | "crypto"
   | "pki" | "facilities" | "personnel" | "privacy" | "supply" | "packages" | "incidents" | "contingency"
   | "inventory" | "directives" | "integrations";
@@ -31,6 +31,7 @@ export const MODULES: Module[] = [
   { id: "txramp", group: "Accreditation programs", name: "TX-RAMP", summary: "The TX-RAMP certification workflow for cloud services contracted by Texas state agencies.", programs: ["txramp"], workflows: ["txramp_submit"] },
   { id: "icd503", group: "Accreditation programs", name: "ICD 503 (Intelligence Community)", summary: "The ICD 503 authorization workflow for systems in the IC Information Environment.", programs: ["icd503"] },
   { id: "jsig", group: "Accreditation programs", name: "JSIG (DoD Special Access Programs)", summary: "The JSIG authorization workflow for SAP information systems, with DoDM 5205.07 Volume 1.", programs: ["jsig"], workflows: ["jsig_package"] },
+  { id: "dhs", group: "Frameworks", name: "DHS 4300A", summary: "DHS's Low, Moderate and High baselines of SP 800-53 Rev. 5 controls (4300A Attachment CC), with DHS's parameter values and core controls on each control. The 4300A policy directive itself is a framework profile." },
   { id: "frameworks", group: "Frameworks", name: "SP 800-171 and CMMC", summary: "SP 800-171 Rev 2 and Rev 3 and CMMC assessments, system security plans, scoping, contracts and their flow-down.",
     nav: ["/compliance", "/frameworks"], tabs: ["/frameworks"], reminders: ["CMMC"] },
   { id: "profiles", group: "Frameworks", name: "Framework profiles and libraries", summary: "Other frameworks loaded as profiles, the organization's control library and evidence library, and assessments against them.",

@@ -42,6 +42,12 @@ protection in the United States (17 U.S.C. 105).
     to RAMP's profile import format (families as headings, numbered policy
     statements as requirements, line-end hyphenation joined).
 
+  data/dhs/dhs-4300a-attachment-cc.json
+    DHS 4300A Attachment CC, NIST 800-53r5 Control Baselines and ODPs
+    (spreadsheet), a work of the U.S. Department of Homeland Security
+    published on dhs.gov: the Low, Moderate and High baselines, DHS's
+    parameter values, core controls and baseline changes, as DHS gives them.
+
 This product also bundles a third-party work under its own license:
 
   data/profiles/owasp-asvs-5.0.0.csv

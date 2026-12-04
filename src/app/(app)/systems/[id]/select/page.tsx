@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
+import { moduleOn } from "@/lib/modules";
 import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName, baselineCheck } from "@/lib/systems";
 import { selectBaseline, selectOverlay, addControl, updateSystem } from "@/app/actions";
 import { TaskList } from "@/components/TaskList";
@@ -20,7 +21,8 @@ export default async function Select({ params, searchParams }: { params: Promise
   const impact = overallImpact(sys);
   const rev = sys.control_rev;
   const suggested = suggestBaseline(impact, rev, !!registrationPicture(sys.id).reg.nss, { c: sys.conf, i: sys.integ, a: sys.avail });
-  const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev));
+  // DHS's baselines are offered when the DHS 4300A module is on (or the system already uses one).
+  const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev) && (!b.id.startsWith("dhs-") || moduleOn("dhs") || sys.baseline === b.id));
   const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev));
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
   const origins = by((r) => r.origin), types = by((r) => (r.included ? r.control_type : "Tailored out"));
