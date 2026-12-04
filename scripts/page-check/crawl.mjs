@@ -1,7 +1,8 @@
 // Crawls the app as each account in E2E_DIR/sessions.json, following every link on each page from the dashboard (two
 // pages of each kind, so a thousand controls are two visits). Only GET page loads: no /api/ routes, no sign-out, nothing
 // that changes data. Fails on a server error, a linked page that doesn't exist, a session that stops working, or the
-// accessibility problems a11y() looks for.
+// accessibility problems a11y() looks for. E2E_DIR/expect.json, if the setup wrote one, names pages an account must load
+// and text each must (has) or must not (lacks) contain.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -43,12 +44,17 @@ const problems = [], times = [];
 // A fresh server loads its code on the first request; one warm-up keeps that out of the first page's time.
 await fetch(`${base}/`, { headers: { cookie: `rmf_session=${Object.values(sessions)[0]}` } }).then((r) => r.text()).catch(() => {});
 let total = 0;
+const expectFile = path.join(E, "expect.json");
+const expects = fs.existsSync(expectFile) ? JSON.parse(fs.readFileSync(expectFile, "utf8")) : [];
+const text = (html) => html.replace(/<[^>]*>/g, "").replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 // CHECK_WHO limits the accounts (comma-separated); CHECK_WORKERS the pages loaded at once (one gives clean timings);
 // CHECK_SLOW_MS fails a page slower than that, CHECK_SHOW how many problems to list.
 const only = process.env.CHECK_WHO?.split(",").map((x) => x.trim()).filter(Boolean);
 const WORKERS = Math.max(1, Number(process.env.CHECK_WORKERS || 4)), SLOW = Number(process.env.CHECK_SLOW_MS || 0);
 for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.length || only.includes(w))) {
   const seen = new Set(["/"]), from = new Map(), per = new Map([[pat("/"), 1]]), queue = ["/"];
+  const mine = expects.filter((x) => x.who === who), checked = new Set();
+  for (const x of mine) if (!seen.has(x.path)) { seen.add(x.path); from.set(x.path, "expect.json"); queue.push(x.path); }
   let n = 0;
   const visit = async (p) => {
     const t0 = performance.now();
@@ -68,6 +74,12 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
     times.push([ms, `${who}: ${p}`, html.length]);
     if (SLOW && ms > SLOW) problems.push(`${who}: ${p} took ${Math.round(ms)} ms (limit ${SLOW})`);
     for (const x of a11y(html)) problems.push(`${who}: ${p}: ${x}`);
+    for (const x of mine.filter((e) => e.path === p)) {
+      const t = text(html);
+      checked.add(p);
+      for (const s of x.has ?? []) if (!t.includes(s)) problems.push(`${who}: ${p} doesn't show "${s}"`);
+      for (const s of x.lacks ?? []) if (t.includes(s)) problems.push(`${who}: ${p} shows "${s}", which it shouldn't`);
+    }
     for (const m of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const q = norm(m[1]);
       if (!q || seen.has(q)) continue;
@@ -80,6 +92,7 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
   };
   const worker = async () => { while (queue.length) { const p = queue.shift(); try { await visit(p); } catch (e) { problems.push(`${who}: ${p} failed: ${e.message}`); } } };
   while (queue.length) await Promise.all(Array.from({ length: WORKERS }, worker));
+  for (const x of mine) if (!checked.has(x.path)) problems.push(`${who}: ${x.path} (from expect.json) didn't load as a page`);
   console.log(`  ${who}: ${n} pages`);
   total += n;
 }

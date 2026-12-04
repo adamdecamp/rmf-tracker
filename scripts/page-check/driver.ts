@@ -24,9 +24,23 @@ for (const s of systems) for (const [who, role] of [["admin", "SO"], ["isso", "I
   run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", s, users[who].id, role);
 const d = saveDirective(users.admin, null, { number: "CHECK TASKORD 1", kind: "TASKORD", title: "Check order", issuer: "CHECK JFHQ", issued_on: "2026-12-01", ack_due: "2026-12-05", comply_due: "2027-01-31", report_due: null, actions: "Patch it", reference: "", controls: "SI-2", pkg_query: "", pkg_versions: "" });
 assignSystems(users.admin, d, systems);
-// A DHS 4300A baseline on the Rev. 5 systems, so the control pages crawled render DHS's card (AC-1 is a DHS core control).
+// DHS 4300A baselines on the Rev. 5 systems, so control pages render DHS's card: the mission system on Moderate, Common
+// Services moved from Moderate to High (which keeps AC-2(5), the control DHS took out of High). expect.json names pages
+// the crawl must load as the admin and text each must contain (the card's level, values, core marking and removal note) or
+// must not (the legacy system, on Rev. 4 Low, gets no DHS card).
 (await lib("catalog.ts")).ensureCatalog();
-for (const s of systems.slice(0, 2)) (await lib("systems.ts")).applyBaseline(s, "dhs-moderate");
+const { applyBaseline: apply } = await lib("systems.ts");
+apply(systems[0], "dhs-moderate");
+apply(systems[1], "dhs-moderate"); apply(systems[1], "dhs-high");
+apply(systems[2], "rev4-low");
+fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
+  { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
+  { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },
+  { who: "admin", path: `/systems/${systems[1]}/controls/ac-2.5`, has: ["DHS 4300A High", "Not in the DHS High baseline", "DHS removed this control from its baseline:"] },
+  { who: "admin", path: `/systems/${systems[2]}/controls/r4_ac-2`, lacks: ["DHS 4300A"] },
+  { who: "admin", path: "/catalog/parameters?rev=rev5&family=ac&dhs=moderate", has: ["DHS moderate, Proposed (new or modified) DHS TIER 1 ODP:", "thirty-five (35) days", "Not in the DHS moderate baseline."] },
+  { who: "admin", path: "/catalog/parameters?rev=rev5&family=ac", lacks: ["DHS moderate,"] },
+]));
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.
 const { loadBundled } = await lib("profiles.ts");
 loadBundled(users.admin, "dhs-4300a", "13.3");

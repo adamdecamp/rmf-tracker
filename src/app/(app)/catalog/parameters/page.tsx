@@ -5,6 +5,9 @@ import { catalogParams, orgParams } from "@/lib/params";
 import { REVS, type Rev } from "@/lib/rev";
 import { orgParamAction } from "@/app/actions";
 import { Back, Flash, Hidden, Kpi } from "@/components/ui";
+import { moduleOn } from "@/lib/modules";
+import { dhsData } from "@/lib/dhs-baselines";
+import { DHS_LEVELS, type DhsLevel } from "@/lib/dhs-baselines-core";
 
 export const metadata = { title: "SP 800-53 parameter values" };
 export const dynamic = "force-dynamic";
@@ -22,7 +25,13 @@ export default async function OrgParams({ searchParams }: { searchParams: Promis
   const shown = ctrls.filter((c) => c.family_id === fam);
   const total = ctrls.reduce((n, c) => n + c.params.length, 0);
   const set = ctrls.reduce((n, c) => n + c.params.filter((p) => org.get(p.id)?.value).length, 0);
-  const back = `/catalog/parameters?rev=${rev}&family=${fam}`;
+  // With the DHS 4300A module on, DHS's values for a chosen level (Attachment CC) show beside each Rev. 5 control's fields,
+  // for an organization recording its Component's values.
+  const dhsOn = rev === "rev5" && moduleOn("dhs");
+  const dhsLevel: DhsLevel | null = dhsOn && (DHS_LEVELS as string[]).includes(sp.dhs ?? "") ? (sp.dhs as DhsLevel) : null;
+  const dhs = dhsLevel ? dhsData() : null;
+  const dq = dhsLevel ? `&dhs=${dhsLevel}` : "";
+  const back = `/catalog/parameters?rev=${rev}&family=${fam}${dq}`;
   const latest = [...org.values()].reduce((m, v) => ((v.updated_at ?? "") > m ? v.updated_at ?? "" : m), "");
   return (
     <>
@@ -34,12 +43,20 @@ export default async function OrgParams({ searchParams }: { searchParams: Promis
       <div className="grid g4">
         <Kpi l="Parameters with a value" v={`${set} of ${total}`} h={`${ctrls.length} controls and enhancements have parameters`} />
       </div>
+      {dhsOn && (
+        <div className="card row" style={{ alignItems: "center", gap: 8 }}>
+          <span className="small"><b>DHS 4300A values beside each control:</b></span>
+          <Link className={`btn sm ${!dhsLevel ? "pri" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}`}>None</Link>
+          {DHS_LEVELS.map((l) => <Link key={l} className={`btn sm ${dhsLevel === l ? "pri" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}&dhs=${l}`}>{l[0].toUpperCase() + l.slice(1)}</Link>)}
+          {dhsLevel && <span className="small mut">From Attachment CC, as DHS words them by control part; enter your Component&apos;s values in the fields, with the source below.</span>}
+        </div>
+      )}
       <div className="grid" style={{ gridTemplateColumns: "220px 1fr" }}>
         <nav className="card" style={{ padding: 8 }} aria-label="Families">
           {fams.map((f) => {
             const cs = ctrls.filter((c) => c.family_id === f.id), n = cs.reduce((a, c) => a + c.params.length, 0), d = cs.reduce((a, c) => a + c.params.filter((p) => org.get(p.id)?.value).length, 0);
             return (
-              <Link key={f.id} href={`/catalog/parameters?rev=${rev}&family=${f.id}`} aria-current={f.id === fam ? "page" : undefined}
+              <Link key={f.id} href={`/catalog/parameters?rev=${rev}&family=${f.id}${dq}`} aria-current={f.id === fam ? "page" : undefined}
                 style={{ display: "block", padding: "4px 8px", borderRadius: 6, fontWeight: f.id === fam ? 700 : 400, background: f.id === fam ? "var(--pri-soft)" : undefined }}>
                 <span className="mono">{f.id.toUpperCase()}</span> {f.title} <span className="small mut">({d} of {n})</span>
               </Link>
@@ -53,6 +70,18 @@ export default async function OrgParams({ searchParams }: { searchParams: Promis
             {shown.map((c) => (
               <fieldset key={c.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 12px", margin: "0 0 10px" }}>
                 <legend className="small"><b className="mono">{c.label}</b> <b>{c.title}</b></legend>
+                {dhs && dhsLevel && (() => {
+                  const x = dhs.details[dhsLevel][c.id];
+                  const inB = dhs.baselines[dhsLevel].includes(c.id);
+                  const vals = [x?.tier1 && [dhs.columns.tier1, x.tier1], x?.values && [dhs.columns.values, x.values]].filter(Boolean) as [string, string][];
+                  return (
+                    <div className="small" style={{ margin: "0 0 6px", padding: "6px 8px", background: "var(--pri-soft)", borderRadius: 6 }}>
+                      {!inB ? <span className="mut">Not in the DHS {dhsLevel} baseline.</span>
+                        : !vals.length ? <span className="mut">DHS sets no value for this control at {dhsLevel}.</span>
+                        : vals.map(([h, v]) => <div key={h}><b>DHS {dhsLevel}, {h}:</b><div className="mono" style={{ whiteSpace: "pre-wrap" }}>{v}</div></div>)}
+                    </div>
+                  );
+                })()}
                 {c.params.map((p) => {
                   const v = org.get(p.id);
                   const what = p.guideline ? p.guideline.replace(/\s+(?:is|are) (?:defined|selected);?$/, "") : p.label;
