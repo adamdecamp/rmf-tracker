@@ -49,6 +49,9 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${cmsSys}/controls/ac-2`, has: ["CMS ARS 5.2 Moderate", "🅅: twelve (12) hours when users are terminated"] },
   { who: "admin", path: `/systems/${cmsSys}/controls/ac-3.9`, has: ["Not in the CMS Moderate baseline (the ARS marks it HVA)", "HVA overlay: selected."] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, lacks: ["CMS ARS"] },
+  { who: "admin", path: "/catalog/baselines?a=nist-moderate&b=cms-moderate", has: ["Only in NIST SP 800-53B Moderate (0)", "Only in CMS ARS 5.2 Moderate (156)"] },
+  { who: "admin", path: `/systems/${cmsSys}/select`, has: ["Assessment frequencies from CMS ARS 5.2", "Set frequencies from CMS ARS 5.2"] },
+  { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
 ]));
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.
 const { loadBundled } = await lib("profiles.ts");

@@ -1,0 +1,63 @@
+// Agency assessment frequencies applied to a system and logged; comparing baselines from the catalog; the CMS HVA checks
+// in a system's registration picture.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { all, get, run } from "../../src/lib/db.ts";
+import { system, user, role } from "./fixtures.ts";
+
+const cms = JSON.parse(fs.readFileSync("data/cms/cms-ars-5.2.json", "utf8")) as { baselines: Record<string, string[]>; hva: string[]; controls: Record<string, { assess?: string }> };
+const seed = (ids: Iterable<string>) => { for (const c of ids) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', ?, ?, 'TEST control', ?)", c, c.slice(0, 2), c.toUpperCase(), c); };
+
+test("CMS frequencies: planned, applied (tighten only, then lengthen too) and logged", async () => {
+  const { applyBaseline } = await import("../../src/lib/systems.ts");
+  const { frequencyPlan, applyFrequencyPlan } = await import("../../src/lib/agency-frequency.ts");
+  seed(cms.baselines.high);
+  const sid = system("TEST cms frequencies"), u = user(); role(u, sid, "ISSO");
+  applyBaseline(sid, "cms-moderate");
+  const p = frequencyPlan(sid)!;
+  assert.equal(p.source, "CMS ARS 5.2");
+  assert.ok(p.tighten.length > 0 && p.lengthen.length > 0, "monthly and quarterly controls to tighten, three-year ones to lengthen");
+  const r = applyFrequencyPlan(u, sid, false);
+  assert.equal(r.tightened, p.tighten.length); assert.equal(r.lengthened, 0);
+  const after = frequencyPlan(sid)!;
+  assert.equal(after.tighten.length, 0); assert.equal(after.lengthen.length, p.lengthen.length, "lengthening waits to be asked");
+  const monthly = p.tighten.find((c) => c.to === 30)!;
+  assert.equal(get<{ d: number }>("SELECT assess_frequency_days AS d FROM system_controls WHERE system_id = ? AND control_id = ?", sid, monthly.control_id)!.d, 30);
+  assert.equal(applyFrequencyPlan(u, sid, true).lengthened, p.lengthen.length);
+  assert.equal(frequencyPlan(sid)!.lengthen.length, 0);
+  const logs = all<{ action: string; details: string }>("SELECT action, details FROM audit_log WHERE system_id = ? AND action LIKE 'Set assessment frequencies%'", sid);
+  assert.equal(logs.length, 2);
+  assert.match(logs[0].details, new RegExp(`${monthly.control_id.replace(".", "\\.")}: 365 -> 30 days`));
+  const nist = system("TEST nist no plan"); applyBaseline(nist, "nist-low");
+  assert.equal(frequencyPlan(nist), null);
+  assert.throws(() => applyFrequencyPlan(u, nist, false), /sets no assessment frequencies/);
+});
+
+test("comparing baselines from the catalog: NIST Moderate against CMS Moderate", async () => {
+  const { baselineControls } = await import("../../src/lib/systems.ts");
+  const { compareBaselines } = await import("../../src/lib/baseline-core.ts");
+  seed(cms.baselines.high);
+  const c = baselineControls("cms-moderate");
+  assert.equal(c.rev, "rev5");
+  assert.ok(c.controls.every((x) => cms.baselines.moderate.includes(x.id)));
+  assert.throws(() => baselineControls("cnssi-cia"), /fixed level/);
+  const r = compareBaselines(c.controls, baselineControls("cms-high").controls);
+  assert.equal(r.onlyA.length, 0, "CMS Moderate is inside CMS High");
+});
+
+test("registration: a designated HVA on CMS Moderate is told to apply CMS's HVA overlay, and stops being told once it has", async () => {
+  const { applyBaseline, applyOverlay } = await import("../../src/lib/systems.ts");
+  const { registrationPicture, saveRegistration, registration } = await import("../../src/lib/registration.ts");
+  seed([...cms.baselines.high, ...cms.hva]);
+  const sid = system("TEST cms hva"), u = user(); role(u, sid, "ISSO");
+  applyBaseline(sid, "cms-moderate");
+  const texts = () => registrationPicture(sid).checks.map((c) => c.text).join("\n");
+  assert.doesNotMatch(texts(), /CMS's HVA overlay/);
+  saveRegistration(u, sid, { ...registration(sid), hva: true, hva_id: "HVA-TEST-1" });
+  assert.match(texts(), /CMS's HVA overlay (is|are) not selected/);
+  applyOverlay(sid, "cms-hva");
+  assert.doesNotMatch(texts(), /CMS's HVA overlay/);
+  saveRegistration(u, sid, { ...registration(sid), hva: false, hva_id: "" });
+  assert.match(texts(), /HVA overlay is applied, but the system is not designated/);
+});
