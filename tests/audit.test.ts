@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { execFileSync } from "node:child_process";
 import { parseAuditSnapshot, evaluateSnapshot, controlEvidence, type AuditPayload } from "../src/lib/audit-status-core.ts";
 
 const AUDIT = path.resolve(import.meta.dirname, "..", "..", "audit", "app");
@@ -34,10 +35,19 @@ function samplePayload(system: AuditPayload["system"] = { id: "sys-test", name: 
   };
 }
 
+// Compared with A.U.D.I.T.'s main branch as the checkout last fetched it (origin/main), not whatever branch or unsaved
+// work the checkout has open; a checkout without git history is compared as it stands.
+const auditMain = (f: string): string | null => {
+  try { return execFileSync("git", ["-C", AUDIT, "show", `origin/main:app/${f.split(path.sep).join("/")}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); }
+  catch { return null; }
+};
 test("the copied rule files are A.U.D.I.T.'s, unchanged", { skip: !haveAudit && "audit checkout not found" }, () => {
   // Line endings may differ by checkout (Git normalizes them); the content may not.
-  const read = (p: string) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
-  for (const f of FILES) assert.equal(read(path.join(COPIED, f)), read(path.join(AUDIT, f)), `${f} differs from A.U.D.I.T.; copy the newer one (see src/lib/audit-rules/SOURCE.md)`);
+  const lf = (s: string) => s.replace(/\r\n/g, "\n");
+  for (const f of FILES) {
+    const theirs = auditMain(f) ?? fs.readFileSync(path.join(AUDIT, f), "utf8");
+    assert.equal(lf(fs.readFileSync(path.join(COPIED, f), "utf8")), lf(theirs), `${f} differs from A.U.D.I.T.'s main branch; copy the newer one (see src/lib/audit-rules/SOURCE.md)`);
+  }
 });
 
 test("built-in rules, as A.U.D.I.T. judges them", () => {
