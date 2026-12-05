@@ -48,6 +48,13 @@ protection in the United States (17 U.S.C. 105).
     published on dhs.gov: the Low, Moderate and High baselines, DHS's
     parameter values, core controls and baseline changes, as DHS gives them.
 
+  data/cms/cms-ars-5.2.json
+    CMS Acceptable Risk Safeguards (ARS) 5.2, a work of the Centers for
+    Medicare & Medicaid Services published on cms.gov: the Low, Moderate and
+    High baselines, the High Value Asset overlay, and CMS's control
+    statements, values and review and assessment frequencies, as CMS gives
+    them.
+
 This product also bundles a third-party work under its own license:
 
   data/profiles/owasp-asvs-5.0.0.csv
@@ -60,5 +67,5 @@ This product also bundles a third-party work under its own license:
     requirement text is unchanged. This file remains under CC BY-SA 4.0.
 
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
-the OWASP Foundation, the Department of Homeland Security or the
+the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.
