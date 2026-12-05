@@ -10,6 +10,8 @@ import type { Level as CnssiLevel } from "./cnssi-core";
 import { fedrampBaseline } from "./fedramp-baselines";
 import { dhsBaseline } from "./dhs-baselines";
 import type { DhsLevel } from "./dhs-baselines-core";
+import { cmsBaseline, cmsHva } from "./cms-ars";
+import type { CmsLevel } from "./cms-ars-core";
 import { syncInfoTypes } from "./info-types";
 import type { FedrampLevel } from "./fedramp-baselines-core";
 import { revName, type Rev } from "./rev";
@@ -70,12 +72,16 @@ export const BASELINES = [
   { id: "dhs-low", name: "DHS 4300A Low (Attachment CC)", revs: ["rev5"] },
   { id: "dhs-moderate", name: "DHS 4300A Moderate (Attachment CC)", revs: ["rev5"] },
   { id: "dhs-high", name: "DHS 4300A High (Attachment CC)", revs: ["rev5"] },
+  { id: "cms-low", name: "CMS ARS 5.2 Low", revs: ["rev5"] },
+  { id: "cms-moderate", name: "CMS ARS 5.2 Moderate", revs: ["rev5"] },
+  { id: "cms-high", name: "CMS ARS 5.2 High", revs: ["rev5"] },
 ] as const;
 export const OVERLAYS = [
   { id: "privacy", name: "NIST SP 800-53B Privacy Baseline", note: "For systems that process PII.", revs: ["rev5"] },
   { id: "zt-target", name: "DoD Zero Trust Overlay — Target", note: "Controls mapped to the 91 Target-level ZT activities (DoD ZT Overlays v1.1).", revs: ["rev5"] },
   { id: "zt-advanced", name: "DoD Zero Trust Overlay — Target + Advanced", note: "All controls mapped to any of the 152 ZT activities.", revs: ["rev5"] },
   { id: "classified", name: "CNSSI 1253E Att. 5 Classified System Overlay", note: "Controls selected by the Classified System Overlay.", revs: ["rev5"] },
+  { id: "cms-hva", name: "CMS ARS 5.2 High Value Asset (HVA) Overlay", note: "The controls CMS marks HVA, for a system designated a High Value Asset.", revs: ["rev5"] },
 ] as const;
 export const baselineName = (id: string | null) => BASELINES.find((b) => b.id === id)?.name ?? "None selected";
 const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5");
@@ -86,6 +92,7 @@ function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string |
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
   if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
   if (id.startsWith("dhs-")) return dhsBaseline(id.slice(4) as DhsLevel);
+  if (id.startsWith("cms-")) return cmsBaseline(id.slice(4) as CmsLevel);
   const [src, lvl] = id.split("-");
   if (src === "cnssi" && lvl === "cia") {
     // CNSSI 1253 selects per objective: the union of what the system's confidentiality, integrity and availability need.
@@ -103,6 +110,7 @@ function overlayIds(id: string, rev: Rev): string[] {
   if (!o) throw new Error("Unknown overlay.");
   if (!(o.revs as readonly string[]).includes(rev)) throw new Error(`${o.name} is published for SP 800-53 Rev. 5 and cannot be applied to a ${revName(rev)} system.`);
   if (id === "privacy") return all<{ id: string }>("SELECT id FROM controls WHERE rev = 'rev5' AND base_privacy = 1 AND withdrawn = 0").map((r) => r.id);
+  if (id === "cms-hva") return cmsHva();
   return overlayControls(id as "zt-target" | "zt-advanced" | "classified");
 }
 

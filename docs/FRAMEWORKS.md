@@ -111,6 +111,19 @@ With the **DHS 4300A** module on, the **Select** step offers three DHS baselines
 - **OSCAL:** an SSP for a DHS baseline points at NIST's profile for the same level, with remarks that DHS 4300A Attachment CC selected the controls.
 - **To rebuild** after DHS publishes a new spreadsheet: `node --experimental-strip-types scripts/convert-dhs-baselines.ts <xlsx> data/dhs`.
 
+## CMS ARS baselines
+
+With the **CMS ARS** module on, the **Select** step offers CMS ARS 5.2 Low, Moderate and High for Rev. 5 systems, and the **CMS ARS 5.2 High Value Asset (HVA) Overlay**. They ship in `data/cms/cms-ars-5.2.json`, converted by `scripts/convert-cms-ars.ts` from CMS's workbook `acceptable-risk-safeguards-5-2.xlsx` (cms.gov, linked from the ARS page on security.cms.gov; last modified 2026-06-26). The file records the source URL, size and SHA-256.
+
+- **Counts:** 605 controls and enhancements. Low 186, Moderate 443, High 528; the HVA overlay 132 (36 of them in no level's baseline); 41 Supplemental, which are in no baseline. All are current Rev. 5 controls, NIST's SP 800-53B baseline is inside CMS's at every level, and each level contains the one below. The tests check this.
+- **Statements:** CMS writes its values into each control's statement, marked 🄻 Low, 🄼 Moderate, 🄷 High and 🅅 HVA (AC-2(3): inactive for 🄼 sixty days, 🄷 thirty days). The control page shows the statement as CMS wrote it, with the marks explained.
+- **Parts:** the workbook also has a row per statement part (AC-02a, AC-02b, …). A part is kept only where it adds something: 148 of 1,076 carry text the control's statement doesn't (AC-02 h. and j. hold CMS's values), and CM-2(6) a. and PE-13 a. are marked Supplemental while their controls are in a baseline.
+- **Per control:** a system's control page shows CMS's card for its level: whether the level selects it (and where the ARS does), CMS's review and assessment frequencies, whether it is in the HVA overlay or Supplemental, the statement and kept parts, and the HVA overlay's own wording where CMS gives one (27 controls). Values are shown, not filled in.
+- **Not included:** the workbook's MAC ARS column (for Medicare Administrative Contractors), its FTI overlay (IRS Publication 1075 wording), discussion, priority, related controls and references.
+- **Read with care:** CMS spelled a few IDs without the hyphen (MA04(04), SR04(04)) and "High" as "HIgh"; the converter reads both and stops on anything else it doesn't recognize.
+- **OSCAL:** an SSP for a CMS baseline points at NIST's profile for the same level, with remarks that CMS's ARS selected the controls.
+- **To rebuild** after CMS publishes a new version: `node --experimental-strip-types scripts/convert-cms-ars.ts <xlsx> data/cms` (then point `src/lib/cms-ars.ts` at the new file).
+
 ## FedRAMP Consolidated Rules for 2026
 
 RAMP bundles the machine-readable rules from [FedRAMP/rules](https://github.com/FedRAMP/rules), release **2026.11.02.01** (published 2026-11-05), unchanged: `data/fedramp/fedramp-consolidated-rules-2026.11.02.01.json` and its JSON Schema. `data/fedramp/fedramp-consolidated-rules-source.json` records the release, tag commit, the asset's SHA-256 (matching GitHub's digest) and each file's SHA-256; the tests check the hashes and validate the rules against the schema. The repository has no license file, and RAMP doesn't assert a license status.

@@ -33,6 +33,11 @@ const { applyBaseline: apply } = await lib("systems.ts");
 apply(systems[0], "dhs-moderate");
 apply(systems[1], "dhs-moderate"); apply(systems[1], "dhs-high");
 apply(systems[2], "rev4-low");
+// A fourth system on CMS ARS Moderate with the HVA overlay, held by the admin, for the CMS card.
+const cmsSys = sys("CHECK CMS System", "CCMS", 0, "rev5");
+run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", cmsSys, users.admin.id, "SO");
+apply(cmsSys, "cms-moderate");
+(await lib("systems.ts")).applyOverlay(cmsSys, "cms-hva");
 fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },
@@ -40,6 +45,10 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${systems[2]}/controls/r4_ac-2`, lacks: ["DHS 4300A"] },
   { who: "admin", path: "/catalog/parameters?rev=rev5&family=ac&dhs=moderate", has: ["DHS moderate, Proposed (new or modified) DHS TIER 1 ODP:", "thirty-five (35) days", "Not in the DHS moderate baseline."] },
   { who: "admin", path: "/catalog/parameters?rev=rev5&family=ac", lacks: ["DHS moderate,"] },
+  { who: "admin", path: `/systems/${cmsSys}/controls/ac-2.3`, has: ["CMS ARS 5.2 Moderate", "Review: Two (2) Months.", "🄷: thirty (30) days"], lacks: ["Not in the CMS Moderate baseline", "DHS 4300A"] },
+  { who: "admin", path: `/systems/${cmsSys}/controls/ac-2`, has: ["CMS ARS 5.2 Moderate", "🅅: twelve (12) hours when users are terminated"] },
+  { who: "admin", path: `/systems/${cmsSys}/controls/ac-3.9`, has: ["Not in the CMS Moderate baseline (the ARS marks it HVA)", "HVA overlay: selected."] },
+  { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, lacks: ["CMS ARS"] },
 ]));
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.
 const { loadBundled } = await lib("profiles.ts");

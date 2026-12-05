@@ -8,6 +8,7 @@ import { IMPL_STATUSES, CONTROL_TYPES } from "@/lib/rmf";
 import { ztForControl } from "@/lib/zt";
 import { fedrampFor } from "@/lib/fedramp-baselines";
 import { dhsFor, dhsData } from "@/lib/dhs-baselines";
+import { cmsFor } from "@/lib/cms-ars";
 import { moduleOn } from "@/lib/modules";
 import { cnssiRow } from "@/lib/cnssi";
 import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
@@ -89,6 +90,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
   const dhs = c.rev === "rev5" && moduleOn("dhs") ? dhsFor(sys.baseline, cid) : null;
   const dhsCols = dhs ? dhsData().columns : null;
+  const cms = c.rev === "rev5" && moduleOn("cms") ? cmsFor(sys.baseline, cid) : null;
   // CNSSI 1253 Appendix D marks, shown for Rev. 5 national security systems (or ones on a CNSSI baseline).
   const nssSys = c.rev === "rev5" && (!!sys.baseline?.startsWith("cnssi-") || !!registrationPicture(sys.id).reg.nss);
   const cn = nssSys ? cnssiRow(cid) : undefined;
@@ -200,6 +202,27 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {dhs.assign && <details style={{ marginTop: 8 }}><summary className="small">{dhsCols.assign}</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{dhs.assign}</p></details>}
               {!dhs.tier1 && !dhs.values && !dhs.assign && !dhs.core && <p className="small mut">Attachment CC sets no DHS values for this control at {dhs.level}.</p>}
               <p className="small mut" style={{ marginTop: 8 }}>From DHS 4300A Attachment CC (DHS&apos;s 800-53 Rev. 5 baselines and parameter values), as DHS gives them; check your Component CISO office for the values in force. Enter them in the parameters above where they apply, or record your Component&apos;s values once on <Link href={`/catalog/parameters?rev=rev5&family=${c.family_id}&dhs=${dhs.level.toLowerCase()}`}>SP 800-53 parameter values</Link> for every system to fill from.</p>
+            </div>
+          )}
+
+          {cms && (
+            <div className="card">
+              <h2>CMS ARS {cms.version} {cms.level}</h2>
+              {!cms.inBaseline && <div className="note small">Not in the CMS {cms.level} baseline{cms.selectedAt.length ? ` (the ARS marks it ${cms.selectedAt.join(", ")})` : ""}; added to this system some other way.</div>}
+              <p className="small" style={{ marginTop: 0 }}>
+                {cms.review && <><b>Review:</b> {cms.review}. </>}{cms.assess && <><b>Assess:</b> {cms.assess}. </>}
+                {cms.inHva && <><b>HVA overlay:</b> selected. </>}{cms.supplemental && <><b>Supplemental</b> (optional). </>}
+              </p>
+              <p className="small" style={{ marginBottom: 4 }}><b>CMS statement</b> <span className="mut">(🄻 Low, 🄼 Moderate, 🄷 High, 🅅 HVA mark CMS&apos;s value for each)</span></p>
+              <div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{cms.statement}</div>
+              {cms.parts.map((p) => (
+                <div key={p.part} className="small" style={{ marginTop: 6 }}>
+                  {p.levels && <div className="mut">Part {p.part}: {p.levels.map((w) => w[0].toUpperCase() + w.slice(1)).join(", ")} in the ARS.</div>}
+                  {p.text && <div className="mono" style={{ whiteSpace: "pre-wrap" }}>{p.text}</div>}
+                </div>
+              ))}
+              {cms.hva && <details style={{ marginTop: 8 }}><summary className="small">HVA overlay wording</summary><div className="small mono" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{cms.hva}</div></details>}
+              <p className="small mut" style={{ marginTop: 8 }}>From CMS&apos;s Acceptable Risk Safeguards {cms.version}, as CMS gives them; check with your CMS ISSO for the version in force. Enter the values that apply in the parameters above.</p>
             </div>
           )}
 
