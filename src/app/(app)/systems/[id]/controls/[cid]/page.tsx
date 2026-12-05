@@ -201,7 +201,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {dhs.values && <><p className="small" style={{ margin: "8px 0 4px" }}><b>{dhsCols.values}</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{dhs.values}</div></>}
               {dhs.assign && <details style={{ marginTop: 8 }}><summary className="small">{dhsCols.assign}</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{dhs.assign}</p></details>}
               {!dhs.tier1 && !dhs.values && !dhs.assign && !dhs.core && <p className="small mut">Attachment CC sets no DHS values for this control at {dhs.level}.</p>}
-              <p className="small mut" style={{ marginTop: 8 }}>From DHS 4300A Attachment CC (DHS&apos;s 800-53 Rev. 5 baselines and parameter values), as DHS gives them; check your Component CISO office for the values in force. Enter them in the parameters above where they apply.</p>
+              <p className="small mut" style={{ marginTop: 8 }}>From DHS 4300A Attachment CC (DHS&apos;s 800-53 Rev. 5 baselines and parameter values), as DHS gives them; check your Component CISO office for the values in force. Enter them in the parameters above where they apply, or record your Component&apos;s values once on <Link href={`/catalog/parameters?rev=rev5&family=${c.family_id}&dhs=${dhs.level.toLowerCase()}`}>SP 800-53 parameter values</Link> for every system to fill from.</p>
             </div>
           )}
 
