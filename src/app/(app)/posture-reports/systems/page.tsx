@@ -43,7 +43,7 @@ export default async function ReportedSystems({ searchParams }: { searchParams: 
                 <td>{s.name}{s.acronym && <span className="mut"> ({s.acronym})</span>}</td>
                 <td><Link href={`/posture-reports/${r.report_id}`}>{r.organization}</Link>{r.unit && <div className="mut">{r.unit}</div>}<div className="mut nowrap">as of {r.as_of.slice(0, 10)}{r.came_through ? `, through ${r.came_through}` : ""}</div></td>
                 <td>{r.flags.length ? r.flags.map((f, j) => <div key={j}><Chip v={f.text} tone={f.tone} /></div>) : <span className="mut">nothing flagged</span>}</td>
-                <td>{s.impact ?? "—"}</td>
+                <td>{s.impact ?? "—"}{s.baseline && <div className="mut">{s.baseline}</div>}</td>
                 <td>{s.authorization}{s.ato_expires && <div className="mut nowrap">expires {s.ato_expires}</div>}</td>
                 <td className="num">{s.poam_open} / {s.poam_late}</td>
                 {hasCtl && <td className="num nowrap">{s.controls ? <>{s.controls.implemented_pct}% / {s.controls.assessed_pct}%<div className="mut">of {s.controls.total}</div></> : "—"}</td>}

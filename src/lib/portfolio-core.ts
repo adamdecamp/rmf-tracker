@@ -17,6 +17,8 @@ export type PortfolioRow = {
   recordChecks?: string[];
   forecastDecision?: string | null; milestonesLate?: number; scheduleFlags?: Flag[];
   kevOpen?: number; kevOverdue?: number;
+  /** The control baseline (its ID and name), controls it selects that aren't on the system, and controls assessed less often than an agency baseline (CMS ARS, DHS 4300A) requires. */
+  baseline?: string | null; baselineName?: string; baselineMissing?: number; agencyFreqShort?: number; agencyFreqSource?: string;
   /** Frameworks the system must meet besides its RMF baseline, and where each stands. */
   frameworks?: { label: string; state: string; tone: "ok" | "warn" | "bad" }[];
   /** Conditions of the authorization past due. */
@@ -62,6 +64,9 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.certs?.expired) red(`${r.certs.expired} PKI certificate(s) expired`);
   if (r.facilityProblems) red(`${r.facilityProblems} facility problem(s) for a classified system (PE-3)`);
   if (r.personnel?.notCleared) red(`${r.personnel.notCleared} role holder(s) not cleared for the system (PS-3, PS-6)`);
+  if (r.baseline === null && r.atoStatus !== "Decommissioned") amber("No control baseline selected (S-1)");
+  if (r.baselineMissing) amber(`${r.baselineMissing} control(s) the baseline selects aren't on the system (Select step)`);
+  if (r.agencyFreqShort) amber(`${r.agencyFreqShort} control(s) assessed less often than ${r.agencyFreqSource ?? "the agency baseline"} requires`);
   if (r.reviewsOverdue) amber(`${r.reviewsOverdue} recurring test(s) or review(s) overdue`);
   else if (!r.reviewsTotal && r.controls) amber("No recurring tests or reviews tracked");
   if (r.privacyAttention) amber(`Privacy: ${r.privacy}`);
@@ -98,20 +103,27 @@ export function rollup(rows: PortfolioRow[]) {
   };
 }
 
-export const CSV_HEAD = ["System", "Acronym", "Impact", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
+export const CSV_HEAD = ["System", "Acronym", "Impact", "Baseline", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
   "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Operated By", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DISN Connection Approval", "DISN Approval Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Required Frameworks",
   "Certificates Expired", "Certificates Expiring", "Facility Problems", "Role Holders Not Cleared", "Roles Held by Disabled Accounts", "Needs Attention"];
 
 const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
-  return [r.name, r.acronym ?? "", r.impact ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
+  return [r.name, r.acronym ?? "", r.impact ?? "", r.baselineName ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
     r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "),
     r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", flags(r).map((f) => f.text).join("; ")];
 }
 
 /** A row without what turned-off modules contribute, so flags, totals and the CSV only cover modules in use. */
+/** The family a baseline belongs to, for grouping and filtering systems: NIST (Rev. 5), NIST Rev. 4, CNSSI 1253, FedRAMP, DHS 4300A, CMS ARS, or none. */
+export const BASELINE_FAMILIES = [
+  { id: "nist", name: "NIST SP 800-53B" }, { id: "rev4", name: "NIST Rev. 4" }, { id: "cnssi", name: "CNSSI 1253" },
+  { id: "fedramp", name: "FedRAMP" }, { id: "dhs", name: "DHS 4300A" }, { id: "cms", name: "CMS ARS" }, { id: "none", name: "No baseline" },
+] as const;
+export const baselineFamily = (baseline: string | null | undefined): string => (baseline ? baseline.split("-")[0] : "none");
+
 export function rowForModules(r: PortfolioRow, on: Set<string>): PortfolioRow {
   const x: PortfolioRow = { ...r };
   if (!on.has("scans")) Object.assign(x, { scanHosts: 0, scanCat1: 0, scanOverdue: 0, scanStale: 0, kevOpen: 0, kevOverdue: 0 });

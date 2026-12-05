@@ -86,7 +86,7 @@ export const OVERLAYS = [
 export const baselineName = (id: string | null) => BASELINES.find((b) => b.id === id)?.name ?? "None selected";
 const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5");
 
-function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string | null; a: string | null }): string[] {
+export function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string | null; a: string | null }): string[] {
   const b = BASELINES.find((x) => x.id === id);
   if (!b) throw new Error("Unknown baseline.");
   if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);

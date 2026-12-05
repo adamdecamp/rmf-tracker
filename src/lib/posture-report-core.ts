@@ -16,6 +16,8 @@ export type PostureMetric = { key: string; label: string; value: number; of?: nu
 export type PostureGroup = { title: string; metrics: PostureMetric[] };
 export type PostureSystem = {
   name: string; acronym: string | null; impact: string | null; authorization: string; ato_expires: string | null;
+  /** The control baseline's name (reports from before it was added have none). */
+  baseline?: string;
   poam_open: number; poam_late: number; attention_red: number; attention_amber: number;
   accreditation: { program: string; standing: string }[];
   /** Controls in the baseline, the share implemented and the share assessed Satisfied (each counting not applicable), and those overdue for reassessment. */
@@ -395,6 +397,7 @@ export function safeSystem(x: unknown): PostureSystem | null {
   const c = s.controls;
   return {
     name: s.name, acronym: str(s.acronym) || null, impact: str(s.impact) || null, authorization: str(s.authorization) || "Unknown",
+    ...(str(s.baseline) ? { baseline: str(s.baseline).slice(0, 200) } : {}),
     ato_expires: /^\d{4}-\d{2}-\d{2}/.test(str(s.ato_expires)) ? str(s.ato_expires).slice(0, 10) : null,
     poam_open: num(s.poam_open), poam_late: num(s.poam_late), attention_red: num(s.attention_red), attention_amber: num(s.attention_amber),
     accreditation: Array.isArray(s.accreditation) ? s.accreditation.filter((a) => a && typeof a === "object").map((a) => ({ program: str(a.program), standing: str(a.standing) })) : [],
@@ -440,9 +443,9 @@ export function filterSystems(rows: ReportedSystemRow[], show: SystemShow, q = "
 }
 
 export function systemsCsvRows(rows: ReportedSystemRow[]): string[][] {
-  return [["Organization", "Unit", "Report as of", "Came through", "System", "Acronym", "Impact", "Authorization", "Authorization expires", "POA&M open", "POA&M late", "Red items", "Amber items",
+  return [["Organization", "Unit", "Report as of", "Came through", "System", "Acronym", "Impact", "Baseline", "Authorization", "Authorization expires", "POA&M open", "POA&M late", "Red items", "Amber items",
     "Controls", "Implemented %", "Assessed %", "Controls overdue", "Frameworks", "Accreditation", "Flags"],
-  ...rows.map((r) => { const s = r.system; return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), r.came_through ?? "", s.name, s.acronym ?? "", s.impact ?? "", s.authorization, s.ato_expires ?? "",
+  ...rows.map((r) => { const s = r.system; return [r.organization, r.unit ?? "", r.as_of.slice(0, 10), r.came_through ?? "", s.name, s.acronym ?? "", s.impact ?? "", s.baseline ?? "", s.authorization, s.ato_expires ?? "",
     String(s.poam_open), String(s.poam_late), String(s.attention_red), String(s.attention_amber),
     s.controls ? String(s.controls.total) : "", s.controls ? String(s.controls.implemented_pct) : "", s.controls ? String(s.controls.assessed_pct) : "", s.controls ? String(s.controls.overdue) : "",
     (s.frameworks ?? []).map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; "),

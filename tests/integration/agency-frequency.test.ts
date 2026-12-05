@@ -61,3 +61,25 @@ test("registration: a designated HVA on CMS Moderate is told to apply CMS's HVA 
   saveRegistration(u, sid, { ...registration(sid), hva: false, hva_id: "" });
   assert.match(texts(), /HVA overlay is applied, but the system is not designated/);
 });
+
+test("portfolio: each system's baseline, controls missing from it and agency frequencies short, and the baseline in a posture report", async () => {
+  const { applyBaseline } = await import("../../src/lib/systems.ts");
+  const { portfolioRows } = await import("../../src/lib/portfolio.ts");
+  const { buildPostureReport } = await import("../../src/lib/posture-report.ts");
+  seed(cms.baselines.high);
+  const admin = user({ admin: true });
+  const sid = system("TEST portfolio cms");
+  applyBaseline(sid, "cms-moderate");
+  const gone = cms.baselines.moderate[0];
+  run("DELETE FROM system_controls WHERE system_id = ? AND control_id = ?", sid, gone);
+  const none = system("TEST portfolio none");
+  const rows = portfolioRows(admin);
+  const r = rows.find((x) => x.id === sid)!;
+  assert.equal(r.baseline, "cms-moderate"); assert.equal(r.baselineName, "CMS ARS 5.2 Moderate");
+  assert.equal(r.baselineMissing, 1, `${gone} was removed`);
+  assert.ok(r.agencyFreqShort! > 0); assert.equal(r.agencyFreqSource, "CMS ARS 5.2");
+  assert.equal(rows.find((x) => x.id === none)!.baseline, null);
+  const rep = buildPostureReport(admin, { systems: true } as never);
+  assert.equal(rep.systems!.find((s) => s.name === "TEST portfolio cms")!.baseline, "CMS ARS 5.2 Moderate");
+  assert.equal("baseline" in rep.systems!.find((s) => s.name === "TEST portfolio none")!, false);
+});
