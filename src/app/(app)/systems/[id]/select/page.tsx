@@ -3,7 +3,8 @@ import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { moduleOn } from "@/lib/modules";
 import { BASELINES, OVERLAYS, overallImpact, systemControls, baselineName, baselineCheck } from "@/lib/systems";
-import { selectBaseline, selectOverlay, addControl, updateSystem } from "@/app/actions";
+import { selectBaseline, selectOverlay, addControl, updateSystem, agencyFrequencyAction } from "@/app/actions";
+import { frequencyPlan } from "@/lib/agency-frequency";
 import { TaskList } from "@/components/TaskList";
 import { revName } from "@/lib/rev";
 import { suggestBaseline } from "@/lib/baseline-core";
@@ -29,6 +30,7 @@ export default async function Select({ params, searchParams }: { params: Promise
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
   const origins = by((r) => r.origin), types = by((r) => (r.included ? r.control_type : "Tailored out"));
   const drift = baselineCheck(sys.id);
+  const freq = frequencyPlan(sys.id);
   const ids = (xs: { label: string }[]) => xs.slice(0, 40).map((x) => x.label).join(", ") + (xs.length > 40 ? ` and ${xs.length - 40} more` : "");
   const providers = all<{ id: number; name: string; n: number }>("SELECT s.id, s.name, COUNT(c.control_id) n FROM systems s LEFT JOIN system_controls c ON c.system_id = s.id AND c.offered_as_common = 1 WHERE s.is_ccp = 1 AND s.id <> ? GROUP BY s.id", sys.id);
   return (
@@ -106,9 +108,29 @@ export default async function Select({ params, searchParams }: { params: Promise
           <Back to={back} /><Hidden name="system_id" value={sys.id} />
           <h2>Continuous monitoring strategy (S-5)</h2>
           <textarea name="conmon_strategy" aria-label="Continuous monitoring strategy" defaultValue={sys.conmon_strategy} disabled={!edit} style={{ minHeight: 140 }} placeholder="Monitoring frequency by control type, automated tools (ACAS, HBSS, SIEM), A.U.D.I.T. personnel snapshot cadence, reporting to AO…" />
-          <p className="small mut">Per-control assessment frequency is set on each control page (default 365 days).</p>
+          <p className="small mut">Per-control assessment frequency is set on each control page (default 365 days){freq ? `, or from ${freq.source} below` : ""}.</p>
           {edit && <button>Save strategy</button>}
         </form>
+        {freq && (
+          <div className="card">
+            <h2>Assessment frequencies from {freq.source}</h2>
+            <p className="small" style={{ marginTop: 0 }}>
+              {freq.source.startsWith("CMS")
+                ? <>CMS gives each control an assessment frequency (annually, every three years, quarterly or monthly). </>
+                : <>DHS assesses its core controls every year; Attachment CC sets no frequency for the rest. </>}
+              <b>{freq.tighten.length}</b> selected control{freq.tighten.length === 1 ? " is" : "s are"} assessed less often than that{freq.lengthen.length > 0 && <>, and <b>{freq.lengthen.length}</b> more often</>}.{freq.unset > 0 && <span className="mut"> {freq.unset} have no frequency from {freq.source} and keep their own.</span>}
+            </p>
+            {freq.tighten.length > 0 && <p className="small mono">{freq.tighten.slice(0, 30).map((c) => `${c.control_id.toUpperCase()} ${c.from}→${c.to}`).join(", ")}{freq.tighten.length > 30 ? ` and ${freq.tighten.length - 30} more` : ""}</p>}
+            {edit && (freq.tighten.length > 0 || freq.lengthen.length > 0) && (
+              <form action={agencyFrequencyAction}>
+                <Back to={back} /><Hidden name="system_id" value={sys.id} />
+                {freq.lengthen.length > 0 && <label className="chk"><input type="checkbox" name="lengthen" /> Also lengthen the {freq.lengthen.length} assessed more often than {freq.source} requires</label>}
+                <button className="pri sm">Set frequencies from {freq.source}</button>
+              </form>
+            )}
+            <p className="small mut" style={{ marginTop: 8 }}>Each change is logged. Frequencies stay editable on each control page.</p>
+          </div>
+        )}
       </div>
       <WorkflowPanel u={u} systemId={sys.id} kind="ssp" back={back} note="Submitting routes the security and privacy plan (selected controls and planned implementations) to the ISSM and AO for approval (S-6)." />
       <TaskList systemId={sys.id} step="select" back={back} canEdit={edit || can(["AO", "AODR"])} />

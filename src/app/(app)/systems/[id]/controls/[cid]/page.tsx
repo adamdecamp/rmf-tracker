@@ -9,6 +9,7 @@ import { ztForControl } from "@/lib/zt";
 import { fedrampFor } from "@/lib/fedramp-baselines";
 import { dhsFor, dhsData } from "@/lib/dhs-baselines";
 import { cmsFor } from "@/lib/cms-ars";
+import { freqDays } from "@/lib/agency-frequency-core";
 import { moduleOn } from "@/lib/modules";
 import { cnssiRow } from "@/lib/cnssi";
 import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
@@ -196,7 +197,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>DHS 4300A {dhs.level}</h2>
               {!dhs.inBaseline && <div className="note small">Not in the DHS {dhs.level} baseline; added to this system some other way.</div>}
               {dhs.removed && <div className="note small" style={{ whiteSpace: "pre-wrap" }}><b>DHS removed this control from its baseline:</b> {dhs.removed}</div>}
-              {dhs.core && <p className="small"><b>DHS core control:</b> reviewed, updated and assessed every year.{dhs.coreJustification && <span className="mut" style={{ whiteSpace: "pre-wrap" }}> {dhs.coreJustification}</span>}</p>}
+              {dhs.core && <p className="small"><b>DHS core control:</b> reviewed, updated and assessed every year{row.assess_frequency_days > 365 && <span style={{ color: "var(--warn)" }}> (this system assesses it every {row.assess_frequency_days} days)</span>}.{dhs.coreJustification && <span className="mut" style={{ whiteSpace: "pre-wrap" }}> {dhs.coreJustification}</span>}</p>}
               {dhs.tier1 && <><p className="small" style={{ marginBottom: 4 }}><b>{dhsCols.tier1}</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{dhs.tier1}</div></>}
               {dhs.values && <><p className="small" style={{ margin: "8px 0 4px" }}><b>{dhsCols.values}</b></p><div className="small mono" style={{ whiteSpace: "pre-wrap" }}>{dhs.values}</div></>}
               {dhs.assign && <details style={{ marginTop: 8 }}><summary className="small">{dhsCols.assign}</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{dhs.assign}</p></details>}
@@ -210,7 +211,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               <h2>CMS ARS {cms.version} {cms.level}</h2>
               {!cms.inBaseline && <div className="note small">Not in the CMS {cms.level} baseline{cms.selectedAt.length ? ` (the ARS marks it ${cms.selectedAt.join(", ")})` : ""}; added to this system some other way.</div>}
               <p className="small" style={{ marginTop: 0 }}>
-                {cms.review && <><b>Review:</b> {cms.review}. </>}{cms.assess && <><b>Assess:</b> {cms.assess}. </>}
+                {cms.review && <><b>Review:</b> {cms.review}. </>}{cms.assess && <><b>Assess:</b> {cms.assess}{freqDays(cms.assess) && freqDays(cms.assess)! < row.assess_frequency_days ? <span style={{ color: "var(--warn)" }}> (this system assesses it every {row.assess_frequency_days} days)</span> : null}. </>}
                 {cms.inHva && <><b>HVA overlay:</b> selected. </>}{cms.supplemental && <><b>Supplemental</b> (optional). </>}
               </p>
               <p className="small" style={{ marginBottom: 4 }}><b>CMS statement</b> <span className="mut">(🄻 Low, 🄼 Moderate, 🄷 High, 🅅 HVA mark CMS&apos;s value for each)</span></p>

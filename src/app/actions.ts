@@ -27,6 +27,7 @@ import { saveAppointment, removeAppointment, setAppointmentRoles } from "@/lib/a
 import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26";
+import { applyFrequencyPlan } from "@/lib/agency-frequency";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
@@ -4400,6 +4401,16 @@ export async function fillFrParamsAction(fd: FormData) {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillFrParams(u, id);
     return r.parameters ? `${r.parameters} parameter value(s) filled in ${r.controls} control(s) from the FedRAMP Consolidated Rules for 2026. Values already set stayed.` : "Nothing to fill: every parameter FedRAMP 2026 gives a value for already has one here.";
+  });
+}
+
+/** Set a system's control assessment frequencies from its agency baseline (CMS ARS, or DHS 4300A's core controls). */
+export async function agencyFrequencyAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd); editor(u, id, "set assessment frequencies");
+    const r = applyFrequencyPlan(u, id, !!fd.get("lengthen"));
+    const n = r.tightened + r.lengthened;
+    return n ? `Assessment frequencies set from ${r.source}: ${r.tightened} brought in to its frequency${r.lengthened ? `, ${r.lengthened} lengthened to it` : ""}.` : `Nothing to change: every control already meets ${r.source}'s frequency.`;
   });
 }
 

@@ -114,6 +114,16 @@ function overlayIds(id: string, rev: Rev): string[] {
   return overlayControls(id as "zt-target" | "zt-advanced" | "classified");
 }
 
+/** The controls a baseline selects, with catalog labels and titles, for comparing baselines (not "by C/I/A", which depends on a system). */
+export function baselineControls(id: string): { rev: Rev; controls: { id: string; label: string; title: string; sort_id: string }[] } {
+  const b = BASELINES.find((x) => x.id === id);
+  if (!b || id === "cnssi-cia") throw new Error("Choose a baseline with a fixed level.");
+  const rev = b.revs[0] as Rev;
+  const want = new Set(baselineIds(id, rev));
+  const cat = all<{ id: string; label: string; title: string; sort_id: string }>("SELECT id, label, title, sort_id FROM controls WHERE rev = ? AND withdrawn = 0 ORDER BY family_id, sort_id", rev);
+  return { rev, controls: cat.filter((c) => want.has(c.id)) };
+}
+
 /** Add controls to a system without overwriting existing implementation data. Unknown/withdrawn IDs are skipped. */
 function addControls(systemId: number, ids: string[], origin: string) {
   const known = new Set(all<{ id: string }>("SELECT id FROM controls WHERE rev = ? AND withdrawn = 0", sysRev(systemId)).map((r) => r.id));

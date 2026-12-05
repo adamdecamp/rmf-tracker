@@ -32,6 +32,10 @@ Each system picks its revision when it is registered (it can change only while n
 
 **Organization values for parameters:** most organization-defined parameter values are set once, by policy or by DoD, CNSSI 1253 or a customer.
 - **Recording them:** administrators record them for each revision under **800-53 catalog → Organization values for the parameters**, family by family, with the source of each.
+
+**Comparing baselines:** **800-53 catalog → Compare baselines** lists what one control baseline selects that another doesn't (NIST, Rev. 4, CNSSI 1253, FedRAMP, and DHS 4300A and CMS ARS with their modules on), for example before moving a system from NIST Moderate to an agency's Moderate.
+
+**Agency assessment frequencies:** on a CMS ARS baseline, the Select step compares each control's assessment frequency with CMS's (annually, every three years, quarterly or monthly) and sets those assessed less often than CMS requires, and optionally lengthens those assessed more often. On a DHS 4300A baseline it does the same for DHS's core controls, which DHS assesses every year. Each change is logged, and the control's card notes when the system assesses it less often than the agency.
   - Values can also be imported from a CSV or Excel file with Parameter and Value columns. The parameter is the catalog id, such as ac-02_odp.01.
   - The export lists every parameter in that shape.
 - **Using them on a system:** each control page shows the organization value as the placeholder of a blank parameter. On the Controls tab, **Fill blank parameters** copies the values into the system's selected controls. Values already set for the system stay.
@@ -338,6 +342,7 @@ The profile is checked against itself and against the categorization and baselin
 - an NSS without the CNSSI 1253 baseline, or the reverse;
 - a FedRAMP baseline with no cloud service model recorded, or Tailored LI-SaaS on a model other than SaaS;
 - a classified system (Rev. 5) with controls of the CNSSI 1253 Classified System Overlay not selected;
+- a designated high value asset on a CMS ARS baseline with controls of CMS's HVA overlay not selected, or that overlay applied to a system not designated an HVA;
 - High confidentiality at IL2 or IL4;
 - a cloud model with no impact level, or no cloud provider's customer responsibility matrix recorded on the Implement step;
 - a CSSP agreement expiring within 90 days or without dates;

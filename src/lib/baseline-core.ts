@@ -27,3 +27,9 @@ export function baselineDrift(required: string[], have: { control_id: string; or
     extra: have.filter((r) => r.origin === "baseline" && r.included && !req.has(r.control_id)).map((r) => r.control_id),
   };
 }
+
+/** Two baselines' controls compared, each list in the catalog order it came in: what only A selects, only B, and how many both. */
+export function compareBaselines<T extends { id: string }>(a: T[], b: T[]): { onlyA: T[]; onlyB: T[]; both: number } {
+  const inA = new Set(a.map((c) => c.id)), inB = new Set(b.map((c) => c.id));
+  return { onlyA: a.filter((c) => !inB.has(c.id)), onlyB: b.filter((c) => !inA.has(c.id)), both: a.filter((c) => inB.has(c.id)).length };
+}

@@ -67,7 +67,7 @@ export function connectionStatus(r: Registration, today: string): { status: "Not
 export type Check = { level: "red" | "amber"; text: string };
 
 /** Contradictions and gaps in the profile, most serious first. `impact` is the FIPS 199 high-water mark. */
-export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; classifiedOverlayMissing?: number; marketplace?: { name: string; state: string; text: string }[] }, today: string): Check[] {
+export function checks(r: Registration, sys: { impact: string | null; conf: string | null; avail: string | null; baseline: string | null; registered: boolean; cui?: boolean; ato_expires?: string | null; publicFacing?: number; cuiCrypto?: number; cloudProviders?: number; cmsHvaMissing?: number; cmsHvaApplied?: boolean; classifiedOverlayMissing?: number; marketplace?: { name: string; state: string; text: string }[] }, today: string): Check[] {
   const out: Check[] = [];
   const red = (text: string) => out.push({ level: "red", text }), amber = (text: string) => out.push({ level: "amber", text });
   const c = r.classification, rank = RANK[c] ?? -1, net = new Set(r.networks);
@@ -100,6 +100,10 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
     amber(`${sys.cuiCrypto} cryptographic use${sys.cuiCrypto === 1 ? " is" : "s are"} marked as protecting CUI, but the highest classification recorded is Unclassified.`);
 
   // Classified systems select the CNSSI 1253 Classified System Overlay (Rev. 5 systems; counted only when controls are selected).
+  // CMS ARS has its own High Value Asset overlay: a designated HVA on a CMS baseline should carry it, and only an HVA should.
+  if (r.hva && sys.baseline?.startsWith("cms-") && sys.cmsHvaMissing)
+    amber(`Designated a high value asset on a CMS ARS baseline, but ${sys.cmsHvaMissing} control${sys.cmsHvaMissing === 1 ? "" : "s"} of CMS's HVA overlay ${sys.cmsHvaMissing === 1 ? "is" : "are"} not selected (Select step).`);
+  if (!r.hva && sys.cmsHvaApplied) amber("CMS's HVA overlay is applied, but the system is not designated a high value asset.");
   if (isClassified(c) && sys.classifiedOverlayMissing)
     amber(`A ${c} system, but ${sys.classifiedOverlayMissing} control${sys.classifiedOverlayMissing === 1 ? "" : "s"} of the CNSSI 1253 Classified System Overlay ${sys.classifiedOverlayMissing === 1 ? "is" : "are"} not selected (Select step).`);
 
