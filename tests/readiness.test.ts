@@ -187,3 +187,17 @@ test("agency assessment frequencies (CA-7): not applicable, met, or the controls
   assert.notEqual(bad.status, "pass");
   assert.match(bad.detail ?? JSON.stringify(bad), /AC-2, SI-4/);
 });
+
+test("POA&M risk acceptances current and items within the remediation timeline are recommended", () => {
+  assert.equal(by(ready).get("poam-acceptances")!.status, "na");
+  assert.equal(by(ready).get("poam-timeline")!.status, "na");
+  const ok = by({ ...ready, poamRisk: { expired: [], noExpiry: [], beyond: [] } });
+  assert.deepEqual([ok.get("poam-acceptances")!.status, ok.get("poam-timeline")!.status], ["pass", "pass"]);
+  const bad = by({ ...ready, poamRisk: { expired: ["#3 Legacy TLS"], noExpiry: ["#5 Shared account"], beyond: ["#7 Patch lag"] } });
+  const a = bad.get("poam-acceptances")!, t = bad.get("poam-timeline")!;
+  assert.deepEqual([a.status, a.required, a.path], ["warn", false, "poam?show=all"]);
+  assert.equal(a.detail, "Expired: #3 Legacy TLS. No expiry: #5 Shared account. The AO renews each acceptance or the item returns to remediation.");
+  assert.equal(t.status, "warn");
+  assert.match(t.detail, /^1 open item\(s\) are scheduled beyond the remediation timeline: #7 Patch lag\./);
+  assert.equal(summary(checks({ ...ready, poamRisk: { expired: ["#3 x"], noExpiry: [], beyond: [] } })).failing.length, 0, "never blocks the package");
+});

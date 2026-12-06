@@ -44,3 +44,22 @@ test("the acceptance expiry in the OSCAL POA&M and CSV, and on the AO's My work 
   assert.ok(!acceptancesToRenew(ao).some((r) => r.id === later));
   assert.deepEqual(acceptancesToRenew(other).filter((r) => r.system_id === sid), [], "only for the AO or AODR");
 });
+
+test("one system's picture: acceptances by state and items beyond the timeline, in the posture and readiness", async () => {
+  const { poamAcceptPicture } = await import("../../src/lib/poam-accept.ts");
+  const { posture } = await import("../../src/lib/conmon.ts");
+  const { facts, checks } = await import("../../src/lib/readiness.ts");
+  const sid = system("TEST acceptance picture system");
+  const add = (w: string, status: string, exp: string | null, sched: string | null = null, created = "datetime('now')") =>
+    run(`INSERT INTO poam_items(system_id, weakness, severity, status, acceptance_expires, scheduled_completion, created_at) VALUES (?, ?, 'High', ?, ?, ?, ${created})`, sid, w, status, exp, sched);
+  add("TEST pic expired", "Risk Accepted", "2020-01-01"); add("TEST pic none", "Risk Accepted", null); add("TEST pic current", "Risk Accepted", "2099-01-01");
+  add("TEST pic beyond", "Open", null, "2099-01-01"); add("TEST pic within", "Open", null, new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+  const pa = poamAcceptPicture(sid);
+  assert.equal(pa.expired.length, 1); assert.match(pa.expired[0], /^#\d+ TEST pic expired$/);
+  assert.equal(pa.noExpiry.length, 1); assert.equal(pa.expiring.length, 0);
+  assert.equal(pa.beyond.length, 1); assert.match(pa.beyond[0], /TEST pic beyond/);
+  const p = posture(sid);
+  assert.deepEqual([p.poamAcceptExpired, p.poamAcceptNoExpiry, p.poamBeyondTimeline], [1, 1, 1]);
+  const c = new Map(checks(facts(sid)).map((x) => [x.id, x]));
+  assert.deepEqual([c.get("poam-acceptances")!.status, c.get("poam-timeline")!.status], ["warn", "warn"]);
+});

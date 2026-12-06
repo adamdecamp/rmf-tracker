@@ -11,6 +11,7 @@ export type Posture = {
   contingencyGaps?: number;
   prohibitedSources?: number; sbomSevereOpen?: number;
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
+  poamAcceptExpired?: number; poamAcceptNoExpiry?: number; poamBeyondTimeline?: number; // POA&M risk acceptances expired or with no expiry, and open items scheduled beyond the remediation timeline
   changesReauth?: number; changesEmergencyOverdue?: number; controlsChanged?: number;
   evidenceOverdue?: number;
   csspExpired?: number; csspExpiring?: number;
@@ -99,6 +100,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.facilityProblems) red(`${p.facilityProblems} facility problem${p.facilityProblems === 1 ? "" : "s"} for a classified system (PE-3)`);
   if (p.notCleared) red(`${p.notCleared} role holder${p.notCleared === 1 ? "" : "s"} not cleared for the system (PS-3, PS-6)`);
   if (p.iaNotMet && p.iaRequired) red(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation (CNSSP 11)`);
+  if (p.poamAcceptExpired) red(`${p.poamAcceptExpired} POA&M risk acceptance${p.poamAcceptExpired === 1 ? "" : "s"} expired`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
   if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
   if (p.changesEmergencyOverdue) red(`${p.changesEmergencyOverdue} emergency change${p.changesEmergencyOverdue === 1 ? "" : "s"} implemented without approval past the deadline`);
@@ -110,6 +112,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.hwNoVulnScan) amber(`${p.hwNoVulnScan} inventoried host${p.hwNoVulnScan === 1 ? "" : "s"} with no vulnerability scan in 30 days`);
   if (p.hwNoAgent) amber(`${p.hwNoAgent} inventoried host${p.hwNoAgent === 1 ? "" : "s"} with no endpoint agent seen in 30 days`);
   if (p.alertsUntriaged) amber(`${p.alertsUntriaged} high or critical alert${p.alertsUntriaged === 1 ? "" : "s"} open more than a day, neither escalated nor closed`);
+  if (p.poamAcceptNoExpiry) amber(`${p.poamAcceptNoExpiry} POA&M risk acceptance${p.poamAcceptNoExpiry === 1 ? "" : "s"} with no expiry date`);
+  if (p.poamBeyondTimeline) amber(`${p.poamBeyondTimeline} open POA&M item${p.poamBeyondTimeline === 1 ? "" : "s"} scheduled beyond the remediation timeline`);
   if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
   if (p.overdueAssessments) amber(`${p.overdueAssessments} control${p.overdueAssessments === 1 ? "" : "s"} overdue for reassessment`);
   if (p.openIncidents) amber(`${p.openIncidents} incident${p.openIncidents === 1 ? "" : "s"} still being handled`);
@@ -142,6 +146,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
 export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "assessPct", label: "Controls assessed satisfied (%)" }, { key: "overdueAssessments", label: "Controls overdue for reassessment" },
   { key: "poamOpen", label: "Open POA&M items" }, { key: "poamHigh", label: "Open High / Very High POA&M items" }, { key: "poamLate", label: "POA&M items past scheduled completion" }, { key: "poamOver180", label: "POA&M items open > 180 days" },
+  { key: "poamBeyondTimeline", label: "POA&M items scheduled beyond the remediation timeline" }, { key: "poamAcceptExpired", label: "POA&M risk acceptances expired" }, { key: "poamAcceptNoExpiry", label: "POA&M risk acceptances with no expiry" },
   { key: "cat1", label: "CAT I vulnerability instances" }, { key: "cat2", label: "CAT II vulnerability instances" }, { key: "cat3", label: "CAT III vulnerability instances" }, { key: "vulnOverdue", label: "Vulnerabilities past remediation date" },
   { key: "scanHosts", label: "Hosts with current scan results" }, { key: "credentialedPct", label: "Hosts scanned with credentials (%)" }, { key: "staleHosts", label: "Hosts not scanned in 30 days" },
   { key: "reviewsOverdue", label: "Recurring tests and reviews overdue" },

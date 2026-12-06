@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { poamAcceptPicture } from "@/lib/poam-accept";
 import { loadSystem } from "@/lib/page";
 import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName } from "@/lib/systems";
 import { STEPS, WORKFLOWS, daysUntil } from "@/lib/rmf";
@@ -77,6 +78,11 @@ export default async function Overview({ params, searchParams }: { params: Promi
   if (!st.total) next.push([`${base}/select`, "Select a control baseline and overlays (S-1, S-2)."]);
   else if (st.implPct < 100) next.push([`${base}/controls`, `Document implementation for ${st.total - Math.round((st.implPct * st.total) / 100)} remaining controls (S-4, I-1).`]);
   if (st.total && st.notAssessed) next.push([`${base}/assess`, `${st.notAssessed} controls have not been assessed (A-3).`]);
+  { const pa = poamAcceptPicture(sys.id);
+    if (pa.expired.length) next.push([`${base}/poam?show=all`, `${pa.expired.length} POA&M risk acceptance(s) have expired: ${pa.expired.slice(0, 3).join(", ")}${pa.expired.length > 3 ? " and more" : ""}. The AO renews them or the items return to remediation.`]);
+    if (pa.expiring.length) next.push([`${base}/poam?show=all`, `${pa.expiring.length} POA&M risk acceptance(s) expire within 30 days.`]);
+    if (pa.noExpiry.length) next.push([`${base}/poam?show=all`, `${pa.noExpiry.length} POA&M risk acceptance(s) have no expiry date; the AO sets one.`]);
+    if (pa.beyond.length) next.push([`${base}/poam`, `${pa.beyond.length} open POA&M item(s) are scheduled beyond the remediation timeline; record why or have the AO accept the risk.`]); }
   if (stig.cat1) next.push([`${base}/stigs`, `${stig.cat1} open CAT I STIG finding(s).`]);
   if (scan.overdueCat1) next.push([`${base}/scans?overdue=1&cat=high`, `${scan.overdueCat1} CAT I vulnerabilit${scan.overdueCat1 === 1 ? "y is" : "ies are"} past the 30-day remediation date.`]);
   for (const c of priv.conflicts) next.push([`${base}/privacy`, `Privacy: ${c}`]);

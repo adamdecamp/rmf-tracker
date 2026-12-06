@@ -2,6 +2,8 @@ import "server-only";
 import { all } from "./db";
 import type { User } from "./auth";
 import { poamAcceptance, acceptanceNeedsAction, type PoamAcceptance } from "./poam-accept-core";
+import { remediationTimelines } from "./remediation";
+import { beyondTimeline, type Timelines } from "./remediation-core";
 
 export type RenewRow = { id: number; system_id: number; system: string; acronym: string | null; weakness: string; severity: string; acceptance_expires: string | null; state: PoamAcceptance };
 
@@ -14,4 +16,14 @@ export function acceptancesToRenew(u: User, today = new Date().toISOString().sli
     .map((r) => ({ ...r, state: poamAcceptance(r, today)! }))
     .filter((r) => acceptanceNeedsAction(r.state))
     .map(({ status: _s, ...r }) => r);
+}
+
+/** One system's POA&M items needing the AO or a justification: risk acceptances expired, expiring within 30 days or with no
+ * expiry (as "#id weakness" labels), and open items scheduled beyond the remediation timeline for their severity. */
+export function poamAcceptPicture(systemId: number, today = new Date().toISOString().slice(0, 10), t: Timelines = remediationTimelines()) {
+  const rows = all<{ id: number; weakness: string; severity: string; status: string; scheduled_completion: string | null; created_at: string; acceptance_expires: string | null }>(
+    "SELECT id, weakness, severity, status, scheduled_completion, created_at, acceptance_expires FROM poam_items WHERE system_id = ? AND status IN ('Open', 'Ongoing', 'Risk Accepted') ORDER BY id", systemId);
+  const label = (r: { id: number; weakness: string }) => `#${r.id} ${r.weakness.slice(0, 60)}`;
+  const by = (s: PoamAcceptance) => rows.filter((r) => poamAcceptance(r, today) === s).map(label);
+  return { expired: by("Expired"), expiring: by("Expiring"), noExpiry: by("No expiry"), beyond: rows.filter((r) => beyondTimeline(r, t)).map(label) };
 }
