@@ -8,6 +8,11 @@ updates:
     groups:
       next-react:
         patterns: ["next", "react", "react-dom", "@types/react", "@types/react-dom"]
+    ignore:
+      # The app runs on Node 22 (package.json engines, CI). Node type definitions follow the runtime, so major
+      # versions wait until the runtime moves; minor and patch updates still come.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
