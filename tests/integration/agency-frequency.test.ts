@@ -168,3 +168,30 @@ test("assessment scopes: due by the end date, DHS core controls and CMS's more-t
   assert.throws(() => assessmentScope(n, "agency_core", { day }), /doesn't set that scope/);
   assert.throws(() => assessmentScope(n, "bogus", { day }), /Choose a scope/);
 });
+
+test("assessments due across the organization: the portfolio forecast, the due-soon count and metric, and the digest reminder", async () => {
+  const { applyBaseline } = await import("../../src/lib/systems.ts");
+  const { assessForecast } = await import("../../src/lib/assess-schedule.ts");
+  const { sumForecasts } = await import("../../src/lib/assess-schedule-core.ts");
+  const { portfolioRows } = await import("../../src/lib/portfolio.ts");
+  const { orgMetrics } = await import("../../src/lib/metrics.ts");
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  seed(cms.baselines.high);
+  const admin = user({ admin: true });
+  const a = system("TEST due org a"), b = system("TEST due org b");
+  applyBaseline(a, "cms-low"); applyBaseline(b, "cms-low");
+  const [c1, c2] = cms.baselines.low;
+  const soon = new Date(Date.now() - 350 * 86400000).toISOString().slice(0, 10), late = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+  run("UPDATE system_controls SET last_assessed = ?, assess_frequency_days = 365 WHERE system_id = ? AND control_id = ?", soon, a, c1);
+  run("UPDATE system_controls SET last_assessed = ?, assess_frequency_days = 365 WHERE system_id = ? AND control_id = ?", late, b, c2);
+  const rows = portfolioRows(admin), row = rows.find((x) => x.id === a)!, rowB = rows.find((x) => x.id === b)!;
+  assert.equal(row.assessDueSoon, 1);
+  assert.deepEqual(row.assessForecast, assessForecast(a), "the portfolio row carries the Assess step's forecast");
+  const day = new Date().toISOString().slice(0, 10);
+  const two = sumForecasts([row.assessForecast!, rowB.assessForecast!], day);
+  assert.equal(two.overdue, row.assessForecast!.overdue + 1); assert.equal(two.neverAssessed, row.assessForecast!.neverAssessed * 2, "each system has one assessed control");
+  const m = new Map(orgMetrics(admin, null, false).flatMap((g) => g.metrics).map((x) => [x.key, x]));
+  assert.ok(m.get("ctl_due_soon")!.value >= 1);
+  const rem = gatherReminders().filter((x) => x.kind === "Assessment" && (x.system_id === a || x.system_id === b));
+  assert.deepEqual(rem.map((x) => [x.system_id, x.urgency]).sort(), [[a, "Due soon"], [b, "Overdue"]].sort());
+});

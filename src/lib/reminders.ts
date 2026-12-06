@@ -1,4 +1,5 @@
 import "server-only";
+import { assessDueReminder, type DueRow } from "./assess-schedule-core";
 import { all, get, run, getSetting } from "./db";
 import { audit } from "./auth";
 import { WORKFLOWS } from "./rmf";
@@ -97,6 +98,12 @@ export function gatherReminders(day = today()): Reminder[] {
   const policy = { atoLeadDays: cfg.atoLeadDays, poamLeadDays: cfg.poamLeadDays };
   const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const out: Reminder[] = [];
+  // Selected controls overdue or due within 30 days, for every system in one query (the digest preview runs this on the Settings page).
+  const dueRows = new Map<number, (DueRow & { label: string })[]>();
+  for (const r of all<DueRow & { system_id: number; label: string }>(
+    `SELECT sc.system_id, sc.control_id, sc.included, sc.last_assessed, sc.assess_frequency_days, c.label FROM system_controls sc JOIN controls c ON c.id = sc.control_id
+     WHERE sc.included = 1 AND sc.last_assessed IS NOT NULL AND date(sc.last_assessed, '+' || sc.assess_frequency_days || ' days') <= date(?, '+30 days')
+     ORDER BY c.family_id, c.sort_id`, day)) { const xs = dueRows.get(r.system_id) ?? []; xs.push(r); dueRows.set(r.system_id, xs); }
   for (const s of systems) {
     const a = atoReminder(s, day, policy);
     if (a) out.push(a);
@@ -109,6 +116,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (cr) out.push(cr);
     const cn = connectionReminder({ system_id: s.id, system: s.name, approval: rg.reg.connection_approval, status: rg.conn.status, expires: rg.reg.connection_expires });
     if (cn) out.push(cn);
+    const ad = assessDueReminder(s, dueRows.get(s.id) ?? [], day);
+    if (ad) out.push(ad);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));

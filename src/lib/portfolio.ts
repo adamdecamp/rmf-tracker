@@ -120,7 +120,7 @@ function portfolioRowsAll(u: User): PortfolioRow[] {
     return {
       id: s.id, name: s.name, acronym: s.acronym, disposed: !!s.disposed_at, impact: overallImpact(s), ccp: !!s.is_ccp,
       atoStatus: s.ato_status, atoExpiration: s.ato_expiration, atoDays: daysUntil(s.ato_expiration),
-      controls: st.total, implPct: st.implPct, assessPct: st.assessPct, overdueAssessments: st.overdueAssessments,
+      controls: st.total, implPct: st.implPct, assessPct: st.assessPct, overdueAssessments: st.overdueAssessments, assessDueSoon: st.dueSoonAssessments, assessForecast: st.assessForecast,
       poamOpen: st.poamOpen, poamLate: st.poamLate, poamHigh: st.poamHigh,
       reviewsTotal: rv.total, reviewsOverdue: rv.overdue, privacy: pv.text, privacyAttention: pv.attention,
       icActive: ic.active, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review,

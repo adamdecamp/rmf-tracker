@@ -1,4 +1,5 @@
 import "server-only";
+import { forecastTally, dueDayMs } from "./assess-schedule-core";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
@@ -202,7 +203,16 @@ export function systemStats(systemId: number) {
   const impl = by(effImpl), assess = by(effAssess);
   const done = (impl["Implemented"] ?? 0) + (impl["Alternative Implementation"] ?? 0) + (impl["Not Applicable"] ?? 0);
   const now = Date.now();
-  const overdue = rows.filter((r) => r.last_assessed && new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < now).length;
+  // One pass over the controls for overdue, due within 30 days and the forecast (the Assess step's rule: whole days, UTC);
+  // the portfolio runs this for every system, so each control's date is read once.
+  const DAY = 86400000, tally = forecastTally(new Date(now).toISOString().slice(0, 10)), soon0 = tally.today0 + 30 * DAY;
+  let overdue = 0, dueSoon = 0;
+  for (const r of rows) {
+    if (!r.last_assessed) { tally.add(null); continue; }
+    const due = dueDayMs(r.last_assessed, r.assess_frequency_days);
+    if (due < tally.today0) overdue++; else if (due <= soon0) dueSoon++;
+    tally.add(due);
+  }
   const poam = get<{ open: number; late: number; high: number }>(
     `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
        SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
@@ -210,7 +220,7 @@ export function systemStats(systemId: number) {
     total: rows.length, impl, assess, implemented: done, satisfiedNa: (assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0), implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
     satisfied: assess["Satisfied"] ?? 0, ots: assess["Other Than Satisfied"] ?? 0, notAssessed: assess["Not Assessed"] ?? 0,
     assessPct: rows.length ? Math.round((((assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0)) / rows.length) * 100) : 0,
-    overdueAssessments: overdue, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
+    overdueAssessments: overdue, dueSoonAssessments: dueSoon, assessForecast: tally.f, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
   };
 }
 
