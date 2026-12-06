@@ -7,6 +7,8 @@ import { roleName } from "./rmf";
 import { facilities, facilityLocation } from "./facility";
 
 import { csv } from "./table-core";
+import { agencyMarksFor } from "./agency-frequency";
+import { markLabels } from "./agency-marks-core";
 const OSCAL_VERSION = "1.1.2";
 /** Stable UUIDs (RFC 4122 v5-style) so repeated exports keep identifiers. */
 export function uuidFor(...parts: (string | number)[]) {
@@ -205,9 +207,11 @@ export { csv };
 
 export function controlsCsv(s: System) {
   const rows = systemControls(s.id);
+  // On a CMS ARS or DHS 4300A baseline, what the agency requires: its assessment frequency and its marks.
+  const am = agencyMarksFor(s, rows.map((r) => r.control_id));
   return csv([
-    ["Control ID", "Title", "Family", "Included", "Origin", "Control Type", "Inherited From", "Implementation Status", "Assessment Result", "Last Assessed", "Responsible Role", "Implementation Statement", "Tailoring Justification"],
-    ...rows.map((r) => [r.label, r.title, r.family_id.toUpperCase(), r.included ? "Yes" : "No", r.origin, r.control_type, r.provider_name, effImpl(r), effAssess(r), r.last_assessed, r.responsible_role, r.impl_statement, r.tailoring_justification]),
+    ["Control ID", "Title", "Family", "Included", "Origin", "Control Type", "Inherited From", "Implementation Status", "Assessment Result", "Last Assessed", "Responsible Role", "Implementation Statement", "Tailoring Justification", "Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks"],
+    ...rows.map((r) => { const m = am?.marks[r.control_id]; return [r.label, r.title, r.family_id.toUpperCase(), r.included ? "Yes" : "No", r.origin, r.control_type, r.provider_name, effImpl(r), effAssess(r), r.last_assessed, r.responsible_role, r.impl_statement, r.tailoring_justification, r.assess_frequency_days, m?.assess ? `${m.assess} (${am!.source})` : "", markLabels(m).join("; ")]; }),
   ]);
 }
 
