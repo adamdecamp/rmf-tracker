@@ -298,6 +298,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       ...(xs.some((s) => s.poam) ? (() => { const t = (k: keyof PoamFacts) => sum(xs, (s) => s.poam?.[k] ?? 0); return [
         { key: "poam_high_open", label: "Open POA&M items rated High or Very High", value: t("highOpen"), better: "down" as const },
         { key: "poam_high_late", label: "Open High or Very High POA&M items past scheduled completion", value: t("highLate"), of: t("highOpen"), better: "down" as const },
+        { key: "poam_beyond_timeline", label: "Open POA&M items scheduled beyond the remediation timeline", value: t("beyond"), of: sum(xs, (s) => s.poamOpen), better: "down" as const },
         { key: "poam_over_year", label: "Open POA&M items more than a year old", value: t("overYear"), better: "down" as const },
         { key: "poam_risk_accepted", label: "POA&M items risk accepted", value: t("accepted") },
         { key: "poam_on_time", label: "POA&M items finished by their scheduled completion (last 12 months)", value: t("finishedOnTime"), of: t("finished"), better: "up" as const },

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { orgPoamItems, sources, readFilter, applyFilter, summarize, bySystem, late, age, SEV_ORDER } from "@/lib/poam-org";
 import { unitTree } from "@/lib/orgs";
+import { remediationTimelines } from "@/lib/remediation";
+import { beyondTimeline } from "@/lib/remediation-core";
 import { Chip, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "POA&M (all systems)" };
@@ -14,8 +16,9 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
   const today = new Date().toISOString().slice(0, 10);
   const all = orgPoamItems(u, unit);
   const f = readFilter(sp);
-  const rows = applyFilter(all, f, today);
-  const s = summarize(all, today);
+  const tl = remediationTimelines();
+  const rows = applyFilter(all, f, today, tl);
+  const s = summarize(all, today, tl);
   const sys = bySystem(all, today);
   const tree = unitTree();
   const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["ok", "err"].includes(k))).toString();
@@ -29,7 +32,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
       </div>
       <div className="grid g4">
         <Kpi l="Open items" v={s.open} h={`${s.high} high or very high · ${s.accepted} risk accepted`} />
-        <Kpi l="Past scheduled completion" v={<span style={{ color: s.late ? "var(--bad)" : undefined }}>{s.late}</span>} h={`${s.dueIn30} more due within 30 days`} />
+        <Kpi l="Past scheduled completion" v={<span style={{ color: s.late ? "var(--bad)" : undefined }}>{s.late}</span>} h={`${s.dueIn30} more due within 30 days · ${s.beyond} scheduled beyond the remediation timeline`} />
         <Kpi l="Median age (days)" v={s.medianAge ?? "—"} h={s.oldest != null ? `Oldest open item: ${s.oldest} days` : "No open items"} />
         <Kpi l="Without milestones" v={s.noMilestones} h="Open items with no milestones planned" />
       </div>
@@ -65,6 +68,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
           <label className="f">Sort by<KeyedSelect name="sort" defaultValue={f.sort}><option value="due">Scheduled completion</option><option value="severity">Severity</option><option value="age">Oldest first</option><option value="system">System</option></KeyedSelect></label>
           <label className="f">Contains<input name="q" defaultValue={f.q} placeholder="Weakness, control, POC" /></label>
           <label className="chk auto"><input type="checkbox" name="overdue" value="1" defaultChecked={f.overdue} /> Past due only</label>
+          <label className="chk auto"><input type="checkbox" name="beyond" value="1" defaultChecked={f.beyond} /> Beyond the remediation timeline</label>
           <button className="auto pri" style={{ marginBottom: 10 }}>Apply</button>
           {qs && <Link className="btn auto" style={{ marginBottom: 10 }} href="/poam">Clear</Link>}
         </div>
@@ -78,7 +82,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
               <td><Link href={`/systems/${i.system_id}/poam/${i.id}`}>#{i.id} {i.weakness.length > 110 ? i.weakness.slice(0, 110) + "…" : i.weakness}</Link><div className="small mut">{[i.control, i.source, i.poc].filter(Boolean).join(" · ")}</div></td>
               <td><Chip v={i.severity} /></td>
               <td><Chip v={i.status} /></td>
-              <td className="small nowrap" style={{ color: late(i, today) ? "var(--bad)" : undefined }}>{i.scheduled_completion ?? "—"}{late(i, today) && <div>past due</div>}</td>
+              <td className="small nowrap" style={{ color: late(i, today) ? "var(--bad)" : undefined }}>{i.scheduled_completion ?? "—"}{late(i, today) && <div>past due</div>}{(() => { const b = beyondTimeline(i, tl); return b ? <div style={{ color: "var(--warn)" }}>{b} days beyond timeline</div> : null; })()}</td>
               <td className="num small">{age(i, today)}</td>
               <td className="small nowrap">{i.milestones ? `${i.milestones_done}/${i.milestones}` : <span className="mut">none</span>}</td>
             </tr>

@@ -40,3 +40,18 @@ test("the agency lines: DHS and FedRAMP RA-5 (d) and SI-2 (c), as they word them
   assert.match(remediationLines(fr.details.moderate["ra-5"].params)[0], /^RA-5 \(d\)/);
   assert.deepEqual(remediationLines(undefined), []);
 });
+
+test("timeline due date and days scheduled beyond it", async () => {
+  const { timelineDue, beyondTimeline } = await import("../src/lib/remediation-core.ts");
+  const t = DEFAULT_TIMELINES;
+  assert.equal(timelineDue("2026-12-06 10:00:00", "High", t), "2027-01-05");
+  assert.equal(timelineDue("2026-12-06", "Low", t), "2027-06-04");
+  assert.equal(timelineDue("2026-12-06", "unknown", t), "2027-03-06", "unknown counts as Moderate");
+  const i = (o: object) => ({ status: "Open", severity: "High", scheduled_completion: "2027-01-05", created_at: "2026-12-06 09:00:00", ...o });
+  assert.equal(beyondTimeline(i({}), t), null, "on the due day is within");
+  assert.equal(beyondTimeline(i({ scheduled_completion: "2027-01-15" }), t), 10);
+  assert.equal(beyondTimeline(i({ scheduled_completion: "2027-01-15", status: "Ongoing" }), t), 10);
+  assert.equal(beyondTimeline(i({ scheduled_completion: "2027-01-15", status: "Risk Accepted" }), t), null, "only open items");
+  assert.equal(beyondTimeline(i({ scheduled_completion: null }), t), null);
+  assert.equal(beyondTimeline(i({ scheduled_completion: "2027-01-15" }), { ...t, poam: { ...t.poam, High: 60 } }), null, "a longer timeline");
+});

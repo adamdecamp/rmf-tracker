@@ -30,7 +30,7 @@ import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26"
 import { applyFrequencyPlan } from "@/lib/agency-frequency";
 import { assessmentScope } from "@/lib/assess-schedule";
 import { remediationTimelines, saveRemediationTimelines } from "@/lib/remediation";
-import { timelinesFromForm, poamDays, catDays } from "@/lib/remediation-core";
+import { timelinesFromForm, poamDays, catDays, timelineDue } from "@/lib/remediation-core";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
@@ -1045,6 +1045,8 @@ export async function savePoam(fd: FormData) {
     const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
     const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate"), pickOne(fd, "likelihood", SEVERITIES, "Likelihood") || null, pickOne(fd, "impact", SEVERITIES, "Impact") || null, status, s(fd, "poc"), s(fd, "resources"), optDate(fd, "scheduled_completion", "Scheduled completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
     if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
+    // A new item with no scheduled completion gets the remediation timeline's for its severity (RA-5 d).
+    if (!pid && !vals[10]) vals[10] = timelineDue(new Date().toISOString().slice(0, 10), vals[4] as string, remediationTimelines());
     // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
     const before = pid ? get<{ status: string; severity: string; updated_at: string }>("SELECT status, severity, updated_at FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
     if (pid) assertFresh(fd, before?.updated_at, "This POA&M item");

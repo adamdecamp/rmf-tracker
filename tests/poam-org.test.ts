@@ -54,3 +54,18 @@ test("CSV rows", () => {
   assert.equal(row[11], 545);
   assert.ok(late(items[0], today) && !late(items[2], today));
 });
+
+test("beyond the remediation timeline: filter, count and CSV column, only with the timelines", async () => {
+  const { DEFAULT_TIMELINES } = await import("../src/lib/remediation-core.ts");
+  const t = DEFAULT_TIMELINES;
+  const f = { ...readFilter({ beyond: "1" }) };
+  assert.equal(f.beyond, true);
+  assert.deepEqual(applyFilter(items, f, today, t).map((i) => i.weakness).sort(), ["Late high", "Other system"]);
+  assert.equal(applyFilter(items, f, today).length, 3, "without timelines the filter is not applied");
+  assert.equal(summarize(items, today, t).beyond, 2);
+  assert.equal(summarize(items, today).beyond, 0);
+  const row = csvRow(items[0], today, t);
+  assert.equal(row[row.length - 1], 488, "High: due 2025-07-01, scheduled 2026-11-01");
+  assert.equal(csvRow(items[1], today, t).at(-1), "");
+  assert.equal(csvRow(items[4], today, t).at(-1), 121, "Very High: due 2026-10-31, scheduled 2027-03-01");
+});

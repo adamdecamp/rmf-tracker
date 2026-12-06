@@ -267,6 +267,13 @@ test("POA&M figures: high-severity open and late, over a year old, risk accepted
   const g = metrics([{ ...base, poam: f }, base]).find((x) => x.title === "Vulnerabilities and POA&M")!;
   const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
   assert.deepEqual([by.poam_high_late.value, by.poam_high_late.of, by.poam_on_time.value, by.poam_on_time.of], [1, 2, 1, 2]);
+  assert.equal(by.poam_beyond_timeline.value, 0, "no timelines given: nothing counted");
+  const { DEFAULT_TIMELINES } = await import("../src/lib/remediation-core.ts");
+  const withT = poamFacts([p({ created_at: "2026-10-01 00:00:00", scheduled_completion: "2026-12-01" }), p({ created_at: "2026-11-15 00:00:00", scheduled_completion: "2026-12-01" })], "2026-12-01", DEFAULT_TIMELINES);
+  assert.equal(withT.beyond, 1, "High from 2026-10-01 is due 2026-10-31");
+  const g2 = metrics([{ ...base, poamOpen: 2, poam: withT }]).find((x) => x.title === "Vulnerabilities and POA&M")!;
+  const m = g2.metrics.find((x) => x.key === "poam_beyond_timeline")!;
+  assert.deepEqual([m.value, m.of, m.better], [1, 2, "down"]);
 });
 
 test("authorization figures: expiring within 180 days, with conditions, IATT, and the AO's conditions open and overdue", () => {

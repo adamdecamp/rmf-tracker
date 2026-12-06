@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { remediationTimelines } from "@/lib/remediation";
+import { beyondTimeline, timelineDue, poamDays } from "@/lib/remediation-core";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
@@ -40,6 +42,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
   return (
     <>
       <Flash sp={sp} />
+      {(() => { const tl = remediationTimelines(), b = beyondTimeline(p, tl); return b ? <div className="note small">Scheduled {b} days beyond the remediation timeline: a {p.severity} item recorded on {p.created_at.slice(0, 10)} is due by {timelineDue(p.created_at, p.severity, tl)} ({poamDays(tl, p.severity)} days, set under Settings &amp; data). Record why in the remediation plan, or have the AO accept the risk.</div> : null; })()}
       <p className="small"><Link href={`/systems/${sys.id}/poam`}>← POA&amp;M</Link></p>
       <h2>#{p.id} {p.weakness} <Chip v={p.status} /> <Chip v={p.severity} /></h2>
       {fw && (
