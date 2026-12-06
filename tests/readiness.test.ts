@@ -179,3 +179,11 @@ test("FedRAMP operations: vulnerabilities, change notices, Ongoing Certification
   assert.match(by({ ...ready, fedrampOps: { ...ok, ocrNone: true, ocrDue: null } }).get("fedramp-ocr")!.detail, /No Ongoing Certification Report has been sent/);
   assert.equal(summary(checks({ ...ready, fedrampOps: { ...ok, vulnsOverdue: ["VULN-1"], ocrOverdue: true } })).ready, true);
 });
+
+test("agency assessment frequencies (CA-7): not applicable, met, or the controls short", () => {
+  assert.equal(by(ready).get("agency-frequency")!.status, "na");
+  assert.equal(by({ ...ready, agencyFrequency: { source: "CMS ARS 5.2", short: [] } }).get("agency-frequency")!.status, "pass");
+  const bad = by({ ...ready, agencyFrequency: { source: "CMS ARS 5.2", short: ["AC-2", "SI-4"] } }).get("agency-frequency")!;
+  assert.notEqual(bad.status, "pass");
+  assert.match(bad.detail ?? JSON.stringify(bad), /AC-2, SI-4/);
+});

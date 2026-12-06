@@ -15,6 +15,8 @@ export type Facts = {
   infoTypes?: { total: number; retired: string[]; unjustified: string[] };
   /** Controls the system's baseline selects now that aren't on the system (after recategorization or a baseline change). */
   baselineDrift?: { baseline: string; missing: string[]; extra: number; error?: string };
+  /** On a CMS ARS or DHS 4300A baseline: whose frequencies apply, and the controls assessed less often than they require. */
+  agencyFrequency?: { source: string; short: string[] };
   /** With a FedRAMP 2026 certification profile: MUST rules for providers with no response, and those recorded as not followed
    *  whose reason no senior official has accepted. */
   fedramp2026?: { rules: number; mustUnrecorded: string[]; notAccepted: string[] };
@@ -105,6 +107,10 @@ export function checks(f: Facts): Check[] {
   add("baseline-current", "S-1", "Controls match the baseline", false, bd ? !bd.error && !bd.missing.length : null,
     bd ? `Every control the baseline selects at the current categorization is on the system${bd.extra ? `; ${bd.extra} added by a baseline are no longer selected and can be reviewed for tailoring` : ""}.` : "No baseline applied.",
     bd?.error ? bd.error : bd ? `Selected by the baseline now but not on the system: ${list(bd.missing)}. Re-apply the baseline on the Select step.` : "", "select");
+  const af = f.agencyFrequency;
+  add("agency-frequency", "CA-7", "Assessment frequencies meet the agency baseline", false, af ? !af.short.length : null,
+    af ? `Every selected control is assessed at least as often as ${af.source} requires.` : "The baseline sets no assessment frequencies (CMS ARS or DHS 4300A).",
+    af?.short.length ? `Assessed less often than ${af.source} requires: ${list(af.short)}. Set them on the Select step.` : "", "select");
   const fr = f.fedramp2026;
   add("fedramp-2026", "R-1", "FedRAMP 2026 MUST rules answered", false, fr ? !fr.mustUnrecorded.length && !fr.notAccepted.length : null,
     fr ? `Every MUST rule of the ${fr.rules} for providers has a response, and any not followed has an accepted reason.` : "No FedRAMP 2026 certification profile recorded.",

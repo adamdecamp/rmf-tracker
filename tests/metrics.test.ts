@@ -297,3 +297,20 @@ test("contingency, privacy review and interconnection figures", () => {
   ]);
   assert.deepEqual([by.cp_plan_current.value, by.cp_backup_tested.value, by.cp_last_met.value, by.cp_last_met.of, by.ic_expiring.value, by.privacy_review_overdue.value], [1, 1, 1, 2, 3, 1]);
 });
+
+test("control baselines group: systems with one, missing controls, families in use, agency frequencies", () => {
+  assert.ok(!metrics([s({})]).some((g) => g.title === "Control baselines"), "no baseline facts, no group");
+  const m = flat(metrics([
+    s({ bl: { family: "nist", missing: 0, agency: false, agencyShort: 0 } }),
+    s({ bl: { family: "cms", missing: 2, agency: true, agencyShort: 14 } }),
+    s({ bl: { family: "dhs", missing: 0, agency: true, agencyShort: 0 } }),
+    s({ bl: { family: "none", missing: 0, agency: false, agencyShort: 0 } }),
+  ]));
+  assert.deepEqual([m.get("bl_systems")!.value, m.get("bl_systems")!.of], [3, 4]);
+  assert.deepEqual([m.get("bl_missing_systems")!.value, m.get("bl_missing_systems")!.of, m.get("bl_missing")!.value], [1, 3, 2]);
+  assert.deepEqual([m.get("bl_family_nist")!.value, m.get("bl_family_cms")!.value, m.get("bl_family_dhs")!.value], [1, 1, 1]);
+  assert.equal(m.get("bl_family_fedramp"), undefined, "only families in use");
+  assert.deepEqual([m.get("bl_agency_short_systems")!.value, m.get("bl_agency_short_systems")!.of, m.get("bl_agency_short")!.value], [1, 2, 14]);
+  const plain = flat(metrics([s({ bl: { family: "nist", missing: 0, agency: false, agencyShort: 0 } })]));
+  assert.equal(plain.get("bl_agency_short"), undefined, "no agency baselines, no agency metrics");
+});
