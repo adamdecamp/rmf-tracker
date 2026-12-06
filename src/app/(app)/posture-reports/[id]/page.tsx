@@ -61,7 +61,7 @@ export default async function PostureReportPage({ params }: { params: Promise<{ 
           <div className="tw"><table className="small">
             <thead><tr><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col" className="num">POA&amp;M open / late</th><th scope="col" className="num">Attention</th>{hasCtl && <th scope="col" className="num">Controls implemented / assessed</th>}{hasFw && <th scope="col">Frameworks</th>}<th scope="col">Accreditation</th></tr></thead>
             <tbody>{rep.systems.map((s, i) => (
-              <tr key={i}><td>{s.name}{s.acronym && <span className="mut"> ({s.acronym})</span>}</td><td>{s.impact ?? "—"}</td><td>{s.authorization}{s.ato_expires && <div className="mut">expires {s.ato_expires}</div>}</td>
+              <tr key={i}><td>{s.name}{s.acronym && <span className="mut"> ({s.acronym})</span>}</td><td>{s.impact ?? "—"}{s.baseline && <div className="mut">{s.baseline}</div>}</td><td>{s.authorization}{s.ato_expires && <div className="mut">expires {s.ato_expires}</div>}</td>
                 <td className="num">{s.poam_open} / {s.poam_late}</td><td className="num">{s.attention_red ? <Chip v={`${s.attention_red} red`} tone="bad" /> : ""} {s.attention_amber ? `${s.attention_amber} amber` : ""}</td>
                 {hasCtl && <td className="num nowrap">{s.controls ? <>{s.controls.implemented_pct}% / {s.controls.assessed_pct}%<div className="mut">of {s.controls.total}{s.controls.overdue ? `, ${s.controls.overdue} overdue` : ""}</div></> : "—"}</td>}
                 {hasFw && <td>{s.frameworks?.map((f) => `${f.framework}: ${f.state}${f.score != null && f.max ? ` (${f.score} of ${f.max})` : ""}`).join("; ") || "—"}</td>}

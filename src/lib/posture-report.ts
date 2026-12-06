@@ -71,7 +71,7 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
   const fl = new Map(rows.map((r) => [r.id, flags(r)]));
   const count = (lv: "red" | "amber") => rows.reduce((a, r) => a + fl.get(r.id)!.filter((f) => f.level === lv).length, 0);
   const systems: PostureSystem[] | undefined = o.systems ? rows.map((r) => ({
-    name: r.name, acronym: r.acronym, impact: r.impact, authorization: r.atoStatus, ato_expires: r.atoExpiration,
+    name: r.name, acronym: r.acronym, impact: r.impact, ...(r.baselineName ? { baseline: r.baselineName } : {}), authorization: r.atoStatus, ato_expires: r.atoExpiration,
     poam_open: r.poamOpen, poam_late: r.poamLate,
     attention_red: fl.get(r.id)!.filter((f) => f.level === "red").length, attention_amber: fl.get(r.id)!.filter((f) => f.level === "amber").length,
     accreditation: allPrograms(r.id).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),

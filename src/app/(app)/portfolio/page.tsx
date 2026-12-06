@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { portfolioRows, flags, rollup } from "@/lib/portfolio";
+import { BASELINE_FAMILIES, baselineFamily } from "@/lib/portfolio-core";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
@@ -12,10 +13,16 @@ export const metadata = { title: "Portfolio report" };
 export const dynamic = "force-dynamic";
 
 export default async function Portfolio({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const unit = Number((await searchParams).unit) || null;
+  const sp = await searchParams;
+  const unit = Number(sp.unit) || null;
   const u = await requireUser();
   const under = unit ? systemIdsUnder(unit) : null;
-  const rows = portfolioRows(u).filter((r) => !under || under.has(r.id));
+  const inUnit = portfolioRows(u).filter((r) => !under || under.has(r.id));
+  // Baselines in use (live systems), and a filter by baseline family.
+  const mix = BASELINE_FAMILIES.map((f) => ({ ...f, n: inUnit.filter((x) => !x.disposed && baselineFamily(x.baseline) === f.id).length })).filter((f) => f.n);
+  const bl = BASELINE_FAMILIES.some((f) => f.id === sp.bl) ? sp.bl : null;
+  const rows = inUnit.filter((r) => !bl || baselineFamily(r.baseline) === bl);
+  const q = (b: string | null) => { const p = new URLSearchParams(); if (unit) p.set("unit", String(unit)); if (b) p.set("bl", b); const s = p.toString(); return s ? `?${s}` : ""; };
   const r = rollup(rows);
   const live = rows.filter((x) => !x.disposed);
   const attention = live.map((x) => ({ x, f: flags(x) })).filter((a) => a.f.length).sort((a, b) => b.f.filter((f) => f.level === "red").length - a.f.filter((f) => f.level === "red").length || b.f.length - a.f.length);
@@ -33,6 +40,13 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
         <Kpi l="Systems needing action" v={<span style={{ color: r.red ? "var(--bad)" : undefined }}>{r.red}</span>} h={`${r.reviewsOverdue} reviews overdue · ${r.icNoAgreement} connections without agreement · ${r.privacyAttention} with privacy work · ${r.unsupported} unsupported components`} />
       </div>
 
+      {mix.length > 0 && (
+        <div className="card row noprint" style={{ alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span className="small"><b>Baselines in use:</b></span>
+          <Link className={`btn sm ${!bl ? "pri" : ""}`} href={`/portfolio${q(null)}`}>All ({inUnit.filter((x) => !x.disposed).length})</Link>
+          {mix.map((f) => <Link key={f.id} className={`btn sm ${bl === f.id ? "pri" : ""}`} href={`/portfolio${q(f.id)}`}>{f.name} ({f.n})</Link>)}
+        </div>
+      )}
       <div className="card">
         <h2>Needs attention</h2>
         {attention.length ? attention.map(({ x, f }) => (
@@ -52,7 +66,7 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
             return (
               <tr key={x.id} className={x.disposed ? "dim" : undefined}>
                 <td><Link href={`/systems/${x.id}`}><b>{x.name}</b></Link>{x.acronym && <span className="mut"> ({x.acronym})</span>}{x.ccp && <> <Chip v="CCP" tone="info" /></>}{red && <> <Chip v="Action" tone="bad" /></>}</td>
-                <td>{x.impact ?? "—"}{x.classification && <div className="small mut">{x.classification}{x.nss ? " · NSS" : ""}</div>}{x.hva && <Chip v="HVA" tone="warn" />}</td>
+                <td>{x.impact ?? "—"}{x.baselineName && <div className="small mut">{x.baselineName}</div>}{x.classification && <div className="small mut">{x.classification}{x.nss ? " · NSS" : ""}</div>}{x.hva && <Chip v="HVA" tone="warn" />}</td>
                 <td className="nowrap">{x.disposed ? "Decommissioned" : x.atoStatus}{x.forecastDecision && <div className="small mut">Next decision {x.forecastDecision}</div>}{x.atoExpiration && <div className="mut">{x.atoExpiration}{x.atoDays != null && ` (${x.atoDays < 0 ? `${-x.atoDays}d ago` : `${x.atoDays}d`})`}</div>}</td>
                 <td className="num">{x.controls ? `${x.implPct}%` : "—"}</td><td className="num">{x.controls ? `${x.assessPct}%` : "—"}</td>
                 <td className="num">{x.poamOpen} / <span style={{ color: x.poamLate ? "var(--bad)" : undefined }}>{x.poamLate}</span></td>

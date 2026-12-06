@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { flags, rollup, csvRow, CSV_HEAD, type PortfolioRow } from "../src/lib/portfolio-core.ts";
+import { flags, rollup, csvRow, CSV_HEAD, baselineFamily, BASELINE_FAMILIES, type PortfolioRow } from "../src/lib/portfolio-core.ts";
 
 let n = 1;
 const row = (o: Partial<PortfolioRow> = {}): PortfolioRow => ({
@@ -73,4 +73,17 @@ test("certificates, facilities and personnel flag the system (counts only)", () 
   assert.equal(c.length, CSV_HEAD.length);
   const at = (h: string) => c[CSV_HEAD.indexOf(h)];
   assert.deepEqual([at("Certificates Expired"), at("Certificates Expiring"), at("Facility Problems"), at("Role Holders Not Cleared"), at("Roles Held by Disabled Accounts")], [1, 2, 1, 3, 1]);
+});
+
+test("baselines: no baseline, controls missing from it, agency frequencies short; the family; the CSV column", () => {
+  assert.deepEqual(flags(row({ baseline: undefined })), [], "rows from callers that don't look the baseline up aren't flagged");
+  assert.deepEqual(flags(row({ baseline: null })).map((f) => f.text), ["No control baseline selected (S-1)"]);
+  assert.deepEqual(flags(row({ baseline: null, atoStatus: "Decommissioned" })).filter((f) => /baseline/.test(f.text)), []);
+  const f = flags(row({ baseline: "cms-moderate", baselineName: "CMS ARS 5.2 Moderate", baselineMissing: 3, agencyFreqShort: 12, agencyFreqSource: "CMS ARS 5.2" })).map((x) => [x.level, x.text]);
+  assert.deepEqual(f, [["amber", "3 control(s) the baseline selects aren't on the system (Select step)"], ["amber", "12 control(s) assessed less often than CMS ARS 5.2 requires"]]);
+  assert.deepEqual(["nist-moderate", "rev4-low", "cnssi-cia", "fedramp-li-saas", "dhs-high", "cms-low", null].map(baselineFamily), ["nist", "rev4", "cnssi", "fedramp", "dhs", "cms", "none"]);
+  assert.ok(["nist", "rev4", "cnssi", "fedramp", "dhs", "cms", "none"].every((id) => BASELINE_FAMILIES.some((b) => b.id === id)));
+  const r = csvRow(row({ baseline: "dhs-high", baselineName: "DHS 4300A High (Attachment CC)" }));
+  assert.equal(r.length, CSV_HEAD.length);
+  assert.equal(r[CSV_HEAD.indexOf("Baseline")], "DHS 4300A High (Attachment CC)");
 });

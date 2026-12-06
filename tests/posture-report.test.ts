@@ -486,3 +486,14 @@ test("stoppedPullReminders: one overdue item for active late accounts, to admini
   assert.deepEqual([r.urgency, r.path, r.users, r.kind], ["Overdue", "/posture-reports#pulls", [1, 2], "Posture"]);
   assert.match(r.title, /^2 organizations below have stopped pulling .*: Wing \(last 2026-12-01\); Group \(last 2026-12-01\)\./);
 });
+
+test("posture report systems carry the baseline name, optional for older reports", async () => {
+  const { safeSystem, systemsCsvRows } = await import("../src/lib/posture-report-core.ts");
+  assert.equal(safeSystem({ name: "Alpha", baseline: "CMS ARS 5.2 Moderate" })!.baseline, "CMS ARS 5.2 Moderate");
+  assert.equal("baseline" in safeSystem({ name: "Old" })!, false, "a report from before has none");
+  assert.equal(safeSystem({ name: "Long", baseline: "x".repeat(500) })!.baseline!.length, 200);
+  const sys = safeSystem({ name: "Alpha", baseline: "DHS 4300A High (Attachment CC)" })!;
+  const [head, line] = systemsCsvRows([{ report_id: 1, organization: "Org", unit: null, as_of: "2026-12-05T00:00:00Z", came_through: null, system: sys, flags: [] } as never]);
+  assert.equal(line[head.indexOf("Baseline")], "DHS 4300A High (Attachment CC)");
+  assert.equal(head.length, line.length);
+});

@@ -2,7 +2,9 @@ import { enabledModules } from "./modules";
 import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
-import { systemStats, systemControls, overallImpact, type System } from "./systems";
+import { systemStats, systemControls, overallImpact, baselineIds, baselineName, type System } from "./systems";
+import { baselineDrift } from "./baseline-core";
+import { frequencyPlan } from "./agency-frequency";
 import { ztReadiness } from "./zt";
 import { auditEvidence } from "./audit-status";
 import { daysUntil } from "./rmf";
@@ -96,7 +98,23 @@ export function portfolioRows(u: User): PortfolioRow[] {
   return portfolioRowsAll(u).map((r) => rowForModules(r, on));
 }
 
+/** Baseline fields for each system; the baseline's selection and the revision's catalog are read once per baseline and revision, for large organizations. */
+function baselineFieldsFor() {
+  const sel = new Map<string, string[] | null>(), cat = new Map<string, Set<string>>();
+  return (s: System): Pick<PortfolioRow, "baseline" | "baselineName" | "baselineMissing" | "agencyFreqShort" | "agencyFreqSource"> => {
+    if (!s.baseline) return { baseline: null };
+    const key = s.baseline === "cnssi-cia" ? `${s.baseline}|${s.conf}|${s.integ}|${s.avail}` : `${s.baseline}|${s.control_rev}`;
+    if (!sel.has(key)) { try { sel.set(key, baselineIds(s.baseline, s.control_rev, { c: s.conf, i: s.integ, a: s.avail })); } catch { sel.set(key, null); } }
+    if (!cat.has(s.control_rev)) cat.set(s.control_rev, new Set(all<{ id: string }>("SELECT id FROM controls WHERE rev = ? AND withdrawn = 0", s.control_rev).map((r) => r.id)));
+    const ids = sel.get(key);
+    const missing = ids ? baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", s.id), cat.get(s.control_rev)!).missing.length : 0;
+    const f = frequencyPlan(s.id);
+    return { baseline: s.baseline, baselineName: baselineName(s.baseline), baselineMissing: missing, ...(f?.tighten.length ? { agencyFreqShort: f.tighten.length, agencyFreqSource: f.source } : {}) };
+  };
+}
+
 function portfolioRowsAll(u: User): PortfolioRow[] {
+  const blFields = baselineFieldsFor();
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
     return {
@@ -109,6 +127,7 @@ function portfolioRowsAll(u: User): PortfolioRow[] {
       scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale, kevOpen: sc.kev, kevOverdue: sc.kevOverdue,
       stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
       ...regFields(s.id),
+      ...blFields(s),
       recordChecks: recordChecks(s.id),
       ...schedFields(s.id),
       frameworks: systemStandings(s.id).map((x) => ({ label: x.t.label, state: x.standing.state, tone: x.standing.tone })),
