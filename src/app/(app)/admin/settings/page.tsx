@@ -24,6 +24,7 @@ import { KevSettings } from "@/components/KevSettings";
 import { MarketplaceSettings } from "@/components/MarketplaceSettings";
 import { FedrampRulesSettings } from "@/components/FedrampRulesSettings";
 import { ReadinessSettings } from "@/components/ReadinessSettings";
+import { RemediationSettings } from "@/components/RemediationSettings";
 import { ApiSettings } from "@/components/ApiSettings";
 import { ModuleSettings } from "@/components/ModuleSettings";
 
@@ -80,6 +81,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SodSettings back={back} />
       <RobSettings back={back} />
       <ReadinessSettings back={back} />
+      <RemediationSettings back={back} />
       <ApiSettings back={back} />
       <IncidentSettings back={back} />
       <ProhibitedSettings back={back} />

@@ -1,4 +1,6 @@
 import "server-only";
+import { remediationTimelines } from "./remediation";
+import { catDays } from "./remediation-core";
 import { systemControls, type System } from "./systems";
 import { controlsCsv, poamCsv, csv } from "./oscal";
 import { ztData, ztReadiness, ZT_LABEL, type ZtMode } from "./zt";
@@ -33,7 +35,7 @@ function scanCsv(s: System) {
   const notices = iavmNotices(), kev = kevMap();
   return csv([
     ["Host", "IP", "Plugin ID", "Plugin Name", "Family", "Severity", "CAT", "Port", "Protocol", "CVSS v3", "VPR", "Exploit Available", "CVEs", "IAVM", "CISA KEV", "First Seen", "Remediation Due", "Due Basis", "Last Scanned", "Synopsis", "Solution", "Plugin Output"],
-    ...currentVulns(s.id).map((v) => { const cv = JSON.parse(v.cves) as string[], d = effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices, cv, kev); return [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
+    ...currentVulns(s.id).map((v) => { const cv = JSON.parse(v.cves) as string[], d = effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices, cv, kev, catDays(remediationTimelines())); return [v.host_key, v.ip, v.plugin_id, v.plugin_name, v.family, SEVERITY_NAME[v.severity], catOf(v.cat), v.port, v.protocol, v.cvss3 ?? "", v.vpr ?? "", v.exploit ? "Yes" : "No",
       cv.join(" "), (JSON.parse(v.iavm) as string[]).join(" "), kevMatches(cv, kev).map((k) => `${k.cve} (due ${k.due})`).join(" "), v.first_seen.slice(0, 10), d.due, d.basis, v.scan_end.slice(0, 10), v.synopsis, v.solution, v.output]; }),
   ]);
 }

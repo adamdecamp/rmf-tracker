@@ -1,4 +1,6 @@
 import "server-only";
+import { remediationTimelines } from "./remediation";
+import { catDays } from "./remediation-core";
 import { iavmNotices, effectiveDue } from "./iavm";
 import { kevMap, kevMatches, type KevEntry } from "./kev";
 import crypto from "node:crypto";
@@ -78,14 +80,14 @@ export type PluginGroup = { plugin_id: number; plugin_name: string; cat: Cat; se
 /** Current vulnerabilities grouped by plugin (one POA&M-ready weakness per plugin). */
 export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: string } = {}): PluginGroup[] {
   const today = new Date().toISOString().slice(0, 10);
-  const notices = iavmNotices(), kev = kevMap();
+  const notices = iavmNotices(), kev = kevMap(), days = catDays(remediationTimelines());
   const by = new Map<number, VulnRow[]>();
   for (const v of currentVulns(systemId, opts)) by.set(v.plugin_id, [...(by.get(v.plugin_id) ?? []), v]);
   return [...by.values()].map((list) => {
     const v = list[0], first = list.reduce((m, x) => (x.first_seen < m ? x.first_seen : m), v.first_seen), cat = list.reduce<Cat>((c, x) => (x.cat === "high" || (x.cat === "medium" && c === "low") ? x.cat : c), v.cat);
     const iavm = [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))];
     const cves = [...new Set(list.flatMap((x) => JSON.parse(x.cves) as string[]))];
-    const { due, basis } = effectiveDue(first, cat, iavm, notices, cves, kev);
+    const { due, basis } = effectiveDue(first, cat, iavm, notices, cves, kev, days);
     return {
       plugin_id: v.plugin_id, plugin_name: v.plugin_name, cat, severity: Math.max(...list.map((x) => x.severity)), hosts: [...new Set(list.map((x) => x.host_key))], first_seen: first, due, dueBasis: basis, overdue: due < today,
       exploit: list.some((x) => x.exploit), kev: kevMatches(cves, kev), cves, iavm: [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))],
@@ -117,9 +119,9 @@ export function scanSummary(systemId: number) {
 export function scanResults(systemId: number) {
   const hosts = scanHosts(systemId).map((h) => ({ key: h.host_key, credentialed: !!h.credentialed, end: h.scan_end }));
   if (!hosts.length) return [];
-  const notices = iavmNotices(), kev = kevMap();
-  const vulns = currentVulns(systemId).map((v) => ({ cat: v.cat, firstSeen: v.first_seen, due: effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices, JSON.parse(v.cves) as string[], kev).due, label: `${v.cat === "high" ? "CAT I" : v.cat === "medium" ? "CAT II" : "CAT III"} plugin ${v.plugin_id} ${v.plugin_name} (${v.host_key}), first seen ${v.first_seen.slice(0, 10)}` }));
-  return scanControlResults(hosts, vulns, new Date(), SCAN_MAX_AGE_DAYS);
+  const notices = iavmNotices(), kev = kevMap(), days = catDays(remediationTimelines());
+  const vulns = currentVulns(systemId).map((v) => ({ cat: v.cat, firstSeen: v.first_seen, due: effectiveDue(v.first_seen, v.cat, JSON.parse(v.iavm) as string[], notices, JSON.parse(v.cves) as string[], kev, days).due, label: `${v.cat === "high" ? "CAT I" : v.cat === "medium" ? "CAT II" : "CAT III"} plugin ${v.plugin_id} ${v.plugin_name} (${v.host_key}), first seen ${v.first_seen.slice(0, 10)}` }));
+  return scanControlResults(hosts, vulns, new Date(), SCAN_MAX_AGE_DAYS, days);
 }
 
 export const PLUGIN_RE = /\bPlugin (\d+):/;

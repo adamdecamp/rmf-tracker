@@ -29,6 +29,8 @@ import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "
 import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26";
 import { applyFrequencyPlan } from "@/lib/agency-frequency";
 import { assessmentScope } from "@/lib/assess-schedule";
+import { remediationTimelines, saveRemediationTimelines } from "@/lib/remediation";
+import { timelinesFromForm, poamDays, catDays } from "@/lib/remediation-core";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
@@ -1013,12 +1015,13 @@ export async function generatePoams(fd: FormData) {
     assertRole(u, a.system_id, ["SCA", "ISSM", "ISSO", "SO"], "generate POA&M items");
     const findings = all<{ control_id: string; objective_id: string; finding: string; severity: string | null }>("SELECT * FROM assessment_results WHERE assessment_id = ? AND result = 'Other Than Satisfied'", a.id);
     let made = 0;
+    const timelines = remediationTimelines();
     tx(() => {
       for (const f of findings) {
         const weak = `${f.control_id.toUpperCase()}${f.objective_id ? " " + f.objective_id : ""}: ${f.finding.split("\n")[0].slice(0, 180)}`;
         if (get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND assessment_id = ? AND weakness = ?", a.system_id, a.id, weak)) continue;
         run("INSERT INTO poam_items(system_id, control_id, assessment_id, weakness, description, source, severity, scheduled_completion) VALUES (?,?,?,?,?,?,?, date('now', ?))",
-          a.system_id, f.control_id, a.id, weak, f.finding, "Security Control Assessment", f.severity ?? "Moderate", f.severity === "Very High" || f.severity === "High" ? "+30 days" : f.severity === "Moderate" ? "+90 days" : "+180 days");
+          a.system_id, f.control_id, a.id, weak, f.finding, "Security Control Assessment", f.severity ?? "Moderate", `+${poamDays(timelines, f.severity)} days`);
         made++;
       }
     });
@@ -1429,7 +1432,8 @@ export async function deleteChecklist(fd: FormData) {
 }
 
 const CAT_SEVERITY: Record<string, string> = { high: "High", medium: "Moderate", low: "Low" };
-const CAT_DAYS: Record<string, string> = { high: "+30 days", medium: "+90 days", low: "+180 days" };
+/** Days after now by STIG category, from the organization's remediation timelines (CAT I as High, II as Moderate, III as Low). */
+const catDaysOffset = (sev: string) => { const d = catDays(remediationTimelines()); return `+${d[sev as keyof typeof d] ?? d.medium} days`; };
 
 export async function stigPoams(fd: FormData) {
   await handle(fd, (u) => {
@@ -1451,7 +1455,7 @@ export async function stigPoams(fd: FormData) {
         const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND weakness = ? AND status IN ('Open','Ongoing')", id, weak);
         if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?, date('now', ?), ?)",
-          id, controls[0] ? withRev(rev, controls[0]) : null, weak, desc, "STIG / SCAP", CAT_SEVERITY[sev] ?? "Moderate", CAT_DAYS[sev] ?? "+90 days", f.fix_text.slice(0, 4000));
+          id, controls[0] ? withRev(rev, controls[0]) : null, weak, desc, "STIG / SCAP", CAT_SEVERITY[sev] ?? "Moderate", catDaysOffset(sev), f.fix_text.slice(0, 4000));
         made++;
       }
     });
@@ -1545,11 +1549,12 @@ export async function scanPoams(fd: FormData) {
       }
     });
     audit(u, "Created POA&M items from scan findings", { system: id, details: { created: made, updated, min: minSev } });
-    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per plugin, hosts listed, due ${CAT_DAYS_TEXT} from first detection, or earlier IAVM or CISA KEV dates).`;
+    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per plugin, hosts listed, due ${catDaysText()} from first detection, or earlier IAVM or CISA KEV dates).`;
   });
 }
 
-const CAT_DAYS_TEXT = "30/90/180 days for CAT I/II/III";
+/** The scan remediation windows in words, from the organization's timelines. */
+const catDaysText = () => { const d = catDays(remediationTimelines()); return `${d.high}/${d.medium}/${d.low} days for CAT I/II/III`; };
 
 /** Complete scan-sourced POA&M items whose plugin is gone from the current scan of every affected host. */
 export async function scanClosePoams(fd: FormData) {
@@ -1595,7 +1600,7 @@ export async function scanToAssessment(fd: FormData) {
       const a = Number(run("INSERT INTO assessments(system_id, name, kind, status, assessor_id, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,date('now'),date('now'),?,?,?)",
         id, `Vulnerability scan review ${new Date().toISOString().slice(0, 10)}`, "Continuous Monitoring", "In Progress", u.id,
         `${sum.hosts} host(s) in current ACAS/Nessus results (${sum.credentialed} credentialed); scans from ${sum.oldest?.slice(0, 10) ?? "?"} to ${sum.newest?.slice(0, 10) ?? "?"}.`,
-        `Automated review of ACAS/Nessus results. RA-5: every host scanned within ${SCAN_MAX_AGE_DAYS} days with credentials. RA-5(5): credentialed scanning. SI-2: no vulnerability open past its remediation window (${CAT_DAYS_TEXT} from first detection).`,
+        `Automated review of ACAS/Nessus results. RA-5: every host scanned within ${SCAN_MAX_AGE_DAYS} days with credentials. RA-5(5): credentialed scanning. SI-2: no vulnerability open past its remediation window (${catDaysText()} from first detection).`,
         JSON.stringify(rows.map((r) => r.cid))).lastInsertRowid);
       for (const r of rows) run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, methods, evidence, finding, severity, assessed_by) VALUES (?,?,?,?,?,?,?,?,?)",
         a, r.cid, "", r.result, "Test", r.evidence, r.finding, r.severity, u.id);
@@ -2098,7 +2103,7 @@ export async function interconnectPoams(fd: FormData) {
         const weak = `Interconnection ${c.name}: ${k.state === "Current" ? "partner authorization" : k.state.toLowerCase()}`.slice(0, 300);
         const desc = [`Source: ${IC_SOURCE}`, `Partner: ${[c.partner_system, c.partner_org].filter(Boolean).join(", ")}`, ...k.issues, ...(k.partnerIssue ? [k.partnerIssue] : [])].join("\n");
         const severity = k.state === "No agreement" || k.state === "Expired" || k.state === "Unsigned" ? (c.pii_shared || c.classification !== "Unclassified" ? "High" : "Moderate") : "Low";
-        const days = severity === "High" ? 30 : severity === "Moderate" ? 90 : 180;
+        const days = poamDays(remediationTimelines(), severity);
         const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, IC_SOURCE, `Interconnection ${c.name}:%`);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
@@ -2433,7 +2438,7 @@ export async function cryptoPoams(fd: FormData) {
         const weak = `Cryptography ${c.name}: ${w!.weakness}`.slice(0, 300);
         const desc = [`Source: ${CRYPTO_SOURCE}`, `Use: ${c.use}${c.module ? `; module ${c.module}` : ""}${c.cmvp_cert ? ` (CMVP ${c.cmvp_cert})` : ""}`, `Validation: ${c.validation || "Unknown"}`, `Algorithms: ${c.algorithms || "not recorded"}`, ...k.issues, ...k.warnings].join("\n");
         const severity = w!.severity, plan = w!.plan;
-        const days = severity === "High" ? 30 : severity === "Moderate" ? 90 : 180;
+        const days = poamDays(remediationTimelines(), severity);
         const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, CRYPTO_SOURCE, `Cryptography ${c.name}:%`);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
@@ -3783,6 +3788,14 @@ export async function importRosterAction(fd: FormData) {
 }
 
 /* ---------- Authorization package readiness ---------- */
+
+export async function remediationTimelinesAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const n = saveRemediationTimelines(a, timelinesFromForm((k) => { const v = fd.get(k); return typeof v === "string" ? v : null; }));
+    return n ? `Saved: ${n} timeline(s) changed.` : "Saved: no changes.";
+  });
+}
 
 export async function readinessGateAction(fd: FormData) {
   await handle(fd, async () => { const a = await requireAdmin(); setReadinessGate(a, !!fd.get("readiness_gate")); return "Saved."; });

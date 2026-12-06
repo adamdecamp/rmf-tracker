@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { scanHosts, scanImports, vulnsByPlugin, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, REMEDIATION_DAYS } from "@/lib/scan";
+import { scanHosts, scanImports, vulnsByPlugin, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME } from "@/lib/scan";
+import { remediationTimelines } from "@/lib/remediation";
+import { catDays } from "@/lib/remediation-core";
 import { catOf } from "@/lib/stig";
 import { importScans, deleteScanImport, scanPoams, scanClosePoams, scanToAssessment } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
@@ -57,7 +59,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
               <button className="auto" style={{ marginBottom: 10 }}>Create POA&amp;M items</button>
             </form>
           )}
-          <p className="small mut">One item per plugin, listing affected hosts, mapped to SI-2. Due {REMEDIATION_DAYS.high}/{REMEDIATION_DAYS.medium}/{REMEDIATION_DAYS.low} days after first detection for CAT I/II/III; adjust for IAVM dates. Critical and High plugins are CAT I unless DISA assigned a STIG severity.</p>
+          <p className="small mut">One item per plugin, listing affected hosts, mapped to SI-2. Due {(() => { const d = catDays(remediationTimelines()); return `${d.high}/${d.medium}/${d.low}`; })()} days after first detection for CAT I/II/III (the organization's remediation timelines); adjust for IAVM dates. Critical and High plugins are CAT I unless DISA assigned a STIG severity.</p>
           {can(["ISSM", "ISSO", "SO"]) && (
             <form action={scanClosePoams} style={{ marginTop: 10 }}>
               <Back to={back} /><Hidden name="system_id" value={sys.id} />

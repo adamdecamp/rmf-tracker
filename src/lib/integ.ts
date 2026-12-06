@@ -1,4 +1,5 @@
 import "server-only";
+import { remediationTimelines } from "./remediation";
 import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
 import { audit, assertRole, visibleSystemIds, type User } from "./auth";
@@ -64,7 +65,6 @@ type Counts = Record<"assets_new" | "assets_matched" | "obs_new" | "obs_updated"
 const now = () => new Date().toISOString().slice(0, 19).replace("T", " ");
 const j = (v: unknown) => JSON.stringify(v);
 const scopeOf = (o: Obs) => (o.type === "vulnerability" ? "vuln" : o.type === "configuration" ? `config:${String(o.raw.stigId ?? o.raw.benchmark ?? "")}` : o.type);
-const DUE_DAYS: Record<Severity, number> = { critical: 30, high: 30, medium: 90, low: 180, info: 365 };
 
 /**
  * Store a normalized batch from one connector: resolve assets within the connector's environment, keep every source
@@ -247,7 +247,8 @@ export function recompute(fid: number) {
   const status = nextStatus(f.status, obs.map((o) => o.state as never), exceptionActive, f.type === "configuration" && !everOpen);
   let due = f.due_date;
   if (!due && (f.type === "vulnerability" || f.type === "configuration") && sev) {
-    const window = new Date(Date.parse(f.first_seen.replace(" ", "T") + (f.first_seen.includes("Z") ? "" : "Z")) + DUE_DAYS[sev] * 86400000).toISOString().slice(0, 10);
+    // The organization's remediation timeline for the severity (Settings), or the KEV due date when sooner.
+    const window = new Date(Date.parse(f.first_seen.replace(" ", "T") + (f.first_seen.includes("Z") ? "" : "Z")) + remediationTimelines().findings[sev] * 86400000).toISOString().slice(0, 10);
     due = kevHit && kevHit.due < window ? kevHit.due : window;
   }
   const sys = f.system_id ? getSystem(f.system_id) : null;
