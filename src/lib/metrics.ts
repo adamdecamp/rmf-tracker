@@ -15,6 +15,7 @@ import { privacyPicture } from "./privacy";
 import { incidentPicture, reportHours } from "./incidents";
 import { incidentFacts } from "./incident-core";
 import { poamFacts } from "./poam-org-core";
+import { remediationTimelines } from "./remediation";
 import { conditionSummary, type Condition } from "./ato-conditions-core";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
@@ -106,7 +107,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>): SysFacts {
         evidenceOverdue: get<{ n: number }>("SELECT COUNT(*) AS n FROM evidence_requests WHERE system_id = ? AND status IN ('Open', 'Returned') AND due_date IS NOT NULL AND due_date < ?", s.id, today)!.n };
     })(),
     auth: (() => { const c = conditionSummary(all<Condition>("SELECT * FROM ato_conditions WHERE system_id = ?", s.id), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
-    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10)),
+    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10), remediationTimelines()),
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
     ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments },

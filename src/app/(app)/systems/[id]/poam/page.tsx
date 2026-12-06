@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { remediationTimelines } from "@/lib/remediation";
+import { beyondTimeline, timelineDue } from "@/lib/remediation-core";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { bareId } from "@/lib/rev";
@@ -27,6 +29,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
   const pending = pendingClosuresForSystem(sys.id);
   const editable = can(["SO", "ISSM", "ISSO", "CCP", "PO", "SCA"]);
   const owner = poamOwner(sys.id);
+  const tl = remediationTimelines();
   return (
     <>
       <Flash sp={sp} />
@@ -46,7 +49,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
               <td><Link href={`${back}/${p.id}`}>{p.weakness}</Link></td>
               <td className="mono nowrap">{p.control_id ? <Link href={ctl(p.control_id)}>{bareId(p.control_id).toUpperCase()}</Link> : "—"}{!!p.unselected && <div><Chip v="Not selected" tone="warn" /></div>}</td>
               <td><Chip v={p.severity} /></td><td><Chip v={p.status} />{pending.includes(p.id) && <> <Chip v="Closure pending" tone="warn" /></>}</td>
-              <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}</td>
+              <td className="nowrap">{fmtDate(p.scheduled_completion)}{["Open", "Ongoing"].includes(p.status) && p.scheduled_completion && p.scheduled_completion < today && <> <Chip v="Late" tone="bad" /></>}{(() => { const b = beyondTimeline(p, tl); return b ? <div title={`Due by the remediation timeline on ${timelineDue(p.created_at, p.severity, tl)}`}><Chip v={`${b} days beyond timeline`} tone="warn" /></div> : null; })()}</td>
               <td className="small">{p.ms_done}/{p.milestones}</td><td className="small">{p.owner ? <b>{p.owner}</b> : null}{p.owner && p.poc ? <div className="mut">{p.poc}</div> : !p.owner && p.poc}</td><td className="small mut">{p.source}{p.ext_source && (owner === p.ext_source ? <div><Chip v={`Owned by ${p.ext_source}`} tone="info" /></div> : <div>Imported</div>)}</td>
             </tr>
           ))}</tbody>

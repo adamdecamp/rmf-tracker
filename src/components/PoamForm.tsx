@@ -28,7 +28,7 @@ export function PoamForm({ sysId, p, back, control, canAccept, validation }: { s
         <label className="f">Status<Select name="status" required value={p?.status ?? "Open"} options={canAccept ? POAM_STATUSES : POAM_STATUSES.filter((s) => s !== "Risk Accepted" || p?.status === "Risk Accepted")} /></label>
         <label className="f">Point of contact<input name="poc" defaultValue={p?.poc} /></label>
         <label className="f">Resources required<input name="resources" defaultValue={p?.resources} /></label>
-        <label className="f">Scheduled completion<input type="date" name="scheduled_completion" defaultValue={p?.scheduled_completion ?? ""} /></label>
+        <label className="f">Scheduled completion<input type="date" name="scheduled_completion" defaultValue={p?.scheduled_completion ?? ""} />{!p && <span className="small mut">Blank: the remediation timeline for its severity</span>}</label>
       </div>
       <label className="f">Remediation plan<textarea name="remediation_plan" defaultValue={p?.remediation_plan} /></label>
       {validation && <label className="f">Closure justification (needed to close: {validation})<textarea name="closure_justification" placeholder="What was fixed, how it was verified, and the evidence (for example the rescan date or an uploaded artifact)" style={{ minHeight: 50 }} /></label>}

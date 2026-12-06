@@ -290,6 +290,8 @@ Administrators set, under **Settings & data**, how many days a weakness of each 
 - **POA&M severities** set the scheduled completion of the POA&M items RAMP generates: from an assessment's findings, STIG checklists, ACAS/Nessus scans, and the interconnection and cryptography checks. Scan and STIG categories count as CAT I High, CAT II Moderate and CAT III Low, and the same days are the scans' remediation windows for SI-2. An earlier IAVM compliance date or CISA KEV due date still wins.
 - **Finding severities** set the due date of new vulnerability and configuration findings from security tools, or the KEV due date when sooner.
 - **Existing dates stay:** a change applies to items and findings created after it; dates already set don't move.
+- **New POA&M items:** an item added by hand with no scheduled completion gets the timeline's date for its severity, counted from the day it's added.
+- **Scheduled beyond the timeline:** an open item whose scheduled completion is later than its creation date plus its severity's days is marked on the system's POA&M list and the item page, which asks for the reason in the remediation plan or the AO's risk acceptance. The POA&M across systems page counts them, filters to them, and adds a "Days Beyond Remediation Timeline" CSV column. Security metrics counts them as well.
 - **For reference**, the card shows the remediation lines of the bundled agency baselines as they word them: DHS 4300A Attachment CC (with the DHS module on) and FedRAMP's legacy Rev. 5 baseline (with the FedRAMP module on). CMS's ARS sets no remediation days. Each change is in the audit log with the old and new days.
 
 ## Planning assessments by frequency (CA-2, CA-7)

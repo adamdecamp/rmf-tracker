@@ -57,3 +57,15 @@ export const poamDays = (t: Timelines, severity: string | null | undefined) =>
 
 /** Days by scan or STIG category: CAT I as High, CAT II as Moderate, CAT III as Low (how their POA&M items are rated). */
 export const catDays = (t: Timelines): { high: number; medium: number; low: number } => ({ high: t.poam.High, medium: t.poam.Moderate, low: t.poam.Low });
+
+const addDays = (day: string, n: number) => new Date(Date.parse(day.slice(0, 10) + "T00:00:00Z") + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The day a POA&M item is due by the remediation timeline: the day it was recorded plus its severity's days. */
+export const timelineDue = (createdAt: string, severity: string | null | undefined, t: Timelines) => addDays(createdAt, poamDays(t, severity));
+
+/** Days an open POA&M item is scheduled past its remediation timeline; null when it is within it, closed or risk accepted, or has no date. */
+export function beyondTimeline(i: { status: string; severity: string; scheduled_completion: string | null; created_at: string }, t: Timelines): number | null {
+  if (!(i.status === "Open" || i.status === "Ongoing") || !i.scheduled_completion) return null;
+  const due = timelineDue(i.created_at, i.severity, t), sched = i.scheduled_completion.slice(0, 10);
+  return sched > due ? Math.round((Date.parse(sched + "T00:00:00Z") - Date.parse(due + "T00:00:00Z")) / 86_400_000) : null;
+}

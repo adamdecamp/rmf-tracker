@@ -47,3 +47,27 @@ test("timelines saved and logged; a new critical finding is due by the critical 
     saveRemediationTimelines(admin, DEFAULT_TIMELINES);
   }
 });
+
+test("POA&M items scheduled beyond the remediation timeline: counted on the organization view and in the metrics", async () => {
+  const { remediationTimelines, saveRemediationTimelines } = await import("../../src/lib/remediation.ts");
+  const { DEFAULT_TIMELINES } = await import("../../src/lib/remediation-core.ts");
+  const { orgPoamItems, summarize, applyFilter, readFilter } = await import("../../src/lib/poam-org.ts");
+  const { orgMetrics } = await import("../../src/lib/metrics.ts");
+  const { unit } = await import("./fixtures.ts");
+  const admin = user({ admin: true });
+  const u = unit("TEST beyond timeline unit"), sid = system("TEST beyond timeline system", u);
+  const today = new Date().toISOString().slice(0, 10);
+  run("INSERT INTO poam_items(system_id, weakness, severity, status, scheduled_completion, created_at) VALUES (?, 'TEST late plan', 'High', 'Open', date('now', '+30 days'), datetime('now', '-60 days'))", sid);
+  run("INSERT INTO poam_items(system_id, weakness, severity, status, scheduled_completion, created_at) VALUES (?, 'TEST on plan', 'Moderate', 'Open', date('now', '+30 days'), datetime('now'))", sid);
+  const beyondMetric = () => orgMetrics(admin, u, false).flatMap((g) => g.metrics).find((m) => m.key === "poam_beyond_timeline")!;
+  try {
+    const items = orgPoamItems(admin, u);
+    assert.equal(summarize(items, today, remediationTimelines()).beyond, 1);
+    assert.deepEqual(applyFilter(items, readFilter({ beyond: "1" }), today, remediationTimelines()).map((i) => i.weakness), ["TEST late plan"]);
+    assert.deepEqual([beyondMetric().value, beyondMetric().of], [1, 2]);
+    saveRemediationTimelines(admin, { ...DEFAULT_TIMELINES, poam: { ...DEFAULT_TIMELINES.poam, High: 120 } });
+    assert.equal(beyondMetric().value, 0, "a longer High timeline covers it");
+  } finally {
+    saveRemediationTimelines(admin, DEFAULT_TIMELINES);
+  }
+});
