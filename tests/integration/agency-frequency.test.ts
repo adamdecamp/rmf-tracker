@@ -110,3 +110,28 @@ test("security metrics, readiness and the systems API carry the baseline and age
   const mine = body.systems.find((x) => x.id === sid)!;
   assert.deepEqual([mine.baseline, mine.baseline_name], ["cms-low", "CMS ARS 5.2 Low"]);
 });
+
+test("agency marks: the controls CSV carries the system's frequency and CMS's, and the marks go when the module is off", async () => {
+  const { applyBaseline, getSystem } = await import("../../src/lib/systems.ts");
+  const { agencyMarksFor } = await import("../../src/lib/agency-frequency.ts");
+  const { controlsCsv } = await import("../../src/lib/oscal.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  seed(cms.baselines.high);
+  const sid = system("TEST marks cms");
+  applyBaseline(sid, "cms-low");
+  const monthly = cms.baselines.low.find((id) => /^monthly/i.test(cms.controls[id]?.assess ?? ""))!;
+  const s = getSystem(sid)!;
+  assert.equal(agencyMarksFor(s, [monthly])!.marks[monthly].days, 30);
+  const lines = controlsCsv(s).split(/\r?\n/);
+  const head = lines[0].split(",");
+  assert.deepEqual(head.slice(-3), ["Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks"]);
+  const line = lines.find((l) => l.startsWith(`${monthly.toUpperCase()},`))!;
+  assert.match(line, /,365,"?Monthly[^,]*\(CMS ARS 5\.2\)/);
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "cms"));
+    assert.equal(agencyMarksFor(s, [monthly]), null);
+    assert.match(controlsCsv(s).split(/\r?\n/).find((l) => l.startsWith(`${monthly.toUpperCase()},`))!, /,365,,$/);
+  } finally { setModules(null, [...MODULE_IDS]); }
+  const nist = system("TEST marks nist"); applyBaseline(nist, "nist-low");
+  assert.equal(agencyMarksFor(getSystem(nist)!, ["ac-2"]), null);
+});

@@ -5,6 +5,18 @@ import { systemControls, overallImpact, baselineName, effImpl } from "@/lib/syst
 import { roleName } from "@/lib/rmf";
 import { revName } from "@/lib/rev";
 import { PrintButton } from "@/components/PrintButton";
+import Link from "next/link";
+import { agencyMarksFor } from "@/lib/agency-frequency";
+import { assessedTooRarely, type AgencyMark } from "@/lib/agency-marks-core";
+
+/** One line per control on what the agency baseline requires. */
+function agencyLine(m: AgencyMark, kind: "cms" | "dhs") {
+  return [
+    m.assess && `Assess: ${m.assess}.`, m.review && `Review: ${m.review}.`,
+    m.core && kind === "dhs" && !m.assess && "DHS core control.", m.hva && "In CMS's HVA overlay.", m.supplemental && "CMS supplemental (optional).",
+    m.notInBaseline && "Not in the agency's baseline at this level.",
+  ].filter(Boolean).join(" ");
+}
 import { ppsEntries, portText } from "@/lib/ppsm";
 import { privacyPicture } from "@/lib/privacy";
 import { interconnectPicture } from "@/lib/interconnect";
@@ -19,12 +31,14 @@ import { facilityPicture, facilityState } from "@/lib/facility";
 import { appointments, appointmentKey } from "@/lib/appointments";
 export const metadata = { title: "System security plan" };
 
-export default async function Ssp({ params }: { params: Promise<{ id: string }> }) {
+export default async function Ssp({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys } = await loadSystem(params);
+  const showValues = (await searchParams).values === "1";
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
   const comps = all<{ name: string; kind: string; vendor: string; version: string; location: string; model: string; os: string; eol_date: string | null }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
   const ctrls = systemControls(sys.id);
+  const am = agencyMarksFor(sys, ctrls.map((c) => c.control_id));
   const pps = ppsEntries(sys.id, false);
   const priv = privacyPicture(sys.id);
   const ics = interconnectPicture(sys.id);
@@ -107,6 +121,7 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
         </>
       ) : <p className="small">Not documented.</p>}
       <h2>7. Control implementations ({ctrls.filter((c) => c.included).length})</h2>
+      {am && <p className="small">Each control shows what {am.source} requires of it: how often it is assessed{am.kind === "cms" ? " and reviewed, and whether it is in CMS's HVA overlay" : ", for DHS core controls"}.{showValues ? ` The ${am.kind === "cms" ? "CMS statements" : "DHS values"} are shown as the agency gives them.` : ""} <Link className="noprint" href={`/systems/${sys.id}/reports/ssp${showValues ? "" : "?values=1"}`}>{showValues ? "Hide" : "Show"} the {am.kind === "cms" ? "CMS statements" : "DHS values"}</Link></p>}
       {ctrls.map((r) => {
         const c = getControl(r.control_id)!;
         const ps: Param[] = JSON.parse(c.params);
@@ -115,6 +130,12 @@ export default async function Ssp({ params }: { params: Promise<{ id: string }> 
           <div key={r.control_id} style={{ breakInside: "avoid", borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
             <h3>{c.label} {c.title} <span className="mut small">— {state}</span></h3>
             <div className="stmt small">{statementText(JSON.parse(c.statement) as StatementItem, ps, JSON.parse(r.param_values))}</div>
+            {am && am.marks[r.control_id] && (() => { const m = am.marks[r.control_id], line = agencyLine(m, am.kind); return (
+              <div className="small" style={{ marginTop: 6 }}>
+                {line && <><b>{am.source}:</b> {line}{assessedTooRarely(m, r.assess_frequency_days, !!r.included) && <span style={{ color: "var(--warn)" }}> This system assesses it every {r.assess_frequency_days} days.</span>}</>}
+                {showValues && m.values && <><div className="mut" style={{ marginTop: 4 }}>{am.valuesLabel}</div><div className="mono" style={{ whiteSpace: "pre-wrap" }}>{m.values}</div></>}
+              </div>
+            ); })()}
             {!!r.included && (
               <p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>
                 <b>Implementation:</b> {r.impl_statement || "Not documented."}

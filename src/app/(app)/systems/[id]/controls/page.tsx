@@ -7,6 +7,17 @@ import { toZtId, ztData } from "@/lib/zt";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { systemParamFill, orgParams } from "@/lib/params";
 import { fillParamsAction } from "@/app/actions";
+import { agencyMarksFor } from "@/lib/agency-frequency";
+import { assessedTooRarely, markLabels } from "@/lib/agency-marks-core";
+
+/** Filters by what the agency baseline says; each applies only to that agency's baseline. */
+const AGENCY_FILTERS: { v: string; label: string; kind?: "cms" | "dhs" }[] = [
+  { v: "short", label: "Assessed less often than required" },
+  { v: "core", label: "DHS core controls", kind: "dhs" },
+  { v: "hva", label: "CMS HVA overlay", kind: "cms" },
+  { v: "supplemental", label: "CMS supplemental", kind: "cms" },
+  { v: "notin", label: "Not in the agency baseline" },
+];
 
 export const metadata = { title: "Controls" };
 
@@ -16,6 +27,13 @@ export default async function Controls({ params, searchParams }: { params: Promi
   const zt = ztData().ctrls;
   const fams = families(sys.control_rev);
   let rows = systemControls(sys.id);
+  const am = agencyMarksFor(sys, rows.map((r) => r.control_id));
+  const mk = (id: string) => am?.marks[id];
+  if (am && sp.agency) {
+    const f = sp.agency;
+    rows = rows.filter((r) => f === "short" ? assessedTooRarely(mk(r.control_id), r.assess_frequency_days, !!r.included)
+      : f === "core" ? mk(r.control_id)?.core : f === "hva" ? mk(r.control_id)?.hva : f === "supplemental" ? mk(r.control_id)?.supplemental : f === "notin" ? mk(r.control_id)?.notInBaseline : true);
+  }
   const q = (sp.q ?? "").toLowerCase();
   if (sp.family) rows = rows.filter((r) => r.family_id === sp.family);
   if (sp.impl) rows = rows.filter((r) => effImpl(r) === sp.impl);
@@ -34,6 +52,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="f">Implementation<KeyedSelect name="impl" defaultValue={sp.impl ?? ""}><option value="">All</option>{IMPL_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="f">Assessment<KeyedSelect name="assess" defaultValue={sp.assess ?? ""}><option value="">All</option><option>Not Assessed</option>{ASSESS_RESULTS.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="f">Type<KeyedSelect name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></KeyedSelect></label>
+        {am && <label className="f">{am.source}<KeyedSelect name="agency" defaultValue={sp.agency ?? ""}><option value="">All</option>{AGENCY_FILTERS.filter((f) => !f.kind || f.kind === am.kind).map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</KeyedSelect></label>}
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
@@ -55,7 +74,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <h2>{rows.length} controls</h2>
         {rows.length === 0 ? <div className="empty">No controls. <Link href={`/systems/${sys.id}/select`}>Select a baseline</Link> first.</div> : (
           <div className="tw"><table>
-            <thead><tr><th scope="col">Control</th><th scope="col">Origin</th><th scope="col">Type</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Last assessed</th><th scope="col">ZT</th></tr></thead>
+            <thead><tr><th scope="col">Control</th><th scope="col">Origin</th><th scope="col">Type</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Last assessed</th>{am && <th scope="col">{am.kind === "cms" ? "CMS ARS" : "DHS 4300A"}</th>}<th scope="col">ZT</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.control_id} className={r.included ? undefined : "dim"}>
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}</td>
@@ -64,6 +83,10 @@ export default async function Controls({ params, searchParams }: { params: Promi
                 <td><Chip v={effImpl(r)} /></td>
                 <td><Chip v={effAssess(r)} /></td>
                 <td className="small nowrap">{r.last_assessed ?? "—"}</td>
+                {am && (() => { const m = mk(r.control_id), short = assessedTooRarely(m, r.assess_frequency_days, !!r.included); return (
+                  <td className="small">{m?.assess && <div>Assess: {m.assess.replace(/ \(.*\)$/, "")}{short && <span style={{ color: "var(--warn)" }}> (here every {r.assess_frequency_days} days)</span>}</div>}
+                    {markLabels(m).length > 0 && <div className="mut">{markLabels(m).join(", ")}</div>}</td>
+                ); })()}
                 <td className="small">{zt[toZtId(r.control_id)]?.pillars.length ? zt[toZtId(r.control_id)].pillars.length + " pillar(s)" : ""}</td>
               </tr>
             ))}</tbody>

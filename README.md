@@ -505,7 +505,7 @@ POA&M items and controls can each have a **named owner**, set in the Owner card 
 - **Who can assign:** editors and SCAs can assign POA&M items; editors can assign control owners.
 - **Notices:** the new owner is e-mailed, naming the system, when SMTP is set up.
 - **POA&M list:** shows the owner alongside the free-text POC.
-- **Controls list:** has an **Owned by me** filter.
+- **Controls list:** has an **Owned by me** filter. On a CMS ARS or DHS 4300A baseline it also has a column and a filter for what the agency requires of each control (see [FRAMEWORKS.md](docs/FRAMEWORKS.md)).
 
 **My work** in the sidebar shows what a person owns that needs attention, on the systems they can still see:
 - open POA&M items they own: late, due within 14 days, no date, or open;
