@@ -113,3 +113,14 @@ test("XLSX marking: in every sheet's printed header and footer, cells unchanged"
     assert.equal(m[s].replace(/<headerFooter>.*<\/headerFooter>/, ""), p[s], "cells are the same");
   }
 });
+
+test("risk acceptance expiry: the requested expiration date column, and a warning when none is recorded", () => {
+  const ra = { ...base, id: 8, status: "Risk Accepted", risk_acceptance: "AO accepted.", scheduled_completion: null, milestones: [] };
+  const { cols, rows } = poamRows([{ ...ra, acceptance_expires: "2027-06-30" }, { ...base, acceptance_expires: "2027-06-30" }], { branch: "navy", org: "Org", systemTag: "DMA" });
+  const c = cols.indexOf("POA&M Requested Risk Accepted Expiration Date");
+  assert.ok(c >= 0);
+  assert.equal(rows[0][c], "06/30/2027");
+  assert.equal(rows[1][c], "", "only for risk-accepted items");
+  assert.match(poamIssues(ra, "Org").map((i) => i.message).join(), /No risk acceptance expiry is recorded/);
+  assert.doesNotMatch(poamIssues({ ...ra, acceptance_expires: "2027-06-30" }, "Org").map((i) => i.message).join(), /No risk acceptance expiry/);
+});

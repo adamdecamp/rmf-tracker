@@ -529,7 +529,8 @@ POA&M items and controls can each have a **named owner**, set in the Owner card 
 - open POA&M items they own: late, due within 14 days, no date, or open;
 - open security tool findings they own (from Integrations): late, due within 14 days, waiting for verification, or under an exception that expires within 14 days or has expired, highest risk first;
 - controls they own that are not yet implemented, never assessed, or overdue for reassessment;
-- evidence requests waiting for their response.
+- evidence requests waiting for their response;
+- for an AO or AODR, POA&M risk acceptances on their systems that have expired, expire within 30 days, or have no expiry.
 
 The sidebar count shows late or due-soon items, expiring exceptions and overdue assessments. Owners also get their late and due-soon POA&M items in the reminder e-mails, addressed to them by name rather than to everyone in a role.
 
@@ -544,7 +545,8 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 
 **Risk acceptance expiry (RA-3, PM-9):** an AO or AODR accepting the risk on a POA&M item sets when the acceptance expires, at most 365 days out, as for the risk register. RAMP records who accepted it and when; changing the expiry renews it, and moving the item off Risk Accepted clears it.
 - The system's POA&M list, the item page and the POA&M across systems page mark acceptances that have expired, expire within 30 days, or have no expiry. Items accepted before this, or imported from eMASS, OSCAL or a GRC tool, have no expiry until the AO sets one.
-- The reminder digest tells the system's AO, AODR and ISSM about acceptances that have expired or expire within 30 days.
+- The reminder digest tells the system's AO, AODR and ISSM about acceptances that have expired or expire within 30 days, and My work lists them for each AO and AODR, with those that have no expiry.
+- **In exports and reports:** the eMASS import workbook fills "POA&M Requested Risk Accepted Expiration Date", and its Checks sheet warns about Risk Accepted items with no expiry. The eMASS API sends the expiry in the comments. The OSCAL POA&M puts it in the item's remarks, and the POA&M CSV adds a "Risk Acceptance Expires" column. The printed POA&M shows "Risk accepted until". The authorization decision document lists the POA&M items whose acceptance was in force on the decision date.
 - Security metrics counts the acceptances that have expired or have no expiry date, out of all risk-accepted items.
 
 **POA&M items for controls no longer selected:** an open item whose control was tailored out of the system's selection is marked "Not selected" on the POA&M tab and counted in the system's next actions, so it is closed or tied to a selected control.
@@ -1107,7 +1109,7 @@ Each system's **eMASS** tab sends POA&M items, milestones and control test resul
   - Items are matched by eMASS POA&M ID, or by External UID, so items uploaded earlier with the import workbook are updated instead of duplicated.
   - New items go in with their milestones.
   - On existing items, changed fields are updated and new or changed milestones are added. The scheduled completion date is not changed, because eMASS locks it once the item exists; use an extension request in eMASS.
-  - Risk Accepted items go without dates or milestones, with the AO's rationale as comments.
+  - Risk Accepted items go without dates or milestones, with the AO's rationale and the acceptance's expiry as comments.
   - Nothing is deleted in eMASS. Unchanged items are not resent.
 - **Import from eMASS.** Brings an existing eMASS record in after a preview. Nothing changes until each part is confirmed, and nothing is changed in eMASS.
   - **Profile:** acronym and description when they are empty here; C/I/A only when the system is not categorized here yet; the eMASS authorization, recorded as an imported decision in the authorization history.

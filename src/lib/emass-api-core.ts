@@ -31,7 +31,7 @@ type PoamBody = Record<string, string | number | boolean | undefined | { descrip
 /** Fields common to POST and PUT. scheduledCompletionDate is only sent on create: eMASS locks it once an item exists. */
 function poamFields(p: PoamIn, o: { org: string; uid: string }): PoamBody {
   const st = emassStatus(p.status);
-  const comments = [st === "Risk Accepted" ? p.risk_acceptance : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RAMP item ${o.uid}.`].filter(Boolean).join("\n");
+  const comments = [st === "Risk Accepted" ? p.risk_acceptance : "", st === "Risk Accepted" && p.acceptance_expires ? `Risk acceptance expires ${p.acceptance_expires.slice(0, 10)}.` : "", st === "Completed" ? `Completed ${p.completed_at?.slice(0, 10) ?? ""}.` : "", `RAMP item ${o.uid}.`].filter(Boolean).join("\n");
   return {
     externalUid: o.uid,
     status: st,

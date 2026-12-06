@@ -29,6 +29,7 @@ export default async function AuthorizationDecision({ params, searchParams }: { 
   const conditions = conditionList(a.conditions);
   const poams = poamAt(all<{ severity: string; created_at: string; completed_at: string | null }>("SELECT severity, created_at, completed_at FROM poam_items WHERE system_id = ?", sys.id), date);
   const risks = acceptedAt(all<{ title: string; residual: string | null; risk: string; accepted_at: string | null; acceptance_expires: string | null }>("SELECT title, residual, risk, accepted_at, acceptance_expires FROM risk_assessments WHERE system_id = ?", sys.id), date);
+  const poamAccepted = acceptedAt(all<{ id: number; weakness: string; severity: string; accepted_at: string | null; acceptance_expires: string | null }>("SELECT id, weakness, severity, accepted_at, acceptance_expires FROM poam_items WHERE system_id = ? AND status = 'Risk Accepted'", sys.id), date);
   const reviews = a.workflow_id ? all<{ role: string | null; action: string; at: string; name: string | null; comment: string }>("SELECT e.role, e.action, e.at, u.display_name AS name, e.comment FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.workflow_id = ? ORDER BY e.id", a.workflow_id) : [];
   const internal = all<{ name: string; n: number }>("SELECT s.name, COUNT(*) AS n FROM system_controls sc JOIN systems s ON s.id = sc.inherited_from WHERE sc.system_id = ? AND sc.included = 1 GROUP BY s.id ORDER BY s.name", sys.id);
   const external = providersFor(sys.id).filter((p) => p.controls > 0);
@@ -78,6 +79,7 @@ export default async function AuthorizationDecision({ params, searchParams }: { 
         <h2>{conditions.length ? 4 : 3}. Risk at the time of the decision</h2>
         <p className="small">Plan of action and milestones: <b>{poams.total}</b> item(s) open on {date}{poams.total ? ` (${(["Very High", "High", "Moderate", "Low", "Very Low"] as const).filter((s) => poams.by[s]).map((s) => `${poams.by[s]} ${s}`).join(", ")})` : ""}. Counted from each item&apos;s opening and completion dates.</p>
         {risks.length > 0 && <><p className="small">Risk acceptances in force on {date}:</p><ul className="small">{risks.map((r, i) => <li key={i}>{r.title}: {r.residual ?? r.risk}, accepted until {r.acceptance_expires}</li>)}</ul></>}
+        {poamAccepted.length > 0 && <><p className="small">POA&amp;M items risk accepted and in force on {date}:</p><ul className="small">{poamAccepted.map((p) => <li key={p.id}>#{p.id} {p.weakness} ({p.severity}), accepted until {p.acceptance_expires ?? "no expiry set"}</li>)}</ul></>}
         {a.rationale && <><p className="small"><b>Rationale:</b></p><p className="small" style={{ whiteSpace: "pre-wrap" }}>{a.rationale}</p></>}
         {!denied && <p className="small">The system owner will keep the system under continuous monitoring in line with its strategy, report its security status to me monthly, and tell me of any significant change before it is made. A significant change, or a material increase in risk, may require reauthorization before the termination date.</p>}
 

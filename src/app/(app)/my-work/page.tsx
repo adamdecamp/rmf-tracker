@@ -12,6 +12,8 @@ import { roleName } from "@/lib/rmf";
 import { myRequirements } from "@/lib/profile-assess";
 import { portfolioAccreditation } from "@/lib/accred";
 import { enabledModules } from "@/lib/modules";
+import { acceptancesToRenew } from "@/lib/poam-accept";
+import { acceptanceLabel, acceptanceTone } from "@/lib/poam-accept-core";
 export const metadata = { title: "My work" };
 
 const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
@@ -24,6 +26,7 @@ export default async function MyWork() {
   const fw = myFrameworkItems(u);
   const conds = ownedConditions(u.id);
   const reqs = myRequirements(u);
+  const renew = acceptancesToRenew(u);
   // My own written appointments that have ended or end within 60 days.
   const appts = all<{ system_id: number; system: string; acronym: string | null; role: string; expires_on: string }>(
     "SELECT a.system_id, s.name AS system, s.acronym, a.role, a.expires_on FROM role_appointments a JOIN systems s ON s.id = a.system_id WHERE a.user_id = ? AND s.disposed_at IS NULL AND a.expires_on IS NOT NULL ORDER BY a.expires_on", u.id)
@@ -76,6 +79,19 @@ export default async function MyWork() {
             <tbody>{appts.map((a, i) => (
               <tr key={i}><td className="small"><Link href={`/systems/${a.system_id}/prepare#roles`}>{a.acronym || a.system}</Link></td><td className="small">{roleName(a.role)}</td>
                 <td><Chip v={a.expires_on < today ? `Ended ${a.expires_on}` : `Ends ${a.expires_on}`} tone={a.expires_on < today ? "bad" : "warn"} /></td></tr>
+            ))}</tbody>
+          </table>
+        </section>
+      )}
+      {renew.length > 0 && (
+        <section className="card tight" aria-labelledby="h-renew">
+          <h2 id="h-renew" style={{ padding: "10px 12px 0" }}>POA&amp;M risk acceptances to renew</h2>
+          <p className="small mut" style={{ padding: "0 12px" }}>Risk-accepted items on systems where you are AO or AODR whose acceptance has expired, expires within 30 days, or has no expiry. Renew with a new expiry, or send the item back for remediation.</p>
+          <table>
+            <thead><tr><th scope="col">System</th><th scope="col">Item</th><th scope="col">Severity</th><th scope="col">Acceptance</th></tr></thead>
+            <tbody>{renew.map((r) => (
+              <tr key={r.id}><td className="small">{r.acronym || r.system}</td><td><Link href={`/systems/${r.system_id}/poam/${r.id}`}>#{r.id} {r.weakness.slice(0, 140)}</Link></td><td className="small">{r.severity}</td>
+                <td><Chip v={acceptanceLabel(r.state)} tone={acceptanceTone(r.state)} />{r.acceptance_expires && <div className="small mut">{r.state === "Expired" ? "expired" : "expires"} {r.acceptance_expires}</div>}</td></tr>
             ))}</tbody>
           </table>
         </section>
