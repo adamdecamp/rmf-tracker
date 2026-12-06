@@ -22,3 +22,25 @@ test("expired and expiring acceptances remind the AO; the organization view and 
   const m = orgMetrics(admin, u, false).flatMap((g) => g.metrics).find((x) => x.key === "poam_acceptance_lapsed")!;
   assert.deepEqual([m.value, m.of], [2, 4], "expired or no expiry, of those accepted");
 });
+
+test("the acceptance expiry in the OSCAL POA&M and CSV, and on the AO's My work list", async () => {
+  const { oscalPoam, poamCsv } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const { acceptancesToRenew } = await import("../../src/lib/poam-accept.ts");
+  const { role } = await import("./fixtures.ts");
+  const ao = user({ name: "TEST AO renew" }), other = user({ name: "TEST not AO" });
+  const sid = system("TEST acceptance export system");
+  role(ao, sid, "AO"); role(other, sid, "ISSO");
+  const add = (w: string, exp: string | null) => Number(run("INSERT INTO poam_items(system_id, weakness, severity, status, risk_acceptance, acceptance_expires) VALUES (?, ?, 'Moderate', 'Risk Accepted', 'Compensating controls', ?)", sid, w, exp).lastInsertRowid);
+  const soon = add("TEST renew soon", new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10)), later = add("TEST renew later", "2099-01-01"), none = add("TEST renew none", null);
+  const s = getSystem(sid)!;
+  const items = (oscalPoam(s)["plan-of-action-and-milestones"]["poam-items"] as { title: string; remarks?: string }[]);
+  assert.match(items.find((i) => i.title === "TEST renew later")!.remarks!, /^Risk acceptance \(expires 2099-01-01\): Compensating controls$/);
+  assert.equal(items.find((i) => i.title === "TEST renew none")!.remarks, "Risk acceptance: Compensating controls");
+  const lines = poamCsv(s).split(/\r?\n/);
+  assert.match(lines[0], /,Risk Acceptance Expires$/);
+  assert.match(lines.find((l) => l.includes("TEST renew later"))!, /,2099-01-01$/);
+  assert.deepEqual(acceptancesToRenew(ao).filter((r) => r.system_id === sid).map((r) => [r.id, r.state]), [[soon, "Expiring"], [none, "No expiry"]]);
+  assert.ok(!acceptancesToRenew(ao).some((r) => r.id === later));
+  assert.deepEqual(acceptancesToRenew(other).filter((r) => r.system_id === sid), [], "only for the AO or AODR");
+});

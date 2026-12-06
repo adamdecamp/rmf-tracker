@@ -20,6 +20,7 @@ export type PoamIn = {
   id: number; weakness: string; description: string; control: string | null; source: string; assessment?: string | null;
   severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string;
   scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null;
+  acceptance_expires?: string | null;
   milestones: Milestone[];
 };
 export type Issue = { item: string; level: "Error" | "Warning"; message: string };
@@ -94,6 +95,7 @@ export function poamIssues(p: PoamIn, org: string): Issue[] {
   if ((st === "Ongoing" || st === "Completed") && !p.scheduled_completion) add("Error", `${st} items need a scheduled completion date.`);
   if (st === "Completed" && !p.completed_at) add("Error", "Completed item has no completion date.");
   if ((st === "Completed" || st === "Risk Accepted") && !(p.risk_acceptance || p.remediation_plan)) add("Error", `${st} items need comments; add a risk acceptance rationale or remediation plan.`);
+  if (st === "Risk Accepted" && !p.acceptance_expires) add("Warning", "No risk acceptance expiry is recorded, so the requested risk accepted expiration date is blank. The AO sets one on the item.");
   if (st === "Risk Accepted" && (p.milestones.length || p.scheduled_completion)) add("Warning", "Risk Accepted items cannot carry a scheduled completion date or milestones in eMASS; they are left out of the export.");
   if (p.scheduled_completion) for (const m of p.milestones) if (m.due_date && m.due_date > p.scheduled_completion) { add("Warning", `Milestone "${m.description.slice(0, 40)}" is due after the item's scheduled completion; eMASS will not save it until the item is approved.`); break; }
   if (vulnDescription(p).length > LIMIT) add("Warning", `Control Vulnerability Description is cut to ${LIMIT} characters.`);
@@ -122,7 +124,7 @@ export function poamRows(items: PoamIn[], o: { branch: Branch; org: string; syst
       "POA&M Item ID": "", "External UID": `${o.systemTag}-${p.id}`,
       "Control Vulnerability Description": clip(vulnDescription(p)), "Controls / APs": controlAcronym(p.control), "Security Checks": securityChecks(p),
       "POA&M Status": st, "POA&M Scheduled Completion Date": ra ? "" : usDate(p.scheduled_completion),
-      "POA&M Requested Risk Accepted Expiration Date": "", "POA&M Completion Date": st === "Completed" ? usDate(p.completed_at) : "",
+      "POA&M Requested Risk Accepted Expiration Date": ra ? usDate(p.acceptance_expires) : "", "POA&M Completion Date": st === "Completed" ? usDate(p.completed_at) : "",
       "Identification Source": clip([p.source, p.assessment].filter(Boolean).join(": "), 2000), "Identification Source Details": "",
       "Office/Org": clip([o.org, p.poc].filter(Boolean).join(" / "), 100), "Resources Required": clip(p.resources, 250), "Comments": clip(comments),
       "Raw Severity": riskOr(p.severity), "Devices Affected": devicesAffected(p.description), "Mitigations": "", "Predisposing Conditions": "",

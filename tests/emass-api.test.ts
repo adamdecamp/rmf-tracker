@@ -111,3 +111,9 @@ test("control implementation plan", async () => {
   assert.equal(planControls([row({ included: 0 })], slcm, new Map())[0].action, "Skipped");
   assert.deepEqual(["Partially Implemented", "Not Implemented", "Alternative Implementation"].map(emassImplStatus), ["Planned", "Planned", "Implemented"]);
 });
+
+test("a risk acceptance's expiry is sent in the comments", () => {
+  const ra = poamPostBody(poam({ status: "Risk Accepted", risk_acceptance: "AO accepted", acceptance_expires: "2027-06-30" }), { org: "Test PMO", uid: "DMA-7" });
+  assert.match(String(ra.comments), /AO accepted\nRisk acceptance expires 2027-06-30\./);
+  assert.doesNotMatch(String(poamPostBody(poam({ acceptance_expires: "2027-06-30" }), { org: "o", uid: "u" }).comments), /expires/, "only when risk accepted");
+});

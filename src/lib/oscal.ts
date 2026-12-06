@@ -141,7 +141,7 @@ export function oscalEmpty(s: System, kind: "ssp" | "poam" | "ar"): string | nul
 }
 
 export function oscalPoam(s: System) {
-  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; acceptance_expires: string | null; created_at: string }>("SELECT * FROM poam_items WHERE system_id = ?", s.id);
   const ms = all<{ poam_id: number; id: number; description: string; due_date: string | null; status: string }>("SELECT m.* FROM poam_milestones m JOIN poam_items p ON p.id = m.poam_id WHERE p.system_id = ?", s.id);
   return {
     "plan-of-action-and-milestones": {
@@ -165,7 +165,7 @@ export function oscalPoam(s: System) {
         props: [{ name: "POAM-ID", ns: "https://fedramp.gov/ns/oscal", value: String(p.id) }],
         "related-observations": [{ "observation-uuid": uuidFor("obs", p.id) }],
         "related-risks": [{ "risk-uuid": uuidFor("risk", p.id) }],
-        ...(p.risk_acceptance ? { remarks: `Risk acceptance: ${p.risk_acceptance}` } : {}),
+        ...(p.risk_acceptance ? { remarks: `Risk acceptance${p.status === "Risk Accepted" && p.acceptance_expires ? ` (expires ${p.acceptance_expires})` : ""}: ${p.risk_acceptance}` } : {}),
       })),
     },
   };
@@ -216,10 +216,10 @@ export function controlsCsv(s: System) {
 }
 
 export function poamCsv(s: System) {
-  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; created_at: string; completed_at: string | null; milestones: string | null }>(
+  const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; acceptance_expires: string | null; created_at: string; completed_at: string | null; milestones: string | null }>(
     "SELECT p.*, (SELECT group_concat(COALESCE(m.due_date,'') || ' ' || m.description || ' [' || m.status || ']', '; ') FROM poam_milestones m WHERE m.poam_id = p.id) milestones FROM poam_items p WHERE p.system_id = ? ORDER BY p.id", s.id);
   return csv([
-    ["POA&M ID", "Control", "Weakness", "Description", "Source", "Severity", "Status", "POC", "Resources", "Scheduled Completion", "Milestones", "Remediation Plan", "Risk Acceptance", "Created", "Completed"],
-    ...items.map((p) => [p.id, p.control_id ? bareId(p.control_id).toUpperCase() : "", p.weakness, p.description, p.source, p.severity, p.status, p.poc, p.resources, p.scheduled_completion, p.milestones, p.remediation_plan, p.risk_acceptance, p.created_at, p.completed_at]),
+    ["POA&M ID", "Control", "Weakness", "Description", "Source", "Severity", "Status", "POC", "Resources", "Scheduled Completion", "Milestones", "Remediation Plan", "Risk Acceptance", "Created", "Completed", "Risk Acceptance Expires"],
+    ...items.map((p) => [p.id, p.control_id ? bareId(p.control_id).toUpperCase() : "", p.weakness, p.description, p.source, p.severity, p.status, p.poc, p.resources, p.scheduled_completion, p.milestones, p.remediation_plan, p.risk_acceptance, p.created_at, p.completed_at, p.status === "Risk Accepted" ? p.acceptance_expires : ""]),
   ]);
 }

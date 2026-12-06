@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/PrintButton";
 
 export const metadata = { title: "POA&M report" };
 
-type P = { id: number; control_id: string | null; weakness: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; source: string; risk_acceptance: string };
+type P = { id: number; control_id: string | null; weakness: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; source: string; risk_acceptance: string; acceptance_expires: string | null };
 
 export default async function PoamReport({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
@@ -21,7 +21,7 @@ export default async function PoamReport({ params }: { params: Promise<{ id: str
         <tbody>{rows.map((r) => (
           <tr key={r.id}>
             <td>{r.id}</td>
-            <td><b>{r.weakness}</b><div style={{ whiteSpace: "pre-wrap" }}>{r.remediation_plan}</div>{r.risk_acceptance && <div><i>Risk accepted:</i> {r.risk_acceptance}</div>}</td>
+            <td><b>{r.weakness}</b><div style={{ whiteSpace: "pre-wrap" }}>{r.remediation_plan}</div>{r.risk_acceptance && <div><i>Risk accepted{r.status === "Risk Accepted" && r.acceptance_expires ? ` until ${r.acceptance_expires}` : ""}:</i> {r.risk_acceptance}</div>}</td>
             <td className="mono">{r.control_id ? bareId(r.control_id).toUpperCase() : ""}</td><td>{r.severity}</td><td>{r.status}</td><td>{r.poc}</td><td>{r.resources}</td><td className="nowrap">{r.scheduled_completion}</td>
             <td>{ms.filter((m) => m.poam_id === r.id).map((m, i) => <div key={i}>{m.due_date}: {m.description} ({m.status})</div>)}</td><td>{r.source}</td>
           </tr>
