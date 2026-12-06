@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { remediationTimelines } from "@/lib/remediation";
 import { beyondTimeline, timelineDue, poamDays } from "@/lib/remediation-core";
+import { poamAcceptance, acceptanceLabel, acceptanceTone, MAX_ACCEPT_DAYS } from "@/lib/poam-accept-core";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
@@ -71,6 +72,17 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
         </div>
       )}
       {locked && <p className="small" style={{ borderLeft: "3px solid var(--info, var(--line))", paddingLeft: 10 }}><Chip v="Read-only" tone="info" /> {locked} Evidence, the person assigned and the discussion can still be added here.</p>}
+      {(() => {
+        const a = poamAcceptance(p, new Date().toISOString().slice(0, 10));
+        if (!a) return null;
+        const by = p.accepted_by ? get<{ n: string }>("SELECT display_name AS n FROM users WHERE id = ?", p.accepted_by)?.n : null;
+        return (
+          <p className="small"><Chip v={acceptanceLabel(a)} tone={acceptanceTone(a)} />{" "}
+            {a === "No expiry" ? <>Risk accepted with no expiry date. The AO sets one, at most {MAX_ACCEPT_DAYS} days out, as for the risk register.</>
+              : <>Risk accepted{by && <> by {by}</>}{p.accepted_at && <> on {fmtDate(p.accepted_at)}</>}; {a === "Expired" ? <>the acceptance expired on <b>{p.acceptance_expires}</b>. The AO renews it with a new expiry, or the item goes back to Open for remediation.</> : <>the acceptance expires on <b>{p.acceptance_expires}</b>.{a === "Expiring" && " Renew it or remediate before then."}</>}</>}
+          </p>
+        );
+      })()}
       <p className="small mut">Opened {fmtDate(p.created_at)}{p.completed_at && ` · completed ${fmtDate(p.completed_at)}`}</p>
       <div className="grid g-21">
         <div className="card">{!locked && (edit || can(["AO", "AODR"])) ? <PoamForm key={`${p.status}|${p.updated_at}`} sysId={sys.id} p={p} back={back} canAccept={can(["AO", "AODR"])} validation={validation} /> : <><p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p><p style={{ whiteSpace: "pre-wrap" }}>{p.remediation_plan}</p></>}</div>

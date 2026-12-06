@@ -2,8 +2,9 @@ import { SEVERITIES, POAM_STATUSES } from "@/lib/rmf";
 import { bareId } from "@/lib/rev";
 import { savePoam } from "@/app/actions";
 import { Back, Hidden, Select } from "./ui";
+import { MAX_ACCEPT_DAYS } from "@/lib/poam-accept-core";
 
-export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
+export type PoamRow = { id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; acceptance_expires?: string | null; accepted_by?: number | null; accepted_at?: string | null; completed_at: string | null; created_at: string; milestones: number; ms_done: number };
 
 const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulnerability Scan", "ACAS / Nessus", "STIG / SCAP", "Security tool integration", "Penetration Test", "Zero Trust Gap Analysis", "A.U.D.I.T. Personnel Evidence", "Self-Identified", "Audit / Inspection", "Incident Response", "Contingency Plan Test", "Recurring review", "Supply Chain / SBOM", "Risk Assessment", "Security directive"];
 /** The standard sources plus the item's own (e.g. "eMASS export"), so saving never silently changes where an item came from. */
@@ -32,7 +33,10 @@ export function PoamForm({ sysId, p, back, control, canAccept, validation }: { s
       </div>
       <label className="f">Remediation plan<textarea name="remediation_plan" defaultValue={p?.remediation_plan} /></label>
       {validation && <label className="f">Closure justification (needed to close: {validation})<textarea name="closure_justification" placeholder="What was fixed, how it was verified, and the evidence (for example the rescan date or an uploaded artifact)" style={{ minHeight: 50 }} /></label>}
-      {canAccept && <label className="f">Risk acceptance rationale (AO)<textarea name="risk_acceptance" defaultValue={p?.risk_acceptance} style={{ minHeight: 50 }} /></label>}
+      {canAccept && <div className="row">
+        <label className="f" style={{ flex: 3 }}>Risk acceptance rationale (AO)<textarea name="risk_acceptance" defaultValue={p?.risk_acceptance} style={{ minHeight: 50 }} /></label>
+        <label className="f">Acceptance expires<input type="date" name="acceptance_expires" defaultValue={p?.acceptance_expires ?? ""} /><span className="small mut">Needed to accept; at most {MAX_ACCEPT_DAYS} days out</span></label>
+      </div>}
       <button className="pri">{p?.id ? "Save item" : "Create POA&M item"}</button>
     </form>
   );

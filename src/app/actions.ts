@@ -31,6 +31,7 @@ import { applyFrequencyPlan } from "@/lib/agency-frequency";
 import { assessmentScope } from "@/lib/assess-schedule";
 import { remediationTimelines, saveRemediationTimelines } from "@/lib/remediation";
 import { timelinesFromForm, poamDays, catDays, timelineDue } from "@/lib/remediation-core";
+import { acceptanceExpiryProblem } from "@/lib/poam-accept-core";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
@@ -1042,14 +1043,19 @@ export async function savePoam(fd: FormData) {
     const status = pickOne(fd, "status", POAM_STATUSES, "Status", "Open") as string;
     if (status === "Risk Accepted") assertRole(u, id, ["AO", "AODR"], "accept risk on a POA&M item");
     if (status === "Risk Accepted" && !s(fd, "risk_acceptance")) throw new Error("Document the AO's risk acceptance rationale.");
+    const acceptExpires = optDate(fd, "acceptance_expires", "Acceptance expires");
     const cid = s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null;
     const vals = [cid, s(fd, "weakness"), s(fd, "description"), s(fd, "source") || "Self-Identified", pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate"), pickOne(fd, "likelihood", SEVERITIES, "Likelihood") || null, pickOne(fd, "impact", SEVERITIES, "Impact") || null, status, s(fd, "poc"), s(fd, "resources"), optDate(fd, "scheduled_completion", "Scheduled completion"), s(fd, "remediation_plan"), s(fd, "risk_acceptance")];
     if (!s(fd, "weakness")) throw new Error("Weakness description is required.");
     // A new item with no scheduled completion gets the remediation timeline's for its severity (RA-5 d).
     if (!pid && !vals[10]) vals[10] = timelineDue(new Date().toISOString().slice(0, 10), vals[4] as string, remediationTimelines());
     // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
-    const before = pid ? get<{ status: string; severity: string; updated_at: string }>("SELECT status, severity, updated_at FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
+    const before = pid ? get<{ status: string; severity: string; updated_at: string; acceptance_expires: string | null }>("SELECT status, severity, updated_at, acceptance_expires FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
     if (pid) assertFresh(fd, before?.updated_at, "This POA&M item");
+    // A risk acceptance expires within a year (RA-3, PM-9): a new acceptance or a changed expiry records the AO and the day.
+    const today = new Date().toISOString().slice(0, 10);
+    const renewAcceptance = status === "Risk Accepted" && (before?.status !== "Risk Accepted" || (acceptExpires ?? null) !== (before?.acceptance_expires ?? null));
+    if (status === "Risk Accepted" && (renewAcceptance || !acceptExpires)) { const pr = acceptanceExpiryProblem(acceptExpires, today); if (pr) throw new Error(pr); }
     const severity = pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate") as string;
     let closureRequested = false;
     if (isClosed(status) && !isClosed(before?.status) && needsValidation(severity)) {
@@ -1063,7 +1069,9 @@ export async function savePoam(fd: FormData) {
       run(`UPDATE poam_items SET control_id = ?, weakness = ?, description = ?, source = ?, severity = ?, likelihood = ?, impact = ?, status = ?, poc = ?, resources = ?, scheduled_completion = ?, remediation_plan = ?, risk_acceptance = ?,
            completed_at = CASE WHEN ? IN ('Completed','Closed') AND completed_at IS NULL THEN datetime('now') WHEN ? NOT IN ('Completed','Closed') THEN NULL ELSE completed_at END, updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, savedStatus, savedStatus, pid, id);
     } else poam = Number(run("INSERT INTO poam_items(control_id, weakness, description, source, severity, likelihood, impact, status, poc, resources, scheduled_completion, remediation_plan, risk_acceptance, system_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", ...vals, id).lastInsertRowid);
-    audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status: savedStatus, severity } });
+    if (savedStatus !== "Risk Accepted") run("UPDATE poam_items SET accepted_by = NULL, accepted_at = NULL, acceptance_expires = NULL WHERE id = ? AND (acceptance_expires IS NOT NULL OR accepted_by IS NOT NULL)", poam);
+    else if (renewAcceptance) run("UPDATE poam_items SET accepted_by = ?, accepted_at = datetime('now'), acceptance_expires = ? WHERE id = ?", u.id, acceptExpires, poam);
+    audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status: savedStatus, severity, ...(renewAcceptance ? { acceptance_expires: acceptExpires } : {}) } });
     if (closureRequested) {
       requestClosure(u, { id: poam, system_id: id, severity }, status, s(fd, "closure_justification"));
       return pid ? `Saved. Closing this ${severity} item now waits for validation by the ISSM or SCA (separation of duties, AC-5).` : `/systems/${id}/poam/${poam}`;

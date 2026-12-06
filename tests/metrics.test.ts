@@ -263,10 +263,12 @@ test("POA&M figures: high-severity open and late, over a year old, risk accepted
     p({ status: "Completed", scheduled_completion: "2026-11-01", completed_at: "2026-10-30 12:00:00" }), p({ status: "Closed", scheduled_completion: "2026-11-01", completed_at: "2026-11-05" }),
     p({ status: "Completed", scheduled_completion: null, completed_at: "2026-11-05" }), p({ status: "Completed", scheduled_completion: "2025-01-01", completed_at: "2025-01-01" }),
   ], "2026-12-01");
-  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, finished: 2, finishedOnTime: 1 });
+  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, acceptLapsed: 1, finished: 2, finishedOnTime: 1 });
+  assert.equal(poamFacts([p({ status: "Risk Accepted", acceptance_expires: "2027-06-01" }), p({ status: "Risk Accepted", acceptance_expires: "2026-11-30" })], "2026-12-01").acceptLapsed, 1, "expired counts, current doesn't");
   const g = metrics([{ ...base, poam: f }, base]).find((x) => x.title === "Vulnerabilities and POA&M")!;
   const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));
   assert.deepEqual([by.poam_high_late.value, by.poam_high_late.of, by.poam_on_time.value, by.poam_on_time.of], [1, 2, 1, 2]);
+  assert.deepEqual([by.poam_acceptance_lapsed.value, by.poam_acceptance_lapsed.of], [1, 1]);
   assert.equal(by.poam_beyond_timeline.value, 0, "no timelines given: nothing counted");
   const { DEFAULT_TIMELINES } = await import("../src/lib/remediation-core.ts");
   const withT = poamFacts([p({ created_at: "2026-10-01 00:00:00", scheduled_completion: "2026-12-01" }), p({ created_at: "2026-11-15 00:00:00", scheduled_completion: "2026-12-01" })], "2026-12-01", DEFAULT_TIMELINES);
