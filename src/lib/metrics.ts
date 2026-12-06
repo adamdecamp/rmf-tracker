@@ -4,7 +4,9 @@ import { all, get, run } from "./db";
 import { audit, type User } from "./auth";
 import { daysUntil } from "./rmf";
 import { overallImpact, systemStats } from "./systems";
-import { visibleSystems } from "./portfolio";
+import { visibleSystems, baselineFieldsFor } from "./portfolio";
+import { baselineFamily } from "./portfolio-core";
+import type { System } from "./systems";
 import { systemIdsUnder } from "./orgs";
 import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
@@ -70,7 +72,8 @@ export function integFacts(systemId: number): IntegFacts {
     agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: inv.unmanaged.length, connectorsFailing: connectors.failing ?? 0 };
 }
 
-function facts(s: { id: number; conf: string | null; integ: string | null; avail: string | null; ato_status: string; ato_expiration: string | null; conmon_strategy: string }): SysFacts {
+function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>): SysFacts {
+  const b = blf(s);
   const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
   const cp = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", s.id)?.d;
@@ -107,6 +110,7 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
     ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments },
+    bl: { family: baselineFamily(s.baseline), missing: b.baselineMissing ?? 0, agency: !!b.agencyFreqSource, agencyShort: b.agencyFreqShort ?? 0 },
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
     certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),
     classified: (() => {
@@ -140,7 +144,8 @@ function facts(s: { id: number; conf: string | null; integ: string | null; avail
 /** Metrics over the live systems the user can see, optionally within a unit and only FISMA-reportable systems. */
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
-  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map(facts).filter((f) => !fismaOnly || f.fisma);
+  const blf = baselineFieldsFor();
+  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf)).filter((f) => !fismaOnly || f.fisma);
   return forModules(metrics(xs), enabledModules());
 }
 

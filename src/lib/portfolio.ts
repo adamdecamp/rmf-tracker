@@ -99,7 +99,7 @@ export function portfolioRows(u: User): PortfolioRow[] {
 }
 
 /** Baseline fields for each system; the baseline's selection and the revision's catalog are read once per baseline and revision, for large organizations. */
-function baselineFieldsFor() {
+export function baselineFieldsFor() {
   const sel = new Map<string, string[] | null>(), cat = new Map<string, Set<string>>();
   return (s: System): Pick<PortfolioRow, "baseline" | "baselineName" | "baselineMissing" | "agencyFreqShort" | "agencyFreqSource"> => {
     if (!s.baseline) return { baseline: null };
@@ -109,7 +109,7 @@ function baselineFieldsFor() {
     const ids = sel.get(key);
     const missing = ids ? baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", s.id), cat.get(s.control_rev)!).missing.length : 0;
     const f = frequencyPlan(s.id);
-    return { baseline: s.baseline, baselineName: baselineName(s.baseline), baselineMissing: missing, ...(f?.tighten.length ? { agencyFreqShort: f.tighten.length, agencyFreqSource: f.source } : {}) };
+    return { baseline: s.baseline, baselineName: baselineName(s.baseline), baselineMissing: missing, ...(f ? { agencyFreqSource: f.source, ...(f.tighten.length ? { agencyFreqShort: f.tighten.length } : {}) } : {}) };
   };
 }
 

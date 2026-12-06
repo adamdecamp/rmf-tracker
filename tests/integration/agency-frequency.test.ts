@@ -83,3 +83,30 @@ test("portfolio: each system's baseline, controls missing from it and agency fre
   assert.equal(rep.systems!.find((s) => s.name === "TEST portfolio cms")!.baseline, "CMS ARS 5.2 Moderate");
   assert.equal("baseline" in rep.systems!.find((s) => s.name === "TEST portfolio none")!, false);
 });
+
+test("security metrics, readiness and the systems API carry the baseline and agency frequencies", async () => {
+  const { applyBaseline } = await import("../../src/lib/systems.ts");
+  const { orgMetrics } = await import("../../src/lib/metrics.ts");
+  const { readiness } = await import("../../src/lib/readiness.ts");
+  const { applyFrequencyPlan } = await import("../../src/lib/agency-frequency.ts");
+  const { createToken } = await import("../../src/lib/api.ts");
+  const { setSetting } = await import("../../src/lib/db.ts");
+  const systemsRoute = await import("../../src/app/api/v1/systems/route.ts");
+  seed(cms.baselines.high);
+  const admin = user({ admin: true });
+  const sid = system("TEST metrics cms");
+  applyBaseline(sid, "cms-low");
+  const m = new Map(orgMetrics(admin, null, false).flatMap((g) => g.metrics).map((x) => [x.key, x]));
+  assert.ok(m.get("bl_family_cms")!.value >= 1);
+  assert.ok(m.get("bl_agency_short")!.value > 0, "CMS Low has monthly and quarterly controls a new system assesses yearly");
+  const rd = () => readiness(sid).checks.find((c) => c.id === "agency-frequency")!;
+  assert.notEqual(rd().status, "pass");
+  applyFrequencyPlan(admin, sid, false);
+  assert.equal(rd().status, "pass");
+  setSetting("api_enabled", "1");
+  const tok = createToken(admin, "TEST systems api", "read", 30);
+  const res = await systemsRoute.GET(new Request("https://ramp.example.test/api/v1/systems", { headers: { authorization: `Bearer ${tok}` } }));
+  const body = await res.json() as { systems: { id: number; baseline: string | null; baseline_name: string | null }[] };
+  const mine = body.systems.find((x) => x.id === sid)!;
+  assert.deepEqual([mine.baseline, mine.baseline_name], ["cms-low", "CMS ARS 5.2 Low"]);
+});

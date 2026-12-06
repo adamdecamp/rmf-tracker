@@ -38,6 +38,8 @@ export type SysFacts = {
    * overdue for reassessment.
    */
   ctl?: { total: number; implemented: number; satisfied: number; ots: number; notAssessed: number; overdue: number };
+  /** The control baseline: its family ("nist", "dhs", "none", …), controls it selects that aren't on the system, and, on a CMS ARS or DHS 4300A baseline (module on), controls assessed less often than it requires. */
+  bl?: { family: string; missing: number; agency: boolean; agencyShort: number };
   crypto?: CryptoFacts;
   dir?: DirectiveFacts;
   /** IA and IA-enabled products listed, those meeting SA-4(7), those NIAP-evaluated, and whether evaluation is required (NSS or DoD). */
@@ -150,6 +152,23 @@ function controlsGroup(xs: SysFacts[]): Group {
   ] };
 }
 
+/** Control baselines: which systems have one, which lack controls it selects, the families in use, and agency assessment frequencies. */
+export const BASELINE_FAMILY_NAMES: Record<string, string> = { nist: "NIST SP 800-53B", rev4: "NIST SP 800-53 Rev. 4", cnssi: "CNSSI 1253", fedramp: "FedRAMP", dhs: "DHS 4300A", cms: "CMS ARS" };
+function baselinesGroup(xs: SysFacts[]): Group {
+  const ys = xs.filter((s) => s.bl).map((s) => s.bl!), withBl = ys.filter((b) => b.family !== "none"), agency = ys.filter((b) => b.agency);
+  return { title: "Control baselines", metrics: [
+    { key: "bl_systems", label: "Systems with a control baseline", value: withBl.length, of: ys.length, better: "up" },
+    { key: "bl_missing_systems", label: "Systems missing controls their baseline selects", value: withBl.filter((b) => b.missing).length, of: withBl.length, better: "down" },
+    { key: "bl_missing", label: "Controls a baseline selects that aren't on the system", value: withBl.reduce((a, b) => a + b.missing, 0), better: "down" },
+    ...Object.entries(BASELINE_FAMILY_NAMES).filter(([f]) => withBl.some((b) => b.family === f))
+      .map(([f, name]) => ({ key: `bl_family_${f}`, label: `Systems on ${name}`, value: withBl.filter((b) => b.family === f).length, of: withBl.length })),
+    ...(agency.length ? [
+      { key: "bl_agency_short_systems", label: "Systems on DHS 4300A or CMS ARS with controls assessed less often than required", value: agency.filter((b) => b.agencyShort).length, of: agency.length, better: "down" as const },
+      { key: "bl_agency_short", label: "Controls assessed less often than DHS 4300A or CMS ARS requires", value: agency.reduce((a, b) => a + b.agencyShort, 0), better: "down" as const },
+    ] : []),
+  ] };
+}
+
 /** Cryptography: FIPS validation and post-quantum readiness, over the systems with a cryptographic inventory. */
 function cryptoGroup(xs: SysFacts[]): Group {
   const ys = xs.filter((s) => s.crypto?.uses).map((s) => s.crypto!);
@@ -256,6 +275,7 @@ export function metrics(xs: SysFacts[]): Group[] {
       ] : []),
     ] },
     ...(xs.some((s) => s.ctl?.total) ? [controlsGroup(xs)] : []),
+    ...(xs.some((s) => s.bl) ? [baselinesGroup(xs)] : []),
     { title: "Privacy, contingency and interconnections", metrics: [
       { key: "pia_approved", label: "PIA approved where required", value: count(pia, (s) => s.piaApproved), of: pia.length, better: "up" },
       { key: "cp_tested", label: "Contingency plan tested within 12 months", value: count(xs, (s) => s.cpTestedWithinYear), of: n, better: "up" },

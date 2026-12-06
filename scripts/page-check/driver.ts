@@ -52,6 +52,7 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: "/catalog/baselines?a=nist-moderate&b=cms-moderate", has: ["Only in NIST SP 800-53B Moderate (0)", "Only in CMS ARS 5.2 Moderate (156)"] },
   { who: "admin", path: `/systems/${cmsSys}/select`, has: ["Assessment frequencies from CMS ARS 5.2", "Set frequencies from CMS ARS 5.2"] },
   { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
+  { who: "admin", path: "/metrics", has: ["Control baselines", "Systems with a control baseline", "Systems on CMS ARS", "Systems on DHS 4300A", "Controls assessed less often than DHS 4300A or CMS ARS requires"] },
   { who: "admin", path: "/portfolio?bl=cms", has: ["Baselines in use:", "CMS ARS (1)", "CHECK CMS System", "CMS ARS 5.2 Moderate"], lacks: ["CHECK Mission Application"] },
 ]));
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.
