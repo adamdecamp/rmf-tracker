@@ -284,6 +284,13 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
 
+## Planning assessments by frequency (CA-2, CA-7)
+
+Each selected control is next due for assessment on its last assessment date plus its assessment frequency. The frequency is set on the control, or from a CMS ARS or DHS 4300A baseline on the Select step.
+- **Coming due:** the Assess step counts the selected controls never assessed, overdue, due in each of the next 12 months, and due later.
+- **Scope of a new assessment:** all selected controls, those not yet assessed, those due within 30 days, those due by the assessment's end date, other-than-satisfied controls, or a list. On a DHS 4300A baseline there is also a choice for the DHS core controls, and on a CMS ARS baseline one for the controls CMS has assessed more often than yearly (monthly and quarterly).
+- **SAP:** each control in scope shows its frequency, the agency's where there is one, when it was last assessed and when it is next due. Selected controls that come due by the end date but aren't in scope are named.
+
 ## Personnel security (PS-3, PS-6)
 
 Administrators keep one record per account under **Administration > Personnel security**. A record holds:

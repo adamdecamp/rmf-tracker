@@ -38,6 +38,9 @@ const cmsSys = sys("CHECK CMS System", "CCMS", 0, "rev5");
 run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role) VALUES (?,?,?)", cmsSys, users.admin.id, "SO");
 apply(cmsSys, "cms-moderate");
 (await lib("systems.ts")).applyOverlay(cmsSys, "cms-hva");
+// An assessment on the CMS system, for the SAP: two controls in scope, one assessed recently, ending a year out.
+run("UPDATE system_controls SET last_assessed = date('now', '-10 days'), assess_frequency_days = 30 WHERE system_id = ? AND control_id = 'ac-2'", cmsSys);
+run("INSERT INTO assessments(system_id, name, kind, start_date, end_date, control_ids) VALUES (?, 'CHECK CMS assessment', 'Annual', date('now'), date('now', '+1 year'), ?)", cmsSys, JSON.stringify(["ac-2", "ac-3"]));
 fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },
@@ -57,6 +60,10 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${systems[2]}/controls`, lacks: ["Assessed less often than required"] },
   { who: "admin", path: `/systems/${cmsSys}/reports/ssp`, has: ["CMS ARS 5.2:", "This system assesses it every 365 days.", "Show the CMS statements"], lacks: ["CMS statement ("] },
   { who: "admin", path: `/systems/${cmsSys}/reports/ssp?values=1`, has: ["CMS statement (🄻 Low", "Hide the CMS statements"] },
+  { who: "admin", path: `/systems/${cmsSys}/assess`, has: ["Coming due", "Never assessed", "Controls CMS ARS 5.2 assesses more often than yearly", "Controls due by the end date"], lacks: ["DHS core controls (assessed every year)"] },
+  { who: "admin", path: `/systems/${systems[0]}/assess`, has: ["DHS core controls (assessed every year)"], lacks: ["assesses more often than yearly"] },
+  { who: "admin", path: `/systems/${systems[2]}/assess`, lacks: ["DHS core controls (assessed every year)", "assesses more often than yearly"] },
+  { who: "admin", path: `/systems/${cmsSys}/reports/sap`, has: ["CHECK CMS assessment", "Assessed every (days)", "CMS ARS 5.2", "Next due", "not in this assessment come due by its end date"] },
   { who: "admin", path: `/systems/${systems[0]}/reports/ssp`, has: ["DHS 4300A Attachment CC: Assess: Annually (DHS core control).", "Show the DHS values"] },
   { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
   { who: "admin", path: "/metrics", has: ["Control baselines", "Systems with a control baseline", "Systems on CMS ARS", "Systems on DHS 4300A", "Controls assessed less often than DHS 4300A or CMS ARS requires"] },

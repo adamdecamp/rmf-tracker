@@ -28,6 +28,7 @@ import { odpFromRows } from "@/lib/ssp171-core";
 import { catalogParams, saveOrgParams, fillSystemParams, paramsFromRows } from "@/lib/params";
 import { fillFrParams, saveFrResponse, checkFr26Release } from "@/lib/fedramp26";
 import { applyFrequencyPlan } from "@/lib/agency-frequency";
+import { assessmentScope } from "@/lib/assess-schedule";
 import { openFrVuln, openAllFrVulns, saveFrVuln, linkFrVulnPoam, raiseFrVulnPoam } from "@/lib/fedramp-ver";
 import { saveItem } from "@/lib/accred";
 import { saveMarketplace, clearMarketplace, parseMarketplace, MKT_URL } from "@/lib/fedramp-mkt";
@@ -939,14 +940,10 @@ export async function createAssessment(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM", "SO", "AO"], "plan an assessment");
     const scope = s(fd, "scope_mode");
-    const ids = scope === "all" ? systemControls(id).filter((r) => r.included).map((r) => r.control_id)
-      : scope === "unassessed" ? systemControls(id).filter((r) => r.included && r.assess_status === "Not Assessed").map((r) => r.control_id)
-      : scope === "ots" ? systemControls(id).filter((r) => r.included && r.assess_status === "Other Than Satisfied").map((r) => r.control_id)
-      : scope === "due" ? systemControls(id).filter((r) => r.included && (!r.last_assessed || new Date(r.last_assessed).getTime() + r.assess_frequency_days * 86400000 < Date.now() + 30 * 86400000)).map((r) => r.control_id)
-      : s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x));
     checkAssessor(id, n(fd, "assessor_id") || null);
     const kind = pickOne(fd, "kind", ASSESSMENT_KINDS, "Type", "Initial"), start = optDate(fd, "start_date", "Start"), end = optDate(fd, "end_date", "End");
     if (start && end && end < start) throw new Error("The end date is before the start date.");
+    const ids = scope === "list" ? s(fd, "control_ids").split(/[\s,;]+/).filter(Boolean).map((x) => cidFor(id, x)) : assessmentScope(id, scope, { end });
     const r = run("INSERT INTO assessments(system_id, name, kind, assessor_id, independent, start_date, end_date, scope, methodology, control_ids) VALUES (?,?,?,?,?,?,?,?,?,?)",
       id, s(fd, "name") || "Security Control Assessment", kind, n(fd, "assessor_id") || null, fd.get("independent") ? 1 : 0, start, end, s(fd, "scope"), s(fd, "methodology"), JSON.stringify(ids));
     setTask(id, "A-1", n(fd, "assessor_id") ? "Complete" : "In Progress", u.id);

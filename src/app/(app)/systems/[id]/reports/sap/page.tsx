@@ -4,6 +4,9 @@ import { all, get } from "@/lib/db";
 import { bareId } from "@/lib/rev";
 import { highWater, roleName } from "@/lib/rmf";
 import { PrintButton } from "@/components/PrintButton";
+import { systemControls } from "@/lib/systems";
+import { agencyMarksFor } from "@/lib/agency-frequency";
+import { dueBy, nextDue } from "@/lib/assess-schedule-core";
 
 import { owningRolesOf, independenceText } from "@/lib/appointments";
 export const metadata = { title: "Security assessment plan" };
@@ -27,6 +30,11 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
   const events = wf ? all<{ role: string | null; action: string; who: string | null; comment: string; at: string }>("SELECT e.role, e.action, u.display_name AS who, e.comment, e.at FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.workflow_id = ? ORDER BY e.id", wf.id) : [];
   const team = all<{ role: string; who: string }>("SELECT r.role, u.display_name AS who FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('SO','ISSM','ISSO','SCA','AO') ORDER BY CASE r.role WHEN 'AO' THEN 0 WHEN 'SCA' THEN 1 WHEN 'ISSM' THEN 2 WHEN 'ISSO' THEN 3 ELSE 4 END, u.display_name", sys.id);
   const impact = highWater(sys.conf, sys.integ, sys.avail);
+  // Each control's frequency and when it is next due; on a CMS ARS or DHS 4300A baseline, the agency's frequency too.
+  const sc = systemControls(sys.id), byId = new Map(sc.map((r) => [r.control_id, r]));
+  const am = agencyMarksFor(sys, ids);
+  const inScope = new Set(ids);
+  const dueOutside = a.end_date ? dueBy(sc, a.end_date).filter((r) => !inScope.has(r.control_id)) : [];
   return (
     <div style={{ maxWidth: 960 }}>
       <div className="actions noprint" style={{ marginBottom: 12 }}>
@@ -57,8 +65,10 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
       <p className="small">Each control is assessed against its NIST SP 800-53A objectives by examining documents and records, interviewing staff, and testing mechanisms, as the objective calls for. Results are recorded per control or per objective as Satisfied, Other Than Satisfied or Not Applicable, with the evidence.</p>
 
       <h2>5. Controls in scope</h2>
-      {controls.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Title</th><th scope="col" className="num">SP 800-53A objectives</th></tr></thead>
-        <tbody>{controls.map((c) => <tr key={c.id}><td className="nowrap mono">{bareId(c.id).toUpperCase()}</td><td>{c.title}</td><td className="num">{(JSON.parse(c.objectives || "[]") as unknown[]).length || "—"}</td></tr>)}</tbody></table></div>
+      {a.end_date && <p className="small">{dueOutside.length ? `${dueOutside.length} selected control(s) not in this assessment come due by its end date (${a.end_date}): ${dueOutside.slice(0, 20).map((r) => bareId(r.control_id).toUpperCase()).join(", ")}${dueOutside.length > 20 ? ", …" : ""}.` : `Every selected control that comes due by the end date (${a.end_date}) is in scope.`}</p>}
+      {controls.length ? <div className="tx"><table className="small"><thead><tr><th scope="col">Control</th><th scope="col">Title</th><th scope="col" className="num">SP 800-53A objectives</th><th scope="col" className="num">Assessed every (days)</th>{am && <th scope="col">{am.source}</th>}<th scope="col">Last assessed</th><th scope="col">Next due</th></tr></thead>
+        <tbody>{controls.map((c) => { const r = byId.get(c.id), m = am?.marks[c.id]; return <tr key={c.id}><td className="nowrap mono">{bareId(c.id).toUpperCase()}</td><td>{c.title}</td><td className="num">{(JSON.parse(c.objectives || "[]") as unknown[]).length || "—"}</td>
+          <td className="num">{r?.assess_frequency_days ?? "—"}</td>{am && <td>{m?.assess ?? ""}</td>}<td className="nowrap">{r?.last_assessed?.slice(0, 10) ?? "Never"}</td><td className="nowrap">{r ? nextDue(r) ?? "Now" : "—"}</td></tr>; })}</tbody></table></div>
         : <p className="mut">No controls selected for this assessment.</p>}
 
       <h2>6. Approval</h2>

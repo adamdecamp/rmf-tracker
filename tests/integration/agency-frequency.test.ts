@@ -135,3 +135,36 @@ test("agency marks: the controls CSV carries the system's frequency and CMS's, a
   const nist = system("TEST marks nist"); applyBaseline(nist, "nist-low");
   assert.equal(agencyMarksFor(getSystem(nist)!, ["ac-2"]), null);
 });
+
+test("assessment scopes: due by the end date, DHS core controls and CMS's more-than-yearly controls, offered only where they apply", async () => {
+  const { applyBaseline } = await import("../../src/lib/systems.ts");
+  const { assessmentScope, scopeChoices, assessForecast } = await import("../../src/lib/assess-schedule.ts");
+  const dhs = JSON.parse(fs.readFileSync("data/dhs/dhs-4300a-attachment-cc.json", "utf8")) as { baselines: Record<string, string[]>; core: { id: string }[] };
+  seed([...cms.baselines.high, ...dhs.baselines.high]);
+  const day = "2026-12-05";
+  // CMS: the more-than-yearly scope is CMS's monthly and quarterly controls.
+  const c = system("TEST scope cms"); applyBaseline(c, "cms-low");
+  const frequent = cms.baselines.low.filter((id) => /^(monthly|quarterly)/i.test(cms.controls[id]?.assess ?? ""));
+  assert.deepEqual(assessmentScope(c, "agency_frequent", { day }).sort(), [...frequent].sort());
+  assert.ok(scopeChoices(c).some((x) => x.v === "agency_frequent")); assert.ok(!scopeChoices(c).some((x) => x.v === "agency_core"));
+  assert.throws(() => assessmentScope(c, "agency_core", { day }), /doesn't set that scope/);
+  // Due by the end date: one control assessed recently drops out; the rest have never been assessed.
+  const recent = cms.baselines.low[0];
+  run("UPDATE system_controls SET last_assessed = ?, assess_frequency_days = 365 WHERE system_id = ? AND control_id = ?", "2026-11-01", c, recent);
+  const due = assessmentScope(c, "due_end", { day, end: "2027-03-01" });
+  assert.ok(!due.includes(recent)); assert.equal(due.length, assessmentScope(c, "all", { day }).length - 1);
+  assert.ok(assessmentScope(c, "due_end", { day, end: "2027-11-01" }).includes(recent));
+  assert.throws(() => assessmentScope(c, "due_end", { day }), /Set the end date/);
+  const f = assessForecast(c, day);
+  assert.equal(f.months.find((m) => m.month === "2027-11")!.due, 1); assert.equal(f.neverAssessed, due.length);
+  // DHS: core controls in the baseline.
+  const d = system("TEST scope dhs"); applyBaseline(d, "dhs-moderate");
+  const core = dhs.core.map((x) => x.id).filter((id) => dhs.baselines.moderate.includes(id));
+  assert.deepEqual(assessmentScope(d, "agency_core", { day }).sort(), [...core].sort());
+  assert.ok(scopeChoices(d).some((x) => x.v === "agency_core"));
+  // NIST: neither agency scope.
+  const n = system("TEST scope nist"); applyBaseline(n, "nist-low");
+  assert.ok(!scopeChoices(n).some((x) => x.v.startsWith("agency_")));
+  assert.throws(() => assessmentScope(n, "agency_core", { day }), /doesn't set that scope/);
+  assert.throws(() => assessmentScope(n, "bogus", { day }), /Choose a scope/);
+});
