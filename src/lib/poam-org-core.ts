@@ -1,5 +1,6 @@
 // Organization-wide POA&M view: filters, aging and roll-ups across every system a person can see. Pure.
 import { beyondTimeline, type Timelines } from "./remediation-core.ts";
+import { poamAcceptance, acceptanceNeedsAction } from "./poam-accept-core.ts";
 
 export const SEV_ORDER = ["Very High", "High", "Moderate", "Low", "Very Low"] as const;
 export const OPEN = ["Open", "Ongoing"];
@@ -7,11 +8,11 @@ export const isOpen = (s: string) => OPEN.includes(s);
 
 export type Item = {
   id: number; system_id: number; system: string; acronym: string | null; control: string | null; weakness: string; severity: string; status: string; source: string;
-  poc: string; scheduled_completion: string | null; created_at: string; completed_at: string | null; milestones: number; milestones_done: number;
+  poc: string; scheduled_completion: string | null; created_at: string; completed_at: string | null; milestones: number; milestones_done: number; acceptance_expires?: string | null;
 };
 
-export type Filter = { status: "open" | "accepted" | "closed" | "all"; minSeverity: string; source: string; overdue: boolean; beyond: boolean; dueWithin: number | null; q: string; system: number | null; sort: "due" | "severity" | "age" | "system" };
-export const DEFAULT_FILTER: Filter = { status: "open", minSeverity: "", source: "", overdue: false, beyond: false, dueWithin: null, q: "", system: null, sort: "due" };
+export type Filter = { status: "open" | "accepted" | "closed" | "all"; minSeverity: string; source: string; overdue: boolean; beyond: boolean; acceptance: boolean; dueWithin: number | null; q: string; system: number | null; sort: "due" | "severity" | "age" | "system" };
+export const DEFAULT_FILTER: Filter = { status: "open", minSeverity: "", source: "", overdue: false, beyond: false, acceptance: false, dueWithin: null, q: "", system: null, sort: "due" };
 
 const sevRank = (s: string) => { const i = (SEV_ORDER as readonly string[]).indexOf(s); return i < 0 ? SEV_ORDER.length : i; };
 const days = (a: string, b: string) => Math.floor((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000);
@@ -25,7 +26,7 @@ export function readFilter(sp: Record<string, string | undefined>): Filter {
   const due = Number(sp.due);
   return {
     status, sort, minSeverity: (SEV_ORDER as readonly string[]).includes(sp.sev ?? "") ? sp.sev! : "", source: (sp.source ?? "").slice(0, 100),
-    overdue: sp.overdue === "1", beyond: sp.beyond === "1", dueWithin: [30, 60, 90].includes(due) ? due : null, q: (sp.q ?? "").trim().slice(0, 100), system: Number(sp.system) || null,
+    overdue: sp.overdue === "1", beyond: sp.beyond === "1", acceptance: sp.acc === "1", dueWithin: [30, 60, 90].includes(due) ? due : null, q: (sp.q ?? "").trim().slice(0, 100), system: Number(sp.system) || null,
   };
 }
 
@@ -41,6 +42,7 @@ export function applyFilter(items: Item[], f: Filter, today: string, t?: Timelin
     if (f.system && i.system_id !== f.system) return false;
     if (f.overdue && !late(i, today)) return false;
     if (f.beyond && t && !beyondTimeline(i, t)) return false;
+    if (f.acceptance && !acceptanceNeedsAction(poamAcceptance(i, today))) return false;
     if (f.dueWithin != null && !(isOpen(i.status) && i.scheduled_completion && i.scheduled_completion >= today && days(today, i.scheduled_completion) <= f.dueWithin)) return false;
     if (q && !`${i.weakness} ${i.control ?? ""} ${i.poc} ${i.system} ${i.acronym ?? ""}`.toLowerCase().includes(q)) return false;
     return true;
@@ -63,6 +65,7 @@ export function summarize(items: Item[], today: string, t?: Timelines) {
   return {
     open: open.length, late: open.filter((i) => late(i, today)).length, high: open.filter((i) => sevRank(i.severity) <= 1).length,
     accepted: items.filter((i) => i.status === "Risk Accepted").length,
+    acceptanceAction: items.filter((i) => acceptanceNeedsAction(poamAcceptance(i, today))).length,
     dueIn30: open.filter((i) => i.scheduled_completion && i.scheduled_completion >= today && days(today, i.scheduled_completion) <= 30).length,
     noMilestones: open.filter((i) => !i.milestones).length,
     beyond: t ? open.filter((i) => beyondTimeline(i, t)).length : 0,
@@ -83,17 +86,17 @@ export function bySystem(items: Item[], today: string) {
   return [...m.values()].sort((a, b) => b.late - a.late || b.high - a.high || b.open - a.open || a.system.localeCompare(b.system));
 }
 
-export const CSV_HEAD = ["System", "Acronym", "POA&M ID", "Control", "Weakness", "Severity", "Status", "Source", "POC", "Scheduled Completion", "Late", "Days Open", "Milestones", "Milestones Done", "Created", "Completed", "Days Beyond Remediation Timeline"];
-export const csvRow = (i: Item, today: string, t?: Timelines) => [i.system, i.acronym ?? "", i.id, i.control ?? "", i.weakness, i.severity, i.status, i.source, i.poc, i.scheduled_completion ?? "", late(i, today) ? "Yes" : "", age(i, today), i.milestones, i.milestones_done, i.created_at.slice(0, 10), i.completed_at?.slice(0, 10) ?? "", (t && beyondTimeline(i, t)) ?? ""];
+export const CSV_HEAD = ["System", "Acronym", "POA&M ID", "Control", "Weakness", "Severity", "Status", "Source", "POC", "Scheduled Completion", "Late", "Days Open", "Milestones", "Milestones Done", "Created", "Completed", "Days Beyond Remediation Timeline", "Risk Acceptance Expires", "Risk Acceptance State"];
+export const csvRow = (i: Item, today: string, t?: Timelines) => [i.system, i.acronym ?? "", i.id, i.control ?? "", i.weakness, i.severity, i.status, i.source, i.poc, i.scheduled_completion ?? "", late(i, today) ? "Yes" : "", age(i, today), i.milestones, i.milestones_done, i.created_at.slice(0, 10), i.completed_at?.slice(0, 10) ?? "", (t && beyondTimeline(i, t)) ?? "", i.status === "Risk Accepted" ? i.acceptance_expires ?? "" : "", poamAcceptance(i, today) ?? ""];
 
 /**
  * One system's POA&M figures for the security metrics (and so for posture reports): open items rated High or Very High
  * and those of them past scheduled completion; open items more than a year old; items risk accepted; and, over items
- * completed or closed in the last 12 months that had a scheduled completion, those finished by it; and, given the
+ * completed or closed in the last 12 months that had a scheduled completion, those finished by it; risk acceptances expired or with no expiry; and, given the
  * remediation timelines, open items scheduled past the timeline for their severity.
  */
-export type PoamFacts = { highOpen: number; highLate: number; overYear: number; accepted: number; finished: number; finishedOnTime: number; beyond?: number };
-export function poamFacts(rows: { severity: string; status: string; scheduled_completion: string | null; created_at: string; completed_at: string | null }[], today: string, t?: Timelines): PoamFacts {
+export type PoamFacts = { highOpen: number; highLate: number; overYear: number; accepted: number; finished: number; finishedOnTime: number; acceptLapsed: number; beyond?: number };
+export function poamFacts(rows: { severity: string; status: string; scheduled_completion: string | null; created_at: string; completed_at: string | null; acceptance_expires?: string | null }[], today: string, t?: Timelines): PoamFacts {
   const yearAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
   const open = rows.filter((r) => isOpen(r.status)), high = open.filter((r) => r.severity === "High" || r.severity === "Very High");
   const isLate = (r: { scheduled_completion: string | null }) => !!r.scheduled_completion && r.scheduled_completion < today;
@@ -101,6 +104,7 @@ export function poamFacts(rows: { severity: string; status: string; scheduled_co
   return {
     highOpen: high.length, highLate: high.filter(isLate).length, overYear: open.filter((r) => r.created_at.slice(0, 10) < yearAgo).length,
     accepted: rows.filter((r) => r.status === "Risk Accepted").length,
+    acceptLapsed: rows.filter((r) => { const a = poamAcceptance(r, today); return a === "Expired" || a === "No expiry"; }).length,
     finished: done.length, finishedOnTime: done.filter((r) => r.completed_at!.slice(0, 10) <= r.scheduled_completion!).length,
     ...(t ? { beyond: open.filter((r) => beyondTimeline(r, t)).length } : {}),
   };

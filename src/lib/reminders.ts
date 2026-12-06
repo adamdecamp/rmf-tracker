@@ -12,6 +12,7 @@ import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
 import { overdueArtifacts, stateOf as artifactState } from "./artifacts";
 import { ownedPoams, poamState } from "./assign";
+import { acceptanceReminders, type AcceptRow } from "./poam-accept-core";
 import { policyDocs, stateOf as policyState } from "./policies";
 import { integReminders, type IntegSystemInput } from "./integ-reminder-core";
 import { ORG, postureReminders, dutyReminder, directivesBehindReminders, stoppedPullReminders } from "./reminder-core";
@@ -183,6 +184,7 @@ export function gatherReminders(day = today()): Reminder[] {
       leavers: disabledPersonnel().length,
       staleVerifications: ps.filter((p) => p.highest && verificationStale(p.rec, day)).length,
     })); }
+  out.push(...acceptanceReminders(all<AcceptRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.severity, p.status, p.acceptance_expires FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status = 'Risk Accepted' AND p.acceptance_expires IS NOT NULL AND p.acceptance_expires <= date(?, '+30 days') ORDER BY p.acceptance_expires", day), day));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {
     const def = WORKFLOWS[w.kind], role = def?.stages[w.stage];

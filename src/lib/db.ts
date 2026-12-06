@@ -2083,6 +2083,9 @@ function migrate(db: DatabaseSync) {
   // whole tables, so organization-wide pages slowed with the square of the number of systems.
   db.exec(SCALE_INDEXES.map(([t, c]) => `CREATE INDEX IF NOT EXISTS ix_${t}_${c} ON ${t}(${c});`).join("\n"));
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("129", 129);
+  // v130: a POA&M risk acceptance has an expiry (at most a year, as for the risk register) and records who accepted it and when
+  add("poam_items", { accepted_by: "INTEGER", accepted_at: "TEXT", acceptance_expires: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("130", 130);
 }
 
 /** Table and column of each index added in v129 (tests/integration/db-indexes.test.ts checks every one is used). */

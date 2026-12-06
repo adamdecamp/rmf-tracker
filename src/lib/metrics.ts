@@ -16,6 +16,7 @@ import { incidentPicture, reportHours } from "./incidents";
 import { incidentFacts } from "./incident-core";
 import { poamFacts } from "./poam-org-core";
 import { remediationTimelines } from "./remediation";
+import type { Timelines } from "./remediation-core";
 import { conditionSummary, type Condition } from "./ato-conditions-core";
 import { interconnectPicture } from "./interconnect";
 import { inventoryPicture, hardwareCoverage } from "./inventory";
@@ -73,7 +74,7 @@ export function integFacts(systemId: number): IntegFacts {
     agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: inv.unmanaged.length, connectorsFailing: connectors.failing ?? 0 };
 }
 
-function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>): SysFacts {
+function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelines): SysFacts {
   const b = blf(s);
   const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
@@ -107,7 +108,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>): SysFacts {
         evidenceOverdue: get<{ n: number }>("SELECT COUNT(*) AS n FROM evidence_requests WHERE system_id = ? AND status IN ('Open', 'Returned') AND due_date IS NOT NULL AND due_date < ?", s.id, today)!.n };
     })(),
     auth: (() => { const c = conditionSummary(all<Condition>("SELECT * FROM ato_conditions WHERE system_id = ?", s.id), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
-    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10), remediationTimelines()),
+    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10), tl),
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
     ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments },
@@ -145,8 +146,8 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>): SysFacts {
 /** Metrics over the live systems the user can see, optionally within a unit and only FISMA-reportable systems. */
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
-  const blf = baselineFieldsFor();
-  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf)).filter((f) => !fismaOnly || f.fisma);
+  const blf = baselineFieldsFor(), tl = remediationTimelines();
+  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf, tl)).filter((f) => !fismaOnly || f.fisma);
   return forModules(metrics(xs), enabledModules());
 }
 

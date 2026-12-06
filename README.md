@@ -539,8 +539,13 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 - **Headline numbers:** open items, high or very high items, risk-accepted items, items past their scheduled completion and due within 30 days, the median and oldest age of open items, and open items with no milestones.
 - **Aging:** open items grouped by how long they have been open, from 0–30 days to over a year.
 - **By system:** open, late and high items per system, worst first. Selecting a system filters the list to it.
-- **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
-- **CSV export:** the filtered list downloads as CSV with the classification banner. It includes days open and milestone progress.
+- **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, beyond the remediation timeline, risk acceptance expired, expiring or without an expiry, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
+- **CSV export:** the filtered list downloads as CSV with the classification banner. It includes days open, milestone progress, days beyond the remediation timeline, and each risk acceptance's expiry and state.
+
+**Risk acceptance expiry (RA-3, PM-9):** an AO or AODR accepting the risk on a POA&M item sets when the acceptance expires, at most 365 days out, as for the risk register. RAMP records who accepted it and when; changing the expiry renews it, and moving the item off Risk Accepted clears it.
+- The system's POA&M list, the item page and the POA&M across systems page mark acceptances that have expired, expire within 30 days, or have no expiry. Items accepted before this, or imported from eMASS, OSCAL or a GRC tool, have no expiry until the AO sets one.
+- The reminder digest tells the system's AO, AODR and ISSM about acceptances that have expired or expire within 30 days.
+- Security metrics counts the acceptances that have expired or have no expiry date, out of all risk-accepted items.
 
 **POA&M items for controls no longer selected:** an open item whose control was tailored out of the system's selection is marked "Not selected" on the POA&M tab and counted in the system's next actions, so it is closed or tied to a selected control.
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFilter, applyFilter, summarize, bySystem, csvRow, late, DEFAULT_FILTER, type Item } from "../src/lib/poam-org-core.ts";
+import { readFilter, applyFilter, summarize, bySystem, csvRow, late, DEFAULT_FILTER, CSV_HEAD, type Item } from "../src/lib/poam-org-core.ts";
 
 const today = "2026-11-28";
 let n = 0;
@@ -64,8 +64,23 @@ test("beyond the remediation timeline: filter, count and CSV column, only with t
   assert.equal(applyFilter(items, f, today).length, 3, "without timelines the filter is not applied");
   assert.equal(summarize(items, today, t).beyond, 2);
   assert.equal(summarize(items, today).beyond, 0);
-  const row = csvRow(items[0], today, t);
-  assert.equal(row[row.length - 1], 488, "High: due 2025-07-01, scheduled 2026-11-01");
-  assert.equal(csvRow(items[1], today, t).at(-1), "");
-  assert.equal(csvRow(items[4], today, t).at(-1), 121, "Very High: due 2026-10-31, scheduled 2027-03-01");
+  const col = CSV_HEAD.indexOf("Days Beyond Remediation Timeline");
+  assert.equal(csvRow(items[0], today, t)[col], 488, "High: due 2025-07-01, scheduled 2026-11-01");
+  assert.equal(csvRow(items[1], today, t)[col], "");
+  assert.equal(csvRow(items[4], today, t)[col], 121, "Very High: due 2026-10-31, scheduled 2027-03-01");
+});
+
+test("risk acceptances expired, expiring or without an expiry: filter, count and CSV columns", () => {
+  const xs = [
+    it({ weakness: "No expiry", status: "Risk Accepted" }),
+    it({ weakness: "Lapsed", status: "Risk Accepted", acceptance_expires: "2026-11-01" }),
+    it({ weakness: "Current", status: "Risk Accepted", acceptance_expires: "2027-06-01" }),
+    it({ weakness: "Open item", acceptance_expires: "2026-11-01" }),
+  ];
+  const f = readFilter({ status: "all", acc: "1" });
+  assert.equal(f.acceptance, true);
+  assert.deepEqual(applyFilter(xs, f, today).map((i) => i.weakness).sort(), ["Lapsed", "No expiry"]);
+  assert.equal(summarize(xs, today).acceptanceAction, 2);
+  assert.deepEqual(csvRow(xs[1], today).slice(-2), ["2026-11-01", "Expired"]);
+  assert.deepEqual(csvRow(xs[3], today).slice(-2), ["", ""], "not risk accepted");
 });
