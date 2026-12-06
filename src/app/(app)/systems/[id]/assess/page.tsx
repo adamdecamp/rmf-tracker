@@ -9,6 +9,7 @@ import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui
 
 import { assessorChoices } from "@/lib/assign";
 import { ASSESSMENT_KINDS } from "@/lib/rmf";
+import { scopeChoices, assessForecast } from "@/lib/assess-schedule";
 export const metadata = { title: "Assess" };
 
 export default async function Assess({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -21,6 +22,8 @@ export default async function Assess({ params, searchParams }: { params: Promise
        (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id AND r.result = 'Other Than Satisfied') AS ots
      FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.system_id = ? ORDER BY a.id DESC`, sys.id);
   const scas = assessorChoices(sys.id);
+  const fc = assessForecast(sys.id);
+  const fcTotal = fc.neverAssessed + fc.overdue + fc.months.reduce((a, m) => a + m.due, 0) + fc.later;
   return (
     <>
       <Flash sp={sp} />
@@ -30,6 +33,16 @@ export default async function Assess({ params, searchParams }: { params: Promise
         <Kpi l="Not assessed" v={st.notAssessed} />
         <Kpi l="Assessments overdue" v={st.overdueAssessments} h="Past their assessment frequency" />
       </div>
+      {fcTotal > 0 && (
+        <div className="card">
+          <h2>Coming due</h2>
+          <p className="small" style={{ marginTop: 0 }}>When each selected control is next due, from its last assessment and its assessment frequency (set on the control, or from the agency baseline on the Select step). Plan an assessment below for the controls due by its end date.</p>
+          <div className="tw"><table className="small">
+            <thead><tr><th scope="col">Never assessed</th><th scope="col">Overdue</th>{fc.months.map((m) => <th key={m.month} scope="col" className="num nowrap">{m.month}</th>)}<th scope="col" className="num">Later</th></tr></thead>
+            <tbody><tr><td className="num">{fc.neverAssessed}</td><td className="num" style={fc.overdue ? { color: "var(--bad)" } : undefined}>{fc.overdue}</td>{fc.months.map((m) => <td key={m.month} className="num">{m.due || ""}</td>)}<td className="num">{fc.later || ""}</td></tr></tbody>
+          </table></div>
+        </div>
+      )}
       <div className="card tight">
         <h2>Assessments</h2>
         <table>
@@ -56,7 +69,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           <div className="row">
             <label className="f">Start<input type="date" name="start_date" /></label>
             <label className="f">End<input type="date" name="end_date" /></label>
-            <label className="f" style={{ flex: 2 }}>Scope<Select name="scope_mode" required value="all" options={[{ v: "all", l: "All selected controls" }, { v: "unassessed", l: "Controls not yet assessed" }, { v: "due", l: "Controls due within 30 days (ConMon)" }, { v: "ots", l: "Other-than-satisfied controls (reassessment, A-5)" }, { v: "list", l: "Specific controls (list below)" }]} /></label>
+            <label className="f" style={{ flex: 2 }}>Scope<Select name="scope_mode" required value="all" options={scopeChoices(sys.id)} /></label>
           </div>
           <label className="f">Specific control IDs (when scope is “specific”)<input name="control_ids" placeholder="AC-2, AC-2(7), IA-2(1)" /></label>
           <label className="f">Scope notes / rules of engagement<textarea name="scope" style={{ minHeight: 50 }} /></label>
