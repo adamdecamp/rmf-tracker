@@ -72,7 +72,7 @@ From there you can record the snapshot as a continuous monitoring assessment (wi
 A.U.D.I.T. replaced an earlier personnel-snapshot integration; upgrading deletes that integration's stored snapshots and records the deletion in the audit log.
 
 **DISA STIG checklists.** On a system's **STIGs** tab, import STIG Viewer 2 `.ckl`, STIG Viewer 3 `.cklb`, or `.zip` archives of them (Evaluate-STIG and SCC output included). Each rule maps to SP 800-53 controls through the DISA CCI list (bundled; admins can install newer `U_CCI_List.xml` releases), using the system's own revision. The tab shows CAT I/II/III open counts, STIG compliance and per-host checklists. A newer checklist for the same host and STIG replaces the previous one in the roll-up, with history kept. From there you can:
-- create POA&M items, one per STIG rule with every affected host listed and due dates of 30/90/180 days for CAT I/II/III; re-running refreshes host lists instead of duplicating items;
+- create POA&M items, one per STIG rule with every affected host listed and due dates from the organization's remediation timelines (by default 30/90/180 days for CAT I/II/III); re-running refreshes host lists instead of duplicating items;
 - record the results as a continuous monitoring assessment, where a control is Other Than Satisfied if any mapped rule is open;
 - add each host to the component inventory;
 - export the findings as CSV.
@@ -283,6 +283,14 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **SSP:** the system security plan's roles table shows each appointment.
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
+
+## Remediation timelines (RA-5 d, SI-2)
+
+Administrators set, under **Settings & data**, how many days a weakness of each severity has to be remediated. The defaults are the ones RAMP used before: 30 days for Very High and High, 90 for Moderate, 180 for Low and Very Low; for security tool findings 30 for critical and high, 90 for medium, 180 for low and 365 for informational.
+- **POA&M severities** set the scheduled completion of the POA&M items RAMP generates: from an assessment's findings, STIG checklists, ACAS/Nessus scans, and the interconnection and cryptography checks. Scan and STIG categories count as CAT I High, CAT II Moderate and CAT III Low, and the same days are the scans' remediation windows for SI-2. An earlier IAVM compliance date or CISA KEV due date still wins.
+- **Finding severities** set the due date of new vulnerability and configuration findings from security tools, or the KEV due date when sooner.
+- **Existing dates stay:** a change applies to items and findings created after it; dates already set don't move.
+- **For reference**, the card shows the remediation lines of the bundled agency baselines as they word them: DHS 4300A Attachment CC (with the DHS module on) and FedRAMP's legacy Rev. 5 baseline (with the FedRAMP module on). CMS's ARS sets no remediation days. Each change is in the audit log with the old and new days.
 
 ## Planning assessments by frequency (CA-2, CA-7)
 

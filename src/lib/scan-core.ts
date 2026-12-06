@@ -132,11 +132,11 @@ export function readScanUploads(files: { name: string; data: Buffer }[]) {
 /** Stable key for matching a host across scans: FQDN, then NetBIOS name, then IP, then the scan target name. */
 export const hostKey = (h: Pick<ScanHost, "fqdn" | "netbios" | "ip" | "name">) => (h.fqdn || h.netbios || h.ip || h.name).trim().toLowerCase();
 
-/** Days allowed to remediate by category (DoD practice; IAVM notices may set shorter dates). */
+/** Days allowed to remediate by category when the organization sets none (DoD practice; IAVM notices may set shorter dates). The organization's are in Settings (remediation timelines). */
 export const REMEDIATION_DAYS: Record<Cat, number> = { high: 30, medium: 90, low: 180 };
 
-export const dueDate = (firstSeen: string, cat: Cat) => {
-  const d = new Date(firstSeen); d.setUTCDate(d.getUTCDate() + REMEDIATION_DAYS[cat]); return d.toISOString().slice(0, 10);
+export const dueDate = (firstSeen: string, cat: Cat, days: Record<Cat, number> = REMEDIATION_DAYS) => {
+  const d = new Date(firstSeen); d.setUTCDate(d.getUTCDate() + days[cat]); return d.toISOString().slice(0, 10);
 };
 
 export const SEVERITY_NAME: Record<number, string> = { 1: "Low", 2: "Medium", 3: "High", 4: "Critical" };
@@ -147,11 +147,11 @@ export const SEVERITY_NAME: Record<number, string> = { 1: "Low", 2: "Medium", 3:
  * RA-5(5): credentialed (privileged) scanning on every host.
  * SI-2: no vulnerability open past its remediation deadline (the CAT window, or an earlier IAVM compliance date when supplied).
  */
-export function scanControlResults(hosts: { key: string; credentialed: boolean; end: string | null }[], vulns: { cat: Cat; firstSeen: string; label: string; due?: string }[], now: Date, maxAgeDays = 30) {
+export function scanControlResults(hosts: { key: string; credentialed: boolean; end: string | null }[], vulns: { cat: Cat; firstSeen: string; label: string; due?: string }[], now: Date, maxAgeDays = 30, days: Record<Cat, number> = REMEDIATION_DAYS) {
   const stale = hosts.filter((h) => !h.end || (now.getTime() - Date.parse(h.end)) / 86_400_000 > maxAgeDays);
   const uncred = hosts.filter((h) => !h.credentialed);
   const today = now.toISOString().slice(0, 10);
-  const late = vulns.filter((v) => (v.due ?? dueDate(v.firstSeen, v.cat)) < today);
+  const late = vulns.filter((v) => (v.due ?? dueDate(v.firstSeen, v.cat, days)) < today);
   const out: { control: string; result: "Satisfied" | "Other Than Satisfied"; evidence: string; finding: string; severity: string | null }[] = [];
   out.push({
     control: "ra-5", result: stale.length || uncred.length ? "Other Than Satisfied" : "Satisfied",
@@ -166,7 +166,7 @@ export function scanControlResults(hosts: { key: string; credentialed: boolean; 
   });
   out.push({
     control: "si-2", result: late.length ? "Other Than Satisfied" : "Satisfied",
-    evidence: `${vulns.length} open vulnerability instance(s); remediation windows CAT I ${REMEDIATION_DAYS.high}, CAT II ${REMEDIATION_DAYS.medium}, CAT III ${REMEDIATION_DAYS.low} days from first detection.`,
+    evidence: `${vulns.length} open vulnerability instance(s); remediation windows CAT I ${days.high}, CAT II ${days.medium}, CAT III ${days.low} days from first detection.`,
     finding: late.length ? `${late.length} past the remediation deadline:\n${late.slice(0, 25).map((v) => v.label).join("\n")}${late.length > 25 ? `\n…and ${late.length - 25} more` : ""}` : "",
     severity: late.some((v) => v.cat === "high") ? "High" : late.length ? "Moderate" : null,
   });

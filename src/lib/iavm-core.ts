@@ -38,8 +38,8 @@ export type Due = { due: string; basis: string; iav: string | null; kev?: string
  * Remediation deadline for a finding: the CAT window from first detection, or an earlier IAVM compliance date, or an
  * earlier CISA KEV due date (BOD 22-01) for any of its CVEs. The earliest wins, so neither list loosens local policy.
  */
-export function effectiveDue(firstSeen: string, cat: Cat, iavms: string[], notices: Map<string, Notice>, cves: string[] = [], kev?: Map<string, KevEntry>): Due {
-  const catDue = dueDate(firstSeen, cat);
+export function effectiveDue(firstSeen: string, cat: Cat, iavms: string[], notices: Map<string, Notice>, cves: string[] = [], kev?: Map<string, KevEntry>, days?: Record<Cat, number>): Due {
+  const catDue = dueDate(firstSeen, cat, days);
   let best: Due = { due: catDue, basis: "CAT window", iav: null };
   for (const raw of iavms) {
     const iav = normIav(raw);

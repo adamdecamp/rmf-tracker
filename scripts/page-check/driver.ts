@@ -66,6 +66,7 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${cmsSys}/reports/sap`, has: ["CHECK CMS assessment", "Assessed every (days)", "CMS ARS 5.2", "Next due", "not in this assessment come due by its end date"] },
   { who: "admin", path: "/portfolio", has: ["Control assessments coming due", "Never assessed"] },
   { who: "admin", path: "/metrics", has: ["Controls due for assessment within 30 days"] },
+  { who: "admin", path: "/admin/settings", has: ["Remediation timelines (RA-5 d, SI-2)", "DHS 4300A Attachment CC (Moderate, Tier 1 values)", "RA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days"] },
   { who: "admin", path: `/systems/${systems[0]}/reports/ssp`, has: ["DHS 4300A Attachment CC: Assess: Annually (DHS core control).", "Show the DHS values"] },
   { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
   { who: "admin", path: "/metrics", has: ["Control baselines", "Systems with a control baseline", "Systems on CMS ARS", "Systems on DHS 4300A", "Controls assessed less often than DHS 4300A or CMS ARS requires"] },
