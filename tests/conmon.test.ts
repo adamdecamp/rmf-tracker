@@ -100,3 +100,12 @@ test("certificate, facility and personnel concerns (counts only)", () => {
     "amber | 2 roles held by disabled accounts (PS-4)",
   ]);
 });
+
+test("POA&M risk acceptance and remediation timeline concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, poamAcceptExpired: 0, poamAcceptNoExpiry: 0, poamBeyondTimeline: 0 }), []);
+  assert.deepEqual(concerns({ ...base, poamAcceptExpired: 1, poamAcceptNoExpiry: 2, poamBeyondTimeline: 3 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 1 POA&M risk acceptance expired",
+    "amber | 2 POA&M risk acceptances with no expiry date",
+    "amber | 3 open POA&M items scheduled beyond the remediation timeline",
+  ]);
+});

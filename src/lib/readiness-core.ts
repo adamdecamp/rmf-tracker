@@ -41,6 +41,8 @@ export type Facts = {
   facilities?: { classified: boolean; problems: string[] };
   /** PKI certificates in use, and the names of those expired. */
   certificates?: { inUse: number; expired: string[] };
+  /** POA&M risk acceptances expired or with no expiry, and open items scheduled beyond the remediation timeline. */
+  poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -68,6 +70,10 @@ export function checks(f: Facts): Check[] {
     `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
   add("poam-dates", "R-3", "POA&M completion dates", true, !f.poamNoDate, "Every open item has a scheduled completion date.", `${f.poamNoDate} open POA&M item(s) have no scheduled completion date.`, "poam");
   add("poam-milestones", "R-3", "POA&M milestones", false, !f.poamNoMilestones, "Every open item has milestones.", `${f.poamNoMilestones} open POA&M item(s) have no milestones.`, "poam");
+  add("poam-acceptances", "R-3", "POA&M risk acceptances current", false, f.poamRisk ? !f.poamRisk.expired.length && !f.poamRisk.noExpiry.length : null,
+    "Every risk-accepted POA&M item has an acceptance in force, with an expiry.", [f.poamRisk?.expired.length ? `Expired: ${list(f.poamRisk.expired)}.` : "", f.poamRisk?.noExpiry.length ? `No expiry: ${list(f.poamRisk.noExpiry)}.` : ""].filter(Boolean).join(" ") + " The AO renews each acceptance or the item returns to remediation.", "poam?show=all");
+  add("poam-timeline", "R-3", "POA&M within the remediation timeline", false, f.poamRisk ? !f.poamRisk.beyond.length : null,
+    "No open item is scheduled beyond the remediation timeline for its severity.", `${f.poamRisk?.beyond.length ?? 0} open item(s) are scheduled beyond the remediation timeline: ${list(f.poamRisk?.beyond ?? [])}. Record why in each remediation plan, or have the AO accept the risk.`, "poam");
   add("poam-late", "R-3", "POA&M items on schedule", false, !f.poamLate, "No open item is past its scheduled completion.", `${f.poamLate} open POA&M item(s) are past their scheduled completion.`, "poam");
   add("risk", "P-14, R-2", "Risk assessment", true, f.risks > 0, `${f.risks} risk(s) recorded.`, "Record the system's risks in the risk register.", "risks");
   const pv = f.privacy;

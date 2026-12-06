@@ -546,6 +546,7 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 **Risk acceptance expiry (RA-3, PM-9):** an AO or AODR accepting the risk on a POA&M item sets when the acceptance expires, at most 365 days out, as for the risk register. RAMP records who accepted it and when; changing the expiry renews it, and moving the item off Risk Accepted clears it.
 - The system's POA&M list, the item page and the POA&M across systems page mark acceptances that have expired, expire within 30 days, or have no expiry. Items accepted before this, or imported from eMASS, OSCAL or a GRC tool, have no expiry until the AO sets one.
 - The reminder digest tells the system's AO, AODR and ISSM about acceptances that have expired or expire within 30 days, and My work lists them for each AO and AODR, with those that have no expiry.
+- **On each system:** the overview's next actions list acceptances that have expired, expire within 30 days or have no expiry, and items scheduled beyond the remediation timeline. The continuous monitoring posture counts them, with an expired acceptance as a red concern and the others amber. Package readiness has recommended checks for both.
 - **In exports and reports:** the eMASS import workbook fills "POA&M Requested Risk Accepted Expiration Date", and its Checks sheet warns about Risk Accepted items with no expiry. The eMASS API sends the expiry in the comments. The OSCAL POA&M puts it in the item's remarks, and the POA&M CSV adds a "Risk Acceptance Expires" column. The printed POA&M shows "Risk accepted until". The authorization decision document lists the POA&M items whose acceptance was in force on the decision date.
 - Security metrics counts the acceptances that have expired or have no expiry date, out of all risk-accepted items.
 
@@ -998,7 +999,7 @@ The **Authorize** step opens with a readiness check of everything the package to
 **Recommended:**
 - the categorization rests on information types: at least one is recorded, none is a retired entry from RAMP's earlier list, and every level changed from its provisional value has a rationale (P-12, C-2);
 - no control is still planned, partially implemented or not implemented;
-- POA&M items have milestones and are on schedule;
+- POA&M items have milestones and are on schedule, none is scheduled beyond the remediation timeline, and every risk acceptance is in force with an expiry;
 - active interconnections have current agreements, and the contingency plan has no gaps;
 - the inventory is recorded with nothing unsupported, scans are current, and STIG checklists are imported;
 - the registration profile has no conflicts, the CSSP agreement is current (DoD systems), and no recurring review is overdue;
