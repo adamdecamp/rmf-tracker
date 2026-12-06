@@ -287,7 +287,8 @@ Many DoD Components require some roles to be appointed in writing, for example t
 ## Planning assessments by frequency (CA-2, CA-7)
 
 Each selected control is next due for assessment on its last assessment date plus its assessment frequency. The frequency is set on the control, or from a CMS ARS or DHS 4300A baseline on the Select step.
-- **Coming due:** the Assess step counts the selected controls never assessed, overdue, due in each of the next 12 months, and due later.
+- **Coming due:** the Assess step counts the selected controls never assessed, overdue, due in each of the next 12 months, and due later. The Portfolio shows the same counts across the systems shown (by organization unit or baseline), each row's CSV has the controls due within 30 days, and Security metrics counts them too.
+- **Reminders:** the reminder digest tells each system's SCA and ISSM, once per system, about controls overdue for assessment or due within 30 days, naming them. Controls never assessed are left to the initial assessment.
 - **Scope of a new assessment:** all selected controls, those not yet assessed, those due within 30 days, those due by the assessment's end date, other-than-satisfied controls, or a list. On a DHS 4300A baseline there is also a choice for the DHS core controls, and on a CMS ARS baseline one for the controls CMS has assessed more often than yearly (monthly and quarterly).
 - **SAP:** each control in scope shows its frequency, the agency's where there is one, when it was last assessed and when it is next due. Selected controls that come due by the end date but aren't in scope are named.
 

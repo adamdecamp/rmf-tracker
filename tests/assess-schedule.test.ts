@@ -31,3 +31,33 @@ test("forecast: never assessed, overdue, by month from this month, and later", (
   assert.equal(f.months[1].due, 2, "January: one yearly, one 60-day");
   assert.equal(f.later, 1);
 });
+
+test("digest reminder: overdue and due soon for the SCA and ISSM; never assessed and tailored out left out", async () => {
+  const { assessDueReminder } = await import("../src/lib/assess-schedule-core.ts");
+  const s = { id: 7, name: "Sys" };
+  const day = "2026-12-05";
+  assert.equal(assessDueReminder(s, [r("ac-1", null), r("ac-2", "2026-06-01"), r("ac-3", "2025-01-01", 365, 0)], day), null);
+  const soon = assessDueReminder(s, [{ ...r("ac-2", "2025-12-20"), label: "AC-2" }], day)!;
+  assert.equal(soon.urgency, "Due soon"); assert.equal(soon.due, "2026-12-20"); assert.deepEqual(soon.roles, ["SCA", "ISSM"]);
+  assert.match(soon.title, /^1 due within 30 days \(AC-2\)\./);
+  const both = assessDueReminder(s, [{ ...r("ac-2", "2025-12-20"), label: "AC-2" }, { ...r("ac-3", "2025-10-01"), label: "AC-3" }], day)!;
+  assert.equal(both.urgency, "Overdue"); assert.equal(both.due, "2026-10-01"); assert.equal(both.path, "/systems/7/assess");
+  assert.match(both.title, /1 control\(s\) overdue for assessment \(AC-3\); 1 due within 30 days \(AC-2\)/);
+  const many = assessDueReminder(s, Array.from({ length: 10 }, (_, i) => r(`ac-${i}`, "2025-01-01")), day)!;
+  assert.match(many.title, /^10 control\(s\) overdue for assessment \(AC-0, .*AC-7, …\)/);
+});
+
+test("forecasts added together match one over all the rows; month edges and the day count by whole days", async () => {
+  const { sumForecasts } = await import("../src/lib/assess-schedule-core.ts");
+  const a = [r("n", null), r("o", "2025-01-01"), r("dec", "2025-12-20")], b = [r("jan", "2026-01-15"), r("far", "2026-12-01", 1095), r("x", null)];
+  const day = "2026-12-05";
+  assert.deepEqual(sumForecasts([forecast(a, day), forecast(b, day)], day), forecast([...a, ...b], day));
+  assert.deepEqual(sumForecasts([], day), forecast([], day));
+  // Last day of a month, first day of the next, a timestamp, and due today (not overdue).
+  const f = forecast([r("eom", "2025-12-31"), r("bom", "2026-01-01"), r("ts", "2025-12-31T23:59:59"), r("today", "2025-12-05")], day);
+  assert.equal(f.overdue, 0);
+  assert.equal(f.months[0].due, 3, "December: due 2026-12-31 twice and today");
+  assert.equal(f.months[1].due, 1, "January: due 2027-01-01");
+  // A forecast on other months (a day in another month) adds to Later rather than the wrong month.
+  assert.equal(sumForecasts([forecast([r("m", "2025-10-01", 400)], "2026-10-15")], day).later, 1);
+});

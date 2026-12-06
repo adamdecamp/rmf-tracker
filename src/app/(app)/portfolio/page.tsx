@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { portfolioRows, flags, rollup } from "@/lib/portfolio";
 import { BASELINE_FAMILIES, baselineFamily } from "@/lib/portfolio-core";
+import { sumForecasts } from "@/lib/assess-schedule-core";
 import { PrintButton } from "@/components/PrintButton";
 import { Chip, Kpi } from "@/components/ui";
 import { UnitFilter } from "@/components/UnitFilter";
@@ -47,6 +48,22 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
           {mix.map((f) => <Link key={f.id} className={`btn sm ${bl === f.id ? "pri" : ""}`} href={`/portfolio${q(f.id)}`}>{f.name} ({f.n})</Link>)}
         </div>
       )}
+      {(() => {
+        // Controls coming due for assessment across the systems shown.
+        const fc = sumForecasts(rows.filter((r) => !r.disposed && r.assessForecast).map((r) => r.assessForecast!), new Date().toISOString().slice(0, 10));
+        const total = fc.neverAssessed + fc.overdue + fc.months.reduce((a, m) => a + m.due, 0) + fc.later;
+        if (!total) return null;
+        return (
+          <div className="card">
+            <h2>Control assessments coming due</h2>
+            <p className="small" style={{ marginTop: 0 }}>Selected controls across these systems by when each is next due: its last assessment plus its assessment frequency.</p>
+            <div className="tw"><table className="small">
+              <thead><tr><th scope="col">Never assessed</th><th scope="col">Overdue</th>{fc.months.map((m) => <th key={m.month} scope="col" className="num nowrap">{m.month}</th>)}<th scope="col" className="num">Later</th></tr></thead>
+              <tbody><tr><td className="num">{fc.neverAssessed}</td><td className="num" style={fc.overdue ? { color: "var(--bad)" } : undefined}>{fc.overdue}</td>{fc.months.map((m) => <td key={m.month} className="num">{m.due || ""}</td>)}<td className="num">{fc.later || ""}</td></tr></tbody>
+            </table></div>
+          </div>
+        );
+      })()}
       <div className="card">
         <h2>Needs attention</h2>
         {attention.length ? attention.map(({ x, f }) => (

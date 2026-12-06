@@ -1,9 +1,14 @@
 // Portfolio report: one row of posture per system, what needs attention, and the roll-up. Pure.
+import type { Forecast } from "./assess-schedule-core.ts";
 
 export type PortfolioRow = {
   id: number; name: string; acronym: string | null; disposed: boolean; impact: string | null; ccp: boolean;
   atoStatus: string; atoExpiration: string | null; atoDays: number | null;
   controls: number; implPct: number; assessPct: number; overdueAssessments: number;
+  /** Selected controls due for assessment within 30 days (not yet overdue). */
+  assessDueSoon?: number;
+  /** Selected controls by when they come due (see assess-schedule-core), added up for the portfolio's own card. */
+  assessForecast?: Forecast;
   poamOpen: number; poamLate: number; poamHigh: number;
   reviewsTotal: number; reviewsOverdue: number;
   privacy: string; privacyAttention: boolean;
@@ -103,14 +108,14 @@ export function rollup(rows: PortfolioRow[]) {
   };
 }
 
-export const CSV_HEAD = ["System", "Acronym", "Impact", "Baseline", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due",
+export const CSV_HEAD = ["System", "Acronym", "Impact", "Baseline", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due", "Assessments Due in 30 Days",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
   "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Operated By", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DISN Connection Approval", "DISN Approval Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Required Frameworks",
   "Certificates Expired", "Certificates Expiring", "Facility Problems", "Role Holders Not Cleared", "Roles Held by Disabled Accounts", "Needs Attention"];
 
 const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
-  return [r.name, r.acronym ?? "", r.impact ?? "", r.baselineName ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments,
+  return [r.name, r.acronym ?? "", r.impact ?? "", r.baselineName ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments, r.assessDueSoon ?? 0,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
     r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "),
     r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", flags(r).map((f) => f.text).join("; ")];

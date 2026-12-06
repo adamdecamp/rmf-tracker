@@ -46,3 +46,4 @@ export function assessmentScope(systemId: number, mode: string, opts: { end?: st
 
 /** Selected controls by when they come due over the next 12 months. */
 export const assessForecast = (systemId: number, day = today()) => forecast(systemControls(systemId), day);
+

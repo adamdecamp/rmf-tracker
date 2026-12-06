@@ -37,7 +37,7 @@ export type SysFacts = {
    * (or alternative, or not applicable), assessed Satisfied (or not applicable), Other Than Satisfied, never assessed, and
    * overdue for reassessment.
    */
-  ctl?: { total: number; implemented: number; satisfied: number; ots: number; notAssessed: number; overdue: number };
+  ctl?: { total: number; implemented: number; satisfied: number; ots: number; notAssessed: number; overdue: number; dueSoon?: number };
   /** The control baseline: its family ("nist", "dhs", "none", …), controls it selects that aren't on the system, and, on a CMS ARS or DHS 4300A baseline (module on), controls assessed less often than it requires. */
   bl?: { family: string; missing: number; agency: boolean; agencyShort: number };
   crypto?: CryptoFacts;
@@ -148,6 +148,7 @@ function controlsGroup(xs: SysFacts[]): Group {
     { key: "ctl_ots", label: "Controls Other Than Satisfied", value: add((c) => c.ots), of: total, better: "down" },
     { key: "ctl_not_assessed", label: "Controls never assessed", value: add((c) => c.notAssessed), of: total, better: "down" },
     { key: "ctl_overdue", label: "Controls overdue for reassessment", value: add((c) => c.overdue), of: total, better: "down" },
+    { key: "ctl_due_soon", label: "Controls due for assessment within 30 days", value: add((c) => c.dueSoon ?? 0), of: total },
     { key: "ctl_systems_implemented", label: "Systems with every control implemented", value: ys.filter((c) => c.implemented === c.total).length, of: ys.length, better: "up" },
   ] };
 }
