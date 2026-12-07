@@ -43,7 +43,7 @@ export const MODULES: Module[] = [
   { id: "integrations", group: "Integrations", name: "Security tool integrations", summary: "Connectors and imports from security tools: assets, findings and identities.", nav: ["/integrations"], reminders: ["Security tools"] },
   { id: "stigs", group: "Security operations", name: "STIG checklists", summary: "DISA STIG checklists (CKL, CKLB) mapped to controls through CCIs.", nav: ["/stigs"], tabs: ["/stigs"] },
   { id: "scans", group: "Security operations", name: "Vulnerability scans", summary: "Scan imports with CISA KEV and IAVM due dates.", nav: ["/scans"], tabs: ["/scans"] },
-  { id: "ppsm", group: "Security operations", name: "PPSM", summary: "Ports, protocols and services registry with CAL results.", tabs: ["/ppsm"] },
+  { id: "ppsm", group: "Security operations", name: "PPSM", summary: "Ports, protocols and services registry with CAL results.", nav: ["/ppsm"], tabs: ["/ppsm"] },
   { id: "incidents", group: "Security operations", name: "Incident handling", summary: "Incident records and reporting (IR-4 to IR-8), and incident response tests and exercises (IR-3).", nav: ["/incidents"], tabs: ["/incidents"] },
   { id: "pentest", group: "Security operations", name: "Penetration testing", summary: "Penetration tests and red team exercises (CA-8): scope, rules of engagement, independence, findings and their POA&M items, and when the next test is due.", nav: ["/pentest"], tabs: ["/pentest"], reminders: ["Penetration test"] },
   { id: "contingency", group: "Security operations", name: "Contingency planning", summary: "Contingency plans, tests and the printable summary (CP family).", nav: ["/contingency"], tabs: ["/contingency"] },
