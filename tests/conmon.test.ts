@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { monthBounds, monthsBack, monthLabel, trend, concerns, MONTH_RE, type Posture } from "../src/lib/conmon-core.ts";
+import { monthBounds, monthsBack, monthLabel, trend, concerns, MONTH_RE, POSTURE_ROWS, type Posture } from "../src/lib/conmon-core.ts";
 
 const base: Posture = { atoStatus: "ATO", atoDays: 400, controls: 300, assessPct: 80, overdueAssessments: 0, poamOpen: 10, poamHigh: 2, poamLate: 0, poamOver180: 0, cat1: 0, cat2: 5, cat3: 9, vulnOverdue: 0, scanHosts: 20, credentialedPct: 100, staleHosts: 0, reviewsOverdue: 0 };
 
@@ -139,4 +139,22 @@ test("findings off the POA&M are red, regressions amber", () => {
 
 test("inherited control concerns for the AO", () => {
   assert.deepEqual(concerns({ ...base, inheritProblems: 3 }).map((c) => `${c.level} | ${c.text}`), ["amber | 3 inherited controls have a problem at the common control provider"]);
+});
+
+test("authorization conditions, interconnection, STIG, PPSM and privacy concerns", () => {
+  const zero = { conditionsOverdue: 0, conditionsSoon: 0, icNoAgreement: 0, icRenewal: 0, stigCat1: 0, stigNotReviewed: 0, ppsmUndeclared: 0, ppsmRed: 0, privacyNotApproved: 0, privacyReviewOverdue: 0 };
+  assert.deepEqual(concerns({ ...base, ...zero }), []);
+  assert.deepEqual(concerns({ ...base, conditionsOverdue: 2, conditionsSoon: 1, icNoAgreement: 1, icRenewal: 3, stigCat1: 4, stigNotReviewed: 1, ppsmUndeclared: 2, ppsmRed: 1, privacyNotApproved: 1, privacyReviewOverdue: 0 }).map((c) => `${c.level} | ${c.text}`), [
+    "red | 2 conditions of the authorization past due",
+    "red | 1 interconnection without a signed, current agreement (CA-3)",
+    "red | 4 STIG CAT I rules open (CM-6)",
+    "red | Privacy impact assessment required and not approved (E-Government Act, PT-5)",
+    "amber | 1 condition of the authorization due within 14 days",
+    "amber | 3 interconnection agreements expiring or due for review",
+    "amber | 1 STIG rule not yet reviewed",
+    "amber | 2 ports seen in scans but not in the PPSM registry (CM-7)",
+    "amber | 1 registered port rated Red on the CAL",
+  ]);
+  assert.deepEqual(concerns({ ...base, privacyReviewOverdue: 1 }).map((c) => c.text), ["Privacy impact assessment past its review date"]);
+  for (const k of Object.keys(zero)) assert.ok(POSTURE_ROWS.some((r) => r.key === k), `${k} has a measure row`);
 });

@@ -32,6 +32,13 @@ import { maintenancePicture } from "./maintenance";
 import { certPicture } from "./certs";
 import { facilityPicture, facilityReminders } from "./facility";
 import { systemPersonnel, disabledRoleHolders } from "./personnel";
+import { conditionsFor } from "./ato-conditions";
+import { conditionSummary } from "./ato-conditions-core";
+import { interconnectPicture } from "./interconnect";
+import { stigSummary } from "./stig";
+import { ppsmPicture } from "./ppsm";
+import { privacyPicture } from "./privacy";
+import { enabledModules } from "./modules";
 /** Security tool measures, only for systems with tool data or inventoried hardware (so other systems show nothing new). */
 function toolPosture(systemId: number): Partial<Posture> {
   const f = integFacts(systemId);
@@ -83,8 +90,23 @@ export function posture(systemId: number): Posture {
         notCleared: systemPersonnel(systemId).bad, disabledRoles: disabledRoleHolders(systemId).length };
     })(),
     ...(() => { const ia = iaPicture(systemId, undefined, rgp.reg); return { iaNotMet: ia.summary.attention, iaRequired: ia.required ? 1 : 0 }; })(),
+    ...authorizationPosture(systemId),
     ...(() => { const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed"); return { directivesOverdue: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, directivesNotMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
   };
+}
+
+/** Conditions of the authorization, interconnection agreements, and the STIG, PPSM and privacy measures for the modules that are on. */
+export function authorizationPosture(systemId: number, on: Set<string> = enabledModules()): Partial<Posture> {
+  const day = new Date().toISOString().slice(0, 10), c = conditionSummary(conditionsFor(systemId), day), ic = interconnectPicture(systemId).summary;
+  const out: Partial<Posture> = { conditionsOverdue: c.overdue, conditionsSoon: c.soon, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review };
+  if (on.has("stigs")) { const s = stigSummary(systemId); Object.assign(out, { stigCat1: s.cat1, stigNotReviewed: s.notReviewed }); }
+  if (on.has("ppsm")) { const s = ppsmPicture(systemId).summary; Object.assign(out, { ppsmUndeclared: s.undeclared, ppsmRed: s.red }); }
+  if (on.has("privacy")) {
+    // Only a system whose PTA says a PIA is required counts: no PTA, or one finding no PII, is the privacy page's to raise.
+    const p = privacyPicture(systemId), required = p.det.required === true;
+    Object.assign(out, { privacyNotApproved: required && p.summary.status !== "Approved" ? 1 : 0, privacyReviewOverdue: required && p.summary.status === "Approved" && p.summary.review === "Overdue" ? 1 : 0 });
+  }
+  return out;
 }
 
 /** What happened during the month, from the dated records. */
