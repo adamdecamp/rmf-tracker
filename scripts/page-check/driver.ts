@@ -80,6 +80,8 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: `/systems/${systems[0]}/reports/ssp`, has: ["DHS 4300A Attachment CC: Assess: Annually (DHS core control).", "Show the DHS values"] },
   { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
   { who: "admin", path: "/metrics", has: ["Control baselines", "Systems with a control baseline", "Systems on CMS ARS", "Systems on DHS 4300A", "Controls assessed less often than DHS 4300A or CMS ARS requires"] },
+  { who: "admin", path: "/conmon", has: ["Conditions overdue", "Connections without agreement", "STIG CAT I"] },
+  { who: "admin", path: `/systems/${systems[0]}/conmon`, has: ["Authorization conditions", "Interconnections", "Conditions of the authorization met", "Interconnection agreements signed"] },
   { who: "admin", path: "/portfolio?bl=cms", has: ["Baselines in use:", "CMS ARS (1)", "CHECK CMS System", "CMS ARS 5.2 Moderate"], lacks: ["CHECK Mission Application"] },
 ]));
 // A bundled profile, so its pages are crawled too: DHS 4300A has family headings, sections and long statements.

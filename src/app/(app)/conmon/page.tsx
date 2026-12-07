@@ -12,10 +12,11 @@ import { enabledModules } from "@/lib/modules";
 export const metadata = { title: "Continuous monitoring" };
 
 // Columns from optional modules show only while the module is on.
-const COL_MODULE: Partial<Record<keyof Posture, string>> = { cat1: "scans", vulnOverdue: "scans", staleHosts: "scans", certExpired: "pki", facilityProblems: "facilities" };
+const COL_MODULE: Partial<Record<keyof Posture, string>> = { cat1: "scans", vulnOverdue: "scans", staleHosts: "scans", certExpired: "pki", facilityProblems: "facilities", stigCat1: "stigs" };
 const ALL_COLS: { key: keyof Posture; label: string }[] = [
   { key: "cat1", label: "CAT I" }, { key: "vulnOverdue", label: "Vulns overdue" }, { key: "poamOpen", label: "Open POA&M" },
   { key: "poamLate", label: "Late POA&M" }, { key: "staleHosts", label: "Stale hosts" }, { key: "overdueAssessments", label: "Reassessments overdue" },
+  { key: "conditionsOverdue", label: "Conditions overdue" }, { key: "icNoAgreement", label: "Connections without agreement" }, { key: "stigCat1", label: "STIG CAT I" },
   { key: "certExpired", label: "Certificates expired" }, { key: "facilityProblems", label: "Facility problems" },
 ];
 
