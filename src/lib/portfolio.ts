@@ -11,10 +11,10 @@ import { remediationTimelines } from "./remediation";
 import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
-import { systemStats, systemControls, overallImpact, baselineIds, baselineName, type System } from "./systems";
+import { systemStats, dashboardStats, overallImpact, baselineIds, baselineName, type System } from "./systems";
 import { baselineDrift } from "./baseline-core";
 import { frequencyPlan } from "./agency-frequency";
-import { ztReadiness } from "./zt";
+import { ztTargetReady } from "./zt";
 import { auditEvidence } from "./audit-status";
 import { daysUntil } from "./rmf";
 
@@ -25,14 +25,15 @@ export function visibleSystems(u: User): System[] {
 }
 
 export function portfolio(u: User) {
+  const ztOn = enabledModules().has("zerotrust"), stats = dashboardStats();
   return visibleSystems(u).map((s) => {
-    const st = systemStats(s.id);
-    const zt = st.total ? ztReadiness(systemControls(s.id)) : null;
+    const st = stats(s.id);
     const rap = auditEvidence(s.id);
     const active = rap.evals.filter((e) => !e.user.disabled);
     return {
       s, st, impact: overallImpact(s), atoDays: daysUntil(s.ato_expiration),
-      ztTarget: zt?.levels["Target"]?.ready ?? null,
+      // Only the Target level shows; the Zero Trust module's pages roll up the rest.
+      ztTarget: ztOn && st.total ? ztTargetReady(s.id) : null,
       auditPct: active.length ? Math.round((active.filter((e) => e.compliant).length / active.length) * 100) : null,
       auditAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
       fws: systemStandings(s.id),

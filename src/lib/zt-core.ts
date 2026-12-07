@@ -60,15 +60,23 @@ export const tally = (sts: ZtStatus[]) => {
 type Act = { id: string; level: string; pillar: string; capId: string; controls: string[] };
 type Data = { acts: Act[]; preds: Record<string, { pred: string[] }> };
 
+function actStatus(a: Act, cs: (ztId: string) => ZtStatus, mode: ZtMode, T: number): { st: ZtStatus; cnt: ReturnType<typeof tally>; coverage: number | null } {
+  if (!a.controls.length) return { st: "Z", cnt: tally([]), coverage: null };
+  const sts = a.controls.map(cs), cnt = tally(sts);
+  let st = rollup(sts, mode, T);
+  if (st === "X" && cnt.A > 0 && cnt.A === a.controls.length - cnt.M) st = "A";
+  return { st, cnt, coverage: Math.round(((a.controls.length - cnt.M) / a.controls.length) * 100) };
+}
+
+/** One level's readiness (as ztRollup(...).levels[level].ready), without rolling up the other levels, capabilities and pillars. */
+export function levelReadiness(d: Data, cs: (ztId: string) => ZtStatus, level: string, mode: ZtMode, T: number): number | null {
+  const sts = d.acts.filter((a) => a.level === level).map((a) => actStatus(a, cs, mode, T).st);
+  return sts.length ? readiness(sts) : null;
+}
+
 export function ztRollup(d: Data, cs: (ztId: string) => ZtStatus, mode: ZtMode, T: number) {
   const acts: Record<string, { st: ZtStatus; cnt: ReturnType<typeof tally>; coverage: number | null }> = {};
-  for (const a of d.acts) {
-    if (!a.controls.length) { acts[a.id] = { st: "Z", cnt: tally([]), coverage: null }; continue; }
-    const sts = a.controls.map(cs), cnt = tally(sts);
-    let st = rollup(sts, mode, T);
-    if (st === "X" && cnt.A > 0 && cnt.A === a.controls.length - cnt.M) st = "A";
-    acts[a.id] = { st, cnt, coverage: Math.round(((a.controls.length - cnt.M) / a.controls.length) * 100) };
-  }
+  for (const a of d.acts) acts[a.id] = actStatus(a, cs, mode, T);
   const group = (f: (a: Act) => string) => {
     const o: Record<string, { st: ZtStatus; ids: string[]; t: ReturnType<typeof tally>; ready: number | null }> = {};
     const ids: Record<string, string[]> = {};

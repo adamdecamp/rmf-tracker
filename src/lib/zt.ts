@@ -1,8 +1,8 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { DATA_DIR, APP_ROOT } from "./db";
-import { ztFromControl, ztRollup, type ZtStatus, type ZtMode } from "./zt-core";
+import { all, DATA_DIR, APP_ROOT } from "./db";
+import { ztFromControl, ztRollup, levelReadiness, type ZtStatus, type ZtMode } from "./zt-core";
 export * from "./zt-core";
 import { bareId } from "./rev";
 
@@ -70,6 +70,24 @@ export function ztReadiness(rows: SysControl[], mode: ZtMode = "standard", thres
   for (const r of rows) map.set(toZtId(r.control_id), ztFromControl(r));
   const cs = (id: string): ZtStatus => map.get(id) ?? "M";
   return ztRollup(d, cs, mode, threshold);
+}
+
+/**
+ * A system's ZT Target readiness (as ztReadiness(systemControls(id)).levels.Target.ready), from only the columns it reads,
+ * for pages that show it for every system. Inherited controls take the provider's statuses, as systemControls gives them.
+ */
+export function ztTargetReady(systemId: number, mode: ZtMode = "standard", threshold = 80): number | null {
+  const rows = all<{ control_id: string; included: number; impl_status: string; assess_status: string; inherited_status: string | null; inherited_assess: string | null }>(
+    `SELECT sc.control_id, sc.included, sc.impl_status, sc.assess_status,
+       CASE WHEN sc.control_type = 'Common' THEN p.impl_status END AS inherited_status,
+       CASE WHEN sc.control_type = 'Common' THEN p.assess_status END AS inherited_assess
+     FROM system_controls sc JOIN controls c ON c.id = sc.control_id
+     LEFT JOIN system_controls p ON p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+     WHERE sc.system_id = ? ORDER BY c.family_id, c.sort_id`, systemId);
+  if (!rows.length) return null;
+  const map = new Map<string, ZtStatus>();
+  for (const r of rows) map.set(toZtId(r.control_id), ztFromControl(r));
+  return levelReadiness(ztData(), (id) => map.get(id) ?? "M", "Target", mode, threshold);
 }
 
 /** Controls an overlay adds: ZT Target, ZT Target+Advanced, or the CNSSI 1253E Classified System Overlay. */
