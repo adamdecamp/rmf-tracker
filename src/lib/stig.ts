@@ -3,7 +3,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { all, get, run, tx, APP_ROOT, DATA_DIR } from "./db";
-import { parseChecklist, unzipChecklists, parseCciList, controlsForCcis, controlStigResult, catOf, type CciMap, type Checklist } from "./stig-core";
+import { parseChecklist, unzipChecklists, parseCciList, controlsForCcis, controlStigResult, catOf, summarizeChecklists, stigOrder, type CciMap, type Checklist, type ChecklistCounts } from "./stig-core";
+import { visibleSystemIds, type User } from "./auth";
 import { bareId, type Rev } from "./rev";
 export * from "./stig-core";
 
@@ -102,17 +103,18 @@ export function stigControlResults(systemId: number) {
   }));
 }
 
-export function stigSummary(systemId: number) {
-  const cls = checklists(systemId);
-  const sum = (k: keyof ChecklistRow) => cls.reduce((a, c) => a + Number(c[k]), 0);
-  const total = sum("total"), reviewed = total - sum("not_reviewed");
-  const open = sum("open_cat1") + sum("open_cat2") + sum("open_cat3");
-  return {
-    checklists: cls.length, hosts: new Set(cls.map((c) => c.host_name.toLowerCase())).size, total, cat1: sum("open_cat1"), cat2: sum("open_cat2"), cat3: sum("open_cat3"),
-    open, naf: sum("naf"), na: sum("na"), notReviewed: sum("not_reviewed"),
-    compliance: reviewed - sum("na") > 0 ? Math.round((sum("naf") / (reviewed - sum("na"))) * 1000) / 10 : null,
-    oldest: cls.reduce<string | null>((m, c) => (!m || c.imported_at < m ? c.imported_at : m), null),
-  };
+export const stigSummary = (systemId: number) => summarizeChecklists(checklists(systemId));
+
+/** Every live system the user can see, with its current checklists summed as its STIGs tab sums them, in two queries. */
+export function stigAcross(u: User) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const by = new Map<number, ChecklistCounts[]>();
+  for (const c of all<ChecklistCounts & { system_id: number }>(
+    `SELECT c.system_id, c.host_name, c.open_cat1, c.open_cat2, c.open_cat3, c.naf, c.na, c.not_reviewed, c.imported_at, COALESCE(n.total, 0) AS total
+     FROM stig_checklists c LEFT JOIN (SELECT checklist_id, COUNT(*) AS total FROM stig_findings GROUP BY checklist_id) n ON n.checklist_id = c.id
+     WHERE c.superseded = 0`)) { const xs = by.get(c.system_id) ?? []; xs.push(c); by.set(c.system_id, xs); }
+  return systems.map((s) => ({ s, sum: summarizeChecklists(by.get(s.id) ?? []) })).sort((a, b) => stigOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 
 export { catOf };
