@@ -239,6 +239,27 @@ export function systemStats(systemId: number) {
   };
 }
 
+/** The counts ConMon's posture takes from systemStats, worked out in SQL with no rows brought back: the same rules
+ * (an inherited control takes the provider's statuses when it has them; due is the last assessment's day plus the
+ * frequency, UTC; a blank date counts as none), without the forecast. The ConMon page runs it for every system. */
+export function postureStats(systemId: number) {
+  const r = get<{ total: number; satna: number; overdue: number | null; impl_late: number | null; impl_no_date: number | null }>(
+    `SELECT COUNT(*) AS total,
+       SUM(CASE WHEN sc.control_type = 'Common' AND COALESCE(p.assess_status, '') <> '' THEN p.assess_status ELSE sc.assess_status END IN ('Satisfied','Not Applicable')) AS satna,
+       SUM(COALESCE(sc.last_assessed, '') <> '' AND date(substr(sc.last_assessed, 1, 10), printf('%+d days', sc.assess_frequency_days)) < date('now')) AS overdue,
+       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') <> '' AND substr(sc.planned_date, 1, 10) < date('now')) AS impl_late,
+       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') = '') AS impl_no_date
+     FROM system_controls sc LEFT JOIN system_controls p ON sc.control_type = 'Common' AND p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+     WHERE sc.system_id = ? AND sc.included = 1`, systemId)!;
+  const poam = get<{ open: number | null; late: number | null; high: number | null }>(
+    `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
+       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
+  return {
+    total: r.total, assessPct: r.total ? Math.round(((r.satna ?? 0) / r.total) * 100) : 0, overdueAssessments: r.overdue ?? 0,
+    implLate: r.impl_late ?? 0, implNoDate: r.impl_no_date ?? 0, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
+  };
+}
+
 export function taskStatuses(systemId: number) {
   const m = new Map(all<{ task_id: string; status: string; notes: string; updated_at: string | null }>("SELECT * FROM task_status WHERE system_id = ?", systemId).map((r) => [r.task_id, r]));
   return m;

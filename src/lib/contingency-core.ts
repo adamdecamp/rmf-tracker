@@ -38,7 +38,8 @@ export function overall(outcomes: Outcome[]): Result | null {
 }
 
 /**
- * Gaps in the plan, given the controls the system has selected (bare IDs, e.g. "cp-6"). Each gap names the control it
+ * Gaps in the plan, given the controls the system has selected (bare IDs, e.g. "cp-6"; only CP-6, CP-7 and CP-9 are asked
+ * about, and contingency.ts reads only those). Each gap names the control it
  * affects, so it can be read against the baseline.
  */
 export function planGaps(p: Profile | null, funcs: Func[], selected: Set<string>, lastTestOn: string | null, today: string): { control: string; text: string }[] {
