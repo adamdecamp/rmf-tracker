@@ -1,7 +1,7 @@
 import { enabledModules } from "./modules";
-import { ctlEvidencePicture } from "./ctl-evidence";
+import { ctlEvidenceGapCount } from "./ctl-evidence";
 import { ownerPicture } from "./ownership";
-import { findingPicture } from "./findings";
+import { findingCounts } from "./findings";
 import "server-only";
 import { all, get, run } from "./db";
 import { audit, type User } from "./auth";
@@ -115,7 +115,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
     poam: poamFacts(all(`SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = poam_items.id AND m.status <> 'Complete' AND m.due_date IS NOT NULL AND substr(m.due_date, 1, 10) < date('now')) AS ms_overdue FROM poam_items WHERE system_id = ?`, s.id) as never, new Date().toISOString().slice(0, 10), tl),
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
-    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments, implLate: st.implLate, implNoDate: st.implNoDate, ...(() => { const f = findingPicture(s.id); return { otsUntracked: f.untracked.length, regressed: f.regressed.length, evidenceGaps: ctlEvidencePicture(s.id).gaps.length }; })() },
+    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments, implLate: st.implLate, implNoDate: st.implNoDate, ...(() => { const f = findingCounts(s.id); return { otsUntracked: f.untracked, regressed: f.regressed, evidenceGaps: ctlEvidenceGapCount(s.id) }; })() },
     bl: { family: baselineFamily(s.baseline), missing: b.baselineMissing ?? 0, agency: !!b.agencyFreqSource, agencyShort: b.agencyFreqShort ?? 0 },
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
     certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),

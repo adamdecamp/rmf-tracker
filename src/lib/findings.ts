@@ -1,6 +1,6 @@
 import "server-only";
-import { all } from "./db";
-import { findingSummary, type FindingRow, type ResultRow } from "./findings-core";
+import { all, get } from "./db";
+import { findingSummary, regressions, TRACKING, type FindingRow, type ResultRow } from "./findings-core";
 
 /** The system's own included controls assessed Other Than Satisfied, with their POA&M items' statuses ("" for all systems). */
 export const findingRowsAll = (systemId?: number) => all<FindingRow & { system_id: number }>(
@@ -19,3 +19,11 @@ export const resultRows = (systemId: number) => all<ResultRow>(
    ORDER BY r.control_id, r.assessed_at, r.id`, systemId);
 
 export const findingPicture = (systemId: number) => findingSummary(findingRowsAll(systemId), resultRows(systemId));
+
+/** The same figures as findingPicture, counted in SQL, for pages that show every system's numbers and not the controls. */
+export function findingCounts(systemId: number): { untracked: number; regressed: number } {
+  const untracked = get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM system_controls sc WHERE sc.system_id = ? AND sc.included = 1 AND sc.control_type <> 'Common' AND sc.assess_status = 'Other Than Satisfied'
+       AND NOT EXISTS (SELECT 1 FROM poam_items p WHERE p.system_id = sc.system_id AND p.control_id = sc.control_id AND p.status IN (${TRACKING.map(() => "?").join(", ")}))`, systemId, ...TRACKING)!.n;
+  return { untracked, regressed: regressions(resultRows(systemId)).length };
+}

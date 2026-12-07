@@ -1,5 +1,5 @@
 import "server-only";
-import { all } from "./db";
+import { all, get } from "./db";
 import { evidenceSummary, type CtlEvidenceRow } from "./ctl-evidence-core";
 
 /** The system's own included controls assessed Satisfied, with their live artifacts and the latest result's evidence. */
@@ -19,3 +19,14 @@ export function ctlEvidenceRows(systemId: number): CtlEvidenceRow[] {
 }
 
 export const ctlEvidencePicture = (systemId: number) => evidenceSummary(ctlEvidenceRows(systemId));
+
+/** How many of the system's own Satisfied controls lack current evidence (as evidenceGap judges them), counted in SQL. */
+export function ctlEvidenceGapCount(systemId: number): number {
+  const live = "a.system_id = sc.system_id AND a.control_id = sc.control_id AND a.superseded_at IS NULL";
+  return get<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM system_controls sc WHERE sc.system_id = ? AND sc.included = 1 AND sc.control_type <> 'Common' AND sc.assess_status = 'Satisfied'
+       AND NOT EXISTS (SELECT 1 FROM artifacts a WHERE ${live} AND (a.expires_at IS NULL OR substr(a.expires_at, 1, 10) >= date('now')))
+       AND (EXISTS (SELECT 1 FROM artifacts a WHERE ${live})
+         OR NOT COALESCE((SELECT TRIM(r.evidence) <> '' FROM assessment_results r JOIN assessments x ON x.id = r.assessment_id
+              WHERE x.system_id = sc.system_id AND r.control_id = sc.control_id AND r.objective_id = '' ORDER BY r.assessed_at DESC, r.id DESC LIMIT 1), 0))`, systemId)!.n;
+}

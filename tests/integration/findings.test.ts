@@ -5,7 +5,7 @@ import { run } from "../../src/lib/db.ts";
 import { system } from "./fixtures.ts";
 
 test("Other Than Satisfied controls need an open POA&M item; regressions come from assessment results", async () => {
-  const { findingPicture } = await import("../../src/lib/findings.ts");
+  const { findingPicture, findingCounts } = await import("../../src/lib/findings.ts");
   const { gatherReminders } = await import("../../src/lib/reminders.ts");
   const { posture } = await import("../../src/lib/conmon.ts");
   const { facts, checks } = await import("../../src/lib/readiness.ts");
@@ -26,6 +26,7 @@ test("Other Than Satisfied controls need an open POA&M item; regressions come fr
   assert.equal(f.ots, 3, "the inherited control is the provider's finding, not this system's");
   assert.deepEqual(f.untracked.map((x) => [x.label, x.state]), [["RA-5", "POA&M closed"], ["SI-2", "No POA&M"]]);
   assert.deepEqual(f.regressed.map((x) => [x.label, x.was, x.now, x.assessment]), [["SI-2", "2025-03-01", "2026-03-01", "TEST 2026"]]);
+  assert.deepEqual(findingCounts(sid), { untracked: 2, regressed: 1 }, "the SQL count agrees with the picture");
   const p = posture(sid);
   assert.deepEqual([p.otsUntracked, p.regressions], [2, 1]);
   const c = new Map(checks(facts(sid)).map((x) => [x.id, x])).get("poam-coverage")!;
@@ -35,5 +36,6 @@ test("Other Than Satisfied controls need an open POA&M item; regressions come fr
   assert.match(rem.title, /^1 control assessed Other Than Satisfied has no POA&M item \(SI-2\); 1 control is still Other Than Satisfied with its POA&M item closed \(RA-5\)/);
   poam("si-2", "Open"); poam("ra-5", "Risk Accepted");
   assert.equal(findingPicture(sid).untracked.length, 0);
+  assert.equal(findingCounts(sid).untracked, 0);
   assert.equal(new Map(checks(facts(sid)).map((x) => [x.id, x])).get("poam-coverage")!.status, "pass");
 });
