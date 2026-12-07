@@ -2,7 +2,7 @@
 // that system by its key rather than every system's units (which made those pages slow with the square of the systems).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, SCALE_INDEXES } from "../../src/lib/db.ts";
+import { all, SCALE_INDEXES, SYSTEM_CONTROL_INDEXES } from "../../src/lib/db.ts";
 import { user, system, unit, role, unitRole } from "./fixtures.ts";
 
 const plan = (sql: string, ...p: (string | number)[]) => all<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, ...p).map((r) => r.detail).join(" | ");
@@ -14,6 +14,12 @@ test("every v129 index exists and per-system reads use one", () => {
   }
   assert.match(plan("SELECT COUNT(*) FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing')", 1), /USING (COVERING )?INDEX/);
   assert.match(plan("SELECT * FROM components WHERE system_id = ?", 1), /USING (COVERING )?INDEX/);
+});
+
+test("POA&M items and artifacts are looked up by system and control (v131)", () => {
+  for (const t of SYSTEM_CONTROL_INDEXES) assert.ok(all<{ name: string }>(`PRAGMA index_list("${t}")`).some((i) => i.name === `ix_${t}_system_control`), `${t}(system_id, control_id) is indexed`);
+  assert.match(plan("SELECT 1 FROM poam_items p WHERE p.system_id = ? AND p.control_id = ? AND p.status = 'Open'", 1, "ac-2"), /ix_poam_items_system_control/);
+  assert.match(plan("SELECT 1 FROM artifacts a WHERE a.system_id = ? AND a.control_id = ? AND a.superseded_at IS NULL", 1, "ac-2"), /ix_artifacts_system_control/);
 });
 
 test("effective_roles for one system reads it by key, and still finds roles granted on a unit above it", () => {

@@ -2086,7 +2086,14 @@ function migrate(db: DatabaseSync) {
   // v130: a POA&M risk acceptance has an expiry (at most a year, as for the risk register) and records who accepted it and when
   add("poam_items", { accepted_by: "INTEGER", accepted_at: "TEXT", acceptance_expires: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("130", 130);
+  // v131: POA&M items and artifacts looked up by system and control, for the findings and evidence counts on the
+  // organization-wide pages (tests/integration/db-indexes.test.ts checks both are used)
+  db.exec(SYSTEM_CONTROL_INDEXES.map((t) => `CREATE INDEX IF NOT EXISTS ix_${t}_system_control ON ${t}(system_id, control_id);`).join("\n"));
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("131", 131);
 }
+
+/** Tables indexed on (system_id, control_id) in v131. */
+export const SYSTEM_CONTROL_INDEXES = ["poam_items", "artifacts"];
 
 /** Table and column of each index added in v129 (tests/integration/db-indexes.test.ts checks every one is used). */
 export const SCALE_INDEXES: [string, string][] = [
