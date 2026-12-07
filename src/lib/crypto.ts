@@ -1,11 +1,11 @@
 import "server-only";
 import { all, run, tx } from "./db";
-import { audit, type User } from "./auth";
+import { audit, visibleSystemIds, type User } from "./auth";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import { cryptoFromRows } from "./crypto-core";
 import { registrationPicture } from "./registration";
-import { checkCrypto, cryptoSummary, cryptoControlResult, type CryptoItem, type CryptoCheck } from "./crypto-core";
+import { checkCrypto, cryptoSummary, cryptoControlResult, cryptoOrder, type CryptoItem, type CryptoCheck, type CryptoAcross } from "./crypto-core";
 export * from "./crypto-core";
 
 export type CryptoRow = CryptoItem & { component_name: string | null; updated_by_name: string | null; updated_at: string | null };
@@ -37,6 +37,24 @@ export function importCrypto(u: User, systemId: number, file: { name: string; da
   });
   audit(u, "Imported cryptographic inventory", { system: systemId, entity: "crypto", details: { file: file.name, added, skipped, errors: errors.slice(0, 20), notes: notes.slice(0, 20), ...(via ? { via } : {}) } });
   return { added, skipped, errors, notes };
+}
+
+/**
+ * Every live system the user can see, with its cryptographic inventory summarized as its Cryptography tab does (on a
+ * national security system, algorithms below CNSA count too), in three queries.
+ */
+export function cryptoAcross(u: User, today = new Date().toISOString().slice(0, 10)) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null; nss: number | null }>(
+    "SELECT s.id, s.name, s.acronym, r.nss FROM systems s LEFT JOIN registrations r ON r.system_id = s.id WHERE s.disposed_at IS NULL ORDER BY s.name")
+    .filter((s) => ids === "all" || ids.includes(s.id));
+  const items = new Map<number, CryptoItem[]>();
+  for (const c of all<CryptoItem & { system_id: number }>("SELECT * FROM crypto_items")) { const xs = items.get(c.system_id) ?? []; xs.push(c); items.set(c.system_id, xs); }
+  return systems.map((s) => {
+    const nss = !!s.nss;
+    const sum: CryptoAcross = { ...cryptoSummary(items.get(s.id) ?? [], today, { nss }), nss };
+    return { s: { id: s.id, name: s.name, acronym: s.acronym }, sum };
+  }).sort((a, b) => cryptoOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 
 export function cryptoPicture(systemId: number) {

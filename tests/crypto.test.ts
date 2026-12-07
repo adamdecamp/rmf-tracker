@@ -177,3 +177,26 @@ test("import: header variants, defaults and notes", async () => {
   assert.deepEqual(r.items.map((x) => [x.name, x.use, x.status, x.validation, x.cmvp_cert, x.pq_target]), [["SSH", "Other", "In use", "FIPS 140-3", "4321", "2027-06-30"], ["Disk", "Other", "In use", "Not validated", "", null]]);
   assert.deepEqual(cryptoFromRows([["Algorithms"], ["AES"]], [], isoDate).errors, ['Need a "Name" column in the first row (where the cryptography is used).']);
 });
+
+test("across systems: filters, most urgent first, and the CSV row", async () => {
+  const { cryptoMatches, cryptoOrder, cryptoFilterOf, cryptoAcrossCsvRow, unplannedPq } = await import("../src/lib/crypto-core.ts");
+  const S = (list: CryptoItem[], nss = false) => ({ ...cryptoSummary(list, today, { nss }), nss });
+  const fine = S([c({})]), empty = S([]), retiredOnly = S([c({ status: "Retired", protects_cui: 1, validation: "Not validated" })]);
+  const cui = S([c({ protects_cui: 1, validation: "Not validated" }), c({ id: 2, protects_cui: 1, validation: "Not validated" })]);
+  const lapsing = S([c({ sunset_date: "2027-03-01" })]), pq = S([c({ algorithms: "TLS 1.2, ECDHE" })]), pqPlanned = S([c({ algorithms: "TLS 1.2, ECDHE", pq_plan: "ML-KEM hybrid", pq_target: "2027-06-30" })]);
+  assert.equal(retiredOnly.total, 0, "retired uses are left out, as on the system's tab");
+  assert.deepEqual([unplannedPq(pq), unplannedPq(pqPlanned)], [1, 0]);
+  const list = [fine, empty, cui, lapsing, pq, pqPlanned];
+  const m = (k: Parameters<typeof cryptoMatches>[1]) => list.map((x) => cryptoMatches(x, k));
+  assert.deepEqual(m("attention"), [false, true, true, true, true, false]);
+  assert.deepEqual(m("issues"), [false, false, true, false, false, false]);
+  assert.deepEqual(m("cui"), [false, false, true, false, false, false]);
+  assert.deepEqual(m("lapsing"), [false, false, false, true, false, false]);
+  assert.deepEqual(m("pq"), [false, false, false, false, true, false]);
+  assert.deepEqual(m("empty"), [false, true, false, false, false, false]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([cryptoFilterOf(null), cryptoFilterOf("bogus"), cryptoFilterOf("pq")], ["attention", "attention", "pq"]);
+  const oneIssue = S([c({ protects_cui: 1, validation: "Not validated" })]);
+  assert.deepEqual([fine, empty, pq, lapsing, oneIssue, cui].sort(cryptoOrder), [cui, oneIssue, lapsing, pq, empty, fine], "issues (most first), lapsing, no post-quantum plan, no inventory, then the rest");
+  assert.deepEqual(cryptoAcrossCsvRow(S([c({ protects_cui: 1, validation: "Not validated", algorithms: "RSA-2048" })], true)), ["Yes", "1", "1", "0", "1", "1", "1", "0", "1", "0", "1"]);
+});
