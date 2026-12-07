@@ -20,7 +20,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
   const st = taskStatuses(0);
   // Every CCP is listed (any system may inherit from one); its page opens only for those who can see it.
   const vis = visibleSystemIds(u), seeAll = vis === "all", seen = new Set(seeAll ? [] : vis);
-  const ccps = all<{ id: number; name: string; offered: number }>("SELECT s.id, s.name, (SELECT COUNT(*) FROM system_controls c WHERE c.system_id = s.id AND c.offered_as_common = 1) offered FROM systems s WHERE s.is_ccp = 1 AND s.disposed_at IS NULL ORDER BY s.name");
+  const ccps = all<{ id: number; name: string; offered: number; consumers: number }>("SELECT s.id, s.name, (SELECT COUNT(*) FROM system_controls c WHERE c.system_id = s.id AND c.offered_as_common = 1) offered, (SELECT COUNT(DISTINCT i.system_id) FROM system_controls i JOIN systems ci ON ci.id = i.system_id WHERE i.inherited_from = s.id AND i.included = 1 AND ci.disposed_at IS NULL) consumers FROM systems s WHERE s.is_ccp = 1 AND s.disposed_at IS NULL ORDER BY s.name");
   const cov = familyCoverage();
   const covered = cov.filter((c) => c.state === "Covered").length;
   const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = 0 ORDER BY id DESC");
@@ -82,7 +82,7 @@ export default async function Organization({ searchParams }: { searchParams: Pro
       <div className="grid g2">
         <div className="card tight">
           <h2>Common control providers (P-5)</h2>
-          <table><tbody>{ccps.map((c) => <tr key={c.id}><td>{seeAll || seen.has(c.id) ? <Link href={`/systems/${c.id}`}>{c.name}</Link> : c.name}</td><td className="num">{c.offered} controls offered</td></tr>)}</tbody></table>
+          <table><tbody>{ccps.map((c) => <tr key={c.id}><td>{seeAll || seen.has(c.id) ? <Link href={`/systems/${c.id}`}>{c.name}</Link> : c.name}</td><td className="num">{c.offered} controls offered</td><td className="num">inherited by {c.consumers} system(s)</td></tr>)}</tbody></table>
           {!ccps.length && <div className="empty">No common control providers. Register a system and mark it as a CCP.</div>}
         </div>
         <div className="card tight">

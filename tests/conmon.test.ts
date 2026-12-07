@@ -116,3 +116,7 @@ test("implementation plan concerns for the AO", () => {
     "amber | 1 control not yet implemented with no planned date",
   ]);
 });
+
+test("inherited control concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, inheritProblems: 3 }).map((c) => `${c.level} | ${c.text}`), ["amber | 3 inherited controls have a problem at the common control provider"]);
+});
