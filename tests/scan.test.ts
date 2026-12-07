@@ -76,3 +76,24 @@ test("control roll-up: RA-5 scan age and credentials, SI-2 remediation deadlines
   const ok = Object.fromEntries(scanControlResults([hosts[0]], [{ cat: "medium", firstSeen: "2026-10-15T00:00:00Z", label: "y" }], now).map((x) => [x.control, x.result]));
   assert.deepEqual(ok, { "ra-5": "Satisfied", "ra-5.5": "Satisfied", "si-2": "Satisfied" });
 });
+
+test("across systems: filters, most urgent first, and the CSV row", async () => {
+  const { scanMatches, scanOrder, scanFilterOf, scanAcrossCsvRow } = await import("../src/lib/scan-core.ts");
+  const S = (o: Partial<Parameters<typeof scanMatches>[0]> = {}) => ({ hosts: 4, credentialed: 4, stale: 0, newest: "2026-12-01T10:00:00Z", cat1: 0, cat2: 0, cat3: 0, plugins: 0, overdue: 0, overdueCat1: 0, kev: 0, kevOverdue: 0, exploitable: 0, ...o });
+  const clean = S(), none = S({ hosts: 0, credentialed: 0, newest: null }), kevLate = S({ kev: 1, kevOverdue: 1, overdue: 1 }), cat1Late = S({ overdue: 2, overdueCat1: 1, cat1: 3 }), late = S({ overdue: 1, cat2: 2 });
+  const stale = S({ stale: 2 }), cat1 = S({ cat1: 1 }), nocred = S({ credentialed: 1 }), kevOnTime = S({ kev: 1, cat1: 1 });
+  const list = [clean, none, kevLate, cat1Late, late, stale, cat1, nocred, kevOnTime];
+  const m = (k: Parameters<typeof scanMatches>[1]) => list.map((x) => scanMatches(x, k));
+  assert.deepEqual(m("attention"), [false, false, true, true, true, true, false, false, false]);
+  assert.deepEqual(m("overdue"), [false, false, true, true, true, false, false, false, false]);
+  assert.deepEqual(m("kev"), [false, false, true, false, false, false, false, false, true]);
+  assert.deepEqual(m("cat1"), [false, false, false, true, false, false, true, false, true]);
+  assert.deepEqual(m("stale"), [false, false, false, false, false, true, false, false, false]);
+  assert.deepEqual(m("uncredentialed"), [false, false, false, false, false, false, false, true, false]);
+  assert.deepEqual(m("none"), [false, true, false, false, false, false, false, false, false]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([scanFilterOf(null), scanFilterOf("bogus"), scanFilterOf("kev")], ["attention", "attention", "kev"]);
+  assert.deepEqual([none, clean, cat1, stale, late, cat1Late, kevLate].sort(scanOrder), [kevLate, cat1Late, late, stale, cat1, clean, none], "known exploited past date, CAT I past date, other past date, not scanned lately, open CAT I, the rest, no scans");
+  assert.deepEqual(scanAcrossCsvRow(cat1Late), ["4", "4", "0", "2026-12-01T10:00:00Z", "3", "0", "0", "0", "2", "1", "0", "0", "0"]);
+  assert.equal(scanAcrossCsvRow(none)[3], "");
+});
