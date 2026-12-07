@@ -622,6 +622,7 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
   - facility problems on a classified system (red);
   - role holders not cleared for a classified system (red), and roles held by disabled accounts (amber). These are counts only; personnel records stay with administrators.
   - no control baseline selected, controls the baseline selects that aren't on the system, and, on a CMS ARS or DHS 4300A baseline, controls assessed less often than the agency requires (amber).
+  - controls Other Than Satisfied with no open POA&M item and POA&M risk acceptances expired (red); controls that regressed, inherited controls with a problem at the provider, POA&M items with an overdue milestone or scheduled beyond the remediation timeline, risk acceptances with no expiry, controls past or without a planned implementation date, work needing a new owner, and Satisfied controls without current evidence (amber). The CSV has a column for each, and posture reports to the organization above count them among each system's attention items.
 - **Baselines in use:** how many systems are on each family of baseline (NIST SP 800-53B, NIST Rev. 4, CNSSI 1253, FedRAMP, DHS 4300A, CMS ARS, none); choosing one shows only those systems.
 - **Table:** one row per system with the same measures, the baseline's name under the impact. The CSV has a Baseline column.
 - **Cryptographic inventory CSV:** every visible system's cryptographic uses, or only the quantum-vulnerable ones (see the Cryptographic inventory section).
