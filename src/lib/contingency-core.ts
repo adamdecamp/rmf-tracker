@@ -85,3 +85,55 @@ export function recoveredText(outcomesJson: string): string {
   if (!m.length) return "";
   return `${m.filter((x) => x.met).length} of ${m.length} function${m.length === 1 ? "" : "s"} recovered within objectives`;
 }
+
+// ---- Across systems: when each system is next due a contingency plan test, and its plan gaps. ----
+
+/** CP-4: test at least yearly (planGaps flags a test more than 365 days old); due soon within 60 days of that. */
+export const TEST_EVERY_DAYS = 365;
+export const DUE_SOON_DAYS = 60;
+export type TestState = "Current" | "Due soon" | "Overdue" | "Never tested";
+export type CpSummary = {
+  state: TestState; last: string | null; due: string | null; lastKind: string | null; lastResult: string | null;
+  plan: boolean; approvedOn: string | null; functions: number; gaps: number; gapControls: string[];
+};
+
+const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * One system's contingency summary. lastTest is the latest test that counts for CP-4 (a backup restoration test alone
+ * doesn't), gaps are planGaps' for the same system and day.
+ */
+export function cpSummary(p: Profile | null, funcs: Func[], lastTest: { test_date: string; kind: string; result: string | null } | null, gaps: { control: string }[], today: string): CpSummary {
+  const due = lastTest ? addDays(lastTest.test_date, TEST_EVERY_DAYS) : null;
+  const state: TestState = !due ? "Never tested" : due < today ? "Overdue" : due <= addDays(today, DUE_SOON_DAYS) ? "Due soon" : "Current";
+  return {
+    state, last: lastTest?.test_date ?? null, due, lastKind: lastTest?.kind ?? null, lastResult: lastTest?.result ?? null,
+    plan: !!p?.plan_artifact_id, approvedOn: p?.plan_approved_on ?? null, functions: funcs.length,
+    gaps: gaps.length, gapControls: [...new Set(gaps.map((g) => g.control))].sort(),
+  };
+}
+
+export const CP_FILTERS = [["attention", "Need attention"], ["overdue", "Overdue or never tested"], ["soon", "Due soon"], ["notmet", "Last test not met"], ["noplan", "No plan linked"], ["all", "All systems"]] as const;
+export type CpFilter = (typeof CP_FILTERS)[number][0];
+export const cpFilterOf = (v: string | null | undefined): CpFilter => (CP_FILTERS.some(([k]) => k === v) ? v as CpFilter : "attention");
+
+const fellShort = (s: CpSummary) => s.lastResult === "Partially met" || s.lastResult === "Not met";
+
+/** Whether a system's summary shows under a filter. Need attention: a test not current, any plan gap, or the last test fell short. */
+export function cpMatches(s: CpSummary, f: CpFilter): boolean {
+  if (f === "all") return true;
+  if (f === "overdue") return s.state === "Overdue" || s.state === "Never tested";
+  if (f === "soon") return s.state === "Due soon";
+  if (f === "notmet") return fellShort(s);
+  if (f === "noplan") return !s.plan;
+  return s.state !== "Current" || s.gaps > 0 || fellShort(s);
+}
+
+const CP_STATE_ORDER: Record<TestState, number> = { Overdue: 0, "Never tested": 1, "Due soon": 2, Current: 3 };
+/** Overdue, never tested, due soon, then current; within each, a last test that fell short first, then the most plan gaps. */
+export function cpOrder(a: CpSummary, b: CpSummary) {
+  return CP_STATE_ORDER[a.state] - CP_STATE_ORDER[b.state] || Number(fellShort(b)) - Number(fellShort(a)) || b.gaps - a.gaps;
+}
+
+export const CP_CSV_HEAD = ["Next test", "Due", "Last test", "Last test kind", "Last result", "Plan linked", "Plan approved", "Functions", "Plan gaps", "Gap controls"];
+export const cpCsvRow = (s: CpSummary) => [s.state, s.due ?? "", s.last ?? "", s.lastKind ?? "", s.lastResult ?? "", s.plan ? "Yes" : "No", s.approvedOn ?? "", String(s.functions), String(s.gaps), s.gapControls.join(" ")];

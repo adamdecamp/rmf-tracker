@@ -1,10 +1,10 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
-import { audit, hasRole, type User } from "./auth";
+import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { bareId, withRev } from "./rev";
 import { addMonths } from "./reviews-core";
-import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, TEST_KINDS, type Func, type Outcome, type Profile } from "./contingency-core";
+import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, cpSummary, cpOrder, TEST_KINDS, type Func, type Outcome, type Profile } from "./contingency-core";
 export * from "./contingency-core";
 
 export const CP_ROLES = [...EDITOR_ROLES] as const;
@@ -25,6 +25,29 @@ export function gaps(systemId: number, today = new Date().toISOString().slice(0,
   const selected = new Set(all<{ control_id: string }>(`SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1 AND control_id IN (${GAP_IDS.map(() => "?").join(",")})`, systemId, ...GAP_IDS).map((r) => bareId(r.control_id)));
   const last = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", systemId)?.d ?? null;
   return planGaps(profile(systemId), functions(systemId), selected, last, today);
+}
+
+/**
+ * Every live system the user can see, with when its contingency plan is next due a test (CP-4) and its plan gaps, as
+ * gaps() gives them, in five queries rather than five per system.
+ */
+export function contingencyAcross(u: User, today = new Date().toISOString().slice(0, 10)) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const profiles = new Map(all<Profile & { system_id: number }>("SELECT system_id, alt_storage, alt_processing, backup_frequency, backup_location, plan_artifact_id, plan_approved_on FROM contingency_profiles").map((p) => [p.system_id, p]));
+  const funcs = new Map<number, Func[]>();
+  for (const f of all<Func & { system_id: number }>("SELECT system_id, id, name, priority, mtd_hours, rto_hours, rpo_hours FROM contingency_functions ORDER BY priority, name")) { const xs = funcs.get(f.system_id) ?? []; xs.push(f); funcs.set(f.system_id, xs); }
+  const last = new Map<number, { test_date: string; kind: string; result: string | null }>();
+  for (const t of all<{ system_id: number; test_date: string; kind: string; result: string | null }>("SELECT system_id, test_date, kind, result FROM contingency_tests WHERE kind <> 'Backup restoration test' ORDER BY test_date DESC, id DESC"))
+    if (!last.has(t.system_id)) last.set(t.system_id, t);
+  const selected = new Map<number, Set<string>>();
+  for (const r of all<{ system_id: number; control_id: string }>(`SELECT system_id, control_id FROM system_controls WHERE included = 1 AND control_id IN (${GAP_IDS.map(() => "?").join(",")})`, ...GAP_IDS)) {
+    const s = selected.get(r.system_id) ?? new Set<string>(); s.add(bareId(r.control_id)); selected.set(r.system_id, s);
+  }
+  return systems.map((s) => {
+    const p = profiles.get(s.id) ?? null, fs = funcs.get(s.id) ?? [], t = last.get(s.id) ?? null;
+    return { s, sum: cpSummary(p, fs, t, planGaps(p, fs, selected.get(s.id) ?? new Set(), t?.test_date ?? null, today), today) };
+  }).sort((a, b) => cpOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 
 export function saveProfile(u: User, systemId: number, p: { plan_artifact_id: number | null; plan_version: string; plan_approved_on: string | null; alt_storage: string; alt_processing: string; telecom: string; backup_frequency: string; backup_location: string; notes: string }) {
