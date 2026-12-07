@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -41,6 +41,19 @@ export function privacyReminder(s: { id: number; name: string }, pr: { status: s
   if (pr.review === "Overdue") return { ...base, urgency: "Overdue", due: pr.nextReview, roles: ["PO", "SO", "ISSM"], title: `PIA review was due ${pr.nextReview}.` };
   if (pr.review === "Due soon") return { ...base, urgency: "Due soon", due: pr.nextReview, roles: ["PO", "SO"], title: `PIA review due ${pr.nextReview}.` };
   return null;
+}
+
+/**
+ * The next penetration test overdue or due soon (CA-8), counted from the latest completed one; and open findings not on the
+ * POA&M. A system never tested isn't reminded about here: the ConMon report raises it.
+ */
+export function pentestReminders(s: { id: number; name: string }, p: { state: string; due: string | null; untracked: number }): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Penetration test" as const, path: `/systems/${s.id}/pentest` };
+  const out: Reminder[] = [];
+  if (p.state === "Overdue") out.push({ ...base, urgency: "Overdue", due: p.due, roles: ["ISSM", "SO"], title: `Penetration test was due ${p.due}.` });
+  else if (p.state === "Due soon") out.push({ ...base, urgency: "Due soon", due: p.due, roles: ["ISSM", "SO"], title: `Penetration test due ${p.due}. Arrange the testing team and rules of engagement.` });
+  if (p.untracked) out.push({ ...base, urgency: "Overdue", due: null, roles: ["ISSM", "ISSO"], title: `${p.untracked} open penetration test finding${p.untracked === 1 ? "" : "s"} not on the POA&M.` });
+  return out;
 }
 
 export type AgreementRow = { system_id: number; system: string; name: string; state: string; due: string | null; expiration: string | null };
@@ -160,7 +173,7 @@ const PER_SECTION = 25;
 
 /** Plain-text email for one digest. */
 /** The order of sections in a digest email. */
-export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy", "Posture"];
+export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Penetration test", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy", "Posture"];
 
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;

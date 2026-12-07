@@ -11,6 +11,7 @@ export const TEMPLATES: Template[] = [
   { key: "cp-2", title: "Contingency plan review", control: "cp-2", months: 12, owner: "SO", basis: "SP 800-53 CP-2(d)" },
   { key: "cp-4", title: "Contingency plan test or exercise", control: "cp-4", months: 12, owner: "SO", basis: "SP 800-53 CP-4(a); FISMA annual contingency plan testing" },
   { key: "cp-9", title: "Backup restoration test", control: "cp-9.1", months: 12, owner: "ISSO", basis: "SP 800-53 CP-9(1)" },
+  { key: "ca-8", title: "Penetration test", control: "ca-8", months: 12, owner: "ISSM", basis: "SP 800-53 CA-8; FedRAMP annual penetration test" },
   { key: "ir-3", title: "Incident response test or exercise", control: "ir-3", months: 12, owner: "ISSM", basis: "SP 800-53 IR-3" },
   { key: "ir-8", title: "Incident response plan review", control: "ir-8", months: 12, owner: "ISSM", basis: "SP 800-53 IR-8(b)" },
   { key: "cm-2", title: "Baseline configuration review", control: "cm-2", months: 12, owner: "ISSO", basis: "SP 800-53 CM-2(b)" },

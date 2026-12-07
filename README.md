@@ -1023,6 +1023,7 @@ Each system has an **Incidents** tab.
 - **Tests and exercises (IR-3):** the tab also records each incident response test or exercise: the date, the kind (tabletop, walk-through or checklist, simulation, functional or full-scale), the scenario, participants, whether it was coordinated with the related plans (IR-3(2)), the result (Effective, Effective with gaps, Not effective) and the after-action report.
   - Anything short of effective needs the gaps written down, and they can become a POA&M item against IR-3 (Not effective as High), due by the remediation timeline.
   - Each exercise counts on the system's IR-3 recurring review, so the next one falls due from the latest.
+  - The ConMon month's activity counts the exercises held.
 - **ConMon:** the monthly report counts incidents still being handled, incident reports overdue (flagged "act now"), and incidents detected and closed in the month.
 
 **Continuous monitoring** in the sidebar shows every system for a chosen month:
@@ -1042,7 +1043,9 @@ Each system has a **Penetration tests** tab (the **Penetration testing** module)
   - An open finding becomes a POA&M item against CA-8 (source "Penetration Test" or "Red Team Exercise"), rated by its severity (Critical as Very High) and due by the remediation timeline, linked both ways.
   - Marking a finding remediated, risk accepted or a false positive needs a note on how.
 - **When the next test is due:** a year after the latest completed engagement of either kind (from its report date, else the end of testing); due soon within 60 days.
-- **ConMon:** with the module on, a test overdue or never done, and open findings not on the POA&M, are concerns on the monthly report.
+- **Reviews:** a reported engagement counts on the system's CA-8 recurring review (a "Penetration test" template, suggested when CA-8 is selected), with its finding count.
+- **Reminders:** the next test overdue or due soon, and open findings not on the POA&M, go to the ISSM and system owner (findings: ISSM and ISSO) in the reminder digests and My work.
+- **ConMon:** with the module on, a test overdue or never done, and open findings not on the POA&M, are concerns on the monthly report, and the month's activity counts the penetration test reports received.
 
 ## Authorization decision document
 

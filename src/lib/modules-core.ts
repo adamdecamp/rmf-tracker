@@ -45,7 +45,7 @@ export const MODULES: Module[] = [
   { id: "scans", group: "Security operations", name: "Vulnerability scans", summary: "Scan imports with CISA KEV and IAVM due dates.", tabs: ["/scans"] },
   { id: "ppsm", group: "Security operations", name: "PPSM", summary: "Ports, protocols and services registry with CAL results.", tabs: ["/ppsm"] },
   { id: "incidents", group: "Security operations", name: "Incident handling", summary: "Incident records and reporting (IR-4 to IR-8).", tabs: ["/incidents"] },
-  { id: "pentest", group: "Security operations", name: "Penetration testing", summary: "Penetration tests and red team exercises (CA-8): scope, rules of engagement, independence, findings and their POA&M items, and when the next test is due.", tabs: ["/pentest"] },
+  { id: "pentest", group: "Security operations", name: "Penetration testing", summary: "Penetration tests and red team exercises (CA-8): scope, rules of engagement, independence, findings and their POA&M items, and when the next test is due.", tabs: ["/pentest"], reminders: ["Penetration test"] },
   { id: "contingency", group: "Security operations", name: "Contingency planning", summary: "Contingency plans, tests and the printable summary (CP family).", tabs: ["/contingency"] },
   { id: "directives", group: "Security operations", name: "Security directives", summary: "TASKORDs, CISA directives and other orders, with each system's response.", nav: ["/directives"], reminders: ["Directive"] },
   { id: "crypto", group: "Assets", name: "Cryptographic inventory", summary: "Each cryptographic use with algorithms, modules, validation and quantum exposure.", tabs: ["/crypto"], reminders: ["Cryptography"] },
