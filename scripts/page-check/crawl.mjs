@@ -40,7 +40,17 @@ function a11y(html) {
   return out;
 }
 
-const problems = [], times = [];
+const problems = [], times = [], retried = [];
+// A page over CHECK_SLOW_MS is timed again (CHECK_RETRIES more times, 2 by default) and judged on its fastest load: a page
+// that is slow stays slow every time, while a moment's slowness on the machine (a virus scan of a fresh build, another
+// process) doesn't fail the check. Each retried page is listed either way.
+const RETRIES = Math.max(0, Number(process.env.CHECK_RETRIES ?? 2));
+const timeAgain = async (p, token) => {
+  const t0 = performance.now();
+  const r = await fetch(base + p, { headers: { cookie: `rmf_session=${token}` }, redirect: "manual" });
+  await r.text();
+  return performance.now() - t0;
+};
 // A fresh server loads its code on the first request; one warm-up keeps that out of the first page's time.
 await fetch(`${base}/`, { headers: { cookie: `rmf_session=${Object.values(sessions)[0]}` } }).then((r) => r.text()).catch(() => {});
 let total = 0;
@@ -70,9 +80,15 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
     if (r.status === 404) { problems.push(`${who}: ${p} is linked from ${from.get(p) ?? "?"} but doesn't exist (404)`); return; }
     if (!(r.headers.get("content-type") ?? "").includes("html")) return;
     const html = await r.text();
-    const ms = performance.now() - t0;
+    let ms = performance.now() - t0;
+    if (SLOW && ms > SLOW && RETRIES) {
+      const tries = [ms];
+      while (tries.length <= RETRIES && Math.min(...tries) > SLOW) tries.push(await timeAgain(p, token));
+      ms = Math.min(...tries);
+      retried.push(`${who}: ${p} ${tries.map((t) => Math.round(t)).join(", ")} ms`);
+    }
     times.push([ms, `${who}: ${p}`, html.length]);
-    if (SLOW && ms > SLOW) problems.push(`${who}: ${p} took ${Math.round(ms)} ms (limit ${SLOW})`);
+    if (SLOW && ms > SLOW) problems.push(`${who}: ${p} took ${Math.round(ms)} ms at best (limit ${SLOW})`);
     for (const x of a11y(html)) problems.push(`${who}: ${p}: ${x}`);
     for (const x of mine.filter((e) => e.path === p)) {
       const t = text(html);
@@ -99,5 +115,6 @@ for (const [who, token] of Object.entries(sessions).filter(([w]) => !only?.lengt
 console.log(`  ${total} pages in all`);
 console.log(`  largest: ${[...times].sort((a, b) => b[2] - a[2]).slice(0, 5).map(([, p, n]) => `${p} ${Math.round(n / 1024)} KB`).join("; ")}`);
 times.sort((a, b) => b[0] - a[0]);
+if (retried.length) console.log(`  timed again (over ${SLOW} ms the first time): ${retried.join("; ")}`);
 console.log(`  slowest: ${times.slice(0, Number(process.env.CHECK_SLOWEST || 5)).map(([ms, p]) => `${p} ${Math.round(ms)} ms`).join("; ")}`);
 if (problems.length) { console.error(problems.slice(0, Number(process.env.CHECK_SHOW || 50)).join("\n")); console.error(`  ${problems.length} problem(s)`); process.exit(1); }
