@@ -141,6 +141,8 @@ export function activity(systemId: number, month: string, on: Set<string> = enab
     agreementsSigned: n("SELECT COUNT(*) AS n FROM interconnections WHERE system_id = ? AND signed_date >= ? AND signed_date < ?", systemId, start, end),
     agreementsReviewed: n("SELECT COUNT(*) AS n FROM interconnections WHERE system_id = ? AND last_review >= ? AND last_review < ?", systemId, start, end),
     ...(on.has("stigs") ? { stigImports: n("SELECT COUNT(*) AS n FROM stig_checklists WHERE system_id = ? AND imported_at >= ? AND imported_at < ?", systemId, start, end) } : {}),
+    ...(on.has("pentest") ? { pentestReports: n("SELECT COUNT(*) AS n FROM pentests WHERE system_id = ? AND status IN ('Reported','Closed') AND report_on >= ? AND report_on < ?", systemId, start, end) } : {}),
+    ...(on.has("incidents") ? { irExercises: n("SELECT COUNT(*) AS n FROM ir_exercises WHERE system_id = ? AND exercise_date >= ? AND exercise_date < ?", systemId, start, end) } : {}),
     ...(on.has("privacy") ? { piaApproved: n("SELECT COUNT(*) AS n FROM privacy_assessments WHERE system_id = ? AND status = 'Approved' AND approved_at >= ? AND approved_at < ?", systemId, start, end) } : {}),
   };
 }

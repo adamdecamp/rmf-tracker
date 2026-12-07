@@ -47,3 +47,15 @@ test("an exercise counts on the IR-3 review and its gaps can go on the POA&M", a
   assert.equal(c.counted, false);
   assert.equal(exercisesFor(other)[0].artifact_id, null);
 });
+
+test("ConMon activity counts the month's exercises with the incidents module on", async () => {
+  const { recordExercise } = await import("../../src/lib/ir-exercise.ts");
+  const { activity } = await import("../../src/lib/conmon.ts");
+  const sid = system("TEST ir activity");
+  const issm = user({ name: "ir-act" });
+  role(issm, sid, "ISSM");
+  recordExercise(issm, sid, { ...base, exercise_date: day(-1), result: "Effective" });
+  const month = day(-1).slice(0, 7);
+  assert.equal(activity(sid, month, new Set(["incidents"])).irExercises, 1);
+  assert.equal(activity(sid, month, new Set()).irExercises, undefined);
+});

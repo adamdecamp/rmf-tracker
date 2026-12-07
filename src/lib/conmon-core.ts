@@ -53,6 +53,7 @@ export type Activity = {
   toolFindingsNew?: number; toolFindingsVerified?: number; alertsEscalated?: number; connectorRunsFailed?: number;
   conditionsMet?: number; agreementsSigned?: number; agreementsReviewed?: number; // added with the authorization measures; absent in older reports
   stigImports?: number; piaApproved?: number; // with the STIG and privacy modules on
+  pentestReports?: number; irExercises?: number; // penetration test reports received, and incident response tests and exercises held; with their modules on
 };
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -226,4 +227,5 @@ export const ACTIVITY_ROWS: { key: keyof Activity; label: string }[] = [
   { key: "conditionsMet", label: "Conditions of the authorization met" },
   { key: "agreementsSigned", label: "Interconnection agreements signed" }, { key: "agreementsReviewed", label: "Interconnection agreements reviewed" },
   { key: "stigImports", label: "STIG checklists imported" }, { key: "piaApproved", label: "Privacy impact assessment approved" },
+  { key: "pentestReports", label: "Penetration test reports received" }, { key: "irExercises", label: "Incident response tests and exercises" },
 ];

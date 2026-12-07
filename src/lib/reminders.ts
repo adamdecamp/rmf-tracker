@@ -16,6 +16,7 @@ import { audit } from "./auth";
 import { WORKFLOWS } from "./rmf";
 import type { System } from "./systems";
 import { privacyPicture } from "./privacy";
+import { pentestPicture } from "./pentest";
 import { interconnectPicture } from "./interconnect";
 import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
 import { allActiveReviews } from "./reviews";
@@ -35,7 +36,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -110,6 +111,7 @@ export function gatherReminders(day = today()): Reminder[] {
   const policy = { atoLeadDays: cfg.atoLeadDays, poamLeadDays: cfg.poamLeadDays };
   const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const out: Reminder[] = [];
+  const ptOn = enabledModules().has("pentest"); // skip the per-system reads when the module is off
   // Selected controls overdue or due within 30 days, for every system in one query (the digest preview runs this on the Settings page).
   const dueRows = new Map<number, (DueRow & { label: string })[]>();
   for (const r of all<DueRow & { system_id: number; label: string }>(
@@ -143,6 +145,7 @@ export function gatherReminders(day = today()): Reminder[] {
     const pp = privacyPicture(s.id);
     const pr = privacyReminder(s, { ...pp.summary, required: pp.det.required });
     if (pr) out.push(pr);
+    if (ptOn) out.push(...pentestReminders(s, pentestPicture(s.id, day)));
     const ic = interconnectPicture(s.id);
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
