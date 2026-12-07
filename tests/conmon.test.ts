@@ -117,6 +117,10 @@ test("implementation plan concerns for the AO", () => {
   ]);
 });
 
+test("work needing a new owner is amber", () => {
+  assert.deepEqual(concerns({ ...base, ownerGaps: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 POA&M items or controls needing a new owner"]);
+});
+
 test("open POA&M items with an overdue milestone are amber", () => {
   assert.deepEqual(concerns({ ...base, poamMsOverdue: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 open POA&M item with an overdue milestone"]);
 });

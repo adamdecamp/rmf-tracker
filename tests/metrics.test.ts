@@ -12,7 +12,7 @@ const xs = [
   s({}),
   s({ impact: "High", hva: true, authorized: false, atoDays: -10, piaRequired: true, piaApproved: true, kevOverdue: 2, vulnOverdue: 3, cat1Open: 5, scansCurrent: false, icActive: 1, icCurrent: 0 }),
   s({ impact: null, authorized: false, atoDays: null, notAuthorized: true, scanned: false, scansCurrent: false, assessedWithinYear: false, cpTestedWithinYear: false, poamOpen: 0, poamLate: 0 }),
-  s({ impact: "High", atoDays: 45, nss: true, cloud: true }),
+  s({ impact: "High", atoDays: 45, nss: true, cloud: true, poamUnownedHigh: 2, ownerOrphaned: 3 }),
 ];
 const flat = (gs: ReturnType<typeof metrics>) => new Map(gs.flatMap((g) => g.metrics).map((m) => [m.key, m]));
 
@@ -32,6 +32,7 @@ test("rolling up", () => {
   assert.deepEqual([m.get("ic_current")!.value, m.get("ic_current")!.of], [6, 7]);
   assert.equal(m.get("kev_overdue")!.value, 2);
   assert.deepEqual([m.get("poam_late")!.value, m.get("poam_late")!.of], [3, 12]);
+  assert.deepEqual([m.get("poam_unowned_high")!.value, m.get("owner_orphaned")!.value], [2, 3]);
   assert.equal(pct(m.get("authorized")!), 50);
   assert.equal(pct(m.get("ic_current")!), 85.7);
 });

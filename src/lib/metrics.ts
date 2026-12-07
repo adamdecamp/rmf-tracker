@@ -1,4 +1,5 @@
 import { enabledModules } from "./modules";
+import { ownerPicture } from "./ownership";
 import { findingPicture } from "./findings";
 import "server-only";
 import { all, get, run } from "./db";
@@ -93,6 +94,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,
     piaRequired: pv.det.required === true, piaApproved: pv.summary.status === "Approved", cpTestedWithinYear: !!cp && cp >= yearAgo,
     cat1Open: sc.cat1, kevOverdue: sc.kevOverdue, vulnOverdue: sc.overdue, poamOpen: st.poamOpen, poamLate: st.poamLate,
+    ...(() => { const o = ownerPicture(s.id), all = [...o.poam, ...o.controls]; return { poamUnownedHigh: all.filter((x) => x.gap === "No owner").length, ownerOrphaned: all.filter((x) => x.gap !== "No owner").length }; })(),
     incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
