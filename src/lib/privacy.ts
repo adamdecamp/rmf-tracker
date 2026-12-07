@@ -1,7 +1,8 @@
 import "server-only";
 import { all, get } from "./db";
 import { getSystem } from "./systems";
-import { blankPrivacy, determination, privacyConflicts, PII_INFO_TYPES, obligations, privacyControlResults, reviewState, ARRAY_FIELDS, type Privacy } from "./privacy-core";
+import { visibleSystemIds, type User } from "./auth";
+import { blankPrivacy, determination, privacyConflicts, PII_INFO_TYPES, obligations, privacyControlResults, reviewState, privacySummary, privacyOrder, ARRAY_FIELDS, type Privacy } from "./privacy-core";
 export * from "./privacy-core";
 
 export type PrivacyRow = Privacy & { system_id: number; submitted_at: string | null; updated_at: string | null; updated_by_name: string | null };
@@ -11,9 +12,22 @@ const list = (v: unknown) => { try { const a = JSON.parse(String(v ?? "[]")); re
 /** The system's PTA/PIA record, or null when none has been started. */
 export function privacyRecord(systemId: number): PrivacyRow | null {
   const r = get<Record<string, unknown>>("SELECT p.*, u.display_name AS updated_by_name FROM privacy_assessments p LEFT JOIN users u ON u.id = p.updated_by WHERE p.system_id = ?", systemId);
-  if (!r) return null;
-  for (const k of ARRAY_FIELDS) r[k] = list(r[k]);
-  return r as unknown as PrivacyRow;
+  return r ? parsed(r) as PrivacyRow : null;
+}
+
+const parsed = (r: Record<string, unknown>) => { for (const k of ARRAY_FIELDS) r[k] = list(r[k]); return r as unknown as Privacy & { system_id: number }; };
+
+/**
+ * Every live system the user can see, with its PTA outcome, PIA approval and review state, and the privacy obligations
+ * its privacy page shows as open, in two queries.
+ */
+export function privacyAcross(u: User, today = new Date().toISOString().slice(0, 10)) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null; control_rev: string; include_privacy: number }>("SELECT id, name, acronym, control_rev, include_privacy FROM systems WHERE disposed_at IS NULL ORDER BY name")
+    .filter((s) => ids === "all" || ids.includes(s.id));
+  const recs = new Map(all<Record<string, unknown>>("SELECT * FROM privacy_assessments").map((r) => { const p = parsed(r); return [p.system_id, p]; }));
+  return systems.map((s) => ({ s: { id: s.id, name: s.name, acronym: s.acronym }, sum: privacySummary(recs.get(s.id) ?? null, { today, rev: s.control_rev, privacyBaseline: !!s.include_privacy }) }))
+    .sort((a, b) => privacyOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 
 export function privacyPicture(systemId: number) {

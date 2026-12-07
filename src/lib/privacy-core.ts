@@ -211,3 +211,49 @@ export function privacyConflicts(collects: string, x: { systemPii: boolean; piiC
   if (collects === "Yes" && !x.systemPii) out.push("The PTA finds PII, but the system is not marked as processing PII on the Prepare step.");
   return out;
 }
+
+// ---- Across systems: each system's PTA outcome, PIA approval and review date, and open privacy obligations. ----
+
+export type PiaState = "PTA not done" | "No PII" | "Not approved" | "Overdue" | "Due soon" | "Current";
+export type PrivacySummary = {
+  state: PiaState; started: boolean; status: Privacy["status"]; nextReview: string | null; impact: Privacy["pii_impact"];
+  sor: boolean; sorn: string; open: number; openLabels: string[];
+};
+
+/**
+ * One system's privacy summary: no PTA answer yet, no PII (no PIA required), or the PIA's approval and review state.
+ * open and openLabels are the obligations the system's privacy page shows as Open, for the same record and context.
+ */
+export function privacySummary(rec: Privacy | null, ctx: PrivacyContext): PrivacySummary {
+  const p = rec ?? blankPrivacy();
+  const obs = obligations(p, ctx).filter((o) => o.state === "Open");
+  const state: PiaState = p.collects_pii === "" ? "PTA not done" : p.collects_pii === "No" ? "No PII" : reviewState(p, ctx.today);
+  return {
+    state, started: !!rec, status: p.status, nextReview: p.next_review, impact: p.pii_impact,
+    sor: p.collects_pii === "Yes" && p.retrieved_by_id === "Yes", sorn: p.sorn_id.trim(), open: obs.length, openLabels: obs.map((o) => o.label),
+  };
+}
+
+export const PRIVACY_FILTERS = [["attention", "Need attention"], ["pta", "PTA not done"], ["unapproved", "PIA not approved"], ["review", "Review overdue or due soon"], ["sor", "Systems of records"], ["pii", "Handle PII"], ["all", "All systems"]] as const;
+export type PrivacyFilter = (typeof PRIVACY_FILTERS)[number][0];
+export const privacyFilterOf = (v: string | null | undefined): PrivacyFilter => (PRIVACY_FILTERS.some(([k]) => k === v) ? v as PrivacyFilter : "attention");
+
+const handlesPii = (s: PrivacySummary) => s.state !== "PTA not done" && s.state !== "No PII";
+
+/** Whether a system's summary shows under a filter. Need attention: no PTA answer, a PIA not current, or any open obligation. */
+export function privacyMatches(s: PrivacySummary, f: PrivacyFilter): boolean {
+  if (f === "all") return true;
+  if (f === "pta") return s.state === "PTA not done";
+  if (f === "unapproved") return s.state === "Not approved";
+  if (f === "review") return s.state === "Overdue" || s.state === "Due soon";
+  if (f === "sor") return s.sor;
+  if (f === "pii") return handlesPii(s);
+  return (s.state !== "Current" && s.state !== "No PII") || s.open > 0;
+}
+
+const PIA_ORDER: Record<PiaState, number> = { Overdue: 0, "Not approved": 1, "PTA not done": 2, "Due soon": 3, Current: 4, "No PII": 5 };
+/** Review overdue, PIA not approved, PTA not done, review due soon, current, then no PII; within each, most open obligations first. */
+export const privacyOrder = (a: PrivacySummary, b: PrivacySummary) => PIA_ORDER[a.state] - PIA_ORDER[b.state] || b.open - a.open;
+
+export const PRIVACY_CSV_HEAD = ["Privacy state", "PIA status", "Next review", "PII impact", "System of records", "SORN", "Open obligations", "Open items"];
+export const privacyCsvRow = (s: PrivacySummary) => [s.state, handlesPii(s) ? s.status : "", s.nextReview ?? "", s.impact, s.sor ? "Yes" : "No", s.sorn, String(s.open), s.openLabels.join("; ")];
