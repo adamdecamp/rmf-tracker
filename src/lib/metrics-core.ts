@@ -14,7 +14,7 @@ export type SysFacts = {
   maint?: { records: number; attention: number; noMfa90: number };
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
   piaRequired: boolean; piaApproved: boolean; cpTestedWithinYear: boolean;
-  cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number;
+  cat1Open: number; kevOverdue: number; vulnOverdue: number; poamOpen: number; poamLate: number; ownerOrphaned?: number; poamUnownedHigh?: number;
   incidents12mo: number; incidentsOpen: number; incidentReportsOverdue: number; icActive: number; icCurrent: number;
   integ?: IntegFacts;
   /** Incident figures beyond the counts above (incident-core's incidentFacts). */
@@ -299,6 +299,8 @@ export function metrics(xs: SysFacts[]): Group[] {
       { key: "vuln_overdue_systems", label: "Systems with vulnerabilities past remediation date", value: count(xs, (s) => s.vulnOverdue > 0), of: n, better: "down" },
       { key: "poam_open", label: "Open POA&M items", value: sum(xs, (s) => s.poamOpen), better: "down" },
       { key: "poam_late", label: "Open POA&M items past scheduled completion", value: sum(xs, (s) => s.poamLate), of: sum(xs, (s) => s.poamOpen), better: "down" },
+      { key: "poam_unowned_high", label: "Open High or Very High POA&M items with no owner", value: sum(xs, (s) => s.poamUnownedHigh ?? 0), better: "down" },
+      { key: "owner_orphaned", label: "POA&M items and controls owned by someone who can no longer own them", value: sum(xs, (s) => s.ownerOrphaned ?? 0), better: "down" },
       ...(xs.some((s) => s.poam) ? (() => { const t = (k: keyof PoamFacts) => sum(xs, (s) => s.poam?.[k] ?? 0); return [
         { key: "poam_high_open", label: "Open POA&M items rated High or Very High", value: t("highOpen"), better: "down" as const },
         { key: "poam_high_late", label: "Open High or Very High POA&M items past scheduled completion", value: t("highLate"), of: t("highOpen"), better: "down" as const },

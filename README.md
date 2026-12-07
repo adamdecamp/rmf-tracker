@@ -565,6 +565,12 @@ POA&M items and controls can each have a **named owner**, set in the Owner card 
 - evidence requests waiting for their response;
 - for an AO or AODR, POA&M risk acceptances on their systems that have expired, expire within 30 days, or have no expiry.
 
+**Work needing a new owner:** an owner must keep an active account and a role other than read-only on the system, directly or through an organization unit. When a role is removed but the account stays active, the person's open POA&M items and controls on that system drop off their My work, so RAMP flags them as "Owner has no role" (or "Owner disabled" for a disabled account). An open High or Very High POA&M item with no owner at all is flagged "No owner".
+- The system's POA&M list marks these items and has a **Needs an owner** view. The controls list marks controls whose owner can no longer own them and has a filter for them.
+- **On each system:** the overview's next actions name them, and the continuous monitoring posture counts them as an amber concern.
+- **Reminders:** the digest tells each system's ISSM and ISSO, once per system, naming the items and the former owners.
+- Security metrics counts open High or Very High items with no owner, and work owned by someone who can no longer own it.
+
 The sidebar count shows late or due-soon items, expiring exceptions and overdue assessments. Owners also get their late and due-soon POA&M items in the reminder e-mails, addressed to them by name rather than to everyone in a role.
 
 ## POA&M across systems

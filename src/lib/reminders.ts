@@ -1,4 +1,6 @@
 import "server-only";
+import { ownPoamRows, ownControlRows } from "./ownership";
+import { ownerReminder, ownerSummary, type OwnRow } from "./ownership-core";
 import { msRowsAll } from "./poam-ms";
 import { msReminder, msSummary, type MsRow } from "./poam-ms-core";
 import { findingRowsAll } from "./findings";
@@ -118,6 +120,9 @@ export function gatherReminders(day = today()): Reminder[] {
     `SELECT sc.system_id, c.label, sc.included, sc.control_type, sc.impl_status, sc.planned_date FROM system_controls sc JOIN controls c ON c.id = sc.control_id
      WHERE sc.included = 1 AND sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND sc.planned_date IS NOT NULL AND substr(sc.planned_date, 1, 10) <= date(?, '+30 days')
      ORDER BY c.family_id, c.sort_id`, day)) { const xs = planBy.get(r.system_id) ?? []; xs.push(r); planBy.set(r.system_id, xs); }
+  // Work needing a new owner, for every system in two queries.
+  const group = (rows: (OwnRow & { system_id: number })[]) => { const m = new Map<number, OwnRow[]>(); for (const r of rows) { const xs = m.get(r.system_id) ?? []; xs.push(r); m.set(r.system_id, xs); } return m; };
+  const ownP = group(ownPoamRows()), ownC = group(ownControlRows());
   // Overdue POA&M milestones, for every system in one query.
   const msBy = new Map<number, MsRow[]>();
   for (const r of msRowsAll()) { const xs = msBy.get(r.system_id) ?? []; xs.push(r); msBy.set(r.system_id, xs); }
@@ -149,6 +154,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (fr) out.push(fr);
     const mr = msReminder(s, msSummary(msBy.get(s.id) ?? [], day));
     if (mr) out.push(mr);
+    const or = ownerReminder(s, ownerSummary(ownP.get(s.id) ?? [], ownC.get(s.id) ?? []));
+    if (or) out.push(or);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));

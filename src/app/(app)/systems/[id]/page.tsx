@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ownerPicture } from "@/lib/ownership";
+import { ownerLines } from "@/lib/ownership-core";
 import { msPicture } from "@/lib/poam-ms";
 import { msLines } from "@/lib/poam-ms-core";
 import { findingPicture } from "@/lib/findings";
@@ -93,6 +95,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (pa.expiring.length) next.push([`${base}/poam?show=all`, `${pa.expiring.length} POA&M risk acceptance(s) expire within 30 days.`]);
     if (pa.noExpiry.length) next.push([`${base}/poam?show=all`, `${pa.noExpiry.length} POA&M risk acceptance(s) have no expiry date; the AO sets one.`]);
     if (pa.beyond.length) next.push([`${base}/poam`, `${pa.beyond.length} open POA&M item(s) are scheduled beyond the remediation timeline; record why or have the AO accept the risk.`]); }
+  for (const l of ownerLines(ownerPicture(sys.id))) next.push([l.includes("control") ? `${base}/controls?owner=gap` : `${base}/poam?own=gap`, `Owners: ${l}.`]);
   for (const l of msLines(msPicture(sys.id))) next.push([`/poam?system=${sys.id}&ms=1`, `${l}.`]);
   { const ip = implPlanPicture(sys.id);
     if (ip.late.length) next.push([`${base}/controls?plan=late`, `${ip.late.length} control(s) are past their planned implementation date: ${ip.late.slice(0, 4).join(", ")}${ip.late.length > 4 ? " and more" : ""}. Implement them or set a new date (PL-2, CA-5).`]);
