@@ -40,7 +40,15 @@ export type PortfolioRow = {
   facilityProblems?: number;
   /** Role holders not cleared for a classified system (PS-3, PS-6) and roles held by disabled accounts (PS-4). Counts only. */
   personnel?: { notCleared: number; disabledRoles: number };
+  /** The control and POA&M checks each system's overview and ConMon posture make, as counts. */
+  rmf?: RmfChecks;
 };
+
+/** Findings with no open or accepted POA&M item (CA-5) and regressions; inherited controls with a problem at the provider;
+ * own controls past their planned implementation date or with none; open POA&M items with an overdue milestone; work
+ * needing a new owner; Satisfied controls without current evidence; POA&M risk acceptances expired or with no expiry, and
+ * open items scheduled beyond the remediation timeline. */
+export type RmfChecks = { otsUntracked: number; regressed: number; inheritProblems: number; implLate: number; implNoDate: number; msOverdue: number; ownerGaps: number; evidenceGaps: number; acceptExpired: number; acceptNoExpiry: number; beyond: number };
 
 export type Flag = { level: "red" | "amber"; text: string };
 
@@ -68,6 +76,9 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.crypto?.revoked) red(`${r.crypto.revoked} cryptographic module(s) with a revoked CMVP certificate`);
   if (r.certs?.expired) red(`${r.certs.expired} PKI certificate(s) expired`);
   if (r.facilityProblems) red(`${r.facilityProblems} facility problem(s) for a classified system (PE-3)`);
+  const k = r.rmf;
+  if (k?.otsUntracked) red(`${k.otsUntracked} control(s) Other Than Satisfied with no open POA&M item (CA-5)`);
+  if (k?.acceptExpired) red(`${k.acceptExpired} POA&M risk acceptance(s) expired`);
   if (r.personnel?.notCleared) red(`${r.personnel.notCleared} role holder(s) not cleared for the system (PS-3, PS-6)`);
   if (r.baseline === null && r.atoStatus !== "Decommissioned") amber("No control baseline selected (S-1)");
   if (r.baselineMissing) amber(`${r.baselineMissing} control(s) the baseline selects aren't on the system (Select step)`);
@@ -83,6 +94,15 @@ export function flags(r: PortfolioRow): Flag[] {
   if (r.crypto?.pqOverdue) amber(`${r.crypto.pqOverdue} post-quantum migration(s) past the planned date`);
   if (r.certs?.expiring) amber(`${r.certs.expiring} PKI certificate(s) expiring within 60 days`);
   if (r.personnel?.disabledRoles) amber(`${r.personnel.disabledRoles} role(s) held by disabled accounts (PS-4)`);
+  if (k?.inheritProblems) amber(`${k.inheritProblems} inherited control(s) with a problem at the provider`);
+  if (k?.regressed) amber(`${k.regressed} control(s) Satisfied before, now Other Than Satisfied`);
+  if (k?.msOverdue) amber(`${k.msOverdue} open POA&M item(s) with an overdue milestone`);
+  if (k?.beyond) amber(`${k.beyond} open POA&M item(s) scheduled beyond the remediation timeline`);
+  if (k?.acceptNoExpiry) amber(`${k.acceptNoExpiry} POA&M risk acceptance(s) with no expiry`);
+  if (k?.implLate) amber(`${k.implLate} control(s) past the planned implementation date`);
+  if (k?.implNoDate) amber(`${k.implNoDate} control(s) not implemented with no planned date`);
+  if (k?.ownerGaps) amber(`${k.ownerGaps} POA&M item(s) or control(s) needing a new owner`);
+  if (k?.evidenceGaps) amber(`${k.evidenceGaps} control(s) Satisfied without current evidence`);
   if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);
   if (r.overdueAssessments) amber(`${r.overdueAssessments} control(s) due for reassessment`);
   for (const f of r.frameworks ?? []) if (f.tone !== "ok") (f.tone === "bad" ? red : amber)(`${f.label} is required: ${f.state.toLowerCase()}`);
@@ -108,17 +128,25 @@ export function rollup(rows: PortfolioRow[]) {
   };
 }
 
+const RMF_CSV: [string, keyof RmfChecks][] = [
+  ["Findings Without Open POA&M", "otsUntracked"], ["Controls Regressed", "regressed"], ["Inherited Controls With Provider Problems", "inheritProblems"],
+  ["Controls Past Planned Implementation", "implLate"], ["Controls With No Planned Date", "implNoDate"], ["POA&M Items With Overdue Milestones", "msOverdue"],
+  ["POA&M Beyond Remediation Timeline", "beyond"], ["Risk Acceptances Expired", "acceptExpired"], ["Risk Acceptances Without Expiry", "acceptNoExpiry"],
+  ["Needing a New Owner", "ownerGaps"], ["Satisfied Without Current Evidence", "evidenceGaps"],
+];
+
 export const CSV_HEAD = ["System", "Acronym", "Impact", "Baseline", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due", "Assessments Due in 30 Days",
   "Open POA&M", "Late POA&M", "High POA&M", "Reviews Tracked", "Reviews Overdue", "Privacy", "Active Interconnections", "Without Agreement", "Agreements Needing Renewal",
   "Scanned Hosts", "Open CAT I Vulns", "Vulns Past Due", "Hosts Not Scanned 30d", "Open CAT I STIG", "Unsupported Components", "Classification", "NSS", "HVA", "Mission Criticality", "FISMA Reportable", "Operated By", "Cloud Level", "CSSP", "CSSP Agreement Expires", "DISN Connection Approval", "DISN Approval Expires", "DITPR ID", "Inventory ID", "Forecast Decision", "Milestones Late", "KEV Open", "KEV Past Due", "Required Frameworks",
-  "Certificates Expired", "Certificates Expiring", "Facility Problems", "Role Holders Not Cleared", "Roles Held by Disabled Accounts", "Needs Attention"];
+  "Certificates Expired", "Certificates Expiring", "Facility Problems", "Role Holders Not Cleared", "Roles Held by Disabled Accounts",
+  ...RMF_CSV.map(([h]) => h), "Needs Attention"];
 
 const yn = (b: boolean | undefined) => (b === undefined ? "" : b ? "Yes" : "No");
 export function csvRow(r: PortfolioRow): (string | number)[] {
   return [r.name, r.acronym ?? "", r.impact ?? "", r.baselineName ?? "", r.disposed ? "Decommissioned" : r.atoStatus, r.atoExpiration ?? "", r.atoDays ?? "", r.controls, r.implPct, r.assessPct, r.overdueAssessments, r.assessDueSoon ?? 0,
     r.poamOpen, r.poamLate, r.poamHigh, r.reviewsTotal, r.reviewsOverdue, r.privacy, r.icActive, r.icNoAgreement, r.icRenewal,
     r.scanHosts, r.scanCat1, r.scanOverdue, r.scanStale, r.stigCat1, r.unsupported, r.classification ?? "", yn(r.nss), yn(r.hva), r.missionCriticality ?? "", yn(r.fisma), r.operatedBy ?? "", r.cloudLevel ?? "", r.cssp ?? "", r.csspExpires ?? "", r.disn ?? "", r.disnExpires ?? "", r.ditprId ?? "", r.inventoryId ?? "", r.forecastDecision ?? "", r.milestonesLate ?? "", r.kevOpen ?? "", r.kevOverdue ?? "", (r.frameworks ?? []).map((f) => `${f.label}: ${f.state}`).join("; "),
-    r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", flags(r).map((f) => f.text).join("; ")];
+    r.certs?.expired ?? "", r.certs?.expiring ?? "", r.facilityProblems ?? "", r.personnel?.notCleared ?? "", r.personnel?.disabledRoles ?? "", ...RMF_CSV.map(([, k]) => r.rmf?.[k] ?? ""), flags(r).map((f) => f.text).join("; ")];
 }
 
 /** A row without what turned-off modules contribute, so flags, totals and the CSV only cover modules in use. */

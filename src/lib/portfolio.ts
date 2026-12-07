@@ -1,4 +1,12 @@
 import { enabledModules } from "./modules";
+import { findingPicture } from "./findings";
+import { inheritPicture } from "./inherit";
+import { msPicture } from "./poam-ms";
+import { ownerPicture } from "./ownership";
+import { ownerGapCount } from "./ownership-core";
+import { ctlEvidencePicture } from "./ctl-evidence";
+import { poamAcceptPicture } from "./poam-accept";
+import { remediationTimelines } from "./remediation";
 import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
@@ -114,7 +122,7 @@ export function baselineFieldsFor() {
 }
 
 function portfolioRowsAll(u: User): PortfolioRow[] {
-  const blFields = baselineFieldsFor();
+  const blFields = baselineFieldsFor(), tl = remediationTimelines(), day = new Date().toISOString().slice(0, 10);
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
     return {
@@ -137,6 +145,12 @@ function portfolioRowsAll(u: User): PortfolioRow[] {
       facilityProblems: facilityPicture(s.id).problems.length,
       personnel: { notCleared: systemPersonnel(s.id).bad, disabledRoles: disabledRoleHolders(s.id).length },
       ia: (() => { const x = iaPicture(s.id); return { notMet: x.summary.attention, required: x.required }; })(),
+      rmf: (() => {
+        const f = findingPicture(s.id), pa = poamAcceptPicture(s.id, day, tl);
+        return { otsUntracked: f.untracked.length, regressed: f.regressed.length, inheritProblems: inheritPicture(s.id, day).problems.length, implLate: st.implLate, implNoDate: st.implNoDate,
+          msOverdue: msPicture(s.id, day).overdue.length, ownerGaps: ownerGapCount(ownerPicture(s.id)), evidenceGaps: ctlEvidencePicture(s.id).gaps.length,
+          acceptExpired: pa.expired.length, acceptNoExpiry: pa.noExpiry.length, beyond: pa.beyond.length };
+      })(),
       directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };
   });

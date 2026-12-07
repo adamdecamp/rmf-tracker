@@ -87,3 +87,20 @@ test("baselines: no baseline, controls missing from it, agency frequencies short
   assert.equal(r.length, CSV_HEAD.length);
   assert.equal(r[CSV_HEAD.indexOf("Baseline")], "DHS 4300A High (Attachment CC)");
 });
+
+test("the control and POA&M checks reach the portfolio's flags and CSV", () => {
+  const rmf = { otsUntracked: 2, regressed: 1, inheritProblems: 3, implLate: 0, implNoDate: 4, msOverdue: 1, ownerGaps: 2, evidenceGaps: 5, acceptExpired: 1, acceptNoExpiry: 0, beyond: 2 };
+  const f = flags(row({ rmf }));
+  assert.deepEqual(f.filter((x) => x.level === "red").map((x) => x.text), ["2 control(s) Other Than Satisfied with no open POA&M item (CA-5)", "1 POA&M risk acceptance(s) expired"]);
+  assert.deepEqual(f.filter((x) => x.level === "amber").map((x) => x.text), [
+    "3 inherited control(s) with a problem at the provider", "1 control(s) Satisfied before, now Other Than Satisfied", "1 open POA&M item(s) with an overdue milestone",
+    "2 open POA&M item(s) scheduled beyond the remediation timeline", "4 control(s) not implemented with no planned date", "2 POA&M item(s) or control(s) needing a new owner",
+    "5 control(s) Satisfied without current evidence",
+  ]);
+  assert.deepEqual(flags(row({ rmf: { ...rmf, otsUntracked: 0, regressed: 0, inheritProblems: 0, implNoDate: 0, msOverdue: 0, ownerGaps: 0, evidenceGaps: 0, acceptExpired: 0, beyond: 0 } })), [], "all zero: nothing to flag");
+  const c = csvRow(row({ rmf })), at = (h: string) => c[CSV_HEAD.indexOf(h)];
+  assert.equal(c.length, CSV_HEAD.length);
+  assert.deepEqual(["Findings Without Open POA&M", "Controls Regressed", "Inherited Controls With Provider Problems", "POA&M Items With Overdue Milestones", "Needing a New Owner", "Satisfied Without Current Evidence", "Risk Acceptances Expired"].map(at), [2, 1, 3, 1, 2, 5, 1]);
+  assert.equal(csvRow(row())[CSV_HEAD.indexOf("Controls Regressed")], "", "older rows without the checks leave the columns blank");
+  assert.equal(CSV_HEAD.at(-1), "Needs Attention");
+});
