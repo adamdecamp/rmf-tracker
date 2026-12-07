@@ -342,6 +342,14 @@ Each selected control is next due for assessment on its last assessment date plu
 - **Scope of a new assessment:** all selected controls, those not yet assessed, those due within 30 days, those due by the assessment's end date, other-than-satisfied controls, or a list. On a DHS 4300A baseline there is also a choice for the DHS core controls, and on a CMS ARS baseline one for the controls CMS has assessed more often than yearly (monthly and quarterly).
 - **SAP:** each control in scope shows its frequency, the agency's where there is one, when it was last assessed and when it is next due. Selected controls that come due by the end date but aren't in scope are named.
 
+## Assessment progress (CA-2)
+
+Each assessment is checked against its own plan. One still open after its end date is "Past end date", with the number of controls in its scope not yet assessed. One still marked Planned after its start date is "Not started". One marked complete while controls in its scope have no whole-control result is "Completed with gaps". Results for individual objectives, or for controls outside the scope, don't fill the scope.
+- **Assessments list:** shows each assessment's progress against its scope as a share, and marks those behind plan or completed with gaps. The assessment's page explains what is late.
+- **On each system:** the overview's next actions name them, and the continuous monitoring posture counts them as an amber concern.
+- **Reminders:** the digest tells the system's SCA and ISSM, once per system.
+- **Portfolio:** flags them (amber) and counts them in an "Assessments Behind Plan" CSV column.
+
 ## Personnel security (PS-3, PS-6)
 
 Administrators keep one record per account under **Administration > Personnel security**. A record holds:

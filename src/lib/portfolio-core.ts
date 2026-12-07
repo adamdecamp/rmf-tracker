@@ -48,7 +48,7 @@ export type PortfolioRow = {
  * own controls past their planned implementation date or with none; open POA&M items with an overdue milestone; work
  * needing a new owner; Satisfied controls without current evidence; POA&M risk acceptances expired or with no expiry, and
  * open items scheduled beyond the remediation timeline. */
-export type RmfChecks = { otsUntracked: number; regressed: number; inheritProblems: number; implLate: number; implNoDate: number; msOverdue: number; ownerGaps: number; evidenceGaps: number; acceptExpired: number; acceptNoExpiry: number; beyond: number };
+export type RmfChecks = { otsUntracked: number; regressed: number; inheritProblems: number; implLate: number; implNoDate: number; msOverdue: number; ownerGaps: number; evidenceGaps: number; acceptExpired: number; acceptNoExpiry: number; beyond: number; assessLate?: number };
 
 export type Flag = { level: "red" | "amber"; text: string };
 
@@ -102,6 +102,7 @@ export function flags(r: PortfolioRow): Flag[] {
   if (k?.implLate) amber(`${k.implLate} control(s) past the planned implementation date`);
   if (k?.implNoDate) amber(`${k.implNoDate} control(s) not implemented with no planned date`);
   if (k?.ownerGaps) amber(`${k.ownerGaps} POA&M item(s) or control(s) needing a new owner`);
+  if (k?.assessLate) amber(`${k.assessLate} assessment(s) behind plan or completed with gaps`);
   if (k?.evidenceGaps) amber(`${k.evidenceGaps} control(s) Satisfied without current evidence`);
   if (r.scanStale) amber(`${r.scanStale} host(s) not scanned in 30 days`);
   if (r.overdueAssessments) amber(`${r.overdueAssessments} control(s) due for reassessment`);
@@ -132,7 +133,7 @@ const RMF_CSV: [string, keyof RmfChecks][] = [
   ["Findings Without Open POA&M", "otsUntracked"], ["Controls Regressed", "regressed"], ["Inherited Controls With Provider Problems", "inheritProblems"],
   ["Controls Past Planned Implementation", "implLate"], ["Controls With No Planned Date", "implNoDate"], ["POA&M Items With Overdue Milestones", "msOverdue"],
   ["POA&M Beyond Remediation Timeline", "beyond"], ["Risk Acceptances Expired", "acceptExpired"], ["Risk Acceptances Without Expiry", "acceptNoExpiry"],
-  ["Needing a New Owner", "ownerGaps"], ["Satisfied Without Current Evidence", "evidenceGaps"],
+  ["Needing a New Owner", "ownerGaps"], ["Satisfied Without Current Evidence", "evidenceGaps"], ["Assessments Behind Plan", "assessLate"],
 ];
 
 export const CSV_HEAD = ["System", "Acronym", "Impact", "Baseline", "Authorization", "ATO Expires", "Days to Expiry", "Controls", "Implemented %", "Assessed %", "Reassessments Due", "Assessments Due in 30 Days",
