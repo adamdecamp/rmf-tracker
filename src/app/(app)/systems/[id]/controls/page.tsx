@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { findingPicture } from "@/lib/findings";
 import { inheritRowsAll } from "@/lib/inherit";
 import { inheritState, inheritText } from "@/lib/inherit-core";
 import { planState, planTone, type PlanState } from "@/lib/impl-plan-core";
@@ -48,6 +49,9 @@ export default async function Controls({ params, searchParams }: { params: Promi
   const today = new Date().toISOString().slice(0, 10);
   const inh = new Map(inheritRowsAll(sys.id).map((r) => [r.control_id, inheritState(r, today)]));
   if (sp.inherit === "problem") rows = rows.filter((r) => inh.get(r.control_id));
+  const fp = findingPicture(sys.id), off = new Map(fp.untracked.map((x) => [x.control_id, x.state])), reg = new Map(fp.regressed.map((x) => [x.control_id, x]));
+  if (sp.finding === "untracked") rows = rows.filter((r) => off.has(r.control_id));
+  if (sp.finding === "regressed") rows = rows.filter((r) => reg.has(r.control_id));
   const PLAN: Record<string, PlanState> = { late: "Late", soon: "Due soon", nodate: "No date" };
   if (PLAN[sp.plan ?? ""]) rows = rows.filter((r) => planState({ ...r, impl_status: effImpl(r) }, today) === PLAN[sp.plan!]);
   if (q) rows = rows.filter((r) => (r.label + " " + r.title + " " + r.impl_statement).toLowerCase().includes(q));
@@ -62,6 +66,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="f">Type<KeyedSelect name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></KeyedSelect></label>
         {am && <label className="f">{am.source}<KeyedSelect name="agency" defaultValue={sp.agency ?? ""}><option value="">All</option>{AGENCY_FILTERS.filter((f) => !f.kind || f.kind === am.kind).map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</KeyedSelect></label>}
         <label className="f">Implementation plan<KeyedSelect name="plan" defaultValue={sp.plan ?? ""}><option value="">All</option><option value="late">Past planned date</option><option value="soon">Planned within 30 days</option><option value="nodate">No planned date</option></KeyedSelect></label>
+        <label className="f">Findings<KeyedSelect name="finding" defaultValue={sp.finding ?? ""}><option value="">All</option><option value="untracked">Other Than Satisfied, no open POA&amp;M item</option><option value="regressed">Satisfied before, now Other Than Satisfied</option></KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="inherit" value="problem" defaultChecked={sp.inherit === "problem"} /> Inherited, with a problem at the provider</label>
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
@@ -91,7 +96,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}{inh.get(r.control_id) && <div title={`At the provider: ${inheritText[inh.get(r.control_id)!]}`}><Chip v={`Provider: ${inh.get(r.control_id)}`} tone={inh.get(r.control_id) === "Assessment overdue" ? "warn" : "bad"} /></div>}</td>
                 <td><Chip v={effImpl(r)} />{(() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return ps && ps !== "Scheduled" ? <div><Chip v={ps === "Late" ? `Planned ${r.planned_date} (late)` : ps === "No date" ? "No planned date" : `Planned ${r.planned_date}`} tone={planTone(ps)} /></div> : ps ? <div className="small mut">Planned {r.planned_date}</div> : null; })()}</td>
-                <td><Chip v={effAssess(r)} /></td>
+                <td><Chip v={effAssess(r)} />{off.get(r.control_id) && <div><Link href={`/systems/${sys.id}/poam?new=1&control=${encodeURIComponent(r.control_id)}#new`} title="Open a POA&M item for this weakness (CA-5)"><Chip v={off.get(r.control_id) === "No POA&M" ? "No POA&M item" : "POA&M item closed"} tone="bad" /></Link></div>}{reg.get(r.control_id) && <div title={`Satisfied on ${reg.get(r.control_id)!.was}; Other Than Satisfied in ${reg.get(r.control_id)!.assessment} on ${reg.get(r.control_id)!.now}`}><Chip v="Regressed" tone="warn" /></div>}</td>
                 <td className="small nowrap">{r.last_assessed ?? "—"}</td>
                 {am && (() => { const m = mk(r.control_id), short = assessedTooRarely(m, r.assess_frequency_days, !!r.included); return (
                   <td className="small">{m?.assess && <div>Assess: {m.assess.replace(/ \(.*\)$/, "")}{short && <span style={{ color: "var(--warn)" }}> (here every {r.assess_frequency_days} days)</span>}</div>}

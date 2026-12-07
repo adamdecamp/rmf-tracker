@@ -300,6 +300,14 @@ Where this shows:
 
 Controls inherited from external (cloud) providers follow their customer responsibility matrix and aren't checked this way.
 
+## Assessment findings on the POA&M (CA-5, CA-7)
+
+Every control of a system's own (not inherited) that is assessed Other Than Satisfied needs a POA&M item that is open, ongoing or risk accepted for as long as the control stays that way. A completed item doesn't count: either the weakness came back, or the item was closed before the control passed. An inherited control that fails is the provider's finding and shows under inherited controls instead. A control whose latest assessment result is Other Than Satisfied after an earlier assessment found it Satisfied is a **regression**.
+- **Controls list:** such controls are marked "No POA&M item" or "POA&M item closed", linking to a new POA&M item for the control, and regressions are marked "Regressed" with both dates. A **Findings** filter shows either set.
+- **On each system:** the overview's next actions name them. The continuous monitoring posture counts findings off the POA&M as a red concern and regressions as amber. Package readiness's required "Findings on the POA&M" check counts only open, ongoing or risk-accepted items, and leaves inherited controls to the provider.
+- **Reminders:** the digest tells each system's ISSM and ISSO, once per system, about findings off the POA&M, naming them.
+- **Security metrics:** counts findings off the POA&M and regressions, out of the controls Other Than Satisfied.
+
 ## Implementation plans (PL-2, CA-5)
 
 A control that is planned, partially implemented or not implemented can have a planned completion date, set on the control page or brought in from eMASS. Controls inherited from a common control provider follow the provider's plan and are left out.

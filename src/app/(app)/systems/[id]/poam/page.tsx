@@ -58,7 +58,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
         {!rows.length && <div className="empty">No POA&amp;M items in this view.</div>}
       </div>
       {editable && (
-        <details className="card" open={sp.new === "1"}>
+        <details id="new" className="card" open={sp.new === "1"}>
           <summary>New POA&amp;M item</summary>
           <div style={{ marginTop: 10 }}><PoamForm sysId={sys.id} back={back} control={sp.control ? bareId(sp.control).toUpperCase().replace(/\.(\d+)/, "($1)") : undefined} canAccept={can(["AO", "AODR"])} /></div>
         </details>

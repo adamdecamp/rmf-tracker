@@ -117,6 +117,10 @@ test("implementation plan concerns for the AO", () => {
   ]);
 });
 
+test("findings off the POA&M are red, regressions amber", () => {
+  assert.deepEqual(concerns({ ...base, otsUntracked: 2, regressions: 1 }).map((c) => `${c.level} | ${c.text}`), ["red | 2 controls assessed Other Than Satisfied with no open POA&M item", "amber | 1 control assessed Satisfied before now Other Than Satisfied"]);
+});
+
 test("inherited control concerns for the AO", () => {
   assert.deepEqual(concerns({ ...base, inheritProblems: 3 }).map((c) => `${c.level} | ${c.text}`), ["amber | 3 inherited controls have a problem at the common control provider"]);
 });
