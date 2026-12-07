@@ -22,9 +22,9 @@ export const iaProducts = (systemId: number) => all<IaRow>(
  * systems (DoDI 8500.01), and recommended elsewhere. A product with no protection profile is checked against the
  * cryptography the cryptographic inventory records for its component.
  */
-export function iaPicture(systemId: number, today = new Date().toISOString().slice(0, 10)) {
+/** `reg`: the system's registration when the caller already has it (ConMon's posture), so it isn't read twice. */
+export function iaPicture(systemId: number, today = new Date().toISOString().slice(0, 10), reg = registrationPicture(systemId).reg) {
   const list = iaProducts(systemId);
-  const reg = registrationPicture(systemId).reg;
   const nss = !!reg.nss, dod = isDod(reg);
   const crypto = cryptoItems(systemId).filter((c) => c.status === "In use" && c.component_id);
   const cryptoOk = (cid: number) => {
