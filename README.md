@@ -1043,6 +1043,7 @@ Each system has a **Penetration tests** tab (the **Penetration testing** module)
   - An open finding becomes a POA&M item against CA-8 (source "Penetration Test" or "Red Team Exercise"), rated by its severity (Critical as Very High) and due by the remediation timeline, linked both ways.
   - Marking a finding remediated, risk accepted or a false positive needs a note on how.
 - **When the next test is due:** a year after the latest completed engagement of either kind (from its report date, else the end of testing); due soon within 60 days.
+- **Across systems:** **Penetration tests** in the sidebar lists every system you can see with when its next test is due, its last completed test and its open findings (High or Critical, and those not on the POA&M), most urgent first. Filter by need attention, overdue or never tested, due soon, open findings or all, and by organization unit; download it as CSV.
 - **Reviews:** a reported engagement counts on the system's CA-8 recurring review (a "Penetration test" template, suggested when CA-8 is selected), with its finding count.
 - **Reminders:** the next test overdue or due soon, and open findings not on the POA&M, go to the ISSM and system owner (findings: ISSM and ISSO) in the reminder digests and My work.
 - **ConMon:** with the module on, a test overdue or never done, and open findings not on the POA&M, are concerns on the monthly report, and the month's activity counts the penetration test reports received.
