@@ -70,3 +70,37 @@ export function controlCadence(r: ReviewRow, last: { done_on: string; outcome: s
     finding: ok ? "" : s.state === "Overdue" ? `${r.title} is overdue (due ${s.due}).` : `${r.title} was not completed on ${last!.done_on}.`,
   };
 }
+
+/* ---------- Across systems ---------- */
+
+export const REVIEW_FILTERS = [["attention", "Need attention"], ["overdue", "Overdue"], ["soon", "Due soon"], ["missed", "Last not completed"], ["all", "All"]] as const;
+export type ReviewFilter = (typeof REVIEW_FILTERS)[number][0];
+export const reviewFilterOf = (v: string | null | undefined): ReviewFilter => (REVIEW_FILTERS.some(([k]) => k === v) ? v as ReviewFilter : "attention");
+
+export type AcrossRow = { state: ReviewState; lastOutcome: string | null };
+/** Need attention: overdue, due soon, or last recorded as not completed. */
+export function reviewMatches(r: AcrossRow, f: ReviewFilter): boolean {
+  if (f === "all") return true;
+  if (f === "overdue") return r.state === "Overdue";
+  if (f === "soon") return r.state === "Due soon";
+  if (f === "missed") return r.lastOutcome === "Not completed";
+  return r.state === "Overdue" || r.state === "Due soon" || r.lastOutcome === "Not completed";
+}
+
+/** The activity a review is an instance of: its template, else "custom" (one the system added itself). */
+export const activityOf = (r: { template_key: string | null }) => (r.template_key && TEMPLATES.some((t) => t.key === r.template_key) ? r.template_key : "custom");
+export const activityName = (key: string) => (key === "custom" ? "Added by the system" : TEMPLATES.find((t) => t.key === key)?.title ?? key);
+
+/** Per activity: on how many systems it is tracked, overdue and due soon. Template order, then the system-added ones. */
+export function byActivity(rows: (AcrossRow & { template_key: string | null })[]) {
+  const m = new Map<string, { tracked: number; overdue: number; soon: number }>();
+  for (const r of rows) {
+    const k = activityOf(r), x = m.get(k) ?? { tracked: 0, overdue: 0, soon: 0 };
+    x.tracked++; if (r.state === "Overdue") x.overdue++; if (r.state === "Due soon") x.soon++;
+    m.set(k, x);
+  }
+  const order = [...TEMPLATES.map((t) => t.key), "custom"];
+  return [...m.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([key, x]) => ({ key, name: activityName(key), ...x }));
+}
+
+export const REVIEW_CSV_HEAD = ["Activity", "Control", "Every (months)", "Owner role", "State", "Due", "Last done", "Last outcome"];

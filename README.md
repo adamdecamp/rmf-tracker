@@ -103,13 +103,14 @@ Informational plugins are not stored, and policy compliance (audit file) results
 
 **Recurring reviews.** A system's **Reviews** tab tracks the activities that must be repeated on a cycle.
 - Built-in templates cover the annual control assessment (CA-2) and reviews of the security and privacy plan (PL-2), risk assessment (RA-3), contingency plan (CP-2), incident response plan (IR-8), baseline configuration (CM-2), accounts (AC-2) and ConMon strategy (CA-7).
-- They also cover the contingency plan test (CP-4), backup restoration test (CP-9(1)), incident response test (IR-3), and awareness and role-based training checks (AT-2, AT-3).
+- They also cover the contingency plan test (CP-4), backup restoration test (CP-9(1)), incident response test (IR-3), penetration test (CA-8), and awareness and role-based training checks (AT-2, AT-3).
 - And the reviews of audit records (AU-6, monthly by default), user privileges (AC-6(7)), the physical access list (PE-2), visitor records (PE-8, quarterly by default), the component inventory (CM-8), the rules of behavior (PL-4) and the supply chain risk management plan (SR-2).
 - Templates are offered for the controls the system has selected. Custom activities can be added too.
 - Frequency (12 months by default unless noted; SP 800-53 leaves it to the organization), owner role and first due date are editable. An activity can be paused.
 - Recording an activity takes the date, outcome (completed, completed with findings, not completed), summary and an evidence artifact. It can open a POA&M item for findings.
 - Completed outcomes move the next due date. "Not completed" stays in the history and leaves the activity due.
 - Overdue and due-within-30-days activities appear on the overview, on the related control's page and in the SSP. They also go into the reminder emails for the owner role and the ISSM.
+- **Across systems:** **Recurring reviews** in the sidebar lists the active activities on every system you can see, soonest due first, with each one's frequency, owner role, due date and last recorded outcome. Filter by need attention (overdue, due soon, or last not completed), overdue, due soon, last not completed or all, by activity and by organization unit, and download it as CSV. A table by activity shows how many systems track each one and how many are overdue or due soon.
 
 **Privacy (PTA/PIA).** A system's **Privacy** tab holds its privacy threshold analysis and, when the system handles PII, its privacy impact assessment (E-Government Act §208, DoDI 5400.16, OMB M-03-22).
 - The PTA asks whose PII (public, civilians, military, contractors and others), which of 32 PII categories, how many individuals, and whether records are retrieved by a personal identifier (a Privacy Act system of records). It also asks about collection from ten or more members of the public (Paperwork Reduction Act), PHI, the Privacy Act Statement, and the records retention schedule. It suggests a PII confidentiality impact level from SP 800-122 factors.

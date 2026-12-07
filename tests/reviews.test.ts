@@ -53,3 +53,20 @@ test("reminders for overdue and upcoming activities", () => {
   assert.deepEqual(rem.map((x) => [x.urgency, x.roles]), [["Overdue", ["SO", "ISSM"]], ["Due soon", ["ISSM"]]]);
   assert.match(rem[0].title, /Contingency plan test or exercise \(CP-4\) was due 2026-11-01/);
 });
+
+test("across systems: filters, activity grouping in template order", async () => {
+  const { reviewMatches, reviewFilterOf, byActivity, activityOf, activityName } = await import("../src/lib/reviews-core.ts");
+  const R = (state: "Overdue" | "Due soon" | "Current" | "Paused", lastOutcome: string | null = null, template_key: string | null = null) => ({ state, lastOutcome, template_key });
+  const xs = [R("Overdue"), R("Due soon"), R("Current"), R("Current", "Not completed"), R("Current", "Completed")];
+  const m = (f: Parameters<typeof reviewMatches>[1]) => xs.map((x) => reviewMatches(x, f));
+  assert.deepEqual(m("attention"), [true, true, false, true, false]);
+  assert.deepEqual(m("overdue"), [true, false, false, false, false]);
+  assert.deepEqual(m("soon"), [false, true, false, false, false]);
+  assert.deepEqual(m("missed"), [false, false, false, true, false]);
+  assert.deepEqual(m("all"), [true, true, true, true, true]);
+  assert.deepEqual([reviewFilterOf(undefined), reviewFilterOf("x"), reviewFilterOf("missed")], ["attention", "attention", "missed"]);
+  assert.deepEqual([activityOf({ template_key: "ir-3" }), activityOf({ template_key: null }), activityOf({ template_key: "gone" })], ["ir-3", "custom", "custom"]);
+  assert.equal(activityName("custom"), "Added by the system");
+  const g = byActivity([R("Overdue", null, null), R("Current", null, "ir-3"), R("Overdue", null, "ir-3"), R("Due soon", null, "ca-2")]);
+  assert.deepEqual(g.map((x) => [x.key, x.tracked, x.overdue, x.soon]), [["ca-2", 1, 0, 1], ["ir-3", 2, 1, 0], ["custom", 1, 1, 0]]);
+});
