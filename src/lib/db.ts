@@ -496,6 +496,34 @@ CREATE TABLE IF NOT EXISTS incidents (
   created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')),
   closed_by INTEGER, closed_at TEXT
 );
+CREATE TABLE IF NOT EXISTS pentests (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'Penetration test', -- Penetration test | Red team exercise (CA-8, CA-8(2))
+  team TEXT NOT NULL DEFAULT '',
+  independent INTEGER NOT NULL DEFAULT 0,      -- an independent agent or team (CA-8(1))
+  scope TEXT NOT NULL DEFAULT '',
+  roe_approved_by TEXT NOT NULL DEFAULT '', roe_approved_on TEXT, -- rules of engagement
+  start_on TEXT, end_on TEXT, report_on TEXT,
+  status TEXT NOT NULL DEFAULT 'Planned',      -- Planned | In progress | Reported | Closed
+  notes TEXT NOT NULL DEFAULT '',
+  created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS pentest_findings (
+  id INTEGER PRIMARY KEY,
+  pentest_id INTEGER NOT NULL REFERENCES pentests(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'Moderate',   -- Low | Moderate | High | Critical
+  affected TEXT NOT NULL DEFAULT '', controls TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '', recommendation TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Open',         -- Open | Remediated | Risk accepted | False positive
+  resolution TEXT NOT NULL DEFAULT '',
+  poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_pentests_system_id ON pentests(system_id);
+CREATE INDEX IF NOT EXISTS ix_pentest_findings_pentest_id ON pentest_findings(pentest_id);
 CREATE TABLE IF NOT EXISTS incident_events (
   id INTEGER PRIMARY KEY,
   incident_id INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
@@ -2090,6 +2118,8 @@ function migrate(db: DatabaseSync) {
   // organization-wide pages (tests/integration/db-indexes.test.ts checks both are used)
   db.exec(SYSTEM_CONTROL_INDEXES.map((t) => `CREATE INDEX IF NOT EXISTS ix_${t}_system_control ON ${t}(system_id, control_id);`).join("\n"));
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("131", 131);
+  // v132: penetration tests and red team exercises with their findings (CA-8) (tables and indexes are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("132", 132);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

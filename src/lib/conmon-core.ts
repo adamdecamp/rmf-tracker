@@ -30,6 +30,7 @@ export type Posture = {
   icNoAgreement?: number; icRenewal?: number; // interconnections (CA-3) with no signed or an expired agreement, and those expiring or due for review
   stigCat1?: number; stigNotReviewed?: number; // STIG checklist rules: CAT I open, and rules not yet reviewed (CM-6); with the STIG module on
   ppsmUndeclared?: number; ppsmRed?: number; // ports seen in scans that the PPSM registry doesn't declare, and registered ports the CAL rates Red (CM-7); with the PPSM module on
+  pentestOverdue?: number; pentestUntracked?: number; // no completed penetration test, or the last one older than the frequency (1 or 0), and open findings not on the POA&M (CA-8); with the module on
   privacyNotApproved?: number; privacyReviewOverdue?: number; // a PIA required and not approved, or past its review date (1 or 0); with the privacy module on
   directivesOverdue?: number; directivesNotMet?: number; // security directives (SI-5); absent in older snapshots
   sbomStale?: number; // SBOMs more than 180 days old
@@ -165,6 +166,8 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.ppsmUndeclared) amber(`${p.ppsmUndeclared} port${p.ppsmUndeclared === 1 ? "" : "s"} seen in scans but not in the PPSM registry (CM-7)`);
   if (p.ppsmRed) amber(`${p.ppsmRed} registered port${p.ppsmRed === 1 ? "" : "s"} rated Red on the CAL`);
   if (p.privacyReviewOverdue) amber("Privacy impact assessment past its review date");
+  if (p.pentestOverdue) amber("Penetration test overdue or never done (CA-8)");
+  if (p.pentestUntracked) amber(`${p.pentestUntracked} open penetration test finding${p.pentestUntracked === 1 ? "" : "s"} not on the POA&M (CA-5)`);
   if (p.certExpiring) amber(`${p.certExpiring} PKI certificate${p.certExpiring === 1 ? "" : "s"} expiring within 60 days`);
   if (p.facilityReviewsDue) amber(`${p.facilityReviewsDue} facility approval review${p.facilityReviewsDue === 1 ? "" : "s"} due within 90 days`);
   if (p.disabledRoles) amber(`${p.disabledRoles} role${p.disabledRoles === 1 ? "" : "s"} held by disabled accounts (PS-4)`);
@@ -200,6 +203,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "stigCat1", label: "STIG CAT I rules open" }, { key: "stigNotReviewed", label: "STIG rules not reviewed" },
   { key: "ppsmUndeclared", label: "Ports seen in scans, not in the PPSM registry" }, { key: "ppsmRed", label: "Registered ports rated Red on the CAL" },
   { key: "privacyNotApproved", label: "PIA required, not approved" }, { key: "privacyReviewOverdue", label: "PIA past its review date" },
+  { key: "pentestOverdue", label: "Penetration test overdue" }, { key: "pentestUntracked", label: "Penetration test findings not on the POA&M" },
   { key: "certExpired", label: "PKI certificates expired" }, { key: "certExpiring", label: "PKI certificates expiring within 60 days" },
   { key: "facilityProblems", label: "Facility problems (classified systems)" }, { key: "facilityReviewsDue", label: "Facility approval reviews due within 90 days" },
   { key: "notCleared", label: "Role holders not cleared for the system" }, { key: "disabledRoles", label: "Roles held by disabled accounts" },

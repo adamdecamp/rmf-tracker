@@ -100,6 +100,7 @@ import { readCrmUpload, storedCrm, applyCrm, saveProvider as saveCrmProvider, PR
 import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } from "@/lib/risks";
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
+import { createPentest, updatePentest, setPentestStatus, addFinding as addPentestFinding, setFindingStatus as setPentestFindingStatus, poamFromFinding as poamFromPentestFinding, KINDS as PENTEST_KINDS, FINDING_SEVERITIES as PENTEST_SEVERITIES, type PentestInput } from "@/lib/pentest";
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
@@ -3321,6 +3322,39 @@ export async function saveIncidentHours(fd: FormData) {
     setSetting("incident_report_hours", JSON.stringify(out));
     audit(a, "Updated incident reporting deadlines", { details: out });
     return "Incident reporting deadlines saved.";
+  });
+}
+
+/* ---------- Penetration testing (CA-8) ---------- */
+
+function pentestInput(fd: FormData): PentestInput {
+  return {
+    title: s(fd, "title"), kind: pickOne(fd, "kind", PENTEST_KINDS, "Kind", "Penetration test"), team: s(fd, "team"), independent: fd.get("independent") === "on", scope: s(fd, "scope"),
+    roe_approved_by: s(fd, "roe_approved_by"), roe_approved_on: optDate(fd, "roe_approved_on", "Rules of engagement approved"),
+    start_on: optDate(fd, "start_on", "Start"), end_on: optDate(fd, "end_on", "End"), report_on: optDate(fd, "report_on", "Report received"), notes: s(fd, "notes"),
+  };
+}
+
+export async function savePentest(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), tid = n(fd, "pentest_id");
+    if (!tid) return `/systems/${id}/pentest/${createPentest(u, id, pentestInput(fd))}`;
+    updatePentest(u, id, tid, pentestInput(fd));
+    return "Engagement saved.";
+  });
+}
+
+export async function pentestAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd), tid = n(fd, "pentest_id"), op = s(fd, "op");
+    if (op === "status") { setPentestStatus(u, id, tid, s(fd, "status")); return `Status set to ${s(fd, "status")}.`; }
+    if (op === "finding") {
+      addPentestFinding(u, id, tid, { title: s(fd, "title"), severity: pickOne(fd, "severity", PENTEST_SEVERITIES, "Severity", "Moderate"), affected: s(fd, "affected"), controls: s(fd, "controls"), description: s(fd, "description"), recommendation: s(fd, "recommendation") });
+      return "Finding recorded.";
+    }
+    if (op === "finding_status") { setPentestFindingStatus(u, id, tid, n(fd, "finding_id"), s(fd, "status"), s(fd, "resolution")); return "Finding updated."; }
+    if (op === "poam") return `/systems/${id}/poam/${poamFromPentestFinding(u, id, tid, n(fd, "finding_id"))}`;
+    throw new Error("Unknown action.");
   });
 }
 

@@ -14,6 +14,7 @@ import { scanSummary } from "./scan";
 import { reviewSummary } from "./reviews";
 import { daysUntil } from "./rmf";
 import { incidentPicture } from "./incidents";
+import { pentestPicture } from "./pentest";
 import { gaps as contingencyGaps } from "./contingency";
 import { scrmPicture, sboms } from "./scrm";
 import { riskPicture } from "./risks";
@@ -96,7 +97,7 @@ export function posture(systemId: number): Posture {
   };
 }
 
-/** Conditions of the authorization, interconnection agreements, and the STIG, PPSM and privacy measures for the modules that are on. */
+/** Conditions of the authorization, interconnection agreements, and the STIG, PPSM, privacy and penetration test measures for the modules that are on. */
 export function authorizationPosture(systemId: number, on: Set<string> = enabledModules()): Partial<Posture> {
   const day = new Date().toISOString().slice(0, 10), c = conditionSummary(conditionsFor(systemId), day), ic = interconnectPicture(systemId).summary;
   const out: Partial<Posture> = { conditionsOverdue: c.overdue, conditionsSoon: c.soon, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review };
@@ -107,6 +108,7 @@ export function authorizationPosture(systemId: number, on: Set<string> = enabled
     const p = privacyPicture(systemId), required = p.det.required === true;
     Object.assign(out, { privacyNotApproved: required && p.summary.status !== "Approved" ? 1 : 0, privacyReviewOverdue: required && p.summary.status === "Approved" && p.summary.review === "Overdue" ? 1 : 0 });
   }
+  if (on.has("pentest")) { const s = pentestPicture(systemId, day); Object.assign(out, { pentestOverdue: s.state === "Overdue" || s.state === "Never tested" ? 1 : 0, pentestUntracked: s.untracked }); }
   return out;
 }
 
