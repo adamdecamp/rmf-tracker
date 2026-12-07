@@ -14,7 +14,9 @@ test("Elastic: API key header, kbn-xsrf, space path, time windows from the lates
   process.env.RMF_INTEG_TEST_ELASTIC = "dGVzdDp0ZXN0";
   const cid = connector({ impl: "elastic_api", product: "elastic", system_id: system("TEST elastic"), config: { baseUrl: "https://kibana.example.test/", space: "soc", apiKeyEnv: "RMF_INTEG_TEST_ELASTIC", pageSize: "2" } });
   const seen: { url: string; headers: Headers; body: any }[] = [];
-  const all = [hit(1, "2026-11-30T01:00:00.000Z"), hit(2, "2026-11-30T02:00:00.000Z"), hit(3, "2026-11-30T03:00:00.000Z")];
+  // Inside the 7-day first-sync window whatever day the test runs.
+  const at = (h: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 1, h)).toISOString();
+  const all = [hit(1, at(1)), hit(2, at(2)), hit(3, at(3))];
   const fake = async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body)); seen.push({ url, headers: new Headers(init.headers), body });
     if (new Headers(init.headers).get("authorization") !== "ApiKey dGVzdDp0ZXN0") return new Response("{}", { status: 401 });
@@ -28,7 +30,7 @@ test("Elastic: API key header, kbn-xsrf, space path, time windows from the lates
   const r = await syncApi(admin, loadConnector(cid)!, {}, fake);
   assert.match(r.message!, /3 new and \d+ updated observation\(s\)/);
   assert.equal(count("SELECT * FROM integ_obs WHERE product = 'elastic' AND connector_id = ?", cid), 3, "a window overlapping the last alert updates it, never duplicates it");
-  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: "2026-11-30T03:00:00.000Z" });
+  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: at(3) });
   assert.equal(get<{ format: string }>("SELECT format FROM integ_runs WHERE connector_id = ? AND kind = 'sync'", cid)!.format, "Elastic Security detection alerts API");
   assert.ok(!JSON.stringify(get("SELECT config FROM integ_connectors WHERE id = ?", cid)).includes("dGVzdDp0ZXN0"), "the key itself is never stored");
   process.env.RMF_INTEG_TEST_ELASTIC = "wrong";
