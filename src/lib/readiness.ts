@@ -1,4 +1,5 @@
 import "server-only";
+import { implPlanPicture } from "./impl-plan";
 import { poamAcceptPicture } from "./poam-accept";
 import { all, get, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
@@ -51,6 +52,7 @@ export function facts(systemId: number): Facts {
     otsWithoutPoam: rows.filter((r) => effAssess(r) === "Other Than Satisfied" && !withPoam.has(r.control_id)).map((r) => r.label),
     poamNoDate: poam.nodate ?? 0, poamNoMilestones: poam.noms ?? 0, poamLate: st.poamLate,
     poamRisk: (({ expired, noExpiry, beyond }) => ({ expired, noExpiry, beyond }))(poamAcceptPicture(systemId)),
+    implPlan: (({ late, noDate }) => ({ late, noDate }))(implPlanPicture(systemId)),
     risks: get<{ n: number }>("SELECT COUNT(*) AS n FROM risk_assessments WHERE system_id = ?", systemId)!.n,
     privacy: { started: pv.summary.started, required: pv.det.required, piaApproved: pv.summary.status === "Approved" },
     interconnections: { active: ic.active, withoutAgreement: ic.noAgreement + ic.expired },

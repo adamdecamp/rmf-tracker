@@ -201,3 +201,10 @@ test("POA&M risk acceptances current and items within the remediation timeline a
   assert.match(t.detail, /^1 open item\(s\) are scheduled beyond the remediation timeline: #7 Patch lag\./);
   assert.equal(summary(checks({ ...ready, poamRisk: { expired: ["#3 x"], noExpiry: [], beyond: [] } })).failing.length, 0, "never blocks the package");
 });
+
+test("implementation plan dates are recommended", () => {
+  assert.equal(by(ready).get("impl-plan")!.status, "na");
+  assert.equal(by({ ...ready, implPlan: { late: [], noDate: [] } }).get("impl-plan")!.status, "pass");
+  const c = by({ ...ready, implPlan: { late: ["AC-2"], noDate: ["SC-7", "SI-4"] } }).get("impl-plan")!;
+  assert.deepEqual([c.status, c.required, c.detail, c.path], ["warn", false, "Past the planned date: AC-2. No planned date: SC-7, SI-4.", "controls?plan=late"]);
+});

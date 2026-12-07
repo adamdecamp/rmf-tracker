@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { implPlanPicture } from "@/lib/impl-plan";
 import { poamAcceptPicture } from "@/lib/poam-accept";
 import { loadSystem } from "@/lib/page";
 import { systemStats, stepProgress, lastWorkflow, systemControls, baselineName } from "@/lib/systems";
@@ -83,6 +84,9 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (pa.expiring.length) next.push([`${base}/poam?show=all`, `${pa.expiring.length} POA&M risk acceptance(s) expire within 30 days.`]);
     if (pa.noExpiry.length) next.push([`${base}/poam?show=all`, `${pa.noExpiry.length} POA&M risk acceptance(s) have no expiry date; the AO sets one.`]);
     if (pa.beyond.length) next.push([`${base}/poam`, `${pa.beyond.length} open POA&M item(s) are scheduled beyond the remediation timeline; record why or have the AO accept the risk.`]); }
+  { const ip = implPlanPicture(sys.id);
+    if (ip.late.length) next.push([`${base}/controls?plan=late`, `${ip.late.length} control(s) are past their planned implementation date: ${ip.late.slice(0, 4).join(", ")}${ip.late.length > 4 ? " and more" : ""}. Implement them or set a new date (PL-2, CA-5).`]);
+    if (ip.noDate.length) next.push([`${base}/controls?plan=nodate`, `${ip.noDate.length} control(s) not yet implemented have no planned implementation date.`]); }
   if (stig.cat1) next.push([`${base}/stigs`, `${stig.cat1} open CAT I STIG finding(s).`]);
   if (scan.overdueCat1) next.push([`${base}/scans?overdue=1&cat=high`, `${scan.overdueCat1} CAT I vulnerabilit${scan.overdueCat1 === 1 ? "y is" : "ies are"} past the 30-day remediation date.`]);
   for (const c of priv.conflicts) next.push([`${base}/privacy`, `Privacy: ${c}`]);

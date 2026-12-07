@@ -124,13 +124,13 @@ test("agency marks: the controls CSV carries the system's frequency and CMS's, a
   assert.equal(agencyMarksFor(s, [monthly])!.marks[monthly].days, 30);
   const lines = controlsCsv(s).split(/\r?\n/);
   const head = lines[0].split(",");
-  assert.deepEqual(head.slice(-3), ["Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks"]);
+  assert.deepEqual(head.slice(-5, -2), ["Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks"]);
   const line = lines.find((l) => l.startsWith(`${monthly.toUpperCase()},`))!;
   assert.match(line, /,365,"?Monthly[^,]*\(CMS ARS 5\.2\)/);
   try {
     setModules(null, MODULE_IDS.filter((x) => x !== "cms"));
     assert.equal(agencyMarksFor(s, [monthly]), null);
-    assert.match(controlsCsv(s).split(/\r?\n/).find((l) => l.startsWith(`${monthly.toUpperCase()},`))!, /,365,,$/);
+    assert.match(controlsCsv(s).split(/\r?\n/).find((l) => l.startsWith(`${monthly.toUpperCase()},`))!, /,365,,,,No date$/, "then the planned implementation date (none) and plan state");
   } finally { setModules(null, [...MODULE_IDS]); }
   const nist = system("TEST marks nist"); applyBaseline(nist, "nist-low");
   assert.equal(agencyMarksFor(getSystem(nist)!, ["ac-2"]), null);

@@ -284,6 +284,15 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
 
+## Implementation plans (PL-2, CA-5)
+
+A control that is planned, partially implemented or not implemented can have a planned completion date, set on the control page or brought in from eMASS. Controls inherited from a common control provider follow the provider's plan and are left out.
+- **Controls list:** each such control shows its planned date, marked when the date has passed, falls within 30 days, or is missing. An **Implementation plan** filter shows those past their date, those planned within 30 days, or those with no date. The controls CSV adds "Planned Implementation" and "Implementation Plan" columns, and the printed SSP gives the planned date next to the status.
+- **On each system:** the overview's next actions list controls past their planned date and those with none. The continuous monitoring posture counts both as amber concerns, and package readiness has a recommended check for them.
+- **Reminders:** the digest tells each system's ISSO, ISSM and system owner, once per system, about controls past their planned date or planned within 30 days, naming them.
+- **My work:** a control someone owns that is past its planned date is listed first, as "Past planned date".
+- **Security metrics:** counts controls past their planned date and those not yet implemented with no date.
+
 ## Remediation timelines (RA-5 d, SI-2)
 
 Administrators set, under **Settings & data**, how many days a weakness of each severity has to be remediated. The defaults are the ones RAMP used before: 30 days for Very High and High, 90 for Moderate, 180 for Low and Very Low; for security tool findings 30 for critical and high, 90 for medium, 180 for low and 365 for informational.

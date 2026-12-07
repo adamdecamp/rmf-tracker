@@ -18,10 +18,10 @@ export function poamState(p: { scheduled_completion: string | null }, today: str
   return d < 0 ? "Late" : d <= DUE_SOON_DAYS ? "Due soon" : "Open";
 }
 
-export type ControlNeed = "Not implemented" | "Assessment overdue" | "Never assessed" | null;
+export type ControlNeed = "Past planned date" | "Not implemented" | "Assessment overdue" | "Never assessed" | null;
 /** What, if anything, a control owner needs to do: implement it first, then keep its assessment current. */
-export function controlNeed(c: { impl: string; assess: string; last_assessed: string | null; assess_frequency_days: number }, today: string): ControlNeed {
-  if (["Planned", "Partially Implemented", "Not Implemented"].includes(c.impl)) return "Not implemented";
+export function controlNeed(c: { impl: string; assess: string; last_assessed: string | null; assess_frequency_days: number; planned_date?: string | null; control_type?: string }, today: string): ControlNeed {
+  if (["Planned", "Partially Implemented", "Not Implemented"].includes(c.impl)) return c.control_type !== "Common" && c.planned_date && c.planned_date.slice(0, 10) < today ? "Past planned date" : "Not implemented";
   if (c.impl === "Not Applicable") return null;
   if (!c.last_assessed) return c.assess === "Not Assessed" ? "Never assessed" : null;
   return days(c.last_assessed, today) > c.assess_frequency_days ? "Assessment overdue" : null;
@@ -43,5 +43,5 @@ export function findingState(f: { status: string; due_date: string | null; excep
 /** Finding states that count toward "needs attention now". */
 export const FINDING_ATTENTION = new Set<FindingState>(["Late", "Due soon", "Exception expiring", "Exception expired"]);
 
-export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2,
+export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Past planned date": 0, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2,
   "Exception expired": 0, "Exception expiring": 1, Verify: 2, Exception: 3 };

@@ -1,4 +1,5 @@
 import { loadSystem } from "@/lib/page";
+import { PENDING } from "@/lib/impl-plan-core";
 import { all, getSetting } from "@/lib/db";
 import { getControl, statementText, type Param, type StatementItem } from "@/lib/catalog";
 import { systemControls, overallImpact, baselineName, effImpl } from "@/lib/systems";
@@ -125,7 +126,7 @@ export default async function Ssp({ params, searchParams }: { params: Promise<{ 
       {ctrls.map((r) => {
         const c = getControl(r.control_id)!;
         const ps: Param[] = JSON.parse(c.params);
-        const state = r.included ? `${effImpl(r)} · ${r.control_type}${r.provider_name ? ` (inherited from ${r.provider_name})` : ""}` : `Tailored out: ${r.tailoring_justification}`;
+        const state = r.included ? `${effImpl(r)}${r.control_type !== "Common" && PENDING.includes(effImpl(r)) && r.planned_date ? ` (planned ${r.planned_date.slice(0, 10)})` : ""} · ${r.control_type}${r.provider_name ? ` (inherited from ${r.provider_name})` : ""}` : `Tailored out: ${r.tailoring_justification}`;
         return (
           <div key={r.control_id} style={{ breakInside: "avoid", borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
             <h3>{c.label} {c.title} <span className="mut small">— {state}</span></h3>

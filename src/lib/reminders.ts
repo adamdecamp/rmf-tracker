@@ -1,4 +1,5 @@
 import "server-only";
+import { planReminder, planSummary, type PlanRow } from "./impl-plan-core";
 import { assessDueReminder, type DueRow } from "./assess-schedule-core";
 import { all, get, run, getSetting } from "./db";
 import { audit } from "./auth";
@@ -105,6 +106,12 @@ export function gatherReminders(day = today()): Reminder[] {
     `SELECT sc.system_id, sc.control_id, sc.included, sc.last_assessed, sc.assess_frequency_days, c.label FROM system_controls sc JOIN controls c ON c.id = sc.control_id
      WHERE sc.included = 1 AND sc.last_assessed IS NOT NULL AND date(sc.last_assessed, '+' || sc.assess_frequency_days || ' days') <= date(?, '+30 days')
      ORDER BY c.family_id, c.sort_id`, day)) { const xs = dueRows.get(r.system_id) ?? []; xs.push(r); dueRows.set(r.system_id, xs); }
+  // Own controls not yet implemented that are past their planned date or due within 30 days, for every system in one query.
+  const planBy = new Map<number, PlanRow[]>();
+  for (const r of all<PlanRow & { system_id: number }>(
+    `SELECT sc.system_id, c.label, sc.included, sc.control_type, sc.impl_status, sc.planned_date FROM system_controls sc JOIN controls c ON c.id = sc.control_id
+     WHERE sc.included = 1 AND sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND sc.planned_date IS NOT NULL AND substr(sc.planned_date, 1, 10) <= date(?, '+30 days')
+     ORDER BY c.family_id, c.sort_id`, day)) { const xs = planBy.get(r.system_id) ?? []; xs.push(r); planBy.set(r.system_id, xs); }
   for (const s of systems) {
     const a = atoReminder(s, day, policy);
     if (a) out.push(a);
@@ -119,6 +126,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (cn) out.push(cn);
     const ad = assessDueReminder(s, dueRows.get(s.id) ?? [], day);
     if (ad) out.push(ad);
+    const pl = planReminder(s, planSummary(planBy.get(s.id) ?? [], day));
+    if (pl) out.push(pl);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));

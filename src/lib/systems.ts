@@ -206,8 +206,13 @@ export function systemStats(systemId: number) {
   // One pass over the controls for overdue, due within 30 days and the forecast (the Assess step's rule: whole days, UTC);
   // the portfolio runs this for every system, so each control's date is read once.
   const DAY = 86400000, tally = forecastTally(new Date(now).toISOString().slice(0, 10)), soon0 = tally.today0 + 30 * DAY;
-  let overdue = 0, dueSoon = 0;
+  let overdue = 0, dueSoon = 0, implLate = 0, implNoDate = 0;
+  const todayIso = new Date(now).toISOString().slice(0, 10);
   for (const r of rows) {
+    // The system's own controls not yet implemented: past their planned date, or with none (inherited ones are the provider's).
+    if (r.control_type !== "Common" && (r.impl_status === "Planned" || r.impl_status === "Partially Implemented" || r.impl_status === "Not Implemented")) {
+      if (!r.planned_date) implNoDate++; else if (r.planned_date.slice(0, 10) < todayIso) implLate++;
+    }
     if (!r.last_assessed) { tally.add(null); continue; }
     const due = dueDayMs(r.last_assessed, r.assess_frequency_days);
     if (due < tally.today0) overdue++; else if (due <= soon0) dueSoon++;
@@ -220,7 +225,7 @@ export function systemStats(systemId: number) {
     total: rows.length, impl, assess, implemented: done, satisfiedNa: (assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0), implPct: rows.length ? Math.round((done / rows.length) * 100) : 0,
     satisfied: assess["Satisfied"] ?? 0, ots: assess["Other Than Satisfied"] ?? 0, notAssessed: assess["Not Assessed"] ?? 0,
     assessPct: rows.length ? Math.round((((assess["Satisfied"] ?? 0) + (assess["Not Applicable"] ?? 0)) / rows.length) * 100) : 0,
-    overdueAssessments: overdue, dueSoonAssessments: dueSoon, assessForecast: tally.f, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
+    overdueAssessments: overdue, dueSoonAssessments: dueSoon, implLate, implNoDate, assessForecast: tally.f, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
   };
 }
 
