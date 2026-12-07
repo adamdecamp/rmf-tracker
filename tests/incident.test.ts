@@ -29,3 +29,22 @@ test("configured hours, names, closing", () => {
   assert.match(closeProblem({ root_cause: "x", lessons: "y" }, r)!, /external report/);
   assert.equal(closeProblem({ root_cause: "x", lessons: "y" }, { ...r, state: "Reported late" }), null);
 });
+
+test("across systems: filters and most urgent first", async () => {
+  const { incidentMatches, incidentOrder, incidentFilterOf } = await import("../src/lib/incident-core.ts");
+  const R = (state: string, minutesLeft: number | null = null) => ({ required: state !== "Not required", due: null, state, minutesLeft }) as never;
+  const I = (stage: string, report: never, o: { impact?: string; pii?: number; detected_at?: string } = {}) => ({ stage, impact: o.impact ?? "Moderate", pii: o.pii ?? 0, report, detected_at: o.detected_at ?? "2026-12-01T00:00:00Z" });
+  const over = I("Analyzing", R("Overdue")), due = I("Detected", R("Due", 30)), due2 = I("Detected", R("Due", 10)), high = I("Contained", R("Reported on time"), { impact: "High" }),
+    pii = I("Contained", R("Not required"), { pii: 1 }), quiet = I("Recovered", R("Not required")), closed = I("Closed", R("Overdue"));
+  const xs = [over, due, high, pii, quiet, closed];
+  const m = (f: Parameters<typeof incidentMatches>[1]) => xs.map((x) => incidentMatches(x, f));
+  assert.deepEqual(m("attention"), [true, true, true, true, false, false]);
+  assert.deepEqual(m("open"), [true, true, true, true, true, false]);
+  assert.deepEqual(m("overdue"), [true, false, false, false, false, false], "a closed incident's report isn't counted overdue");
+  assert.deepEqual(m("pii"), [false, false, false, true, false, false]);
+  assert.deepEqual(m("closed"), [false, false, false, false, false, true]);
+  assert.deepEqual(m("all"), [true, true, true, true, true, true]);
+  assert.deepEqual([incidentFilterOf(null), incidentFilterOf("pii")], ["attention", "pii"]);
+  const newer = I("Recovered", R("Not required"), { detected_at: "2026-12-05T00:00:00Z" });
+  assert.deepEqual([closed, quiet, due, newer, over, due2].sort(incidentOrder), [over, due2, due, newer, quiet, closed]);
+});
