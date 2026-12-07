@@ -277,3 +277,31 @@ export function cryptoReminders(s: { id: number; name: string }, list: CryptoIte
   }
   return out;
 }
+
+/* ---------------- across systems ---------------- */
+
+export type CryptoAcross = ReturnType<typeof cryptoSummary> & { nss: boolean };
+/** Quantum-vulnerable uses with no recorded post-quantum migration plan. */
+export const unplannedPq = (s: CryptoAcross) => s.vulnerable - s.planned_pq;
+
+export const CRYPTO_FILTERS = [["attention", "Need attention"], ["issues", "Issues"], ["cui", "CUI without FIPS"], ["lapsing", "Validation lapsing"], ["pq", "No post-quantum plan"], ["empty", "No inventory"], ["all", "All systems"]] as const;
+export type CryptoFilter = (typeof CRYPTO_FILTERS)[number][0];
+export const cryptoFilterOf = (v: string | null | undefined): CryptoFilter => (CRYPTO_FILTERS.some(([k]) => k === v) ? v as CryptoFilter : "attention");
+
+/** Whether a system's summary shows under a filter. Need attention: any issue, a lapsing validation, no post-quantum plan, or no inventory. */
+export function cryptoMatches(s: CryptoAcross, f: CryptoFilter): boolean {
+  if (f === "all") return true;
+  if (f === "issues") return s.issues > 0;
+  if (f === "cui") return s.cuiNotValidated > 0;
+  if (f === "lapsing") return s.lapsing > 0;
+  if (f === "pq") return unplannedPq(s) > 0;
+  if (f === "empty") return s.total === 0;
+  return s.issues > 0 || s.lapsing > 0 || unplannedPq(s) > 0 || s.total === 0;
+}
+
+const cryptoRank = (s: CryptoAcross) => (s.issues ? 0 : s.lapsing ? 1 : unplannedPq(s) ? 2 : s.total === 0 ? 3 : 4);
+/** Issues first (most first), then lapsing validations, then no post-quantum plan, then no inventory, then the rest. */
+export const cryptoOrder = (a: CryptoAcross, b: CryptoAcross) => cryptoRank(a) - cryptoRank(b) || b.issues - a.issues || b.lapsing - a.lapsing || unplannedPq(b) - unplannedPq(a);
+
+export const CRYPTO_ACROSS_CSV_HEAD = ["National security system", "Uses (not retired)", "In use", "Planned", "Protect CUI", "CUI without FIPS", "Not validated", "Validation lapsing", "Quantum-vulnerable", "With post-quantum plan", "Uses with issues"];
+export const cryptoAcrossCsvRow = (s: CryptoAcross) => [s.nss ? "Yes" : "No", ...[s.total, s.inUse, s.planned, s.cui, s.cuiNotValidated, s.notValidated, s.lapsing, s.vulnerable, s.planned_pq, s.issues].map(String)];
