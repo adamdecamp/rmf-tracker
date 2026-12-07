@@ -57,8 +57,8 @@ export const ownerName = (id: number | null) => (id ? get<{ display_name: string
 export function myWork(u: User) {
   const ids = visibleSystemIds(u), day = today();
   const vis = (sid: number) => ids === "all" || ids.includes(sid);
-  const poams = all<{ id: number; system_id: number; system: string; acronym: string | null; weakness: string; severity: string; status: string; scheduled_completion: string | null }>(
-    "SELECT p.id, p.system_id, s.name AS system, s.acronym, p.weakness, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE p.owner_id = ? AND p.status IN ('Open','Ongoing') AND s.disposed_at IS NULL", u.id)
+  const poams = all<{ id: number; system_id: number; system: string; acronym: string | null; weakness: string; severity: string; status: string; scheduled_completion: string | null; ms_overdue: number }>(
+    `SELECT p.id, p.system_id, s.name AS system, s.acronym, p.weakness, p.severity, p.status, p.scheduled_completion, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = p.id AND m.status <> 'Complete' AND m.due_date IS NOT NULL AND substr(m.due_date, 1, 10) < date('now')) AS ms_overdue FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE p.owner_id = ? AND p.status IN ('Open','Ongoing') AND s.disposed_at IS NULL`, u.id)
     .filter((p) => vis(p.system_id)).map((p) => ({ ...p, state: poamState(p, day) })).sort((a, b) => ORDER[a.state] - ORDER[b.state] || (a.scheduled_completion ?? "9999").localeCompare(b.scheduled_completion ?? "9999"));
   const ctrls = all<SysControlRow & { system: string; acronym: string | null }>(
     `SELECT sc.*, c.label, c.title, s.name AS system, s.acronym, ps.impl_status AS inherited_status, ps.assess_status AS inherited_assess FROM system_controls sc JOIN controls c ON c.id = sc.control_id JOIN systems s ON s.id = sc.system_id

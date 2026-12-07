@@ -90,7 +90,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
           <div className="card">
             <h2>Milestones</h2>
             <table><tbody>{ms.map((m) => (
-              <tr key={m.id}><td>{m.description}<div className="small mut">Due {fmtDate(m.due_date)}</div></td><td><Chip v={m.status === "Complete" ? "Complete" : m.due_date && m.due_date < new Date().toISOString().slice(0, 10) ? "Overdue" : "Pending"} /></td>
+              <tr key={m.id}><td>{m.description}<div className="small mut">Due {fmtDate(m.due_date)}</div>{m.status !== "Complete" && ["Open", "Ongoing"].includes(p.status) && m.due_date && p.scheduled_completion && m.due_date.slice(0, 10) > p.scheduled_completion.slice(0, 10) && <div className="small" style={{ color: "var(--warn)" }}>After the item&apos;s scheduled completion ({p.scheduled_completion.slice(0, 10)})</div>}</td><td><Chip v={m.status === "Complete" ? "Complete" : m.due_date && m.due_date < new Date().toISOString().slice(0, 10) ? "Overdue" : "Pending"} /></td>
                 <td>{edit && m.status !== "Complete" && <form action={saveMilestone} className="actions"><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="milestone_id" value={m.id} /><button className="sm" name="op" value="complete" aria-label={`Mark milestone done: ${m.description}`}>Done</button><button className="sm danger" name="op" value="delete" aria-label={`Delete milestone: ${m.description}`}>×</button></form>}</td></tr>
             ))}</tbody></table>
             {edit && (

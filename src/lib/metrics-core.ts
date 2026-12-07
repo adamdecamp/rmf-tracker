@@ -303,6 +303,7 @@ export function metrics(xs: SysFacts[]): Group[] {
         { key: "poam_high_open", label: "Open POA&M items rated High or Very High", value: t("highOpen"), better: "down" as const },
         { key: "poam_high_late", label: "Open High or Very High POA&M items past scheduled completion", value: t("highLate"), of: t("highOpen"), better: "down" as const },
         { key: "poam_beyond_timeline", label: "Open POA&M items scheduled beyond the remediation timeline", value: t("beyond"), of: sum(xs, (s) => s.poamOpen), better: "down" as const },
+        { key: "poam_ms_overdue", label: "Open POA&M items with an overdue milestone", value: t("msOverdue"), of: sum(xs, (s) => s.poamOpen), better: "down" as const },
         { key: "poam_over_year", label: "Open POA&M items more than a year old", value: t("overYear"), better: "down" as const },
         { key: "poam_risk_accepted", label: "POA&M items risk accepted", value: t("accepted") },
         { key: "poam_acceptance_lapsed", label: "POA&M risk acceptances expired or with no expiry date", value: t("acceptLapsed"), of: t("accepted"), better: "down" as const },

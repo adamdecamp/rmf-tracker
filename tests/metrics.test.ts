@@ -259,12 +259,12 @@ test("POA&M figures: high-severity open and late, over a year old, risk accepted
   const { poamFacts } = await import("../src/lib/poam-org-core.ts");
   const p = (o: object) => ({ severity: "High", status: "Open", scheduled_completion: "2027-01-01", created_at: "2026-10-01 00:00:00", completed_at: null, ...o });
   const f = poamFacts([
-    p({}), p({ severity: "Very High", scheduled_completion: "2026-11-01" }), p({ severity: "Low", created_at: "2025-06-01 00:00:00", scheduled_completion: null }),
+    p({ ms_overdue: 2 }), p({ severity: "Very High", scheduled_completion: "2026-11-01" }), p({ severity: "Low", created_at: "2025-06-01 00:00:00", scheduled_completion: null }),
     p({ status: "Risk Accepted" }),
     p({ status: "Completed", scheduled_completion: "2026-11-01", completed_at: "2026-10-30 12:00:00" }), p({ status: "Closed", scheduled_completion: "2026-11-01", completed_at: "2026-11-05" }),
     p({ status: "Completed", scheduled_completion: null, completed_at: "2026-11-05" }), p({ status: "Completed", scheduled_completion: "2025-01-01", completed_at: "2025-01-01" }),
   ], "2026-12-01");
-  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, acceptLapsed: 1, finished: 2, finishedOnTime: 1 });
+  assert.deepEqual(f, { highOpen: 2, highLate: 1, overYear: 1, accepted: 1, acceptLapsed: 1, msOverdue: 1, finished: 2, finishedOnTime: 1 });
   assert.equal(poamFacts([p({ status: "Risk Accepted", acceptance_expires: "2027-06-01" }), p({ status: "Risk Accepted", acceptance_expires: "2026-11-30" })], "2026-12-01").acceptLapsed, 1, "expired counts, current doesn't");
   const g = metrics([{ ...base, poam: f }, base]).find((x) => x.title === "Vulnerabilities and POA&M")!;
   const by = Object.fromEntries(g.metrics.map((m) => [m.key, m]));

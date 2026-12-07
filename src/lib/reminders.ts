@@ -1,4 +1,6 @@
 import "server-only";
+import { msRowsAll } from "./poam-ms";
+import { msReminder, msSummary, type MsRow } from "./poam-ms-core";
 import { findingRowsAll } from "./findings";
 import { findingReminder, findingSummary, type FindingRow } from "./findings-core";
 import { inheritRowsAll } from "./inherit";
@@ -116,6 +118,9 @@ export function gatherReminders(day = today()): Reminder[] {
     `SELECT sc.system_id, c.label, sc.included, sc.control_type, sc.impl_status, sc.planned_date FROM system_controls sc JOIN controls c ON c.id = sc.control_id
      WHERE sc.included = 1 AND sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND sc.planned_date IS NOT NULL AND substr(sc.planned_date, 1, 10) <= date(?, '+30 days')
      ORDER BY c.family_id, c.sort_id`, day)) { const xs = planBy.get(r.system_id) ?? []; xs.push(r); planBy.set(r.system_id, xs); }
+  // Overdue POA&M milestones, for every system in one query.
+  const msBy = new Map<number, MsRow[]>();
+  for (const r of msRowsAll()) { const xs = msBy.get(r.system_id) ?? []; xs.push(r); msBy.set(r.system_id, xs); }
   // Findings off the POA&M, for every system in one query.
   const finBy = new Map<number, FindingRow[]>();
   for (const r of findingRowsAll()) { const xs = finBy.get(r.system_id) ?? []; xs.push(r); finBy.set(r.system_id, xs); }
@@ -142,6 +147,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (ih) out.push(ih);
     const fr = findingReminder(s, findingSummary(finBy.get(s.id) ?? [], []));
     if (fr) out.push(fr);
+    const mr = msReminder(s, msSummary(msBy.get(s.id) ?? [], day));
+    if (mr) out.push(mr);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
