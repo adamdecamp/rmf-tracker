@@ -180,3 +180,49 @@ export function ppsFromRows(rows: string[][]): { entries: PpsDraft[]; errors: st
 
 export const PPS_CSV_HEAD = ["Port(s)", "Protocol", "Service", "Direction", "Boundary", "Remote End", "Hosts", "Purpose / Justification", "Data Type", "Classification", "PPSM CAL", "Registration", "Status", "Source", "Seen Listening On", "Cleartext"];
 export const ppsCsvRow = (e: PpsEntry, seenOn: string[] = []) => [portText(e), e.protocol, e.service, e.direction, e.boundary, e.remote, e.hosts, e.purpose, e.data_type, e.classification, e.cal, e.registration, e.status, e.source, seenOn.join(" "), cleartext(e).join("; ")];
+
+/* ---------- a system's registry against its scans, and the same across systems ---------- */
+
+/**
+ * A system's registry compared with the ports its current scans saw open, and each entry checked against its registration
+ * profile: what the PPSM tab shows, from the rows the tab and the org page both read.
+ */
+export function ppsmOf(entries: PpsEntry[], scan: { hosts: { key: string; ports: OpenPort[] }[]; withoutPorts: number }, reg: { networks: string[]; classification: string }) {
+  const cmp = comparePps(entries, scan.hosts);
+  const active = entries.filter((e) => e.status !== "Removed");
+  const problems = new Map(entries.map((e) => [e.id, registrationProblems(e, reg)]));
+  return {
+    cmp, problems,
+    summary: {
+      active: active.length, pending: active.filter((e) => e.status === "Pending review").length,
+      red: active.filter((e) => e.cal === "Red").length, unchecked: active.filter((e) => e.cal === "Not checked").length,
+      undeclared: cmp.undeclared.length, undeclaredHosts: new Set(cmp.undeclared.flatMap((o) => o.hosts)).size,
+      scanned: scan.hosts.length, withoutPorts: scan.withoutPorts, mismatched: active.filter((e) => problems.get(e.id)!.length).length,
+    },
+  };
+}
+export type PpsmSummary = ReturnType<typeof ppsmOf>["summary"];
+
+export const PPSM_FILTERS = [["attention", "Need attention"], ["undeclared", "Open ports not registered"], ["red", "CAL Red in use"], ["pending", "Pending review"], ["unchecked", "CAL not checked"], ["mismatched", "Disagrees with registration"], ["none", "No registry"], ["all", "All systems"]] as const;
+export type PpsmFilter = (typeof PPSM_FILTERS)[number][0];
+export const ppsmFilterOf = (v: string | null | undefined): PpsmFilter => (PPSM_FILTERS.some(([k]) => k === v) ? v as PpsmFilter : "attention");
+
+/** Whether a system's summary shows under a filter. Need attention: ports open but not registered, a CAL Red entry in use, or an entry pending review (CM-7). */
+export function ppsmMatches(s: PpsmSummary, f: PpsmFilter): boolean {
+  if (f === "all") return true;
+  if (f === "undeclared") return s.undeclared > 0;
+  if (f === "red") return s.red > 0;
+  if (f === "pending") return s.pending > 0;
+  if (f === "unchecked") return s.unchecked > 0;
+  if (f === "mismatched") return s.mismatched > 0;
+  if (f === "none") return s.active === 0;
+  return s.undeclared > 0 || s.red > 0 || s.pending > 0;
+}
+
+const ppsmRank = (s: PpsmSummary) => (s.red ? 0 : s.undeclared ? 1 : s.pending ? 2 : s.mismatched ? 3 : s.active ? 4 : 5);
+/** CAL Red in use first, then ports open but not registered, pending review, disagreeing with the registration, the rest, then no registry. */
+export const ppsmOrder = (a: PpsmSummary, b: PpsmSummary) =>
+  ppsmRank(a) - ppsmRank(b) || b.red - a.red || b.undeclared - a.undeclared || b.pending - a.pending || b.mismatched - a.mismatched;
+
+export const PPSM_ACROSS_CSV_HEAD = ["Entries in use", "Pending review", "CAL Red", "CAL not checked", "Disagree with registration", "Open ports not registered", "Hosts with unregistered ports", "Hosts scanned with port data", "Hosts without port data"];
+export const ppsmAcrossCsvRow = (s: PpsmSummary) => [s.active, s.pending, s.red, s.unchecked, s.mismatched, s.undeclared, s.undeclaredHosts, s.scanned, s.withoutPorts].map(String);

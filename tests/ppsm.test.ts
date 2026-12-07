@@ -118,3 +118,34 @@ test("registry entries agree with the registration profile's networks and classi
   assert.deepEqual(registrationProblems(e({ boundary: "SIPRNet", status: "Removed" }), reg), [], "removed entries are not checked");
   assert.deepEqual(registrationProblems(e({ boundary: "SIPRNet", classification: "Secret" }), { networks: [], classification: "" }), [], "a blank profile is not asked");
 });
+
+test("across systems: the tab's summary, filters, most urgent first, and the CSV row", async () => {
+  const { ppsmOf, ppsmMatches, ppsmOrder, ppsmFilterOf, ppsmAcrossCsvRow } = await import("../src/lib/ppsm-core.ts");
+  const reg = { networks: ["NIPRNet"], classification: "CUI" };
+  const list = [
+    entry({ id: 1, port_low: 443, port_high: 443, protocol: "TCP", cal: "Green", status: "Registered", direction: "Inbound", hosts: "", boundary: "DISN (NIPRNet)", classification: "CUI" }),
+    entry({ id: 2, port_low: 23, port_high: 23, protocol: "TCP", cal: "Red", status: "Registered", direction: "Inbound", hosts: "", boundary: "Internet", classification: "Unclassified" }),
+    entry({ id: 3, port_low: 8080, port_high: 8080, protocol: "TCP", cal: "Not checked", status: "Pending review", direction: "Inbound", hosts: "", boundary: "Enclave (internal)", classification: "Secret" }),
+    entry({ id: 4, port_low: 21, port_high: 21, protocol: "TCP", cal: "Red", status: "Removed", direction: "Inbound", hosts: "", boundary: "Internet", classification: "Unclassified" }),
+  ];
+  const scan = { hosts: [{ key: "web01", ports: [{ port: 443, protocol: "tcp", service: "www" }, { port: 3389, protocol: "tcp", service: "msrdp" }] }, { key: "web02", ports: [{ port: 3389, protocol: "tcp", service: "" }, { port: 21, protocol: "tcp", service: "ftp" }] }], withoutPorts: 1 };
+  const s = ppsmOf(list, scan, reg).summary;
+  assert.deepEqual(s, { active: 3, pending: 1, red: 1, unchecked: 1, undeclared: 2, undeclaredHosts: 2, scanned: 2, withoutPorts: 1, mismatched: 2 },
+    "a removed entry covers nothing and isn't counted; two unregistered ports on two hosts; Internet off the profile's networks, and Secret above CUI");
+
+  const S = (o: Partial<typeof s> = {}) => ({ active: 2, pending: 0, red: 0, unchecked: 0, undeclared: 0, undeclaredHosts: 0, scanned: 1, withoutPorts: 0, mismatched: 0, ...o });
+  const clean = S(), none = S({ active: 0 }), red = S({ red: 1 }), und = S({ undeclared: 3, undeclaredHosts: 1 }), pend = S({ pending: 1 }), unchk = S({ unchecked: 2 }), mis = S({ mismatched: 1 });
+  const all = [clean, none, red, und, pend, unchk, mis];
+  const m = (k: Parameters<typeof ppsmMatches>[1]) => all.map((x) => ppsmMatches(x, k));
+  assert.deepEqual(m("attention"), [false, false, true, true, true, false, false]);
+  assert.deepEqual(m("undeclared"), [false, false, false, true, false, false, false]);
+  assert.deepEqual(m("red"), [false, false, true, false, false, false, false]);
+  assert.deepEqual(m("pending"), [false, false, false, false, true, false, false]);
+  assert.deepEqual(m("unchecked"), [false, false, false, false, false, true, false]);
+  assert.deepEqual(m("mismatched"), [false, false, false, false, false, false, true]);
+  assert.deepEqual(m("none"), [false, true, false, false, false, false, false]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([ppsmFilterOf(null), ppsmFilterOf("bogus"), ppsmFilterOf("red")], ["attention", "attention", "red"]);
+  assert.deepEqual([none, clean, mis, pend, und, red].sort(ppsmOrder), [red, und, pend, mis, clean, none], "CAL Red, unregistered ports, pending, disagreeing, the rest, no registry");
+  assert.deepEqual(ppsmAcrossCsvRow(s), ["3", "1", "1", "1", "2", "2", "2", "2", "1"]);
+});
