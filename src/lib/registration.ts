@@ -5,7 +5,7 @@ import { all, get, run } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { getSystem, overallImpact } from "./systems";
 import { providerMarketplace } from "./fedramp-mkt";
-import { EMPTY, checks, csspStatus, connectionStatus, inputProblem, type Registration } from "./registration-core";
+import { EMPTY, checks, csspStatus, connectionStatus, inputProblem, isClassified, type Registration } from "./registration-core";
 import { overlayControls } from "./zt";
 export * from "./registration-core";
 
@@ -38,7 +38,8 @@ export function registrationPicture(systemId: number) {
       ato_expires: ["ATO", "ATO with Conditions", "IATT"].includes(s.ato_status) ? s.ato_expiration : null,
       publicFacing: get<{ n: number }>("SELECT COUNT(*) AS n FROM components WHERE system_id = ? AND public_facing = 1", systemId)?.n ?? 0,
       classifiedOverlayMissing: (() => {
-        if (s.control_rev !== "rev5" || !get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND included = 1 LIMIT 1", systemId)) return 0;
+        // Only read for a classified system (the only one the check applies to): the portfolio pages run this for every system.
+        if (!isClassified(reg.classification) || s.control_rev !== "rev5" || !get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND included = 1 LIMIT 1", systemId)) return 0;
         const selected = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((r) => r.control_id));
         return overlayControls("classified").filter((id) => !selected.has(id)).length;
       })(),

@@ -197,8 +197,18 @@ export function systemControls(systemId: number, where = "", ...params: (string 
 export const effImpl = (r: SysControlRow) => (r.control_type === "Common" && r.inherited_status) || r.impl_status;
 export const effAssess = (r: SysControlRow) => (r.control_type === "Common" && r.inherited_assess) || r.assess_status;
 
+/** Only the columns systemStats counts, with the provider's statuses for inherited controls: no catalog join and none of
+ * the long text (statements, parameters), since the portfolio, metrics and ConMon pages run it for every system. */
+type StatRow = Pick<SysControlRow, "included" | "control_type" | "impl_status" | "assess_status" | "last_assessed" | "assess_frequency_days" | "planned_date" | "inherited_status" | "inherited_assess">;
+const statRows = (systemId: number) => all<StatRow>(
+  `SELECT sc.included, sc.control_type, sc.impl_status, sc.assess_status, sc.last_assessed, sc.assess_frequency_days, sc.planned_date,
+     CASE WHEN sc.control_type = 'Common' THEN p.impl_status END AS inherited_status,
+     CASE WHEN sc.control_type = 'Common' THEN p.assess_status END AS inherited_assess
+   FROM system_controls sc LEFT JOIN system_controls p ON p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+   WHERE sc.system_id = ? AND sc.included = 1`, systemId);
+
 export function systemStats(systemId: number) {
-  const rows = systemControls(systemId).filter((r) => r.included);
+  const rows = statRows(systemId) as SysControlRow[];
   const by = (f: (r: SysControlRow) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
   const impl = by(effImpl), assess = by(effAssess);
   const done = (impl["Implemented"] ?? 0) + (impl["Alternative Implementation"] ?? 0) + (impl["Not Applicable"] ?? 0);

@@ -74,7 +74,7 @@ export function posture(systemId: number): Posture {
       return { certExpired: c.expired, certExpiring: c.expiring, facilityProblems: fp.problems.length, facilityReviewsDue: reviews,
         notCleared: systemPersonnel(systemId).bad, disabledRoles: disabledRoleHolders(systemId).length };
     })(),
-    ...(() => { const ia = iaPicture(systemId); return { iaNotMet: ia.summary.attention, iaRequired: ia.required ? 1 : 0 }; })(),
+    ...(() => { const ia = iaPicture(systemId, undefined, rgp.reg); return { iaNotMet: ia.summary.attention, iaRequired: ia.required ? 1 : 0 }; })(),
     ...(() => { const xs = systemDirectives(systemId).filter((x) => x.d.status !== "Closed"); return { directivesOverdue: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, directivesNotMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
   };
 }
