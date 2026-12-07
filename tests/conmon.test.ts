@@ -117,6 +117,10 @@ test("implementation plan concerns for the AO", () => {
   ]);
 });
 
+test("Satisfied controls without current evidence are amber", () => {
+  assert.deepEqual(concerns({ ...base, evidenceGaps: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 control assessed Satisfied without current evidence"]);
+});
+
 test("work needing a new owner is amber", () => {
   assert.deepEqual(concerns({ ...base, ownerGaps: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 POA&M items or controls needing a new owner"]);
 });

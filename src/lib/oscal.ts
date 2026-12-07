@@ -1,4 +1,6 @@
 import "server-only";
+import { ctlEvidenceRows } from "./ctl-evidence";
+import { evidenceGap } from "./ctl-evidence-core";
 import { planState } from "./impl-plan-core";
 import crypto from "node:crypto";
 import { all, getSetting } from "./db";
@@ -210,9 +212,10 @@ export function controlsCsv(s: System) {
   const rows = systemControls(s.id), today = new Date().toISOString().slice(0, 10);
   // On a CMS ARS or DHS 4300A baseline, what the agency requires: its assessment frequency and its marks.
   const am = agencyMarksFor(s, rows.map((r) => r.control_id));
+  const ev = new Map(ctlEvidenceRows(s.id).map((r) => [r.control_id, evidenceGap(r)]));
   return csv([
-    ["Control ID", "Title", "Family", "Included", "Origin", "Control Type", "Inherited From", "Implementation Status", "Assessment Result", "Last Assessed", "Responsible Role", "Implementation Statement", "Tailoring Justification", "Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks", "Planned Implementation", "Implementation Plan"],
-    ...rows.map((r) => { const m = am?.marks[r.control_id]; return [r.label, r.title, r.family_id.toUpperCase(), r.included ? "Yes" : "No", r.origin, r.control_type, r.provider_name, effImpl(r), effAssess(r), r.last_assessed, r.responsible_role, r.impl_statement, r.tailoring_justification, r.assess_frequency_days, m?.assess ? `${m.assess} (${am!.source})` : "", markLabels(m).join("; "), (() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return [ps ? r.planned_date ?? "" : "", ps ?? ""]; })()].flat(); }),
+    ["Control ID", "Title", "Family", "Included", "Origin", "Control Type", "Inherited From", "Implementation Status", "Assessment Result", "Last Assessed", "Responsible Role", "Implementation Statement", "Tailoring Justification", "Assessment Frequency (days)", "Agency Assessment Frequency", "Agency Marks", "Planned Implementation", "Implementation Plan", "Evidence"],
+    ...rows.map((r) => { const m = am?.marks[r.control_id]; return [r.label, r.title, r.family_id.toUpperCase(), r.included ? "Yes" : "No", r.origin, r.control_type, r.provider_name, effImpl(r), effAssess(r), r.last_assessed, r.responsible_role, r.impl_statement, r.tailoring_justification, r.assess_frequency_days, m?.assess ? `${m.assess} (${am!.source})` : "", markLabels(m).join("; "), (() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return [ps ? r.planned_date ?? "" : "", ps ?? ""]; })(), ev.has(r.control_id) ? ev.get(r.control_id) ?? "Current" : ""].flat(); }),
   ]);
 }
 

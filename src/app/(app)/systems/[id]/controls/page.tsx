@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ctlEvidencePicture } from "@/lib/ctl-evidence";
 import { ownerPicture } from "@/lib/ownership";
 import { findingPicture } from "@/lib/findings";
 import { inheritRowsAll } from "@/lib/inherit";
@@ -49,6 +50,8 @@ export default async function Controls({ params, searchParams }: { params: Promi
   if (sp.mine === "1") rows = rows.filter((r) => r.owner_id === u.id);
   const ownGap = new Map(ownerPicture(sys.id).controls.map((g) => [g.key, g]));
   if (sp.owner === "gap") rows = rows.filter((r) => ownGap.has(r.control_id));
+  const evGap = new Map(ctlEvidencePicture(sys.id).gaps.map((g) => [g.control_id, g.gap]));
+  if (sp.evidence === "gap") rows = rows.filter((r) => evGap.has(r.control_id));
   const today = new Date().toISOString().slice(0, 10);
   const inh = new Map(inheritRowsAll(sys.id).map((r) => [r.control_id, inheritState(r, today)]));
   if (sp.inherit === "problem") rows = rows.filter((r) => inh.get(r.control_id));
@@ -74,6 +77,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
+        <label className="chk auto"><input type="checkbox" name="evidence" value="gap" defaultChecked={sp.evidence === "gap"} /> Satisfied without current evidence</label>
         <label className="chk auto"><input type="checkbox" name="owner" value="gap" defaultChecked={sp.owner === "gap"} /> Owner can no longer own it</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
@@ -100,7 +104,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}{inh.get(r.control_id) && <div title={`At the provider: ${inheritText[inh.get(r.control_id)!]}`}><Chip v={`Provider: ${inh.get(r.control_id)}`} tone={inh.get(r.control_id) === "Assessment overdue" ? "warn" : "bad"} /></div>}</td>
                 <td><Chip v={effImpl(r)} />{(() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return ps && ps !== "Scheduled" ? <div><Chip v={ps === "Late" ? `Planned ${r.planned_date} (late)` : ps === "No date" ? "No planned date" : `Planned ${r.planned_date}`} tone={planTone(ps)} /></div> : ps ? <div className="small mut">Planned {r.planned_date}</div> : null; })()}</td>
-                <td><Chip v={effAssess(r)} />{off.get(r.control_id) && <div><Link href={`/systems/${sys.id}/poam?new=1&control=${encodeURIComponent(r.control_id)}#new`} title="Open a POA&M item for this weakness (CA-5)"><Chip v={off.get(r.control_id) === "No POA&M" ? "No POA&M item" : "POA&M item closed"} tone="bad" /></Link></div>}{reg.get(r.control_id) && <div title={`Satisfied on ${reg.get(r.control_id)!.was}; Other Than Satisfied in ${reg.get(r.control_id)!.assessment} on ${reg.get(r.control_id)!.now}`}><Chip v="Regressed" tone="warn" /></div>}</td>
+                <td><Chip v={effAssess(r)} />{off.get(r.control_id) && <div><Link href={`/systems/${sys.id}/poam?new=1&control=${encodeURIComponent(r.control_id)}#new`} title="Open a POA&M item for this weakness (CA-5)"><Chip v={off.get(r.control_id) === "No POA&M" ? "No POA&M item" : "POA&M item closed"} tone="bad" /></Link></div>}{reg.get(r.control_id) && <div title={`Satisfied on ${reg.get(r.control_id)!.was}; Other Than Satisfied in ${reg.get(r.control_id)!.assessment} on ${reg.get(r.control_id)!.now}`}><Chip v="Regressed" tone="warn" /></div>}{evGap.get(r.control_id) && <div><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><Chip v={evGap.get(r.control_id)!} tone="warn" /></Link></div>}</td>
                 <td className="small nowrap">{r.last_assessed ?? "—"}</td>
                 {am && (() => { const m = mk(r.control_id), short = assessedTooRarely(m, r.assess_frequency_days, !!r.included); return (
                   <td className="small">{m?.assess && <div>Assess: {m.assess.replace(/ \(.*\)$/, "")}{short && <span style={{ color: "var(--warn)" }}> (here every {r.assess_frequency_days} days)</span>}</div>}

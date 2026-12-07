@@ -29,10 +29,10 @@ test("controls past their planned date or without one are counted, reminded and 
   const rem = gatherReminders().find((r) => r.system_id === sid && r.kind === "Schedule" && /planned implementation/.test(r.title))!;
   assert.equal(rem.urgency, "Overdue"); assert.match(rem.title, /\(AC-2\); 1 planned within 30 days \(AC-8\)/);
   const lines = controlsCsv(getSystem(sid)!).split(/\r?\n/);
-  assert.match(lines[0], /,Planned Implementation,Implementation Plan$/);
-  assert.match(lines.find((l) => l.startsWith("AC-2,"))!, /,2020-01-01,Late$/);
-  assert.match(lines.find((l) => l.startsWith("AC-3,"))!, /,,No date$/);
-  assert.match(lines.find((l) => l.startsWith("AC-1,"))!, /,,$/, "implemented: blank");
+  assert.match(lines[0], /,Planned Implementation,Implementation Plan,Evidence$/);
+  assert.match(lines.find((l) => l.startsWith("AC-2,"))!, /,2020-01-01,Late,$/);
+  assert.match(lines.find((l) => l.startsWith("AC-3,"))!, /,,No date,$/);
+  assert.match(lines.find((l) => l.startsWith("AC-1,"))!, /,,,[^,]*$/, "implemented: no plan");
   const ps = posture(sid);
   assert.deepEqual([ps.implLate, ps.implNoDate], [1, 1]);
   assert.equal(new Map(checks(facts(sid)).map((c) => [c.id, c])).get("impl-plan")!.status, "warn");
