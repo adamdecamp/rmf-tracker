@@ -1,8 +1,8 @@
 import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
-import { audit, hasRole, type User } from "./auth";
+import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
-import { parseHours, reportStatus, closeProblem, catName, CATEGORIES, STAGES, IMPACTS, type ReportStatus } from "./incident-core";
+import { parseHours, reportStatus, closeProblem, catName, incidentOrder, CATEGORIES, STAGES, IMPACTS, CLOSED_LOOKBACK_DAYS, type ReportStatus } from "./incident-core";
 export * from "./incident-core";
 import { parseIec, iecProblem, ratePain, buildIecReport, IEC_REPORTS, type Iec, type IecReport } from "./fedramp-iec-core";
 import { registration } from "./registration";
@@ -181,4 +181,17 @@ export function iecReportFor(systemId: number, id: number, type: IecReport) {
   try {
     return { i, x, report: buildIecReport(type, { ...i, events: incidentEvents(id) }, x, registration(systemId).fr_cpo_uri), error: null as string | null };
   } catch (e) { return { i, x, report: null, error: (e as Error).message }; }
+}
+
+/** Incidents on every live system the user can see: all open ones, and those closed within the lookback. One query; most urgent first. */
+export function incidentsAcross(u: User, now = Date.now()) {
+  const ids = visibleSystemIds(u);
+  const since = new Date(now - CLOSED_LOOKBACK_DAYS * 86_400_000).toISOString();
+  const hours = reportHours();
+  return all<Incident & { system: string; acronym: string | null }>(
+    `SELECT i.*, s.name AS system, s.acronym, NULL AS creator, NULL AS closer FROM incidents i JOIN systems s ON s.id = i.system_id
+     WHERE s.disposed_at IS NULL AND (i.stage <> 'Closed' OR i.closed_at >= ?)`, since)
+    .filter((i) => ids === "all" || ids.includes(i.system_id))
+    .map((i) => ({ ...i, report: reportStatus(i, hours, now) }))
+    .sort(incidentOrder);
 }

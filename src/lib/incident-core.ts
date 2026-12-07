@@ -89,3 +89,38 @@ export function incidentFacts(rows: (IncidentTimes & { stage: string; closed_at:
     closed: closed.length, closedQuickly: closed.filter((i) => ms(i.closed_at!) - ms(i.detected_at) <= long).length,
   };
 }
+
+/* ---------- Across systems ---------- */
+
+/** How far back the closed incidents across systems go. */
+export const CLOSED_LOOKBACK_DAYS = 90;
+export const INCIDENT_FILTERS = [["attention", "Need attention"], ["open", "Open"], ["overdue", "Report overdue"], ["pii", "PII involved"], ["closed", `Closed in ${CLOSED_LOOKBACK_DAYS} days`], ["all", "All"]] as const;
+export type IncidentFilter = (typeof INCIDENT_FILTERS)[number][0];
+export const incidentFilterOf = (v: string | null | undefined): IncidentFilter => (INCIDENT_FILTERS.some(([k]) => k === v) ? v as IncidentFilter : "attention");
+
+export type AcrossIncident = { stage: string; impact: string; pii: number; report: ReportStatus };
+/** Need attention: open with an external report overdue or still due, or open with High impact or PII involved. */
+export function incidentMatches(i: AcrossIncident, f: IncidentFilter): boolean {
+  const open = i.stage !== "Closed";
+  if (f === "all") return true;
+  if (f === "open") return open;
+  if (f === "overdue") return open && i.report.state === "Overdue";
+  if (f === "pii") return open && !!i.pii;
+  if (f === "closed") return !open;
+  return open && (i.report.state === "Overdue" || i.report.state === "Due" || i.impact === "High" || !!i.pii);
+}
+
+const REPORT_ORDER: Record<ReportStatus["state"], number> = { Overdue: 0, Due: 1, "Reported late": 2, "Reported on time": 3, "Not required": 3 };
+/** Open before closed; among open, a report overdue, then due soonest, then newest detected; closed newest first. */
+export function incidentOrder(a: AcrossIncident & { detected_at: string }, b: AcrossIncident & { detected_at: string }) {
+  const ao = a.stage === "Closed" ? 1 : 0, bo = b.stage === "Closed" ? 1 : 0;
+  if (ao !== bo) return ao - bo;
+  if (!ao) {
+    const r = REPORT_ORDER[a.report.state] - REPORT_ORDER[b.report.state];
+    if (r) return r;
+    if (a.report.state === "Due" && b.report.state === "Due") return (a.report.minutesLeft ?? 0) - (b.report.minutesLeft ?? 0);
+  }
+  return b.detected_at.localeCompare(a.detected_at);
+}
+
+export const INCIDENT_CSV_HEAD = ["Incident", "Title", "Category", "Impact", "PII", "Stage", "Detected (UTC)", "Report", "Report due (UTC)", "Reported (UTC)", "Reported to", "Reference", "Closed (UTC)"];
