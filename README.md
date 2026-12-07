@@ -1028,6 +1028,19 @@ Each system has an **Incidents** tab.
 - key measures with month-over-month arrows;
 - totals across systems.
 
+## Penetration testing and red team exercises (CA-8)
+
+Each system has a **Penetration tests** tab (the **Penetration testing** module).
+- **Engagements:** a penetration test or red team exercise (CA-8(2)) with its testing team, whether the team is independent (CA-8(1)), the scope, who approved the rules of engagement and when, the testing dates and the date the report was received.
+- **Status:** Planned → In progress → Reported → Closed.
+  - Testing can start only once the scope, the approved rules of engagement and the start date are recorded; Reported needs the report date. These can't be cleared afterwards.
+  - Only the ISSM closes an engagement, and only when every open finding is on the POA&M; a closed engagement is read-only until reopened.
+- **Findings:** each with a severity (Low to Critical), what was affected, related controls, the description and the recommendation.
+  - An open finding becomes a POA&M item against CA-8 (source "Penetration Test" or "Red Team Exercise"), rated by its severity (Critical as Very High) and due by the remediation timeline, linked both ways.
+  - Marking a finding remediated, risk accepted or a false positive needs a note on how.
+- **When the next test is due:** a year after the latest completed engagement of either kind (from its report date, else the end of testing); due soon within 60 days.
+- **ConMon:** with the module on, a test overdue or never done, and open findings not on the POA&M, are concerns on the monthly report.
+
 ## Authorization decision document
 
 Once the AO records a decision, **Reports → Authorization decision document** (also linked from each decision on the Authorize step) prints a memorandum for the decision (RMF task R-4; DoDI 8510.01).
