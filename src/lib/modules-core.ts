@@ -55,7 +55,7 @@ export const MODULES: Module[] = [
   { id: "supply", group: "Assets", name: "Supply chain", summary: "Suppliers, attestations and supply chain risk (SR family).", tabs: ["/supply-chain"] },
   { id: "facilities", group: "Physical and personnel", name: "Facilities", summary: "The facilities classified systems run in, with their approvals.", nav: ["/facilities"], reminders: ["Facility"] },
   { id: "personnel", group: "Physical and personnel", name: "Personnel security", summary: "Eligibility, investigations and SF 312 per account, checked against the systems people hold roles on.", nav: ["/admin/personnel"], reminders: ["Personnel"] },
-  { id: "privacy", group: "Physical and personnel", name: "Privacy (PTA and PIA)", summary: "Privacy threshold analyses and privacy impact assessments.", tabs: ["/privacy"], reminders: ["Privacy"] },
+  { id: "privacy", group: "Physical and personnel", name: "Privacy (PTA and PIA)", summary: "Privacy threshold analyses and privacy impact assessments.", nav: ["/privacy"], tabs: ["/privacy"], reminders: ["Privacy"] },
 ];
 
 export const moduleById = (id: string) => MODULES.find((m) => m.id === id) ?? null;

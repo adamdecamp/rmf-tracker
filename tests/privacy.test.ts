@@ -101,3 +101,36 @@ test("information types that record PII against the PTA's answer", () => {
     ["The Categorize step records PII Personally Identifiable Information (organization-defined), but the PTA finds the system handles no PII."]);
   assert.deepEqual(privacyConflicts("", { ...base, piiInfoTypes: [] }), [], "nothing before the PTA is answered");
 });
+
+test("across systems: state, open obligations, filters, most urgent first, and the CSV row", async () => {
+  const { privacySummary, privacyMatches, privacyOrder, privacyFilterOf, privacyCsvRow } = await import("../src/lib/privacy-core.ts");
+  const S = (p: Privacy | null, c = ctx) => privacySummary(p, c);
+  const none = S(null), noPii = S({ ...blankPrivacy(), collects_pii: "No" });
+  const draft = S(pia({})), submitted = S(pia({ status: "Submitted" }));
+  const current = S(pia({ status: "Approved", approved_at: "2026-01-01", next_review: "2029-01-01" }));
+  const soon = S(pia({ status: "Approved", next_review: "2027-01-15" })), over = S(pia({ status: "Approved", next_review: "2026-11-01" }));
+  const sor = S(pia({ status: "Approved", next_review: "2029-01-01", retrieved_by_id: "Yes" }));
+  assert.deepEqual([none, noPii, draft, submitted, current, soon, over].map((x) => x.state), ["PTA not done", "No PII", "Not approved", "Not approved", "Current", "Due soon", "Overdue"]);
+  assert.equal(none.started, false);
+  // The open count is the privacy page's: the obligations with state Open.
+  for (const p of [blankPrivacy(), pia({}), pia({ retrieved_by_id: "Yes", sharing: ["Contractors"] })])
+    assert.equal(S(p).open, obligations(p, ctx).filter((o) => o.state === "Open").length);
+  assert.deepEqual(current.openLabels, []);
+  assert.deepEqual(S(pia({}), { ...ctx, privacyBaseline: false }).openLabels, ["Privacy impact assessment approved and current", "Privacy controls selected"]);
+  assert.deepEqual([sor.sor, sor.sorn, sor.openLabels], [true, "", ["System of records notice (SORN)"]]);
+  assert.equal(S({ ...blankPrivacy(), collects_pii: "No", retrieved_by_id: "Yes" }).sor, false, "no PII, no system of records");
+
+  const all = [none, noPii, draft, current, soon, over, sor];
+  const m = (k: Parameters<typeof privacyMatches>[1]) => all.map((x) => privacyMatches(x, k));
+  assert.deepEqual(m("attention"), [true, false, true, false, true, true, true]);
+  assert.deepEqual(m("pta"), [true, false, false, false, false, false, false]);
+  assert.deepEqual(m("unapproved"), [false, false, true, false, false, false, false]);
+  assert.deepEqual(m("review"), [false, false, false, false, true, true, false]);
+  assert.deepEqual(m("sor"), [false, false, false, false, false, false, true]);
+  assert.deepEqual(m("pii"), [false, false, true, true, true, true, true]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([privacyFilterOf(null), privacyFilterOf("bogus"), privacyFilterOf("sor")], ["attention", "attention", "sor"]);
+  assert.deepEqual([noPii, current, sor, soon, none, draft, over].sort(privacyOrder), [over, draft, none, soon, sor, current, noPii], "overdue, not approved, no PTA, due soon, then current with open items first, then no PII");
+  assert.deepEqual(privacyCsvRow(sor), ["Current", "Approved", "2029-01-01", "Low", "Yes", "", "1", "System of records notice (SORN)"]);
+  assert.deepEqual(privacyCsvRow(noPii).slice(0, 2), ["No PII", ""], "no PIA status for a system with no PII");
+});
