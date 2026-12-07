@@ -110,7 +110,7 @@ export function authorizationPosture(systemId: number, on: Set<string> = enabled
 }
 
 /** What happened during the month, from the dated records. */
-export function activity(systemId: number, month: string): Activity {
+export function activity(systemId: number, month: string, on: Set<string> = enabledModules()): Activity {
   const { start, end } = monthBounds(month);
   const n = (sql: string, ...p: (string | number)[]) => get<{ n: number }>(sql, ...p)?.n ?? 0;
   return {
@@ -134,6 +134,11 @@ export function activity(systemId: number, month: string): Activity {
       alertsEscalated: n("SELECT COUNT(*) AS n FROM integ_findings f JOIN incidents i ON i.id = f.incident_id WHERE f.system_id = ? AND i.created_at >= ? AND i.created_at < ?", systemId, start, end),
       connectorRunsFailed: n("SELECT COUNT(*) AS n FROM integ_runs r JOIN integ_connectors c ON c.id = r.connector_id WHERE c.system_id = ? AND r.status = 'failed' AND r.kind IN ('import','sync') AND r.started_at >= ? AND r.started_at < ?", systemId, start, end),
     } : {}),
+    conditionsMet: n("SELECT COUNT(*) AS n FROM ato_conditions WHERE system_id = ? AND status = 'Met' AND closed_on >= ? AND closed_on < ?", systemId, start, end),
+    agreementsSigned: n("SELECT COUNT(*) AS n FROM interconnections WHERE system_id = ? AND signed_date >= ? AND signed_date < ?", systemId, start, end),
+    agreementsReviewed: n("SELECT COUNT(*) AS n FROM interconnections WHERE system_id = ? AND last_review >= ? AND last_review < ?", systemId, start, end),
+    ...(on.has("stigs") ? { stigImports: n("SELECT COUNT(*) AS n FROM stig_checklists WHERE system_id = ? AND imported_at >= ? AND imported_at < ?", systemId, start, end) } : {}),
+    ...(on.has("privacy") ? { piaApproved: n("SELECT COUNT(*) AS n FROM privacy_assessments WHERE system_id = ? AND status = 'Approved' AND approved_at >= ? AND approved_at < ?", systemId, start, end) } : {}),
   };
 }
 

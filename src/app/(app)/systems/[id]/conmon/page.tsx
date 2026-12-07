@@ -6,6 +6,7 @@ import { postureFor, activity, reportFor, concerns, trend, monthOf, monthsBack, 
 import { submitConmonReport, acknowledgeConmonReport } from "@/app/actions";
 import { PrintButton } from "@/components/PrintButton";
 import { catoPicture } from "@/lib/cato";
+import { enabledModules } from "@/lib/modules";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "ConMon report" };
@@ -25,7 +26,8 @@ export default async function Conmon({ params, searchParams }: { params: Promise
   const live = postureFor(sys.id, month, now);
   // A submitted report is the record: show what was submitted, not today's figures.
   const p: Posture | null = report ? JSON.parse(report.posture) : live?.posture ?? null;
-  const a: Activity = report ? JSON.parse(report.activity) : activity(sys.id, month);
+  const mods = enabledModules();
+  const a: Activity = report ? JSON.parse(report.activity) : activity(sys.id, month, mods);
   const months = monthsBack(month, 6);
   const history = months.map((m) => (m === month && p ? p : postureFor(sys.id, m, now)?.posture ?? null));
   const prev = history[history.length - 2];
@@ -72,7 +74,7 @@ export default async function Conmon({ params, searchParams }: { params: Promise
         )}
         <h3>Activity in {monthLabel(month)}</h3>
         <table className="small"><thead className="sr-only"><tr><th scope="col">Activity</th><th scope="col">Count</th></tr></thead><tbody>{ACTIVITY_ROWS.filter(({ key }) => a[key] != null).map(({ key, label }) => <tr key={key}><td style={label.startsWith("of which") ? { paddingLeft: 24 } : undefined}>{label}</td><td className="num"><b>{a[key] ?? "—"}</b></td></tr>)}</tbody></table>
-        <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link> · <Link href={`/integrations/findings?system=${sys.id}`}>Security tool findings</Link></p>
+        <p className="small mut noprint">Details: <Link href={`/systems/${sys.id}/scans`}>Scans</Link> · <Link href={`/systems/${sys.id}/poam`}>POA&amp;M</Link> · <Link href={`/systems/${sys.id}/monitor`}>Monitor (M-2 reassessments, changes)</Link> · <Link href={`/systems/${sys.id}/reviews`}>Reviews</Link> · <Link href={`/integrations/findings?system=${sys.id}`}>Security tool findings</Link> · <Link href={`/systems/${sys.id}/authorize`}>Authorization conditions</Link> · <Link href={`/systems/${sys.id}/interconnections`}>Interconnections</Link>{mods.has("stigs") && <> · <Link href={`/systems/${sys.id}/stigs`}>STIGs</Link></>}{mods.has("ppsm") && <> · <Link href={`/systems/${sys.id}/ppsm`}>PPSM</Link></>}{mods.has("privacy") && <> · <Link href={`/systems/${sys.id}/privacy`}>Privacy</Link></>}</p>
       </div>
       {canReport && (p || report) && (
         <form action={submitConmonReport} className="card noprint">

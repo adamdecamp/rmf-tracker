@@ -49,3 +49,22 @@ test("conditions, interconnections, STIG, PPSM and privacy in the posture and co
   assert.ok(text.includes("amber | 1 interconnection agreement expiring or due for review"));
   assert.ok(text.includes("red | 3 STIG CAT I rules open (CM-6)"));
 });
+
+test("the month's activity counts conditions met, agreements signed and reviewed, STIG checklists imported and the PIA approved", async () => {
+  const { activity } = await import("../../src/lib/conmon.ts");
+  const { ACTIVITY_ROWS } = await import("../../src/lib/conmon-core.ts");
+  const sid = system("TEST conmon authz activity");
+  const month = "2026-10", inM = "2026-10-15", before = "2026-09-30", after = "2026-11-01";
+  const on = new Set(["stigs", "privacy"]);
+  assert.deepEqual([activity(sid, month, on).conditionsMet, activity(sid, month, on).stigImports, activity(sid, month, on).piaApproved], [0, 0, 0]);
+  run("INSERT INTO ato_conditions(system_id, text, status, closed_on) VALUES (?, 'TEST met', 'Met', ?), (?, 'TEST met before', 'Met', ?), (?, 'TEST waived', 'Waived', ?), (?, 'TEST met after', 'Met', ?)", sid, inM, sid, before, sid, inM, sid, after);
+  run("INSERT INTO interconnections(system_id, name, status, agreement_type, signed_date, last_review) VALUES (?, 'TEST signed', 'Active', 'ISA', ?, NULL), (?, 'TEST reviewed', 'Active', 'ISA', ?, ?), (?, 'TEST month end', 'Active', 'ISA', '2026-10-31', NULL)", sid, inM, sid, before, inM, sid);
+  run("INSERT INTO stig_checklists(system_id, stig_id, stig_title, format, filename, sha256, imported_at) VALUES (?, 'A', 'TEST', 'CKL', 'a.ckl', 'sha-act-a', '2026-10-02 09:00:00'), (?, 'B', 'TEST', 'CKL', 'b.ckl', 'sha-act-b', '2026-11-01 00:00:00')", sid, sid);
+  run("INSERT INTO privacy_assessments(system_id, status, collects_pii, approved_at) VALUES (?, 'Approved', 'Yes', '2026-10-20T12:00:00.000Z')", sid);
+  const a = activity(sid, month, on);
+  assert.deepEqual([a.conditionsMet, a.agreementsSigned, a.agreementsReviewed, a.stigImports, a.piaApproved], [1, 2, 1, 1, 1], "only the month's own, and only conditions met");
+  // With the modules off, their rows are absent rather than zero.
+  const off = activity(sid, month, new Set());
+  assert.equal(off.stigImports, undefined); assert.equal(off.piaApproved, undefined); assert.equal(off.conditionsMet, 1);
+  for (const k of ["conditionsMet", "agreementsSigned", "agreementsReviewed", "stigImports", "piaApproved"]) assert.ok(ACTIVITY_ROWS.some((r) => r.key === k), `${k} has a row`);
+});
