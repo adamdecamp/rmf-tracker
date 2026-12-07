@@ -16,7 +16,7 @@ import { acceptancesToRenew } from "@/lib/poam-accept";
 import { acceptanceLabel, acceptanceTone } from "@/lib/poam-accept-core";
 export const metadata = { title: "My work" };
 
-const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
+const TONE: Record<string, string> = { Late: "bad", "Due soon": "warn", "No date": "", Open: "info", "Past planned date": "bad", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
   "Exception expired": "bad", "Exception expiring": "warn", Exception: "", Verify: "info" };
 
 export default async function MyWork() {

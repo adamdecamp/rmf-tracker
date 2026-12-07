@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { planState, planTone, type PlanState } from "@/lib/impl-plan-core";
 import { loadSystem } from "@/lib/page";
 import { systemControls, effImpl, effAssess } from "@/lib/systems";
 import { families } from "@/lib/catalog";
@@ -42,6 +43,9 @@ export default async function Controls({ params, searchParams }: { params: Promi
   if (sp.zt === "1") rows = rows.filter((r) => zt[toZtId(r.control_id)]);
   if (sp.out === "1") rows = rows.filter((r) => !r.included);
   if (sp.mine === "1") rows = rows.filter((r) => r.owner_id === u.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const PLAN: Record<string, PlanState> = { late: "Late", soon: "Due soon", nodate: "No date" };
+  if (PLAN[sp.plan ?? ""]) rows = rows.filter((r) => planState({ ...r, impl_status: effImpl(r) }, today) === PLAN[sp.plan!]);
   if (q) rows = rows.filter((r) => (r.label + " " + r.title + " " + r.impl_statement).toLowerCase().includes(q));
   return (
     <>
@@ -53,6 +57,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="f">Assessment<KeyedSelect name="assess" defaultValue={sp.assess ?? ""}><option value="">All</option><option>Not Assessed</option>{ASSESS_RESULTS.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
         <label className="f">Type<KeyedSelect name="type" defaultValue={sp.type ?? ""}><option value="">All</option><option>System-Specific</option><option>Hybrid</option><option>Common</option></KeyedSelect></label>
         {am && <label className="f">{am.source}<KeyedSelect name="agency" defaultValue={sp.agency ?? ""}><option value="">All</option>{AGENCY_FILTERS.filter((f) => !f.kind || f.kind === am.kind).map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</KeyedSelect></label>}
+        <label className="f">Implementation plan<KeyedSelect name="plan" defaultValue={sp.plan ?? ""}><option value="">All</option><option value="late">Past planned date</option><option value="soon">Planned within 30 days</option><option value="nodate">No planned date</option></KeyedSelect></label>
         <label className="chk auto"><input type="checkbox" name="zt" value="1" defaultChecked={sp.zt === "1"} /> ZT-mapped</label>
         <label className="chk auto"><input type="checkbox" name="out" value="1" defaultChecked={sp.out === "1"} /> Tailored out</label>
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
@@ -80,7 +85,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}</td>
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}</td>
-                <td><Chip v={effImpl(r)} /></td>
+                <td><Chip v={effImpl(r)} />{(() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return ps && ps !== "Scheduled" ? <div><Chip v={ps === "Late" ? `Planned ${r.planned_date} (late)` : ps === "No date" ? "No planned date" : `Planned ${r.planned_date}`} tone={planTone(ps)} /></div> : ps ? <div className="small mut">Planned {r.planned_date}</div> : null; })()}</td>
                 <td><Chip v={effAssess(r)} /></td>
                 <td className="small nowrap">{r.last_assessed ?? "—"}</td>
                 {am && (() => { const m = mk(r.control_id), short = assessedTooRarely(m, r.assess_frequency_days, !!r.included); return (

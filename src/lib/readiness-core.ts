@@ -43,6 +43,8 @@ export type Facts = {
   certificates?: { inUse: number; expired: string[] };
   /** POA&M risk acceptances expired or with no expiry, and open items scheduled beyond the remediation timeline. */
   poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] };
+  /** The system's own controls not yet implemented that are past their planned date, or have none (PL-2, CA-5). */
+  implPlan?: { late: string[]; noDate: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -66,6 +68,8 @@ export function checks(f: Facts): Check[] {
   add("sap", "A-2", "Assessment plan approved", true, f.sapApproved, "Approved.", "Route the security assessment plan for approval.", "assess");
   add("assessed", "A-3, A-4", "Assessment complete", true, f.assessmentsComplete > 0 && f.notAssessed === 0, "Every control has an assessment result.",
     f.assessmentsComplete ? `${f.notAssessed} control(s) have no assessment result.` : "No assessment is marked complete; complete it so the results roll up and the SAR is final.", "assess");
+  add("impl-plan", "I-1, R-3", "Implementation plan dates", false, f.implPlan ? !f.implPlan.late.length && !f.implPlan.noDate.length : null,
+    "Every control not yet implemented has a planned date that hasn't passed.", [f.implPlan?.late.length ? `Past the planned date: ${list(f.implPlan.late)}.` : "", f.implPlan?.noDate.length ? `No planned date: ${list(f.implPlan.noDate)}.` : ""].filter(Boolean).join(" "), "controls?plan=late");
   add("poam-coverage", "A-6, R-3", "Findings on the POA&M", true, !f.otsWithoutPoam.length, "Every Other Than Satisfied control has a POA&M item.",
     `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
   add("poam-dates", "R-3", "POA&M completion dates", true, !f.poamNoDate, "Every open item has a scheduled completion date.", `${f.poamNoDate} open POA&M item(s) have no scheduled completion date.`, "poam");

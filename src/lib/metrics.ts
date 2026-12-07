@@ -111,7 +111,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
     poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10), tl),
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
-    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments },
+    ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments, implLate: st.implLate, implNoDate: st.implNoDate },
     bl: { family: baselineFamily(s.baseline), missing: b.baselineMissing ?? 0, agency: !!b.agencyFreqSource, agencyShort: b.agencyFreqShort ?? 0 },
     crypto: cryptoMetricFacts(cryptoItems(s.id), new Date().toISOString().slice(0, 10)),
     certs: (() => { const x = certPicture(s.id).summary; return { inUse: x.inUse, expired: x.expired, expiring: x.expiring }; })(),

@@ -109,3 +109,10 @@ test("POA&M risk acceptance and remediation timeline concerns for the AO", () =>
     "amber | 3 open POA&M items scheduled beyond the remediation timeline",
   ]);
 });
+
+test("implementation plan concerns for the AO", () => {
+  assert.deepEqual(concerns({ ...base, implLate: 2, implNoDate: 1 }).map((c) => `${c.level} | ${c.text}`), [
+    "amber | 2 controls past the planned implementation date",
+    "amber | 1 control not yet implemented with no planned date",
+  ]);
+});

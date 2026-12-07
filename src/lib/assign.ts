@@ -63,7 +63,7 @@ export function myWork(u: User) {
   const ctrls = all<SysControlRow & { system: string; acronym: string | null }>(
     `SELECT sc.*, c.label, c.title, s.name AS system, s.acronym, ps.impl_status AS inherited_status, ps.assess_status AS inherited_assess FROM system_controls sc JOIN controls c ON c.id = sc.control_id JOIN systems s ON s.id = sc.system_id
      LEFT JOIN system_controls ps ON ps.system_id = sc.inherited_from AND ps.control_id = sc.control_id WHERE sc.owner_id = ? AND sc.included = 1 AND s.disposed_at IS NULL`, u.id)
-    .filter((c) => vis(c.system_id)).map((c) => ({ system_id: c.system_id, system: c.system, acronym: c.acronym, control_id: c.control_id, label: c.label, title: c.title, impl: effImpl(c), assess: effAssess(c), need: controlNeed({ impl: effImpl(c), assess: effAssess(c), last_assessed: c.last_assessed, assess_frequency_days: c.assess_frequency_days }, day) }));
+    .filter((c) => vis(c.system_id)).map((c) => ({ system_id: c.system_id, system: c.system, acronym: c.acronym, control_id: c.control_id, label: c.label, title: c.title, impl: effImpl(c), assess: effAssess(c), need: controlNeed({ impl: effImpl(c), assess: effAssess(c), last_assessed: c.last_assessed, assess_frequency_days: c.assess_frequency_days, planned_date: c.planned_date, control_type: c.control_type }, day) }));
   const evidence = evidenceWaitingOn(u).toAnswer.filter((e) => vis(e.system_id));
   // Security tool findings assigned to this person, still to act on.
   const findings = all<{ id: number; system_id: number; system: string; acronym: string | null; title: string; type: string; severity: string | null; risk: number | null; status: string; due_date: string | null; exception_until: string | null; kev: number }>(
