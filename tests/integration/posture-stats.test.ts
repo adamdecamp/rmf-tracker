@@ -48,6 +48,15 @@ test("postureStats gives systemStats' counts: inherited statuses, blank dates, d
 
   assert.deepEqual(same(sid), { total: 13, assessPct: 38, overdueAssessments: 2, implLate: 1, implNoDate: 2, poamOpen: 3, poamLate: 1, poamHigh: 2 });
   same(provider);
+
+  // The dashboard's grouped figures agree with systemStats on the same systems, and a system with nothing gets zeros.
+  const { dashboardStats } = await import("../../src/lib/systems.ts");
+  const ds = dashboardStats();
+  for (const id of [empty, provider, sid]) {
+    const x = systemStats(id), y = ds(id);
+    for (const k of Object.keys(y) as (keyof typeof y)[]) assert.equal(y[k], x[k], `dashboard ${k} of system ${id}`);
+  }
+  assert.equal(ds(-1).total, 0);
 });
 
 test("contingency gaps from CP-6, CP-7 and CP-9 in either revision; other controls don't matter", async () => {
@@ -63,4 +72,39 @@ test("contingency gaps from CP-6, CP-7 and CP-9 in either revision; other contro
   assert.deepEqual(ids(r4), ["CP-6", "CP-7", "CP-9"], "Rev 4 IDs are read too");
   run("INSERT INTO contingency_profiles(system_id, alt_storage, alt_processing, backup_frequency) VALUES (?, 'TEST site', 'TEST site', 'Daily')", r4);
   assert.deepEqual(ids(r4), []);
+});
+
+test("ZT Target readiness from the lean query matches the full roll-up, in every mode; none with the module off", async () => {
+  const { ztTargetReady, ztReadiness, ztData, toOscalId } = await import("../../src/lib/zt.ts");
+  const { systemControls } = await import("../../src/lib/systems.ts");
+  const { portfolio } = await import("../../src/lib/portfolio.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const { user, role } = await import("./fixtures.ts");
+  // Controls from the Target-level activities, so the readiness turns on them.
+  const target = [...new Set(ztData().acts.filter((a) => a.level === "Target").flatMap((a) => a.controls))].slice(0, 24).map(toOscalId);
+  seed(target);
+  const provider = system("TEST zt provider"), sid = system("TEST zt system");
+  const STATUS = [["Implemented", "Satisfied"], ["Planned", "Not Assessed"], ["Partially Implemented", "Other Than Satisfied"], ["Implemented", "Not Applicable"], ["Not Implemented", "Not Assessed"], ["Implemented", "Not Assessed"]];
+  target.forEach((c, i) => {
+    const [impl, assess] = STATUS[i % STATUS.length];
+    run("INSERT INTO system_controls(system_id, control_id, impl_status, assess_status) VALUES (?,?,?,?)", provider, c, "Implemented", i % 2 ? "Satisfied" : "");
+    if (i % 7 === 6) return; // not in the system
+    run("INSERT INTO system_controls(system_id, control_id, impl_status, assess_status, included, control_type, inherited_from) VALUES (?,?,?,?,?,?,?)",
+      sid, c, impl, assess, i % 11 === 10 ? 0 : 1, i % 4 === 3 ? "Common" : "System-Specific", i % 4 === 3 ? provider : null);
+  });
+  for (const mode of ["standard", "strict", "threshold"] as const) {
+    const full = ztReadiness(systemControls(sid), mode, 80).levels["Target"]?.ready ?? null;
+    assert.equal(ztTargetReady(sid, mode, 80), full, mode);
+  }
+  assert.notEqual(ztTargetReady(sid), null);
+  assert.equal(ztTargetReady(system("TEST zt empty")), null);
+
+  const admin = user({ admin: true, name: "zt-admin" });
+  role(admin, sid, "ISSM");
+  const row = () => portfolio(admin).find((r) => r.s.id === sid)!;
+  assert.equal(row().ztTarget, ztTargetReady(sid));
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "zerotrust"));
+    assert.equal(row().ztTarget, null, "not worked out with the Zero Trust module off");
+  } finally { setModules(null, [...MODULE_IDS]); }
 });

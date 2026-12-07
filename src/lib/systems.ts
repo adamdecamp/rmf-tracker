@@ -239,6 +239,37 @@ export function systemStats(systemId: number) {
   };
 }
 
+export type DashStats = { total: number; implPct: number; assessPct: number; satisfied: number; ots: number; notAssessed: number; poamOpen: number; poamLate: number };
+const NO_STATS: DashStats = { total: 0, implPct: 0, assessPct: 0, satisfied: 0, ots: 0, notAssessed: 0, poamOpen: 0, poamLate: 0 };
+
+/**
+ * The figures the dashboard's systems table takes from systemStats, for every system in two grouped queries: the same
+ * rules (selected controls; an inherited control takes the provider's statuses when it has them), without the dates and
+ * the forecast the dashboard doesn't show. A system with no controls and no POA&M items gets zeros, as systemStats gives.
+ */
+export function dashboardStats(): (systemId: number) => DashStats {
+  const eff = (col: string) => `CASE WHEN sc.control_type = 'Common' AND COALESCE(p.${col}, '') <> '' THEN p.${col} ELSE sc.${col} END`;
+  const ctl = new Map(all<{ system_id: number; total: number; done: number; sat: number; na: number; ots: number; nas: number }>(
+    `SELECT sc.system_id, COUNT(*) AS total,
+       SUM(${eff("impl_status")} IN ('Implemented','Alternative Implementation','Not Applicable')) AS done,
+       SUM(${eff("assess_status")} = 'Satisfied') AS sat, SUM(${eff("assess_status")} = 'Not Applicable') AS na,
+       SUM(${eff("assess_status")} = 'Other Than Satisfied') AS ots, SUM(${eff("assess_status")} = 'Not Assessed') AS nas
+     FROM system_controls sc LEFT JOIN system_controls p ON sc.control_type = 'Common' AND p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+     WHERE sc.included = 1 GROUP BY sc.system_id`).map((r) => [r.system_id, r]));
+  const poam = new Map(all<{ system_id: number; open: number; late: number }>(
+    `SELECT system_id, SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late
+     FROM poam_items GROUP BY system_id`).map((r) => [r.system_id, r]));
+  return (id) => {
+    const c = ctl.get(id), q = poam.get(id);
+    if (!c && !q) return NO_STATS;
+    const total = c?.total ?? 0;
+    return {
+      total, implPct: total ? Math.round(((c!.done ?? 0) / total) * 100) : 0, assessPct: total ? Math.round((((c!.sat ?? 0) + (c!.na ?? 0)) / total) * 100) : 0,
+      satisfied: c?.sat ?? 0, ots: c?.ots ?? 0, notAssessed: c?.nas ?? 0, poamOpen: q?.open ?? 0, poamLate: q?.late ?? 0,
+    };
+  };
+}
+
 /** The counts ConMon's posture takes from systemStats, worked out in SQL with no rows brought back: the same rules
  * (an inherited control takes the provider's statuses when it has them; due is the last assessment's day plus the
  * frequency, UTC; a blank date counts as none), without the forecast. The ConMon page runs it for every system. */
