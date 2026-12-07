@@ -1,11 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, getSetting, run, tx } from "./db";
-import { audit, hasRole, type User } from "./auth";
+import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { withRev } from "./rev";
 import { addMonths } from "./reviews-core";
-import { parseSbom, sbomQuality, isOpenVuln, prohibitedMatch, parseProhibited, REASSESS_MONTHS, CRITICALITY, ASSESSMENT_RESULTS, type Prohibited } from "./scrm-core";
+import { parseSbom, sbomQuality, isOpenVuln, prohibitedMatch, parseProhibited, scrmSummary, scrmOrder, REASSESS_MONTHS, CRITICALITY, ASSESSMENT_RESULTS, type Prohibited, type ScrmFacts } from "./scrm-core";
 export * from "./scrm-core";
 
 export const SCRM_ROLES = [...EDITOR_ROLES, "SCA"] as const;
@@ -115,6 +115,34 @@ export function prohibitedFindings(systemId: number) {
   }
   for (const s of suppliers(systemId)) { const m = prohibitedMatch(s.name, list); if (m) out.push({ where: "Supplier register", what: s.name, match: m }); }
   return out;
+}
+
+/**
+ * Every live system the user can see, with the supply chain counts its tab shows (prohibited sources matched as
+ * prohibitedFindings matches them), in six queries rather than several per system.
+ */
+export function scrmAcross(u: User, today = new Date().toISOString().slice(0, 10)) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const list = prohibitedList();
+  const facts = new Map<number, ScrmFacts>();
+  const of = (id: number) => { let f = facts.get(id); if (!f) facts.set(id, f = { software: [], sbomComponentIds: [], sboms: 0, vulns: [], suppliers: [], vendors: [], prohibited: 0 }); return f; };
+  for (const c of all<{ system_id: number; id: number; name: string; vendor: string; kind: string }>("SELECT system_id, id, name, vendor, kind FROM components")) {
+    const f = of(c.system_id);
+    if (c.kind === "Software") f.software.push(c);
+    if (c.vendor !== "") f.vendors.push(c.vendor);
+    if (prohibitedMatch(`${c.vendor} ${c.name}`, list)) f.prohibited++;
+  }
+  for (const d of all<{ system_id: number; component_id: number | null }>("SELECT system_id, component_id FROM sbom_documents")) { const f = of(d.system_id); f.sboms++; f.sbomComponentIds.push(d.component_id); }
+  for (const p of all<{ system_id: number; supplier: string }>("SELECT d.system_id, p.supplier FROM sbom_packages p JOIN sbom_documents d ON d.id = p.sbom_id"))
+    if (prohibitedMatch(p.supplier, list)) of(p.system_id).prohibited++;
+  for (const v of all<{ system_id: number; severity: string; state: string; poam_id: number | null }>("SELECT d.system_id, v.severity, v.state, v.poam_id FROM sbom_vulns v JOIN sbom_documents d ON d.id = v.sbom_id")) of(v.system_id).vulns.push(v);
+  for (const s of all<{ system_id: number; name: string; criticality: string; last_assessed: string | null }>("SELECT system_id, name, criticality, last_assessed FROM suppliers")) {
+    const f = of(s.system_id); f.suppliers.push(s);
+    if (prohibitedMatch(s.name, list)) f.prohibited++;
+  }
+  return systems.map((s) => ({ s, sum: scrmSummary(of(s.id), today) }))
+    .sort((a, b) => scrmOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 
 export function scrmPicture(systemId: number, today = new Date().toISOString().slice(0, 10)) {

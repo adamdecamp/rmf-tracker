@@ -1,6 +1,7 @@
 // Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11; CM-8; EO 14028): SBOM parsing, SBOM quality against the
 // NTIA minimum elements, vulnerability data carried in the SBOM (CycloneDX VEX), and prohibited-source checks. Pure.
 import { parseXml, kids, kid, textOf, type XNode } from "./xml-core.ts";
+import { addMonths } from "./reviews-core.ts";
 
 export type Pkg = { ref: string; name: string; version: string; supplier: string; purl: string; cpe: string; licenses: string; hash: string };
 export type Vuln = { id: string; source: string; severity: string; state: string; affects: string[]; detail: string };
@@ -202,3 +203,57 @@ export const CRITICALITY = ["High", "Moderate", "Low"] as const;
 export const ASSESSMENT_RESULTS = ["Acceptable", "Acceptable with conditions", "Not acceptable", "Not assessed"] as const;
 /** How often a supplier is reassessed, by criticality. */
 export const REASSESS_MONTHS: Record<string, number> = { High: 12, Moderate: 24, Low: 36 };
+
+/* ---------- across systems ---------- */
+
+export type ScrmFacts = {
+  software: { id: number }[]; sbomComponentIds: (number | null)[]; sboms: number;
+  vulns: { severity: string; state: string; poam_id: number | null }[];
+  suppliers: { name: string; criticality: string; last_assessed: string | null }[];
+  vendors: string[]; prohibited: number;
+};
+export type ScrmSummary = {
+  prohibited: number; sboms: number; openVulns: number; openSevere: number; openSevereUntracked: number;
+  softwareWithoutSbom: number; suppliers: number; suppliersOverdue: number; vendorsNotInRegister: number;
+};
+
+/**
+ * The counts a system's supply chain tab shows, from its facts: software components with no SBOM, open SBOM vulnerabilities
+ * (critical and high, and those not on the POA&M), suppliers of High or Moderate criticality never assessed or past their
+ * reassessment date, and inventory vendors (as recorded, blank ones left out) missing from the supplier register.
+ */
+export function scrmSummary(f: ScrmFacts, today: string): ScrmSummary {
+  const covered = new Set(f.sbomComponentIds.filter(Boolean));
+  const open = f.vulns.filter(isOpenVuln), severe = open.filter((v) => v.severity === "critical" || v.severity === "high");
+  const registered = new Set(f.suppliers.map((s) => s.name.toLowerCase()));
+  const vendors = [...new Set(f.vendors.map((v) => v.trim()))];
+  return {
+    prohibited: f.prohibited, sboms: f.sboms, openVulns: open.length, openSevere: severe.length, openSevereUntracked: severe.filter((v) => !v.poam_id).length,
+    softwareWithoutSbom: f.software.filter((c) => !covered.has(c.id)).length, suppliers: f.suppliers.length,
+    suppliersOverdue: f.suppliers.filter((s) => s.criticality !== "Low" && (!s.last_assessed || addMonths(s.last_assessed, REASSESS_MONTHS[s.criticality] ?? 24) < today)).length,
+    vendorsNotInRegister: vendors.filter((v) => !registered.has(v.toLowerCase())).length,
+  };
+}
+
+export const SCRM_FILTERS = [["attention", "Need attention"], ["prohibited", "Prohibited sources"], ["severe", "Critical or high vulnerabilities"], ["suppliers", "Supplier reassessment due"], ["nosbom", "Software without an SBOM"], ["register", "Vendors not in the register"], ["all", "All systems"]] as const;
+export type ScrmFilter = (typeof SCRM_FILTERS)[number][0];
+export const scrmFilterOf = (v: string | null | undefined): ScrmFilter => (SCRM_FILTERS.some(([k]) => k === v) ? v as ScrmFilter : "attention");
+
+/** Whether a system's summary shows under a filter. Need attention: a prohibited source, a critical or high vulnerability off the POA&M, or a supplier reassessment due. */
+export function scrmMatches(s: ScrmSummary, f: ScrmFilter): boolean {
+  if (f === "all") return true;
+  if (f === "prohibited") return s.prohibited > 0;
+  if (f === "severe") return s.openSevere > 0;
+  if (f === "suppliers") return s.suppliersOverdue > 0;
+  if (f === "nosbom") return s.softwareWithoutSbom > 0;
+  if (f === "register") return s.vendorsNotInRegister > 0;
+  return s.prohibited > 0 || s.openSevereUntracked > 0 || s.suppliersOverdue > 0;
+}
+
+const scrmRank = (s: ScrmSummary) => (s.prohibited ? 0 : s.openSevereUntracked ? 1 : s.suppliersOverdue ? 2 : 3);
+/** Prohibited sources first, then critical or high vulnerabilities off the POA&M, then supplier reassessments due; most first within each. */
+export const scrmOrder = (a: ScrmSummary, b: ScrmSummary) =>
+  scrmRank(a) - scrmRank(b) || b.prohibited - a.prohibited || b.openSevereUntracked - a.openSevereUntracked || b.suppliersOverdue - a.suppliersOverdue || b.openSevere - a.openSevere;
+
+export const SCRM_CSV_HEAD = ["Prohibited sources", "SBOMs", "Open vulnerabilities", "Critical or high open", "Critical or high not on the POA&M", "Software without an SBOM", "Suppliers", "Supplier reassessments due", "Vendors not in the register"];
+export const scrmCsvRow = (s: ScrmSummary) => [s.prohibited, s.sboms, s.openVulns, s.openSevere, s.openSevereUntracked, s.softwareWithoutSbom, s.suppliers, s.suppliersOverdue, s.vendorsNotInRegister].map(String);

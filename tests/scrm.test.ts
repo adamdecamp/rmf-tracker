@@ -87,3 +87,32 @@ test("the XML reader refuses what it shouldn't expand or can't read", async () =
   assert.throws(() => parseXml("<a>".repeat(300) + "</a>".repeat(300)), /nested too deeply/);
   assert.throws(() => parseXml("just text"), /no XML element/);
 });
+
+test("across systems: the tab's counts, filters, most urgent first, and the CSV row", async () => {
+  const { scrmSummary, scrmMatches, scrmOrder, scrmFilterOf, scrmCsvRow } = await import("../src/lib/scrm-core.ts");
+  const today = "2026-12-07";
+  const F = (o: Partial<Parameters<typeof scrmSummary>[0]> = {}) => scrmSummary({ software: [], sbomComponentIds: [], sboms: 0, vulns: [], suppliers: [], vendors: [], prohibited: 0, ...o }, today);
+  const s = F({
+    software: [{ id: 1 }, { id: 2 }, { id: 3 }], sbomComponentIds: [1, null], sboms: 2,
+    vulns: [{ severity: "critical", state: "exploitable", poam_id: null }, { severity: "high", state: "in_triage", poam_id: 9 }, { severity: "high", state: "not_affected", poam_id: null }, { severity: "low", state: "exploitable", poam_id: null }],
+    suppliers: [{ name: "Acme", criticality: "High", last_assessed: "2025-12-06" }, { name: "Beta", criticality: "High", last_assessed: "2025-12-07" }, { name: "Gamma", criticality: "Moderate", last_assessed: null }, { name: "Delta", criticality: "Low", last_assessed: null }],
+    vendors: ["acme", " Zeta ", "Zeta", "  "],
+  });
+  assert.deepEqual(s, { prohibited: 0, sboms: 2, openVulns: 3, openSevere: 2, openSevereUntracked: 1, softwareWithoutSbom: 2, suppliers: 4, suppliersOverdue: 2, vendorsNotInRegister: 2 },
+    "High reassessed after 12 months (due today is not overdue), Moderate never assessed is due, Low never is; vendors matched case-blind, trimmed, a blank-looking one counted as the tab counts it");
+
+  const clean = F(), banned = F({ prohibited: 1 }), untracked = F({ vulns: [{ severity: "high", state: "exploitable", poam_id: null }] }), tracked = F({ vulns: [{ severity: "high", state: "exploitable", poam_id: 3 }] });
+  const due = F({ suppliers: [{ name: "Acme", criticality: "Moderate", last_assessed: null }] }), nosbom = F({ software: [{ id: 1 }] }), unreg = F({ vendors: ["Acme"] });
+  const list = [clean, banned, untracked, tracked, due, nosbom, unreg];
+  const m = (k: Parameters<typeof scrmMatches>[1]) => list.map((x) => scrmMatches(x, k));
+  assert.deepEqual(m("attention"), [false, true, true, false, true, false, false]);
+  assert.deepEqual(m("prohibited"), [false, true, false, false, false, false, false]);
+  assert.deepEqual(m("severe"), [false, false, true, true, false, false, false]);
+  assert.deepEqual(m("suppliers"), [false, false, false, false, true, false, false]);
+  assert.deepEqual(m("nosbom"), [false, false, false, false, false, true, false]);
+  assert.deepEqual(m("register"), [false, false, false, false, false, false, true]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([scrmFilterOf(null), scrmFilterOf("bogus"), scrmFilterOf("nosbom")], ["attention", "attention", "nosbom"]);
+  assert.deepEqual([clean, tracked, due, untracked, banned].sort(scrmOrder), [banned, untracked, due, tracked, clean], "prohibited, untracked severe, supplier due, then severe on the POA&M, then the rest");
+  assert.deepEqual(scrmCsvRow(s), ["0", "2", "3", "2", "1", "2", "4", "2", "2"]);
+});

@@ -52,7 +52,7 @@ export const MODULES: Module[] = [
   { id: "pki", group: "Assets", name: "PKI certificates", summary: "Certificates with expiry, key strength and issuer checks, across systems.", nav: ["/certificates"] },
   { id: "inventory", group: "Assets", name: "Inventory and maintenance", summary: "Hardware and software inventory, maintenance log and personnel, media sanitization, IA products.", tabs: ["/inventory"], reminders: ["IA product"] },
   { id: "packages", group: "Assets", name: "Software packages", summary: "Software packages across systems, with their versions and findings.", nav: ["/packages"] },
-  { id: "supply", group: "Assets", name: "Supply chain", summary: "Suppliers, attestations and supply chain risk (SR family).", tabs: ["/supply-chain"] },
+  { id: "supply", group: "Assets", name: "Supply chain", summary: "Suppliers, attestations and supply chain risk (SR family).", nav: ["/supply-chain"], tabs: ["/supply-chain"] },
   { id: "facilities", group: "Physical and personnel", name: "Facilities", summary: "The facilities classified systems run in, with their approvals.", nav: ["/facilities"], reminders: ["Facility"] },
   { id: "personnel", group: "Physical and personnel", name: "Personnel security", summary: "Eligibility, investigations and SF 312 per account, checked against the systems people hold roles on.", nav: ["/admin/personnel"], reminders: ["Personnel"] },
   { id: "privacy", group: "Physical and personnel", name: "Privacy (PTA and PIA)", summary: "Privacy threshold analyses and privacy impact assessments.", nav: ["/privacy"], tabs: ["/privacy"], reminders: ["Privacy"] },
