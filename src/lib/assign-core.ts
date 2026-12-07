@@ -11,11 +11,13 @@ export function ownerProblem(x: { exists: boolean; active: boolean; roles: strin
   return null;
 }
 
-export type PoamState = "Late" | "Due soon" | "Open" | "No date";
-export function poamState(p: { scheduled_completion: string | null }, today: string): PoamState {
-  if (!p.scheduled_completion) return "No date";
-  const d = days(today, p.scheduled_completion);
-  return d < 0 ? "Late" : d <= DUE_SOON_DAYS ? "Due soon" : "Open";
+export type PoamState = "Late" | "Milestone overdue" | "Due soon" | "Open" | "No date";
+/** An item past its date is late; otherwise an overdue milestone comes before being due soon. */
+export function poamState(p: { scheduled_completion: string | null; ms_overdue?: number }, today: string): PoamState {
+  const d = p.scheduled_completion ? days(today, p.scheduled_completion) : null;
+  if (d != null && d < 0) return "Late";
+  if (p.ms_overdue) return "Milestone overdue";
+  return d == null ? "No date" : d <= DUE_SOON_DAYS ? "Due soon" : "Open";
 }
 
 export type ControlNeed = "Past planned date" | "Not implemented" | "Assessment overdue" | "Never assessed" | null;
@@ -43,5 +45,5 @@ export function findingState(f: { status: string; due_date: string | null; excep
 /** Finding states that count toward "needs attention now". */
 export const FINDING_ATTENTION = new Set<FindingState>(["Late", "Due soon", "Exception expiring", "Exception expired"]);
 
-export const ORDER: Record<string, number> = { Late: 0, "Due soon": 1, "No date": 2, Open: 3, "Past planned date": 0, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2,
+export const ORDER: Record<string, number> = { Late: 0, "Milestone overdue": 1, "Due soon": 1, "No date": 2, Open: 3, "Past planned date": 0, "Not implemented": 0, "Assessment overdue": 1, "Never assessed": 2,
   "Exception expired": 0, "Exception expiring": 1, Verify: 2, Exception: 3 };

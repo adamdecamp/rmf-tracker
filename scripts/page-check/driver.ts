@@ -69,6 +69,7 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: "/admin/settings", has: ["Remediation timelines (RA-5 d, SI-2)", "DHS 4300A Attachment CC (Moderate, Tier 1 values)", "RA-5 (d) [high-risk vulnerabilities mitigated within thirty (30) days"] },
   { who: "admin", path: "/poam", has: ["Beyond the remediation timeline", "scheduled beyond the remediation timeline"] },
   { who: "admin", path: "/poam?beyond=1", has: ["across systems", "Beyond the remediation timeline"] },
+  { who: "admin", path: "/poam?ms=1", has: ["Milestone overdue", "with a milestone overdue"] },
   { who: "admin", path: "/poam?status=accepted&acc=1", has: ["Risk acceptance expired, expiring or without an expiry", "of them expired, expiring or with no expiry"] },
   { who: "admin", path: `/systems/${systems[0]}/controls?finding=untracked`, has: ["Findings", "no open POA&M item"] },
   { who: "admin", path: `/systems/${systems[0]}/controls?plan=nodate`, has: ["Implementation plan", "No planned date"] },

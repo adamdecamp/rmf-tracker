@@ -70,6 +70,7 @@ test("beyond the remediation timeline: filter, count and CSV column, only with t
   assert.equal(csvRow(items[4], today, t)[col], 121, "Very High: due 2026-10-31, scheduled 2027-03-01");
 });
 
+const accCols = (r: (string | number)[]) => [r[CSV_HEAD.indexOf("Risk Acceptance Expires")], r[CSV_HEAD.indexOf("Risk Acceptance State")]];
 test("risk acceptances expired, expiring or without an expiry: filter, count and CSV columns", () => {
   const xs = [
     it({ weakness: "No expiry", status: "Risk Accepted" }),
@@ -81,6 +82,16 @@ test("risk acceptances expired, expiring or without an expiry: filter, count and
   assert.equal(f.acceptance, true);
   assert.deepEqual(applyFilter(xs, f, today).map((i) => i.weakness).sort(), ["Lapsed", "No expiry"]);
   assert.equal(summarize(xs, today).acceptanceAction, 2);
-  assert.deepEqual(csvRow(xs[1], today).slice(-2), ["2026-11-01", "Expired"]);
-  assert.deepEqual(csvRow(xs[3], today).slice(-2), ["", ""], "not risk accepted");
+  assert.deepEqual(accCols(csvRow(xs[1], today)), ["2026-11-01", "Expired"]);
+  assert.deepEqual(accCols(csvRow(xs[3], today)), ["", ""], "not risk accepted");
+});
+
+test("open items with an overdue milestone: filter, summary and CSV", () => {
+  const xs = [it({ weakness: "Slipping", milestones: 3, milestones_overdue: 2 }), it({ weakness: "Accepted slipping", status: "Risk Accepted", milestones_overdue: 1 }), it({ weakness: "Fine" })];
+  const f = readFilter({ ms: "1" });
+  assert.equal(f.msOverdue, true);
+  assert.deepEqual(applyFilter(xs, { ...f, status: "all" }, today).map((i) => i.weakness), ["Slipping"], "only open items count");
+  assert.equal(summarize(xs, today).msOverdue, 1);
+  const col = CSV_HEAD.indexOf("Milestones Overdue");
+  assert.deepEqual(xs.map((i) => csvRow(i, today)[col]), [2, "", 0]);
 });

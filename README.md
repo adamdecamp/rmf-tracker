@@ -570,7 +570,7 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 ## POA&M across systems
 
 **POA&M (all systems)** in the sidebar lists every POA&M item on the live systems the user can see, for the CISO, AO or ISSM looking after many systems.
-- **Headline numbers:** open items, high or very high items, risk-accepted items, items past their scheduled completion and due within 30 days, the median and oldest age of open items, and open items with no milestones.
+- **Headline numbers:** open items, high or very high items, risk-accepted items, items past their scheduled completion and due within 30 days, the median and oldest age of open items, and open items with no milestones or with an overdue milestone.
 - **Aging:** open items grouped by how long they have been open, from 0–30 days to over a year.
 - **By system:** open, late and high items per system, worst first. Selecting a system filters the list to it.
 - **Filters:** organization unit, system, status (open and ongoing, risk accepted, completed or closed, or all), minimum severity, source (assessment, ACAS / Nessus, STIG and so on), due within 30, 60 or 90 days, past due only, beyond the remediation timeline, risk acceptance expired, expiring or without an expiry, and text in the weakness, control or POC. Sorting is by scheduled completion, severity, age or system.
@@ -582,6 +582,12 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 - **On each system:** the overview's next actions list acceptances that have expired, expire within 30 days or have no expiry, and items scheduled beyond the remediation timeline. The continuous monitoring posture counts them, with an expired acceptance as a red concern and the others amber. Package readiness has recommended checks for both.
 - **In exports and reports:** the eMASS import workbook fills "POA&M Requested Risk Accepted Expiration Date", and its Checks sheet warns about Risk Accepted items with no expiry. The eMASS API sends the expiry in the comments. The OSCAL POA&M puts it in the item's remarks, and the POA&M CSV adds a "Risk Acceptance Expires" column. The printed POA&M shows "Risk accepted until". The authorization decision document lists the POA&M items whose acceptance was in force on the decision date.
 - Security metrics counts the acceptances that have expired or have no expiry date, out of all risk-accepted items.
+
+**Overdue milestones (CA-5):** a milestone not yet complete, past its due date, on an open or ongoing item is overdue. A milestone due after the item's own scheduled completion is flagged too, since the item can't finish on its date.
+- The system's POA&M list shows how many of each item's milestones are overdue, and the item page marks milestones due after the item's scheduled completion. The POA&M across systems page counts open items with an overdue milestone, has a **Milestone overdue** filter, and adds a "Milestones Overdue" CSV column.
+- **On each system:** the overview's next actions name the items with overdue milestones, and those with milestones after their scheduled completion. The continuous monitoring posture counts open items with an overdue milestone as an amber concern.
+- **Reminders and My work:** the digest tells each system's ISSO and ISSM, once per system, about overdue milestones, and My work marks an owned item "Milestone overdue" unless it is already late.
+- Security metrics counts open items with an overdue milestone.
 
 **POA&M items for controls no longer selected:** an open item whose control was tailored out of the system's selection is marked "Not selected" on the POA&M tab and counted in the system's next actions, so it is closed or tied to a selected control.
 

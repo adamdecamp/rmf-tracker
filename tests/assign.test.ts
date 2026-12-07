@@ -17,6 +17,9 @@ test("POA&M states", () => {
   assert.equal(poamState({ scheduled_completion: "2026-12-05" }, today), "Due soon");
   assert.equal(poamState({ scheduled_completion: "2027-02-01" }, today), "Open");
   assert.equal(poamState({ scheduled_completion: null }, today), "No date");
+  assert.equal(poamState({ scheduled_completion: "2027-02-01", ms_overdue: 1 }, today), "Milestone overdue");
+  assert.equal(poamState({ scheduled_completion: null, ms_overdue: 2 }, today), "Milestone overdue");
+  assert.equal(poamState({ scheduled_completion: "2026-11-20", ms_overdue: 1 }, today), "Late", "a late item stays late");
 });
 
 test("what a control owner needs to do", () => {

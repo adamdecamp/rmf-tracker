@@ -109,7 +109,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
         evidenceOverdue: get<{ n: number }>("SELECT COUNT(*) AS n FROM evidence_requests WHERE system_id = ? AND status IN ('Open', 'Returned') AND due_date IS NOT NULL AND due_date < ?", s.id, today)!.n };
     })(),
     auth: (() => { const c = conditionSummary(all<Condition>("SELECT * FROM ato_conditions WHERE system_id = ?", s.id), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
-    poam: poamFacts(all("SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires FROM poam_items WHERE system_id = ?", s.id) as never, new Date().toISOString().slice(0, 10), tl),
+    poam: poamFacts(all(`SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = poam_items.id AND m.status <> 'Complete' AND m.due_date IS NOT NULL AND substr(m.due_date, 1, 10) < date('now')) AS ms_overdue FROM poam_items WHERE system_id = ?`, s.id) as never, new Date().toISOString().slice(0, 10), tl),
     inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
     ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments, implLate: st.implLate, implNoDate: st.implNoDate, ...(() => { const f = findingPicture(s.id); return { otsUntracked: f.untracked.length, regressed: f.regressed.length }; })() },

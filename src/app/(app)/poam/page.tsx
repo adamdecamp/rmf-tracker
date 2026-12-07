@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { orgPoamItems, sources, readFilter, applyFilter, summarize, bySystem, late, age, SEV_ORDER } from "@/lib/poam-org";
+import { orgPoamItems, sources, readFilter, applyFilter, summarize, bySystem, late, age, isOpen, SEV_ORDER } from "@/lib/poam-org";
 import { unitTree } from "@/lib/orgs";
 import { remediationTimelines } from "@/lib/remediation";
 import { beyondTimeline } from "@/lib/remediation-core";
@@ -35,7 +35,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
         <Kpi l="Open items" v={s.open} h={`${s.high} high or very high · ${s.accepted} risk accepted, ${s.acceptanceAction} of them expired, expiring or with no expiry`} />
         <Kpi l="Past scheduled completion" v={<span style={{ color: s.late ? "var(--bad)" : undefined }}>{s.late}</span>} h={`${s.dueIn30} more due within 30 days · ${s.beyond} scheduled beyond the remediation timeline`} />
         <Kpi l="Median age (days)" v={s.medianAge ?? "—"} h={s.oldest != null ? `Oldest open item: ${s.oldest} days` : "No open items"} />
-        <Kpi l="Without milestones" v={s.noMilestones} h="Open items with no milestones planned" />
+        <Kpi l="Without milestones" v={s.noMilestones} h={`Open items with no milestones planned · ${s.msOverdue} with a milestone overdue`} />
       </div>
       <div className="grid g2">
         <div className="card">
@@ -70,6 +70,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
           <label className="f">Contains<input name="q" defaultValue={f.q} placeholder="Weakness, control, POC" /></label>
           <label className="chk auto"><input type="checkbox" name="overdue" value="1" defaultChecked={f.overdue} /> Past due only</label>
           <label className="chk auto"><input type="checkbox" name="beyond" value="1" defaultChecked={f.beyond} /> Beyond the remediation timeline</label>
+          <label className="chk auto"><input type="checkbox" name="ms" value="1" defaultChecked={f.msOverdue} /> Milestone overdue</label>
           <label className="chk auto"><input type="checkbox" name="acc" value="1" defaultChecked={f.acceptance} /> Risk acceptance expired, expiring or without an expiry</label>
           <button className="auto pri" style={{ marginBottom: 10 }}>Apply</button>
           {qs && <Link className="btn auto" style={{ marginBottom: 10 }} href="/poam">Clear</Link>}
@@ -86,7 +87,7 @@ export default async function OrgPoam({ searchParams }: { searchParams: Promise<
               <td><Chip v={i.status} />{(() => { const a = poamAcceptance(i, today); return a && acceptanceNeedsAction(a) ? <div title={i.acceptance_expires ? `Expires ${i.acceptance_expires}` : undefined}><Chip v={acceptanceLabel(a)} tone={acceptanceTone(a)} /></div> : null; })()}</td>
               <td className="small nowrap" style={{ color: late(i, today) ? "var(--bad)" : undefined }}>{i.scheduled_completion ?? "—"}{late(i, today) && <div>past due</div>}{(() => { const b = beyondTimeline(i, tl); return b ? <div style={{ color: "var(--warn)" }}>{b} days beyond timeline</div> : null; })()}</td>
               <td className="num small">{age(i, today)}</td>
-              <td className="small nowrap">{i.milestones ? `${i.milestones_done}/${i.milestones}` : <span className="mut">none</span>}</td>
+              <td className="small nowrap">{i.milestones ? `${i.milestones_done}/${i.milestones}` : <span className="mut">none</span>}{isOpen(i.status) && !!i.milestones_overdue && <div style={{ color: "var(--warn)" }}>{i.milestones_overdue} overdue</div>}</td>
             </tr>
           ))}</tbody>
         </table>
