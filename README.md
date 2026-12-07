@@ -1020,6 +1020,9 @@ Each system has an **Incidents** tab.
 - **POA&M link:** the lessons learned can become a POA&M item (source "Incident Response"), linked both ways.
 - **From security tool alerts:** alerts from connected tools (Defender, Suricata, analyst entries and others) can open an incident or join an open one, prefilled and linked both ways. The person escalating chooses the category, impact and PII flag. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 - **Timeline and audit (IR-5):** every detection, update, stage change, report and note is kept on the incident's timeline and in the audit log.
+- **Tests and exercises (IR-3):** the tab also records each incident response test or exercise: the date, the kind (tabletop, walk-through or checklist, simulation, functional or full-scale), the scenario, participants, whether it was coordinated with the related plans (IR-3(2)), the result (Effective, Effective with gaps, Not effective) and the after-action report.
+  - Anything short of effective needs the gaps written down, and they can become a POA&M item against IR-3 (Not effective as High), due by the remediation timeline.
+  - Each exercise counts on the system's IR-3 recurring review, so the next one falls due from the latest.
 - **ConMon:** the monthly report counts incidents still being handled, incident reports overdue (flagged "act now"), and incidents detected and closed in the month.
 
 **Continuous monitoring** in the sidebar shows every system for a chosen month:
