@@ -308,6 +308,13 @@ Every control of a system's own (not inherited) that is assessed Other Than Sati
 - **Reminders:** the digest tells each system's ISSM and ISSO, once per system, about findings off the POA&M, naming them.
 - **Security metrics:** counts findings off the POA&M and regressions, out of the controls Other Than Satisfied.
 
+## Evidence behind Satisfied controls (CA-2, CA-7)
+
+A control of a system's own assessed Satisfied should rest on evidence: a current artifact linked to the control, or what the assessor examined, recorded with the latest result. RAMP marks a Satisfied control with neither as "No evidence", and one whose linked artifacts are all past their review date as "Evidence review overdue". Superseded versions don't count. Inherited controls are left to the provider.
+- **Controls list:** marks these controls, linking to the control page to attach evidence, and has a **Satisfied without current evidence** filter. The controls CSV adds an "Evidence" column ("Current", "No evidence" or "Evidence review overdue" for Satisfied controls).
+- **On each system:** the overview's next actions name them, the continuous monitoring posture counts them as an amber concern, and package readiness has a recommended check.
+- **Security metrics:** counts Satisfied controls without current evidence, out of all Satisfied controls.
+
 ## Implementation plans (PL-2, CA-5)
 
 A control that is planned, partially implemented or not implemented can have a planned completion date, set on the control page or brought in from eMASS. Controls inherited from a common control provider follow the provider's plan and are left out.

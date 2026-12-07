@@ -11,6 +11,7 @@ export type Posture = {
   contingencyGaps?: number;
   prohibitedSources?: number; sbomSevereOpen?: number;
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
+  evidenceGaps?: number; // own controls assessed Satisfied with no linked artifact or recorded evidence, or only artifacts past review
   ownerGaps?: number; // open POA&M items and controls owned by someone without an active account or a working role here, and High or Very High open items with no owner
   otsUntracked?: number; regressions?: number; // own controls Other Than Satisfied with no open or accepted POA&M item (CA-5), and controls Satisfied before that now aren't
   inheritProblems?: number; // inherited controls withdrawn, not implemented, other than satisfied or overdue at the provider
@@ -118,6 +119,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.hwNoAgent) amber(`${p.hwNoAgent} inventoried host${p.hwNoAgent === 1 ? "" : "s"} with no endpoint agent seen in 30 days`);
   if (p.alertsUntriaged) amber(`${p.alertsUntriaged} high or critical alert${p.alertsUntriaged === 1 ? "" : "s"} open more than a day, neither escalated nor closed`);
   if (p.poamAcceptNoExpiry) amber(`${p.poamAcceptNoExpiry} POA&M risk acceptance${p.poamAcceptNoExpiry === 1 ? "" : "s"} with no expiry date`);
+  if (p.evidenceGaps) amber(`${p.evidenceGaps} control${p.evidenceGaps === 1 ? "" : "s"} assessed Satisfied without current evidence`);
   if (p.ownerGaps) amber(`${p.ownerGaps} POA&M item${p.ownerGaps === 1 ? "" : "s"} or control${p.ownerGaps === 1 ? "" : "s"} needing a new owner`);
   if (p.poamMsOverdue) amber(`${p.poamMsOverdue} open POA&M item${p.poamMsOverdue === 1 ? "" : "s"} with an overdue milestone`);
   if (p.poamBeyondTimeline) amber(`${p.poamBeyondTimeline} open POA&M item${p.poamBeyondTimeline === 1 ? "" : "s"} scheduled beyond the remediation timeline`);
@@ -158,7 +160,7 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "assessPct", label: "Controls assessed satisfied (%)" }, { key: "overdueAssessments", label: "Controls overdue for reassessment" },
   { key: "otsUntracked", label: "Controls Other Than Satisfied with no open POA&M item" }, { key: "regressions", label: "Controls Satisfied before, now Other Than Satisfied" }, { key: "inheritProblems", label: "Inherited controls with a problem at the provider" }, { key: "implLate", label: "Controls past planned implementation date" }, { key: "implNoDate", label: "Controls not implemented, no planned date" },
   { key: "poamOpen", label: "Open POA&M items" }, { key: "poamHigh", label: "Open High / Very High POA&M items" }, { key: "poamLate", label: "POA&M items past scheduled completion" }, { key: "poamOver180", label: "POA&M items open > 180 days" },
-  { key: "poamBeyondTimeline", label: "POA&M items scheduled beyond the remediation timeline" }, { key: "poamMsOverdue", label: "Open POA&M items with an overdue milestone" }, { key: "ownerGaps", label: "POA&M items and controls needing a new owner" }, { key: "poamAcceptExpired", label: "POA&M risk acceptances expired" }, { key: "poamAcceptNoExpiry", label: "POA&M risk acceptances with no expiry" },
+  { key: "poamBeyondTimeline", label: "POA&M items scheduled beyond the remediation timeline" }, { key: "poamMsOverdue", label: "Open POA&M items with an overdue milestone" }, { key: "ownerGaps", label: "POA&M items and controls needing a new owner" }, { key: "evidenceGaps", label: "Controls Satisfied without current evidence" }, { key: "poamAcceptExpired", label: "POA&M risk acceptances expired" }, { key: "poamAcceptNoExpiry", label: "POA&M risk acceptances with no expiry" },
   { key: "cat1", label: "CAT I vulnerability instances" }, { key: "cat2", label: "CAT II vulnerability instances" }, { key: "cat3", label: "CAT III vulnerability instances" }, { key: "vulnOverdue", label: "Vulnerabilities past remediation date" },
   { key: "scanHosts", label: "Hosts with current scan results" }, { key: "credentialedPct", label: "Hosts scanned with credentials (%)" }, { key: "staleHosts", label: "Hosts not scanned in 30 days" },
   { key: "reviewsOverdue", label: "Recurring tests and reviews overdue" },

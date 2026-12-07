@@ -45,6 +45,8 @@ export type Facts = {
   poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] };
   /** The system's own controls not yet implemented that are past their planned date, or have none (PL-2, CA-5). */
   implPlan?: { late: string[]; noDate: string[] };
+  /** The system's own controls assessed Satisfied, and sentences for those without current evidence (CA-2). */
+  evidence?: { satisfied: number; lines: string[] };
   /** Inherited controls and those with a problem at the common control provider, as "AC-2 from CCP" with the problem. */
   inherit?: { inherited: number; problems: string[] };
 };
@@ -72,6 +74,9 @@ export function checks(f: Facts): Check[] {
     f.assessmentsComplete ? `${f.notAssessed} control(s) have no assessment result.` : "No assessment is marked complete; complete it so the results roll up and the SAR is final.", "assess");
   add("impl-plan", "I-1, R-3", "Implementation plan dates", false, f.implPlan ? !f.implPlan.late.length && !f.implPlan.noDate.length : null,
     "Every control not yet implemented has a planned date that hasn't passed.", [f.implPlan?.late.length ? `Past the planned date: ${list(f.implPlan.late)}.` : "", f.implPlan?.noDate.length ? `No planned date: ${list(f.implPlan.noDate)}.` : ""].filter(Boolean).join(" "), "controls?plan=late");
+  add("control-evidence", "A-3, A-4", "Evidence behind Satisfied controls", false, f.evidence?.satisfied ? !f.evidence.lines.length : null,
+    f.evidence?.satisfied ? `Each of the ${f.evidence.satisfied} control(s) assessed Satisfied has a current artifact or evidence recorded with the result.` : "No control of this system's own is assessed Satisfied yet.",
+    `${f.evidence?.lines.join("; ")}. Link the evidence on the control page, review the artifacts, or record what was examined with the result.`, "controls?evidence=gap");
   add("inherited-controls", "S-2, A-3", "Inherited controls sound at the provider", false, f.inherit?.inherited ? !f.inherit.problems.length : null,
     f.inherit?.inherited ? `Every one of the ${f.inherit.inherited} inherited control(s) is offered, implemented and assessed on schedule by its provider.` : "No control is inherited from an internal common control provider.",
     `${f.inherit?.problems.join("; ")}. Work it out with the provider, implement the control here, or record the risk.`, "controls?inherit=problem");

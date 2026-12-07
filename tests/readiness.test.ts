@@ -217,3 +217,12 @@ test("inherited controls sound at the provider is recommended", () => {
   assert.deepEqual([c.status, c.required, c.path], ["warn", false, "controls?inherit=problem"]);
   assert.match(c.detail, /^1 inherited control is no longer offered.*\. Work it out with the provider/);
 });
+
+test("evidence behind Satisfied controls is recommended", () => {
+  assert.equal(by(ready).get("control-evidence")!.status, "na");
+  assert.equal(by({ ...ready, evidence: { satisfied: 0, lines: [] } }).get("control-evidence")!.status, "na");
+  assert.equal(by({ ...ready, evidence: { satisfied: 40, lines: [] } }).get("control-evidence")!.status, "pass");
+  const c = by({ ...ready, evidence: { satisfied: 40, lines: ["1 control assessed Satisfied has no linked artifact and no evidence recorded with the result (AC-2)"] } }).get("control-evidence")!;
+  assert.deepEqual([c.status, c.required], ["warn", false]);
+  assert.match(c.detail, /\(AC-2\)\. Link the evidence on the control page/);
+});

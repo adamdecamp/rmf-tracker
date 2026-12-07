@@ -199,7 +199,7 @@ test("account evidence from A.U.D.I.T.: only systems with a snapshot, active use
 test("security controls appear once a system has selected controls, after assessment", () => {
   assert.ok(!metrics(xs).some((g) => g.title === "Security controls"));
   const gs = metrics([
-    s({ ctl: { total: 100, implemented: 90, satisfied: 70, ots: 5, notAssessed: 25, overdue: 10, otsUntracked: 2, regressed: 1 } }),
+    s({ ctl: { total: 100, implemented: 90, satisfied: 70, ots: 5, notAssessed: 25, overdue: 10, otsUntracked: 2, regressed: 1, evidenceGaps: 4 } }),
     s({ ctl: { total: 50, implemented: 50, satisfied: 50, ots: 0, notAssessed: 0, overdue: 0 } }),
     s({ ctl: { total: 0, implemented: 0, satisfied: 0, ots: 0, notAssessed: 0, overdue: 0 } }),
     s({}),
@@ -214,6 +214,7 @@ test("security controls appear once a system has selected controls, after assess
   assert.equal(m.get("ctl_ots")!.value, 5);
   assert.equal(m.get("ctl_not_assessed")!.value, 25);
   assert.equal(m.get("ctl_overdue")!.value, 10);
+  assert.deepEqual([m.get("ctl_satisfied_no_evidence")!.value, m.get("ctl_satisfied_no_evidence")!.of], [4, 120]);
   assert.deepEqual([m.get("ctl_ots_untracked")!.value, m.get("ctl_ots_untracked")!.of, m.get("ctl_regressed")!.value], [2, 5, 1]);
   assert.deepEqual([m.get("ctl_systems_implemented")!.value, m.get("ctl_systems_implemented")!.of], [1, 2]);
   assert.equal(m.get("ctl_ots")!.better, "down");

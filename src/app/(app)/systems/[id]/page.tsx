@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ctlEvidencePicture } from "@/lib/ctl-evidence";
+import { evidenceLines } from "@/lib/ctl-evidence-core";
 import { ownerPicture } from "@/lib/ownership";
 import { ownerLines } from "@/lib/ownership-core";
 import { msPicture } from "@/lib/poam-ms";
@@ -95,6 +97,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
     if (pa.expiring.length) next.push([`${base}/poam?show=all`, `${pa.expiring.length} POA&M risk acceptance(s) expire within 30 days.`]);
     if (pa.noExpiry.length) next.push([`${base}/poam?show=all`, `${pa.noExpiry.length} POA&M risk acceptance(s) have no expiry date; the AO sets one.`]);
     if (pa.beyond.length) next.push([`${base}/poam`, `${pa.beyond.length} open POA&M item(s) are scheduled beyond the remediation timeline; record why or have the AO accept the risk.`]); }
+  for (const l of evidenceLines(ctlEvidencePicture(sys.id), 3)) next.push([`${base}/controls?evidence=gap`, `Evidence: ${l}.`]);
   for (const l of ownerLines(ownerPicture(sys.id))) next.push([l.includes("control") ? `${base}/controls?owner=gap` : `${base}/poam?own=gap`, `Owners: ${l}.`]);
   for (const l of msLines(msPicture(sys.id))) next.push([`/poam?system=${sys.id}&ms=1`, `${l}.`]);
   { const ip = implPlanPicture(sys.id);
