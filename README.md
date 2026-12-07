@@ -284,6 +284,22 @@ Many DoD Components require some roles to be appointed in writing, for example t
 - **Account:** each person's Account page shows their appointments next to their roles, and roles that need one but have none recorded.
 - **Independence:** the Prepare step and the system's next actions flag one person holding the security control assessor role together with system owner, ISSM or ISSO on the same system, since those assessments are not independent (CA-2(1)). An AO or AODR who also holds one of those roles is flagged for confirmation (AC-5). An assessment whose assessor holds one of those roles says so on its page, and the printed SAP and SAR describe it as not independent, even when it is marked independent.
 
+## Inherited controls at the provider (PM-10, CA-7)
+
+A control inherited from an internal common control provider is only as sound as the provider's own record of it. RAMP checks each inherited control against the provider's control and flags it when the provider:
+- no longer offers it as a common control, or has tailored it out;
+- hasn't implemented it yet (planned, partially implemented or not implemented);
+- had it assessed Other Than Satisfied; or
+- is overdue to reassess it, by the provider's own assessment frequency.
+
+Where this shows:
+- **Controls list:** a chip on each affected control, and an "Inherited, with a problem at the provider" filter.
+- **On each inheriting system:** next actions name the controls and their provider. The continuous monitoring posture counts them as an amber concern, and package readiness has a recommended check. This sits next to the existing check that the provider itself is authorized.
+- **Reminders:** the digest tells each inheriting system's ISSM and ISSO, once per system.
+- **On the provider:** its overview shows how many systems inherit how many of its controls, and lists its controls with a problem and how many systems each one affects. The Organization page shows how many systems inherit from each provider.
+
+Controls inherited from external (cloud) providers follow their customer responsibility matrix and aren't checked this way.
+
 ## Implementation plans (PL-2, CA-5)
 
 A control that is planned, partially implemented or not implemented can have a planned completion date, set on the control page or brought in from eMASS. Controls inherited from a common control provider follow the provider's plan and are left out.

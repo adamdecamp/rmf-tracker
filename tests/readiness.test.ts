@@ -208,3 +208,12 @@ test("implementation plan dates are recommended", () => {
   const c = by({ ...ready, implPlan: { late: ["AC-2"], noDate: ["SC-7", "SI-4"] } }).get("impl-plan")!;
   assert.deepEqual([c.status, c.required, c.detail, c.path], ["warn", false, "Past the planned date: AC-2. No planned date: SC-7, SI-4.", "controls?plan=late"]);
 });
+
+test("inherited controls sound at the provider is recommended", () => {
+  assert.equal(by(ready).get("inherited-controls")!.status, "na");
+  assert.equal(by({ ...ready, inherit: { inherited: 0, problems: [] } }).get("inherited-controls")!.status, "na");
+  assert.equal(by({ ...ready, inherit: { inherited: 12, problems: [] } }).get("inherited-controls")!.status, "pass");
+  const c = by({ ...ready, inherit: { inherited: 12, problems: ["1 inherited control is no longer offered by the provider (SC-7 from CCP)"] } }).get("inherited-controls")!;
+  assert.deepEqual([c.status, c.required, c.path], ["warn", false, "controls?inherit=problem"]);
+  assert.match(c.detail, /^1 inherited control is no longer offered.*\. Work it out with the provider/);
+});

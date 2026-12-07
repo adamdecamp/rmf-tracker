@@ -45,6 +45,8 @@ export type Facts = {
   poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] };
   /** The system's own controls not yet implemented that are past their planned date, or have none (PL-2, CA-5). */
   implPlan?: { late: string[]; noDate: string[] };
+  /** Inherited controls and those with a problem at the common control provider, as "AC-2 from CCP" with the problem. */
+  inherit?: { inherited: number; problems: string[] };
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";
@@ -70,6 +72,9 @@ export function checks(f: Facts): Check[] {
     f.assessmentsComplete ? `${f.notAssessed} control(s) have no assessment result.` : "No assessment is marked complete; complete it so the results roll up and the SAR is final.", "assess");
   add("impl-plan", "I-1, R-3", "Implementation plan dates", false, f.implPlan ? !f.implPlan.late.length && !f.implPlan.noDate.length : null,
     "Every control not yet implemented has a planned date that hasn't passed.", [f.implPlan?.late.length ? `Past the planned date: ${list(f.implPlan.late)}.` : "", f.implPlan?.noDate.length ? `No planned date: ${list(f.implPlan.noDate)}.` : ""].filter(Boolean).join(" "), "controls?plan=late");
+  add("inherited-controls", "S-2, A-3", "Inherited controls sound at the provider", false, f.inherit?.inherited ? !f.inherit.problems.length : null,
+    f.inherit?.inherited ? `Every one of the ${f.inherit.inherited} inherited control(s) is offered, implemented and assessed on schedule by its provider.` : "No control is inherited from an internal common control provider.",
+    `${f.inherit?.problems.join("; ")}. Work it out with the provider, implement the control here, or record the risk.`, "controls?inherit=problem");
   add("poam-coverage", "A-6, R-3", "Findings on the POA&M", true, !f.otsWithoutPoam.length, "Every Other Than Satisfied control has a POA&M item.",
     `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
   add("poam-dates", "R-3", "POA&M completion dates", true, !f.poamNoDate, "Every open item has a scheduled completion date.", `${f.poamNoDate} open POA&M item(s) have no scheduled completion date.`, "poam");

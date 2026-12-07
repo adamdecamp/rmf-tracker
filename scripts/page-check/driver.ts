@@ -71,6 +71,7 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "admin", path: "/poam?beyond=1", has: ["across systems", "Beyond the remediation timeline"] },
   { who: "admin", path: "/poam?status=accepted&acc=1", has: ["Risk acceptance expired, expiring or without an expiry", "of them expired, expiring or with no expiry"] },
   { who: "admin", path: `/systems/${systems[0]}/controls?plan=nodate`, has: ["Implementation plan", "No planned date"] },
+  { who: "admin", path: `/systems/${systems[0]}/controls?inherit=problem`, has: ["Inherited, with a problem at the provider"] },
   { who: "admin", path: `/systems/${systems[0]}/reports/ssp`, has: ["DHS 4300A Attachment CC: Assess: Annually (DHS core control).", "Show the DHS values"] },
   { who: "admin", path: `/systems/${systems[0]}/select`, has: ["Assessment frequencies from DHS 4300A Attachment CC"] },
   { who: "admin", path: "/metrics", has: ["Control baselines", "Systems with a control baseline", "Systems on CMS ARS", "Systems on DHS 4300A", "Controls assessed less often than DHS 4300A or CMS ARS requires"] },

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { inheritPicture, consumersOf } from "@/lib/inherit";
+import { inheritLines, inheritText } from "@/lib/inherit-core";
 import { implPlanPicture } from "@/lib/impl-plan";
 import { poamAcceptPicture } from "@/lib/poam-accept";
 import { loadSystem } from "@/lib/page";
@@ -63,6 +65,8 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
   for (const p of inheritanceProblems(sys.id)) next.push([`${base}/select`, `Inheritance: ${p}`]);
+  for (const l of inheritLines(inheritPicture(sys.id).problems, 3)) next.push([`${base}/controls?inherit=problem`, `Inheritance: ${l}.`]);
+  const provided = sys.is_ccp ? consumersOf(sys.id) : null;
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);
   { const ia = iaPicture(sys.id); if (ia.required && ia.summary.attention) next.push([`${base}/inventory/niap`, `${ia.summary.attention} IA or IA-enabled product(s) don't meet SA-4(7): NIAP evaluation, or validated cryptography where no protection profile exists.`]); }
   for (const x of systemDirectives(sys.id)) {
@@ -181,6 +185,17 @@ export default async function Overview({ params, searchParams }: { params: Promi
               : <p className="small mut" style={{ margin: "4px 0" }}>No other framework required.</p>}
             <Link className="small" href={`${base}/frameworks`}>{fws.length ? "Details" : "Record required frameworks"}</Link>
           </div>
+          {provided && (
+            <div className="card">
+              <h2>Common controls provided</h2>
+              <p className="small" style={{ marginTop: 0 }}>{provided.inheritances ? <>{provided.systems} system(s) inherit {provided.controls.length} of this system&apos;s controls ({provided.inheritances} inheritances in all).</> : "No system inherits from this one yet."}</p>
+              {provided.problems.length > 0 && <>
+                <p className="small" style={{ color: "var(--warn)" }}>{provided.problems.length} control(s) inherited by other systems have a problem here:</p>
+                <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{provided.problems.slice(0, 8).map((c) => <li key={c.control_id}><Link href={`${base}/controls/${c.control_id}`}>{c.label}</Link> {inheritText[c.state!]}, inherited by {c.systems} system(s)</li>)}</ul>
+                {provided.problems.length > 8 && <p className="small mut">and {provided.problems.length - 8} more</p>}
+              </>}
+            </div>
+          )}
           <div className="card">
             <h2>Reviews</h2>
             <table><thead className="sr-only"><tr><th scope="col">Review</th><th scope="col">Status</th></tr></thead><tbody>{Object.entries(WORKFLOWS).filter(([k]) => workflowOn(k)).map(([k, w]) => {

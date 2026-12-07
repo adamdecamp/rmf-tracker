@@ -1,4 +1,6 @@
 import "server-only";
+import { inheritRowsAll } from "./inherit";
+import { inheritReminder, inheritSummary, type InheritRow } from "./inherit-core";
 import { planReminder, planSummary, type PlanRow } from "./impl-plan-core";
 import { assessDueReminder, type DueRow } from "./assess-schedule-core";
 import { all, get, run, getSetting } from "./db";
@@ -112,6 +114,9 @@ export function gatherReminders(day = today()): Reminder[] {
     `SELECT sc.system_id, c.label, sc.included, sc.control_type, sc.impl_status, sc.planned_date FROM system_controls sc JOIN controls c ON c.id = sc.control_id
      WHERE sc.included = 1 AND sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND sc.planned_date IS NOT NULL AND substr(sc.planned_date, 1, 10) <= date(?, '+30 days')
      ORDER BY c.family_id, c.sort_id`, day)) { const xs = planBy.get(r.system_id) ?? []; xs.push(r); planBy.set(r.system_id, xs); }
+  // Inherited controls with a problem at their provider, for every system in one query.
+  const inhBy = new Map<number, InheritRow[]>();
+  for (const r of inheritRowsAll()) { const xs = inhBy.get(r.system_id) ?? []; xs.push(r); inhBy.set(r.system_id, xs); }
   for (const s of systems) {
     const a = atoReminder(s, day, policy);
     if (a) out.push(a);
@@ -128,6 +133,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (ad) out.push(ad);
     const pl = planReminder(s, planSummary(planBy.get(s.id) ?? [], day));
     if (pl) out.push(pl);
+    const ih = inheritReminder(s, inheritSummary(inhBy.get(s.id) ?? [], day).problems);
+    if (ih) out.push(ih);
     out.push(...artifactReminders(overdueArtifacts(s.id).map((a) => ({ system_id: s.id, system: s.name, title: a.title, category: a.category, expires_at: a.expires_at, state: artifactState(a, day) }))));
     const sch = schedulePicture(s.id);
     out.push(...milestoneReminders(sch.ms.map((m) => ({ system_id: s.id, system: s.name, title: m.title, planned: m.planned, state: sch.states.get(m.id)!.state }))));
