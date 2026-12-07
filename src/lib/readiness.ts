@@ -1,4 +1,5 @@
 import "server-only";
+import { findingPicture } from "./findings";
 import { inheritPicture } from "./inherit";
 import { inheritLines } from "./inherit-core";
 import { implPlanPicture } from "./impl-plan";
@@ -39,7 +40,6 @@ export function facts(systemId: number): Facts {
   const s = getSystem(systemId)!;
   const rows = systemControls(systemId).filter((r) => r.included);
   const st = systemStats(systemId);
-  const withPoam = new Set(all<{ control_id: string }>("SELECT DISTINCT control_id FROM poam_items WHERE system_id = ? AND control_id IS NOT NULL", systemId).map((r) => r.control_id));
   const poam = get<{ nodate: number; noms: number }>(`SELECT SUM(scheduled_completion IS NULL) AS nodate,
     SUM(NOT EXISTS (SELECT 1 FROM poam_milestones m WHERE m.poam_id = p.id)) AS noms FROM poam_items p WHERE p.system_id = ? AND p.status IN ('Open','Ongoing')`, systemId)!;
   const pv = privacyPicture(systemId), ic = interconnectPicture(systemId).summary, inv = inventoryPicture(systemId).summary, sc = scanSummary(systemId);
@@ -51,7 +51,7 @@ export function facts(systemId: number): Facts {
     sspApproved: approved(systemId, "ssp"), conmonStrategy: !!s.conmon_strategy.trim(), sapApproved: approved(systemId, "sap"),
     assessmentsComplete: get<{ n: number }>("SELECT COUNT(*) AS n FROM assessments WHERE system_id = ? AND status = 'Complete'", systemId)!.n,
     notAssessed: st.notAssessed,
-    otsWithoutPoam: rows.filter((r) => effAssess(r) === "Other Than Satisfied" && !withPoam.has(r.control_id)).map((r) => r.label),
+    otsWithoutPoam: findingPicture(systemId).untracked.map((x) => x.state === "POA&M closed" ? `${x.label} (item closed)` : x.label),
     poamNoDate: poam.nodate ?? 0, poamNoMilestones: poam.noms ?? 0, poamLate: st.poamLate,
     poamRisk: (({ expired, noExpiry, beyond }) => ({ expired, noExpiry, beyond }))(poamAcceptPicture(systemId)),
     implPlan: (({ late, noDate }) => ({ late, noDate }))(implPlanPicture(systemId)),

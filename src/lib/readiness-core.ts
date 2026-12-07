@@ -75,8 +75,8 @@ export function checks(f: Facts): Check[] {
   add("inherited-controls", "S-2, A-3", "Inherited controls sound at the provider", false, f.inherit?.inherited ? !f.inherit.problems.length : null,
     f.inherit?.inherited ? `Every one of the ${f.inherit.inherited} inherited control(s) is offered, implemented and assessed on schedule by its provider.` : "No control is inherited from an internal common control provider.",
     `${f.inherit?.problems.join("; ")}. Work it out with the provider, implement the control here, or record the risk.`, "controls?inherit=problem");
-  add("poam-coverage", "A-6, R-3", "Findings on the POA&M", true, !f.otsWithoutPoam.length, "Every Other Than Satisfied control has a POA&M item.",
-    `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
+  add("poam-coverage", "A-6, R-3", "Findings on the POA&M", true, !f.otsWithoutPoam.length, "Every control of this system's own assessed Other Than Satisfied has an open or risk-accepted POA&M item.",
+    `${f.otsWithoutPoam.length} control(s) assessed Other Than Satisfied have no open or risk-accepted POA&M item: ${list(f.otsWithoutPoam)}.`, "poam");
   add("poam-dates", "R-3", "POA&M completion dates", true, !f.poamNoDate, "Every open item has a scheduled completion date.", `${f.poamNoDate} open POA&M item(s) have no scheduled completion date.`, "poam");
   add("poam-milestones", "R-3", "POA&M milestones", false, !f.poamNoMilestones, "Every open item has milestones.", `${f.poamNoMilestones} open POA&M item(s) have no milestones.`, "poam");
   add("poam-acceptances", "R-3", "POA&M risk acceptances current", false, f.poamRisk ? !f.poamRisk.expired.length && !f.poamRisk.noExpiry.length : null,

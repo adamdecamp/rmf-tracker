@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { findingPicture } from "@/lib/findings";
+import { findingLines } from "@/lib/findings-core";
 import { inheritPicture, consumersOf } from "@/lib/inherit";
 import { inheritLines, inheritText } from "@/lib/inherit-core";
 import { implPlanPicture } from "@/lib/impl-plan";
@@ -65,6 +67,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const fws = systemStandings(sys.id);
   const next: [string, string][] = [];
   for (const p of inheritanceProblems(sys.id)) next.push([`${base}/select`, `Inheritance: ${p}`]);
+  for (const l of findingLines(findingPicture(sys.id), 3)) next.push([`${base}/controls?finding=${l.includes("Satisfied before") ? "regressed" : "untracked"}`, `Findings: ${l}.`]);
   for (const l of inheritLines(inheritPicture(sys.id).problems, 3)) next.push([`${base}/controls?inherit=problem`, `Inheritance: ${l}.`]);
   const provided = sys.is_ccp ? consumersOf(sys.id) : null;
   if (!sys.registered_at) next.push([`${base}/prepare`, "Complete system details and register the system (P-18)."]);

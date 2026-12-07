@@ -11,6 +11,7 @@ export type Posture = {
   contingencyGaps?: number;
   prohibitedSources?: number; sbomSevereOpen?: number;
   risksHigh?: number; riskAcceptancesExpired?: number; riskReviewsOverdue?: number;
+  otsUntracked?: number; regressions?: number; // own controls Other Than Satisfied with no open or accepted POA&M item (CA-5), and controls Satisfied before that now aren't
   inheritProblems?: number; // inherited controls withdrawn, not implemented, other than satisfied or overdue at the provider
   implLate?: number; implNoDate?: number; // own controls not yet implemented past their planned date, or with none
   poamAcceptExpired?: number; poamAcceptNoExpiry?: number; poamBeyondTimeline?: number; // POA&M risk acceptances expired or with no expiry, and open items scheduled beyond the remediation timeline
@@ -102,6 +103,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.facilityProblems) red(`${p.facilityProblems} facility problem${p.facilityProblems === 1 ? "" : "s"} for a classified system (PE-3)`);
   if (p.notCleared) red(`${p.notCleared} role holder${p.notCleared === 1 ? "" : "s"} not cleared for the system (PS-3, PS-6)`);
   if (p.iaNotMet && p.iaRequired) red(`${p.iaNotMet} IA product${p.iaNotMet === 1 ? "" : "s"} not meeting SA-4(7) NIAP evaluation (CNSSP 11)`);
+  if (p.otsUntracked) red(`${p.otsUntracked} control${p.otsUntracked === 1 ? "" : "s"} assessed Other Than Satisfied with no open POA&M item`);
   if (p.poamAcceptExpired) red(`${p.poamAcceptExpired} POA&M risk acceptance${p.poamAcceptExpired === 1 ? "" : "s"} expired`);
   if (p.riskAcceptancesExpired) red(`${p.riskAcceptancesExpired} risk acceptance${p.riskAcceptancesExpired === 1 ? "" : "s"} expired`);
   if (p.changesReauth) red(`${p.changesReauth} approved change${p.changesReauth === 1 ? "" : "s"} require${p.changesReauth === 1 ? "s" : ""} reauthorization`);
@@ -117,6 +119,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.poamAcceptNoExpiry) amber(`${p.poamAcceptNoExpiry} POA&M risk acceptance${p.poamAcceptNoExpiry === 1 ? "" : "s"} with no expiry date`);
   if (p.poamBeyondTimeline) amber(`${p.poamBeyondTimeline} open POA&M item${p.poamBeyondTimeline === 1 ? "" : "s"} scheduled beyond the remediation timeline`);
   if (p.poamOver180) amber(`${p.poamOver180} POA&M item${p.poamOver180 === 1 ? "" : "s"} open more than 180 days`);
+  if (p.regressions) amber(`${p.regressions} control${p.regressions === 1 ? "" : "s"} assessed Satisfied before now Other Than Satisfied`);
   if (p.inheritProblems) amber(`${p.inheritProblems} inherited control${p.inheritProblems === 1 ? " has" : "s have"} a problem at the common control provider`);
   if (p.implLate) amber(`${p.implLate} control${p.implLate === 1 ? "" : "s"} past the planned implementation date`);
   if (p.implNoDate) amber(`${p.implNoDate} control${p.implNoDate === 1 ? "" : "s"} not yet implemented with no planned date`);
@@ -150,7 +153,7 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
 
 export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "assessPct", label: "Controls assessed satisfied (%)" }, { key: "overdueAssessments", label: "Controls overdue for reassessment" },
-  { key: "inheritProblems", label: "Inherited controls with a problem at the provider" }, { key: "implLate", label: "Controls past planned implementation date" }, { key: "implNoDate", label: "Controls not implemented, no planned date" },
+  { key: "otsUntracked", label: "Controls Other Than Satisfied with no open POA&M item" }, { key: "regressions", label: "Controls Satisfied before, now Other Than Satisfied" }, { key: "inheritProblems", label: "Inherited controls with a problem at the provider" }, { key: "implLate", label: "Controls past planned implementation date" }, { key: "implNoDate", label: "Controls not implemented, no planned date" },
   { key: "poamOpen", label: "Open POA&M items" }, { key: "poamHigh", label: "Open High / Very High POA&M items" }, { key: "poamLate", label: "POA&M items past scheduled completion" }, { key: "poamOver180", label: "POA&M items open > 180 days" },
   { key: "poamBeyondTimeline", label: "POA&M items scheduled beyond the remediation timeline" }, { key: "poamAcceptExpired", label: "POA&M risk acceptances expired" }, { key: "poamAcceptNoExpiry", label: "POA&M risk acceptances with no expiry" },
   { key: "cat1", label: "CAT I vulnerability instances" }, { key: "cat2", label: "CAT II vulnerability instances" }, { key: "cat3", label: "CAT III vulnerability instances" }, { key: "vulnOverdue", label: "Vulnerabilities past remediation date" },
