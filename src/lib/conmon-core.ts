@@ -26,6 +26,11 @@ export type Posture = {
   kevOpen?: number; kevOverdue?: number;
   artifactsOverdue?: number;
   cryptoCui?: number; cryptoRevoked?: number; cryptoLapsed?: number; cryptoPqOverdue?: number;
+  conditionsOverdue?: number; conditionsSoon?: number; // conditions of the authorization (ATO with conditions) past due, or due within 14 days (CONDITION_LEAD_DAYS)
+  icNoAgreement?: number; icRenewal?: number; // interconnections (CA-3) with no signed or an expired agreement, and those expiring or due for review
+  stigCat1?: number; stigNotReviewed?: number; // STIG checklist rules: CAT I open, and rules not yet reviewed (CM-6); with the STIG module on
+  ppsmUndeclared?: number; ppsmRed?: number; // ports seen in scans that the PPSM registry doesn't declare, and registered ports the CAL rates Red (CM-7); with the PPSM module on
+  privacyNotApproved?: number; privacyReviewOverdue?: number; // a PIA required and not approved, or past its review date (1 or 0); with the privacy module on
   directivesOverdue?: number; directivesNotMet?: number; // security directives (SI-5); absent in older snapshots
   sbomStale?: number; // SBOMs more than 180 days old
   maintAttention?: number; maintNoMfa?: number; // maintenance records needing attention, and nonlocal sessions without MFA in the last 90 days
@@ -102,6 +107,10 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.cryptoCui) red(`${p.cryptoCui} cryptographic use${p.cryptoCui === 1 ? "" : "s"} protect${p.cryptoCui === 1 ? "s" : ""} CUI without FIPS-validated cryptography (SC-13, 3.13.11)`);
   if (p.cryptoRevoked) red(`${p.cryptoRevoked} cryptographic module${p.cryptoRevoked === 1 ? "" : "s"} with a revoked CMVP certificate`);
   if (p.directivesOverdue) red(`${p.directivesOverdue} security directive response${p.directivesOverdue === 1 ? "" : "s"} overdue or not acknowledged (SI-5)`);
+  if (p.conditionsOverdue) red(`${p.conditionsOverdue} condition${p.conditionsOverdue === 1 ? "" : "s"} of the authorization past due`);
+  if (p.icNoAgreement) red(`${p.icNoAgreement} interconnection${p.icNoAgreement === 1 ? "" : "s"} without a signed, current agreement (CA-3)`);
+  if (p.stigCat1) red(`${p.stigCat1} STIG CAT I rule${p.stigCat1 === 1 ? "" : "s"} open (CM-6)`);
+  if (p.privacyNotApproved) red("Privacy impact assessment required and not approved (E-Government Act, PT-5)");
   if (p.certExpired) red(`${p.certExpired} PKI certificate${p.certExpired === 1 ? "" : "s"} expired (SC-17)`);
   if (p.facilityProblems) red(`${p.facilityProblems} facility problem${p.facilityProblems === 1 ? "" : "s"} for a classified system (PE-3)`);
   if (p.notCleared) red(`${p.notCleared} role holder${p.notCleared === 1 ? "" : "s"} not cleared for the system (PS-3, PS-6)`);
@@ -148,6 +157,12 @@ export function concerns(p: Posture): { level: "red" | "amber"; text: string }[]
   if (p.maintNoMfa) red(`${p.maintNoMfa} nonlocal maintenance session${p.maintNoMfa === 1 ? "" : "s"} in the last 90 days without multifactor authentication (MA-4c)`);
   if (p.maintAttention) amber(`${p.maintAttention} maintenance record${p.maintAttention === 1 ? " needs" : "s need"} attention (MA-2, MA-5)`);
   if (p.sbomStale) amber(`${p.sbomStale} SBOM${p.sbomStale === 1 ? "" : "s"} more than 180 days old (SR-4)`);
+  if (p.conditionsSoon) amber(`${p.conditionsSoon} condition${p.conditionsSoon === 1 ? "" : "s"} of the authorization due within 14 days`);
+  if (p.icRenewal) amber(`${p.icRenewal} interconnection agreement${p.icRenewal === 1 ? "" : "s"} expiring or due for review`);
+  if (p.stigNotReviewed) amber(`${p.stigNotReviewed} STIG rule${p.stigNotReviewed === 1 ? "" : "s"} not yet reviewed`);
+  if (p.ppsmUndeclared) amber(`${p.ppsmUndeclared} port${p.ppsmUndeclared === 1 ? "" : "s"} seen in scans but not in the PPSM registry (CM-7)`);
+  if (p.ppsmRed) amber(`${p.ppsmRed} registered port${p.ppsmRed === 1 ? "" : "s"} rated Red on the CAL`);
+  if (p.privacyReviewOverdue) amber("Privacy impact assessment past its review date");
   if (p.certExpiring) amber(`${p.certExpiring} PKI certificate${p.certExpiring === 1 ? "" : "s"} expiring within 60 days`);
   if (p.facilityReviewsDue) amber(`${p.facilityReviewsDue} facility approval review${p.facilityReviewsDue === 1 ? "" : "s"} due within 90 days`);
   if (p.disabledRoles) amber(`${p.disabledRoles} role${p.disabledRoles === 1 ? "" : "s"} held by disabled accounts (PS-4)`);
@@ -178,6 +193,11 @@ export const POSTURE_ROWS: { key: keyof Posture; label: string }[] = [
   { key: "artifactsOverdue", label: "Artifacts past review date" },
   { key: "cryptoCui", label: "Cryptography protecting CUI without FIPS validation" }, { key: "cryptoRevoked", label: "Cryptographic modules with revoked certificates" },
   { key: "cryptoLapsed", label: "Cryptographic modules historical or past sunset" }, { key: "cryptoPqOverdue", label: "Post-quantum migrations past due" },
+  { key: "conditionsOverdue", label: "Conditions of the authorization past due" }, { key: "conditionsSoon", label: "Conditions of the authorization due within 14 days" },
+  { key: "icNoAgreement", label: "Interconnections without a signed, current agreement" }, { key: "icRenewal", label: "Interconnection agreements expiring or due for review" },
+  { key: "stigCat1", label: "STIG CAT I rules open" }, { key: "stigNotReviewed", label: "STIG rules not reviewed" },
+  { key: "ppsmUndeclared", label: "Ports seen in scans, not in the PPSM registry" }, { key: "ppsmRed", label: "Registered ports rated Red on the CAL" },
+  { key: "privacyNotApproved", label: "PIA required, not approved" }, { key: "privacyReviewOverdue", label: "PIA past its review date" },
   { key: "certExpired", label: "PKI certificates expired" }, { key: "certExpiring", label: "PKI certificates expiring within 60 days" },
   { key: "facilityProblems", label: "Facility problems (classified systems)" }, { key: "facilityReviewsDue", label: "Facility approval reviews due within 90 days" },
   { key: "notCleared", label: "Role holders not cleared for the system" }, { key: "disabledRoles", label: "Roles held by disabled accounts" },
