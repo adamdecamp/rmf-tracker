@@ -1,4 +1,5 @@
 import "server-only";
+import { assessProgressPicture } from "./assess-progress";
 import { ctlEvidencePicture } from "./ctl-evidence";
 import { ownerPicture } from "./ownership";
 import { ownerGapCount } from "./ownership-core";
@@ -66,7 +67,7 @@ export function posture(systemId: number): Posture {
     openIncidents: ip.open, incidentReportsOverdue: ip.overdueReports, contingencyGaps: contingencyGaps(systemId).length, prohibitedSources: sc2.prohibited.length, sbomSevereOpen: sc2.openSevereUntracked, risksHigh: rk.high, riskAcceptancesExpired: rk.acceptanceExpired, riskReviewsOverdue: rk.reviewOverdue, changesReauth: ch.reauthPending, changesEmergencyOverdue: ch.emergencyOverdue, controlsChanged: ch.reassessQueued, evidenceOverdue: evp.overdue, csspExpired: cs.status === "Expired" ? 1 : 0, csspExpiring: cs.status === "Expiring" ? 1 : 0,
     implLate: st.implLate, implNoDate: st.implNoDate, inheritProblems: inheritPicture(systemId).problems.length,
     ...(() => { const f = findingPicture(systemId); return { otsUntracked: f.untracked.length, regressions: f.regressed.length }; })(),
-    ...(() => { const pa = poamAcceptPicture(systemId); return { poamAcceptExpired: pa.expired.length, poamAcceptNoExpiry: pa.noExpiry.length, poamBeyondTimeline: pa.beyond.length, poamMsOverdue: msPicture(systemId).overdue.length, ownerGaps: ownerGapCount(ownerPicture(systemId)), evidenceGaps: ctlEvidencePicture(systemId).gaps.length }; })(),
+    ...(() => { const pa = poamAcceptPicture(systemId); return { poamAcceptExpired: pa.expired.length, poamAcceptNoExpiry: pa.noExpiry.length, poamBeyondTimeline: pa.beyond.length, poamMsOverdue: msPicture(systemId).overdue.length, ownerGaps: ownerGapCount(ownerPicture(systemId)), evidenceGaps: ctlEvidencePicture(systemId).gaps.length, assessLate: assessProgressPicture(systemId).length }; })(),
     connectionExpired: cn.status === "Expired" ? 1 : 0, connectionExpiring: cn.status === "Expiring" ? 1 : 0, kevOpen: sc.kev, kevOverdue: sc.kevOverdue, artifactsOverdue: artifactPicture(systemId).overdue, milestonesLate: [...sch.states.values()].filter((x) => x.state === "Late").length,
     ...toolPosture(systemId),
     ...(() => { const c = cryptoPosture(cryptoItems(systemId), new Date().toISOString().slice(0, 10)); return { cryptoCui: c.cui, cryptoRevoked: c.revoked, cryptoLapsed: c.lapsed, cryptoPqOverdue: c.pqOverdue }; })(),

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { assessRowsAll } from "@/lib/assess-progress";
+import { progressState, progressPct } from "@/lib/assess-progress-core";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { systemStats } from "@/lib/systems";
@@ -22,6 +24,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
        (SELECT COUNT(*) FROM assessment_results r WHERE r.assessment_id = a.id AND r.result = 'Other Than Satisfied') AS ots
      FROM assessments a LEFT JOIN users u ON u.id = a.assessor_id WHERE a.system_id = ? ORDER BY a.id DESC`, sys.id);
   const scas = assessorChoices(sys.id);
+  const today = new Date().toISOString().slice(0, 10), prog = new Map(assessRowsAll(sys.id).map((r) => [r.id, r]));
   const fc = assessForecast(sys.id);
   const fcTotal = fc.neverAssessed + fc.overdue + fc.months.reduce((a, m) => a + m.due, 0) + fc.later;
   return (
@@ -51,7 +54,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
             <tr key={a.id}>
               <td><Link href={`/systems/${sys.id}/assess/${a.id}`}><b>{a.name}</b></Link></td><td>{a.kind}</td><td>{a.assessor ?? <span className="mut">Unassigned</span>}</td>
               <td className="small nowrap">{fmtDate(a.start_date)} – {fmtDate(a.end_date)}</td>
-              <td className="small">{a.results}/{JSON.parse(a.control_ids).length} controls</td><td>{a.ots}</td><td><Chip v={a.status} /></td>
+              <td className="small">{(() => { const p = prog.get(a.id); return p ? <>{p.results}/{p.scope} in scope ({progressPct(p)}%)</> : `${a.results}/${JSON.parse(a.control_ids).length} controls`; })()}</td><td>{a.ots}</td><td><Chip v={a.status} />{(() => { const p = prog.get(a.id), st = p && progressState(p, today); return st ? <div><Chip v={st} tone={st === "Past end date" ? "bad" : "warn"} /></div> : null; })()}</td>
             </tr>
           ))}</tbody>
         </table>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { assessRowsAll } from "@/lib/assess-progress";
+import { progressState, progressLines, progressSummary } from "@/lib/assess-progress-core";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all, get } from "@/lib/db";
@@ -58,6 +60,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
   return (
     <>
       <Flash sp={sp} />
+      {(() => { const p = assessRowsAll(sys.id).find((r) => r.id === a.id); const today = new Date().toISOString().slice(0, 10); return p && progressState(p, today) ? <div className="note small">{progressLines(progressSummary([p], today))[0]}. Finish it, move its dates and record why, or reopen it for the missing results (CA-2).</div> : null; })()}
       <p className="small"><Link href={`/systems/${sys.id}/assess`}>← Assessments</Link></p>
       <div className="grid g-21">
         <form action={updateAssessment} className="card">

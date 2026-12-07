@@ -1,4 +1,5 @@
 import { enabledModules } from "./modules";
+import { assessProgressPicture } from "./assess-progress";
 import { findingPicture } from "./findings";
 import { inheritPicture } from "./inherit";
 import { msPicture } from "./poam-ms";
@@ -149,7 +150,7 @@ function portfolioRowsAll(u: User): PortfolioRow[] {
         const f = findingPicture(s.id), pa = poamAcceptPicture(s.id, day, tl);
         return { otsUntracked: f.untracked.length, regressed: f.regressed.length, inheritProblems: inheritPicture(s.id, day).problems.length, implLate: st.implLate, implNoDate: st.implNoDate,
           msOverdue: msPicture(s.id, day).overdue.length, ownerGaps: ownerGapCount(ownerPicture(s.id)), evidenceGaps: ctlEvidencePicture(s.id).gaps.length,
-          acceptExpired: pa.expired.length, acceptNoExpiry: pa.noExpiry.length, beyond: pa.beyond.length };
+          acceptExpired: pa.expired.length, acceptNoExpiry: pa.noExpiry.length, beyond: pa.beyond.length, assessLate: assessProgressPicture(s.id, day).length };
       })(),
       directives: (() => { const xs = systemDirectives(s.id).filter((x) => x.d.status !== "Closed"); return { late: xs.filter((x) => x.k.state === "Overdue" || x.k.state === "Not acknowledged").length, notMet: xs.filter((x) => x.k.state === "Not met").length }; })(),
     };

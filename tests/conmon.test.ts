@@ -117,6 +117,10 @@ test("implementation plan concerns for the AO", () => {
   ]);
 });
 
+test("assessments behind plan are amber", () => {
+  assert.deepEqual(concerns({ ...base, assessLate: 2 }).map((c) => `${c.level} | ${c.text}`), ["amber | 2 assessments behind plan or completed with gaps"]);
+});
+
 test("Satisfied controls without current evidence are amber", () => {
   assert.deepEqual(concerns({ ...base, evidenceGaps: 1 }).map((c) => `${c.level} | ${c.text}`), ["amber | 1 control assessed Satisfied without current evidence"]);
 });
