@@ -172,3 +172,35 @@ export function scanControlResults(hosts: { key: string; credentialed: boolean; 
   });
   return out;
 }
+
+/* ---------- across systems ---------- */
+
+/** The parts of a system's scan summary the org page filters and orders on. */
+export type ScanAcross = {
+  hosts: number; credentialed: number; stale: number; newest: string | null; cat1: number; cat2: number; cat3: number;
+  plugins: number; overdue: number; overdueCat1: number; kev: number; kevOverdue: number; exploitable: number;
+};
+
+export const SCAN_FILTERS = [["attention", "Need attention"], ["overdue", "Past remediation date"], ["kev", "Known exploited"], ["cat1", "Open CAT I"], ["stale", "Hosts not scanned lately"], ["uncredentialed", "Hosts without credentials"], ["none", "No scans"], ["all", "All systems"]] as const;
+export type ScanFilter = (typeof SCAN_FILTERS)[number][0];
+export const scanFilterOf = (v: string | null | undefined): ScanFilter => (SCAN_FILTERS.some(([k]) => k === v) ? v as ScanFilter : "attention");
+
+/** Whether a system's summary shows under a filter. Need attention: a vulnerability past its remediation date (SI-2), or a host not scanned lately (RA-5). */
+export function scanMatches(s: ScanAcross, f: ScanFilter): boolean {
+  if (f === "all") return true;
+  if (f === "overdue") return s.overdue > 0;
+  if (f === "kev") return s.kev > 0;
+  if (f === "cat1") return s.cat1 > 0;
+  if (f === "stale") return s.stale > 0;
+  if (f === "uncredentialed") return s.hosts > s.credentialed;
+  if (f === "none") return s.hosts === 0;
+  return s.overdue > 0 || s.stale > 0;
+}
+
+const scanRank = (s: ScanAcross) => (s.kevOverdue ? 0 : s.overdueCat1 ? 1 : s.overdue ? 2 : s.stale ? 3 : s.cat1 ? 4 : s.hosts ? 5 : 6);
+/** Known exploited and overdue first, then overdue CAT I, other overdue, hosts not scanned lately, open CAT I, the rest, then no scans. */
+export const scanOrder = (a: ScanAcross, b: ScanAcross) =>
+  scanRank(a) - scanRank(b) || b.kevOverdue - a.kevOverdue || b.overdueCat1 - a.overdueCat1 || b.overdue - a.overdue || b.stale - a.stale || b.cat1 - a.cat1;
+
+export const SCAN_ACROSS_CSV_HEAD = ["Hosts", "Credentialed", "Not scanned lately", "Newest scan", "Open CAT I", "Open CAT II", "Open CAT III", "Plugins", "Past remediation date", "CAT I past remediation date", "Known exploited", "Known exploited past date", "Exploit available"];
+export const scanAcrossCsvRow = (s: ScanAcross) => [String(s.hosts), String(s.credentialed), String(s.stale), s.newest ?? "", ...[s.cat1, s.cat2, s.cat3, s.plugins, s.overdue, s.overdueCat1, s.kev, s.kevOverdue, s.exploitable].map(String)];

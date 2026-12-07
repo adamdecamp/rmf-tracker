@@ -5,7 +5,8 @@ import { iavmNotices, effectiveDue } from "./iavm";
 import { kevMap, kevMatches, type KevEntry } from "./kev";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
-import { hostKey, dueDate, scanControlResults, type Scan, type Cat } from "./scan-core";
+import { hostKey, dueDate, scanControlResults, scanOrder, type Scan, type Cat } from "./scan-core";
+import { visibleSystemIds, type User } from "./auth";
 import { eolLookup } from "./inventory-core";
 export * from "./scan-core";
 
@@ -77,12 +78,19 @@ export function currentVulns(systemId: number, opts: { cat?: string; host?: stri
 
 export type PluginGroup = { plugin_id: number; plugin_name: string; cat: Cat; severity: number; hosts: string[]; first_seen: string; due: string; dueBasis: string; overdue: boolean; exploit: boolean; kev: KevEntry[]; cves: string[]; iavm: string[]; solution: string; synopsis: string; cvss3: number | null; family: string; output: string };
 
+/** The lookups a due date needs (IAVM notices, the KEV catalog, the organization's remediation timelines), read once. */
+type DueContext = { today: string; notices: ReturnType<typeof iavmNotices>; kev: ReturnType<typeof kevMap>; days: ReturnType<typeof catDays> };
+const dueContext = (): DueContext => ({ today: new Date().toISOString().slice(0, 10), notices: iavmNotices(), kev: kevMap(), days: catDays(remediationTimelines()) });
+
 /** Current vulnerabilities grouped by plugin (one POA&M-ready weakness per plugin). */
 export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: string } = {}): PluginGroup[] {
-  const today = new Date().toISOString().slice(0, 10);
-  const notices = iavmNotices(), kev = kevMap(), days = catDays(remediationTimelines());
+  return groupByPlugin(currentVulns(systemId, opts), dueContext());
+}
+
+/** Vulnerability rows grouped by plugin, each with its due date (CAT window, or an earlier IAVM or KEV date). */
+function groupByPlugin(rows: VulnRow[], { today, notices, kev, days }: DueContext): PluginGroup[] {
   const by = new Map<number, VulnRow[]>();
-  for (const v of currentVulns(systemId, opts)) by.set(v.plugin_id, [...(by.get(v.plugin_id) ?? []), v]);
+  for (const v of rows) { const xs = by.get(v.plugin_id); if (xs) xs.push(v); else by.set(v.plugin_id, [v]); }
   return [...by.values()].map((list) => {
     const v = list[0], first = list.reduce((m, x) => (x.first_seen < m ? x.first_seen : m), v.first_seen), cat = list.reduce<Cat>((c, x) => (x.cat === "high" || (x.cat === "medium" && c === "low") ? x.cat : c), v.cat);
     const iavm = [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))];
@@ -96,11 +104,27 @@ export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: str
   });
 }
 
-export function scanSummary(systemId: number) {
-  const hosts = scanHosts(systemId);
-  const now = Date.now();
-  const groups = vulnsByPlugin(systemId);
-  const inst = currentVulns(systemId);
+export const scanSummary = (systemId: number) => { const inst = currentVulns(systemId); return summarizeScan(scanHosts(systemId), inst, groupByPlugin(inst, dueContext()), Date.now()); };
+
+/**
+ * Every live system the user can see, with its current scan picture summed as its Scans tab sums it, in two queries
+ * (and the due-date lookups read once).
+ */
+export function scanAcross(u: User) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const hosts = new Map<number, HostCounts[]>(), vulns = new Map<number, VulnRow[]>();
+  for (const h of all<HostCounts & { system_id: number }>("SELECT system_id, credentialed, scan_end, crit FROM scan_hosts WHERE superseded = 0")) { const xs = hosts.get(h.system_id); if (xs) xs.push(h); else hosts.set(h.system_id, [h]); }
+  for (const v of all<VulnRow & { system_id: number }>("SELECT f.*, h.host_key, h.ip, h.scan_end, h.system_id FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0")) { const xs = vulns.get(v.system_id); if (xs) xs.push(v); else vulns.set(v.system_id, [v]); }
+  const ctx = dueContext(), now = Date.now();
+  return systems.map((s) => { const inst = vulns.get(s.id) ?? []; return { s, sum: summarizeScan(hosts.get(s.id) ?? [], inst, groupByPlugin(inst, ctx), now) }; })
+    .sort((a, b) => scanOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+}
+
+type HostCounts = Pick<ScanHostRow, "credentialed" | "scan_end" | "crit">;
+
+/** A system's current hosts, vulnerability instances and plugin groups summed: what its Scans tab and the org page show. */
+function summarizeScan(hosts: HostCounts[], inst: Pick<VulnRow, "cat">[], groups: PluginGroup[], now: number) {
   const cnt = (c: Cat) => inst.filter((v) => v.cat === c).length;
   return {
     hosts: hosts.length, credentialed: hosts.filter((h) => h.credentialed).length,
