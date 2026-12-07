@@ -45,10 +45,12 @@ test("Sentinel: client credentials, the documented list URL, newest first until 
   process.env.RMF_INTEG_TEST_SENTINEL = "TEST-SECRET";
   const ids = { tenantId: "11111111-1111-1111-1111-111111111111", clientId: "22222222-2222-2222-2222-222222222222", subscriptionId: "33333333-3333-3333-3333-333333333333" };
   const cid = connector({ impl: "sentinel_api", product: "sentinel", system_id: system("TEST sentinel"), config: { cloud: "commercial", ...ids, clientSecretEnv: "RMF_INTEG_TEST_SENTINEL", resourceGroup: "rg-soc", workspace: "ws-soc" } });
+  // Inside the 7-day first-sync window whatever day the test runs.
+  const at = (h: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - 1, h)).toISOString().replace(/\.\d{3}Z$/, "Z");
   const seen: string[] = [];
   const pages: Record<string, unknown> = {
-    first: { value: [inc(5, "2026-11-30T05:00:00Z"), inc(4, "2026-11-30T04:00:00Z")], nextLink: "https://management.azure.com/next?$skipToken=b" },
-    b: { value: [inc(3, "2026-11-30T03:00:00Z", "Closed"), inc(1, "2020-01-01T00:00:00Z")], nextLink: "https://management.azure.com/next?$skipToken=c" },
+    first: { value: [inc(5, at(5)), inc(4, at(4))], nextLink: "https://management.azure.com/next?$skipToken=b" },
+    b: { value: [inc(3, at(3), "Closed"), inc(1, "2020-01-01T00:00:00Z")], nextLink: "https://management.azure.com/next?$skipToken=c" },
   };
   const fake = async (url: string, init: RequestInit) => {
     seen.push(url);
@@ -65,10 +67,10 @@ test("Sentinel: client credentials, the documented list URL, newest first until 
   assert.match(r.message!, /3 new and 0 updated observation\(s\)/, "stops at the incident older than the look-back");
   assert.equal(seen[0], `https://login.microsoftonline.com/${ids.tenantId}/oauth2/v2.0/token`);
   assert.equal(seen[1], `https://management.azure.com/subscriptions/${ids.subscriptionId}/resourceGroups/rg-soc/providers/Microsoft.OperationalInsights/workspaces/ws-soc/providers/Microsoft.SecurityInsights/incidents?api-version=2025-09-01&$orderby=properties/lastModifiedTimeUtc desc&$top=200`);
-  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: "2026-11-30T05:00:00Z" });
+  assert.deepEqual(JSON.parse(get<{ cursor: string }>("SELECT cursor FROM integ_connectors WHERE id = ?", cid)!.cursor), { since: at(5) });
   assert.equal(count("SELECT * FROM integ_obs WHERE product = 'sentinel' AND connector_id = ? AND source_ref LIKE 'https://portal.azure.com/%'", cid), 3);
   // A nextLink to another host is not followed.
-  pages.first = { value: [inc(6, "2026-11-30T06:00:00Z")], nextLink: "https://evil.example/next?$skipToken=x" };
+  pages.first = { value: [inc(6, at(6))], nextLink: "https://evil.example/next?$skipToken=x" };
   seen.length = 0;
   await syncApi(admin, loadConnector(cid)!, {}, fake);
   assert.ok(!seen.some((u) => u.includes("evil.example")));
