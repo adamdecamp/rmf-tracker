@@ -52,3 +52,37 @@ test("printing objectives and test outcomes for the plan summary", () => {
   assert.equal(recoveredText("not json"), "");
   assert.equal(recoveredText("{}"), "");
 });
+
+test("across systems: test due state, filters, most urgent first, and the CSV row", async () => {
+  const { cpSummary, cpMatches, cpOrder, cpFilterOf, cpCsvRow } = await import("../src/lib/contingency-core.ts");
+  const today = "2026-12-07";
+  const plan: Profile = { alt_storage: "", alt_processing: "", backup_frequency: "", backup_location: "", plan_artifact_id: 4, plan_approved_on: "2026-01-10" };
+  const t = (d: string, result: string | null = "Met") => ({ test_date: d, kind: "Tabletop exercise", result });
+  const S = (last: ReturnType<typeof t> | null, gaps: { control: string }[] = [], p: Profile | null = plan) => cpSummary(p, [f(1, 4, 1)], last, gaps, today);
+  // Due 365 days after the last test: overdue once that has passed, due soon within 60 days, current before.
+  assert.equal(S(t("2025-12-07")).state, "Due soon", "due today");
+  assert.equal(S(t("2025-12-06")).state, "Overdue");
+  assert.equal(S(t("2026-02-05")).state, "Due soon", "due in 60 days");
+  assert.equal(S(t("2026-02-06")).state, "Current");
+  assert.equal(S(null).state, "Never tested");
+  assert.equal(S(null).due, null);
+  assert.equal(S(t("2026-03-01")).due, "2027-03-01");
+  // Overdue agrees with planGaps' CP-4 gap, which fires on a test more than 365 days old.
+  for (const d of ["2025-12-06", "2025-12-07"])
+    assert.equal(S(t(d)).state === "Overdue", planGaps(plan, [f(1, 4, 1)], new Set(), d, today).some((g) => g.control === "CP-4"), d);
+
+  const cur = S(t("2026-06-01")), soon = S(t("2026-01-01")), over = S(t("2025-01-01")), never = S(null), short = S(t("2026-06-01", "Partially met")), failed = S(t("2026-06-01", "Not met"));
+  const gappy = S(t("2026-06-01"), [{ control: "CP-9" }, { control: "CP-2" }, { control: "CP-2" }]), noPlan = S(t("2026-06-01"), [], null);
+  const m = (k: Parameters<typeof cpMatches>[1]) => [cur, soon, over, never, short, failed, gappy, noPlan].map((x) => cpMatches(x, k));
+  assert.deepEqual(m("attention"), [false, true, true, true, true, true, true, false]);
+  assert.deepEqual(m("overdue"), [false, false, true, true, false, false, false, false]);
+  assert.deepEqual(m("soon"), [false, true, false, false, false, false, false, false]);
+  assert.deepEqual(m("notmet"), [false, false, false, false, true, true, false, false]);
+  assert.deepEqual(m("noplan"), [false, false, false, false, false, false, false, true]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([cpFilterOf(null), cpFilterOf("bogus"), cpFilterOf("notmet")], ["attention", "attention", "notmet"]);
+  assert.deepEqual([cur, gappy, short, soon, never, over].sort(cpOrder), [over, never, soon, short, gappy, cur], "overdue, never tested, due soon, then a test that fell short, then plan gaps");
+  assert.deepEqual(gappy.gapControls, ["CP-2", "CP-9"]);
+  assert.deepEqual(cpCsvRow(gappy), ["Current", "2027-06-01", "2026-06-01", "Tabletop exercise", "Met", "Yes", "2026-01-10", "1", "3", "CP-2 CP-9"]);
+  assert.deepEqual(cpCsvRow(S(null, [], null)).slice(0, 7), ["Never tested", "", "", "", "", "No", ""]);
+});
