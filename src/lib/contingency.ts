@@ -18,8 +18,11 @@ export const profile = (systemId: number) => get<ProfileRow>("SELECT p.*, a.titl
 export const functions = (systemId: number) => all<FuncRow>("SELECT * FROM contingency_functions WHERE system_id = ? ORDER BY priority, name", systemId);
 export const tests = (systemId: number) => all<TestRow>("SELECT t.*, a.title AS artifact_title, u.display_name AS recorded_by_name FROM contingency_tests t LEFT JOIN artifacts a ON a.id = t.artifact_id LEFT JOIN users u ON u.id = t.recorded_by WHERE t.system_id = ? ORDER BY t.test_date DESC, t.id DESC", systemId);
 
+/** The selected controls planGaps asks about, in both revisions' IDs: ConMon runs gaps for every system, so only these are read. */
+const GAP_IDS = ["cp-6", "cp-7", "cp-9"].flatMap((c) => [withRev("rev5", c), withRev("rev4", c)]);
+
 export function gaps(systemId: number, today = new Date().toISOString().slice(0, 10)) {
-  const selected = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((r) => bareId(r.control_id)));
+  const selected = new Set(all<{ control_id: string }>(`SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1 AND control_id IN (${GAP_IDS.map(() => "?").join(",")})`, systemId, ...GAP_IDS).map((r) => bareId(r.control_id)));
   const last = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", systemId)?.d ?? null;
   return planGaps(profile(systemId), functions(systemId), selected, last, today);
 }

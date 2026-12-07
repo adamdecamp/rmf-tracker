@@ -26,7 +26,8 @@ export const iaProducts = (systemId: number) => all<IaRow>(
 export function iaPicture(systemId: number, today = new Date().toISOString().slice(0, 10), reg = registrationPicture(systemId).reg) {
   const list = iaProducts(systemId);
   const nss = !!reg.nss, dod = isDod(reg);
-  const crypto = cryptoItems(systemId).filter((c) => c.status === "In use" && c.component_id);
+  // The cryptography is read only when there are IA products to check against it: ConMon runs this for every system.
+  const crypto = list.length ? cryptoItems(systemId).filter((c) => c.status === "In use" && c.component_id) : [];
   const cryptoOk = (cid: number) => {
     const xs = crypto.filter((c) => c.component_id === cid);
     return xs.length ? xs.every((c) => (isValidated(c.validation) && c.cert_status !== "Revoked") || c.validation === "NSA-approved") : null;

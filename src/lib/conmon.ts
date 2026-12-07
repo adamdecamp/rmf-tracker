@@ -9,7 +9,7 @@ import { inheritPicture } from "./inherit";
 import { poamAcceptPicture } from "./poam-accept";
 import { all, get, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
-import { systemStats } from "./systems";
+import { postureStats } from "./systems";
 import { scanSummary } from "./scan";
 import { reviewSummary } from "./reviews";
 import { daysUntil } from "./rmf";
@@ -19,7 +19,8 @@ import { scrmPicture, sboms } from "./scrm";
 import { riskPicture } from "./risks";
 import { changePicture } from "./changes";
 import { evidencePicture } from "./evidence";
-import { registrationPicture } from "./registration";
+import { registration } from "./registration";
+import { csspStatus, connectionStatus } from "./registration-core";
 import { schedulePicture } from "./schedule";
 import { artifactPicture } from "./artifacts";
 import { integFacts } from "./metrics";
@@ -62,7 +63,7 @@ export const ACK_ROLES = ["AO", "AODR"] as const;
 /** The system's security posture now (CA-7). */
 export function posture(systemId: number): Posture {
   const s = get<{ ato_status: string; ato_expiration: string | null }>("SELECT ato_status, ato_expiration FROM systems WHERE id = ?", systemId)!;
-  const st = systemStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId), evp = evidencePicture(systemId), rgp = registrationPicture(systemId), cs = rgp.cssp, cn = rgp.conn, sch = schedulePicture(systemId);
+  const st = postureStats(systemId), sc = scanSummary(systemId), rv = reviewSummary(systemId), ip = incidentPicture(systemId), sc2 = scrmPicture(systemId), rk = riskPicture(systemId), ch = changePicture(systemId), evp = evidencePicture(systemId), rgp = (() => { const reg = registration(systemId), d = new Date().toISOString().slice(0, 10); return { reg, cssp: csspStatus(reg, d), conn: connectionStatus(reg, d) }; })(), cs = rgp.cssp, cn = rgp.conn, sch = schedulePicture(systemId);
   const over180 = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ? AND status IN ('Open','Ongoing') AND julianday('now') - julianday(created_at) > 180", systemId)!.n;
   return {
     atoStatus: s.ato_status, atoDays: daysUntil(s.ato_expiration),
