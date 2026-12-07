@@ -53,6 +53,8 @@ export const PLACES: Place[] = [
     search: ["title", "description", "affected", "root_cause", "lessons", "report_ref", "fr"], redact: { title: REMOVED, description: "", affected: "", root_cause: REMOVED, lessons: REMOVED, report_ref: "", fr: "{}" }, link: (r) => sys(r, `/incidents/${r.id}`) },
   { key: "incident_events", label: "Incident timeline entries", table: "incident_events", select: "SELECT e.id, i.system_id, e.incident_id, e.text FROM incident_events e JOIN incidents i ON i.id = e.incident_id",
     search: ["text"], redact: { text: REMOVED }, link: (r) => sys(r, `/incidents/${r.incident_id}`) },
+  { key: "ir_exercises", label: "Incident response exercises", table: "ir_exercises", select: "SELECT id, system_id, scenario, participants, findings FROM ir_exercises",
+    search: ["scenario", "participants", "findings"], redact: { scenario: REMOVED, participants: "", findings: REMOVED }, link: (r) => sys(r, "/incidents#exercises") },
   { key: "pentests", label: "Penetration tests", table: "pentests", select: "SELECT id, system_id, title, team, scope, roe_approved_by, notes FROM pentests",
     search: ["title", "team", "scope", "roe_approved_by", "notes"], redact: { title: REMOVED, team: "", scope: REMOVED, roe_approved_by: "", notes: "" }, link: (r) => sys(r, `/pentest/${r.id}`) },
   { key: "pentest_findings", label: "Penetration test findings", table: "pentest_findings", select: "SELECT f.id, t.system_id, f.pentest_id, f.title, f.affected, f.controls, f.description, f.recommendation, f.resolution FROM pentest_findings f JOIN pentests t ON t.id = f.pentest_id",

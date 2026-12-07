@@ -101,6 +101,7 @@ import { saveRisk, acceptRisk, reviewRisk, deleteRiskRow, riskPoam, riskById } f
 import { importSbom, deleteSbom, vulnPoam, saveSupplier, deleteSupplier, SBOM_MAX } from "@/lib/scrm";
 import { saveProfile as saveCpProfile, saveFunction as saveCpFunction, deleteFunction as deleteCpFunction, recordTest as recordCpTest, hours as cpHours, functions as cpFunctions } from "@/lib/contingency";
 import { createPentest, updatePentest, setPentestStatus, addFinding as addPentestFinding, setFindingStatus as setPentestFindingStatus, poamFromFinding as poamFromPentestFinding, KINDS as PENTEST_KINDS, FINDING_SEVERITIES as PENTEST_SEVERITIES, type PentestInput } from "@/lib/pentest";
+import { recordExercise as recordIrExerciseLib, EXERCISE_KINDS as IR_EXERCISE_KINDS, RESULTS as IR_RESULTS } from "@/lib/ir-exercise";
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
@@ -3307,6 +3308,19 @@ export async function incidentAction(fd: FormData) {
     }
     if (op === "fr_sent") { markIecSent(u, id, iid, s(fd, "type") as IecReport, formTime(s(fd, "at"))); return `FedRAMP ${s(fd, "type")} Incident Report recorded as sent.`; }
     throw new Error("Unknown action.");
+  });
+}
+
+/** Record an incident response test or exercise (IR-3). */
+export async function recordIrExercise(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const r = recordIrExerciseLib(u, id, {
+      exercise_date: s(fd, "exercise_date"), kind: pickOne(fd, "kind", IR_EXERCISE_KINDS, "Kind", "Tabletop exercise"), scenario: s(fd, "scenario"), participants: s(fd, "participants"),
+      result: pickOne(fd, "result", IR_RESULTS, "Result", "Effective"), coordinated: fd.get("coordinated") === "on", findings: s(fd, "findings"),
+      artifact_id: n(fd, "artifact_id") || null, makePoam: fd.get("make_poam") === "on",
+    });
+    return `Exercise recorded${r.poam ? `; POA&M item #${r.poam} opened` : ""}${r.counted ? "; counted on the IR-3 review" : ""}.`;
   });
 }
 

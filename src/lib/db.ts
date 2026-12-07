@@ -524,6 +524,20 @@ CREATE TABLE IF NOT EXISTS pentest_findings (
 );
 CREATE INDEX IF NOT EXISTS ix_pentests_system_id ON pentests(system_id);
 CREATE INDEX IF NOT EXISTS ix_pentest_findings_pentest_id ON pentest_findings(pentest_id);
+CREATE TABLE IF NOT EXISTS ir_exercises (
+  id INTEGER PRIMARY KEY,
+  system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+  exercise_date TEXT NOT NULL,
+  kind TEXT NOT NULL,                          -- Tabletop exercise | Walk-through or checklist | Simulation | Functional exercise | Full-scale exercise
+  scenario TEXT NOT NULL DEFAULT '', participants TEXT NOT NULL DEFAULT '',
+  result TEXT NOT NULL,                        -- Effective | Effective with gaps | Not effective
+  coordinated INTEGER NOT NULL DEFAULT 0,      -- coordinated with the related plans (IR-3(2))
+  findings TEXT NOT NULL DEFAULT '',
+  artifact_id INTEGER REFERENCES artifacts(id) ON DELETE SET NULL,
+  review_event_id INTEGER, poam_id INTEGER REFERENCES poam_items(id) ON DELETE SET NULL,
+  recorded_by INTEGER, recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_ir_exercises_system_id ON ir_exercises(system_id);
 CREATE TABLE IF NOT EXISTS incident_events (
   id INTEGER PRIMARY KEY,
   incident_id INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
@@ -2120,6 +2134,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("131", 131);
   // v132: penetration tests and red team exercises with their findings (CA-8) (tables and indexes are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("132", 132);
+  // v133: incident response tests and exercises (IR-3) (table and index are created by SCHEMA)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("133", 133);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
