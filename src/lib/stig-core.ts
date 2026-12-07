@@ -183,3 +183,42 @@ export function controlStigResult(rows: FindingRow[]): "Satisfied" | "Other Than
   if (rows.every((r) => r.status === "Not_Applicable")) return "Not Applicable";
   return "Satisfied";
 }
+
+/* ---------- a system's checklists summed, and the same across systems ---------- */
+
+export type ChecklistCounts = { host_name: string; open_cat1: number; open_cat2: number; open_cat3: number; naf: number; na: number; not_reviewed: number; total: number; imported_at: string };
+
+/** A system's current checklists summed: open findings by category, reviewed share and compliance (Not a Finding of the applicable reviewed). */
+export function summarizeChecklists(cls: ChecklistCounts[]) {
+  const sum = (k: keyof Omit<ChecklistCounts, "host_name" | "imported_at">) => cls.reduce((a, c) => a + Number(c[k]), 0);
+  const total = sum("total"), reviewed = total - sum("not_reviewed");
+  const open = sum("open_cat1") + sum("open_cat2") + sum("open_cat3");
+  return {
+    checklists: cls.length, hosts: new Set(cls.map((c) => c.host_name.toLowerCase())).size, total, cat1: sum("open_cat1"), cat2: sum("open_cat2"), cat3: sum("open_cat3"),
+    open, naf: sum("naf"), na: sum("na"), notReviewed: sum("not_reviewed"),
+    compliance: reviewed - sum("na") > 0 ? Math.round((sum("naf") / (reviewed - sum("na"))) * 1000) / 10 : null,
+    oldest: cls.reduce<string | null>((m, c) => (!m || c.imported_at < m ? c.imported_at : m), null),
+  };
+}
+export type StigSummary = ReturnType<typeof summarizeChecklists>;
+
+export const STIG_FILTERS = [["attention", "Need attention"], ["cat1", "Open CAT I"], ["open", "Any open finding"], ["notreviewed", "Not reviewed"], ["none", "No checklists"], ["all", "All systems"]] as const;
+export type StigFilter = (typeof STIG_FILTERS)[number][0];
+export const stigFilterOf = (v: string | null | undefined): StigFilter => (STIG_FILTERS.some(([k]) => k === v) ? v as StigFilter : "attention");
+
+/** Whether a system's summary shows under a filter. Need attention: an open CAT I, or findings not yet reviewed. */
+export function stigMatches(s: StigSummary, f: StigFilter): boolean {
+  if (f === "all") return true;
+  if (f === "cat1") return s.cat1 > 0;
+  if (f === "open") return s.open > 0;
+  if (f === "notreviewed") return s.notReviewed > 0;
+  if (f === "none") return s.checklists === 0;
+  return s.cat1 > 0 || s.notReviewed > 0;
+}
+
+const stigRank = (s: StigSummary) => (s.cat1 ? 0 : s.notReviewed ? 1 : s.open ? 2 : s.checklists ? 3 : 4);
+/** Open CAT I first, then not reviewed, then other open findings, then clean, then no checklists; most first within each. */
+export const stigOrder = (a: StigSummary, b: StigSummary) => stigRank(a) - stigRank(b) || b.cat1 - a.cat1 || b.notReviewed - a.notReviewed || b.cat2 - a.cat2 || b.cat3 - a.cat3;
+
+export const STIG_CSV_HEAD = ["Checklists", "Hosts", "Open CAT I", "Open CAT II", "Open CAT III", "Not a Finding", "Not Applicable", "Not reviewed", "Compliance (%)", "Oldest import"];
+export const stigCsvRow = (s: StigSummary) => [s.checklists, s.hosts, s.cat1, s.cat2, s.cat3, s.naf, s.na, s.notReviewed].map(String).concat([s.compliance == null ? "" : String(s.compliance), s.oldest ?? ""]);

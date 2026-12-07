@@ -65,3 +65,25 @@ test("roll-up from findings to controls", () => {
   assert.equal(controlStigResult([{ status: "Not_Applicable", severity: "low", ccis: [] }]), "Not Applicable");
   assert.equal(xmlDecode("&#x41;&#66;&lt;"), "AB<");
 });
+
+test("across systems: summed checklists, filters, most urgent first, and the CSV row", async () => {
+  const { summarizeChecklists, stigMatches, stigOrder, stigFilterOf, stigCsvRow } = await import("../src/lib/stig-core.ts");
+  const cl = (o: Partial<Parameters<typeof summarizeChecklists>[0][number]> = {}) => ({ host_name: "web01", open_cat1: 0, open_cat2: 0, open_cat3: 0, naf: 10, na: 0, not_reviewed: 0, total: 10, imported_at: "2026-11-01 10:00:00", ...o });
+  const two = summarizeChecklists([cl({ open_cat1: 1, open_cat2: 2, naf: 6, na: 1, total: 10 }), cl({ host_name: "WEB01", not_reviewed: 4, naf: 4, total: 8, imported_at: "2026-10-01 09:00:00" })]);
+  assert.deepEqual(two, { checklists: 2, hosts: 1, total: 18, cat1: 1, cat2: 2, cat3: 0, open: 3, naf: 10, na: 1, notReviewed: 4, compliance: 76.9, oldest: "2026-10-01 09:00:00" }, "hosts counted case-blind; compliance is Not a Finding of reviewed, applicable findings");
+  assert.deepEqual(summarizeChecklists([]), { checklists: 0, hosts: 0, total: 0, cat1: 0, cat2: 0, cat3: 0, open: 0, naf: 0, na: 0, notReviewed: 0, compliance: null, oldest: null });
+
+  const clean = summarizeChecklists([cl()]), none = summarizeChecklists([]), cat1 = summarizeChecklists([cl({ open_cat1: 2 })]), nr = summarizeChecklists([cl({ not_reviewed: 3 })]), cat2 = summarizeChecklists([cl({ open_cat2: 5 })]);
+  const list = [clean, none, cat1, nr, cat2];
+  const m = (k: Parameters<typeof stigMatches>[1]) => list.map((x) => stigMatches(x, k));
+  assert.deepEqual(m("attention"), [false, false, true, true, false]);
+  assert.deepEqual(m("cat1"), [false, false, true, false, false]);
+  assert.deepEqual(m("open"), [false, false, true, false, true]);
+  assert.deepEqual(m("notreviewed"), [false, false, false, true, false]);
+  assert.deepEqual(m("none"), [false, true, false, false, false]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([stigFilterOf(null), stigFilterOf("bogus"), stigFilterOf("none")], ["attention", "attention", "none"]);
+  assert.deepEqual([none, clean, cat2, nr, cat1].sort(stigOrder), [cat1, nr, cat2, clean, none], "CAT I, not reviewed, other open, clean, then no checklists");
+  assert.deepEqual(stigCsvRow(two), ["2", "1", "1", "2", "0", "10", "1", "4", "76.9", "2026-10-01 09:00:00"]);
+  assert.deepEqual(stigCsvRow(none).slice(-2), ["", ""]);
+});
