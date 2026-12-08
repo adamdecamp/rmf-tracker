@@ -755,6 +755,7 @@ Each system has a **Contingency** tab.
   - Each function's measured recovery time and data loss are compared with its RTO and RPO, giving **Met**, **Partially met** or **Not met**. Findings are required when an objective was missed.
   - Each missed objective can open a POA&M item (source "Contingency Plan Test", control CP-4).
   - The test also counts toward the system's CP-4 recurring review (a backup restoration test counts toward CP-9(1)), so the yearly cadence stays on the Reviews tab.
+- **Reminders:** the ISSM and system owner get a digest item when the CP-4 test is overdue or due within 60 days, or when a linked plan has never been tested. A system with an active CP-4 recurring review gets that review's reminder instead, not both.
 - **Reports:** the printable SSP includes the plan record, objectives and recent tests. The ConMon report flags open gaps.
 - **Contingency plan summary (CP-2):** **Reports & export → Contingency Plan Summary** prints the tab in the order of an SP 800-34 Rev. 1 plan. It has the plan information, the system with its mission criticality and high value asset status, the business impact analysis, the recovery strategy (alternate storage and processing sites, telecommunications and backups), each function's recovery procedure, the system roles, each test with how many functions recovered within their objectives, the open gaps and a signature block. It summarizes the record; the approved plan document stays the authority. It is part of the authorization package ZIP.
 

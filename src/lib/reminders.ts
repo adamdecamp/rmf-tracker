@@ -36,7 +36,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -51,6 +51,7 @@ import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
 import { accredReminders } from "./accred";
 import { enabledModules, reminderOn, workflowOn } from "./modules";
+import { contingencySummaries } from "./contingency";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
@@ -112,6 +113,9 @@ export function gatherReminders(day = today()): Reminder[] {
   const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const out: Reminder[] = [];
   const ptOn = enabledModules().has("pentest"); // skip the per-system reads when the module is off
+  const cpOf = enabledModules().has("contingency") ? contingencySummaries(day) : null; // every system's, read once
+  // A system with an active CP-4 recurring review already hears about the test from that review's own reminder.
+  const cpReviewed = new Set(all<{ system_id: number }>("SELECT DISTINCT system_id FROM recurring_reviews WHERE active = 1 AND control_id = 'cp-4'").map((r) => r.system_id));
   // Selected controls overdue or due within 30 days, for every system in one query (the digest preview runs this on the Settings page).
   const dueRows = new Map<number, (DueRow & { label: string })[]>();
   for (const r of all<DueRow & { system_id: number; label: string }>(
@@ -146,6 +150,7 @@ export function gatherReminders(day = today()): Reminder[] {
     const pr = privacyReminder(s, { ...pp.summary, required: pp.det.required });
     if (pr) out.push(pr);
     if (ptOn) out.push(...pentestReminders(s, pentestPicture(s.id, day)));
+    if (cpOf && !cpReviewed.has(s.id)) out.push(...contingencyReminders(s, cpOf(s.id)));
     const ic = interconnectPicture(s.id);
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });

@@ -34,6 +34,12 @@ export function gaps(systemId: number, today = new Date().toISOString().slice(0,
 export function contingencyAcross(u: User, today = new Date().toISOString().slice(0, 10)) {
   const ids = visibleSystemIds(u);
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const sumOf = contingencySummaries(today);
+  return systems.map((s) => ({ s, sum: sumOf(s.id) })).sort((a, b) => cpOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+}
+
+/** Every system's contingency summary, read in four queries: a lookup by system id (for the org page and the reminders). */
+export function contingencySummaries(today = new Date().toISOString().slice(0, 10)) {
   const profiles = new Map(all<Profile & { system_id: number }>("SELECT system_id, alt_storage, alt_processing, backup_frequency, backup_location, plan_artifact_id, plan_approved_on FROM contingency_profiles").map((p) => [p.system_id, p]));
   const funcs = new Map<number, Func[]>();
   for (const f of all<Func & { system_id: number }>("SELECT system_id, id, name, priority, mtd_hours, rto_hours, rpo_hours FROM contingency_functions ORDER BY priority, name")) { const xs = funcs.get(f.system_id) ?? []; xs.push(f); funcs.set(f.system_id, xs); }
@@ -44,10 +50,10 @@ export function contingencyAcross(u: User, today = new Date().toISOString().slic
   for (const r of all<{ system_id: number; control_id: string }>(`SELECT system_id, control_id FROM system_controls WHERE included = 1 AND control_id IN (${GAP_IDS.map(() => "?").join(",")})`, ...GAP_IDS)) {
     const s = selected.get(r.system_id) ?? new Set<string>(); s.add(bareId(r.control_id)); selected.set(r.system_id, s);
   }
-  return systems.map((s) => {
-    const p = profiles.get(s.id) ?? null, fs = funcs.get(s.id) ?? [], t = last.get(s.id) ?? null;
-    return { s, sum: cpSummary(p, fs, t, planGaps(p, fs, selected.get(s.id) ?? new Set(), t?.test_date ?? null, today), today) };
-  }).sort((a, b) => cpOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+  return (systemId: number) => {
+    const p = profiles.get(systemId) ?? null, fs = funcs.get(systemId) ?? [], t = last.get(systemId) ?? null;
+    return cpSummary(p, fs, t, planGaps(p, fs, selected.get(systemId) ?? new Set(), t?.test_date ?? null, today), today);
+  };
 }
 
 export function saveProfile(u: User, systemId: number, p: { plan_artifact_id: number | null; plan_version: string; plan_approved_on: string | null; alt_storage: string; alt_processing: string; telecom: string; backup_frequency: string; backup_location: string; notes: string }) {

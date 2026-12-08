@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -54,6 +54,15 @@ export function pentestReminders(s: { id: number; name: string }, p: { state: st
   else if (p.state === "Due soon") out.push({ ...base, urgency: "Due soon", due: p.due, roles: ["ISSM", "SO"], title: `Penetration test due ${p.due}. Arrange the testing team and rules of engagement.` });
   if (p.untracked) out.push({ ...base, urgency: "Overdue", due: null, roles: ["ISSM", "ISSO"], title: `${p.untracked} open penetration test finding${p.untracked === 1 ? "" : "s"} not on the POA&M.` });
   return out;
+}
+
+/** The contingency plan's annual test (CP-4): overdue, due soon, or never tested though a plan is linked. */
+export function contingencyReminders(s: { id: number; name: string }, c: { state: string; due: string | null; plan: boolean }): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Contingency plan" as const, path: `/systems/${s.id}/contingency`, roles: ["ISSM", "SO"] };
+  if (c.state === "Overdue") return [{ ...base, urgency: "Overdue", due: c.due, title: `Contingency plan test (CP-4) was due ${c.due}.` }];
+  if (c.state === "Due soon") return [{ ...base, urgency: "Due soon", due: c.due, title: `Contingency plan test (CP-4) due ${c.due}. Plan the exercise and who takes part.` }];
+  if (c.state === "Never tested" && c.plan) return [{ ...base, urgency: "Overdue", due: null, title: "The contingency plan has never been tested (CP-4)." }];
+  return [];
 }
 
 export type AgreementRow = { system_id: number; system: string; name: string; state: string; due: string | null; expiration: string | null };
