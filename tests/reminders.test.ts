@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, incidentReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -299,4 +299,17 @@ test("PPSM reminders: CAL Red in use and unregistered ports are overdue; entries
   ]);
   assert.deepEqual(one({ red: 2, undeclared: 1, undeclaredHosts: 1, pending: 2 }).map((x) => x.split(" (")[0].split(" pending")[0]),
     ["Overdue: 2 ports, protocols or services in use are CAL Red", "Overdue: 1 listening port on 1 host not in the PPSM registry", "Waiting: 2 PPSM registry entries are"]);
+});
+
+test("incident reminders: open incidents with the external report overdue or still due; reported, not required and closed ones left out", () => {
+  const s = { id: 7, name: "SYS" };
+  const row = (id: number, stage: string, state: string, due: string | null) => ({ id, title: `T${id}`, category: 1, stage, report: { state, due } });
+  const got = incidentReminders(s, [
+    row(1, "Analyzing", "Overdue", "2026-12-08T09:30:00.000Z"), row(2, "Detected", "Due", "2026-12-08T21:05:00.000Z"),
+    row(3, "Contained", "Reported late", "2026-12-01T00:00:00.000Z"), row(4, "Detected", "Not required", null), row(5, "Closed", "Overdue", "2026-12-01T00:00:00.000Z"),
+  ]).map((r) => `${r.urgency} ${r.due}: ${r.title} [${r.roles.join()}] ${r.path}`);
+  assert.deepEqual(got, [
+    'Overdue 2026-12-08: The external report on incident "T1" (CAT 1) was due 2026-12-08 09:30 UTC (IR-6). Make it and record it. [ISSM,ISSO] /systems/7/incidents/1',
+    'Due soon 2026-12-08: The external report on incident "T2" (CAT 1) is due 2026-12-08 21:05 UTC (IR-6). [ISSM,ISSO] /systems/7/incidents/2',
+  ]);
 });

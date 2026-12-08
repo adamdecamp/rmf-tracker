@@ -1022,6 +1022,7 @@ Each system has an **Incidents** tab.
   - Default deadlines are 1 hour for incident categories (CAT 1, 2, 4, 7), in line with the federal 1-hour report to CISA, and 24 hours for reportable events (CAT 3, 5, 6, 8). No report is required for CAT 0 or 9.
   - The defaults are not a mandate. Set them under **Settings & data → Incident reporting deadlines** to your CSSP's or component's requirements.
   - A possible PII breach is always due within one hour (OMB M-17-12).
+  - Reminder digests tell the ISSM and ISSO about open incidents whose report is overdue or still due. Digests go out at most daily, so they are a backstop for the tab's own deadline, not an alert.
 - **Handling stages (IR-4):** Detected → Analyzing → Contained → Eradicated → Recovered → Closed, with notes.
   - Only the ISSM can close an incident, and only once the root cause and lessons learned are recorded and any required report is in.
   - A closed incident is read-only until reopened.

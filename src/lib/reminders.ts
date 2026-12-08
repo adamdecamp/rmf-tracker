@@ -36,7 +36,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, incidentReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -56,6 +56,8 @@ import { supplierDue } from "./scrm";
 import { scanAttention, SCAN_MAX_AGE_DAYS } from "./scan";
 import { stigSummaries } from "./stig";
 import { ppsmSummaries } from "./ppsm";
+import { reportHours } from "./incidents";
+import { reportStatus } from "./incident-core";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
@@ -123,6 +125,15 @@ export function gatherReminders(day = today()): Reminder[] {
   const scanOf = enabledModules().has("scans") ? scanAttention() : null; // every system's, from two grouped queries
   const stigOf = enabledModules().has("stigs") ? stigSummaries() : null; // every system's, from one query
   const ppsmOf = enabledModules().has("ppsm") ? ppsmSummaries() : null; // every system's, from three queries
+  // Open incidents with an external report still to make, for every system in one query.
+  const incBy = new Map<number, Parameters<typeof incidentReminders>[1]>();
+  if (enabledModules().has("incidents")) {
+    const hours = reportHours(), now = Date.now();
+    for (const i of all<{ id: number; system_id: number; title: string; category: number; pii: number; stage: string; detected_at: string; reported_at: string | null }>(
+      "SELECT id, system_id, title, category, pii, stage, detected_at, reported_at FROM incidents WHERE stage <> 'Closed' AND reported_at IS NULL ORDER BY detected_at")) {
+      const xs = incBy.get(i.system_id) ?? []; xs.push({ ...i, report: reportStatus(i, hours, now) }); incBy.set(i.system_id, xs);
+    }
+  }
   // High and Moderate suppliers, for every system in one query, when the supply chain module is on. A system with an active
   // SR-6 recurring review already hears about supplier reviews from that review's own reminder.
   const supBy = new Map<number, { name: string; criticality: string; due: string | null }[]>();
@@ -173,6 +184,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (scanOf) out.push(...scanReminders(s, scanOf(s.id), SCAN_MAX_AGE_DAYS));
     if (stigOf) out.push(...stigReminders(s, stigOf(s.id)));
     if (ppsmOf) out.push(...ppsmReminders(s, ppsmOf(s.id)));
+    const inc = incBy.get(s.id);
+    if (inc) out.push(...incidentReminders(s, inc));
     const ic = interconnectPicture(s.id);
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });
