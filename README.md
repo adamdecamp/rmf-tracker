@@ -85,6 +85,8 @@ Rules whose CCIs DISA maps only to the other revision are counted and flagged ra
 - record a continuous monitoring assessment of RA-5 (all hosts scanned within 30 days, with credentials), RA-5(5) (credentialed scanning) and SI-2 (nothing past its remediation date);
 - add each host to the component inventory and export the findings as CSV.
 
+Reminder digests tell the ISSO and ISSM about vulnerabilities past their remediation date on the current scans, and hosts not scanned in 30 days.
+
 **eMASS import workbooks.** The **Reports & export** tab produces Excel workbooks for eMASS bulk import:
 - **POA&M:** every item, one row per milestone, in the eMASS POA&M template column order with Navy, Army or Marine Corps layouts. Statuses map to Ongoing, Completed or Risk Accepted. Severity, likelihood and impact use the eMASS Very Low to Very High scale, and residual risk is derived from likelihood and impact. A **Checks** sheet lists rows eMASS would reject, such as Ongoing items without milestones, an empty Resources Required field, or Risk Accepted items with dates.
 - **Control test results:** the latest assessment of each control, or one chosen assessment, written to every CCI mapped to the control, as Compliant, Non-Compliant or Not Applicable, with date tested and tester.

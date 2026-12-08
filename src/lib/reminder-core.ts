@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -79,6 +79,19 @@ export function supplierReminders(s: { id: number; name: string }, rows: { name:
     if (d < 0) out.push({ ...base, urgency: "Overdue", due: r.due, title: `Reassessment of ${r.name} (${r.criticality} criticality, SR-6) was due ${r.due}.` });
     else if (d <= 30) out.push({ ...base, urgency: "Due soon", due: r.due, title: `Reassessment of ${r.name} (${r.criticality} criticality, SR-6) due ${r.due}. Request its current attestation.` });
   }
+  return out;
+}
+
+/**
+ * A system's current scans, as its Scans tab counts them: vulnerabilities (one per plugin) past their remediation date
+ * (SI-2), and hosts not scanned within `maxAge` days (RA-5).
+ */
+export function scanReminders(s: { id: number; name: string }, a: { overdue: number; stale: number }, maxAge: number): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Vulnerability scan" as const, urgency: "Overdue" as const, due: null, path: `/systems/${s.id}/scans`, roles: ["ISSO", "ISSM"] };
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const out: Reminder[] = [];
+  if (a.overdue) out.push({ ...base, title: `${n(a.overdue, "vulnerability is", "vulnerabilities are")} past the remediation date on the current scans (SI-2). Remediate, or open a POA&M item.` });
+  if (a.stale) out.push({ ...base, title: `${n(a.stale, "host has", "hosts have")} not been scanned in ${maxAge} days (RA-5).` });
   return out;
 }
 

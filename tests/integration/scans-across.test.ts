@@ -77,3 +77,27 @@ test("scanAttention: a plugin is overdue from its earliest host's first-seen dat
   assert.equal(sum.overdue, 1);
   assert.deepEqual(scanAttention()(sid), { overdue: 1, stale: 0 });
 });
+
+test("scan reminders are gathered from each live system's current scans, and not while the module is off", async () => {
+  const { scanAttention } = await import("../../src/lib/scan.ts");
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const late = system("TEST scr late"), clean = system("TEST scr clean"), gone = system("TEST scr gone");
+  run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
+  const host = (sid: number, key: string, end: string) => {
+    const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', ?, 1)", sid, `sha-scr-${key}`).lastInsertRowid);
+    return Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, credentialed, scan_end) VALUES (?,?,?,?,1,?)", imp, sid, key, key, end).lastInsertRowid);
+  };
+  const old = host(late, "scr01", ago(45)), cur = host(clean, "scr02", ago(1)), g = host(gone, "scr03", ago(45));
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 97101, 'TEST old', 3, 'high', ?)", old, ago(60).slice(0, 10));
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 97102, 'TEST new', 1, 'low', ?)", cur, ago(1).slice(0, 10));
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 97101, 'TEST old', 3, 'high', ?)", g, ago(60).slice(0, 10));
+  assert.deepEqual(scanAttention()(late), { overdue: 1, stale: 1 });
+  const mine = () => gatherReminders().filter((r) => r.kind === "Vulnerability scan" && r.system.startsWith("TEST scr")).map((r) => `${r.system}: ${r.title.split(" (")[0]}`).sort();
+  assert.deepEqual(mine(), ["TEST scr late: 1 host has not been scanned in 30 days", "TEST scr late: 1 vulnerability is past the remediation date on the current scans"],
+    "the clean system and the disposed one aren't reminded");
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "scans"));
+    assert.deepEqual(mine(), []);
+  } finally { setModules(null, [...MODULE_IDS]); }
+});
