@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM" | "Incident";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -113,6 +113,22 @@ export function ppsmReminders(s: { id: number; name: string }, a: { red: number;
   if (a.undeclared) out.push({ ...base, urgency: "Overdue", title: `${n(a.undeclared, "listening port", "listening ports")} on ${n(a.undeclaredHosts, "host", "hosts")} not in the PPSM registry (CM-7). Register, or disable the service.` });
   if (a.pending) out.push({ ...base, urgency: "Waiting", title: `${n(a.pending, "PPSM registry entry is", "PPSM registry entries are")} pending review.` });
   return out;
+}
+
+/**
+ * Open incidents whose external report (IR-6) is overdue or still due, from each incident's report status. `due` is the
+ * report deadline as an ISO time; the title gives it to the minute in UTC.
+ */
+export function incidentReminders(s: { id: number; name: string }, rows: { id: number; title: string; category: number; stage: string; report: { state: string; due: string | null } }[]): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Incident" as const, roles: ["ISSM", "ISSO"] };
+  const at = (t: string) => `${t.slice(0, 10)} ${t.slice(11, 16)} UTC`;
+  return rows.filter((r) => r.stage !== "Closed" && r.report.due && (r.report.state === "Overdue" || r.report.state === "Due")).map((r) => ({
+    ...base, path: `/systems/${s.id}/incidents/${r.id}`, due: r.report.due!.slice(0, 10),
+    urgency: r.report.state === "Overdue" ? "Overdue" as const : "Due soon" as const,
+    title: r.report.state === "Overdue"
+      ? `The external report on incident "${r.title}" (CAT ${r.category}) was due ${at(r.report.due!)} (IR-6). Make it and record it.`
+      : `The external report on incident "${r.title}" (CAT ${r.category}) is due ${at(r.report.due!)} (IR-6).`,
+  }));
 }
 
 export type AgreementRow = { system_id: number; system: string; name: string; state: string; due: string | null; expiration: string | null };
