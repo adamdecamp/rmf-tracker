@@ -50,7 +50,7 @@ export const MODULES: Module[] = [
   { id: "directives", group: "Security operations", name: "Security directives", summary: "TASKORDs, CISA directives and other orders, with each system's response.", nav: ["/directives"], reminders: ["Directive"] },
   { id: "crypto", group: "Assets", name: "Cryptographic inventory", summary: "Each cryptographic use with algorithms, modules, validation and quantum exposure.", nav: ["/crypto"], tabs: ["/crypto"], reminders: ["Cryptography"] },
   { id: "pki", group: "Assets", name: "PKI certificates", summary: "Certificates with expiry, key strength and issuer checks, across systems.", nav: ["/certificates"] },
-  { id: "inventory", group: "Assets", name: "Inventory and maintenance", summary: "Hardware and software inventory, maintenance log and personnel, media sanitization, IA products.", tabs: ["/inventory"], reminders: ["IA product"] },
+  { id: "inventory", group: "Assets", name: "Inventory and maintenance", summary: "Hardware and software inventory, maintenance log and personnel, media sanitization, IA products.", nav: ["/inventory"], tabs: ["/inventory"], reminders: ["IA product"] },
   { id: "packages", group: "Assets", name: "Software packages", summary: "Software packages across systems, with their versions and findings.", nav: ["/packages"] },
   { id: "supply", group: "Assets", name: "Supply chain", summary: "Suppliers, attestations and supply chain risk (SR family).", nav: ["/supply-chain"], tabs: ["/supply-chain"] },
   { id: "facilities", group: "Physical and personnel", name: "Facilities", summary: "The facilities classified systems run in, with their approvals.", nav: ["/facilities"], reminders: ["Facility"] },

@@ -52,7 +52,8 @@ test("every internal link's query parameters are read by the page it opens", () 
   const bad: string[] = [];
   let checked = 0;
   for (const f of src) {
-    const t = fs.readFileSync(f, "utf8");
+    // sys(r, "/tail") links in spill-core.ts are under /systems/{id}: read them there, not as top-level paths.
+    const t = fs.readFileSync(f, "utf8").replace(/\bsys\(\w+, ([`"])\//g, (_, q) => `${q}/systems/\${id}/`);
     const vars: Record<string, string> = {};
     for (const m of t.matchAll(/const (\w+) = `(\/[^`]*)`/g)) vars[m[1]] = m[2];
     for (const m of t.matchAll(/const (\w+) = "(\/[^"]*)"/g)) vars[m[1]] = m[2];

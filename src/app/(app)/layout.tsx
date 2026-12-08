@@ -74,6 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               navOn("/directives") && <NavLink key="directives" href="/directives">Security directives</NavLink>,
             ])}
             {section("Assets", [
+              navOn("/inventory") && <NavLink key="inventory" href="/inventory">Inventory</NavLink>,
               navOn("/packages") && <NavLink key="packages" href="/packages">Software packages</NavLink>,
               navOn("/supply-chain") && <NavLink key="supply" href="/supply-chain">Supply chain</NavLink>,
               navOn("/crypto") && <NavLink key="crypto" href="/crypto">Cryptography</NavLink>,

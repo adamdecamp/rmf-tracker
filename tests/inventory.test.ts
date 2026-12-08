@@ -109,3 +109,36 @@ test("dates from spreadsheets, including Excel's serial day numbers", async () =
   assert.equal(cellDate("123456"), null);
   assert.equal(cellDate("45658"), "2025-01-01");
 });
+
+test("inventory summed for a system, and its filters, order and CSV row across systems", async () => {
+  const { summarizeInventory, inventoryMatches, inventoryOrder, inventoryFilterOf, inventoryCsvRow } = await import("../src/lib/inventory-core.ts");
+  const comps = [
+    comp({ name: "old01", eol_date: "2020-01-14" }),
+    comp({ name: "esu01", eol_date: "2020-01-14", extended_eol_date: "2027-01-01" }),
+    comp({ name: "soon01", eol_date: "2027-03-01" }),
+    comp({ name: "srv01", os: "Windows Server 2012 R2" }),
+    comp({ name: "App", kind: "Software", eol_date: "2030-01-01" }),
+    comp({ name: "Link", kind: "Interconnection" }),
+  ];
+  const hosts = [host({ key: "old01", fqdn: "old01.example.test", ip: "10.0.0.1", name: "" }), host({ key: "rogue", fqdn: "rogue.example.test", ip: "10.0.0.9", name: "" })];
+  const r = summarizeInventory(comps, hosts, [{ host: "rogue", plugin: "1 Unsupported OS" }, { host: "rogue", plugin: "2 SEoL" }], today);
+  assert.deepEqual(r.summary, { hw: 4, sw: 1, other: 1, unsupported: 1, exception: 1, soon: 1, unknown: 1, unmanaged: 1, scanned: 2, seolHosts: 1, suggest: 1 },
+    "the interconnection's unknown date doesn't count; the Windows Server 2012 R2 server has a reference date");
+  assert.deepEqual(r.unmanaged.map((h) => h.key), ["rogue"]);
+  assert.deepEqual(inventoryCsvRow(r.summary), ["4", "1", "1", "1", "1", "1", "1", "1", "2", "1", "1"]);
+
+  const z = { hw: 0, sw: 0, other: 0, unsupported: 0, exception: 0, soon: 0, unknown: 0, unmanaged: 0, scanned: 0, seolHosts: 0, suggest: 0 };
+  const none = z, clean = { ...z, hw: 2 }, unk = { ...z, hw: 2, unknown: 1 }, soon = { ...z, sw: 1, soon: 1 }, rogue = { ...z, hw: 1, unmanaged: 2 }, seol = { ...z, hw: 1, seolHosts: 1 }, eol = { ...z, hw: 1, unsupported: 3 };
+  const all = [none, clean, unk, soon, rogue, seol, eol];
+  const m = (k: Parameters<typeof inventoryMatches>[1]) => all.map((x) => inventoryMatches(x, k));
+  assert.deepEqual(m("attention"), [false, false, false, false, true, true, true]);
+  assert.deepEqual(m("unsupported"), [false, false, false, false, false, false, true]);
+  assert.deepEqual(m("seol"), [false, false, false, false, false, true, false]);
+  assert.deepEqual(m("unmanaged"), [false, false, false, false, true, false, false]);
+  assert.deepEqual(m("soon"), [false, false, false, true, false, false, false]);
+  assert.deepEqual(m("unknown"), [false, false, true, false, false, false, false]);
+  assert.deepEqual(m("none"), [true, false, false, false, false, false, false]);
+  assert.ok(m("all").every(Boolean));
+  assert.deepEqual([inventoryFilterOf(null), inventoryFilterOf("bogus"), inventoryFilterOf("seol")], ["attention", "attention", "seol"]);
+  assert.deepEqual([...all].sort(inventoryOrder), [eol, seol, rogue, soon, unk, clean, none], "past end of support, unsupported software, unmanaged hosts, ending soon, unknown, the rest, no inventory");
+});
