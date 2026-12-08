@@ -34,3 +34,21 @@ test("STIG checklists across systems: visibility, disposed systems, superseded c
   const of = stigSummaries();
   for (const id of [...every, gone]) assert.deepEqual(of(id), stigSummary(id), `stigSummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
 });
+
+test("STIG reminders are gathered from each live system's current checklists, and not while the module is off", async () => {
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const bad = system("TEST str bad"), clean = system("TEST str clean"), gone = system("TEST str gone");
+  run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
+  const ckl = (sid: number, sha: string, cat1: number, nr: number, superseded = 0) =>
+    run("INSERT INTO stig_checklists(system_id, host_name, stig_id, stig_title, format, filename, sha256, open_cat1, not_reviewed, superseded) VALUES (?, 'h', 'S', 'TEST', 'CKLB', 'x.cklb', ?, ?, ?, ?)", sid, sha, cat1, nr, superseded);
+  ckl(bad, "sha-str-1", 2, 0); ckl(bad, "sha-str-2", 0, 3); ckl(bad, "sha-str-old", 9, 9, 1);
+  ckl(clean, "sha-str-3", 0, 0); ckl(gone, "sha-str-4", 5, 5);
+  const mine = () => gatherReminders().filter((r) => r.kind === "STIG" && r.system.startsWith("TEST str")).map((r) => `${r.system}: ${r.title.split(" on ")[0]}`).sort();
+  assert.deepEqual(mine(), ["TEST str bad: 2 CAT I findings are open", "TEST str bad: 3 STIG rules have not been reviewed"],
+    "summed over current checklists; the superseded one, the clean system and the disposed one aren't counted");
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "stigs"));
+    assert.deepEqual(mine(), []);
+  } finally { setModules(null, [...MODULE_IDS]); }
+});

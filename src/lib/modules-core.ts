@@ -41,7 +41,7 @@ export const MODULES: Module[] = [
   { id: "audit", group: "Integrations", name: "A.U.D.I.T.", summary: "A.U.D.I.T. organization status snapshots: each user's access and training evidence, mapped to the system's controls.", tabs: ["/audit-status"] },
   { id: "emass", group: "Integrations", name: "eMASS", summary: "Sending POA&M items, milestones and test results to eMASS through its API, and the import workbooks.", tabs: ["/emass"] },
   { id: "integrations", group: "Integrations", name: "Security tool integrations", summary: "Connectors and imports from security tools: assets, findings and identities.", nav: ["/integrations"], reminders: ["Security tools"] },
-  { id: "stigs", group: "Security operations", name: "STIG checklists", summary: "DISA STIG checklists (CKL, CKLB) mapped to controls through CCIs.", nav: ["/stigs"], tabs: ["/stigs"] },
+  { id: "stigs", group: "Security operations", name: "STIG checklists", summary: "DISA STIG checklists (CKL, CKLB) mapped to controls through CCIs.", nav: ["/stigs"], tabs: ["/stigs"], reminders: ["STIG"] },
   { id: "scans", group: "Security operations", name: "Vulnerability scans", summary: "Scan imports with CISA KEV and IAVM due dates.", nav: ["/scans"], tabs: ["/scans"], reminders: ["Vulnerability scan"] },
   { id: "ppsm", group: "Security operations", name: "PPSM", summary: "Ports, protocols and services registry with CAL results.", nav: ["/ppsm"], tabs: ["/ppsm"] },
   { id: "incidents", group: "Security operations", name: "Incident handling", summary: "Incident records and reporting (IR-4 to IR-8), and incident response tests and exercises (IR-3).", nav: ["/incidents"], tabs: ["/incidents"] },

@@ -79,6 +79,8 @@ A.U.D.I.T. replaced an earlier personnel-snapshot integration; upgrading deletes
 
 Rules whose CCIs DISA maps only to the other revision are counted and flagged rather than guessed.
 
+Reminder digests tell the ISSO and ISSM about open CAT I findings and rules not yet reviewed on the current checklists.
+
 **ACAS / Nessus vulnerability scans.** On a system's **Scans** tab, import `.nessus` files exported from ACAS (Tenable.sc) or Nessus, or a `.zip` of them. Hosts are matched across scans by FQDN, NetBIOS name, then IP; each host's newest scan is current and older ones are kept as history. Findings keep their first-detection date while they stay open, so remediation clocks do not reset on every rescan. Critical and High plugins are CAT I, Medium CAT II and Low CAT III, unless the plugin carries a DISA STIG severity. The tab shows open CAT counts, vulnerabilities past their remediation date, uncredentialed and stale hosts (not scanned in 30 days), IAVM and CVE references, and exploit availability. From there you can:
 - create POA&M items, one per plugin with affected hosts listed, mapped to SI-2 and due 30/90/180 days after first detection for CAT I/II/III;
 - mark scan POA&M items Completed once the plugin is gone from the current scan of every listed host (items whose hosts were not rescanned stay open);
