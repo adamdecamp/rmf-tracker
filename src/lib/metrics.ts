@@ -22,7 +22,7 @@ import { remediationTimelines } from "./remediation";
 import type { Timelines } from "./remediation-core";
 import { conditionSummary, type Condition } from "./ato-conditions-core";
 import { interconnectPicture } from "./interconnect";
-import { inventoryPicture, hardwareCoverage } from "./inventory";
+import { components, seenHosts, unmanagedHosts, hardwareCoverage } from "./inventory";
 import { metrics, forModules, snapshotOf, integFindingFacts, type SysFacts, type Snapshot, type IntegFacts, type FwFacts } from "./metrics-core";
 import { systemStandings } from "./frameworks";
 import { latestSsp } from "./ssp171";
@@ -71,10 +71,11 @@ export function integFacts(systemId: number): IntegFacts {
   const assets = get<{ n: number }>("SELECT COUNT(*) AS n FROM integ_assets WHERE system_id = ? AND merged_into IS NULL", systemId)!.n;
   const today = new Date().toISOString().slice(0, 10);
   const f = integFindingFacts(all("SELECT type, severity, status, kev, due_date, first_seen, verified_at FROM integ_findings WHERE system_id = ?", systemId) as never, today);
-  const inv = inventoryPicture(systemId);
-  const cov = hardwareCoverage(inv.comps, inv.hosts, today, 30);
+  // Components and hosts seen only: the whole inventory picture would read every scan finding again for unsupported software, which this doesn't use.
+  const comps = components(systemId), hosts = seenHosts(systemId);
+  const cov = hardwareCoverage(comps, hosts, today, 30);
   return { connected: connectors.n > 0 || assets > 0, ...f, hardware: cov.length, vulnCovered: cov.filter((r) => r.state.vuln === "Current").length,
-    agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: inv.unmanaged.length, connectorsFailing: connectors.failing ?? 0 };
+    agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: unmanagedHosts(comps, hosts).length, connectorsFailing: connectors.failing ?? 0 };
 }
 
 function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelines, scanOf: ReturnType<typeof scanSummaries>): SysFacts {
