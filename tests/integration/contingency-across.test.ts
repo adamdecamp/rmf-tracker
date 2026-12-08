@@ -53,3 +53,29 @@ test("contingency across systems: visibility, disposed systems, test due state a
   const every = contingencyAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
 });
+
+test("contingency reminders are gathered for each live system from its summary, and not while the module is off", async () => {
+  const { contingencySummaries } = await import("../../src/lib/contingency.ts");
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const late = system("TEST cpr late"), soon = system("TEST cpr soon"), fresh = system("TEST cpr fresh"), unplanned = system("TEST cpr none"), gone = system("TEST cpr gone");
+  run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
+  const art = Number(run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256) VALUES (?, 'TEST plan', 'p.pdf', 'p', 'application/pdf', 1, 'x')", fresh).lastInsertRowid);
+  run("INSERT INTO contingency_profiles(system_id, plan_artifact_id) VALUES (?, ?)", fresh, art);
+  run("INSERT INTO contingency_tests(system_id, test_date, kind, result) VALUES (?, ?, 'Tabletop exercise', 'Met')", late, day(-400));
+  run("INSERT INTO contingency_tests(system_id, test_date, kind, result) VALUES (?, ?, 'Functional exercise', 'Met')", soon, day(-330));
+  run("INSERT INTO contingency_tests(system_id, test_date, kind, result) VALUES (?, ?, 'Backup restoration test', 'Met')", soon, day(-5));
+  run("INSERT INTO contingency_tests(system_id, test_date, kind, result) VALUES (?, ?, 'Tabletop exercise', 'Met')", gone, day(-400));
+  const of = contingencySummaries();
+  const mine = () => gatherReminders().filter((r) => r.kind === "Contingency plan" && r.system.startsWith("TEST cpr")).map((r) => `${r.system}: ${r.urgency} ${r.due ?? "-"}`).sort();
+  assert.deepEqual(mine(), [`TEST cpr fresh: Overdue -`, `TEST cpr late: Overdue ${of(late).due}`, `TEST cpr soon: Due soon ${of(soon).due}`],
+    "a plan never tested; the backup restoration test doesn't count; no plan and no test, and the disposed system, aren't reminded");
+  // With a CP-4 recurring review the review's own reminder covers the test: no second one.
+  run("INSERT INTO recurring_reviews(system_id, template_key, title, control_id, months, owner_role) VALUES (?, 'cp-4', 'Contingency plan test', 'cp-4', 12, 'ISSM')", late);
+  assert.ok(!mine().some((x) => x.startsWith("TEST cpr late")), "the review reminds instead");
+  assert.ok(gatherReminders().some((r) => r.kind === "Review" && r.system_id === late), "the CP-4 review's reminder");
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "contingency"));
+    assert.deepEqual(mine(), []);
+  } finally { setModules(null, [...MODULE_IDS]); }
+});

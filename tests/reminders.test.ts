@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -240,4 +240,14 @@ test("digests are listed with the most overdue items first, then the most items,
   const d = (name: string, overdue: number, soon: number) => ({ name, items: [...Array(overdue).fill({ urgency: "Overdue" }), ...Array(soon).fill({ urgency: "Due soon" })] });
   const xs = [d("Ann", 0, 5), d("Bob", 2, 0), d("Cy", 2, 1), d("Al", 0, 5), d("Di", 0, 1)];
   assert.deepEqual([...xs].sort(digestOrder).map((x) => x.name), ["Cy", "Bob", "Al", "Ann", "Di"]);
+});
+
+test("contingency plan reminders: the CP-4 test overdue or due soon, and never tested only when a plan is linked", () => {
+  const s = { id: 7, name: "SYS" };
+  const one = (c: Parameters<typeof contingencyReminders>[1]) => contingencyReminders(s, c).map((r) => `${r.urgency}: ${r.title} [${r.roles.join()}] ${r.path}`);
+  assert.deepEqual(one({ state: "Overdue", due: "2026-10-01", plan: true }), ["Overdue: Contingency plan test (CP-4) was due 2026-10-01. [ISSM,SO] /systems/7/contingency"]);
+  assert.deepEqual(one({ state: "Due soon", due: "2027-01-15", plan: false }), ["Due soon: Contingency plan test (CP-4) due 2027-01-15. Plan the exercise and who takes part. [ISSM,SO] /systems/7/contingency"]);
+  assert.deepEqual(one({ state: "Never tested", due: null, plan: true }), ["Overdue: The contingency plan has never been tested (CP-4). [ISSM,SO] /systems/7/contingency"]);
+  assert.deepEqual(one({ state: "Never tested", due: null, plan: false }), [], "a system with no plan linked isn't reminded");
+  assert.deepEqual(one({ state: "Current", due: "2027-09-01", plan: true }), []);
 });
