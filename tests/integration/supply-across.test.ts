@@ -49,3 +49,27 @@ test("supply chain across systems: visibility, disposed systems, and the same co
   const every = scrmAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
 });
+
+test("supplier reminders are gathered for live systems, skip systems with an SR-6 review, and stop while the module is off", async () => {
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const a = system("TEST spr a"), b = system("TEST spr b"), gone = system("TEST spr gone");
+  run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
+  const supplier = (sid: number, name: string, crit: string, last: string | null) => run("INSERT INTO suppliers(system_id, name, criticality, last_assessed) VALUES (?,?,?,?)", sid, name, crit, last);
+  supplier(a, "TEST never", "High", null);
+  supplier(a, "TEST late", "Moderate", day(-800)); // 24 months for Moderate
+  supplier(a, "TEST fresh", "High", day(-30));
+  supplier(a, "TEST low", "Low", null);
+  supplier(b, "TEST soon", "High", day(-350)); // 12 months for High: due in about two weeks
+  supplier(gone, "TEST gone", "High", null);
+  const mine = () => gatherReminders().filter((r) => r.kind === "Supplier" && r.system.startsWith("TEST spr")).map((r) => `${r.system}: ${r.urgency} ${r.title.match(/TEST \w+/)?.[0]}`).sort();
+  assert.deepEqual(mine(), ["TEST spr a: Overdue TEST late", "TEST spr a: Overdue TEST never", "TEST spr b: Due soon TEST soon"],
+    "current and Low suppliers, and the disposed system, aren't reminded");
+  run("INSERT INTO recurring_reviews(system_id, template_key, title, control_id, months, owner_role) VALUES (?, 'sr-6', 'Supplier reviews', 'sr-6', 12, 'ISSM')", a);
+  assert.deepEqual(mine(), ["TEST spr b: Due soon TEST soon"], "the SR-6 review reminds instead");
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "supply"));
+    assert.deepEqual(mine(), []);
+  } finally { setModules(null, [...MODULE_IDS]); }
+});
