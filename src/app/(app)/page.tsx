@@ -15,6 +15,7 @@ import { libraryWaitingOn } from "@/lib/lib-evidence";
 import { applicability, stateOf as applicabilityStateOf, reassessRows } from "@/lib/applicability";
 import { hasRole } from "@/lib/auth";
 import { enabledModules } from "@/lib/modules";
+import { moduleAttention } from "@/lib/attention";
 import { canViewPosture, expectedPicture, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "@/lib/posture-report";
 export const metadata = { title: "Dashboard" };
 
@@ -42,6 +43,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // PKI certificates expired or within the urgent window, and facilities needing attention, on the user's systems.
   const certsDue = !mods.has("pki") ? [] : certsAcross(u).filter((x) => x.k.daysLeft !== null && x.k.daysLeft <= EXPIRY_URGENT_DAYS);
   const facsDue = !mods.has("facilities") ? [] : facilitiesAcross(u).filter((x) => x.k.tone !== "ok");
+  // The org-wide module pages with systems their "Need attention" filter would show, for modules that are on. Scans are
+  // left out: their count needs every finding's due date, which at a large organization's size would slow every visit here.
+  const attn = moduleAttention(u, new Set([...mods].filter((m) => m !== "scans"))).filter((x) => x.n > 0);
   // Administrators keep personnel records: counts only.
   const ps = u.is_admin && mods.has("personnel") ? allPersonnel() : [];
   const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
@@ -103,6 +107,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {postureLate.length > 0 && <p className="small" style={{ margin: 0 }}><Link href="/posture-reports#expected">{postureLate.length} expected posture report{postureLate.length === 1 ? "" : "s"}</Link> late or never sent: {postureLate.slice(0, 4).map((r) => `${r.expected.organization}${r.expected.unit ? ` (${r.expected.unit})` : ""}, ${r.state === "Never reported" ? "never sent" : `due ${r.due}`}`).join("; ")}{postureLate.length > 4 ? "; …" : ""}</p>}
           {pullsStopped.length > 0 && <p className="small" style={{ margin: postureLate.length || dutyDue ? "6px 0 0" : 0 }}><Link href="/posture-reports#pulls">{pullsStopped.length === 1 ? "An organization below" : `${pullsStopped.length} organizations below`}</Link> stopped pulling targets and directives from here: {pullsStopped.slice(0, 3).map((p) => `${p.name} (last ${p.last.slice(0, 10)})`).join("; ")}{pullsStopped.length > 3 ? "; …" : ""}.</p>}
           {dirBehind.length > 0 && <p className="small" style={{ margin: postureLate.length || dutyDue || pullsStopped.length ? "6px 0 0" : 0 }}><Link href="/posture-reports/directives?show=behind">{dirBehind.length} security directive{dirBehind.length === 1 ? "" : "s"}</Link> with an organization below behind: {dirBehind.slice(0, 3).map((x) => `${x.number} (${x.behind} organization${x.behind === 1 ? "" : "s"})`).join("; ")}{dirBehind.length > 3 ? "; …" : ""}</p>}
+        </div>
+      )}
+      {attn.length > 0 && (
+        <div className="card">
+          <h2>Security operations and assets</h2>
+          <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
+            {attn.map((x) => <li key={x.module}><Link href={x.path}>{x.label}</Link>: {x.n} of {x.of} system{x.of === 1 ? "" : "s"} need{x.n === 1 ? "s" : ""} attention</li>)}
+          </ul>
         </div>
       )}
       {(certsDue.length > 0 || facsDue.length > 0 || psShort > 0 || psLeavers > 0) && (
