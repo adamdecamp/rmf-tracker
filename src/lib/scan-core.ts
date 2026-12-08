@@ -185,7 +185,10 @@ export const SCAN_FILTERS = [["attention", "Need attention"], ["overdue", "Past 
 export type ScanFilter = (typeof SCAN_FILTERS)[number][0];
 export const scanFilterOf = (v: string | null | undefined): ScanFilter => (SCAN_FILTERS.some(([k]) => k === v) ? v as ScanFilter : "attention");
 
-/** Whether a system's summary shows under a filter. Need attention: a vulnerability past its remediation date (SI-2), or a host not scanned lately (RA-5). */
+/** Need attention: a vulnerability past its remediation date (SI-2), or a host not scanned lately (RA-5). */
+export const scanNeedsAttention = (s: Pick<ScanAcross, "overdue" | "stale">) => s.overdue > 0 || s.stale > 0;
+
+/** Whether a system's summary shows under a filter (see scanNeedsAttention). */
 export function scanMatches(s: ScanAcross, f: ScanFilter): boolean {
   if (f === "all") return true;
   if (f === "overdue") return s.overdue > 0;
@@ -194,7 +197,7 @@ export function scanMatches(s: ScanAcross, f: ScanFilter): boolean {
   if (f === "stale") return s.stale > 0;
   if (f === "uncredentialed") return s.hosts > s.credentialed;
   if (f === "none") return s.hosts === 0;
-  return s.overdue > 0 || s.stale > 0;
+  return scanNeedsAttention(s);
 }
 
 const scanRank = (s: ScanAcross) => (s.kevOverdue ? 0 : s.overdueCat1 ? 1 : s.overdue ? 2 : s.stale ? 3 : s.cat1 ? 4 : s.hosts ? 5 : 6);

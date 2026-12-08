@@ -7,7 +7,7 @@ import { system, user, role } from "./fixtures.ts";
 const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 test("vulnerability scans across systems: visibility, disposed systems, superseded hosts, and the same summary as each system's tab", async () => {
-  const { scanAcross, scanSummary, scanSummaries } = await import("../../src/lib/scan.ts");
+  const { scanAcross, scanSummary, scanSummaries, scanAttention } = await import("../../src/lib/scan.ts");
   const late = system("TEST scx late"), stale = system("TEST scx stale"), clean = system("TEST scx clean"), none = system("TEST scx none"), hidden = system("TEST scx hidden"), gone = system("TEST scx gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
   let n = 0;
@@ -41,10 +41,12 @@ test("vulnerability scans across systems: visibility, disposed systems, supersed
   assert.ok(every.includes(hidden) && !every.includes(gone));
   const of = scanSummaries();
   for (const id of [...every, gone]) assert.deepEqual(of(id), scanSummary(id), `scanSummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
+  const att = scanAttention();
+  for (const id of [...every, gone]) { const s = scanSummary(id); assert.deepEqual(att(id), { overdue: s.overdue, stale: s.stale }, `scanAttention for system ${id}`); }
 });
 
 test("a scan summary read from the summary columns counts what the full plugin groups on the Scans tab count", async () => {
-  const { scanSummary, scanSummaries, vulnsByPlugin } = await import("../../src/lib/scan.ts");
+  const { scanSummary, scanSummaries, scanAttention, vulnsByPlugin } = await import("../../src/lib/scan.ts");
   const sid = system("TEST scx lean");
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', 'sha-scx-lean', 2)", sid).lastInsertRowid);
   const host = (key: string) => Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, credentialed, scan_end) VALUES (?,?,?,?,1,?)", imp, sid, key, key, ago(1)).lastInsertRowid);
@@ -59,4 +61,19 @@ test("a scan summary read from the summary columns counts what the full plugin g
     [g.length, g.filter((x) => x.overdue).length, g.filter((x) => x.overdue && x.cat === "high").length, g.filter((x) => x.exploit).length, g.filter((x) => x.kev.length).length, g.filter((x) => x.dueBasis.startsWith("IAV")).length, 4]);
   assert.deepEqual([sum.plugins, sum.overdue, sum.exploitable], [3, 2, 1], "the CAT I plugin past its window on its earlier host, the old CAT II");
   assert.deepEqual(scanSummaries()(sid), sum);
+  assert.deepEqual(scanAttention()(sid), { overdue: sum.overdue, stale: sum.stale }, "grouped in SQL: the earliest first seen with the worst category, and the IAVM and CVE lists");
+});
+
+test("scanAttention: a plugin is overdue from its earliest host's first-seen date and its worst category, as on the Scans tab", async () => {
+  const { scanSummary, scanAttention } = await import("../../src/lib/scan.ts");
+  const sid = system("TEST scx mixed");
+  const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', 'sha-scx-mixed', 2)", sid).lastInsertRowid);
+  const host = (key: string) => Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, credentialed, scan_end) VALUES (?,?,?,?,1,?)", imp, sid, key, key, ago(1)).lastInsertRowid);
+  const a = host("mix01"), b = host("mix02");
+  // Neither finding is past its own window (CAT III seen 60 days ago, CAT I seen a day ago), but the plugin is: the CAT I window from 60 days ago.
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 97001, 'TEST mixed', 1, 'low', ?)", a, ago(60).slice(0, 10));
+  run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?, 97001, 'TEST mixed', 3, 'high', ?)", b, ago(1).slice(0, 10));
+  const sum = scanSummary(sid);
+  assert.equal(sum.overdue, 1);
+  assert.deepEqual(scanAttention()(sid), { overdue: 1, stale: 0 });
 });
