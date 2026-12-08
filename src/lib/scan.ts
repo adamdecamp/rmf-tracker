@@ -113,12 +113,17 @@ export const scanSummary = (systemId: number) => { const inst = currentVulns(sys
 export function scanAcross(u: User) {
   const ids = visibleSystemIds(u);
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const sumOf = scanSummaries();
+  return systems.map((s) => ({ s, sum: sumOf(s.id) })).sort((a, b) => scanOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+}
+
+/** Every system's scan summary, read in two queries: a lookup by system id that gives what scanSummary(id) gives. */
+export function scanSummaries() {
   const hosts = new Map<number, HostCounts[]>(), vulns = new Map<number, VulnRow[]>();
   for (const h of all<HostCounts & { system_id: number }>("SELECT system_id, credentialed, scan_end, crit FROM scan_hosts WHERE superseded = 0")) { const xs = hosts.get(h.system_id); if (xs) xs.push(h); else hosts.set(h.system_id, [h]); }
   for (const v of all<VulnRow & { system_id: number }>("SELECT f.*, h.host_key, h.ip, h.scan_end, h.system_id FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0")) { const xs = vulns.get(v.system_id); if (xs) xs.push(v); else vulns.set(v.system_id, [v]); }
   const ctx = dueContext(), now = Date.now();
-  return systems.map((s) => { const inst = vulns.get(s.id) ?? []; return { s, sum: summarizeScan(hosts.get(s.id) ?? [], inst, groupByPlugin(inst, ctx), now) }; })
-    .sort((a, b) => scanOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+  return (systemId: number) => { const inst = vulns.get(systemId) ?? []; return summarizeScan(hosts.get(systemId) ?? [], inst, groupByPlugin(inst, ctx), now); };
 }
 
 type HostCounts = Pick<ScanHostRow, "credentialed" | "scan_end" | "crit">;

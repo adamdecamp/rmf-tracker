@@ -7,7 +7,7 @@ import { system, user, role } from "./fixtures.ts";
 const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 test("vulnerability scans across systems: visibility, disposed systems, superseded hosts, and the same summary as each system's tab", async () => {
-  const { scanAcross, scanSummary } = await import("../../src/lib/scan.ts");
+  const { scanAcross, scanSummary, scanSummaries } = await import("../../src/lib/scan.ts");
   const late = system("TEST scx late"), stale = system("TEST scx stale"), clean = system("TEST scx clean"), none = system("TEST scx none"), hidden = system("TEST scx hidden"), gone = system("TEST scx gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
   let n = 0;
@@ -39,4 +39,6 @@ test("vulnerability scans across systems: visibility, disposed systems, supersed
 
   const every = scanAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
+  const of = scanSummaries();
+  for (const id of [...every, gone]) assert.deepEqual(of(id), scanSummary(id), `scanSummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
 });

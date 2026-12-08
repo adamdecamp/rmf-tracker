@@ -5,7 +5,7 @@ import { run } from "../../src/lib/db.ts";
 import { system, user, role } from "./fixtures.ts";
 
 test("STIG checklists across systems: visibility, disposed systems, superseded checklists, and the same sums as each system's tab", async () => {
-  const { stigAcross, stigSummary } = await import("../../src/lib/stig.ts");
+  const { stigAcross, stigSummary, stigSummaries } = await import("../../src/lib/stig.ts");
   const bad = system("TEST stx cat1"), nr = system("TEST stx review"), clean = system("TEST stx clean"), none = system("TEST stx none"), hidden = system("TEST stx hidden"), gone = system("TEST stx gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
   const cl = (sid: number, host: string, stig: string, o: { cat1?: number; cat2?: number; naf?: number; na?: number; nr?: number; superseded?: number; at?: string } = {}) => {
@@ -31,4 +31,6 @@ test("STIG checklists across systems: visibility, disposed systems, superseded c
 
   const every = stigAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
+  const of = stigSummaries();
+  for (const id of [...every, gone]) assert.deepEqual(of(id), stigSummary(id), `stigSummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
 });

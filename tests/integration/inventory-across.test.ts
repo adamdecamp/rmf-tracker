@@ -5,7 +5,7 @@ import { run } from "../../src/lib/db.ts";
 import { system, user, role } from "./fixtures.ts";
 
 test("inventory across systems: visibility, disposed systems, superseded hosts, integration hosts, and the same summary as each system's tab", async () => {
-  const { inventoryAcross, inventoryPicture } = await import("../../src/lib/inventory.ts");
+  const { inventoryAcross, inventoryPicture, inventorySummaries } = await import("../../src/lib/inventory.ts");
   const eol = system("TEST invx eol"), seol = system("TEST invx seol"), rogue = system("TEST invx rogue"), clean = system("TEST invx clean"), none = system("TEST invx none"), hidden = system("TEST invx hidden"), gone = system("TEST invx gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
   const comp = (sid: number, name: string, o: { kind?: string; eol?: string; ip?: string } = {}) =>
@@ -39,4 +39,6 @@ test("inventory across systems: visibility, disposed systems, superseded hosts, 
 
   const every = inventoryAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
+  const of = inventorySummaries();
+  for (const id of [...every, gone]) assert.deepEqual(of(id), inventoryPicture(id).summary, `inventorySummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
 });
