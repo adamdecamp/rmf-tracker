@@ -59,11 +59,14 @@ const { orgPoamItems, readFilter, applyFilter } = await import("../../src/lib/po
 const { csvRow: portfolioCsvRow } = await import("../../src/lib/portfolio.ts");
 const { search } = await import("../../src/lib/search.ts");
 const { recordSnapshot } = await import("../../src/lib/conmon.ts");
+const { moduleAttention } = await import("../../src/lib/attention.ts");
+const { enabledModules } = await import("../../src/lib/modules.ts");
 
 for (const pass of [1, 2]) {
   console.log(`-- pass ${pass}`);
   t("visibleSystems", () => visibleSystems(admin));
   t("portfolio (dashboard)", () => portfolio(admin));
+  t("moduleAttention, scans left out (dashboard)", () => moduleAttention(admin, new Set([...enabledModules()].filter((m) => m !== "scans"))));
   t("portfolioRows (portfolio page)", () => portfolioRows(admin));
   t("myQueue", () => myQueue(admin.id, true));
   t("directiveList", () => directiveList(admin));
