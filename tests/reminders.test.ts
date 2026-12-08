@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, stigReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -286,4 +286,17 @@ test("STIG reminders: one for open CAT I findings and one for rules not reviewed
     "Overdue: 4 STIG rules have not been reviewed on the current checklists. [ISSO,ISSM] /systems/7/stigs",
   ]);
   assert.deepEqual(one({ cat1: 2, notReviewed: 1 }).map((x) => x.split(" on ")[0]), ["Overdue: 2 CAT I findings are open", "Overdue: 1 STIG rule has not been reviewed"]);
+});
+
+test("PPSM reminders: CAL Red in use and unregistered ports are overdue; entries pending review are waiting", () => {
+  const s = { id: 7, name: "SYS" };
+  const one = (a: { red: number; undeclared: number; undeclaredHosts: number; pending: number }) => ppsmReminders(s, a).map((r) => `${r.urgency}: ${r.title} [${r.roles.join()}] ${r.path}`);
+  assert.deepEqual(one({ red: 0, undeclared: 0, undeclaredHosts: 0, pending: 0 }), []);
+  assert.deepEqual(one({ red: 1, undeclared: 3, undeclaredHosts: 2, pending: 1 }), [
+    "Overdue: 1 port, protocol or service in use is CAL Red (CM-7). Remove, or record the mitigation and approval. [ISSO,ISSM] /systems/7/ppsm",
+    "Overdue: 3 listening ports on 2 hosts not in the PPSM registry (CM-7). Register, or disable the service. [ISSO,ISSM] /systems/7/ppsm",
+    "Waiting: 1 PPSM registry entry is pending review. [ISSO,ISSM] /systems/7/ppsm",
+  ]);
+  assert.deepEqual(one({ red: 2, undeclared: 1, undeclaredHosts: 1, pending: 2 }).map((x) => x.split(" (")[0].split(" pending")[0]),
+    ["Overdue: 2 ports, protocols or services in use are CAL Red", "Overdue: 1 listening port on 1 host not in the PPSM registry", "Waiting: 2 PPSM registry entries are"]);
 });
