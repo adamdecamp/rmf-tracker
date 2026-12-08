@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -63,6 +63,23 @@ export function contingencyReminders(s: { id: number; name: string }, c: { state
   if (c.state === "Due soon") return [{ ...base, urgency: "Due soon", due: c.due, title: `Contingency plan test (CP-4) due ${c.due}. Plan the exercise and who takes part.` }];
   if (c.state === "Never tested" && c.plan) return [{ ...base, urgency: "Overdue", due: null, title: "The contingency plan has never been tested (CP-4)." }];
   return [];
+}
+
+/**
+ * Supplier reassessments (SR-6) for suppliers of High or Moderate criticality, as the supply chain tab counts them:
+ * never assessed, past the reassessment date, or due within 30 days. `due` is the reassessment date (null when never assessed).
+ */
+export function supplierReminders(s: { id: number; name: string }, rows: { name: string; criticality: string; due: string | null }[], today: string): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "Supplier" as const, path: `/systems/${s.id}/supply-chain`, roles: ["ISSM", "SO"] };
+  const out: Reminder[] = [];
+  for (const r of rows) {
+    if (r.criticality === "Low") continue;
+    if (!r.due) { out.push({ ...base, urgency: "Overdue", due: null, title: `${r.name} (${r.criticality} criticality) has never been assessed (SR-6).` }); continue; }
+    const d = days(today, r.due);
+    if (d < 0) out.push({ ...base, urgency: "Overdue", due: r.due, title: `Reassessment of ${r.name} (${r.criticality} criticality, SR-6) was due ${r.due}.` });
+    else if (d <= 30) out.push({ ...base, urgency: "Due soon", due: r.due, title: `Reassessment of ${r.name} (${r.criticality} criticality, SR-6) due ${r.due}. Request its current attestation.` });
+  }
+  return out;
 }
 
 export type AgreementRow = { system_id: number; system: string; name: string; state: string; due: string | null; expiration: string | null };

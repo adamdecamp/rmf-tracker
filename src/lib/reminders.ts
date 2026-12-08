@@ -36,7 +36,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -52,6 +52,7 @@ import { fedrampReminders } from "./fedramp-ops-core";
 import { accredReminders } from "./accred";
 import { enabledModules, reminderOn, workflowOn } from "./modules";
 import { contingencySummaries } from "./contingency";
+import { supplierDue } from "./scrm";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
@@ -116,6 +117,16 @@ export function gatherReminders(day = today()): Reminder[] {
   const cpOf = enabledModules().has("contingency") ? contingencySummaries(day) : null; // every system's, read once
   // A system with an active CP-4 recurring review already hears about the test from that review's own reminder.
   const cpReviewed = new Set(all<{ system_id: number }>("SELECT DISTINCT system_id FROM recurring_reviews WHERE active = 1 AND control_id = 'cp-4'").map((r) => r.system_id));
+  // High and Moderate suppliers, for every system in one query, when the supply chain module is on. A system with an active
+  // SR-6 recurring review already hears about supplier reviews from that review's own reminder.
+  const supBy = new Map<number, { name: string; criticality: string; due: string | null }[]>();
+  if (enabledModules().has("supply")) {
+    const srReviewed = new Set(all<{ system_id: number }>("SELECT DISTINCT system_id FROM recurring_reviews WHERE active = 1 AND control_id = 'sr-6'").map((r) => r.system_id));
+    for (const x of all<{ system_id: number; name: string; criticality: string; last_assessed: string | null }>("SELECT system_id, name, criticality, last_assessed FROM suppliers WHERE criticality <> 'Low' ORDER BY name")) {
+      if (srReviewed.has(x.system_id)) continue;
+      const xs = supBy.get(x.system_id) ?? []; xs.push({ name: x.name, criticality: x.criticality, due: supplierDue(x) }); supBy.set(x.system_id, xs);
+    }
+  }
   // Selected controls overdue or due within 30 days, for every system in one query (the digest preview runs this on the Settings page).
   const dueRows = new Map<number, (DueRow & { label: string })[]>();
   for (const r of all<DueRow & { system_id: number; label: string }>(
@@ -151,6 +162,8 @@ export function gatherReminders(day = today()): Reminder[] {
     if (pr) out.push(pr);
     if (ptOn) out.push(...pentestReminders(s, pentestPicture(s.id, day)));
     if (cpOf && !cpReviewed.has(s.id)) out.push(...contingencyReminders(s, cpOf(s.id)));
+    const sup = supBy.get(s.id);
+    if (sup) out.push(...supplierReminders(s, sup, day));
     const ic = interconnectPicture(s.id);
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });

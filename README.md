@@ -794,6 +794,7 @@ Each system has a **Supply chain** tab.
   - Matches are by name, so confirm each one.
 - **Supplier register (SR-6):** each supplier's criticality, products, country, last assessment and result, and their secure software development attestation (the CISA common form, OMB M-22-18 and M-23-16) linked as an artifact.
   - Reassessment is due every 12, 24 or 36 months for High, Moderate or Low criticality.
+  - **Reminders:** the ISSM and system owner hear about High and Moderate suppliers never assessed, past their reassessment date or due within 30 days. A system with an active SR-6 recurring review gets that review's reminder instead.
   - Inventory vendors not yet in the register are listed.
 - **ConMon:** prohibited-source items are flagged "act now". Critical or high SBOM vulnerabilities with no POA&M item are flagged "watch".
 

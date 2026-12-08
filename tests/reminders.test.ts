@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -250,4 +250,18 @@ test("contingency plan reminders: the CP-4 test overdue or due soon, and never t
   assert.deepEqual(one({ state: "Never tested", due: null, plan: true }), ["Overdue: The contingency plan has never been tested (CP-4). [ISSM,SO] /systems/7/contingency"]);
   assert.deepEqual(one({ state: "Never tested", due: null, plan: false }), [], "a system with no plan linked isn't reminded");
   assert.deepEqual(one({ state: "Current", due: "2027-09-01", plan: true }), []);
+});
+
+test("supplier reminders: High and Moderate suppliers never assessed, past due or due within 30 days; Low ones never", () => {
+  const s = { id: 7, name: "SYS" };
+  const rows = [
+    { name: "Acme", criticality: "High", due: null }, { name: "Bolt", criticality: "Moderate", due: "2026-11-30" },
+    { name: "Cog", criticality: "High", due: "2027-01-07" }, { name: "Dyn", criticality: "High", due: "2027-01-08" },
+    { name: "Eel", criticality: "Low", due: null }, { name: "Fox", criticality: "Low", due: "2020-01-01" },
+  ];
+  assert.deepEqual(supplierReminders(s, rows, "2026-12-08").map((r) => `${r.urgency} ${r.due ?? "-"}: ${r.title} [${r.roles.join()}] ${r.path}`), [
+    "Overdue -: Acme (High criticality) has never been assessed (SR-6). [ISSM,SO] /systems/7/supply-chain",
+    "Overdue 2026-11-30: Reassessment of Bolt (Moderate criticality, SR-6) was due 2026-11-30. [ISSM,SO] /systems/7/supply-chain",
+    "Due soon 2027-01-07: Reassessment of Cog (High criticality, SR-6) due 2027-01-07. Request its current attestation. [ISSM,SO] /systems/7/supply-chain",
+  ], "30 days out is due soon, 31 is not");
 });
