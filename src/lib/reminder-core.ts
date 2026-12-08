@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -92,6 +92,15 @@ export function scanReminders(s: { id: number; name: string }, a: { overdue: num
   const out: Reminder[] = [];
   if (a.overdue) out.push({ ...base, title: `${n(a.overdue, "vulnerability is", "vulnerabilities are")} past the remediation date on the current scans (SI-2). Remediate, or open a POA&M item.` });
   if (a.stale) out.push({ ...base, title: `${n(a.stale, "host has", "hosts have")} not been scanned in ${maxAge} days (RA-5).` });
+  return out;
+}
+
+/** A system's current STIG checklists, as its STIGs tab counts them: open CAT I findings, and rules not yet reviewed. */
+export function stigReminders(s: { id: number; name: string }, a: { cat1: number; notReviewed: number }): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "STIG" as const, urgency: "Overdue" as const, due: null, path: `/systems/${s.id}/stigs`, roles: ["ISSO", "ISSM"] };
+  const out: Reminder[] = [];
+  if (a.cat1) out.push({ ...base, title: `${a.cat1} CAT I ${a.cat1 === 1 ? "finding is" : "findings are"} open on the current STIG checklists. Fix, or open a POA&M item.` });
+  if (a.notReviewed) out.push({ ...base, title: `${a.notReviewed} STIG ${a.notReviewed === 1 ? "rule has" : "rules have"} not been reviewed on the current checklists.` });
   return out;
 }
 

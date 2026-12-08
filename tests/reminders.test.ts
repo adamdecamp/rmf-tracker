@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, stigReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -275,4 +275,15 @@ test("scan reminders: one for vulnerabilities past their remediation date and on
     "Overdue: 3 hosts have not been scanned in 30 days (RA-5). [ISSO,ISSM] /systems/7/scans",
   ]);
   assert.deepEqual(one({ overdue: 2, stale: 1 }).map((x) => x.split(" (")[0]), ["Overdue: 2 vulnerabilities are past the remediation date on the current scans", "Overdue: 1 host has not been scanned in 30 days"]);
+});
+
+test("STIG reminders: one for open CAT I findings and one for rules not reviewed", () => {
+  const s = { id: 7, name: "SYS" };
+  const one = (a: { cat1: number; notReviewed: number }) => stigReminders(s, a).map((r) => `${r.urgency}: ${r.title} [${r.roles.join()}] ${r.path}`);
+  assert.deepEqual(one({ cat1: 0, notReviewed: 0 }), []);
+  assert.deepEqual(one({ cat1: 1, notReviewed: 4 }), [
+    "Overdue: 1 CAT I finding is open on the current STIG checklists. Fix, or open a POA&M item. [ISSO,ISSM] /systems/7/stigs",
+    "Overdue: 4 STIG rules have not been reviewed on the current checklists. [ISSO,ISSM] /systems/7/stigs",
+  ]);
+  assert.deepEqual(one({ cat1: 2, notReviewed: 1 }).map((x) => x.split(" on ")[0]), ["Overdue: 2 CAT I findings are open", "Overdue: 1 STIG rule has not been reviewed"]);
 });
